@@ -289,6 +289,18 @@ public enum Cadence: String, Codable, Sendable {
         case .unknown: 30
         }
     }
+
+    /// What a charge of `typical` costs per month on average at this cadence.
+    public func monthlyCents(_ typical: Cents) -> Cents {
+        switch self {
+        case .weekly: typical * 52 / 12
+        case .biweekly: typical * 26 / 12
+        case .semimonthly: typical * 2
+        case .quarterly: typical / 3
+        case .yearly: typical / 12
+        case .monthly, .unknown: typical
+        }
+    }
 }
 
 public enum StreamDirection: String, Codable, Sendable {
@@ -401,6 +413,16 @@ public struct Liability: Hashable, Codable, Sendable {
         self.dueDay = dueDay
         self.lastPaymentCents = lastPaymentCents
         self.lastPaymentDay = lastPaymentDay
+    }
+}
+
+extension Liability {
+    /// True when the card's latest statement has already been paid: a payment landed on or after the statement day
+    /// and, when both amounts are known, it covered the statement. Unsure counts as not paid.
+    public var statementPaid: Bool {
+        guard let statementDay, let lastPaymentDay, lastPaymentDay >= statementDay else { return false }
+        if let statementCents, let lastPaymentCents { return abs(lastPaymentCents) >= statementCents }
+        return true
     }
 }
 

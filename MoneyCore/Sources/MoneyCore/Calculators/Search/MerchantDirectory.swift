@@ -39,20 +39,22 @@ public enum MerchantDirectory {
             var cats: [CategoryID: Int] = [:]
             var latestSource: CategorySource = .none
             var amounts: [Cents] = []
+
+            mutating func add(_ r: ClassifiedTransaction) {
+                names[r.txn.displayMerchant, default: 0] += 1
+                count += 1
+                if r.flow == .spending { spending += r.txn.amountCents } else { income -= r.txn.amountCents }
+                first = min(first, r.txn.day)
+                if r.txn.day >= last { last = r.txn.day; latestSource = r.txn.categorySource }
+                cats[r.categoryID, default: 0] += 1
+                amounts.append(abs(r.txn.amountCents))
+            }
         }
         var acc: [String: Acc] = [:]
         for r in rows where r.flow == .spending || r.flow == .income {
             let key = MerchantNormalizer.normalize(r.txn)
             guard !key.isEmpty else { continue }
-            var a = acc[key] ?? Acc()
-            a.names[r.txn.displayMerchant, default: 0] += 1
-            a.count += 1
-            if r.flow == .spending { a.spending += r.txn.amountCents } else { a.income -= r.txn.amountCents }
-            a.first = min(a.first, r.txn.day)
-            if r.txn.day >= a.last { a.last = r.txn.day; a.latestSource = r.txn.categorySource }
-            a.cats[r.categoryID, default: 0] += 1
-            a.amounts.append(abs(r.txn.amountCents))
-            acc[key] = a
+            acc[key, default: Acc()].add(r)
         }
         return acc.map { key, a in
             let name = a.names.max { ($0.value, $1.key) < ($1.value, $0.key) }?.key ?? key

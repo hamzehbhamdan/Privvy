@@ -30,8 +30,9 @@ public enum Recompute {
         // 1. Categorize (user overrides are kept by the store).
         let result = Categorizer.categorize(ledger.transactions, rules: ledger.rules, merchantMap: ledger.merchantMap,
                                           liabilityAccountIDs: Set(ledger.accounts.filter { $0.kind.isLiability }.map(\.id)))
+        let byID = Dictionary(ledger.transactions.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let changed = result.assignments.filter { id, value in
-            guard let t = ledger.transactions.first(where: { $0.id == id }) else { return false }
+            guard let t = byID[id] else { return false }
             return t.userCategoryID == nil && (t.categoryID != value.0 || t.categorySource != value.1)
         }
         if !changed.isEmpty { try await store.applyCategorization(changed) }

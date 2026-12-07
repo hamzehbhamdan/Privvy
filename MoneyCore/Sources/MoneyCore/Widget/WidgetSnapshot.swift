@@ -93,8 +93,10 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
             budget = Budget(month: insights.currentMonth.string, planTotalCents: s.planTotalCents, spentCents: s.spentCents,
                             billsDueCents: s.billsDueCents, freeToSpendCents: s.freeToSpendCents, status: s.status.rawValue)
         }
-        let upcoming = insights.upcoming(days: 7).prefix(4).map {
-            Upcoming(id: $0.id, day: $0.day.raw, title: $0.title, cents: $0.cents, kind: $0.kind.rawValue)
+        // The ids are made up here from kind, day and position, so no Plaid stream or account id reaches the file.
+        let upcoming = insights.upcoming(days: 7).prefix(4).enumerated().map { offset, item in
+            Upcoming(id: "\(item.kind.rawValue)-\(item.day.raw)-\(offset)", day: item.day.raw, title: item.title,
+                     cents: item.cents, kind: item.kind.rawValue)
         }
         return WidgetSnapshot(writtenAt: now, today: today.raw, isDemo: isDemo, netWorthCents: insights.netWorthCents,
                               monthChangeCents: change?.deltaCents, monthChangeCashOnly: cashOnly, spark: spark,

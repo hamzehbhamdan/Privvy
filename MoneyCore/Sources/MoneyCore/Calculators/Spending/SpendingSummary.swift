@@ -128,14 +128,21 @@ public struct SpendingSummary: Sendable {
 
     /// Top merchants by net spending (merchants with zero or negative net are dropped).
     public func topMerchants(range: DayRange, limit: Int) -> [MerchantTotal] {
-        var groups: [String: (cents: Cents, count: Int, names: [String: Int])] = [:]
+        struct Group {
+            var cents: Cents = 0
+            var count = 0
+            var names: [String: Int] = [:]
+
+            mutating func add(_ t: Transaction) {
+                cents += t.amountCents
+                count += 1
+                names[t.displayMerchant, default: 0] += 1
+            }
+        }
+        var groups: [String: Group] = [:]
         for r in rows(.spending, in: range) {
             let key = MerchantNormalizer.normalize(r.txn)
-            var g = groups[key] ?? (0, 0, [:])
-            g.cents += r.txn.amountCents
-            g.count += 1
-            g.names[r.txn.displayMerchant, default: 0] += 1
-            groups[key] = g
+            groups[key, default: Group()].add(r.txn)
         }
         return groups.compactMap { key, g -> MerchantTotal? in
             guard g.cents > 0 else { return nil }
@@ -148,10 +155,13 @@ public struct SpendingSummary: Sendable {
 
     /// Income and spending per month.
     public func monthlyTotals(months: [MonthKey]) -> [MonthKey: MonthTotals] {
+        // One pass over the rows, adding each to its month.
         var out: [MonthKey: MonthTotals] = [:]
-        for m in months {
-            let flow = cashFlow(range: DayRange(m.firstDay, m.lastDay))
-            out[m] = MonthTotals(income: flow.income, spending: flow.spending)
+        for m in months { out[m] = MonthTotals(income: 0, spending: 0) }
+        for r in rows where r.flow == .spending || r.flow == .income {
+            let m = r.txn.day.monthKey
+            guard out[m] != nil else { continue }
+            if r.flow == .spending { out[m]?.spending += r.txn.amountCents } else { out[m]?.income -= r.txn.amountCents }
         }
         return out
     }

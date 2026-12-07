@@ -9,9 +9,10 @@ public enum QueryPeriod: Hashable, Sendable, Codable {
     case year(Int)
     case between(DayRange)
 
-    /// Weeks start on Sunday. Ranges never run past today.
-    public func range(today: DayKey) -> DayRange {
-        func capped(_ r: DayRange) -> DayRange { DayRange(r.start, min(r.end, today)) }
+    /// Weeks start on Sunday. Ranges never run past today. Nil when the period hasn't started yet
+    /// (a month or year after today), so it matches nothing.
+    public func range(today: DayKey) -> DayRange? {
+        func capped(_ r: DayRange) -> DayRange? { r.start > today ? nil : DayRange(r.start, min(r.end, today)) }
         switch self {
         case .today: return DayRange(today, today)
         case .yesterday: let y = today.adding(days: -1); return DayRange(y, y)
@@ -109,7 +110,9 @@ public struct TransactionQuery: Hashable, Sendable, Codable {
     /// Whether one classified row matches. `categoryName` resolves names for text matching.
     public func matches(_ row: ClassifiedTransaction, today: DayKey, categoryName: (CategoryID) -> String) -> Bool {
         let t = row.txn
-        if let period, !period.range(today: today).contains(t.day) { return false }
+        if let period {
+            guard let range = period.range(today: today), range.contains(t.day) else { return false }
+        }
         if !categoryIDs.isEmpty, !categoryIDs.contains(row.categoryID) { return false }
         if !accountIDs.isEmpty, !accountIDs.contains(t.accountID) { return false }
         let size = abs(t.amountCents)

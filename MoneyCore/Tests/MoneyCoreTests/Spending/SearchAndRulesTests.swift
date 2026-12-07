@@ -36,7 +36,7 @@ private func parse(_ s: String) -> TransactionQuery { QueryParser.parse(s, today
         #expect(QueryPeriod.thisWeek.range(today: today) == DayRange(today, today))
         #expect(QueryPeriod.lastWeek.range(today: today) == DayRange(DayKey(2026, 11, 29), DayKey(2026, 12, 5)))
         #expect(QueryPeriod.lastDays(7).range(today: today) == DayRange(DayKey(2026, 11, 30), today))
-        #expect(QueryPeriod.month(MonthKey(year: 2026, month: 12)).range(today: today).end == today)
+        #expect(QueryPeriod.month(MonthKey(year: 2026, month: 12)).range(today: today)?.end == today)
     }
 
     @Test func monthWithoutYearMeansMostRecent() {

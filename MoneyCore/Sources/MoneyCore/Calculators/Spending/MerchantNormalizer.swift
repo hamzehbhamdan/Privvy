@@ -1,10 +1,24 @@
 import Foundation
+import Synchronization
 
 /// Turns raw bank/processor descriptions into a stable lowercase merchant key.
 /// "SQ *Blue Bottle #123 Chicago IL" and "Blue Bottle" both become "blue bottle".
 public enum MerchantNormalizer {
-    /// Normalizes a raw description.
+    /// Normalizes a raw description. Results are remembered, since the same descriptions come up again and again.
     public static func normalize(_ raw: String) -> String {
+        if let hit = cache.withLock({ $0[raw] }) { return hit }
+        let result = compute(raw)
+        cache.withLock { memo in
+            if memo.count >= cacheLimit { memo.removeAll(keepingCapacity: true) }
+            memo[raw] = result
+        }
+        return result
+    }
+
+    private static let cacheLimit = 20_000
+    private static let cache = Mutex<[String: String]>([:])
+
+    private static func compute(_ raw: String) -> String {
         var s = raw.lowercased()
             .replacingOccurrences(of: "\u{2019}", with: "'")
             .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -12,17 +26,17 @@ public enum MerchantNormalizer {
 
         // Card-processor prefixes such as "sq *", "tst*", "paypal *".
         for _ in 0..<3 {
-            guard let r = s.range(of: prefixPattern, options: .regularExpression) else { break }
+            guard let r = firstMatch(prefixRegex, in: s) else { break }
             s.removeSubrange(r)
         }
         // "uber *trip" keeps its word; "amazon.com*2k4hd" drops the opaque id after the star.
-        s = s.replacingOccurrences(of: #"\s*\*\s*\S*\d\S*.*$"#, with: "", options: .regularExpression)
+        s = replace(opaqueIDRegex, in: s, with: "")
         s = s.replacingOccurrences(of: "*", with: " ")
         // Store numbers: "#1234", "# 12".
-        s = s.replacingOccurrences(of: #"#\s*[a-z0-9-]*"#, with: " ", options: .regularExpression)
+        s = replace(storeNumberRegex, in: s, with: " ")
         // Phone numbers and web suffixes.
-        s = s.replacingOccurrences(of: #"\b\d{3}[-. ]\d{3}[-. ]\d{4}\b"#, with: " ", options: .regularExpression)
-        s = s.replacingOccurrences(of: #"\.(com|net|org|io|co)\b"#, with: " ", options: .regularExpression)
+        s = replace(phoneRegex, in: s, with: " ")
+        s = replace(webSuffixRegex, in: s, with: " ")
         s = s.replacingOccurrences(of: "+", with: " plus ")
         s = s.replacingOccurrences(of: "'", with: "").replacingOccurrences(of: "&", with: "")
         s = String(s.map { $0.isLetter || $0.isNumber ? $0 : " " })
@@ -50,7 +64,21 @@ public enum MerchantNormalizer {
 
     // MARK: - Internals
 
-    private static let prefixPattern = #"^(sq|tst|sp|paypal|pp|pos|ach|dd|py|gg|bt|cke)\s*\*\s*"#
+    // The patterns are compiled once; they are fixed text, so `try!` can't fail.
+    private static let prefixRegex = try! NSRegularExpression(pattern: #"^(sq|tst|sp|paypal|pp|pos|ach|dd|py|gg|bt|cke)\s*\*\s*"#)
+    private static let opaqueIDRegex = try! NSRegularExpression(pattern: #"\s*\*\s*\S*\d\S*.*$"#)
+    private static let storeNumberRegex = try! NSRegularExpression(pattern: #"#\s*[a-z0-9-]*"#)
+    private static let phoneRegex = try! NSRegularExpression(pattern: #"\b\d{3}[-. ]\d{3}[-. ]\d{4}\b"#)
+    private static let webSuffixRegex = try! NSRegularExpression(pattern: #"\.(com|net|org|io|co)\b"#)
+
+    private static func firstMatch(_ regex: NSRegularExpression, in s: String) -> Range<String.Index>? {
+        guard let m = regex.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) else { return nil }
+        return Range(m.range, in: s)
+    }
+
+    private static func replace(_ regex: NSRegularExpression, in s: String, with template: String) -> String {
+        regex.stringByReplacingMatches(in: s, range: NSRange(s.startIndex..., in: s), withTemplate: template)
+    }
 
     private static let aliases: [(String, String)] = [
         ("amzn mktp", "amazon"), ("amazon mktp", "amazon"), ("amazon mktplace", "amazon"),

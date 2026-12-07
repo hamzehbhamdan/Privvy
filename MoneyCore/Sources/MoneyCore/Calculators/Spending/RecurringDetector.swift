@@ -54,7 +54,7 @@ public enum RecurringDetector {
         for t in txns where !t.pending && t.amountCents > 0 {
             let cat = t.categoryID ?? t.userCategoryID
             if let cat, let k = kinds[cat], k != .spending { continue }
-            if t.pfcPrimary?.hasPrefix("TRANSFER_") == true || t.pfcDetailed == "LOAN_PAYMENTS_CREDIT_CARD_PAYMENT" { continue }
+            if TransferMatcher.isPlaidTransfer(t) || t.pfcDetailed == "LOAN_PAYMENTS_CREDIT_CARD_PAYMENT" { continue }
             groups[MerchantNormalizer.normalize(t), default: []].append(t)
         }
         var streams: [RecurringStream] = []
