@@ -37,6 +37,7 @@ struct AccountsView: View {
         .navigationDestination(for: String.self) { id in
             if id == "settings" { SettingsView() } else { AccountDetailView(accountID: id) }
         }
+        .navigationDestination(for: UUID.self) { ManualAssetDetailView(assetID: $0) }
         .askButton()
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -44,7 +45,7 @@ struct AccountsView: View {
                     .accessibilityLabel("Settings")
             }
         }
-        .sheet(item: $manualSheet) { AccountsManualAssetSheet(draft: $0) }
+        .sheet(item: $manualSheet) { _ in AccountsManualAssetSheet() }
         .fileImporter(isPresented: $pickingStatement, allowedContentTypes: [.pdf, .commaSeparatedText, .plainText]) { result in
             if case .success(let url) = result { importFile = ImportFile(url: url) }
         }
@@ -193,7 +194,6 @@ func accountsSubtitle(_ a: Account) -> String {
 
 struct AccountsManualDraft: Identifiable {
     let id = UUID()
-    var asset: ManualAsset?
 }
 
 private struct AccountsManualAssetsCard: View {
@@ -203,7 +203,7 @@ private struct AccountsManualAssetsCard: View {
     var body: some View {
         let assets = app.ledger.manualAssets
         Card("Manual assets", info: "Things the bank does not report, like cash or a car. They count in net worth at the value you enter, from the day you add them.") {
-            Button { sheet = AccountsManualDraft(asset: nil) } label: {
+            Button { sheet = AccountsManualDraft() } label: {
                 Image(systemName: "plus").font(.system(size: 14, weight: .semibold))
             }
             .foregroundStyle(Theme.accent)
@@ -214,7 +214,7 @@ private struct AccountsManualAssetsCard: View {
             } else {
                 VStack(spacing: 0) {
                     ForEach(assets) { a in
-                        Button { sheet = AccountsManualDraft(asset: a) } label: {
+                        NavigationLink(value: a.id) {
                             MoneyRow(title: a.name, subtitle: "Updated \(Fmt.ago(a.updatedAt))") {
                                 Text(Fmt.money(a.valueCents)).font(Typography.amount).foregroundStyle(Theme.ink)
                             }
@@ -234,11 +234,10 @@ private struct AccountsManualAssetsCard: View {
 private struct AccountsManualAssetSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
-    let draft: AccountsManualDraft
     @State private var name = ""
     @State private var value = ""
+    @State private var asOf = Date()
     @State private var included = true
-    @State private var confirmDelete = false
 
     private var parsed: Cents? { MoneyFormat.parse(value) }
 
@@ -248,15 +247,13 @@ private struct AccountsManualAssetSheet: View {
                 Section {
                     TextField("Name", text: $name)
                     TextField("Value", text: $value).keyboardType(.decimalPad)
+                    DatePicker("As of", selection: $asOf, in: ...Date(), displayedComponents: .date)
                     Toggle("Include in net worth", isOn: $included)
-                }
-                if draft.asset != nil {
-                    Section {
-                        Button("Delete asset", role: .destructive) { confirmDelete = true }
-                    }
+                } footer: {
+                    Text("Net worth counts this asset from the date you pick. You can add later values on its page.")
                 }
             }
-            .navigationTitle(draft.asset == nil ? "Add asset" : "Edit asset")
+            .navigationTitle("Add asset")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -265,32 +262,16 @@ private struct AccountsManualAssetSheet: View {
                         .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || parsed == nil)
                 }
             }
-            .confirmationDialog("Delete this asset?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Delete", role: .destructive) {
-                    if let id = draft.asset?.id { Task { await app.deleteManualAsset(id) } }
-                    dismiss()
-                }
-            }
-            .onAppear {
-                if let a = draft.asset {
-                    name = a.name
-                    value = MoneyFormat.string(a.valueCents, showCents: a.valueCents % 100 != 0).replacingOccurrences(of: "$", with: "")
-                        .replacingOccurrences(of: ",", with: "")
-                    included = a.includeInNetWorth
-                }
-            }
         }
         .presentationDetents([.medium])
     }
 
     private func save() {
         guard let cents = parsed else { return }
-        var asset = draft.asset ?? ManualAsset(name: name, valueCents: cents, updatedAt: Date())
-        asset.name = name.trimmingCharacters(in: .whitespaces)
-        asset.valueCents = cents
-        asset.includeInNetWorth = included
-        asset.updatedAt = Date()
-        Task { await app.saveManualAsset(asset) }
+        let asset = ManualAsset(name: name.trimmingCharacters(in: .whitespaces), valueCents: cents,
+                                includeInNetWorth: included, updatedAt: Date())
+        let day = DayKey.today(now: asOf)
+        Task { await app.saveManualAsset(asset, day: day) }
         dismiss()
     }
 }

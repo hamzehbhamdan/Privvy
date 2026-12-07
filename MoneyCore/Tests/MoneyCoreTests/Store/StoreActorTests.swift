@@ -141,6 +141,46 @@ struct StoreActorTests {
         #expect(l.manualAssets.isEmpty && l.snapshots.isEmpty)
     }
 
+    @Test func datedManualValuesAddMoveDelete() async throws {
+        let s = try await StoreFx.seeded()
+        let asset = ManualAsset(name: "Cash", valueCents: 200_000, updatedAt: Date(timeIntervalSince1970: 1))
+        let jan = DayKey(2026, 1, 10), mar = DayKey(2026, 3, 4), feb = DayKey(2026, 2, 1)
+        try await s.upsertManualAsset(asset, day: jan)
+        try await s.setManualAssetValue(id: asset.id, day: mar, valueCents: 300_000, replacing: nil)
+        var l = try await s.loadLedger()
+        var a = try #require(l.manualAssets.first)
+        #expect(a.valueCents == 300_000 && a.updatedAt > Date(timeIntervalSince1970: 1_000))
+        #expect(l.manualValues(a).map(\.day) == [jan, mar])
+
+        // Moving the latest value before the other makes the other current.
+        try await s.setManualAssetValue(id: asset.id, day: feb, valueCents: 300_000, replacing: mar)
+        l = try await s.loadLedger()
+        a = try #require(l.manualAssets.first)
+        #expect(l.manualValues(a).map(\.day) == [jan, feb])
+        #expect(a.valueCents == 300_000)
+        try await s.setManualAssetValue(id: asset.id, day: jan, valueCents: 250_000, replacing: jan)
+        l = try await s.loadLedger()
+        #expect(l.manualValues(try #require(l.manualAssets.first)).map(\.balanceCents) == [250_000, 300_000])
+
+        // Deleting the latest value falls back to the one before; the last one can't go.
+        try await s.deleteManualAssetValue(id: asset.id, day: feb)
+        l = try await s.loadLedger()
+        #expect(l.manualAssets.first?.valueCents == 250_000)
+        await #expect(throws: StoreError.lastValue) { try await s.deleteManualAssetValue(id: asset.id, day: jan) }
+        #expect(try await s.loadLedger().manualValues(asset).count == 1)
+    }
+
+    @Test func renamingManualAssetWritesNoValue() async throws {
+        let s = try await StoreFx.seeded()
+        let asset = ManualAsset(name: "Cash", valueCents: 100, updatedAt: Date(timeIntervalSince1970: 1))
+        try await s.upsertManualAsset(asset, day: DayKey(2026, 1, 10))
+        try await s.updateManualAsset(id: asset.id, name: "Wallet", includeInNetWorth: false)
+        let l = try await s.loadLedger()
+        #expect(l.manualAssets.first?.name == "Wallet" && l.manualAssets.first?.includeInNetWorth == false)
+        #expect(l.manualValues(asset).count == 1)
+        await #expect(throws: StoreError.self) { try await s.updateManualAsset(id: UUID(), name: "x", includeInNetWorth: nil) }
+    }
+
     @Test func holdingsReplaceAndLiabilitiesUpsert() async throws {
         let s = try await StoreFx.seeded()
         let sec = Security(id: "sec1", ticker: "VTI", name: "VTI")

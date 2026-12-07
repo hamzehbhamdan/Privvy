@@ -514,8 +514,10 @@ final class AppModel {
             let demo = try PlaidClientFactory.make(mode: .demo, store: demoStore, vault: InMemoryVault())
             try await PlaidClientFactory.linkDemoInstitutions(engine: demo)
             _ = await demo.syncAll(mode: .full)
-            try await demoStore.upsertManualAsset(ManualAsset(name: "Cash on hand", valueCents: 150_000, updatedAt: Date()),
-                                                  day: today.adding(days: -60))
+            let cash = ManualAsset(name: "Cash on hand", valueCents: 120_000, updatedAt: Date())
+            try await demoStore.upsertManualAsset(cash, day: today.adding(days: -120))
+            try await demoStore.setManualAssetValue(id: cash.id, day: today.adding(days: -70), valueCents: 180_000, replacing: nil)
+            try await demoStore.setManualAssetValue(id: cash.id, day: today.adding(days: -25), valueCents: 150_000, replacing: nil)
             try await addDemoInvestmentHistory(demoStore)
             demoContainer = container
             store = demoStore
@@ -647,9 +649,10 @@ final class AppModel {
         }
     }
 
-    func saveManualAsset(_ asset: ManualAsset) async {
+    /// Adds an asset with its first value on `day`.
+    func saveManualAsset(_ asset: ManualAsset, day: DayKey) async {
         do {
-            try await store.upsertManualAsset(asset, day: today)
+            try await store.upsertManualAsset(asset, day: day)
             await recompute()
         } catch {
             show(error.localizedDescription)
@@ -657,8 +660,42 @@ final class AppModel {
     }
 
     func deleteManualAsset(_ id: UUID) async {
-        try? await store.deleteManualAsset(id: id)
-        await recompute()
+        do {
+            try await store.deleteManualAsset(id: id)
+            await recompute()
+        } catch {
+            show(error.localizedDescription)
+        }
+    }
+
+    /// Sets a dated value; `replacing` is the row's old day when its date was edited.
+    func setManualAssetValue(_ id: UUID, day: DayKey, cents: Cents, replacing oldDay: DayKey? = nil) async {
+        do {
+            try await store.setManualAssetValue(id: id, day: day, valueCents: cents, replacing: oldDay)
+            await recompute()
+        } catch {
+            show(error.localizedDescription)
+        }
+    }
+
+    func deleteManualAssetValue(_ id: UUID, day: DayKey) async {
+        do {
+            try await store.deleteManualAssetValue(id: id, day: day)
+            await recompute()
+        } catch StoreError.lastValue {
+            show("An asset needs at least one value.")
+        } catch {
+            show(error.localizedDescription)
+        }
+    }
+
+    func updateManualAsset(_ id: UUID, name: String, includeInNetWorth: Bool) async {
+        do {
+            try await store.updateManualAsset(id: id, name: name, includeInNetWorth: includeInNetWorth)
+            await recompute()
+        } catch {
+            show(error.localizedDescription)
+        }
     }
 
     func saveBudget(_ plan: BudgetPlan) async {

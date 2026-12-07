@@ -502,6 +502,12 @@ public struct ManualAsset: Identifiable, Hashable, Codable, Sendable {
     }
 
     public var snapshotAccountID: String { "manual:\(id.uuidString)" }
+
+    /// The asset's dated values, oldest first, from `snapshots` (any mix of accounts).
+    public func values(in snapshots: [BalanceSnapshot]) -> [BalanceSnapshot] {
+        let accountID = snapshotAccountID
+        return snapshots.filter { $0.accountID == accountID }.sorted { $0.day < $1.day }
+    }
 }
 
 public enum InvestmentsSource: String, Codable, Sendable {
@@ -617,6 +623,8 @@ public struct Ledger: Sendable {
     }
 
     public func account(_ id: String) -> Account? { accounts.first { $0.id == id } }
+    /// A manual asset's dated values, oldest first.
+    public func manualValues(_ asset: ManualAsset) -> [BalanceSnapshot] { asset.values(in: snapshots) }
     public func category(_ id: CategoryID?) -> Category? {
         guard let id else { return nil }
         return categories.first { $0.id == id }
