@@ -3,9 +3,280 @@ import SwiftUI
 
 struct BudgetView: View {
     @Environment(AppModel.self) private var app
-    
+    @State private var month: MonthKey?
+    @State private var editing = false
+    @State private var draft: [CategoryID: Cents] = [:]
+    @State private var showBuilder = false
+
+    private var insights: Insights { app.insights }
+    private var current: MonthKey { insights.currentMonth }
+    private var shown: MonthKey { month ?? current }
+    private var isCurrent: Bool { shown == current }
+    private var earliest: MonthKey { current.adding(months: -12) }
+
+    private var inputs: BudgetInputs { insights.budgetInputs(month: shown) }
+    private var plan: BudgetPlan { insights.plan(for: shown) }
+    /// While editing, the pace is evaluated against the draft so the numbers move with the steppers.
+    private var budget: BudgetMonth {
+        editing ? BudgetEngine.evaluate(inputs, plan: draft) : insights.budget(month: shown)
+    }
 
     var body: some View {
-        Page(title: "BudgetView") { Text("Coming soon") }
+        Page(title: "Budget") {
+            monthSwitcher
+            if !app.hasItems {
+                Card("Budget") {
+                    Text("Link an account to build a budget from your spending.")
+                        .font(Typography.sub).foregroundStyle(Theme.muted)
+                }
+            } else {
+                let b = budget
+                summaryCard(b)
+                advisorSlot
+                linesCard(b)
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                if isCurrent && app.hasItems {
+                    if editing {
+                        Button("Save") { save() }.fontWeight(.semibold)
+                    } else {
+                        Menu {
+                            Button("Edit lines", systemImage: "slider.horizontal.3") { startEditing() }
+                            Button("Plan builder", systemImage: "wand.and.stars") { showBuilder = true }
+                        } label: { Text("Edit") }
+                    }
+                }
+            }
+            ToolbarItem(placement: .topBarLeading) {
+                if editing { Button("Cancel") { editing = false; draft = [:] } }
+            }
+        }
+        .sheet(isPresented: $showBuilder) {
+            BudgetBuilderSheet(month: shown)
+        }
+        .task {
+            #if DEBUG
+            guard (try? await Task.sleep(for: .seconds(8))) != nil else { return }
+            if ProcessInfo.processInfo.arguments.contains("-budgetBuilder") { showBuilder = true }
+            if ProcessInfo.processInfo.arguments.contains("-budgetEdit") { startEditing() }
+            #endif
+        }
+    }
+
+    // MARK: Advisor
+
+    /// Placeholder for the AI advisor notes.
+    @ViewBuilder private var advisorSlot: some View {
+        // Advisor notes (v1.2) inserted here
+        EmptyView()
+    }
+
+    // MARK: Month switcher
+
+    private var monthSwitcher: some View {
+        HStack {
+            Button { step(-1) } label: { Image(systemName: "chevron.left").frame(width: 36, height: 36) }
+                .disabled(shown <= earliest || editing)
+            Spacer()
+            VStack(spacing: 2) {
+                Text(Fmt.month(shown)).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
+                if !isCurrent { Text("Read only").font(Typography.tiny).foregroundStyle(Theme.muted) }
+            }
+            Spacer()
+            Button { step(1) } label: { Image(systemName: "chevron.right").frame(width: 36, height: 36) }
+                .disabled(shown >= current || editing)
+        }
+        .foregroundStyle(Theme.accent)
+        .padding(.horizontal, 6)
+        .padding(.top, 4)
+    }
+
+    private func step(_ n: Int) {
+        let next = shown.adding(months: n)
+        guard next <= current, next >= earliest else { return }
+        month = next
+    }
+
+    // MARK: Summary
+
+    private func summaryCard(_ b: BudgetMonth) -> some View {
+        let s = b.summary
+        let over = s.freeToSpendCents < 0
+        return Card(isCurrent ? "This month" : "That month",
+                    info: "Free to spend is the plan minus what you have spent and the recurring bills still due this month. Safe per day spreads that over the days left, including today. The projection adds your usual daily pace for the rest of the month.",
+                    trailing: { StatusTag(text: budgetLabel(s.status), tone: budgetTone(s.status)) }) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(over ? "Over by" : "Free to spend").font(Typography.sub).foregroundStyle(Theme.muted)
+                Text(Fmt.money(abs(s.freeToSpendCents), cents: false))
+                    .font(Typography.big).foregroundStyle(over ? Theme.rust : Theme.ink)
+            }
+            ProgressBar(fraction: frac(s.spentCents, s.planTotalCents),
+                        committed: frac(s.billsDueCents, s.planTotalCents),
+                        color: over ? Theme.rust : Theme.accent, height: 10)
+            HStack(alignment: .top) {
+                stat("Spent", Fmt.money(s.spentCents, cents: false))
+                Spacer()
+                stat("Bills still due", Fmt.money(s.billsDueCents, cents: false))
+                Spacer()
+                stat("Plan", Fmt.money(s.planTotalCents, cents: false))
+            }
+            Divider().overlay(Theme.line)
+            HStack(alignment: .top) {
+                if isCurrent {
+                    stat("Safe per day", Fmt.money(s.safePerDayCents, cents: false))
+                    Spacer()
+                    stat("Days left", "\(s.daysLeft)")
+                    Spacer()
+                }
+                stat(isCurrent ? "Projected" : "Total", Fmt.money(s.projectedTotalCents, cents: false),
+                     sub: "of \(Fmt.money(s.planTotalCents, cents: false)) plan")
+            }
+        }
+    }
+
+    private func stat(_ title: String, _ value: String, sub: String? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(Typography.tiny).foregroundStyle(Theme.muted)
+            Text(value).font(Typography.mid).foregroundStyle(Theme.ink)
+            if let sub { Text(sub).font(Typography.tiny).foregroundStyle(Theme.muted) }
+        }
+    }
+
+    // MARK: Lines
+
+    private func linesCard(_ b: BudgetMonth) -> some View {
+        Card("Categories", warning: editing ? "editing" : nil,
+             info: "Each bar shows what you have spent. The lighter part is recurring bills still due. The tag compares your projected month to the target: on track, close (within 10%), or over pace.") {
+            VStack(spacing: 0) {
+                ForEach(Array(b.lines.enumerated()), id: \.element.category) { i, line in
+                    if i > 0 { Divider().overlay(Theme.line) }
+                    BudgetLineRow(line: line, category: insights.category(line.category), note: note(for: line),
+                                  editing: editing) { delta in
+                        let base = draft[line.category] ?? line.targetCents
+                        draft[line.category] = max(0, base + delta)
+                    }
+                }
+            }
+        }
+    }
+
+    private func note(for line: BudgetLine) -> String {
+        if let saved = plan.notes[line.category], !saved.isEmpty { return saved }
+        let id = line.category
+        let base = inputs.baseline[id] ?? 0
+        let recurring = inputs.recurringMonthly[id] ?? 0
+        let cat = insights.category(id)
+        let avg = "Your 12-month average is \(Fmt.money(base, cents: false))."
+        if BudgetEngine.isFixed(cat, inputs: inputs) {
+            return "\(avg) This is a fixed line, so the target keeps the average, rounded up to the next $25."
+        }
+        let by = plan.createdBy == .user ? " You set this target." : ""
+        if line.targetCents >= base && base > 0 {
+            return "\(avg) This line is protected, so it was not trimmed.\(by)"
+        }
+        if base > 0 {
+            let cut = Double(base - line.targetCents) / Double(base)
+            var t = "\(avg) The target is \(Fmt.percent(max(0, cut))) below that after the trim.\(by)"
+            if recurring > 0 { t += " Recurring charges here come to \(Fmt.money(recurring, cents: false)) a month." }
+            return t
+        }
+        return "There is little history for this category, so the target is a starting point.\(by)"
+    }
+
+    // MARK: Edit
+
+    private func startEditing() {
+        var d = plan.lines
+        for l in insights.budget(month: shown).lines where d[l.category] == nil { d[l.category] = l.targetCents }
+        draft = d
+        editing = true
+    }
+
+    private func save() {
+        var p = plan
+        p.lines = draft
+        p.createdBy = .user
+        editing = false
+        draft = [:]
+        Task { await app.saveBudget(p); app.show("Budget saved") }
+    }
+
+    private func frac(_ a: Cents, _ b: Cents) -> Double { b > 0 ? Double(a) / Double(b) : 0 }
+}
+
+func budgetLabel(_ s: BudgetStatus) -> String {
+    switch s { case .onTrack: "On track"; case .close: "Close"; case .overPace: "Over pace" }
+}
+
+func budgetTone(_ s: BudgetStatus) -> StatusTag.Tone {
+    switch s { case .onTrack: .good; case .close: .warn; case .overPace: .bad }
+}
+
+private struct BudgetLineRow: View {
+    let line: BudgetLine
+    let category: Category
+    let note: String
+    let editing: Bool
+    let adjust: (Cents) -> Void
+    @State private var showNote = false
+
+    var body: some View {
+        let over = line.spentCents > line.targetCents
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Circle().fill(category.color).frame(width: 10, height: 10)
+                Text(category.name).font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.ink)
+                Button { withAnimation(.snappy) { showNote.toggle() } } label: {
+                    Text("?").font(.system(size: 11, weight: .semibold))
+                        .frame(width: 18, height: 18)
+                        .foregroundStyle(showNote ? Theme.accent : Theme.muted)
+                        .overlay(Circle().stroke(showNote ? Theme.accent : Theme.control, lineWidth: 1.5))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("How this target was set")
+                Spacer(minLength: 4)
+                if !editing { StatusTag(text: budgetLabel(line.status), tone: budgetTone(line.status)) }
+            }
+            if showNote {
+                Text(note).font(Typography.sub).foregroundStyle(Theme.muted)
+                    .padding(10).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Theme.fill, in: .rect(cornerRadius: 12))
+            }
+            ProgressBar(fraction: line.targetCents > 0 ? Double(line.spentCents) / Double(line.targetCents) : (line.spentCents > 0 ? 1 : 0),
+                        committed: line.targetCents > 0 ? Double(line.upcomingCents) / Double(line.targetCents) : 0,
+                        color: over ? Theme.rust : category.color)
+            HStack {
+                Text("\(Fmt.money(line.spentCents, cents: false)) spent")
+                    .foregroundStyle(over ? Theme.rust : Theme.ink)
+                if line.upcomingCents > 0 {
+                    Text("+ \(Fmt.money(line.upcomingCents, cents: false)) due").foregroundStyle(Theme.muted)
+                }
+                Spacer()
+                if editing {
+                    HStack(spacing: 10) {
+                        stepButton("minus", -BudgetEngine.step)
+                        Text(Fmt.money(line.targetCents, cents: false)).font(Typography.amount).frame(minWidth: 62)
+                        stepButton("plus", BudgetEngine.step)
+                    }
+                } else {
+                    Text("of \(Fmt.money(line.targetCents, cents: false))").foregroundStyle(Theme.muted)
+                }
+            }
+            .font(Typography.sub.monospacedDigit())
+        }
+        .padding(.vertical, 12)
+    }
+
+    private func stepButton(_ icon: String, _ delta: Cents) -> some View {
+        Button { adjust(delta) } label: {
+            Image(systemName: icon).font(.system(size: 13, weight: .semibold))
+                .frame(width: 32, height: 32)
+                .foregroundStyle(Theme.accent)
+                .background(Theme.accentSoft, in: .circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(delta > 0 ? "Add $25" : "Remove $25")
     }
 }
