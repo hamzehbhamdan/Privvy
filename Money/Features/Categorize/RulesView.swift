@@ -34,7 +34,7 @@ struct RulesView: View {
 
     var body: some View {
         let ins = app.insights
-        let analysis = analysisMemo.get(AnalysisKey(data: ins.stamp, rules: ins.ledger.rules)) {
+        let analysis = analysisMemo.get(AnalysisKey(data: app.stamp, rules: ins.ledger.rules)) {
             Analysis(
                 suggestions: RuleSuggester.suggest(transactions: ins.ledger.transactions, rules: ins.ledger.rules),
                 matched: Dictionary(ins.ledger.rules.map {

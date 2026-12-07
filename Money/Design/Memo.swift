@@ -17,24 +17,17 @@ final class Memo<Key: Equatable, Value> {
     }
 }
 
-/// Tells one `Insights` from the next without comparing their contents. `AppModel` builds a fresh `Insights`
-/// whenever anything changes, so a new rows buffer means new data. (The previous one is still alive while the
-/// new one is built, so two neighbouring ones never share an address.)
+/// Tells one set of numbers from the next: `AppModel` bumps `insightsVersion` every time it replaces `Insights`.
 struct InsightsStamp: Hashable {
-    let rows: UInt
-    let count: Int
+    let version: Int
     let today: DayKey
+}
 
-    init(_ insights: Insights) {
-        rows = insights.summary.rows.withUnsafeBufferPointer { UInt(bitPattern: $0.baseAddress) }
-        count = insights.summary.rows.count
-        today = insights.today
-    }
+extension AppModel {
+    var stamp: InsightsStamp { InsightsStamp(version: insightsVersion, today: insights.today) }
 }
 
 extension Insights {
-    var stamp: InsightsStamp { InsightsStamp(self) }
-
     /// Accounts whose transactions stay out of every list and total: hidden ones and ones turned off in Accounts.
     var uncountedAccountIDs: Set<String> {
         Set(ledger.accounts.filter { $0.isHidden || !$0.includeInNetWorth }.map(\.id))

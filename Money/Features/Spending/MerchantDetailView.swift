@@ -31,7 +31,7 @@ struct MerchantDetailView: View {
     var body: some View {
         let ins = app.insights
         let summary = app.merchants.first { $0.id == merchant }
-        let history = memo.get(ins.stamp) {
+        let history = memo.get(app.stamp) {
             let rows = ins.counted(MerchantDirectory.rows(for: merchant, in: ins.summary.rows))
             // Full months only: a month in progress would read as a drop on the line.
             return History(rows: rows, months: MerchantDirectory.monthly(for: merchant, in: rows,

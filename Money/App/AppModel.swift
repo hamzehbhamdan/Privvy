@@ -210,7 +210,8 @@ final class AppModel {
         }
         let (fresh, merchantList) = await Task.detached(priority: .userInitiated) {
             let ins = Insights(ledger: ledger, netWorthDays: days, today: today)
-            return (ins, MerchantDirectory.build(rows: ins.summary.rows))
+            // Same rows as the lists: hidden and uncounted accounts stay out of merchant totals.
+            return (ins, MerchantDirectory.build(rows: ins.countedRows))
         }.value
         guard generation == reloadGeneration else { return }
         insights = fresh

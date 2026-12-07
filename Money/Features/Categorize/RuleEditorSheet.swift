@@ -70,7 +70,7 @@ struct RuleEditorSheet: View {
 
     private var previewKey: PreviewKey? {
         rule.map { PreviewKey(kind: $0.matchKind, value: $0.matchValue, category: $0.categoryID, priority: $0.priority,
-                              data: app.insights.stamp) }
+                              data: app.stamp) }
     }
 
     var body: some View {

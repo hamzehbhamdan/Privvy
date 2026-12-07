@@ -16,7 +16,7 @@ struct BillDetailView: View {
     }
 
     private func detail(_ s: RecurringStream, _ ins: Insights) -> Detail {
-        memo.get(ins.stamp) {
+        memo.get(app.stamp) {
             // Charges from hidden or uncounted accounts stay out, like everywhere else.
             let skip = ins.uncountedAccountIDs
             let charges = ins.charges(of: s).filter { !skip.contains($0.accountID) }

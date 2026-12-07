@@ -100,7 +100,7 @@ struct SpendingTransactionsSection: View {
 
     /// One search over rows from visible, counted accounts, remembered until the text, a filter or the data changes.
     private func filteredRows(_ ins: Insights) -> TransactionSearchResult {
-        let key = SearchKey(text: q, smart: smart.query, category: category, account: account, month: month, data: ins.stamp)
+        let key = SearchKey(text: q, smart: smart.query, category: category, account: account, month: month, data: app.stamp)
         return searchMemo.get(key) {
             var query = smart.query ?? TransactionQuery(text: q)
             if let category { query.categoryIDs = query.categoryIDs.isEmpty ? [category] : query.categoryIDs.filter { $0 == category } }
@@ -108,8 +108,9 @@ struct SpendingTransactionsSection: View {
             var rows = ins.countedRows
             // The month filter narrows the rows first, so the text search only reads that month.
             if let month {
+                // A month that hasn't started has no rows.
                 let days = QueryPeriod.month(month).range(today: ins.today)
-                rows = rows.filter { days.contains($0.txn.day) }
+                rows = days.map { d in rows.filter { d.contains($0.txn.day) } } ?? []
             }
             return TransactionSearch.run(query, rows: rows, today: ins.today) { ins.category($0).name }
         }

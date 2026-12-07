@@ -163,7 +163,7 @@ struct BudgetView: View {
     /// Spent so far against the same days of an earlier month (or the 12-month average), picked from a menu.
     private func compareRow(spent: Cents) -> some View {
         let day = isCurrent ? insights.today.day : shown.daysInMonth
-        let key = CompareKey(data: insights.stamp, back: compareBack, month: shown, day: day)
+        let key = CompareKey(data: app.stamp, back: compareBack, month: shown, day: day)
         let other = compareMemo.get(key) { Compare.spent(insights.summary, back: compareBack, from: shown, throughDay: day) }
         let diff = spent - other
         return HStack(alignment: .center, spacing: 8) {
