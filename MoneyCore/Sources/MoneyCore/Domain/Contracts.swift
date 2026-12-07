@@ -53,3 +53,41 @@ public protocol LedgerStore: Sendable {
     /// Delete every row. Keychain is cleared separately.
     func deleteAll() async throws
 }
+
+public enum PlaidEnvironment: String, Codable, Sendable, CaseIterable {
+    case sandbox, production
+
+    public var baseURL: URL {
+        switch self {
+        case .sandbox: URL(string: "https://sandbox.plaid.com")!
+        case .production: URL(string: "https://production.plaid.com")!
+        }
+    }
+}
+
+public struct PlaidCredentials: Hashable, Codable, Sendable {
+    public var clientID: String
+    public var secret: String
+    public var environment: PlaidEnvironment
+
+    public init(clientID: String, secret: String, environment: PlaidEnvironment) {
+        self.clientID = clientID
+        self.secret = secret
+        self.environment = environment
+    }
+}
+
+/// Secrets storage. KeychainVault (this device only, after first unlock) in the app; an in-memory vault in tests.
+/// Never log anything that passes through here.
+public protocol SecretVault: Sendable {
+    func plaidCredentials(for environment: PlaidEnvironment) throws -> PlaidCredentials?
+    func setPlaidCredentials(_ credentials: PlaidCredentials) throws
+    func accessToken(itemID: String) throws -> String?
+    func setAccessToken(_ token: String, itemID: String) throws
+    func removeAccessToken(itemID: String) throws
+    /// Stable UUID sent as Plaid `user.client_user_id`. Created on first read.
+    func clientUserID() throws -> String
+    func alphaVantageKey() throws -> String?
+    func setAlphaVantageKey(_ key: String?) throws
+    func removeAll() throws
+}
