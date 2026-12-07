@@ -1,0 +1,108 @@
+import Foundation
+
+/// Range control on the Home net worth card.
+public enum NetWorthRange: String, CaseIterable, Sendable {
+    case oneMonth, threeMonths, sixMonths, oneYear, all
+
+    /// First day of the range (inclusive), or nil for `.all`.
+    public func startDay(today: DayKey) -> DayKey? {
+        switch self {
+        case .oneMonth: today.addingMonths(-1)
+        case .threeMonths: today.addingMonths(-3)
+        case .sixMonths: today.addingMonths(-6)
+        case .oneYear: today.addingMonths(-12)
+        case .all: nil
+        }
+    }
+}
+
+/// Start, end, delta and extremes of net worth over a range.
+public struct NetWorthChange: Hashable, Sendable {
+    public var startDay: DayKey
+    public var endDay: DayKey
+    public var startCents: Cents
+    public var endCents: Cents
+    public var deltaCents: Cents
+    public var minCents: Cents
+    public var maxCents: Cents
+}
+
+/// Combines the cash series with investment readings into `NetWorthDay`s (spec 7.5).
+public enum NetWorthSeries {
+    /// One `NetWorthDay` per day of `cash` (up to today).
+    ///
+    /// Investments: `.live` snapshots of counted investment accounts. A day with a reading is `.reading`, later days
+    /// carry the last reading per account forward (`.carried`), and days before the first reading have no
+    /// investment value (`.none`). Totals sum each account's latest reading.
+    ///
+    /// Approximate: a day is approximate when it is earlier than the latest `coverageStart` of any counted
+    /// bank/card account (its earlier days are unknown), or earlier than the latest `historyReliableFrom` among
+    /// counted accounts whose `historyStatus` is `.drift`.
+    public static func build(cash: [DayKey: Cents], accounts: [Account], investmentSnapshots: [BalanceSnapshot],
+                             coverageStarts: [String: DayKey] = [:], today: DayKey) -> [NetWorthDay] {
+        let counted = accounts.filter { $0.includeInNetWorth }
+        let banks = counted.filter { $0.kind == .depository || $0.kind.isLiability }
+        let investmentIDs = Set(counted.filter { $0.kind == .investment }.map(\.id))
+
+        var thresholds: [DayKey] = banks.compactMap { coverageStarts[$0.id] }
+        thresholds += banks.filter { $0.historyStatus == .drift }.compactMap(\.historyReliableFrom)
+        let approximateBefore = thresholds.max()
+
+        var readings: [String: [BalanceSnapshot]] = [:]
+        for s in investmentSnapshots where s.source == .live && investmentIDs.contains(s.accountID) && s.day <= today {
+            readings[s.accountID, default: []].append(s)
+        }
+        for key in readings.keys { readings[key]?.sort { $0.day < $1.day } }
+
+        var next: [String: Int] = [:]
+        var latest: [String: Cents] = [:]
+        var result: [NetWorthDay] = []
+        for day in cash.keys.filter({ $0 <= today }).sorted() {
+            var sawToday = false
+            for (id, series) in readings {
+                var i = next[id] ?? 0
+                while i < series.count, series[i].day <= day {
+                    latest[id] = series[i].balanceCents
+                    if series[i].day == day { sawToday = true }
+                    i += 1
+                }
+                next[id] = i
+            }
+            let cashCents = cash[day] ?? 0
+            let investments: Cents? = latest.isEmpty ? nil : latest.values.reduce(0, +)
+            let source: InvestmentsSource = investments == nil ? .none : (sawToday ? .reading : .carried)
+            result.append(NetWorthDay(day: day, totalCents: cashCents + (investments ?? 0), cashCents: cashCents,
+                                      investmentsCents: investments, investmentsSource: source,
+                                      approximate: approximateBefore.map { day < $0 } ?? false))
+        }
+        return result
+    }
+
+    /// Chart points for a range: 1M daily, 3M weekly (every 7th day counting back from the latest day),
+    /// 6M / 1Y / All month-ends plus the latest day. Output is ascending.
+    public static func downsample(_ days: [NetWorthDay], range: NetWorthRange, today: DayKey) -> [NetWorthDay] {
+        let sorted = days.filter { $0.day <= today }.sorted { $0.day < $1.day }
+        guard let last = sorted.last else { return [] }
+        let inRange = sorted.filter { d in range.startDay(today: today).map { d.day >= $0 } ?? true }
+        switch range {
+        case .oneMonth:
+            return inRange
+        case .threeMonths:
+            return inRange.filter { last.day.days(since: $0.day) % 7 == 0 }
+        case .sixMonths, .oneYear, .all:
+            return inRange.filter { $0.day == last.day || $0.day == $0.day.monthKey.lastDay }
+        }
+    }
+
+    /// Start, end, delta, min and max of total net worth over a range (uses every day, not the downsampled points).
+    public static func change(_ days: [NetWorthDay], over range: NetWorthRange, today: DayKey) -> NetWorthChange? {
+        let start = range.startDay(today: today)
+        let window = days.filter { d in d.day <= today && (start.map { d.day >= $0 } ?? true) }
+            .sorted { $0.day < $1.day }
+        guard let first = window.first, let last = window.last else { return nil }
+        let totals = window.map(\.totalCents)
+        return NetWorthChange(startDay: first.day, endDay: last.day, startCents: first.totalCents,
+                              endCents: last.totalCents, deltaCents: last.totalCents - first.totalCents,
+                              minCents: totals.min() ?? 0, maxCents: totals.max() ?? 0)
+    }
+}
