@@ -23,6 +23,7 @@ struct Card<Content: View, Trailing: View>: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(title).font(Typography.cardTitle).foregroundStyle(Theme.ink)
+                    .accessibilityAddTraits(.isHeader)
                 if let subtitleWarning {
                     Text("· \(subtitleWarning)").font(Typography.sub).foregroundStyle(Theme.muted)
                 }
@@ -35,9 +36,13 @@ struct Card<Content: View, Trailing: View>: View {
                             .frame(width: 18, height: 18)
                             .foregroundStyle(showInfo ? Theme.accent : Theme.muted)
                             .overlay(Circle().stroke(showInfo ? Theme.accent : Theme.control, lineWidth: 1.5))
+                            // 44 pt to tap, without changing how it looks or the room it takes.
+                            .padding(13)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("More info")
+                    .padding(-13)
+                    .accessibilityLabel("About \(title)")
                 }
                 Spacer(minLength: 0)
                 trailing()
@@ -121,6 +126,7 @@ struct SegmentedTrack<Value: Hashable>: View {
                         }
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(selection == value ? .isSelected : [])
             }
         }
         .padding(3)
@@ -217,10 +223,40 @@ struct WarningBox: View {
     }
 }
 
+/// One line of small text that never cuts mid-word: the first variant that fits is shown, the last one is
+/// the fallback and truncates only if even it doesn't fit. List the fullest wording first.
+struct FittingText: View {
+    let variants: [String]
+    var font: Font = Typography.tiny
+
+    init(_ variants: [String], font: Font = Typography.tiny) {
+        // Repeats add nothing; an empty list shows nothing.
+        var seen = Set<String>()
+        self.variants = variants.filter { seen.insert($0).inserted }
+        self.font = font
+    }
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            ForEach(Array(variants.enumerated()), id: \.offset) { i, text in
+                if i < variants.count - 1 {
+                    Text(text).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                } else {
+                    Text(text).lineLimit(1)
+                }
+            }
+        }
+        .font(font)
+        .foregroundStyle(Theme.muted)
+    }
+}
+
 /// Standard list row: dot, name + subtitle, trailing amount.
 struct MoneyRow<Trailing: View>: View {
     let title: String
     var subtitle: String? = nil
+    /// Shorter wordings of `subtitle`, tried in order when it doesn't fit on one line.
+    var shorterSubtitles: [String] = []
     var dotColor: Color = Theme.muted
     @ViewBuilder var trailing: () -> Trailing
 
@@ -230,7 +266,7 @@ struct MoneyRow<Trailing: View>: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.ink).lineLimit(1)
                 if let subtitle {
-                    Text(subtitle).font(Typography.tiny).foregroundStyle(Theme.muted).lineLimit(1)
+                    FittingText([subtitle] + shorterSubtitles)
                 }
             }
             Spacer(minLength: 8)

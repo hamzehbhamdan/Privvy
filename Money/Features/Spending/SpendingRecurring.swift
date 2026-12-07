@@ -35,10 +35,12 @@ struct SpendingRecurringSection: View {
         return Card("Calendar", info: "Dots mark days a recurring charge is expected: green is paid, gray is coming up, red is late. A ring marks an expected paycheck. Tap a day to see its charges.") {
             HStack {
                 Button { shift(-1, from: m) } label: { Image(systemName: "chevron.left").frame(width: 32, height: 32) }
+                    .accessibilityLabel("Previous month")
                 Spacer()
                 Text(Fmt.month(m)).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
                 Spacer()
                 Button { shift(1, from: m) } label: { Image(systemName: "chevron.right").frame(width: 32, height: 32) }
+                    .accessibilityLabel("Next month")
             }
             .foregroundStyle(Theme.ink)
             LazyVGrid(columns: columns, spacing: 6) {
@@ -67,10 +69,10 @@ struct SpendingRecurringSection: View {
                 let items = byDay[d] ?? []
                 let pay = income.filter { $0.day == d }
                 if items.isEmpty && pay.isEmpty {
-                    Callout { Text("Nothing expected on \(Fmt.long(d)).") }
+                    Callout { Text("Nothing expected on \(Fmt.longDated(d, today: ins.today)).") }
                 } else {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(Fmt.long(d)).font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.muted)
+                        Text(Fmt.longDated(d, today: ins.today)).font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.muted)
                         ForEach(items, id: \.stream.id) { s in
                             NavigationLink(value: SpendingRoute.bill(s.stream.id)) {
                                 HStack {
@@ -119,6 +121,25 @@ struct SpendingRecurringSection: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(dayLabel(key, items: items, hasIncome: hasIncome))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    /// "December 8, 2 bills: 1 paid, 1 upcoming, paycheck expected" (just the date when nothing is expected).
+    private func dayLabel(_ key: DayKey, items: [StreamMonthStatus], hasIncome: Bool) -> String {
+        let month = Fmt.month(key.monthKey).split(separator: " ").first.map(String.init) ?? ""
+        var parts: [String] = []
+        if !items.isEmpty {
+            let states: [(ChargeState, String)] = [(.paid, "paid"), (.upcoming, "upcoming"), (.overdue, "late")]
+            let counts = states.compactMap { state, word -> String? in
+                let n = items.filter { $0.state == state }.count
+                return n > 0 ? "\(n) \(word)" : nil
+            }
+            parts.append("\(items.count) bill\(items.count == 1 ? "" : "s"): \(counts.joined(separator: ", "))")
+        }
+        if hasIncome { parts.append("paycheck expected") }
+        return ([ "\(month) \(key.day)" ] + parts).joined(separator: ", ")
     }
 
     private func legend(_ color: Color, _ text: String) -> some View {
@@ -153,7 +174,9 @@ struct SpendingRecurringSection: View {
             let mine = status.filter { $0.stream.id == s.id }
             let st = mine.last { $0.state == .overdue } ?? mine.first { $0.state == .upcoming } ?? mine.last
             NavigationLink(value: SpendingRoute.bill(s.id)) {
-                MoneyRow(title: s.merchant, subtitle: subtitle(s, status: st), dotColor: ins.category(s.categoryID).color) {
+                let words = subtitleVariants(s, status: st)
+                MoneyRow(title: s.merchant, subtitle: words[0], shorterSubtitles: Array(words.dropFirst()),
+                         dotColor: ins.category(s.categoryID).color) {
                     VStack(alignment: .trailing, spacing: 4) {
                         Text(Fmt.money(s.typicalCents)).font(Typography.amount).foregroundStyle(Theme.ink)
                         stateTag(st)
@@ -164,15 +187,16 @@ struct SpendingRecurringSection: View {
         }
     }
 
-    private func subtitle(_ s: RecurringStream, status: StreamMonthStatus? = nil) -> String {
+    /// "Monthly · next Dec 8 · amount varies", then "… · varies", then without it, for rows too narrow for the full line.
+    private func subtitleVariants(_ s: RecurringStream, status: StreamMonthStatus? = nil) -> [String] {
         var parts = [spendingCadenceLabel(s.cadence)]
         if let st = status, st.state == .overdue {
-            parts.append("was due \(Fmt.short(st.expectedDay))")
+            parts.append("was due \(Fmt.dated(st.expectedDay, today: app.today))")
         } else if let n = s.nextDay {
-            parts.append("next \(Fmt.short(n))")
+            parts.append("next \(Fmt.dated(n, today: app.today))")
         }
-        if s.amountVaries { parts.append("amount varies") }
-        return parts.joined(separator: " · ")
+        let base = parts.joined(separator: " · ")
+        return s.amountVaries ? ["\(base) · amount varies", "\(base) · varies", base] : [base]
     }
 
     @ViewBuilder
@@ -198,7 +222,8 @@ struct SpendingRecurringSection: View {
             }
             ForEach(inflows) { s in
                 NavigationLink(value: SpendingRoute.bill(s.id)) {
-                    MoneyRow(title: s.merchant, subtitle: subtitle(s), dotColor: Theme.accent) {
+                    let words = subtitleVariants(s)
+                    MoneyRow(title: s.merchant, subtitle: words[0], shorterSubtitles: Array(words.dropFirst()), dotColor: Theme.accent) {
                         Text(Fmt.money(s.typicalCents)).font(Typography.amount).foregroundStyle(Theme.accent)
                     }
                 }

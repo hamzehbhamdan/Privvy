@@ -7,21 +7,40 @@ struct BillDetailView: View {
     let id: String
     @State private var editing: Transaction?
     @State private var limit = 24
+    @State private var memo = Memo<InsightsStamp, Detail>()
+
+    /// A bill's charges and how each one is classified. Found once per change in the data, not on every redraw.
+    private struct Detail {
+        var charges: [Transaction]
+        var flows: [String: FlowClass]
+    }
+
+    private func detail(_ s: RecurringStream, _ ins: Insights) -> Detail {
+        memo.get(ins.stamp) {
+            // Charges from hidden or uncounted accounts stay out, like everywhere else.
+            let skip = ins.uncountedAccountIDs
+            let charges = ins.charges(of: s).filter { !skip.contains($0.accountID) }
+            let ids = Set(charges.map(\.id))
+            let flows = Dictionary(ins.summary.rows.filter { ids.contains($0.txn.id) }.map { ($0.txn.id, $0.flow) },
+                                   uniquingKeysWith: { a, _ in a })
+            return Detail(charges: charges, flows: flows)
+        }
+    }
 
     var body: some View {
         let ins = app.insights
         let stream = (ins.bills + ins.incomeStreams).first { $0.id == id }
         Page(title: stream?.merchant ?? "Recurring") {
             if let s = stream {
-                let charges = ins.charges(of: s)
+                let found = detail(s, ins)
+                let charges = found.charges
                 scheduleCard(s, ins, latest: charges.first)
                 Card("Charges", warning: charges.isEmpty ? nil : "\(charges.count)",
                      info: "The payments this bill is matched to. A bill counts as paid when one of these lands within half a period of its due day.") {
                     if charges.isEmpty {
                         Text("No charges found yet.").font(Typography.sub).foregroundStyle(Theme.muted)
                     } else {
-                        let flows = Dictionary(ins.summary.rows.map { ($0.txn.id, $0.flow) }, uniquingKeysWith: { a, _ in a })
-                        SpendingGroupedRows(rows: charges.prefix(limit).map { ($0, flows[$0.id]) }, today: ins.today, showCategory: false) {
+                        SpendingGroupedRows(rows: charges.prefix(limit).map { ($0, found.flows[$0.id]) }, today: ins.today, showCategory: false) {
                             editing = $0
                         }
                         if charges.count > limit {
@@ -48,8 +67,8 @@ struct BillDetailView: View {
             }
             HStack(spacing: 18) {
                 stat("How often", spendingCadenceLabel(s.cadence))
-                stat("Due", dueText(s))
-                if let n = s.nextDay { stat("Next", Fmt.short(n)) }
+                stat("Due", billDueText(s))
+                if let n = s.nextDay { stat("Next", Fmt.dated(n, today: ins.today)) }
             }
             if let account {
                 let mask = account.mask.map { " ••\($0)" } ?? ""
@@ -88,5 +107,3 @@ func billDueText(_ s: RecurringStream) -> String {
     case .unknown: return "Varies"
     }
 }
-
-private func dueText(_ s: RecurringStream) -> String { billDueText(s) }

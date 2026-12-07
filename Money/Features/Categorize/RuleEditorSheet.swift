@@ -17,6 +17,17 @@ struct RuleEditorSheet: View {
     @State private var priority: Int
     @State private var priorityTouched: Bool
     @State private var confirmDelete = false
+    /// What the rule would change, worked out a moment after typing pauses (it reads every transaction).
+    @State private var impact: RuleImpact?
+
+    /// What the preview depends on. The rule's own id is left out: a new rule gets a fresh one on every read.
+    private struct PreviewKey: Equatable {
+        var kind: RuleMatchKind
+        var value: String
+        var category: CategoryID
+        var priority: Int
+        var data: InsightsStamp
+    }
 
     init(existing: Rule?) {
         self.existing = existing
@@ -55,6 +66,11 @@ struct RuleEditorSheet: View {
         r.id = existing?.id ?? r.id
         r.priority = priority
         return r
+    }
+
+    private var previewKey: PreviewKey? {
+        rule.map { PreviewKey(kind: $0.matchKind, value: $0.matchValue, category: $0.categoryID, priority: $0.priority,
+                              data: app.insights.stamp) }
     }
 
     var body: some View {
@@ -102,17 +118,18 @@ struct RuleEditorSheet: View {
                     Text("Lower numbers win when two rules match. New rules get a number based on how specific they are.")
                 }
                 Section("Preview") {
-                    if let rule {
-                        let impact = RulePreview.impact(of: rule, rows: ins.summary.rows, existing: ins.ledger.rules)
-                        Text(impactText(impact)).font(Typography.sub).foregroundStyle(Theme.muted)
-                        ForEach(impact.samples) { t in
-                            HStack {
-                                Text(t.displayMerchant).lineLimit(1)
-                                Spacer()
-                                Text(Fmt.short(t.day)).foregroundStyle(Theme.muted)
-                                Text(Fmt.money(abs(t.amountCents))).monospacedDigit()
+                    if rule != nil {
+                        if let impact {
+                            Text(impactText(impact)).font(Typography.sub).foregroundStyle(Theme.muted)
+                            ForEach(impact.samples) { t in
+                                HStack {
+                                    Text(t.displayMerchant).lineLimit(1)
+                                    Spacer()
+                                    Text(Fmt.dated(t.day, today: ins.today)).foregroundStyle(Theme.muted)
+                                    Text(Fmt.money(abs(t.amountCents))).monospacedDigit()
+                                }
+                                .font(Typography.sub)
                             }
-                            .font(Typography.sub)
                         }
                     } else {
                         Text("Fill in the condition to see what this rule would change.")
@@ -144,6 +161,12 @@ struct RuleEditorSheet: View {
             .onChange(of: kind) { updateSuggestedPriority() }
             .onChange(of: text) { updateSuggestedPriority() }
             .onAppear { updateSuggestedPriority() }
+            .task(id: previewKey) {
+                // Wait for a pause in typing, except the first time, so the sheet opens with its preview.
+                if impact != nil { try? await Task.sleep(for: .milliseconds(250)) }
+                guard !Task.isCancelled else { return }
+                impact = rule.map { RulePreview.impact(of: $0, rows: ins.summary.rows, existing: ins.ledger.rules) }
+            }
             .confirmationDialog("Delete this rule?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) {
                     guard let id = existing?.id else { return }

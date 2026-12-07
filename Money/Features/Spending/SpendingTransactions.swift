@@ -13,8 +13,31 @@ struct SpendingTransactionsSection: View {
     @State private var month: MonthKey?
     @State private var limit = 60
     @State private var editing: Transaction?
+    /// The search text after a short pause in typing, so a long list isn't searched on every keystroke.
+    @State private var settledQuery = ""
+    @State private var searchMemo = Memo<SearchKey, TransactionSearchResult>()
 
-    private var q: String { query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+    /// Everything a search result depends on. `limit` is left out on purpose: "Show more" only shows more of it.
+    private struct SearchKey: Equatable {
+        var text: String
+        var smart: TransactionQuery?
+        var category: CategoryID?
+        var account: String?
+        var month: MonthKey?
+        var data: InsightsStamp
+    }
+
+    init(query: String, smart: SmartSearchState) {
+        self.query = query
+        self.smart = smart
+        _settledQuery = State(initialValue: query)
+    }
+
+    private func clean(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+    /// What the list searches for: the typed text, once typing has paused.
+    private var q: String { clean(settledQuery) }
+    /// What the banner and button react to: the typed text right away.
+    private var typed: String { clean(query) }
 
     var body: some View {
         let ins = app.insights
@@ -30,6 +53,13 @@ struct SpendingTransactionsSection: View {
         }
         .sheet(item: $editing) { SpendingEditSheet(txn: $0) }
         .onChange(of: query) { limit = 60 }
+        .task(id: query) {
+            // Clearing the field shows everything again at once; typing waits for a pause.
+            if clean(query).isEmpty { settledQuery = query; return }
+            try? await Task.sleep(for: .milliseconds(200))
+            guard !Task.isCancelled else { return }
+            settledQuery = query
+        }
         .onChange(of: mode) { limit = 60 }
         .onChange(of: category) { limit = 60 }
         .onChange(of: account) { limit = 60 }
@@ -68,17 +98,21 @@ struct SpendingTransactionsSection: View {
         return parts.joined(separator: " · ")
     }
 
+    /// One search over rows from visible, counted accounts, remembered until the text, a filter or the data changes.
     private func filteredRows(_ ins: Insights) -> TransactionSearchResult {
-        var query = smart.query ?? TransactionQuery(text: q)
-        if let category { query.categoryIDs = query.categoryIDs.isEmpty ? [category] : query.categoryIDs.filter { $0 == category } }
-        if let account { query.accountIDs = query.accountIDs.isEmpty ? [account] : query.accountIDs.filter { $0 == account } }
-        var result = TransactionSearch.run(query, rows: ins.summary.rows, today: ins.today) { ins.category($0).name }
-        if let month {
-            result = TransactionSearch.run(TransactionQuery(period: .month(month)), rows: result.rows, today: ins.today) {
-                ins.category($0).name
+        let key = SearchKey(text: q, smart: smart.query, category: category, account: account, month: month, data: ins.stamp)
+        return searchMemo.get(key) {
+            var query = smart.query ?? TransactionQuery(text: q)
+            if let category { query.categoryIDs = query.categoryIDs.isEmpty ? [category] : query.categoryIDs.filter { $0 == category } }
+            if let account { query.accountIDs = query.accountIDs.isEmpty ? [account] : query.accountIDs.filter { $0 == account } }
+            var rows = ins.countedRows
+            // The month filter narrows the rows first, so the text search only reads that month.
+            if let month {
+                let days = QueryPeriod.month(month).range(today: ins.today)
+                rows = rows.filter { days.contains($0.txn.day) }
             }
+            return TransactionSearch.run(query, rows: rows, today: ins.today) { ins.category($0).name }
         }
-        return result
     }
 
     /// Shows how a typed sentence was understood, as removable chips. Before searching, offers to understand it.
@@ -110,7 +144,7 @@ struct SpendingTransactionsSection: View {
                 }
                 .scrollIndicators(.hidden)
             }
-        } else if q.split(separator: " ").count >= 2 {
+        } else if typed.split(separator: " ").count >= 2 {
             Button {
                 Task { await smart.interpret(query, insights: ins) }
             } label: {
@@ -136,7 +170,8 @@ struct SpendingTransactionsSection: View {
     /// One compact button for what the list shows and how it is filtered.
     private func optionsMenu(_ ins: Insights) -> some View {
         let cats = ins.ledger.categories.sorted { $0.sortOrder < $1.sortOrder }
-        let accounts = ins.ledger.accounts.filter { !$0.isHidden }
+        let skip = ins.uncountedAccountIDs
+        let accounts = ins.ledger.accounts.filter { !skip.contains($0.id) }
         let months = (0..<14).map { ins.currentMonth.adding(months: -$0) }
         let active = mode == .transactions ? activeCount : 0
         return Menu {

@@ -6,27 +6,25 @@ struct SpendingReportsSection: View {
 
     var body: some View {
         let ins = app.insights
-        let cur = ins.currentMonth
-        let months = (0..<12).map { cur.adding(months: -(11 - $0)) }
-        let range = DayRange(months[0].firstDay, ins.today)
+        // Every card here uses the same last 12 complete months as the chart. A month still in progress would
+        // read as a sudden drop on a line, and a half month would skew the averages.
+        let months = (1...12).map { ins.currentMonth.adding(months: -(13 - $0)) }
+        let range = DayRange(months[0].firstDay, months[11].lastDay)
         let totals = ins.summary.monthlyTotals(months: months)
-        trendCard(ins)
+        trendCard(months: months, totals: totals)
         totalsCard(months: months, totals: totals)
         merchantsCard(ins, range: range)
         incomeSourcesCard(ins, range: range, months: months, totals: totals)
     }
 
-    /// The last 12 complete months. A month still in progress would read as a sudden drop on a line.
-    private func trendCard(_ ins: Insights) -> some View {
-        let months = (1...12).map { ins.currentMonth.adding(months: -(13 - $0)) }
-        let totals = ins.summary.monthlyTotals(months: months)
+    private func trendCard(months: [MonthKey], totals: [MonthKey: MonthTotals]) -> some View {
         let points = months.flatMap { m -> [MonthlyLineChart.Point] in
             let income = totals[m]?.income ?? 0, spending = totals[m]?.spending ?? 0
             return [.init(month: spendingDate(m.firstDay), kind: "Income", value: Fmt.dollars(income)),
                     .init(month: spendingDate(m.firstDay), kind: "Spending", value: Fmt.dollars(spending))]
         }
-        return Card("Income and spending", info: "The last 12 full months. This month so far is in the totals below.") {
-            MonthlyLineChart(points: points)
+        return Card("Income and spending", info: "The last 12 full months. This month isn't included until it ends, here or in the cards below.") {
+            MonthlyLineChart(points: points, title: "Income and spending")
             HStack(spacing: 16) {
                 dot(Theme.accent, "Income")
                 dot(Theme.spend, "Spending")
@@ -45,7 +43,7 @@ struct SpendingReportsSection: View {
         let income = months.reduce(Cents(0)) { $0 + (totals[$1]?.income ?? 0) }
         let spending = months.reduce(Cents(0)) { $0 + (totals[$1]?.spending ?? 0) }
         let net = income - spending
-        return Card("12-month totals", info: "Adds up the twelve months in the chart above. Transfers and card payments are not counted.") {
+        return Card("12-month totals", info: "Adds up the twelve full months in the chart above, not this month. Transfers and card payments are not counted.") {
             totalRow("Income", Fmt.money(income, cents: false), Theme.accent)
             Divider().overlay(Theme.line)
             totalRow("Spending", Fmt.money(spending, cents: false), Theme.ink)
@@ -64,10 +62,10 @@ struct SpendingReportsSection: View {
 
     private func merchantsCard(_ ins: Insights, range: DayRange) -> some View {
         let top = ins.summary.topMerchants(range: range, limit: 10)
-        return Card("Top merchants, 12 months") {
+        return Card("Top merchants, 12 months", info: "Where you spent the most over the twelve full months in the chart above, not this month.") {
             if top.isEmpty { Text("No spending yet.").font(Typography.sub).foregroundStyle(Theme.muted) }
             ForEach(top, id: \.normalized) { m in
-                MoneyRow(title: m.merchant, subtitle: "\(m.count) \(m.count == 1 ? "purchase" : "purchases")") {
+                MoneyRow(title: m.merchant, subtitle: "\(m.count) \(m.count == 1 ? "payment" : "payments")") {
                     Text(Fmt.money(m.cents, cents: false)).font(Typography.amount).foregroundStyle(Theme.ink)
                 }
             }
@@ -88,7 +86,7 @@ struct SpendingReportsSection: View {
             default: return nil
             }
         }
-        return Card("Income sources", info: "Average month is the 12-month total divided by the months with data. The plan column appears once you have saved a budget for this month.") {
+        return Card("Income sources", info: "Average month is the total for the twelve full months in the chart above, divided by the months with data. The plan column appears once you have saved a budget for this month.") {
             HStack {
                 Text("Source").frame(maxWidth: .infinity, alignment: .leading)
                 Text("Avg month").frame(width: 82, alignment: .trailing)

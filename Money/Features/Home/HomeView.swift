@@ -115,10 +115,7 @@ private struct HomeNetWorthCard: View {
         }
     }
 
-    /// "Dec 6", or "Dec 6, 2025" outside the current year.
-    private func dayText(_ day: DayKey) -> String {
-        day.year == app.insights.today.year ? Fmt.short(day) : "\(Fmt.short(day)), \(day.year)"
-    }
+    private func dayText(_ day: DayKey) -> String { Fmt.dated(day, today: app.insights.today) }
 
     /// Net worth days are stored at midnight UTC, so they're labelled in UTC to show the right day.
     private static let utcDay: Date.FormatStyle = {
@@ -273,18 +270,27 @@ private struct HomeBudgetCard: View {
         }
     }
 
+    /// The "?" sits in the card's header, so the card is not one big button: the figures and the chevron open Budget.
     private func card(_ s: BudgetSummary) -> some View {
-        Button(action: open) {
-            Card("Budget", info: "Left to spend is this month's plan minus what you have spent and the bills still due. Safe per day spreads that over the days left, today included.") {
+        let over = s.freeToSpendCents < 0
+        return Card("Budget", info: "Free to spend is this month's plan minus what you have spent and the bills still due. Safe per day spreads that over the days left, today included.") {
+            Button(action: open) {
                 Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.faint)
-            } content: {
+                    .padding(10)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(-10)
+            .accessibilityHidden(true)
+        } content: {
+            Button(action: open) {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(alignment: .firstTextBaseline) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Left to spend").font(Typography.tiny).foregroundStyle(Theme.muted)
-                            Text(Fmt.money(s.freeToSpendCents, cents: false))
+                            Text(over ? "Over by" : "Free to spend").font(Typography.tiny).foregroundStyle(Theme.muted)
+                            Text(Fmt.money(abs(s.freeToSpendCents), cents: false))
                                 .font(Typography.mid)
-                                .foregroundStyle(s.freeToSpendCents < 0 ? Theme.rust : Theme.ink)
+                                .foregroundStyle(over ? Theme.rust : Theme.ink)
                         }
                         Spacer()
                         VStack(alignment: .trailing, spacing: 2) {
@@ -296,12 +302,15 @@ private struct HomeBudgetCard: View {
                     ProgressBar(fraction: Double(s.spentCents) / Double(plan),
                                 committed: Double(max(s.billsDueCents, 0)) / Double(plan),
                                 color: s.status == .overPace ? Theme.rust : Theme.accent)
-                    Text("\(Fmt.money(s.spentCents, cents: false)) spent of \(Fmt.money(s.planTotalCents, cents: false)), \(s.daysLeft) days left")
+                    Text("\(Fmt.money(s.spentCents, cents: false)) spent of \(Fmt.money(s.planTotalCents, cents: false)), \(budgetDaysLeftText(s))")
                         .font(Typography.tiny).foregroundStyle(Theme.muted)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityHint("Opens Budget")
         }
-        .buttonStyle(.plain)
     }
 }
 
@@ -349,11 +358,7 @@ private struct HomeLatestCard: View {
     let seeAll: () -> Void
 
     var body: some View {
-        let hidden = Set(app.ledger.accounts.filter { $0.isHidden || !$0.includeInNetWorth }.map(\.id))
-        let rows = app.insights.summary.rows
-            .filter { !hidden.contains($0.txn.accountID) }
-            .sorted { ($0.txn.day, $0.txn.id) > ($1.txn.day, $1.txn.id) }
-            .prefix(8)
+        let rows = app.insights.latestCounted(8)
         Card("Latest transactions") {
             Button("See all", action: seeAll).font(Typography.sub).foregroundStyle(Theme.accent)
         } content: {
@@ -361,7 +366,7 @@ private struct HomeLatestCard: View {
                 Callout { Text("No transactions yet.") }
             } else {
                 VStack(spacing: 0) {
-                    ForEach(Array(rows), id: \.txn.id) { r in
+                    ForEach(rows, id: \.txn.id) { r in
                         HomeTxnRow(txn: r.txn, categoryID: r.categoryID, showDate: true)
                     }
                 }
@@ -376,6 +381,15 @@ private struct HomeTxnRow: View {
     let categoryID: CategoryID
     var showDate = false
 
+    /// "Today · Harbor Rewards ••6604 · Pending", then without the digits, then without the account.
+    private var subtitleVariants: [String] {
+        func line(_ account: String?) -> String {
+            [showDate ? Fmt.relative(txn.day, today: app.today) : nil, account, txn.pending ? "Pending" : nil]
+                .compactMap { $0 }.joined(separator: " · ")
+        }
+        return (spendingAccountWordings(app.insights, txn.accountID).map { line($0) } + [line(nil)]).filter { !$0.isEmpty }
+    }
+
     var body: some View {
         let cat = app.insights.category(categoryID)
         let income = txn.amountCents < 0
@@ -383,9 +397,7 @@ private struct HomeTxnRow: View {
             Circle().fill(cat.color).frame(width: 10, height: 10)
             VStack(alignment: .leading, spacing: 2) {
                 Text(txn.displayMerchant).font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.ink).lineLimit(1)
-                Text([showDate ? Fmt.relative(txn.day, today: app.today) : nil, app.insights.accountName(txn.accountID),
-                      txn.pending ? "Pending" : nil].compactMap { $0 }.joined(separator: " · "))
-                    .font(Typography.tiny).foregroundStyle(Theme.muted).lineLimit(1)
+                FittingText(subtitleVariants)
             }
             Spacer(minLength: 8)
             Text(Fmt.money(-txn.amountCents, signed: income))

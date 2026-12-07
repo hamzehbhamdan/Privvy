@@ -281,7 +281,7 @@ struct SpendingOverviewSection: View {
         return Card("Top merchants", info: "Where the most money went this month, with refunds netted out.") {
             if top.isEmpty { Text("No spending yet this month.").font(Typography.sub).foregroundStyle(Theme.muted) }
             ForEach(top, id: \.normalized) { m in
-                MoneyRow(title: m.merchant, subtitle: "\(m.count) \(m.count == 1 ? "purchase" : "purchases")") {
+                MoneyRow(title: m.merchant, subtitle: "\(m.count) \(m.count == 1 ? "payment" : "payments")") {
                     Text(Fmt.money(m.cents)).font(Typography.amount).foregroundStyle(Theme.ink)
                 }
             }
@@ -331,7 +331,7 @@ struct SpendingCategoryDetail: View {
         switch mode {
         case .thisMonth: "\(Fmt.month(ins.currentMonth))"
         case .lastMonth: "\(Fmt.month(ins.currentMonth.previous))"
-        case .average: "\(Fmt.short(range.start)) to \(Fmt.short(range.end)) (12 months)"
+        case .average: "\(Fmt.month(range.start.monthKey)) to \(Fmt.month(range.end.monthKey))"
         }
     }
 }
