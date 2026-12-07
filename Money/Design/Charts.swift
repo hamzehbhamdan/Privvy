@@ -7,7 +7,6 @@ struct ChartPoint: Identifiable, Hashable {
     var id: Date { date }
     let date: Date
     let value: Double
-    var dashed = false
 }
 
 /// The label shown while a finger rests on a chart: the x value, then each line's value.
@@ -67,7 +66,25 @@ struct TrendChart: View {
     var xFormat: Date.FormatStyle = .dateTime.month(.abbreviated).day()
     /// Date format in the readout.
     var readoutFormat: Date.FormatStyle = .dateTime.month(.abbreviated).day()
+    /// Name for VoiceOver ("Net worth"). Defaults to the main series' label.
+    var title: String? = nil
     @State private var selected: Date?
+
+    /// One sentence for VoiceOver: what the chart shows, where it ends, and how far it moved.
+    /// The main series is the last one drawn; pieces of one line share a label.
+    private var summary: String {
+        let name = title ?? series.last(where: { !$0.label.isEmpty })?.label ?? "Chart"
+        let label = series.last?.label ?? ""
+        let pts = series.filter { $0.label == label }.flatMap(\.points).sorted { $0.date < $1.date }
+        guard let first = pts.first, let last = pts.last, pts.count > 1 else {
+            return pts.last.map { "\(name), \(Self.money($0.value))" } ?? "\(name), no data"
+        }
+        let delta = last.value - first.value
+        let move = delta == 0 ? "no change" : "\(delta > 0 ? "up" : "down") \(Self.money(abs(delta)))"
+        return "\(name), now \(Self.money(last.value)), \(move) over the period shown"
+    }
+
+    private static func money(_ dollars: Double) -> String { Fmt.money(Cents((dollars * 100).rounded()), cents: false) }
 
     /// Values at a date: one per label, from the first series that has a point there.
     private func readout(at date: Date) -> [ChartReadout.Row] {
@@ -111,7 +128,8 @@ struct TrendChart: View {
                         .lineStyle(StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round, dash: s.dashed ? [4, 4] : []))
                         .interpolationMethod(.monotone)
                 }
-                if let last = s.points.last {
+                // Only the end of the whole line: a line drawn in solid and dashed pieces would otherwise get a dot at each switch.
+                if s.id == series.last?.id, let last = s.points.last {
                     PointMark(x: .value("Day", last.date), y: .value("Value", last.value))
                         .foregroundStyle(s.color)
                         .symbolSize(40)
@@ -154,6 +172,7 @@ struct TrendChart: View {
             }
         }
         .chartXSelection(value: $selected)
+        .accessibilityLabel(summary)
         .frame(height: height)
         if let domain {
             chart.chartYScale(domain: domain)
@@ -177,10 +196,24 @@ struct MonthlyLineChart: View {
     var height: CGFloat = 210
     /// Fill under the line when there is a single series.
     var area = false
+    /// Name for VoiceOver.
+    var title = "Monthly totals"
     static let colors: KeyValuePairs<String, Color> = ["Income": Theme.accent, "Spending": Theme.spend]
     @State private var selected: Date?
 
     private func color(_ kind: String) -> Color { kind == "Income" ? Theme.accent : Theme.spend }
+
+    /// "Income and spending, latest month Nov 2026: Income $5,200, Spending $3,100".
+    private var summary: String {
+        guard let latest = points.map(\.month).max() else { return "\(title), no data" }
+        let kinds = points.reduce(into: [String]()) { if !$0.contains($1.kind) { $0.append($1.kind) } }
+        let values = kinds.compactMap { k in
+            points.first { $0.kind == k && $0.month == latest }.map {
+                "\(k) \(Fmt.money(Cents(($0.value * 100).rounded()), cents: false))"
+            }
+        }
+        return "\(title), latest month \(latest.formatted(.dateTime.month(.abbreviated).year())): \(values.joined(separator: ", "))"
+    }
 
     var body: some View {
         let snapped = selected.flatMap { nearestDate($0, in: points.map(\.month)) }
@@ -228,6 +261,7 @@ struct MonthlyLineChart: View {
                 AxisValueLabel(format: .dateTime.month(.abbreviated)).font(.system(size: 10.5)).foregroundStyle(Theme.muted)
             }
         }
+        .accessibilityLabel(summary)
         .frame(height: height)
     }
 }

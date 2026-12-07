@@ -14,13 +14,19 @@ enum Fmt {
 
     /// "Dec 4"
     static func short(_ d: DayKey) -> String { "\(monthNames[d.month - 1]) \(d.day)" }
-    /// "Friday, Dec 4"
     /// "Dec 9", with the year when it isn't this year ("Dec 9, 2024").
     static func dated(_ d: DayKey, today: DayKey = .today()) -> String {
         d.year == today.year ? short(d) : "\(short(d)), \(d.year)"
     }
 
+    /// "Friday, Dec 4"
     static func long(_ d: DayKey) -> String { "\(dayNames[d.weekday]), \(short(d))" }
+
+    /// "Friday, Dec 4", with the year when it isn't this year ("Friday, Dec 4, 2025").
+    /// For lists that can reach back more than a year, where two "Friday, Dec 4" would look alike.
+    static func longDated(_ d: DayKey, today: DayKey = .today()) -> String {
+        "\(dayNames[d.weekday]), \(dated(d, today: today))"
+    }
     /// "December 2026"
     static func month(_ m: MonthKey) -> String {
         let full = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]

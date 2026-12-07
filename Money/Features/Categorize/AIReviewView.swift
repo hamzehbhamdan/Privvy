@@ -54,16 +54,16 @@ struct AIReviewView: View {
                         .font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.ink)
                     Spacer()
                     if remaining > 0 || app.isCategorizing {
-                    Button {
-                        Task { await app.categorizeRemaining() }
-                    } label: {
-                        HStack(spacing: 6) {
-                            if app.isCategorizing { ProgressView().controlSize(.small).tint(.white) } else { Image(systemName: "sparkles") }
-                            Text(app.isCategorizing ? "Sorting…" : "Sort now")
+                        Button {
+                            Task { await app.categorizeRemaining() }
+                        } label: {
+                            HStack(spacing: 6) {
+                                if app.isCategorizing { ProgressView().controlSize(.small).tint(.white) } else { Image(systemName: "sparkles") }
+                                Text(app.isCategorizing ? "Sorting…" : "Sort now")
+                            }
                         }
-                    }
-                    .buttonStyle(.pill)
-                    .disabled(app.isCategorizing)
+                        .buttonStyle(.pill)
+                        .disabled(app.isCategorizing)
                     }
                 }
             }

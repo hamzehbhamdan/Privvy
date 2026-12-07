@@ -5,12 +5,26 @@ import SwiftUI
 /// and edit or remove saved rules.
 struct RulesView: View {
     @Environment(AppModel.self) private var app
-    @State private var request = ""
+    /// Bumped to empty the request field, which keeps its own text so typing here doesn't redraw this whole page.
+    @State private var clearRequest = 0
     @State private var drafting = false
     @State private var drafts: [Draft] = []
     @State private var draftError: String?
     @State private var editor: RuleEditorDraft?
-    @FocusState private var focused: Bool
+    @State private var pendingDelete: Rule?
+    @State private var analysisMemo = Memo<AnalysisKey, Analysis>()
+
+    private struct AnalysisKey: Equatable {
+        var data: InsightsStamp
+        var rules: [Rule]
+    }
+
+    /// What the page works out from every transaction: suggestions, and how many each saved rule matches.
+    /// Found once per change in the data or the rules, not on every redraw.
+    private struct Analysis {
+        var suggestions: [RuleSuggestion]
+        var matched: [UUID: Int]
+    }
 
     struct Draft: Identifiable {
         var id: UUID { rule.id }
@@ -20,12 +34,18 @@ struct RulesView: View {
 
     var body: some View {
         let ins = app.insights
-        let suggestions = RuleSuggester.suggest(transactions: ins.ledger.transactions, rules: ins.ledger.rules)
-            .filter { !app.dismissedSuggestions.contains($0.rule.matchValue) }
+        let analysis = analysisMemo.get(AnalysisKey(data: ins.stamp, rules: ins.ledger.rules)) {
+            Analysis(
+                suggestions: RuleSuggester.suggest(transactions: ins.ledger.transactions, rules: ins.ledger.rules),
+                matched: Dictionary(ins.ledger.rules.map {
+                    ($0.id, RulePreview.impact(of: $0, rows: ins.summary.rows, existing: ins.ledger.rules).matched)
+                }, uniquingKeysWith: { a, _ in a }))
+        }
+        let suggestions = analysis.suggestions.filter { !app.dismissedSuggestions.contains($0.rule.matchValue) }
         Page(title: "Category rules") {
             describeCard(ins)
             if !suggestions.isEmpty { suggestionsCard(suggestions, ins) }
-            rulesCard(ins)
+            rulesCard(ins, matched: analysis.matched)
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -34,6 +54,13 @@ struct RulesView: View {
             }
         }
         .sheet(item: $editor) { RuleEditorSheet(existing: $0.rule) }
+        .confirmationDialog("Delete this rule?", isPresented: Binding(get: { pendingDelete != nil },
+                                                                      set: { if !$0 { pendingDelete = nil } }),
+                            titleVisibility: .visible, presenting: pendingDelete) { rule in
+            Button("Delete", role: .destructive) { Task { await app.deleteRule(rule.id) } }
+        } message: { _ in
+            Text("Its transactions go back to their other categories.")
+        }
     }
 
     // MARK: Describe
@@ -45,26 +72,8 @@ struct RulesView: View {
             if let reason = AIAvailability.unavailableReason {
                 Callout { Text("\(reason) You can still add rules with the + button.") }
             } else {
-                TextField("e.g. Uber Eats is dining, other Uber rides are transport", text: $request, axis: .vertical)
-                    .lineLimit(2...4)
-                    .font(Typography.body)
-                    .focused($focused)
-                    .padding(12)
-                    .background(Theme.fill, in: .rect(cornerRadius: 12))
-                    .submitLabel(.done)
-                HStack {
-                    Button {
-                        focused = false
-                        Task { await draft(ins) }
-                    } label: {
-                        HStack(spacing: 6) {
-                            if drafting { ProgressView().controlSize(.small).tint(.white) } else { Image(systemName: "sparkles") }
-                            Text(drafting ? "Drafting…" : "Draft rules")
-                        }
-                    }
-                    .buttonStyle(.pill)
-                    .disabled(drafting || request.trimmingCharacters(in: .whitespaces).count < 3)
-                    Spacer()
+                RuleRequestField(drafting: drafting, clear: clearRequest) { text in
+                    Task { await draft(text, ins) }
                 }
                 if let draftError {
                     Text(draftError).font(Typography.sub).foregroundStyle(Theme.rust)
@@ -115,7 +124,7 @@ struct RulesView: View {
                     Task {
                         await app.saveRules(chosen)
                         drafts = []
-                        request = ""
+                        clearRequest += 1
                     }
                 }
                 .buttonStyle(.pill)
@@ -126,7 +135,7 @@ struct RulesView: View {
         .padding(.top, 4)
     }
 
-    private func draft(_ ins: Insights) async {
+    private func draft(_ request: String, _ ins: Insights) async {
         drafting = true
         draftError = nil
         defer { drafting = false }
@@ -166,7 +175,7 @@ struct RulesView: View {
 
     // MARK: Saved rules
 
-    private func rulesCard(_ ins: Insights) -> some View {
+    private func rulesCard(_ ins: Insights, matched: [UUID: Int]) -> some View {
         let rules = ins.ledger.rules.sorted { ($0.priority, $0.matchValue) < ($1.priority, $1.matchValue) }
         return Card("Your rules", warning: rules.isEmpty ? nil : "\(rules.count)",
                     info: "Rules run first, before your own one-off changes, learned merchants, your bank's categories and Apple Intelligence. When two rules match, the one listed higher wins.") {
@@ -176,14 +185,14 @@ struct RulesView: View {
             } else {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(rules) { r in
-                        let impact = RulePreview.impact(of: r, rows: ins.summary.rows, existing: ins.ledger.rules)
+                        let count = matched[r.id] ?? 0
                         Button { editor = RuleEditorDraft(rule: r) } label: {
                             HStack(spacing: 12) {
                                 Circle().fill(ins.category(r.categoryID).color).frame(width: 10, height: 10)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(RuleDescriber.condition(r) { ins.accountName($0) })
                                         .font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.ink).lineLimit(2)
-                                    Text("\(ins.category(r.categoryID).name) · \(impact.matched) transaction\(impact.matched == 1 ? "" : "s")")
+                                    Text("\(ins.category(r.categoryID).name) · \(count) transaction\(count == 1 ? "" : "s")")
                                         .font(Typography.tiny).foregroundStyle(Theme.muted)
                                 }
                                 Spacer(minLength: 8)
@@ -194,13 +203,50 @@ struct RulesView: View {
                         }
                         .buttonStyle(.plain)
                         .contextMenu {
-                            Button("Delete rule", systemImage: "trash", role: .destructive) { Task { await app.deleteRule(r.id) } }
+                            Button("Delete rule", systemImage: "trash", role: .destructive) { pendingDelete = r }
                         }
                         Divider().overlay(Theme.line)
                     }
                 }
             }
         }
+    }
+}
+
+/// The "Describe a rule" box and its button. It keeps its own text, so each keystroke redraws only this view.
+private struct RuleRequestField: View {
+    let drafting: Bool
+    /// Changes when the parent wants the box emptied (after the rules are saved).
+    let clear: Int
+    let onDraft: (String) -> Void
+    @State private var text = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            TextField("e.g. Uber Eats is dining, other Uber rides are transport", text: $text, axis: .vertical)
+                .lineLimit(2...4)
+                .font(Typography.body)
+                .focused($focused)
+                .padding(12)
+                .background(Theme.fill, in: .rect(cornerRadius: 12))
+                .submitLabel(.done)
+            HStack {
+                Button {
+                    focused = false
+                    onDraft(text)
+                } label: {
+                    HStack(spacing: 6) {
+                        if drafting { ProgressView().controlSize(.small).tint(.white) } else { Image(systemName: "sparkles") }
+                        Text(drafting ? "Drafting…" : "Draft rules")
+                    }
+                }
+                .buttonStyle(.pill)
+                .disabled(drafting || text.trimmingCharacters(in: .whitespaces).count < 3)
+                Spacer()
+            }
+        }
+        .onChange(of: clear) { text = "" }
     }
 }
 

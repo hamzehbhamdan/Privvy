@@ -7,6 +7,16 @@ struct BudgetView: View {
     @State private var editing = false
     @State private var draft: [CategoryID: Cents] = [:]
     @State private var showBuilder = false
+    /// Last month's (or the average's) spending to compare with. Found once per change in the data, month or choice,
+    /// not on every plus or minus tap while editing.
+    @State private var compareMemo = Memo<CompareKey, Cents>()
+
+    private struct CompareKey: Equatable {
+        var data: InsightsStamp
+        var back: Int
+        var month: MonthKey
+        var day: Int
+    }
 
     private var insights: Insights { app.insights }
     private var current: MonthKey { insights.currentMonth }
@@ -74,9 +84,8 @@ struct BudgetView: View {
 
     // MARK: Advisor
 
-    /// Placeholder for the AI advisor notes.
+    /// The advisor's notes card (v1.2, spec 8.3). Hidden when the on-device model is unavailable, and while editing.
     @ViewBuilder private var advisorSlot: some View {
-        // Advisor notes (v1.2, spec 8.3). Hidden when the on-device model is unavailable, and while editing.
         if !editing { BudgetAdvisorCard(month: shown) }
     }
 
@@ -86,6 +95,7 @@ struct BudgetView: View {
         HStack {
             Button { step(-1) } label: { Image(systemName: "chevron.left").frame(width: 36, height: 36) }
                 .disabled(shown <= earliest || editing)
+                .accessibilityLabel("Previous month")
             Spacer()
             VStack(spacing: 2) {
                 Text(Fmt.month(shown)).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
@@ -94,6 +104,7 @@ struct BudgetView: View {
             Spacer()
             Button { step(1) } label: { Image(systemName: "chevron.right").frame(width: 36, height: 36) }
                 .disabled(shown >= current || editing)
+                .accessibilityLabel("Next month")
         }
         .foregroundStyle(Theme.accent)
         .padding(.horizontal, 6)
@@ -140,7 +151,7 @@ struct BudgetView: View {
                 if isCurrent {
                     stat("Safe per day", Fmt.money(s.safePerDayCents, cents: false))
                     Spacer()
-                    stat("Days left", "\(s.daysLeft)")
+                    stat("Days left", "\(budgetDaysLeftToday(s))")
                     Spacer()
                 }
                 stat(isCurrent ? "Projected" : "Total", Fmt.money(s.projectedTotalCents, cents: false),
@@ -152,7 +163,8 @@ struct BudgetView: View {
     /// Spent so far against the same days of an earlier month (or the 12-month average), picked from a menu.
     private func compareRow(spent: Cents) -> some View {
         let day = isCurrent ? insights.today.day : shown.daysInMonth
-        let other = Compare.spent(insights.summary, back: compareBack, from: shown, throughDay: day)
+        let key = CompareKey(data: insights.stamp, back: compareBack, month: shown, day: day)
+        let other = compareMemo.get(key) { Compare.spent(insights.summary, back: compareBack, from: shown, throughDay: day) }
         let diff = spent - other
         return HStack(alignment: .center, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
@@ -240,6 +252,17 @@ struct BudgetView: View {
     }
 
     private func frac(_ a: Cents, _ b: Cents) -> Double { b > 0 ? Double(a) / Double(b) : 0 }
+}
+
+/// Days left in the current month counting today. `BudgetSummary.daysLeft` counts only the days after today (it is 0
+/// on the last day), but Safe per day divides by the days after today plus today. Showing this number keeps
+/// "Safe per day × days left ≈ Free to spend" true on screen. For the current month only.
+func budgetDaysLeftToday(_ s: BudgetSummary) -> Int { s.daysLeft + 1 }
+
+/// "12 days left", "1 day left".
+func budgetDaysLeftText(_ s: BudgetSummary) -> String {
+    let n = budgetDaysLeftToday(s)
+    return "\(n) \(n == 1 ? "day" : "days") left"
 }
 
 func budgetLabel(_ s: BudgetStatus) -> String {

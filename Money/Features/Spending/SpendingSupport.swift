@@ -40,9 +40,16 @@ func spendingCadenceLabel(_ c: Cadence) -> String {
     }
 }
 
+/// Day heading for a list: "Today, Dec 7", or "Friday, Dec 4" (with the year when it isn't this year).
 func spendingDayTitle(_ d: DayKey, today: DayKey) -> String {
     let rel = Fmt.relative(d, today: today)
-    return rel == Fmt.short(d) ? Fmt.long(d) : "\(rel), \(Fmt.short(d))"
+    return rel == Fmt.short(d) ? Fmt.longDated(d, today: today) : "\(rel), \(Fmt.short(d))"
+}
+
+/// An account as a row subtitle wants it, widest to narrowest: "Granite Card ••1234", then "Granite Card".
+func spendingAccountWordings(_ ins: Insights, _ accountID: String) -> [String] {
+    guard let a = ins.ledger.account(accountID) else { return ["Account"] }
+    return [a.displayName, a.name]
 }
 
 /// One transaction row: category-colored initial, tags, amount. Money in is shown with a plus in accent.
@@ -61,8 +68,7 @@ struct SpendingTxnRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(txn.displayMerchant)
                     .font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.ink).lineLimit(1)
-                Text(showCategory ? "\(cat.name) · \(ins.accountName(txn.accountID))" : ins.accountName(txn.accountID))
-                    .font(Typography.tiny).foregroundStyle(Theme.muted).lineLimit(1)
+                FittingText(subtitleVariants(ins, cat.name))
                 tags
             }
             Spacer(minLength: 8)
@@ -72,6 +78,13 @@ struct SpendingTxnRow: View {
         }
         .padding(.vertical, 8)
         .contentShape(Rectangle())
+    }
+
+    /// What fits on one line: category and account with its last digits, then without them, then the category alone.
+    private func subtitleVariants(_ ins: Insights, _ category: String) -> [String] {
+        let account = spendingAccountWordings(ins, txn.accountID)
+        guard showCategory else { return account }
+        return account.map { "\(category) · \($0)" } + [category]
     }
 
     @ViewBuilder private var tags: some View {

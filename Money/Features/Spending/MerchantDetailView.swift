@@ -19,16 +19,30 @@ struct MerchantDetailView: View {
     let merchant: String
     @State private var editing: Transaction?
     @State private var limit = 40
+    @State private var memo = Memo<InsightsStamp, History>()
+
+    /// This merchant's rows (from visible, counted accounts) and its last 12 full months, found once per change in the
+    /// data instead of scanning every transaction on each redraw.
+    private struct History {
+        var rows: [ClassifiedTransaction]
+        var months: [MerchantMonth]
+    }
 
     var body: some View {
         let ins = app.insights
         let summary = app.merchants.first { $0.id == merchant }
-        let rows = MerchantDirectory.rows(for: merchant, in: ins.summary.rows)
+        let history = memo.get(ins.stamp) {
+            let rows = ins.counted(MerchantDirectory.rows(for: merchant, in: ins.summary.rows))
+            // Full months only: a month in progress would read as a drop on the line.
+            return History(rows: rows, months: MerchantDirectory.monthly(for: merchant, in: rows,
+                                                                         today: ins.currentMonth.adding(months: -1).lastDay))
+        }
+        let rows = history.rows
         Page(title: summary?.name ?? merchant) {
             if let summary {
                 header(summary, ins)
                 categoryCard(summary, ins)
-                if summary.spendingCents != 0 { chartCard(ins) }
+                if summary.spendingCents != 0 { chartCard(history.months) }
             }
             Card("Transactions", warning: rows.isEmpty ? nil : "\(rows.count)") {
                 if rows.isEmpty {
@@ -48,7 +62,7 @@ struct MerchantDetailView: View {
 
     private func header(_ m: MerchantSummary, _ ins: Insights) -> some View {
         let isIncome = m.incomeCents > m.spendingCents
-        return Card(isIncome ? "Received" : "Spent", warning: "since \(Fmt.short(m.firstDay)) \(m.firstDay.year)") {
+        return Card(isIncome ? "Received" : "Spent", warning: "since \(Fmt.dated(m.firstDay, today: ins.today))") {
             Text(Fmt.money(isIncome ? m.incomeCents : m.spendingCents, cents: false))
                 .font(Typography.big).foregroundStyle(Theme.ink)
             HStack(spacing: 18) {
@@ -103,17 +117,14 @@ struct MerchantDetailView: View {
         }
     }
 
-    private func chartCard(_ ins: Insights) -> some View {
-        // Full months only: a month in progress would read as a drop on the line.
-        let months = MerchantDirectory.monthly(for: merchant, in: ins.summary.rows,
-                                               today: ins.currentMonth.adding(months: -1).lastDay)
+    private func chartCard(_ months: [MerchantMonth]) -> some View {
         let points = months.map {
             MonthlyLineChart.Point(month: spendingDate($0.month.firstDay), kind: "Spending", value: Fmt.dollars(max($0.spendingCents, 0)))
         }
         let active = months.filter { $0.count > 0 }
         let avg = active.isEmpty ? 0 : active.reduce(Cents(0)) { $0 + $1.spendingCents } / Cents(active.count)
         return Card("Last 12 full months", warning: active.isEmpty ? nil : "\(Fmt.money(avg, cents: false)) a month when you go") {
-            MonthlyLineChart(points: points, height: 150, area: true)
+            MonthlyLineChart(points: points, height: 150, area: true, title: "Spending by month")
         }
     }
 }
