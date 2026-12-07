@@ -88,7 +88,7 @@ public enum PlaidError: Error, Sendable, Equatable, LocalizedError {
         case .institutionUnavailable: "The bank isn't responding right now. Showing your last synced data."
         case .mutationDuringPagination: "Your data changed while syncing. Try again."
         case .invalidAccessToken: "Plaid no longer recognizes this connection. Reconnect the account."
-        case .productUnavailable: "This account doesn't support that data."
+        case .productUnavailable(let c): "This account doesn't support that data (\(c))."
         case .transport(let m): m
         case .hostNotAllowed: "Blocked a request to an unexpected server."
         case .invalidResponse: "Plaid sent a response the app couldn't read."

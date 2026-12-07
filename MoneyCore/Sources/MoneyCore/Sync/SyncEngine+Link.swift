@@ -6,18 +6,23 @@ extension SyncEngine {
     /// (re-authentication: never create a new item to fix a login).
     public func createLinkToken(updateItemID: String? = nil) async throws -> String {
         let userID = try vault.clientUserID()
-        let request: LinkTokenCreateRequest
+        let api = self.api
         if let updateItemID {
             guard let token = try vault.accessToken(itemID: updateItemID) else {
                 throw SyncError.missingAccessToken(itemID: updateItemID)
             }
-            request = .update(clientUserID: userID, accessToken: token, redirectURI: redirectURI)
-        } else {
-            request = .newLink(clientUserID: userID, redirectURI: redirectURI)
+            let request = LinkTokenCreateRequest.update(clientUserID: userID, accessToken: token, redirectURI: redirectURI)
+            return try await call(nil) { try await api.createLinkToken(request) }.linkToken
         }
-        let api = self.api
-        let response = try await call(nil) { try await api.createLinkToken(request) }
-        return response.linkToken
+        // A link token creates no item, so retrying costs nothing. If the plan doesn't include liabilities or
+        // investments, Plaid refuses the token; fall back to transactions only.
+        let full = LinkTokenCreateRequest.newLink(clientUserID: userID, redirectURI: redirectURI)
+        do {
+            return try await call(nil) { try await api.createLinkToken(full) }.linkToken
+        } catch PlaidError.productUnavailable {
+            let basic = LinkTokenCreateRequest.newLink(clientUserID: userID, redirectURI: redirectURI, transactionsOnly: true)
+            return try await call(nil) { try await api.createLinkToken(basic) }.linkToken
+        }
     }
 
     /// Exchange Link's public token and create the item. Refuses a second item for the same institution

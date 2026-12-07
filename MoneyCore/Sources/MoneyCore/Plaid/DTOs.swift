@@ -42,11 +42,14 @@ public struct LinkTokenCreateRequest: Codable, Hashable, Sendable {
     public var accessToken: String?
     public var redirectUri: String?
 
-    /// New link: transactions and liabilities where supported, investments optional, 730 days of history.
-    public static func newLink(clientUserID: String, redirectURI: String? = nil) -> LinkTokenCreateRequest {
+    /// New link: transactions required (Plaid needs at least one product in `products`), liabilities where
+    /// supported, investments optional, 730 days of history. `transactionsOnly` drops the extras, for plans
+    /// that don't include them.
+    public static func newLink(clientUserID: String, redirectURI: String? = nil, transactionsOnly: Bool = false) -> LinkTokenCreateRequest {
         LinkTokenCreateRequest(user: User(clientUserId: clientUserID),
-                               requiredIfSupportedProducts: ["transactions", "liabilities"],
-                               optionalProducts: ["investments"],
+                               products: ["transactions"],
+                               requiredIfSupportedProducts: transactionsOnly ? nil : ["liabilities"],
+                               optionalProducts: transactionsOnly ? nil : ["investments"],
                                transactions: TransactionsConfig(daysRequested: 730),
                                redirectUri: redirectURI)
     }
