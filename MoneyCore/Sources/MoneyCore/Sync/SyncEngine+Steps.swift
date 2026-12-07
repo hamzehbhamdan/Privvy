@@ -1,0 +1,196 @@
+import Foundation
+
+// The per-item sync pipelines. Both mutate the in-memory `Item`; the caller persists it once at the end.
+
+/// Everything one `/transactions/sync` loop returned, held in memory until the whole loop succeeds.
+struct TransactionPages {
+    var added: [PlaidTransaction] = []
+    var modified: [PlaidTransaction] = []
+    var removed: [String] = []
+    var cursor: String = ""
+    var status: String?
+
+    mutating func append(_ page: TransactionsSyncResponse) {
+        added += page.added
+        modified += page.modified
+        removed += page.removed.map(\.transactionId)
+        cursor = page.nextCursor
+        status = page.transactionsUpdateStatus
+    }
+}
+
+extension SyncEngine {
+    // MARK: Full
+
+    func fullSync(item: inout Item, token: String, deadline: Date?, progress: inout ItemProgress) async throws {
+        let api = self.api
+        let accounts = try await refreshItemAndAccounts(item: &item, token: token, deadline: deadline, progress: &progress)
+
+        // Transactions: accumulate every page, apply once, save the cursor only after the loop succeeds.
+        let pages = try await loadAllTransactionPages(token: token, startCursor: item.transactionsCursor, deadline: deadline)
+        try await applyTransactions(pages, item: &item, progress: &progress)
+
+        // Recurring streams are optional (the Trial plan may not include them).
+        do {
+            let recurring = try await call(deadline) { try await api.getRecurring(accessToken: token) }
+            try await store.replaceRecurring(itemID: item.id, streams: recurring.toDomain())
+        } catch PlaidError.productUnavailable, PlaidError.productNotReady {
+            // Ignore silently.
+        }
+
+        try await refreshLiabilities(item: &item, token: token, accounts: accounts, deadline: deadline)
+
+        let investmentAccounts = accounts.filter { $0.kind == .investment }
+        if !investmentAccounts.isEmpty {
+            try await refreshHoldings(token: token, accountIDs: investmentAccounts.map(\.id), deadline: deadline)
+            try await refreshInvestmentTransactions(item: &item, token: token, deadline: deadline, progress: &progress)
+        }
+
+        try await saveSnapshots(accounts)
+    }
+
+    /// `/item/get` then `/accounts/get`. Returns the mapped accounts (already saved).
+    private func refreshItemAndAccounts(item: inout Item, token: String, deadline: Date?,
+                                        progress: inout ItemProgress) async throws -> [Account] {
+        let api = self.api
+        let info = try await call(deadline) { try await api.getItem(accessToken: token) }
+        if let body = info.item.error, body.errorCode != nil {
+            let error = PlaidError(body: body)
+            switch error {
+            case .itemLoginRequired:
+                throw error
+            case .pendingExpiration:
+                item.status = .pendingExpiration
+                item.lastErrorCode = error.code
+                progress.markedPendingExpiration = true
+            default:
+                break
+            }
+        }
+        let response = try await call(deadline) { try await api.getAccounts(accessToken: token) }
+        let asOf = now()
+        let accounts = response.accounts.map { $0.toDomain(itemID: item.id, asOf: asOf) }
+        try await store.upsertAccounts(accounts)
+        return accounts
+    }
+
+    /// Loop `/transactions/sync` while `has_more`. A mid-loop failure discards everything and restarts from the
+    /// last saved cursor, at most `syncRestartLimit` times.
+    private func loadAllTransactionPages(token: String, startCursor: String?, deadline: Date?) async throws -> TransactionPages {
+        let api = self.api
+        let count = pageSize
+        var restarts = 0
+        while true {
+            var pages = TransactionPages()
+            var cursor = startCursor
+            do {
+                while true {
+                    let page = try await call(deadline) { try await api.syncTransactions(accessToken: token, cursor: cursor, count: count) }
+                    pages.append(page)
+                    cursor = page.nextCursor
+                    if !page.hasMore { return pages }
+                }
+            } catch let error as PlaidError where error.isRestartable && restarts < Self.syncRestartLimit {
+                restarts += 1
+            }
+        }
+    }
+
+    private func applyTransactions(_ pages: TransactionPages, item: inout Item, progress: inout ItemProgress) async throws {
+        try await store.applyTransactionSync(
+            itemID: item.id,
+            added: pages.added.compactMap { $0.toDomain() },
+            modified: pages.modified.compactMap { $0.toDomain() },
+            removedIDs: pages.removed, nextCursor: pages.cursor)
+        item.transactionsCursor = pages.cursor
+        progress.newTransactions += pages.added.count
+        if pages.status == "HISTORICAL_UPDATE_COMPLETE" { item.historyComplete = true }
+        if !item.historyComplete { progress.historyPending = true }
+    }
+
+    /// At most once per 24 hours per item, and only for items that have cards or loans.
+    private func refreshLiabilities(item: inout Item, token: String, accounts: [Account], deadline: Date?) async throws {
+        guard accounts.contains(where: { $0.kind.isLiability }) else { return }
+        let current = now()
+        if let fetched = item.liabilitiesFetchedAt, current.timeIntervalSince(fetched) < Self.liabilitiesInterval { return }
+        let api = self.api
+        do {
+            let response = try await call(deadline) { try await api.getLiabilities(accessToken: token) }
+            try await store.upsertLiabilities(response.toDomain())
+        } catch PlaidError.productUnavailable {
+            // Not supported by this institution: still counts as the day's attempt.
+        }
+        item.liabilitiesFetchedAt = current
+    }
+
+    private func refreshHoldings(token: String, accountIDs: [String], deadline: Date?) async throws {
+        let api = self.api
+        do {
+            let response = try await call(deadline) { try await api.getHoldings(accessToken: token) }
+            try await store.replaceHoldings(accountIDs: accountIDs, holdings: response.holdings.map { $0.toDomain() },
+                                            securities: response.securities.map { $0.toDomain() })
+        } catch PlaidError.productUnavailable {
+            // No investments product on this item.
+        } catch PlaidError.productNotReady {
+            // Holdings arrive with the next sync.
+        }
+    }
+
+    /// First sync: 730 days. Later: the last 30 days. PRODUCT_NOT_READY is reported, not thrown.
+    private func refreshInvestmentTransactions(item: inout Item, token: String, deadline: Date?,
+                                               progress: inout ItemProgress) async throws {
+        let api = self.api
+        let today = DayKey.today(now: now(), timeZone: timeZone)
+        let start = today.adding(days: item.investmentsHistoryComplete ? -30 : -730)
+        let pageCount = 500
+        do {
+            var collected: [PlaidInvestmentTransaction] = []
+            var offset = 0
+            while true {
+                let page = try await call(deadline) {
+                    try await api.getInvestmentTransactions(accessToken: token, start: start, end: today, offset: offset, count: pageCount)
+                }
+                collected += page.investmentTransactions
+                offset += page.investmentTransactions.count
+                if page.investmentTransactions.isEmpty || offset >= page.totalInvestmentTransactions { break }
+            }
+            try await store.upsertInvestmentTxns(collected.compactMap { $0.toDomain() })
+            item.investmentsHistoryComplete = true
+        } catch PlaidError.productNotReady {
+            progress.investmentsNotReady = true
+        } catch PlaidError.productUnavailable {
+            item.investmentsHistoryComplete = true
+        }
+    }
+
+    // MARK: Light
+
+    func lightSync(item: inout Item, token: String, deadline: Date?, progress: inout ItemProgress) async throws {
+        let api = self.api
+        let count = pageSize
+        let accounts = try await refreshItemAndAccounts(item: &item, token: token, deadline: deadline, progress: &progress)
+
+        let cursor = item.transactionsCursor
+        let page = try await call(deadline) { try await api.syncTransactions(accessToken: token, cursor: cursor, count: count) }
+        // A page that isn't the last one is thrown away: the foreground sync catches up from the saved cursor.
+        if !page.hasMore {
+            var pages = TransactionPages()
+            pages.append(page)
+            try await applyTransactions(pages, item: &item, progress: &progress)
+            progress.historyPending = false
+        }
+
+        try await saveSnapshots(accounts)
+    }
+
+    // MARK: Snapshots
+
+    /// Today's live balance for every account that has a current balance (investment accounts too).
+    func saveSnapshots(_ accounts: [Account]) async throws {
+        let today = DayKey.today(now: now(), timeZone: timeZone)
+        let snapshots = accounts.compactMap { account in
+            account.currentCents.map { BalanceSnapshot(accountID: account.id, day: today, balanceCents: $0, source: .live) }
+        }
+        if !snapshots.isEmpty { try await store.upsertSnapshots(snapshots) }
+    }
+}
