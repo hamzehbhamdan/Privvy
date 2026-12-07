@@ -5,8 +5,20 @@ import MoneyCore
 /// Support, protected with complete file protection. It holds column positions and bank names, no transactions.
 struct ImportLibrary: Codable, Sendable {
     var templates: [StatementTemplate] = []
+    /// Investment statement layouts: which labeled figure is the account value.
+    var valueLayouts: [ValueLayout] = []
     /// SHA256 of each imported file, so the same statement can't come in twice.
     var importedFiles: [String] = []
+
+    init() {}
+
+    /// Older files have no `valueLayouts`; every key is optional so they still load.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        templates = try c.decodeIfPresent([StatementTemplate].self, forKey: .templates) ?? []
+        valueLayouts = try c.decodeIfPresent([ValueLayout].self, forKey: .valueLayouts) ?? []
+        importedFiles = try c.decodeIfPresent([String].self, forKey: .importedFiles) ?? []
+    }
 
     private static var url: URL? {
         try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
@@ -26,6 +38,12 @@ struct ImportLibrary: Codable, Sendable {
 
     static func delete() {
         if let url { try? FileManager.default.removeItem(at: url) }
+    }
+
+    mutating func upsert(_ layout: ValueLayout) {
+        valueLayouts.removeAll { $0.id == layout.id }
+        valueLayouts.append(layout)
+        valueLayouts.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
     mutating func upsert(_ template: StatementTemplate) {

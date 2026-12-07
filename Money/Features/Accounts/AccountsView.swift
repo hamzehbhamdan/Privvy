@@ -308,9 +308,10 @@ private struct AccountsStatementsCard: View {
     @Environment(AppModel.self) private var app
     let pick: () -> Void
     @State private var templates: [StatementTemplate] = []
+    @State private var valueLayouts: [ValueLayout] = []
 
     var body: some View {
-        Card("Statements", info: "For a bank Plaid can't connect, download a PDF or CSV statement from its website and import it here. Everything is read on this phone.\n\nThe first time, you check two rows and name the layout. After that, statements from that bank import with a quick spot check.") {
+        Card("Statements", info: "For a bank Plaid can't connect, download a PDF or CSV statement from its website and import it here. Everything is read on this phone.\n\nThe first time, you check two rows and name the layout. After that, statements from that bank import with a quick spot check.\n\nInvestment, retirement and policy statements (a 401(k) or a life policy, say) import as balance only: their value on the statement date fixes that account's history in net worth.") {
             Button(action: pick) {
                 Image(systemName: "square.and.arrow.down").font(.system(size: 15, weight: .semibold))
             }
@@ -320,7 +321,7 @@ private struct AccountsStatementsCard: View {
         } content: {
             VStack(alignment: .leading, spacing: 10) {
                 Button("Import a statement", action: pick).buttonStyle(.pillGhost).disabled(app.isDemo)
-                if !templates.isEmpty {
+                if !templates.isEmpty || !valueLayouts.isEmpty {
                     Text("Saved layouts").font(Typography.tiny).foregroundStyle(Theme.muted)
                     ForEach(templates) { t in
                         HStack {
@@ -340,11 +341,42 @@ private struct AccountsStatementsCard: View {
                             .tint(Theme.muted)
                         }
                     }
+                    ForEach(valueLayouts) { v in
+                        HStack {
+                            Image(systemName: "chart.line.uptrend.xyaxis").foregroundStyle(Theme.muted).frame(width: 20)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(v.name).font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.ink)
+                                Text(v.accountID.flatMap { app.ledger.account($0)?.name }.map { "Values for \($0)" } ?? "Balance only")
+                                    .font(Typography.tiny).foregroundStyle(Theme.muted)
+                            }
+                            Spacer()
+                            Menu {
+                                Button("Forget layout", systemImage: "trash", role: .destructive) { forget(v) }
+                            } label: {
+                                Image(systemName: "ellipsis").frame(width: 32, height: 32)
+                            }
+                            .tint(Theme.muted)
+                        }
+                    }
                 }
             }
         }
-        .onAppear { templates = ImportLibrary.load().templates }
-        .onChange(of: app.ledger.transactions.count) { templates = ImportLibrary.load().templates }
+        .onAppear(perform: reload)
+        .onChange(of: app.ledger.transactions.count) { reload() }
+        .onChange(of: app.ledger.snapshots.count) { reload() }
+    }
+
+    private func reload() {
+        let lib = ImportLibrary.load()
+        templates = lib.templates
+        valueLayouts = lib.valueLayouts
+    }
+
+    private func forget(_ v: ValueLayout) {
+        var lib = ImportLibrary.load()
+        lib.valueLayouts.removeAll { $0.id == v.id }
+        try? lib.save()
+        valueLayouts = lib.valueLayouts
     }
 
     private func forget(_ t: StatementTemplate) {

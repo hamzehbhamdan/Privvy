@@ -76,4 +76,64 @@ extension AppModel {
             return false
         }
     }
+
+    /// Investment accounts a statement's value can go to: linked or imported.
+    var investmentAccounts: [Account] {
+        ledger.accounts.filter { $0.kind == .investment && !$0.isHidden }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    /// Saves an investment statement's ending (and optionally starting) value as checked balances. They pin the
+    /// account's history: past days are rebuilt or estimated to pass through them. An imported account also takes
+    /// the newest value as its balance; a linked account keeps the balance its institution reports.
+    func importStatementValues(closing: (day: DayKey, cents: Cents), opening: (day: DayKey, cents: Cents)?,
+                               into target: ImportTarget, layout: ValueLayout?, fingerprint: String) async -> Bool {
+        guard !isDemo else { show("End the demo to import statements."); return false }
+        do {
+            var account: Account
+            switch target {
+            case .existing(let id):
+                guard let a = ledger.account(id) else { show("That account is gone."); return false }
+                account = a
+            case .new(let name, _):
+                let key = UUID().uuidString.lowercased()
+                let item = Item(id: Item.importPrefix + key, institutionName: name, lastSyncAt: Date(), historyComplete: true)
+                try await store.upsertItem(item)
+                account = Account(id: "imported:" + key, itemID: item.id, name: name, kind: .investment, subtype: nil)
+            }
+            let imported = account.itemID.hasPrefix(Item.importPrefix)
+            if imported {
+                let asOf = closing.day.utcDate
+                if (account.balanceAsOf ?? .distantPast) <= asOf {
+                    account.currentCents = closing.cents
+                    account.balanceAsOf = asOf
+                }
+                try await store.upsertAccounts([account])
+                if var item = ledger.items.first(where: { $0.id == account.itemID }) {
+                    item.lastSyncAt = Date()
+                    try await store.upsertItem(item)
+                }
+            }
+            var snaps = [BalanceSnapshot(accountID: account.id, day: closing.day, balanceCents: closing.cents, source: .statement)]
+            if let opening, opening.day < closing.day {
+                snaps.append(BalanceSnapshot(accountID: account.id, day: opening.day, balanceCents: opening.cents, source: .statement))
+            }
+            try await store.upsertSnapshots(snaps)
+
+            var lib = ImportLibrary.load()
+            if var layout {
+                layout.accountID = account.id
+                lib.upsert(layout)
+            }
+            if !lib.importedFiles.contains(fingerprint) { lib.importedFiles.append(fingerprint) }
+            try lib.save()
+
+            await recompute()
+            show("Added the \(Fmt.short(closing.day)) value, \(Fmt.money(closing.cents)), to \(account.name).")
+            return true
+        } catch {
+            show("Import failed: \(error.localizedDescription)")
+            return false
+        }
+    }
 }

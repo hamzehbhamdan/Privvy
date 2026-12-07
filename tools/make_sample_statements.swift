@@ -93,3 +93,55 @@ Date,Description,Amount,Balance
 """
 try! csv.write(to: URL(fileURLWithPath: outDir).appendingPathComponent("sample-bank.csv"), atomically: true, encoding: .utf8)
 print("wrote \(url.path) and sample-bank.csv")
+
+// Two made-up quarterly retirement statements (balance only): a summary with beginning/ending balances and a fund
+// table whose values add up to the ending balance.
+struct Quarter { let file: String; let period: String; let begin: String; let contrib: String; let change: String
+                 let end: String; let funds: [(String, String, String, String)] }
+let quarters = [
+    Quarter(file: "sample-retirement-q3.pdf", period: "07/01/2026 - 09/30/2026", begin: "$48,210.55", contrib: "$3,000.00",
+            change: "$1,422.10", end: "$52,632.65",
+            funds: [("Sample 2055 Target Date Fund", "812.442", "$41.20", "$33,472.61"),
+                    ("Sample S&P 500 Index Fund", "145.110", "$132.04", "$19,160.04")]),
+    Quarter(file: "sample-retirement-q2.pdf", period: "04/01/2026 - 06/30/2026", begin: "$45,000.00", contrib: "$3,000.00",
+            change: "$210.55", end: "$48,210.55",
+            funds: [("Sample 2055 Target Date Fund", "790.115", "$39.02", "$30,830.29"),
+                    ("Sample S&P 500 Index Fund", "139.870", "$124.26", "$17,380.26")]),
+]
+for q in quarters {
+    let u = URL(fileURLWithPath: outDir).appendingPathComponent(q.file)
+    var b = CGRect(x: 0, y: 0, width: W, height: H)
+    let c = CGContext(u as CFURL, mediaBox: &b, nil)!
+    func t(_ s: String, x: CGFloat, y: CGFloat, size: CGFloat = 9, bold: Bool = false, right: Bool = false) {
+        let font = NSFont.systemFont(ofSize: size, weight: bold ? .bold : .regular)
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: s, attributes: [.font: font, .foregroundColor: NSColor.black]))
+        let w = CTLineGetTypographicBounds(line, nil, nil, nil)
+        c.textPosition = CGPoint(x: right ? x - CGFloat(w) : x, y: H - y)
+        CTLineDraw(line, c)
+    }
+    c.beginPDFPage(nil)
+    t("SAMPLE RETIREMENT SERVICES", x: 40, y: 50, size: 16, bold: true)
+    t("Quarterly 401(k) Statement", x: 40, y: 70, size: 11)
+    t("Sample Company Retirement Savings Plan", x: 330, y: 50)
+    t("Participant  A SAMPLE", x: 330, y: 64)
+    t("Statement period: \(q.period)", x: 330, y: 78)
+    t("Account Summary", x: 40, y: 120, size: 12, bold: true)
+    let summary = [("Beginning Balance", q.begin), ("Contributions", q.contrib), ("Change in Value", q.change),
+                   ("Ending Balance", q.end), ("Vested Balance", q.end)]
+    for (i, row) in summary.enumerated() {
+        t(row.0, x: 40, y: 142 + CGFloat(i) * 18, bold: row.0 == "Ending Balance")
+        t(row.1, x: 300, y: 142 + CGFloat(i) * 18, bold: row.0 == "Ending Balance", right: true)
+    }
+    t("Your Investments", x: 40, y: 260, size: 12, bold: true)
+    t("Fund", x: 40, y: 282, bold: true); t("Units", x: 330, y: 282, bold: true, right: true)
+    t("Price", x: 420, y: 282, bold: true, right: true); t("Balance", x: 550, y: 282, bold: true, right: true)
+    for (i, f) in q.funds.enumerated() {
+        let y = 302 + CGFloat(i) * 18
+        t(f.0, x: 40, y: y); t(f.1, x: 330, y: y, right: true); t(f.2, x: 420, y: y, right: true); t(f.3, x: 550, y: y, right: true)
+    }
+    t("Personal rate of return this quarter 2.9%", x: 40, y: 360)
+    t("Page 1 of 1", x: 520, y: 800)
+    c.endPDFPage()
+    c.closePDF()
+}
+print("wrote retirement statements")

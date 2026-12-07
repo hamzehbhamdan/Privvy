@@ -29,6 +29,8 @@ struct ImportFlowView: View {
                     ImportCheckStep(model: model)
                 case .review:
                     ImportReviewStep(model: model) { Task { if await save() { dismiss() } } }
+                case .value:
+                    ImportValueStep(model: model) { Task { if await saveValues() { dismiss() } } }
                 }
             }
             .background(Theme.page.ignoresSafeArea())
@@ -37,6 +39,14 @@ struct ImportFlowView: View {
             }
         }
         .task { await model.start(url: url, app: app) }
+    }
+
+    private func saveValues() async -> Bool {
+        guard let v = model.valueResult() else { return false }
+        model.saving = true
+        defer { model.saving = false }
+        return await app.importStatementValues(closing: v.closing, opening: v.opening, into: v.target, layout: v.layout,
+                                               fingerprint: model.fingerprint)
     }
 
     private func save() async -> Bool {
@@ -53,7 +63,23 @@ struct ImportFlowView: View {
 @Observable
 @MainActor
 final class ImportFlowModel {
-    enum Step: Equatable { case reading, failed(String), check, review }
+    enum Step: Equatable { case reading, failed(String), check, review, value }
+    /// Transactions: a table of rows. Balance only: an investment statement's value on a date.
+    enum Mode: Hashable { case transactions, value }
+
+    /// The fields of a balance-only import.
+    struct ValueForm: Equatable {
+        var closingID: Int?
+        var closingDate = Date()
+        var closingText = ""
+        var includeOpening = false
+        var openingID: Int?
+        var openingDate = Date()
+        var openingText = ""
+        var layoutName = ""
+        var accountChoice = "new"
+        var newAccountName = ""
+    }
 
     /// One of the two rows the user checks. Edits here teach the template.
     struct Sample: Identifiable, Equatable {
@@ -101,6 +127,14 @@ final class ImportFlowModel {
     var duplicates: [ParsedRow] = []
     var learnError: String?
     var saving = false
+
+    var mode: Mode = .transactions
+    var valueDraft: ValueStatementDraft?
+    var valueMatched: ValueLayout?
+    var form = ValueForm()
+    private var originalForm = ValueForm()
+    /// Both readings found something, so the user can switch between them.
+    var canSwitchMode: Bool { !rows.isEmpty && !(valueDraft?.figures.isEmpty ?? true) }
     private var today = DayKey.today()
     private weak var app: AppModel?
 
@@ -134,6 +168,16 @@ final class ImportFlowModel {
             alreadyImported = lib.importedFiles.contains(fingerprint)
             let source = loaded.source
             let today = self.today
+            let valueDraft = await Task.detached(priority: .userInitiated) { ValueStatementReader.draft(source, today: today) }.value
+            self.valueDraft = valueDraft
+            if let layout = ValueStatementReader.match(source, layouts: lib.valueLayouts) {
+                valueMatched = layout
+                self.valueDraft = ValueStatementReader.apply(layout, to: valueDraft)
+                setUpValueForm()
+                mode = .value
+                step = .value
+                return
+            }
             if let t = StatementReader.match(source, templates: lib.templates) {
                 matched = t
                 template = t
@@ -143,10 +187,18 @@ final class ImportFlowModel {
             } else if let d = await Task.detached(priority: .userInitiated, operation: { StatementReader.draft(source, today: today) }).value {
                 template = d.template
                 rows = d.rows
-                templateName = suggestedName(d.template, fileName: loaded.fileName)
+                templateName = suggestedName(d.template.markers, fileName: loaded.fileName)
+            }
+            // Few or no rows and it reads like an investment statement: start in balance-only mode.
+            if matched == nil, valueDraft.closing != nil,
+               rows.isEmpty || (rows.count < 3 && valueDraft.looksLikeInvestment) {
+                setUpValueForm()
+                mode = .value
+                step = .value
+                return
             }
             guard !rows.isEmpty else {
-                step = .failed("Couldn't find transactions in this file. If it's a scanned statement, try a clearer copy, or download a CSV from your bank instead.")
+                step = .failed("Couldn't find transactions or an account value in this file. If it's a scanned statement, try a clearer copy, or download a CSV from your bank instead.")
                 return
             }
             if accountChoice == "new" {
@@ -162,11 +214,11 @@ final class ImportFlowModel {
         }
     }
 
-    private func suggestedName(_ t: StatementTemplate, fileName: String) -> String {
+    private func suggestedName(_ markers: [String], fileName: String) -> String {
         let banks = ["hsbc", "chase", "citi", "wells fargo", "bank of america", "capital one", "amex", "american express",
                      "barclays", "santander", "lloyds", "natwest", "td", "pnc", "us bank", "ally", "discover", "schwab",
                      "fidelity", "vanguard", "merrill"]
-        let hay = (t.markers.joined(separator: " ") + " " + fileName).lowercased()
+        let hay = (markers.joined(separator: " ") + " " + fileName).lowercased()
         if let bank = banks.first(where: { hay.contains($0) }) {
             return bank.count <= 4 ? bank.uppercased() : bank.capitalized
         }
@@ -240,6 +292,112 @@ final class ImportFlowModel {
     }
 
     func back() { step = .check }
+
+    // MARK: Balance only
+
+    func switchMode(to new: Mode) {
+        guard new != mode else { return }
+        learnError = nil
+        mode = new
+        if new == .value {
+            if form == ValueForm() { setUpValueForm() }
+            step = .value
+        } else {
+            step = .check
+        }
+    }
+
+    func figure(_ id: Int?) -> ValueFigure? {
+        guard let id else { return nil }
+        return valueDraft?.figures.first { $0.id == id }
+    }
+
+    private func setUpValueForm() {
+        guard let d = valueDraft, let app else { return }
+        var f = ValueForm()
+        if let c = d.closing {
+            f.closingID = c.id
+            f.closingText = Self.plain(c.cents)
+        }
+        f.closingDate = (d.periodEnd ?? today).utcDate
+        if let o = d.opening, let start = d.periodStart {
+            f.includeOpening = true
+            f.openingID = o.id
+            f.openingText = Self.plain(o.cents)
+            f.openingDate = start.utcDate
+        } else {
+            f.openingDate = (d.periodStart ?? today.adding(days: -90)).utcDate
+        }
+        f.layoutName = valueMatched?.name ?? suggestedName(d.markers, fileName: loaded?.fileName ?? "")
+        f.newAccountName = f.layoutName
+        if let id = valueMatched?.accountID, app.ledger.account(id) != nil {
+            f.accountChoice = id
+        } else if !f.layoutName.isEmpty,
+                  let a = app.investmentAccounts.first(where: { $0.name.localizedCaseInsensitiveContains(f.layoutName) }) {
+            f.accountChoice = a.id
+        }
+        form = f
+        originalForm = f
+    }
+
+    /// True when the user picked different figures than the saved layout would, so the layout is relearned.
+    var valuePicksChanged: Bool {
+        form.closingID != originalForm.closingID || (form.includeOpening && form.openingID != originalForm.openingID)
+    }
+
+    private static func cents(_ text: String) -> Cents? {
+        let cleaned = text.replacingOccurrences(of: ",", with: "").replacingOccurrences(of: "$", with: "")
+            .trimmingCharacters(in: .whitespaces)
+        guard let dec = Decimal(string: cleaned), dec >= 0, dec < 100_000_000_000 else { return nil }
+        return Cents(truncating: NSDecimalNumber(decimal: dec * 100))
+    }
+
+    /// Validated values, target and layout for saving; sets `learnError` and returns nil when something's off.
+    func valueResult() -> (closing: (day: DayKey, cents: Cents), opening: (day: DayKey, cents: Cents)?,
+                           target: ImportTarget, layout: ValueLayout?)? {
+        learnError = nil
+        guard let draft = valueDraft else { return nil }
+        guard let closingCents = Self.cents(form.closingText) else {
+            learnError = "Enter the ending value as a number, like 52632.65."
+            return nil
+        }
+        let closingDay = DayKey.today(now: form.closingDate, timeZone: .gmt)
+        guard closingDay <= today else { learnError = "The statement date can't be in the future."; return nil }
+        var opening: (day: DayKey, cents: Cents)?
+        if form.includeOpening {
+            guard let c = Self.cents(form.openingText) else {
+                learnError = "Enter the starting value as a number, or turn it off."
+                return nil
+            }
+            let d = DayKey.today(now: form.openingDate, timeZone: .gmt)
+            guard d < closingDay else { learnError = "The starting date has to be before the ending date."; return nil }
+            opening = (d, c)
+        }
+        let target: ImportTarget
+        if form.accountChoice == "new" {
+            let name = form.newAccountName.trimmingCharacters(in: .whitespaces)
+            guard !name.isEmpty else { learnError = "Name the account this value belongs to."; return nil }
+            target = .new(name: name, kind: .investment)
+        } else {
+            target = .existing(accountID: form.accountChoice)
+        }
+        // Remember which figure is the value, when it came from a labeled line on the page.
+        var layout: ValueLayout?
+        if let closingFigure = figure(form.closingID) {
+            let name = form.layoutName.trimmingCharacters(in: .whitespaces)
+            if valueMatched == nil || valuePicksChanged {
+                guard !name.isEmpty else { learnError = "Give this layout a name, like \u{201C}Summit 401(k)\u{201D}."; return nil }
+                var learned = ValueStatementReader.learn(name: name, draft: draft, closing: closingFigure,
+                                                         opening: form.includeOpening ? figure(form.openingID) : nil,
+                                                         accountID: nil, now: Date())
+                if let m = valueMatched { learned.id = m.id; learned.createdAt = m.createdAt }
+                layout = learned
+            } else {
+                layout = valueMatched
+            }
+        }
+        return ((closingDay, closingCents), opening, target, layout)
+    }
 }
 
 // MARK: Check two rows
@@ -253,6 +411,7 @@ private struct ImportCheckStep: View {
             if model.alreadyImported {
                 Callout { Text("You've imported this file before. Rows already saved will be skipped.") }
             }
+            if model.canSwitchMode { ImportModePicker(model: model) }
             Callout(accent: true) {
                 if let m = model.matched {
                     Text("This looks like \u{201C}\(m.name)\u{201D}. Check that these two rows match the statement, then continue.")
