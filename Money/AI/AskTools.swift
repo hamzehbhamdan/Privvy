@@ -226,14 +226,9 @@ struct AskData: Sendable {
             "\($0.name) (\($0.kind.rawValue)) \(money($0.currentCents ?? 0))"
         }
         let nw = insights.netWorthCents
-        // A card payment or transfer that has left one account and not yet reached the other still counts.
-        let transit = insights.inTransitCents
-        let transitText = transit == 0 ? "" : transit > 0
-            ? ", plus \(money(transit)) on its way between your accounts"
-            : ", less \(money(-transit)) that has arrived in one account but not yet left the other"
         return AskResult(tool: "accounts", chip: "Net worth \(money(nw))",
-                         detail: "Checking \(money(b.checking)), savings \(money(b.savings)), cash \(money(b.cash)), investments \(money(b.investments)), owed on cards and loans \(money(b.owed))\(transitText), net worth \(money(nw)). Accounts: \(accts.joined(separator: "; ")).",
-                         sentence: "Your net worth is \(money(nw)): checking \(money(b.checking)), savings \(money(b.savings)), investments \(money(b.investments)), cash \(money(b.cash)), with \(money(b.owed)) owed on cards and loans\(transitText).")
+                         detail: "Checking \(money(b.checking)), savings \(money(b.savings)), cash \(money(b.cash)), investments \(money(b.investments)), owed on cards and loans \(money(b.owed)), net worth \(money(nw)). Accounts: \(accts.joined(separator: "; ")).",
+                         sentence: "Your net worth is \(money(nw)): checking \(money(b.checking)), savings \(money(b.savings)), investments \(money(b.investments)), cash \(money(b.cash)), with \(money(b.owed)) owed on cards and loans.")
     }
 
     // MARK: Date helpers for callers

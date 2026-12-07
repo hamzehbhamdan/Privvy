@@ -508,24 +508,10 @@ private struct HomeNetWorthParts: View {
         }
     }
 
-    /// Money on its way (when there is any), then assets minus debts as the headline figure.
+    /// Assets minus debts, the headline figure.
     private func footer(_ parts: NetWorthParts) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Rectangle().fill(Theme.line).frame(height: 1)
-            if parts.inTransitCents != 0 {
-                HStack(alignment: .firstTextBaseline) {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("On its way between accounts").font(Typography.body).foregroundStyle(Theme.ink)
-                        Text(parts.inTransitCents > 0
-                             ? "Left one account, not in the other yet"
-                             : "Arrived in one account, not out of the other yet")
-                            .font(Typography.tiny).foregroundStyle(Theme.muted)
-                    }
-                    Spacer()
-                    Text(Fmt.money(parts.inTransitCents, signed: true)).font(Typography.body).monospacedDigit()
-                        .foregroundStyle(Theme.ink)
-                }
-            }
             HStack {
                 Text("Net worth").font(Typography.cardTitle).foregroundStyle(Theme.ink)
                 Spacer()

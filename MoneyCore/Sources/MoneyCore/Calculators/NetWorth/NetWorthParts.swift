@@ -38,12 +38,10 @@ public struct NetWorthParts: Sendable, Equatable {
     public var assets: [Group]
     /// Non-empty groups: credit cards, then loans.
     public var debts: [Group]
-    /// Today's money in transit between counted accounts (see `TransferTransit`).
-    public var inTransitCents: Cents
 
     public var assetsCents: Cents { assets.reduce(0) { $0 + $1.cents } }
     public var debtsCents: Cents { debts.reduce(0) { $0 + $1.cents } }
-    public var totalCents: Cents { assetsCents - debtsCents + inTransitCents }
+    public var totalCents: Cents { assetsCents - debtsCents }
 
     public static func build(_ insights: Insights) -> NetWorthParts {
         let ledger = insights.ledger
@@ -83,7 +81,6 @@ public struct NetWorthParts: Sendable, Equatable {
             }
         }
         return NetWorthParts(assets: groups([.cash, .savings, .investments, .otherAssets]),
-                             debts: groups([.cards, .loans]),
-                             inTransitCents: insights.inTransitCents)
+                             debts: groups([.cards, .loans]))
     }
 }

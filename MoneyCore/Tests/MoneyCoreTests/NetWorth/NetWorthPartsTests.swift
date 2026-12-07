@@ -56,13 +56,13 @@ struct NetWorthPartsTests {
         #expect(p.debts[0].lines.last?.cents == -2_500)
     }
 
-    @Test func moneyInTransitIsItsOwnLine() {
-        // A card payment left checking yesterday; the card hasn't shown it yet.
+    @Test func moneyOnItsWayIsNotEstimated() {
+        // A card payment left checking yesterday; the card hasn't shown it yet. The total is the balances as reported.
         let out = Transaction(id: "pay", accountID: "checking", day: F.today.adding(days: -1), amountCents: 50_000,
                               name: "Payment to Visa", categoryID: .cardPayment)
         let ins = Self.insights(txns: [out])
         let p = NetWorthParts.build(ins)
-        #expect(p.inTransitCents == 50_000)
+        #expect(p.totalCents == p.assetsCents - p.debtsCents)
         #expect(p.totalCents == ins.netWorthCents)
     }
 

@@ -12,17 +12,19 @@ public enum CashSeries {
     /// Walk: `NWcash(d-1) = NWcash(d) + Σ amount(d)` using Plaid signs; this is correct for both banks and
     /// cards because a card's owed balance subtracts from net worth. Both legs of an internal transfer (same
     /// non-nil `transferPairID`, every leg in a counted account) are moved to the earlier leg's day so posting
-    /// gaps do not create spikes. Manual assets (`manual:<uuid>` snapshots) are a carried-forward step function
+    /// gaps do not create spikes, and bank rows paired with an investment account's deposit or withdrawal are lined up
+    /// with it (`TransferAlignment`). A leg whose other side hasn't posted counts as it is, and today is the balances
+    /// as reported: nothing is estimated. Manual assets (`manual:<uuid>` snapshots) are a carried-forward step function
     /// that contributes nothing before its first snapshot; assets marked excluded in `manualAssets` are dropped.
     public static func build(accounts: [Account], transactions: [Transaction], manualAssets: [ManualAsset] = [],
                              manualSnapshots: [BalanceSnapshot] = [], today: DayKey,
                              windowDays: Int = defaultWindowDays,
                              pendingOverrides: [String: PendingInclusion] = [:],
                              categories: [Category] = Category.seed,
-                             readings: [BalanceSnapshot] = []) -> [DayKey: Cents] {
+                             investmentTxns: [InvestmentTxn] = []) -> [DayKey: Cents] {
         buildWithOpening(accounts: accounts, transactions: transactions, manualAssets: manualAssets,
                          manualSnapshots: manualSnapshots, today: today, windowDays: windowDays,
-                         pendingOverrides: pendingOverrides, categories: categories, readings: readings).series
+                         pendingOverrides: pendingOverrides, categories: categories, investmentTxns: investmentTxns).series
     }
 
     /// `build`, plus the cash value at the end of the day before the series starts: the balance before the first
@@ -32,7 +34,7 @@ public enum CashSeries {
                                         windowDays: Int = defaultWindowDays,
                                         pendingOverrides: [String: PendingInclusion] = [:],
                                         categories: [Category] = Category.seed,
-                                        readings: [BalanceSnapshot] = []) -> (series: [DayKey: Cents], opening: Cents) {
+                                        investmentTxns: [InvestmentTxn] = []) -> (series: [DayKey: Cents], opening: Cents) {
         let counted = accounts.filter {
             $0.includeInNetWorth && ($0.kind == .depository || $0.kind.isLiability) && $0.currentCents != nil
         }
@@ -87,14 +89,11 @@ public enum CashSeries {
             day = day.adding(days: -1)
         }
 
-        // Money in transit between counted accounts (one leg landed, the other has not) is added back so it
-        // never reads as a loss. Days outside the window are skipped.
-        let pairs = Dictionary(transactions.compactMap { t in t.transferPairID.map { (t.id, $0) } },
-                               uniquingKeysWith: { a, _ in a })
-        for (d, c) in TransferTransit.adjustments(accounts: accounts, transactions: transactions, categories: categories,
-                                                   pairs: pairs, today: today, pendingOverrides: pendingOverrides,
-                                                   readings: readings, historyWindowDays: windowDays)
-        where out[d] != nil { out[d, default: 0] += c }
+        // Money between a bank and an investment account, once both sides have posted, lined up with the investment
+        // side. Today stays as reported.
+        for (d, c) in TransferAlignment.investmentLegs(accounts: accounts, transactions: transactions,
+                                                       investmentTxns: investmentTxns, categories: categories, today: today)
+        where d < today && out[d] != nil { out[d, default: 0] += c }
 
         // Add the manual step functions, oldest to newest.
         if !perAsset.isEmpty {

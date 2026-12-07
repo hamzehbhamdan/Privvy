@@ -23,19 +23,12 @@ public enum InvestmentReturns {
         let byID = Dictionary(securities.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         var out: [DayKey: Cents] = [:]
         for t in mine {
-            let type = t.type.lowercased(), sub = (t.subtype ?? "").lowercased()
-            var flow: Cents = 0
-            if type == "cash", flowCashSubtypes.contains(sub) {
-                flow = -t.amountCents
-            } else if type == "transfer", !corporateActions.contains(sub) {
-                let security = t.securityID.flatMap { byID[$0] }
-                if t.quantity != 0, t.amountCents == 0, !InvestmentBackfill.isCash(security) {
-                    // Shares moved in or out in kind: worth what they were priced at.
-                    let value = NSDecimalNumber(decimal: t.quantity * t.price * 100).doubleValue
-                    flow = Cents(value.rounded())
-                } else {
-                    flow = -t.amountCents
-                }
+            var flow = cashFlow(t)
+            if flow == 0, t.type.lowercased() == "transfer", !corporateActions.contains((t.subtype ?? "").lowercased()),
+               t.quantity != 0, t.amountCents == 0, !InvestmentBackfill.isCash(t.securityID.flatMap { byID[$0] }) {
+                // Shares moved in or out in kind: worth what they were priced at.
+                let value = NSDecimalNumber(decimal: t.quantity * t.price * 100).doubleValue
+                flow = Cents(value.rounded())
             }
             if flow != 0 { out[t.day, default: 0] += flow }
         }
@@ -43,6 +36,15 @@ public enum InvestmentReturns {
             for (day, cents) in payrollContributions(mine, securities: byID) { out[day, default: 0] += cents }
         }
         return out
+    }
+
+    /// Cash one row moves into the account (positive) or out of it (negative): contributions, deposits, withdrawals,
+    /// rollovers and cash transfers. Zero for everything else, including shares moved in kind.
+    public static func cashFlow(_ t: InvestmentTxn) -> Cents {
+        let type = t.type.lowercased(), sub = (t.subtype ?? "").lowercased()
+        if type == "cash", flowCashSubtypes.contains(sub) { return -t.amountCents }
+        if type == "transfer", !corporateActions.contains(sub) { return -t.amountCents }
+        return 0
     }
 
     /// The paycheck money behind a workplace plan's buys: what each buy cost beyond the cash already in the plan

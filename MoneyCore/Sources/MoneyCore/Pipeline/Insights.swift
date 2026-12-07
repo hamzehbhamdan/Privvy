@@ -22,8 +22,6 @@ public struct Insights: Sendable {
     /// Recurring deposits other than paychecks and transfers between the user's own accounts.
     public let incomeStreams: [RecurringStream]
     public let netWorthDays: [NetWorthDay]
-    /// Today's money in transit between counted accounts (see `TransferTransit`); included in `netWorthCents`.
-    public let inTransitCents: Cents
     /// Why net worth before a day is drawn dashed, if any bank or card account limits it.
     public let historyGap: NetWorthHistoryGap?
 
@@ -31,12 +29,6 @@ public struct Insights: Sendable {
         self.ledger = ledger
         self.today = today
         self.netWorthDays = netWorthDays.sorted { $0.day < $1.day }
-        let pairs = Dictionary(ledger.transactions.compactMap { t in t.transferPairID.map { (t.id, $0) } },
-                               uniquingKeysWith: { a, _ in a })
-        let overrides = Dictionary(ledger.accounts.map { ($0.id, $0.currentIncludesPending) }, uniquingKeysWith: { a, _ in a })
-        inTransitCents = TransferTransit.adjustments(accounts: ledger.accounts, transactions: ledger.transactions,
-                                                     categories: ledger.categories, pairs: pairs, today: today,
-                                                     pendingOverrides: overrides, readings: ledger.snapshots)[today] ?? 0
         historyGap = NetWorthSeries.historyGap(accounts: ledger.accounts, transactions: ledger.transactions, today: today)
         summary = SpendingSummary(ledger: ledger)
         let salary = ledger.transactions.filter { $0.categoryID == .salary && !$0.pending }
@@ -58,7 +50,7 @@ public struct Insights: Sendable {
     public var netWorthCents: Cents {
         let accounts = ledger.accounts.filter(\.includeInNetWorth).reduce(Cents(0)) { $0 + $1.netWorthCents }
         let manual = ledger.manualAssets.filter(\.includeInNetWorth).reduce(Cents(0)) { $0 + $1.valueCents }
-        return accounts + manual + inTransitCents
+        return accounts + manual
     }
 
     /// Signed totals by account group for counted accounts, plus manual assets as "Cash".

@@ -9,7 +9,7 @@ public enum TransferMatcher {
     /// transfer wording in the description. A row the user categorized as a non-transfer is never considered.
     /// Legs must be in different accounts with equal and opposite amounts. The allowed day gap depends on the
     /// accounts: `liabilityDayGap` when either leg is a card/loan, `depositoryDayGap` between two bank accounts
-    /// (both 7, the same window `TransferTransit` holds money in flight for), and `maxDayGap` when account kinds are
+    /// (both 7), and `maxDayGap` when account kinds are
     /// unknown (`accounts` empty). Closest gap wins; each row joins at most one pair. Account masks are never
     /// used. When `accounts` is non-empty, only accounts counted in net worth take part (hidden ones included),
     /// so a transfer to an excluded account stays unpaired.
@@ -24,21 +24,6 @@ public enum TransferMatcher {
             out[p.0.id] = pairID
             out[p.1.id] = pairID
         }
-    }
-
-    /// Pairs involving at least one pending row, among transfer-like rows not already in `matched`
-    /// (a `match` result). Same rules as `match`. Used to see money in flight; never stored on rows.
-    /// Returns `(firstID, secondID)` tuples with the outflow leg first.
-    public static func matchPending(_ txns: [Transaction], matched: [String: String] = [:],
-                                    categories: [Category] = Category.seed, accounts: [Account] = [],
-                                    maxDayGap: Int = 3, depositoryDayGap: Int = 7,
-                                    liabilityDayGap: Int = 7) -> [(String, String)] {
-        let candidates = candidateRows(txns, categories: categories, accounts: accounts, includePending: true)
-            .filter { matched[$0.id] == nil }
-        return pairUp(candidates, accounts: accounts, maxDayGap: maxDayGap,
-                      depositoryDayGap: depositoryDayGap, liabilityDayGap: liabilityDayGap)
-            .filter { $0.0.pending || $0.1.pending }
-            .map { ($0.0.id, $0.1.id) }
     }
 
     /// Whether a row looks like one leg of a transfer or card payment (see `match`).
