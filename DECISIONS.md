@@ -1,0 +1,13 @@
+# Decisions
+
+Format: date · decision · why.
+
+- 2026-12-06 · D1: Plaid client_id and secret live in the Keychain on the device (`AfterFirstUnlockThisDeviceOnly`). · Each person uses their own Plaid keys, kept on their own iPhone behind Face ID, so there is no server of ours. If the phone is lost, rotate the secret in the Plaid dashboard.
+- 2026-12-06 · D6: Income-to-categories flow diagram moves to v2. · Keeps v1 small.
+- 2026-12-06 · D7: Store and Keychain use "until first unlock" protection. · Background sync must run while the phone is locked.
+- 2026-12-06 · D8: Release order v1 (accounts, spending, net worth) → v1.1 budget → v1.2 AI. · Smaller first version.
+- 2026-12-06 · S0: Recurring Transactions is not in Plaid's Trial product list, so the local recurring detector is the primary source until proven otherwise. · Plaid billing docs.
+- 2026-12-06 · Logic, Plaid client, sync engine and SwiftData store live in a local Swift package `MoneyCore`; the Xcode app target holds only UI, LinkKit, Face ID and background tasks. · `swift test` runs the calculator tests on macOS in seconds without a simulator. Deviation from the single-app-target layout in spec section 4.
+- 2026-12-06 · Project file generated with XcodeGen from `project.yml`. · Keeps the project file reviewable and avoids merge pain in a hand-edited pbxproj. XcodeGen is a build tool on the Mac, not an app dependency.
+- 2026-12-06 · Screen titles use the system serif (New York) instead of bundling Newsreader. · Avoids downloading font files during the build; swap in Newsreader later by adding the .ttf files and one line in `Design/Typography.swift`.
+- 2026-12-06 · Plaid LinkKit pinned from 6.5.10 (latest stable; 7.0 is still beta).

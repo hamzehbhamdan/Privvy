@@ -1,0 +1,489 @@
+# Money: local-first personal finance app for iPhone
+
+Technical spec v0.2 · Dec 6, 2026 · Owner: Hamzeh Hamdan
+
+## Changes from v0.1
+
+- **Plaid access moves to the front.** New spike S0 (production access, OAuth registration for the banks that need it, which products the Trial plan includes) starts in parallel with M0 and does not wait for M6.
+- **File protection loosened** to "readable after first unlock since restart" for the store and Keychain items, so background sync works while the phone is locked (D7).
+- **Per-account history check.** Each account's rebuilt history is compared with known real balances. Accounts that drift are flagged rather than shown as exact (7.6c).
+- **Pending-balance handling.** The reverse walk no longer assumes the current balance excludes pending rows (7.6a).
+- **D1 decided:** the Plaid secret stays in the Keychain on the device, with a written plan to rotate it if the phone is lost.
+- **Smaller v1.** v1 is linking, accounts, spending and net worth. Budget becomes v1.1 and on-device AI v1.2.
+- **Background sync is light.** Within its 25-second budget it saves balances and one page of new transactions per Item. Full syncs run in the foreground.
+- **Implementation notes added** for SwiftData under Swift 6 strict concurrency, and for export encryption (PBKDF2 from CommonCrypto with AES-GCM from CryptoKit).
+
+---
+
+## 0. Read this first (instructions for Claude Code)
+
+- Build one milestone at a time (section 14). At the end of each milestone, stop, summarize what changed, and wait for review.
+- Before coding a milestone, list the files you plan to create and any question that blocks you.
+- Write unit tests first for every calculator in section 7 (money math, history rebuild, history check, budget, recurring). UI comes after.
+- Run the spikes in section 16 before the work that depends on them.
+- No third-party dependencies besides Plaid LinkKit. Ask before adding anything else.
+- Never commit real financial data. Fixtures are synthetic. Never log access tokens, secrets, or full account numbers.
+- Record decisions and deviations in `DECISIONS.md` (date, decision, why).
+- Prefer small files (under ~400 lines) and value types. Swift 6 language mode with strict concurrency.
+- **SwiftData and concurrency:** `ModelContext` and `@Model` objects are not `Sendable`. All writes from sync go through one `@ModelActor` (`StoreActor`). Pass plain value types (DTOs) or `PersistentIdentifier`s across actor boundaries, never model objects. Views read through `@Query` or a main-actor context. Settle this pattern in M0 before writing any sync code.
+
+---
+
+## 1. Goal
+
+A private iPhone app that shows where my money goes, tracks net worth daily, and runs a budget I can follow. Data, logic, and AI stay on the phone. The only network calls go to the bank aggregator (Plaid) and, optionally, a market-quote API.
+
+**v1 is done when:**
+
+- Several institutions are linked (for example a bank, card issuers and retirement accounts) and a full foreground refresh finishes in under 30 seconds.
+- Spending totals for a test month match the bank statements to the cent.
+- Net worth history goes back up to 24 months for bank and card accounts, every account passes or is flagged by the history check (7.6c), and investments build daily from the first sync.
+- The app works offline with the last synced data.
+
+**v1.1 adds** the budget (7.7, Budget screen). **v1.2 adds** on-device AI (section 8).
+
+Out of scope: other users, Android, web, moving money, bill pay, tax advice, App Store release, iCloud sync.
+
+---
+
+## 2. Constraints and assumptions
+
+- "Local" means no backend of my own and no cloud AI. Bank data still has to come through an aggregator.
+- Single user, installed from Xcode.
+- An iPhone that supports Apple Intelligence is needed for AI features (v1.2). Everything else must work without it.
+- Plaid Trial plan: up to 10 production Items. One Item is one institution login, not one account. Deleting an Item does not free its slot, so test relinking in Sandbox, not Production. **Verify in spike S0:** the current Trial terms, which products it includes (Transactions, Recurring, Liabilities, Investments, Assets), and how long Production and OAuth approval take.
+- Production access and OAuth bank registration are calendar time, not coding time. Apply in week one.
+- iOS 26 or later (Foundation Models), SwiftUI, Observation, SwiftData, Swift Charts, Swift Testing.
+
+---
+
+## 3. Architecture
+
+```
+SwiftUI views
+  └─ View models (@Observable, @MainActor)
+       ├─ Calculators (pure Swift, unit tested)
+       │    Money · Spending · TransferMatcher · Recurring · Payroll · NetWorth · HistoryRebuild · HistoryCheck · Budget
+       ├─ StoreActor (@ModelActor over the SwiftData ModelContainer)
+       ├─ SyncEngine (actor)
+       │    └─ PlaidAPI (protocol) → LivePlaidAPI | MockPlaidAPI | later BrokerPlaidAPI
+       ├─ QuotesService (actor, optional) → Alpha Vantage
+       ├─ AI (actor, v1.2): Categorizer · BudgetAdvisor · AskAgent → FoundationModels
+       └─ Secrets (Keychain wrapper)
+```
+
+Rules:
+
+- Calculators take plain value types and return value types. No SwiftData, no networking, no dates from `Date()` inside them (pass "today" in).
+- Views never call the network. View models call SyncEngine and read the Store.
+- Every external dependency sits behind a protocol so tests can use fixtures.
+- SyncEngine hands DTOs to StoreActor. Nothing outside StoreActor writes to the store.
+
+---
+
+## 4. Project setup
+
+- Xcode project `Money`. Targets: `Money` (app), `MoneyTests` (Swift Testing). Later: `MoneyWidget`.
+- Folders: `App/`, `Design/`, `Models/`, `Calculators/`, `Store/`, `Sync/`, `Plaid/`, `AI/`, `Features/<Screen>/`, `Fixtures/`.
+- Plaid LinkKit through Swift Package Manager. Take the current package URL and minimum version from Plaid's iOS docs.
+- Build configurations: Debug uses Plaid Sandbox, Release uses Plaid Production. A hidden Settings > Developer screen can switch environments in Debug.
+- `.gitignore`: `*.secrets`, `Exports/`, any `.json` outside `Fixtures/`.
+
+---
+
+## 5. Data sources
+
+### 5.1 Plaid
+
+**Products at link.** `transactions` and `liabilities` for banks and cards, `investments` for brokerage and retirement accounts, and `assets` if spikes S0 and S2 pass. Use `required_if_supported_products` / `optional_products` so a bank without investments does not fail Link.
+
+**Link token.** Set `transactions.days_requested = 730` in `/link/token/create`. Plaid fixes the history depth at link time, so this must be right on day one. Also set `client_name`, `country_codes = ["US"]`, `language = "en"`, and `user.client_user_id` (a stable UUID stored in the Keychain). No webhook URL, because there is no server.
+
+**Endpoints**
+
+| Purpose | Endpoint | When |
+|---|---|---|
+| Create link token | `/link/token/create` | New link or update mode |
+| Exchange token | `/item/public_token/exchange` | After Link succeeds |
+| Accounts and cached balances | `/accounts/get` | Every sync, including background |
+| Live balances | `/accounts/balance/get` | Pull to refresh only |
+| Transactions | `/transactions/sync` | Foreground: loop while `has_more`. Background: one page per Item |
+| Recurring streams | `/transactions/recurring/get` | Foreground sync |
+| Card details (APR, statement, due date) | `/liabilities/get` | Foreground, at most once a day |
+| Holdings | `/investments/holdings/get` | Foreground sync |
+| Investment transactions | `/investments/transactions/get` | First sync: 24 months. Later: last 30 days |
+| Item status | `/item/get` | Every sync |
+| Historical balances | `/asset_report/create`, `/asset_report/get` | Once after link, if S0 and S2 pass |
+
+**Sync strategy (no webhooks)**
+
+- Sync on launch when the last sync is older than 6 hours, on pull to refresh, and from a background refresh task (section 12).
+- `/transactions/sync`: save `next_cursor` per Item only after the whole page loop succeeds. Apply added, modified, and removed rows in one Store transaction. If pagination fails midway, restart from the last saved cursor (Plaid's documented recovery pattern). The background task follows the same rule: it saves a cursor only if its page was the last one (`has_more == false`). Otherwise it discards the page and leaves the work for the foreground.
+- The first import arrives over several minutes. Until `transactions_update_status` reports the historical update as complete, show "Importing history" and retry with backoff (1, 2, 5, 10 minutes) while the app is open.
+- Investment transactions can return `PRODUCT_NOT_READY` right after link. Retry with the same backoff.
+
+**Errors**
+
+- `ITEM_LOGIN_REQUIRED`, `PENDING_EXPIRATION`: show a banner on the institution and open Link in update mode. Never create a new Item to fix a login, because duplicates use up Trial slots for good.
+- Institution down or not responding: keep the last data and show how stale it is.
+- Rate limits: exponential backoff.
+- Before creating an Item, compare `institution_id` with existing Items and refuse duplicates.
+
+**Categories.** New Items get Plaid's v2 personal finance categories. Map v2 primary and detailed values to app categories (section 7.3).
+
+**Secret handling (decision D1: decided, Keychain on device)**
+
+- I enter `client_id` and `secret` once in Settings. They are stored in the Keychain with `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` (D7), and the app calls Plaid directly.
+- Why: each person uses their own Plaid keys, so the keys, the bank tokens and the data stay on that person's iPhone, behind Face ID, with no server of ours in between. The cost is the risk below, recorded with the decision in `DECISIONS.md`.
+- Known risk: anyone who extracts the phone's Keychain gets both the secret and the access tokens, which is enough to read my bank data from anywhere. A token broker would keep the secret off the phone, but it would add hosting, its own authentication, and a backend.
+- **If the phone is lost or compromised:** rotate the secret in the Plaid dashboard right away. That makes the stolen copy useless. Then remove and relink Items only if needed.
+- The `PlaidAPI` protocol keeps a broker (`BrokerPlaidAPI`) a one-implementation swap if this ever changes.
+
+**OAuth banks.** Some large banks and card issuers use OAuth. Spike S0 covers registration. Spike S1 checks LinkKit's current redirect requirements. If a universal-link redirect is required, host the `apple-app-site-association` file on a domain you control.
+
+### 5.2 Manual assets and net worth inclusion
+
+- Manual assets (for example, cash on hand): name, value, include in net worth, updated at. Their history comes from edits.
+- Any account can be left out of net worth (for example, a savings account that holds money set aside for taxes). Excluded accounts still appear in Accounts with a "Not in net worth" label. Transfers to or from them count as real money in or out.
+
+### 5.3 Market quotes (optional, v2)
+
+- Alpha Vantage key in the Keychain. Free tier: 25 requests a day and 1 request a second. Serialize calls about 1.2 seconds apart and cache results per day.
+- `GLOBAL_QUOTE` for index ETFs (SPY, QQQ, DIA). The news endpoint is a paid feature on the free key, so leave news out.
+
+---
+
+## 6. Data model (SwiftData)
+
+- Money is `Int64` cents everywhere (type alias `Cents`). Quantities and prices are `Decimal`.
+- Store Plaid's `date` and `authorized_date` as calendar days (`DayKey`, `Int` in `yyyymmdd` form) to avoid time-zone drift.
+
+| Model | Key fields |
+|---|---|
+| `Item` | plaidItemID (unique), institutionID, institutionName, status, lastSyncAt, transactionsCursor, historyComplete, investmentsHistoryComplete, lastErrorCode |
+| `Account` | plaidAccountID (unique), item, name, officialName, mask, type, subtype, includeInNetWorth (default true), isHidden, currentCents, availableCents, limitCents, currency, balanceAsOf, currentIncludesPending (unknown, yes, no), historyStatus (unchecked, verified, drift, insufficient), historyReliableFrom (DayKey, optional) |
+| `Txn` | plaidTransactionID (unique), account, day, authorizedDay, amountCents (Plaid sign: positive = money out), name, merchantName, pfcPrimary, pfcDetailed, pending, pendingTransactionID, categoryID, categorySource (rule, user, merchantMap, plaid, model), transferPairID, possibleDuplicate, note |
+| `Category` | id, name, colorHex, kind (spending, income, transfer, excluded), isFixed, countsInBudget, sortOrder |
+| `MerchantMap` | normalizedMerchant (unique), categoryID, source, confidence, updatedAt |
+| `Rule` | matchKind (merchantEquals, merchantContains, pfcDetailed, amountRange, account), matchValue, categoryID, priority |
+| `RecurringStream` | id, merchant, cadence, typicalCents, lastDay, nextDay, categoryID, isSubscription, isActive, source (plaid, local) |
+| `Liability` | account, aprPercent, statementCents, statementDay, minPaymentCents, dueDay, lastPaymentCents, lastPaymentDay |
+| `Security` | plaidSecurityID, ticker, name, type |
+| `Holding` | account, security, quantity, price, priceAsOf, valueCents, costBasisCents (optional) |
+| `InvTxn` | plaidInvestmentTransactionID, account, security (optional), day, type, subtype, quantity, price, amountCents, feesCents |
+| `BalanceSnapshot` | account, day, balanceCents, source (live, assets, statement, rebuilt, carried). Unique on (account, day) |
+| `HistoryCheck` | account, day, knownCents, rebuiltCents, diffCents, anchorSource (live, assets, statement), checkedAt |
+| `NetWorthDay` | day (unique), totalCents, cashCents (bank + card + manual), investmentsCents (optional), investmentsSource (reading, carried, estimated, none) |
+| `ManualAsset` | id, name, valueCents, includeInNetWorth, updatedAt |
+| `BudgetMonth` (v1.1) | month (`yyyy-MM`), totalCents, savingsGoalCents, createdBy (builder, user, model) |
+| `BudgetLine` (v1.1) | month, categoryID, targetCents, note |
+| `Quote` (v2) | symbol, priceCents, changeCents, changePercent, asOfDay |
+
+Unknown balances are left out of the store. `BalanceSnapshot` rows exist only for days with a known or rebuilt value.
+
+---
+
+## 7. Core logic (pure, unit tested)
+
+### 7.1 Money and signs
+
+- Plaid amounts are positive when money leaves the account. For a bank account the balance goes down. For a credit card the amount owed goes up.
+- Net worth: bank balances and manual assets add, investment values add, card and loan balances owed subtract.
+- Never use `Double` for money. Format with the device locale.
+
+### 7.2 What counts as spending
+
+- Spending: rows outside `TRANSFER_IN`, `TRANSFER_OUT`, credit card payments (`LOAN_PAYMENTS` credit card detail), and `INCOME`. Refunds (negative amounts in spending categories) reduce their category.
+- Income: `INCOME` rows, shown by source (salary, contractor, interest, other).
+- Transfers between linked accounts count as neither. Transfers to accounts that are not linked, or to excluded accounts, show separately as "Moved out" and "Moved in".
+- Transfer matching: pair rows across linked accounts with equal and opposite amounts within 3 days. Do not match on masks. Some banks show tokenized account numbers whose last 4 digits differ from Plaid's mask.
+- Pending rows count in "this month" views with a pending badge. When the posted row arrives with `pending_transaction_id`, carry over the category and note. Two pending rows from the same merchant with the same amount on the same day get a "possible duplicate" flag.
+
+### 7.3 Categorization pipeline (first match wins)
+
+1. User rule (`Rule`, by priority).
+2. User override on this transaction.
+3. `MerchantMap` entry (learned from past edits or model answers).
+4. Plaid v2 detailed category mapped to an app category (`Calculators/CategoryMap.swift`, covering every v2 detailed value).
+5. On-device model (v1.2, section 8.2) for merchants still unmapped or mapped to a catch-all.
+6. Uncategorized.
+
+When I recategorize a row, offer "Always for this merchant", which writes a `Rule`.
+
+Seed categories (editable): Household (rent, utilities, phone, insurance), Drinks & dining, Groceries, Shopping, Personal care & fitness, AI & software, Work (reimbursable, left out of budget totals by default), Entertainment, Travel, Auto & transport, Health, Tech, People & gifts, Other. Plus income categories and Transfers.
+
+### 7.4 Recurring
+
+- Primary source: `/transactions/recurring/get` streams (frequency, average amount, last date, predicted next date), if S0 confirms the Trial plan includes it.
+- Local fallback (always built, since it is needed if Recurring is not available): group by normalized merchant. Recurring means at least 2 charges with gaps of 25 to 35 days (monthly), 6 to 8 days (weekly), or 350 to 380 days (yearly), and amounts within 15% of each other.
+- Subscription flag: stable amount, and the merchant is on a known-subscription list or I confirm it.
+- Payroll: detect the cadence of salary deposits (semi-monthly on the 15th and last business day, biweekly, or monthly) and project expected deposits for the current month.
+
+### 7.5 Net worth and daily snapshots
+
+- `NW(day) = Σ bank balances + Σ manual assets + Σ investment values − Σ amounts owed`, over accounts with `includeInNetWorth`.
+- After every successful sync, upsert a `BalanceSnapshot` for today for each account and recompute today's `NetWorthDay`.
+- Days between syncs: rebuild bank and card balances from transactions (7.6a). For investments, carry the last reading forward and mark it `carried`.
+- No investment values before the first reading unless the optional estimator (7.6b) is on. Estimated values are marked `estimated` and drawn dashed.
+
+### 7.6 History rebuild
+
+**a) Bank and card accounts (reverse walk).** Run after the first full import and whenever history changes.
+
+- **Choose the starting balance.** Banks differ on whether Plaid's `current` balance already includes pending rows. For each account, determine `currentIncludesPending`:
+  - If an Assets report or a statement balance (7.6c) is available, test both assumptions against it and keep the one that matches.
+  - Otherwise default to "no" and leave `historyStatus` as `unchecked`.
+  - Start balance = `current` if pending is excluded. If pending is included, take the pending rows back out using Plaid's sign (positive = money out): bank `B = current + Σ pending amounts`, card owed `O = current − Σ pending amounts`. The result is "posted-only balance today".
+- Walk back one day at a time from the posted-only balance:
+  - Bank: `B(d−1) = B(d) + Σ amount(d)`
+  - Card owed: `O(d−1) = O(d) − Σ amount(d)`
+  - Both together for the cash part of net worth: `NWcash(d−1) = NWcash(d) + Σ amount(d)` over counted accounts.
+- Use posted rows only, keyed by posted day.
+- Move both legs of a matched internal transfer to the same day. Otherwise posting-date gaps between banks create one-day spikes.
+- If spike S2 shows the Assets report returns daily historical balances, use those and keep the reverse walk for gaps.
+- Coverage: if an account's first transaction is later than the window start, mark its earlier days unknown and show "may be incomplete before <date>".
+
+**b) Investments (optional, v2, off by default).** Rebuild quantities backward from today's holdings using `InvTxn` rows, then price each month-end with an external monthly close series. This is approximate: dividends, fees, and missing symbols all add error, and mutual funds may have no quotes (skip and mark them).
+
+**c) Per-account history check.** Every bank and card account gets checked after each rebuild.
+
+- **Anchors** are past balances known independently of the reverse walk, from three sources:
+  - `live`: balances saved by earlier syncs. These build up over time and are the main anchor after the first weeks.
+  - `assets`: Assets report daily balances, if S2 passes.
+  - `statement`: for cards, `last_statement_balance` and its statement date from Liabilities. For any account, I can also type in an ending balance from a statement in Accounts > account > "Check history".
+- For each anchor, compare the known balance with the rebuilt balance for that day and save a `HistoryCheck` row.
+- **Status per account:**
+  - `verified`: every anchor is within $1.00 (rounding and small fees).
+  - `drift`: at least one anchor is off by more than $1.00. Set `historyReliableFrom` to the day after the latest failing anchor. Earlier days still draw, but dashed, with "may be off before <date>" on the account and in the net worth chart's "?" note.
+  - `insufficient`: no anchor older than 7 days yet. Show "not yet checked".
+  - `unchecked`: the check has not run.
+- The net worth chart marks a day as approximate if any counted account is `drift` or `insufficient` on that day.
+- Accounts screen shows each account's status, its largest difference, and the anchor dates used.
+- **Tests:** fixtures where the current balance includes pending, excludes pending, and has a missing transaction mid-history. Each must produce the right status and `historyReliableFrom`.
+
+### 7.7 Budget engine (v1.1)
+
+Inputs: 12 full months of spending by category (net of refunds), this month's spending, recurring streams, expected take-home pay for the month, and optional average side income.
+
+**Builder (deterministic)**
+
+1. Baseline per category = 12-month average.
+2. Fixed categories (Household, and categories made only of recurring charges) keep the baseline, rounded up to the next $25.
+3. Protected categories keep the larger of the baseline and the current plan.
+4. Flexible categories = baseline × (1 − trim %), rounded to $25. Groceries has a configurable floor.
+5. If the total is more than income minus the savings goal, scale unprotected flexible lines down proportionally and round again.
+6. Return the plan plus warnings: plan exceeds income, or a line is below its own recurring charges.
+
+**Pace**
+
+- Upcoming = unpaid recurring charges left this month in that category.
+- Daily rate = `w × (spent excluding recurring ÷ days elapsed) + (1 − w) × (baseline excluding recurring ÷ days in month)`, where `w = days elapsed ÷ days in month`. Fixed categories have a rate of 0.
+- Projected = spent + upcoming + daily rate × days left.
+- Status: on track when projected ≤ target, close when ≤ 110% of target, otherwise over pace.
+- Safe to spend per day = (plan total − spent − upcoming recurring) ÷ days left including today.
+
+Each month's budget is editable and saved with that month.
+
+---
+
+## 8. On-device AI (Foundation Models, v1.2)
+
+### 8.1 Availability and limits
+
+- Check `SystemLanguageModel.default.availability` at launch. If the model is unavailable, hide AI entry points and use deterministic fallbacks.
+- The on-device context window is 4,096 tokens per session, shared by instructions, prompts, tool schemas, and output. Start a new session per batch.
+- Never send raw transaction lists. Send aggregates or short merchant strings, which keeps prompts inside the context window.
+
+### 8.2 Categorizer
+
+- Input batch: up to 25 items of `{normalizedMerchant, pfcDetailed, typicalAmount, accountType}`.
+- Output with `@Generable`: a list of `{merchant, categoryID, confidence}`, with categoryID constrained to known IDs and confidence one of high, medium, low.
+- Instructions: the category list with one-line definitions, plus "pick the closest; use Other when unsure."
+- Apply high and medium answers. Low answers go to a review queue. Cache every answer in `MerchantMap` with source `model`.
+- Runs in the foreground after sync, at most 4 batches per sync.
+- Acceptance: on a labeled synthetic set of 200 merchants, at least 85% match my labels, and no output contains an unknown category ID.
+
+### 8.3 Budget advisor
+
+- Input: per category `{baseline, lastMonth, thisMonth, target, recurring}`, plus income and savings goal. All numbers are precomputed.
+- Output (`@Generable`): one note per line (up to 140 characters) and a two-sentence summary.
+- Validation: every number in a note must appear in the input. Drop any note that fails.
+
+### 8.4 Ask (floating button, bottom right)
+
+- A `LanguageModelSession` with tools. The model never does arithmetic itself.
+  - `spending(category?, merchant?, from, to)` returns total and count
+  - `topMerchants(from, to, limit)`
+  - `budgetStatus(month)` returns target, spent, projected, and status per line
+  - `netWorth(range)` returns start, end, change, min, max
+  - `recurring(upcomingDays)` returns upcoming charges
+  - `accounts()` returns balances by type
+- Instructions: answer in 1 to 3 sentences using only numbers the tools return, and say when a question is outside the data.
+- Show the tool results under each answer as small chips, so every number is traceable.
+- Keep a rolling transcript and start a fresh session before the context fills.
+- Acceptance: 20 scripted questions, each answered with numbers that match the calculators exactly.
+
+---
+
+## 9. Screens
+
+Navigation: tab bar with Home, Spending, Budget (v1.1), Investments, Accounts, plus the floating Ask button (v1.2). Explanations live behind a "?" button in each card's header. Warnings that data may be incomplete stay visible in titles.
+
+**Home**
+
+- Net worth card: total, assets vs. debts bar, range control 1M / 3M / 6M / 1Y / All. 1M plots daily points, 3M weekly, longer ranges month-end. The investments line starts at the first reading. Estimated segments and days before an account's `historyReliableFrom` are dashed.
+- This week: 7-day strip of daily spending. Tap a day to list its transactions.
+- Budget (v1.1): left to spend and safe to spend per day.
+- Next 7 days: bills, card payments due, expected income.
+- Latest transactions.
+
+**Spending**
+
+- Overview: cumulative spending this month vs. last month (and the plan, from v1.1); categories with a this month / last month / 12-month average toggle; cash flow; income received and expected; card bills from Liabilities; top merchants.
+- Transactions: search, filters (category, account, month), edit category and note. Splits are v2.
+- Recurring: month calendar with dots, list grouped by type, subscription total with an AI-tools subtotal.
+- Reports: 12-month income vs. spending bars, 12-month totals, top merchants, income sources (average month vs. plan table from v1.1). The income-to-categories flow diagram is v2 (D6).
+
+**Budget (v1.1)**
+
+- Month summary: spent, bills still due, free to spend, pace.
+- Lines with status and a "?" note. Edit mode with ±$25 steppers.
+- Builder sheet: income source, savings goal, trim %, protected lines.
+- Advisor notes (v1.2, 8.3).
+
+**Investments**
+
+- Total, allocation by asset class, holdings per account (quantity, price, price date).
+- Show a note when the broker's reported balance differs from the sum of holdings.
+
+**Accounts and Settings**
+
+- Institutions with status and last sync; relink in update mode; include-in-net-worth toggle; hide; manual assets.
+- Per account: history check status (verified, drift, not yet checked), largest difference, anchors used, and "Check history" to enter a statement balance.
+- Settings: Plaid keys, environment (Debug only), Face ID lock, export and import, Alpha Vantage key, delete all data.
+
+**Markets (v2):** index quotes and how today's moves relate to my holdings.
+
+**Acceptance highlights**
+
+- A category's monthly total equals the sum of the rows shown in that category.
+- Toggling include-in-net-worth updates the headline and the whole history chart immediately.
+- Pull to refresh finishes or fails per institution, with a visible reason for each failure.
+- Entering a statement balance that disagrees with the rebuild flips that account to `drift` and dashes its earlier history.
+
+---
+
+## 10. Design system
+
+Light theme by default. A dark variant can come later.
+
+| Token | Value | Use |
+|---|---|---|
+| page | `#F7F6F5` | App background |
+| card | `#FFFFFF` | Cards, sheets |
+| fill | `#F2F1EF` | Inputs, segmented tracks, chips |
+| line | `#ECEAE7` | Row separators |
+| control | `#DCD9D5` | Control borders |
+| ink | `#292C33` | Primary text |
+| muted | `#6E7179` | Secondary text |
+| faint | `#9FA1A6` | Decoration only (too light for text) |
+| accent | `#487265` | Actions, progress, income |
+| accent soft | `#EBF1EE` | Accent backgrounds |
+| rust | `#B4452F` | Over budget and debt only |
+| rust soft | `#F6E6E2` | Rust backgrounds |
+| amber | `#8F5F12` | Warnings ("close", history drift) |
+| amber soft | `#F6EEDD` | Amber backgrounds |
+
+- Category palette (muted): `#4F5D6B` `#B06A4A` `#6B8A3E` `#A47722` `#7A6AA6` `#2F7C78` `#A2526E` `#4C7FAE` `#8A5A9E` `#7A8591` `#4F8F6A` `#8B867E`.
+- Type: Newsreader 500 (SIL Open Font License, bundle it) for screen titles and the wordmark. SF Pro for everything else, with tabular numbers for money.
+- Shape: cards with a 20 pt corner radius and a soft shadow; pill buttons 36 to 38 pt tall; segmented controls on a fill track; status tags as soft pills with a colored dot.
+- No outside branding.
+
+---
+
+## 11. Security and privacy
+
+- App lock with Face ID or passcode (LocalAuthentication) on launch and after 5 minutes in the background. Blur the app-switcher snapshot.
+- **File protection (D7):** the SwiftData store uses `NSFileProtectionCompleteUntilFirstUserAuthentication`. Keychain items use `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`. Both are readable while locked once the phone has been unlocked once since restart, which background sync needs. After a restart, nothing is readable until the first unlock, and Face ID still gates opening the app. `ThisDeviceOnly` keeps secrets out of backups and off other devices.
+- Network allowlist in code: Plaid production and sandbox hosts, Alpha Vantage. No analytics SDKs.
+- Logging with OSLog, using `privacy: .private` for merchants, amounts, and IDs. Tokens are never logged.
+- **Export:** password-encrypted JSON backup. Derive the key with PBKDF2-HMAC-SHA256 (`CCKeyDerivationPBKDF` from CommonCrypto, at least 600,000 rounds, 16-byte random salt), then encrypt with AES-GCM (CryptoKit). The file stores the format version, salt, round count, nonce, and ciphertext. Import restores everything except Plaid tokens and secrets.
+- Delete all data: removes the store and Keychain items and calls `/item/remove` for each Item, with a warning that Trial slots are not freed.
+- Lost phone: rotate the Plaid secret in the Plaid dashboard (D1).
+
+---
+
+## 12. Background work and widgets
+
+- `BGAppRefreshTask` with identifier `money.sync`. iOS decides when it runs, so the app also syncs on launch.
+- **Light sync only, within a 25-second budget:** `/item/get` and `/accounts/get` for every Item, then one `/transactions/sync` page per Item in order, saving a cursor only on a page with `has_more == false` (5.1). Then update today's `BalanceSnapshot` and `NetWorthDay`. Stop cleanly when the budget runs low.
+- Liabilities, holdings, investment transactions, recurring streams, the history check, and multi-page catch-up all run in the foreground.
+- Widget (v2): net worth and safe to spend per day, read from a small App Group snapshot file written after each sync. The file contains no secrets.
+
+---
+
+## 13. Testing
+
+- **Unit (Swift Testing):** money formatting and signs; spending rules; transfer matching; pending-to-posted carry-over; categorization priority; recurring detector; payroll projection; reverse walk (fixture with known month-end anchors and transfer pairs posted on different days); pending-included vs. pending-excluded start balances; history check statuses; budget builder and pace (v1.1); net worth inclusion toggles.
+- **Integration:** Plaid Sandbox (`user_good` / `pass_good`), including forced `ITEM_LOGIN_REQUIRED` via the sandbox reset-login endpoint, and multi-page transactions sync. Test all relinking in Sandbox to protect Trial slots.
+- **AI evals (v1.2):** categorizer labeled set (8.2) and Ask scripted questions (8.4).
+- **Manual checklist per build:** relink an OAuth bank, launch offline, Face ID lock, background sync while locked (after first unlock), export and import.
+
+---
+
+## 14. Milestones
+
+Estimates assume evenings and weekends, with Claude Code doing most of the typing. Plaid approval runs in calendar time alongside them.
+
+| # | Scope | Estimate |
+|---|---|---|
+| S0 | Apply for Plaid Production (Trial) and OAuth bank registration; confirm included products. Starts day one, in parallel with M0 | 1 to 2 h of my time, plus waiting |
+| M0 | Project, design tokens, Keychain wrapper, Face ID lock, SwiftData schema with `StoreActor` pattern, synthetic fixtures | 10 to 12 h |
+| M1 | Plaid client, Link, SyncEngine (accounts, transactions, liabilities, holdings) on Sandbox; Accounts screen; spike S1 | 16 to 22 h |
+| M2 | Spending: rules, category map, overview, transactions, recurring (Plaid plus local) | 16 to 22 h |
+| M3 | Net worth: snapshots, reverse walk, history check, spike S2, charts with ranges, include/exclude, manual assets | 18 to 24 h |
+| M4 | Switch to Production (Trial), light background sync, export and import, polish. **v1 done** | 10 to 14 h |
+| M5 | Budget: engine, screens, builder. **v1.1** | 10 to 16 h |
+| M6 | On-device AI: categorizer, advisor, Ask with tools; spike S3. **v1.2** | 14 to 20 h |
+| v2 | Widget, Markets, flow diagram, investment history estimator, splits | 20 to 30 h |
+
+v1 total: about 70 to 95 hours. Through v1.2: about 95 to 130 hours.
+
+---
+
+## 15. Decisions
+
+| # | Decision | Status |
+|---|---|---|
+| D1 | Where the Plaid secret lives | **Decided: Keychain on device.** Rotate the secret if the phone is lost. Broker stays possible through `PlaidAPI` |
+| D2 | Store in encrypted iOS device backups | Open. Default: **included** (secrets are `ThisDeviceOnly`, so they never go to backups either way) |
+| D3 | Estimated investment history | Open. Default: **off** |
+| D4 | Reimbursable work spending in budget totals | Open. Default: **excluded** |
+| D5 | Minimum iOS | Open. Default: **26** |
+| D6 | Income-to-categories flow diagram | **Decided: v2** |
+| D7 | File protection level | **Decided: until first unlock** for the store and Keychain, so background sync works while locked |
+| D8 | Release order | **Decided:** v1 (accounts, spending, net worth) → v1.1 budget → v1.2 AI |
+
+---
+
+## 16. Spikes (do these first)
+
+| # | Question | Done when |
+|---|---|---|
+| S0 | What does Plaid's Trial plan include today, and how long do Production access and OAuth bank registration take? | Application submitted in week one. Included products (Transactions, Recurring, Liabilities, Investments, Assets) and Item limits confirmed from current Plaid docs or dashboard and recorded in `DECISIONS.md` |
+| S1 | Does LinkKit on iOS need a universal-link redirect for OAuth banks? | Link works with one OAuth bank on the Production Trial plan |
+| S2 | Does an Assets report return daily historical balances per account for 730 days? | Report pulled for one Item and compared with the reverse walk; history source chosen. Skip if S0 shows Assets is not on Trial |
+| S3 | How accurate and fast is the on-device categorizer? | 50 synthetic merchants: accuracy and latency measured on device |
+| S4 | Do the 401(k) and Roth IRA providers return holdings and 24 months of investment transactions? | Both checked; gaps noted in `DECISIONS.md`. Investment providers can be slow to respond, so test them early |
+
+---
+
+## 17. References
+
+- Plaid Trial plan: https://support.plaid.com/hc/en-us/articles/39994173227159-What-is-the-Plaid-Trial-plan
+- Plaid billing and plans: https://plaid.com/docs/account/billing/
+- Plaid Transactions: https://plaid.com/docs/transactions/ · API: https://plaid.com/docs/api/products/transactions/
+- Plaid Investments: https://plaid.com/docs/investments/
+- Apple Foundation Models: https://developer.apple.com/documentation/foundationmodels
+- Apple TN3193, managing the on-device context window: https://developer.apple.com/documentation/technotes/tn3193-managing-the-on-device-foundation-model-s-context-window
+- Alpha Vantage documentation: https://www.alphavantage.co/documentation/

@@ -1,0 +1,14 @@
+# Build output
+.build/
+DerivedData/
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+.swiftpm/
+.DS_Store
+
+# Never commit secrets or real financial data
+*.secrets
+Exports/
+*.json
+!**/Fixtures/**/*.json
+!**/*.xcassets/**/*.json
