@@ -264,6 +264,7 @@ struct InvestmentsView: View {
 private struct InvestmentValueCard: View {
     @Environment(AppModel.self) private var app
     @AppStorage("investments.compareSP500") private var compare = false
+    @AppStorage(PriceHistory.backfillKey) private var lookUpPrices = false
     @State private var range: NetWorthRange = .sixMonths
     @State private var closes: [IndexClose]?
     @State private var loading = false
@@ -281,7 +282,7 @@ private struct InvestmentValueCard: View {
     var body: some View {
         if readings.count > 7 {
             Card("Value over time",
-                 info: "Your investment accounts' total value by day.\n\nWith the S&P 500 comparison on, both lines show the percent change since the first day of the range. Your line includes money you added or withdrew, so it isn't a pure return.\n\nDays before your first sync are rebuilt from your holdings and trades. Where a fund's prices or trades are missing, the value is estimated from the S&P 500 and drawn dashed.\n\nS&P 500 closes come from Yahoo Finance, fetched only when this is on; nothing about you is sent.",
+                 info: "Your investment accounts' total value by day.\n\nWith the S&P 500 comparison on, both lines show the percent change since the first day of the range. Your line includes money you added or withdrew, so it isn't a pure return.\n\nDays before your first sync are rebuilt from your holdings and trades. Where a fund's prices or trades are missing, the value is estimated from the S&P 500 and drawn dashed.\n\nS&P 500 closes come from Yahoo Finance; the request carries nothing about you. Your funds' own prices are looked up only if you turn that on.",
                  trailing: { toggle }) {
                 content
             }
@@ -319,6 +320,18 @@ private struct InvestmentValueCard: View {
                     if let until = pts.last(where: \.estimated)?.day {
                         Text("Dashed: values through \(Fmt.short(until)) are estimated.")
                             .font(Typography.tiny).foregroundStyle(Theme.muted)
+                        if !lookUpPrices && !app.isDemo {
+                            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                                Text("For closer numbers, look up your funds' daily prices. Only ticker symbols are sent to Yahoo Finance.")
+                                    .font(Typography.tiny).foregroundStyle(Theme.muted)
+                                Spacer(minLength: 0)
+                                Button("Turn on") {
+                                    lookUpPrices = true
+                                    Task { await app.refreshPrices() }
+                                }
+                                .font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.accent)
+                            }
+                        }
                     }
                 }
             } else {

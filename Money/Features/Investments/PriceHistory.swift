@@ -1,8 +1,8 @@
 import Foundation
 import MoneyCore
 
-/// Daily closes per ticker from Yahoo's public chart endpoint (unofficial). Used for the S&P 500 comparison and, when
-/// "Estimate past investment values" is on, to price held securities for the investment history backfill.
+/// Daily closes per ticker from Yahoo's public chart endpoint (unofficial). The S&P 500 feeds the comparison line and
+/// the backfill's estimates; held tickers are fetched only after the user turns on "Look up prices for my funds".
 /// Requests carry only the ticker: no cookies, no identifiers, no amounts. Cached in Caches for 12 hours per ticker.
 actor PriceHistory {
     static let shared = PriceHistory()
@@ -10,8 +10,9 @@ actor PriceHistory {
     /// UserDefaults key for the Settings toggle that allows fetching prices for held tickers.
     static let backfillKey = "investments.backfillPrices"
 
+    /// Off until the user turns it on (Settings, or the prompt on the Investments chart).
     static var backfillEnabled: Bool {
-        UserDefaults.standard.object(forKey: backfillKey) as? Bool ?? true
+        UserDefaults.standard.object(forKey: backfillKey) as? Bool ?? false
     }
 
     private struct Cached: Codable {
@@ -87,7 +88,8 @@ actor PriceHistory {
         memory[ticker] = entry
         if let url = Self.fileURL(ticker), let data = try? JSONEncoder().encode(entry) {
             try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try? data.write(to: url, options: .atomic)
+            // Same class as the app's store: readable by background syncs after the first unlock.
+            try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         }
         return fresh
     }
