@@ -1,0 +1,228 @@
+import Foundation
+import Testing
+@testable import MoneyCore
+
+struct InjectedFailure: Error {}
+
+@Suite("StoreActor")
+struct StoreActorTests {
+    @Test func bootstrapSeedsOnce() async throws {
+        let s = try Fx.makeStore()
+        try await s.bootstrap()
+        try await s.bootstrap()
+        let l = try await s.loadLedger()
+        #expect(l.categories == Category.seed.sorted { ($0.sortOrder, $0.id.rawValue) < ($1.sortOrder, $1.id.rawValue) })
+    }
+
+    @Test func upsertAccountsKeepsUserFields() async throws {
+        let s = try await Fx.seeded()
+        try await s.updateAccountSettings(id: "acc1", includeInNetWorth: false, isHidden: true)
+        try await s.updateAccountHistory(id: "acc1", pending: .yes, status: .drift, reliableFrom: DayKey(2025, 6, 1))
+        var fresh = Fx.account
+        fresh.currentCents = 999
+        fresh.includeInNetWorth = true; fresh.isHidden = false
+        fresh.currentIncludesPending = .unknown; fresh.historyStatus = .unchecked; fresh.historyReliableFrom = nil
+        try await s.upsertAccounts([fresh])
+        let a = try #require(try await s.loadLedger().accounts.first)
+        #expect(a.currentCents == 999)
+        #expect(a.includeInNetWorth == false && a.isHidden == true)
+        #expect(a.currentIncludesPending == .yes && a.historyStatus == .drift && a.historyReliableFrom == DayKey(2025, 6, 1))
+    }
+
+    @Test func syncAppliesRowsAndCursorTogether() async throws {
+        let s = try await Fx.seeded()
+        try await s.applyTransactionSync(itemID: "item1", added: [Fx.txn("a"), Fx.txn("b")], modified: [], removedIDs: [], nextCursor: "c1")
+        var l = try await s.loadLedger()
+        #expect(l.transactions.count == 2)
+        #expect(l.items[0].transactionsCursor == "c1")
+        try await s.applyTransactionSync(itemID: "item1", added: [], modified: [], removedIDs: ["a"], nextCursor: "c2")
+        l = try await s.loadLedger()
+        #expect(l.transactions.map(\.id) == ["b"])
+        #expect(l.items[0].transactionsCursor == "c2")
+    }
+
+    @Test func syncFailureRollsBackRowsAndCursor() async throws {
+        let s = try await Fx.seeded()
+        try await s.applyTransactionSync(itemID: "item1", added: [Fx.txn("keep")], modified: [], removedIDs: [], nextCursor: "c1")
+        await s.setBeforeSaveHook { throw InjectedFailure() }
+        await #expect(throws: InjectedFailure.self) {
+            try await s.applyTransactionSync(itemID: "item1", added: [Fx.txn("new")], modified: [],
+                                             removedIDs: ["keep"], nextCursor: "c9")
+        }
+        await s.setBeforeSaveHook(nil)
+        let l = try await s.loadLedger()
+        #expect(l.transactions.map(\.id) == ["keep"])
+        #expect(l.items[0].transactionsCursor == "c1")
+    }
+
+    @Test func syncUnknownItemThrowsAndSavesNothing() async throws {
+        let s = try await Fx.seeded()
+        await #expect(throws: StoreError.self) {
+            try await s.applyTransactionSync(itemID: "nope", added: [Fx.txn("x")], modified: [], removedIDs: [], nextCursor: "c")
+        }
+        #expect(try await s.loadLedger().transactions.isEmpty)
+    }
+
+    @Test func pendingToPostedCarriesUserData() async throws {
+        let s = try await Fx.seeded()
+        try await s.applyTransactionSync(itemID: "item1", added: [Fx.txn("pend", pending: true)], modified: [], removedIDs: [], nextCursor: "c1")
+        try await s.setTransactionCategory(id: "pend", categoryID: .groceries, note: "weekly shop")
+        // Posted row arrives; Plaid also removes the pending row in the same batch.
+        try await s.applyTransactionSync(itemID: "item1", added: [Fx.txn("post", pendingID: "pend")], modified: [],
+                                         removedIDs: ["pend"], nextCursor: "c2")
+        let t = try #require(try await s.loadLedger().transactions.first)
+        #expect(try await s.loadLedger().transactions.count == 1)
+        #expect(t.id == "post" && t.categoryID == .groceries && t.userCategoryID == .groceries)
+        #expect(t.categorySource == .user && t.note == "weekly shop")
+    }
+
+    @Test func pendingRowDeletedWhenPlaidDidNotRemoveIt() async throws {
+        let s = try await Fx.seeded()
+        try await s.applyTransactionSync(itemID: "item1", added: [Fx.txn("pend", pending: true)], modified: [], removedIDs: [], nextCursor: "c1")
+        try await s.applyTransactionSync(itemID: "item1", added: [Fx.txn("post", pendingID: "pend")], modified: [], removedIDs: [], nextCursor: "c2")
+        #expect(try await s.loadLedger().transactions.map(\.id) == ["post"])
+    }
+
+    @Test func modifiedKeepsUserOwnedFields() async throws {
+        let s = try await Fx.seeded()
+        try await s.applyTransactionSync(itemID: "item1", added: [Fx.txn("t")], modified: [], removedIDs: [], nextCursor: "c1")
+        try await s.setTransactionCategory(id: "t", categoryID: .gifts, note: "for mom")
+        var m = Fx.txn("t", cents: 2000)
+        m.name = "Renamed"
+        try await s.applyTransactionSync(itemID: "item1", added: [], modified: [m], removedIDs: [], nextCursor: "c2")
+        let t = try #require(try await s.loadLedger().transactions.first)
+        #expect(t.amountCents == 2000 && t.name == "Renamed")
+        #expect(t.userCategoryID == .gifts && t.categoryID == .gifts && t.categorySource == .user && t.note == "for mom")
+    }
+
+    @Test func categorizationSkipsUserRows() async throws {
+        let s = try await Fx.seeded()
+        try await s.applyTransactionSync(itemID: "item1", added: [Fx.txn("u"), Fx.txn("p")], modified: [], removedIDs: [], nextCursor: "c")
+        try await s.setTransactionCategory(id: "u", categoryID: .gifts, note: nil)
+        try await s.applyCategorization(["u": (.dining, .rule), "p": (.dining, .rule)])
+        let byID = Dictionary(uniqueKeysWithValues: try await s.loadLedger().transactions.map { ($0.id, $0) })
+        #expect(byID["u"]?.categoryID == .gifts)
+        #expect(byID["p"]?.categoryID == .dining && byID["p"]?.categorySource == .rule)
+    }
+
+    @Test func transferPairsAndDuplicatesReplace() async throws {
+        let s = try await Fx.seeded()
+        try await s.applyTransactionSync(itemID: "item1", added: [Fx.txn("a"), Fx.txn("b"), Fx.txn("c")], modified: [], removedIDs: [], nextCursor: "c")
+        try await s.setTransferPairs(["a": "b", "b": "a"])
+        try await s.setPossibleDuplicates(["c"])
+        try await s.setTransferPairs(["a": "c", "c": "a"])
+        let by = Dictionary(uniqueKeysWithValues: try await s.loadLedger().transactions.map { ($0.id, $0) })
+        #expect(by["a"]?.transferPairID == "c" && by["b"]?.transferPairID == nil && by["c"]?.possibleDuplicate == true)
+    }
+
+    @Test func snapshotsUniquePerAccountDay() async throws {
+        let s = try await Fx.seeded()
+        let d = DayKey(2026, 3, 1)
+        try await s.upsertSnapshots([BalanceSnapshot(accountID: "acc1", day: d, balanceCents: 1, source: .live)])
+        try await s.upsertSnapshots([BalanceSnapshot(accountID: "acc1", day: d, balanceCents: 2, source: .rebuilt),
+                                     BalanceSnapshot(accountID: "acc1", day: d.adding(days: 1), balanceCents: 3, source: .live)])
+        let snaps = try await s.loadLedger().snapshots
+        #expect(snaps.count == 2)
+        #expect(snaps.first { $0.day == d }?.balanceCents == 2)
+    }
+
+    @Test func manualAssetCreatesSnapshotAndDeleteRemovesIt() async throws {
+        let s = try await Fx.seeded()
+        var asset = ManualAsset(name: "Car", valueCents: 500_000, updatedAt: Date(timeIntervalSince1970: 1))
+        let d = DayKey(2026, 3, 1)
+        try await s.upsertManualAsset(asset, day: d)
+        asset.valueCents = 450_000
+        try await s.upsertManualAsset(asset, day: d)
+        var l = try await s.loadLedger()
+        #expect(l.manualAssets == [asset])
+        #expect(l.snapshots == [BalanceSnapshot(accountID: asset.snapshotAccountID, day: d, balanceCents: 450_000, source: .live)])
+        try await s.deleteManualAsset(id: asset.id)
+        l = try await s.loadLedger()
+        #expect(l.manualAssets.isEmpty && l.snapshots.isEmpty)
+    }
+
+    @Test func holdingsReplaceAndLiabilitiesUpsert() async throws {
+        let s = try await Fx.seeded()
+        let sec = Security(id: "sec1", ticker: "VTI", name: "VTI")
+        let h1 = Holding(accountID: "acc1", securityID: "sec1", quantity: 1, price: 2, valueCents: 200)
+        try await s.replaceHoldings(accountIDs: ["acc1"], holdings: [h1], securities: [sec])
+        let h2 = Holding(accountID: "acc1", securityID: "sec1", quantity: 3, price: 2, valueCents: 600)
+        try await s.replaceHoldings(accountIDs: ["acc1"], holdings: [h2], securities: [sec])
+        try await s.upsertLiabilities([Liability(accountID: "acc1", minPaymentCents: 1)])
+        try await s.upsertLiabilities([Liability(accountID: "acc1", minPaymentCents: 2)])
+        let l = try await s.loadLedger()
+        #expect(l.holdings == [h2] && l.securities == [sec])
+        #expect(l.liabilities.map(\.minPaymentCents) == [2])
+    }
+
+    @Test func recurringReplaceAndRulesAndBudget() async throws {
+        let s = try await Fx.seeded()
+        let r1 = RecurringStream(id: "r1", merchant: "A", cadence: .monthly, typicalCents: 1, lastDay: DayKey(2026, 1, 1), source: .local)
+        let r2 = RecurringStream(id: "r2", merchant: "B", cadence: .weekly, typicalCents: 2, lastDay: DayKey(2026, 1, 2), source: .plaid)
+        try await s.replaceRecurring(itemID: "item1", streams: [r1])
+        try await s.replaceRecurring(itemID: "item1", streams: [r2])
+        let rule = Rule(matchKind: .merchantEquals, matchValue: "cafe", categoryID: .dining)
+        try await s.upsertRule(rule)
+        try await s.upsertRule(rule)
+        let plan = BudgetPlan(month: MonthKey(year: 2026, month: 3), lines: [.dining: 100], createdBy: .user)
+        try await s.saveBudget(plan)
+        try await s.saveBudget(plan)
+        var l = try await s.loadLedger()
+        #expect(l.recurring == [r2] && l.rules == [rule] && l.budgets == [plan])
+        try await s.deleteRule(id: rule.id)
+        l = try await s.loadLedger()
+        #expect(l.rules.isEmpty)
+    }
+
+    @Test func netWorthDaysReplaceAndHistoryChecks() async throws {
+        let s = try await Fx.seeded()
+        let d1 = NetWorthDay(day: DayKey(2026, 1, 1), totalCents: 1, cashCents: 1, investmentsCents: nil, investmentsSource: .none)
+        let d2 = NetWorthDay(day: DayKey(2026, 1, 2), totalCents: 2, cashCents: 2, investmentsCents: nil, investmentsSource: .none)
+        try await s.replaceNetWorthDays([d1])
+        try await s.replaceNetWorthDays([d2, d1])
+        #expect(try await s.loadNetWorthDays() == [d1, d2])
+        let c = HistoryCheckResult(accountID: "acc1", day: DayKey(2026, 1, 1), knownCents: 1, rebuiltCents: 2, anchorSource: .live, checkedAt: .init(timeIntervalSince1970: 1))
+        try await s.saveHistoryChecks([c])
+        try await s.saveHistoryChecks([c])
+        #expect(try await s.loadLedger().historyChecks == [c])
+    }
+
+    @Test func rangeQueryAndCategoryEdit() async throws {
+        let s = try await Fx.seeded()
+        let ts = [Fx.txn("a", day: DayKey(2026, 3, 1)), Fx.txn("b", day: DayKey(2026, 3, 15)), Fx.txn("c", day: DayKey(2026, 4, 1))]
+        try await s.applyTransactionSync(itemID: "item1", added: ts, modified: [], removedIDs: [], nextCursor: "c")
+        let r = try await s.transactions(in: DayRange(DayKey(2026, 3, 1), DayKey(2026, 3, 31)))
+        #expect(r.map(\.id) == ["b", "a"])
+        let cats = Array(Category.seed.prefix(3))
+        try await s.setCategories(cats)
+        #expect(try await s.loadLedger().categories == cats)
+    }
+
+    @Test func deleteItemCascadesAndDeleteAllEmpties() async throws {
+        let s = try await Fx.seeded()
+        try await s.applyTransactionSync(itemID: "item1", added: [Fx.txn("a")], modified: [], removedIDs: [], nextCursor: "c")
+        try await s.upsertSnapshots([BalanceSnapshot(accountID: "acc1", day: DayKey(2026, 1, 1), balanceCents: 1, source: .live)])
+        try await s.deleteItem(id: "item1")
+        var l = try await s.loadLedger()
+        #expect(l.items.isEmpty && l.accounts.isEmpty && l.transactions.isEmpty && l.snapshots.isEmpty)
+        try await s.upsertItem(Fx.item)
+        try await s.upsertManualAsset(ManualAsset(name: "x", valueCents: 1, updatedAt: .now), day: DayKey(2026, 1, 1))
+        try await s.deleteAll()
+        l = try await s.loadLedger()
+        #expect(l.items.isEmpty && l.categories.isEmpty && l.manualAssets.isEmpty && l.snapshots.isEmpty)
+    }
+
+    @Test func tenThousandTransactionsLoadQuickly() async throws {
+        let s = try await Fx.seeded()
+        let rows = (0..<10_000).map { i in Fx.txn("t\(i)", day: DayKey(2024, 1, 1).adding(days: i % 700), cents: Int64(i)) }
+        for chunk in stride(from: 0, to: rows.count, by: 2_000) {
+            try await s.applyTransactionSync(itemID: "item1", added: Array(rows[chunk..<chunk + 2_000]), modified: [], removedIDs: [], nextCursor: "c\(chunk)")
+        }
+        let start = ContinuousClock.now
+        let l = try await s.loadLedger()
+        let elapsed = ContinuousClock.now - start
+        #expect(l.transactions.count == 10_000)
+        #expect(l.transactions.first!.day >= l.transactions.last!.day)
+        #expect(elapsed < .seconds(1), "load took \(elapsed)")
+    }
+}
