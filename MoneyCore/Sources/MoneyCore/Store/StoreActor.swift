@@ -3,6 +3,7 @@ import SwiftData
 
 public enum StoreError: Error, Equatable, Sendable {
     case notFound(String)
+    case lastValue
 }
 
 /// The single writer for SwiftData. `@Model` objects never leave this actor; only domain values do.

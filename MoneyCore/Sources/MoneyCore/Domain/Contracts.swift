@@ -55,6 +55,12 @@ public protocol LedgerStore: Sendable {
 
     func upsertManualAsset(_ asset: ManualAsset, day: DayKey) async throws
     func deleteManualAsset(id: UUID) async throws
+    /// Dated values: sets the value on `day` (moving it from `replacing` when editing a row's date).
+    func setManualAssetValue(id: UUID, day: DayKey, valueCents: Cents, replacing oldDay: DayKey?) async throws
+    /// Removes the value on `day`. Refuses to remove the last one.
+    func deleteManualAssetValue(id: UUID, day: DayKey) async throws
+    /// Renames or changes include-in-net-worth without writing a value.
+    func updateManualAsset(id: UUID, name: String?, includeInNetWorth: Bool?) async throws
 
     func saveBudget(_ plan: BudgetPlan) async throws
     func replaceNetWorthDays(_ days: [NetWorthDay]) async throws

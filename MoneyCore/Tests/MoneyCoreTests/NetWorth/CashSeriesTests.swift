@@ -145,6 +145,19 @@ import Testing
         #expect(s2[today] == 1_300_000)
     }
 
+    @Test func twoDatedManualValuesStepThroughTime() {
+        let bank = F.account("bank", current: 100_000)
+        let asset = ManualAsset(name: "Cash", valueCents: 300_000, updatedAt: Date())
+        let txns = [F.txn("t", "bank", DayKey(2026, 11, 1), 0)]
+        let snaps = [F.snap(asset.snapshotAccountID, DayKey(2026, 11, 10), 200_000, .live),
+                     F.snap(asset.snapshotAccountID, DayKey(2026, 11, 20), 300_000, .live)]
+        let s = CashSeries.build(accounts: [bank], transactions: txns, manualAssets: [asset], manualSnapshots: snaps, today: today)
+        #expect(s[DayKey(2026, 11, 9)] == 100_000)
+        #expect(s[DayKey(2026, 11, 10)] == 300_000)
+        #expect(s[DayKey(2026, 11, 19)] == 300_000)
+        #expect(s[DayKey(2026, 11, 20)] == 400_000)
+    }
+
     @Test func manualOnlyStartsWindowAtFirstSnapshot() {
         let asset = ManualAsset(name: "Car", valueCents: 700, updatedAt: Date())
         let s = CashSeries.build(accounts: [], transactions: [], manualAssets: [asset],

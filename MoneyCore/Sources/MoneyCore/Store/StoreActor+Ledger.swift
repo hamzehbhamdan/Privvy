@@ -217,6 +217,52 @@ extension StoreActor: LedgerStore {
         }
     }
 
+    public func setManualAssetValue(id: UUID, day: DayKey, valueCents: Cents, replacing oldDay: DayKey? = nil) throws {
+        try write {
+            guard let row = try manualAssetRow(id) else { throw StoreError.notFound("manual asset") }
+            let accountID = "manual:\(id.uuidString)"
+            if let oldDay, oldDay != day {
+                let oldKey = BalanceSnapshotModel.key(accountID, oldDay.raw)
+                try modelContext.delete(model: BalanceSnapshotModel.self, where: #Predicate { $0.key == oldKey })
+            }
+            try upsertSnapshotsInContext([BalanceSnapshot(accountID: accountID, day: day, balanceCents: valueCents, source: .live)])
+            try refreshManualAsset(row, accountID: accountID)
+        }
+    }
+
+    public func deleteManualAssetValue(id: UUID, day: DayKey) throws {
+        try write {
+            guard let row = try manualAssetRow(id) else { throw StoreError.notFound("manual asset") }
+            let accountID = "manual:\(id.uuidString)"
+            let all = try modelContext.fetch(FetchDescriptor<BalanceSnapshotModel>(predicate: #Predicate { $0.accountID == accountID }))
+            guard let target = all.first(where: { $0.dayRaw == day.raw }) else { throw StoreError.notFound("value") }
+            if all.count <= 1 { throw StoreError.lastValue }
+            modelContext.delete(target)
+            try refreshManualAsset(row, accountID: accountID, excludingDay: day)
+        }
+    }
+
+    public func updateManualAsset(id: UUID, name: String?, includeInNetWorth: Bool?) throws {
+        try write {
+            guard let row = try manualAssetRow(id) else { throw StoreError.notFound("manual asset") }
+            if let name { row.name = name }
+            if let includeInNetWorth { row.includeInNetWorth = includeInNetWorth }
+        }
+    }
+
+    private func manualAssetRow(_ id: UUID) throws -> ManualAssetModel? {
+        try modelContext.fetch(FetchDescriptor<ManualAssetModel>(predicate: #Predicate { $0.id == id })).first
+    }
+
+    /// Sets the asset's current value to its latest-dated value.
+    private func refreshManualAsset(_ row: ManualAssetModel, accountID: String, excludingDay: DayKey? = nil) throws {
+        let all = try modelContext.fetch(FetchDescriptor<BalanceSnapshotModel>(predicate: #Predicate { $0.accountID == accountID }))
+        if let latest = all.filter({ $0.dayRaw != excludingDay?.raw }).max(by: { $0.dayRaw < $1.dayRaw }) {
+            row.valueCents = latest.balanceCents
+        }
+        row.updatedAt = Date()
+    }
+
     public func deleteManualAsset(id: UUID) throws {
         try write {
             try modelContext.delete(model: ManualAssetModel.self, where: #Predicate { $0.id == id })
