@@ -5,7 +5,8 @@ extension BudgetEngine {
     /// (a past month behaves as if today were its last day; a future month as if no day had elapsed).
     ///
     /// Per line, with `E` = days elapsed, `D` = days in month, `L = D − E` days left, `A = max(0, spent − paidRecurring)`
-    /// and `R = max(0, baseline − recurringMonthly)` where `paidRecurring = max(0, recurringMonthly − upcoming)`:
+    /// and `R = max(0, baseline − recurringMonthly)` where `paidRecurring = max(0, recurringMonthly − upcoming)`
+    /// (or the bills actually paid this month, when `inputs.paidRecurring` is given):
     /// `rate = (E/D)·(A/E) + (1 − E/D)·(R/D) = A/D + (D − E)·R/D²` cents per day (fixed categories: 0).
     /// `projected = spent + upcoming + rate × L`, computed as one exact fraction and rounded half up once.
     /// Status: on track when `projected <= target`, close when `projected <= 110% of target`, else over pace.
@@ -30,7 +31,7 @@ extension BudgetEngine {
             if !isFixed(c, inputs: inputs), daysLeft > 0 {
                 let recurring = inputs.recurringMonthly[c.id] ?? 0
                 let baseline = inputs.baseline[c.id] ?? 0
-                let paidRecurring = max(0, recurring - upcoming)
+                let paidRecurring = inputs.paidRecurring.map { max(0, $0[c.id] ?? 0) } ?? max(0, recurring - upcoming)
                 let a = max(0, spent - paidRecurring)
                 let r = max(0, baseline - recurring)
                 let numerator = daysLeft * (a * d + (d - elapsed) * r)

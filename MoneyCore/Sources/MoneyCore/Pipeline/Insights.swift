@@ -31,7 +31,8 @@ public struct Insights: Sendable {
         self.netWorthDays = netWorthDays.sorted { $0.day < $1.day }
         historyGap = NetWorthSeries.historyGap(accounts: ledger.accounts, transactions: ledger.transactions, today: today)
         summary = SpendingSummary(ledger: ledger)
-        let salary = ledger.transactions.filter { $0.categoryID == .salary && !$0.pending }
+        // Pending paychecks are passed too: the projector counts them as received but doesn't use them to find the cadence.
+        let salary = ledger.transactions.filter { $0.categoryID == .salary }
         payroll = PayrollProjector(transactions: salary)
         let plaid = ledger.recurring.filter { $0.source == .plaid }
         let source = plaid.isEmpty ? ledger.recurring : plaid
@@ -85,29 +86,34 @@ public struct Insights: Sendable {
         RecurringSchedule.monthStatus(bills, month: month, transactions: ledger.transactions, today: today)
     }
 
-    /// Bills not yet paid this month, by category.
+    /// Bills not yet paid this month, by category. A bill due earlier this month that hasn't posted still counts
+    /// as owed, unless it is so late (more than half a billing period) that it looks missed or canceled.
     public func upcomingRecurringByCategory(month: MonthKey) -> [CategoryID: Cents] {
         var out: [CategoryID: Cents] = [:]
-        for s in billStatus(month: month) where s.paid == nil && s.expectedDay >= today {
+        for s in billStatus(month: month) where s.paid == nil && !isMissed(s) {
             out[s.stream.categoryID ?? .other, default: 0] += s.stream.typicalCents
         }
         return out
     }
 
+    /// Bills actually paid in `month`, by category: the matched charge's amount, or the usual amount if none.
+    public func paidRecurringByCategory(month: MonthKey) -> [CategoryID: Cents] {
+        var out: [CategoryID: Cents] = [:]
+        for s in billStatus(month: month) {
+            guard let charge = s.paid, month.contains(charge.day) else { continue }
+            out[s.stream.categoryID ?? .other, default: 0] += charge.amountCents > 0 ? charge.amountCents : s.stream.typicalCents
+        }
+        return out
+    }
+
+    /// Unpaid and late by more than half its billing period: more likely missed or moved than still coming.
+    private func isMissed(_ s: StreamMonthStatus) -> Bool {
+        s.state == .overdue && today.days(since: s.expectedDay) > s.stream.cadence.approxDays / 2
+    }
+
     public func recurringMonthlyByCategory() -> [CategoryID: Cents] {
         var out: [CategoryID: Cents] = [:]
-        for s in bills {
-            let monthly: Cents
-            switch s.cadence {
-            case .weekly: monthly = s.typicalCents * 52 / 12
-            case .biweekly: monthly = s.typicalCents * 26 / 12
-            case .semimonthly: monthly = s.typicalCents * 2
-            case .quarterly: monthly = s.typicalCents / 3
-            case .yearly: monthly = s.typicalCents / 12
-            case .monthly, .unknown: monthly = s.typicalCents
-            }
-            out[s.categoryID ?? .other, default: 0] += monthly
-        }
+        for s in bills { out[s.categoryID ?? .other, default: 0] += s.cadence.monthlyCents(s.typicalCents) }
         return out
     }
 
@@ -115,7 +121,9 @@ public struct Insights: Sendable {
     public func upcoming(days: Int) -> [UpcomingItem] {
         let end = today.adding(days: days - 1)
         var items: [UpcomingItem] = []
-        for month in Set([currentMonth, end.monthKey]) {
+        var month = currentMonth
+        while month <= end.monthKey {
+            defer { month = month.next }
             for s in billStatus(month: month) where s.paid == nil && s.expectedDay >= today && s.expectedDay <= end {
                 items.append(UpcomingItem(id: "bill:\(s.stream.id):\(s.expectedDay.raw)", day: s.expectedDay,
                                           title: s.stream.merchant, cents: s.stream.typicalCents, kind: .bill,
@@ -125,7 +133,7 @@ public struct Insights: Sendable {
                 items.append(UpcomingItem(id: "pay:\(d.day.raw)", day: d.day, title: "Paycheck", cents: d.cents, kind: .income))
             }
         }
-        for l in ledger.liabilities {
+        for l in ledger.liabilities where !l.statementPaid {
             guard let due = l.dueDay, due >= today, due <= end, let amt = l.statementCents, amt > 0 else { continue }
             let name = ledger.account(l.accountID)?.name ?? "Card"
             items.append(UpcomingItem(id: "card:\(l.accountID)", day: due, title: "\(name) payment", cents: amt, kind: .cardPayment))
@@ -143,48 +151,54 @@ public struct Insights: Sendable {
     public func budgetInputs(month: MonthKey) -> BudgetInputs {
         let range = DayRange(month.firstDay, min(month.lastDay, max(today, month.firstDay)))
         let spent = month > currentMonth ? [:] : summary.spendingByCategory(range: range, budgetOnly: true)
-        let takeHome = payroll.schedule.map { s -> Cents in
-            switch s.cadence {
-            case .semimonthly: s.typicalCents * 2
-            case .biweekly: s.typicalCents * 26 / 12
-            case .weekly: s.typicalCents * 52 / 12
-            default: s.typicalCents
-            }
-        } ?? 0
+        let takeHome = payroll.schedule.map { $0.cadence.monthlyCents($0.typicalCents) } ?? 0
         let side = sideIncomeAverage(months: 6)
         return BudgetInputs(month: month, today: today, categories: ledger.categories, baseline: baseline(before: month),
                             spentThisMonth: spent, recurringMonthly: recurringMonthlyByCategory(),
                             upcomingRecurring: month == currentMonth ? upcomingRecurringByCategory(month: month) : [:],
-                            takeHomeCents: takeHome, sideIncomeCents: side)
+                            takeHomeCents: takeHome, sideIncomeCents: side,
+                            paidRecurring: month == currentMonth ? paidRecurringByCategory(month: month) : nil)
     }
 
-    /// Average monthly contractor/side income over the last `months` full months.
+    /// Average monthly contractor/side income over the last `months` full months. Months before the first
+    /// contractor deposit aren't counted, so a new side gig isn't diluted by empty months.
     public func sideIncomeAverage(months: Int) -> Cents {
         let start = currentMonth.adding(months: -months).firstDay
         let end = currentMonth.previous.lastDay
-        let total = summary.income(range: DayRange(start, end))
-            .filter { $0.categoryID == .contractor }
-            .reduce(Cents(0)) { $0 + $1.cents }
-        return total / Cents(max(months, 1))
+        guard start <= end else { return 0 }
+        let window = DayRange(start, end)
+        let rows = summary.rows.filter { $0.flow == .income && $0.categoryID == .contractor && window.contains($0.txn.day) }
+        guard let first = rows.map(\.txn.day).min() else { return 0 }
+        let total = rows.reduce(Cents(0)) { $0 - $1.txn.amountCents }
+        let span = (currentMonth.year * 12 + currentMonth.month) - (first.monthKey.year * 12 + first.monthKey.month)
+        return total / Cents(max(1, min(months, span)))
     }
 
     /// The saved plan for the month, or a default drafted by the builder (trim 15%, saving the gap to take-home).
     public func plan(for month: MonthKey) -> BudgetPlan {
         if let saved = ledger.budgets.first(where: { $0.month == month }) { return saved }
-        let inputs = budgetInputs(month: month)
+        return plan(for: month, inputs: budgetInputs(month: month))
+    }
+
+    /// Same as `plan(for:)` when the caller already has the month's inputs.
+    public func plan(for month: MonthKey, inputs: BudgetInputs) -> BudgetPlan {
+        if let saved = ledger.budgets.first(where: { $0.month == month }) { return saved }
         let built = BudgetEngine.build(inputs, options: BuilderOptions(incomeCents: inputs.takeHomeCents, trimPercent: 0.15,
                                                                       protected: [.fitness, .software]))
         return BudgetPlan(month: month, lines: built.lines, createdBy: .builder)
     }
 
     public func budget(month: MonthKey) -> BudgetMonth {
-        BudgetEngine.evaluate(budgetInputs(month: month), plan: plan(for: month).lines)
+        let inputs = budgetInputs(month: month)
+        return BudgetEngine.evaluate(inputs, plan: plan(for: month, inputs: inputs).lines)
     }
 
     // MARK: Lookups
 
+    private static let fallbackCategory = Category.seed.first { $0.id == .uncategorized } ?? Category.seed[0]
+
     public func category(_ id: CategoryID?) -> Category {
-        ledger.category(id) ?? ledger.category(.uncategorized) ?? Category.seed[14]
+        ledger.category(id) ?? ledger.category(.uncategorized) ?? Self.fallbackCategory
     }
 
     public func accountName(_ id: String) -> String { ledger.account(id)?.displayName ?? "Account" }

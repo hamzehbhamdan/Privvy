@@ -31,10 +31,15 @@ public enum TransferMatcher {
         isTransferLike(t, kinds: Dictionary(categories.map { ($0.id, $0.kind) }, uniquingKeysWith: { a, _ in a }))
     }
 
+    /// Plaid's own category says transfer (any letter case).
+    static func isPlaidTransfer(_ t: Transaction) -> Bool {
+        t.pfcPrimary?.uppercased().hasPrefix("TRANSFER_") == true
+    }
+
     static func isTransferLike(_ t: Transaction, kinds: [CategoryID: CategoryKind]) -> Bool {
         if let user = t.userCategoryID { return kinds[user] == .transfer }
         if let id = t.categoryID, kinds[id] == .transfer { return true }
-        if let p = t.pfcPrimary?.uppercased(), p.hasPrefix("TRANSFER_") || p.hasPrefix("LOAN_PAYMENTS") { return true }
+        if isPlaidTransfer(t) || t.pfcPrimary?.uppercased().hasPrefix("LOAN_PAYMENTS") == true { return true }
         // Description wording only decides rows nothing else classified (typically imported statement rows).
         let unclassified = t.categoryID == nil || t.categoryID == .uncategorized || t.categoryID == .other
         return unclassified && TransferKeywords.isTransferLike(t)

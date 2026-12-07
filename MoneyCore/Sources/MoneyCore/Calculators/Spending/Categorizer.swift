@@ -26,6 +26,7 @@ public enum Categorizer {
         let ordered = rules.enumerated()
             .sorted { ($0.element.priority, $0.offset) < ($1.element.priority, $1.offset) }
             .map(\.element)
+            .map { PreparedRule(rule: $0, merchant: MerchantNormalizer.normalize($0.matchValue)) }
         var map: [String: CategoryID] = [:]
         for m in merchantMap { map[m.normalizedMerchant] = m.categoryID }
 
@@ -33,8 +34,8 @@ public enum Categorizer {
         var needsModel: Set<String> = []
         for t in txns {
             let merchant = MerchantNormalizer.normalize(t)
-            if let rule = ordered.first(where: { matches($0, t, merchant: merchant) }) {
-                assignments[t.id] = (rule.categoryID, .rule)
+            if let rule = ordered.first(where: { matches($0.rule, t, merchant: merchant, want: $0.merchant) }) {
+                assignments[t.id] = (rule.rule.categoryID, .rule)
             } else if let user = t.userCategoryID {
                 assignments[t.id] = (user, .user)
             } else if let mapped = map[merchant] {
@@ -69,14 +70,25 @@ public enum Categorizer {
              categoryID: category, priority: priority)
     }
 
+    /// A rule with its merchant text normalized once, so it isn't redone for every transaction.
+    private struct PreparedRule {
+        var rule: Rule
+        var merchant: String
+    }
+
     /// Whether one rule matches a transaction.
     public static func matches(_ rule: Rule, _ t: Transaction, merchant: String? = nil) -> Bool {
+        matches(rule, t, merchant: merchant, want: nil)
+    }
+
+    /// `want` is the rule's normalized merchant text when the caller already has it.
+    private static func matches(_ rule: Rule, _ t: Transaction, merchant: String?, want prepared: String?) -> Bool {
         switch rule.matchKind {
         case .merchantEquals:
-            let want = MerchantNormalizer.normalize(rule.matchValue)
+            let want = prepared ?? MerchantNormalizer.normalize(rule.matchValue)
             return !want.isEmpty && (merchant ?? MerchantNormalizer.normalize(t)) == want
         case .merchantContains:
-            let want = MerchantNormalizer.normalize(rule.matchValue)
+            let want = prepared ?? MerchantNormalizer.normalize(rule.matchValue)
             return !want.isEmpty && (merchant ?? MerchantNormalizer.normalize(t)).contains(want)
         case .pfcDetailed:
             return t.pfcDetailed?.uppercased() == rule.matchValue.uppercased()

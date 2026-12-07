@@ -248,7 +248,9 @@ struct SpendingOverviewSection: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(acct.displayName).font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.ink).lineLimit(1)
                         Text(billSubtitle(l)).font(Typography.tiny).foregroundStyle(Theme.muted).lineLimit(1)
-                        if let due = l.dueDay {
+                        if l.statementPaid {
+                            StatusTag(text: "Paid", tone: .neutral)
+                        } else if let due = l.dueDay {
                             let days = due.days(since: ins.today)
                             if days < 0 { StatusTag(text: "Past due date", tone: .bad) }
                             else if days <= 7 { StatusTag(text: days == 0 ? "Due today" : "Due in \(days) days", tone: .warn) }

@@ -14,11 +14,15 @@ public struct BudgetInputs: Sendable {
     public var upcomingRecurring: [CategoryID: Cents]
     public var takeHomeCents: Cents
     public var sideIncomeCents: Cents
+    /// Recurring charges actually paid this month, per category. When nil, pace assumes the monthly recurring
+    /// total minus what is still upcoming has been paid.
+    public var paidRecurring: [CategoryID: Cents]?
 
     public init(month: MonthKey, today: DayKey, categories: [Category] = Category.seed,
                 baseline: [CategoryID: Cents] = [:], spentThisMonth: [CategoryID: Cents] = [:],
                 recurringMonthly: [CategoryID: Cents] = [:], upcomingRecurring: [CategoryID: Cents] = [:],
-                takeHomeCents: Cents = 0, sideIncomeCents: Cents = 0) {
+                takeHomeCents: Cents = 0, sideIncomeCents: Cents = 0,
+                paidRecurring: [CategoryID: Cents]? = nil) {
         self.month = month
         self.today = today
         self.categories = categories
@@ -28,6 +32,7 @@ public struct BudgetInputs: Sendable {
         self.upcomingRecurring = upcomingRecurring
         self.takeHomeCents = takeHomeCents
         self.sideIncomeCents = sideIncomeCents
+        self.paidRecurring = paidRecurring
     }
 
     /// Take-home plus side income.
