@@ -20,11 +20,19 @@ public struct Insights: Sendable {
     /// Active outflow streams: Plaid's when present, otherwise the local detector's.
     public let bills: [RecurringStream]
     public let netWorthDays: [NetWorthDay]
+    /// Today's money in transit between counted accounts (see `TransferTransit`); included in `netWorthCents`.
+    public let inTransitCents: Cents
 
     public init(ledger: Ledger, netWorthDays: [NetWorthDay], today: DayKey) {
         self.ledger = ledger
         self.today = today
         self.netWorthDays = netWorthDays.sorted { $0.day < $1.day }
+        let pairs = Dictionary(ledger.transactions.compactMap { t in t.transferPairID.map { (t.id, $0) } },
+                               uniquingKeysWith: { a, _ in a })
+        let overrides = Dictionary(ledger.accounts.map { ($0.id, $0.currentIncludesPending) }, uniquingKeysWith: { a, _ in a })
+        inTransitCents = TransferTransit.adjustments(accounts: ledger.accounts, transactions: ledger.transactions,
+                                                     categories: ledger.categories, pairs: pairs, today: today,
+                                                     pendingOverrides: overrides)[today] ?? 0
         summary = SpendingSummary(ledger: ledger)
         let salary = ledger.transactions.filter { $0.categoryID == .salary && !$0.pending }
         payroll = PayrollProjector(transactions: salary)
@@ -42,7 +50,7 @@ public struct Insights: Sendable {
     public var netWorthCents: Cents {
         let accounts = ledger.accounts.filter(\.includeInNetWorth).reduce(Cents(0)) { $0 + $1.netWorthCents }
         let manual = ledger.manualAssets.filter(\.includeInNetWorth).reduce(Cents(0)) { $0 + $1.valueCents }
-        return accounts + manual
+        return accounts + manual + inTransitCents
     }
 
     /// Signed totals by account group for counted accounts, plus manual assets as "Cash".

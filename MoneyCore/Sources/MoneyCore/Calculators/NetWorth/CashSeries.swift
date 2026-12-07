@@ -17,10 +17,11 @@ public enum CashSeries {
     public static func build(accounts: [Account], transactions: [Transaction], manualAssets: [ManualAsset] = [],
                              manualSnapshots: [BalanceSnapshot] = [], today: DayKey,
                              windowDays: Int = defaultWindowDays,
-                             pendingOverrides: [String: PendingInclusion] = [:]) -> [DayKey: Cents] {
+                             pendingOverrides: [String: PendingInclusion] = [:],
+                             categories: [Category] = Category.seed) -> [DayKey: Cents] {
         buildWithOpening(accounts: accounts, transactions: transactions, manualAssets: manualAssets,
                          manualSnapshots: manualSnapshots, today: today, windowDays: windowDays,
-                         pendingOverrides: pendingOverrides).series
+                         pendingOverrides: pendingOverrides, categories: categories).series
     }
 
     /// `build`, plus the cash value at the end of the day before the series starts: the balance before the first
@@ -28,7 +29,8 @@ public enum CashSeries {
     public static func buildWithOpening(accounts: [Account], transactions: [Transaction], manualAssets: [ManualAsset] = [],
                                         manualSnapshots: [BalanceSnapshot] = [], today: DayKey,
                                         windowDays: Int = defaultWindowDays,
-                                        pendingOverrides: [String: PendingInclusion] = [:]) -> (series: [DayKey: Cents], opening: Cents) {
+                                        pendingOverrides: [String: PendingInclusion] = [:],
+                                        categories: [Category] = Category.seed) -> (series: [DayKey: Cents], opening: Cents) {
         let counted = accounts.filter {
             $0.includeInNetWorth && ($0.kind == .depository || $0.kind.isLiability) && $0.currentCents != nil
         }
@@ -82,6 +84,14 @@ public enum CashSeries {
             value += amountByDay[day] ?? 0
             day = day.adding(days: -1)
         }
+
+        // Money in transit between counted accounts (one leg landed, the other has not) is added back so it
+        // never reads as a loss. Days outside the window are skipped.
+        let pairs = Dictionary(transactions.compactMap { t in t.transferPairID.map { (t.id, $0) } },
+                               uniquingKeysWith: { a, _ in a })
+        for (d, c) in TransferTransit.adjustments(accounts: accounts, transactions: transactions, categories: categories,
+                                                   pairs: pairs, today: today, pendingOverrides: pendingOverrides)
+        where out[d] != nil { out[d, default: 0] += c }
 
         // Add the manual step functions, oldest to newest.
         if !perAsset.isEmpty {

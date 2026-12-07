@@ -6,7 +6,7 @@ import Foundation
 public enum Recompute {
     /// Bumped when stored results (net worth days, checks) are computed differently, so the app reruns the
     /// pipeline once after an update instead of showing old numbers until the next sync.
-    public static let version = 4
+    public static let version = 5
 
     /// Item id that local (non-Plaid) recurring streams are stored under.
     public static let localRecurringItemID = "local"
@@ -28,7 +28,8 @@ public enum Recompute {
         var summary = Summary()
 
         // 1. Categorize (user overrides are kept by the store).
-        let result = Categorizer.categorize(ledger.transactions, rules: ledger.rules, merchantMap: ledger.merchantMap)
+        let result = Categorizer.categorize(ledger.transactions, rules: ledger.rules, merchantMap: ledger.merchantMap,
+                                          liabilityAccountIDs: Set(ledger.accounts.filter { $0.kind.isLiability }.map(\.id)))
         let changed = result.assignments.filter { id, value in
             guard let t = ledger.transactions.first(where: { $0.id == id }) else { return false }
             return t.userCategoryID == nil && (t.categoryID != value.0 || t.categorySource != value.1)
@@ -94,7 +95,8 @@ public enum Recompute {
         let pendingOverrides = Dictionary(uniqueKeysWithValues: ledger.accounts.map { ($0.id, $0.currentIncludesPending) })
         let (cash, cashBefore) = CashSeries.buildWithOpening(accounts: ledger.accounts, transactions: ledger.transactions,
                                                              manualAssets: ledger.manualAssets, manualSnapshots: manualSnaps,
-                                                             today: today, pendingOverrides: pendingOverrides)
+                                                             today: today, pendingOverrides: pendingOverrides,
+                                                             categories: ledger.categories)
         let investIDs = Set(ledger.accounts.filter { $0.kind == .investment }.map(\.id))
         let invSnaps = ledger.snapshots.filter { investIDs.contains($0.accountID) && $0.source == .live }
         let backfillStart = InvestmentBackfill.windowStart(

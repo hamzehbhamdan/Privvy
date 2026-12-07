@@ -21,7 +21,8 @@ public enum Categorizer {
 
     /// Runs the pipeline over `txns`.
     public static func categorize(_ txns: [Transaction], rules: [Rule], merchantMap: [MerchantMapping],
-                                  incomeHook: IncomeHook? = nil) -> CategorizationResult {
+                                  incomeHook: IncomeHook? = nil,
+                                  liabilityAccountIDs: Set<String> = []) -> CategorizationResult {
         let ordered = rules.enumerated()
             .sorted { ($0.element.priority, $0.offset) < ($1.element.priority, $1.offset) }
             .map(\.element)
@@ -38,6 +39,11 @@ public enum Categorizer {
                 assignments[t.id] = (user, .user)
             } else if let mapped = map[merchant] {
                 assignments[t.id] = (mapped, .merchantMap)
+            } else if t.pfcPrimary == nil, CategoryMap.category(for: t) == nil,
+                      let c = TransferKeywords.category(for: t, onLiabilityAccount: liabilityAccountIDs.contains(t.accountID)) {
+                // Imported statement rows carry no Plaid category: payment and transfer wording files them
+                // under Card payments / Transfers so they stay out of spending and can be matched.
+                assignments[t.id] = (c, .rule)
             } else if let hooked = incomeHook?(t) {
                 assignments[t.id] = (hooked, .plaid)
             } else if let c = CategoryMap.category(for: t) {

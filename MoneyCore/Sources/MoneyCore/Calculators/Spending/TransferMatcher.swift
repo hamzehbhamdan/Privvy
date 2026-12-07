@@ -4,21 +4,76 @@ import Foundation
 public enum TransferMatcher {
     /// Returns `[txnID: pairID]`; both legs share one pair id ("pair:<idA>|<idB>", ids sorted).
     ///
-    /// Only posted rows whose category kind is transfer/card payment, or whose Plaid primary starts with
-    /// `TRANSFER_` / `LOAN_PAYMENTS`, are considered. Legs must be in different accounts with equal and
-    /// opposite amounts within `maxDayGap` days. Closest day gap wins; each row joins at most one pair.
-    /// Account masks are never used. When `accounts` is non-empty, only counted accounts
-    /// (includeInNetWorth, not hidden) take part, so a transfer to an excluded account stays unpaired.
+    /// Only posted rows that look like transfers are considered: category kind transfer/card payment, a Plaid
+    /// primary starting `TRANSFER_` / `LOAN_PAYMENTS`, or (when nothing else classifies the row) payment or
+    /// transfer wording in the description. A row the user categorized as a non-transfer is never considered.
+    /// Legs must be in different accounts with equal and opposite amounts. The allowed day gap depends on the
+    /// accounts: `liabilityDayGap` when either leg is a card/loan (payments clear slowly), `depositoryDayGap`
+    /// between two bank accounts, and `maxDayGap` when account kinds are unknown (`accounts` empty).
+    /// Closest gap wins; each row joins at most one pair. Account masks are never used. When `accounts` is
+    /// non-empty, only counted accounts (includeInNetWorth, not hidden) take part, so a transfer to an
+    /// excluded account stays unpaired.
     public static func match(_ txns: [Transaction], categories: [Category] = Category.seed,
-                             accounts: [Account] = [], maxDayGap: Int = 3) -> [String: String] {
+                             accounts: [Account] = [], maxDayGap: Int = 3,
+                             depositoryDayGap: Int = 5, liabilityDayGap: Int = 7) -> [String: String] {
+        let candidates = candidateRows(txns, categories: categories, accounts: accounts, includePending: false)
+        return pairUp(candidates, accounts: accounts, maxDayGap: maxDayGap,
+                      depositoryDayGap: depositoryDayGap, liabilityDayGap: liabilityDayGap).reduce(into: [:]) { out, p in
+            let ids = [p.0.id, p.1.id].sorted()
+            let pairID = "pair:\(ids[0])|\(ids[1])"
+            out[p.0.id] = pairID
+            out[p.1.id] = pairID
+        }
+    }
+
+    /// Pairs involving at least one pending row, among transfer-like rows not already in `matched`
+    /// (a `match` result). Same rules as `match`. Used to see money in flight; never stored on rows.
+    /// Returns `(firstID, secondID)` tuples with the outflow leg first.
+    public static func matchPending(_ txns: [Transaction], matched: [String: String] = [:],
+                                    categories: [Category] = Category.seed, accounts: [Account] = [],
+                                    maxDayGap: Int = 3, depositoryDayGap: Int = 5,
+                                    liabilityDayGap: Int = 7) -> [(String, String)] {
+        let candidates = candidateRows(txns, categories: categories, accounts: accounts, includePending: true)
+            .filter { matched[$0.id] == nil }
+        return pairUp(candidates, accounts: accounts, maxDayGap: maxDayGap,
+                      depositoryDayGap: depositoryDayGap, liabilityDayGap: liabilityDayGap)
+            .filter { $0.0.pending || $0.1.pending }
+            .map { ($0.0.id, $0.1.id) }
+    }
+
+    /// Whether a row looks like one leg of a transfer or card payment (see `match`).
+    public static func isTransferLike(_ t: Transaction, categories: [Category] = Category.seed) -> Bool {
+        isTransferLike(t, kinds: Dictionary(categories.map { ($0.id, $0.kind) }, uniquingKeysWith: { a, _ in a }))
+    }
+
+    static func isTransferLike(_ t: Transaction, kinds: [CategoryID: CategoryKind]) -> Bool {
+        if let user = t.userCategoryID { return kinds[user] == .transfer }
+        if let id = t.categoryID, kinds[id] == .transfer { return true }
+        if let p = t.pfcPrimary?.uppercased(), p.hasPrefix("TRANSFER_") || p.hasPrefix("LOAN_PAYMENTS") { return true }
+        // Description wording only decides rows nothing else classified (typically imported statement rows).
+        let unclassified = t.categoryID == nil || t.categoryID == .uncategorized || t.categoryID == .other
+        return unclassified && TransferKeywords.isTransferLike(t)
+    }
+
+    private static func candidateRows(_ txns: [Transaction], categories: [Category], accounts: [Account],
+                                      includePending: Bool) -> [Transaction] {
         let kinds = Dictionary(categories.map { ($0.id, $0.kind) }, uniquingKeysWith: { a, _ in a })
         let eligibleAccounts: Set<String>? = accounts.isEmpty ? nil :
             Set(accounts.filter { $0.includeInNetWorth && !$0.isHidden }.map(\.id))
-
-        let candidates = txns.filter { t in
-            guard !t.pending, t.amountCents != 0 else { return false }
+        return txns.filter { t in
+            guard includePending || !t.pending, t.amountCents != 0 else { return false }
             if let eligibleAccounts, !eligibleAccounts.contains(t.accountID) { return false }
             return isTransferLike(t, kinds: kinds)
+        }
+    }
+
+    /// Greedy closest-gap-first pairing; returns (outflow leg, inflow leg).
+    private static func pairUp(_ candidates: [Transaction], accounts: [Account], maxDayGap: Int,
+                               depositoryDayGap: Int, liabilityDayGap: Int) -> [(Transaction, Transaction)] {
+        let liability: Set<String>? = accounts.isEmpty ? nil : Set(accounts.filter { $0.kind.isLiability }.map(\.id))
+        func allowedGap(_ a: String, _ b: String) -> Int {
+            guard let liability else { return maxDayGap }
+            return liability.contains(a) || liability.contains(b) ? liabilityDayGap : depositoryDayGap
         }
 
         // Bucket by absolute amount so only plausible pairs are compared.
@@ -33,7 +88,7 @@ public enum TransferMatcher {
             for o in outs {
                 for i in ins where i.accountID != o.accountID {
                     let gap = abs(o.day.days(since: i.day))
-                    if gap <= maxDayGap { edges.append(Edge(gap: gap, a: o, b: i)) }
+                    if gap <= allowedGap(o.accountID, i.accountID) { edges.append(Edge(gap: gap, a: o, b: i)) }
                 }
             }
         }
@@ -43,21 +98,12 @@ public enum TransferMatcher {
         }
 
         var used: Set<String> = []
-        var result: [String: String] = [:]
+        var result: [(Transaction, Transaction)] = []
         for e in edges where !used.contains(e.a.id) && !used.contains(e.b.id) {
             used.insert(e.a.id); used.insert(e.b.id)
-            let ids = [e.a.id, e.b.id].sorted()
-            let pairID = "pair:\(ids[0])|\(ids[1])"
-            result[e.a.id] = pairID
-            result[e.b.id] = pairID
+            result.append((e.a, e.b))
         }
         return result
-    }
-
-    private static func isTransferLike(_ t: Transaction, kinds: [CategoryID: CategoryKind]) -> Bool {
-        if let id = t.categoryID ?? t.userCategoryID, kinds[id] == .transfer { return true }
-        if let p = t.pfcPrimary?.uppercased(), p.hasPrefix("TRANSFER_") || p.hasPrefix("LOAN_PAYMENTS") { return true }
-        return false
     }
 }
 
