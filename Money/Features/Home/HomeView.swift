@@ -20,6 +20,7 @@ struct HomeView: View {
         .sheet(item: $selectedDay) { d in
             HomeDaySheet(day: d.day).presentationDetents([.medium, .large])
         }
+        .navigationDestination(for: HomeAccountRoute.self) { AccountDetailView(accountID: $0.id) }
     }
 
     private var syncLine: some View {
@@ -38,6 +39,11 @@ struct HomeView: View {
     }
 }
 
+/// An account opened from the net worth breakdown.
+struct HomeAccountRoute: Hashable {
+    let id: String
+}
+
 struct HomeDay: Identifiable, Hashable {
     let day: DayKey
     var id: Int { day.raw }
@@ -52,9 +58,6 @@ private struct HomeNetWorthCard: View {
     var body: some View {
         let insights = app.insights
         let points = insights.netWorthPoints(range: range)
-        let b = insights.netWorthBreakdown()
-        let assets = b.checking + b.savings + b.cash + b.investments
-        let debts = abs(b.owed)
         Card("Net worth",
              info: "Net worth is everything you own minus what you owe, across accounts you count.\n\nPast days are rebuilt from today's balances and your transactions, so they are estimates. Dashed stretches are less certain: an account's history was not checked, the day is before its history starts, or investment values had to be estimated from the S&P 500.\n\nInvestment values before your first sync are rebuilt from your holdings and trades, priced with each fund's daily close.\n\nMoney moving between your own accounts, like a card payment or a transfer to savings, still counts while it's on its way. Net worth doesn't dip for the few days before the other side shows up. If nothing arrives within a week, it counts as spent.\n\nTurn an account off in Accounts to leave it out of every day.") {
             EmptyView()
@@ -72,26 +75,9 @@ private struct HomeNetWorthCard: View {
                 }
                 SegmentedTrack(options: [(NetWorthRange.oneWeek, "1W"), (.oneMonth, "1M"), (.threeMonths, "3M"), (.sixMonths, "6M"),
                                          (.oneYear, "1Y"), (.all, "All")], selection: $range)
-                VStack(spacing: 8) {
-                    StackBar(segments: [.init(id: "assets", value: Double(max(assets, 0)), color: Theme.accent),
-                                        .init(id: "debts", value: Double(debts), color: Theme.rust)])
-                    HStack {
-                        legend("Assets", Fmt.compact(assets), Theme.accent)
-                        Spacer()
-                        legend("Debts", Fmt.compact(debts), Theme.rust)
-                    }
-                }
+                HomeNetWorthParts()
             }
         }
-    }
-
-    private func legend(_ label: String, _ value: String, _ color: Color) -> some View {
-        HStack(spacing: 6) {
-            Circle().fill(color).frame(width: 8, height: 8)
-            Text(label).foregroundStyle(Theme.muted)
-            Text(value).foregroundStyle(Theme.ink).monospacedDigit()
-        }
-        .font(Typography.sub)
     }
 
     /// Change over the selected range. When investments were first read partway through the range, it compares
@@ -391,5 +377,157 @@ private struct HomeTxnRow: View {
                 .foregroundStyle(income ? Theme.accent : Theme.ink)
         }
         .padding(.vertical, 9)
+    }
+}
+
+// MARK: Assets and debts
+
+/// A row under the net worth chart that opens to the assets and debts bar and every account and manual asset behind
+/// the total. The lines add up to the headline. Stays open or closed between launches.
+private struct HomeNetWorthParts: View {
+    @Environment(AppModel.self) private var app
+    @AppStorage("home.netWorthPartsOpen") private var open = false
+
+    var body: some View {
+        let parts = NetWorthParts.build(app.insights)
+        VStack(alignment: .leading, spacing: 14) {
+            Rectangle().fill(Theme.line).frame(height: 1)
+            Button {
+                withAnimation(.snappy) { open.toggle() }
+            } label: {
+                HStack(spacing: 10) {
+                    Text("Assets and debts").font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.ink)
+                    Spacer(minLength: 8)
+                    if !open {
+                        dot(Theme.accent)
+                        Text(Fmt.compact(parts.assetsCents)).monospacedDigit().foregroundStyle(Theme.ink)
+                        dot(Theme.rust).padding(.leading, 4)
+                        Text(Fmt.compact(parts.debtsCents)).monospacedDigit().foregroundStyle(Theme.ink)
+                    }
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Theme.muted)
+                        .rotationEffect(.degrees(open ? 180 : 0))
+                }
+                .font(Typography.sub)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Assets \(Fmt.money(parts.assetsCents, cents: false)), debts \(Fmt.money(parts.debtsCents, cents: false))")
+            .accessibilityHint(open ? "Hides the accounts" : "Shows every account behind your net worth")
+
+            if open {
+                VStack(alignment: .leading, spacing: 18) {
+                    VStack(spacing: 8) {
+                        StackBar(segments: [.init(id: "assets", value: Double(max(parts.assetsCents, 0)), color: Theme.accent),
+                                            .init(id: "debts", value: Double(max(parts.debtsCents, 0)), color: Theme.rust)])
+                        HStack {
+                            legend("Assets", Fmt.compact(parts.assetsCents), Theme.accent)
+                            Spacer()
+                            legend("Debts", Fmt.compact(parts.debtsCents), Theme.rust)
+                        }
+                    }
+                    if parts.assets.isEmpty && parts.debts.isEmpty {
+                        Text("Link a bank or add a manual asset in Accounts to see what makes up your net worth.")
+                            .font(Typography.sub).foregroundStyle(Theme.muted)
+                    }
+                    if !parts.assets.isEmpty {
+                        side("Assets", total: parts.assetsCents, groups: parts.assets, color: Theme.accent)
+                    }
+                    if !parts.debts.isEmpty {
+                        side("Debts", total: parts.debtsCents, groups: parts.debts, color: Theme.rust)
+                    }
+                    footer(parts)
+                }
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+    }
+
+    /// Assets or debts: a header with the total, then each group and its accounts.
+    private func side(_ title: String, total: Cents, groups: [NetWorthParts.Group], color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                dot(color)
+                Text(title).font(Typography.cardTitle).foregroundStyle(Theme.ink)
+                Spacer()
+                Text(Fmt.money(total, cents: false)).font(Typography.amount).foregroundStyle(Theme.ink)
+            }
+            ForEach(groups) { g in
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack {
+                        Text(g.title.uppercased()).font(.system(size: 11, weight: .semibold)).tracking(0.4)
+                        Spacer()
+                        if g.lines.count > 1 { Text(Fmt.money(g.cents, cents: false)).monospacedDigit() }
+                    }
+                    .font(Typography.tiny).foregroundStyle(Theme.muted)
+                    .padding(.top, 4)
+                    ForEach(g.lines) { line in row(line) }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func row(_ line: NetWorthParts.Line) -> some View {
+        let content = HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(line.name).font(Typography.body).foregroundStyle(Theme.ink).lineLimit(1)
+                if !line.detail.isEmpty {
+                    Text(line.detail).font(Typography.tiny).foregroundStyle(Theme.muted).lineLimit(1)
+                }
+            }
+            Spacer(minLength: 8)
+            Text(Fmt.money(line.cents)).font(Typography.body).monospacedDigit().foregroundStyle(Theme.ink)
+            if line.accountID != nil {
+                Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.faint)
+            }
+        }
+        .padding(.vertical, 6)
+        .contentShape(.rect)
+        if let id = line.accountID {
+            NavigationLink(value: HomeAccountRoute(id: id)) { content }.buttonStyle(.plain)
+        } else {
+            content
+        }
+    }
+
+    /// Money on its way (when there is any), then assets minus debts as the headline figure.
+    private func footer(_ parts: NetWorthParts) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Rectangle().fill(Theme.line).frame(height: 1)
+            if parts.inTransitCents != 0 {
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("On its way between accounts").font(Typography.body).foregroundStyle(Theme.ink)
+                        Text(parts.inTransitCents > 0
+                             ? "Left one account, not in the other yet"
+                             : "Arrived in one account, not out of the other yet")
+                            .font(Typography.tiny).foregroundStyle(Theme.muted)
+                    }
+                    Spacer()
+                    Text(Fmt.money(parts.inTransitCents, signed: true)).font(Typography.body).monospacedDigit()
+                        .foregroundStyle(Theme.ink)
+                }
+            }
+            HStack {
+                Text("Net worth").font(Typography.cardTitle).foregroundStyle(Theme.ink)
+                Spacer()
+                Text(Fmt.money(parts.totalCents, cents: false)).font(Typography.amount).foregroundStyle(Theme.ink)
+            }
+        }
+    }
+
+    private func legend(_ label: String, _ value: String, _ color: Color) -> some View {
+        HStack(spacing: 6) {
+            dot(color)
+            Text(label).foregroundStyle(Theme.muted)
+            Text(value).foregroundStyle(Theme.ink).monospacedDigit()
+        }
+        .font(Typography.sub)
+    }
+
+    private func dot(_ color: Color) -> some View {
+        Circle().fill(color).frame(width: 8, height: 8)
     }
 }
