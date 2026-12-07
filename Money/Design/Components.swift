@@ -262,11 +262,12 @@ struct Page<Content: View>: View {
             VStack(alignment: .leading, spacing: Theme.gap) {
                 content()
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16)
             .padding(.bottom, 110)
         }
         .scrollIndicators(.hidden)
-        .background(Theme.page)
+        .background(Theme.page.ignoresSafeArea())
         .navigationTitle(title)
         .toolbarTitleDisplayMode(.inlineLarge)
     }

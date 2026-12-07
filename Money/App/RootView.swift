@@ -1,13 +1,30 @@
 import MoneyCore
 import SwiftUI
 
-enum Tab: Hashable { case home, spending, budget, investments, accounts }
+enum Tab: String, Hashable { case home, spending, budget, investments, accounts }
 
 /// Tab bar with the five sections plus the floating Ask button (spec 9).
 struct RootView: View {
     @Environment(AppModel.self) private var app
-    @State private var tab: Tab = .home
-    @State private var showAsk = false
+    @State private var tab: Tab = RootView.launchTab
+    @State private var showAsk = RootView.launchAsk
+
+    /// Debug builds only: `-tab spending` opens a tab and `-ask` opens Ask at launch, for simulator screenshots.
+    private static var launchTab: Tab {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-tab"), i + 1 < args.count, let t = Tab(rawValue: args[i + 1]) { return t }
+        #endif
+        return .home
+    }
+
+    private static var launchAsk: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.arguments.contains("-ask")
+        #else
+        return false
+        #endif
+    }
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {

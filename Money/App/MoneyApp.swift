@@ -22,14 +22,15 @@ struct MoneyApp: App {
                 case .failed(let message):
                     Theme.page.ignoresSafeArea().overlay(Text(message).padding().multilineTextAlignment(.center))
                 }
-                if lock.isLocked { LockScreen(lock: lock) }
-                if phase != .active && !lock.isLocked { PrivacyCover() }
             }
+            // The lock and privacy cover live in their own window above every sheet and alert.
+            .background(ShieldWindowInstaller(lock: lock))
             .environment(app)
             .environment(lock)
             .preferredColorScheme(.light)
             .task { await app.start() }
             .onChange(of: phase) { _, new in
+                lock.isCovered = new != .active
                 switch new {
                 case .background:
                     lock.didEnterBackground()

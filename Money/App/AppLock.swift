@@ -7,6 +7,10 @@ import SwiftUI
 final class AppLock {
     private(set) var isLocked = true
     private(set) var lastError: String?
+    /// True while the scene isn't active (app switcher, Control Center): the privacy cover shows.
+    var isCovered = false
+    /// Whether anything must sit above the app right now.
+    var needsShield: Bool { isLocked || isCovered }
     var isEnabled: Bool {
         didSet { UserDefaults.standard.set(isEnabled, forKey: "lock.enabled") }
     }
@@ -18,14 +22,20 @@ final class AppLock {
     init() {
         isEnabled = UserDefaults.standard.object(forKey: "lock.enabled") as? Bool ?? true
         isLocked = isEnabled
+        #if DEBUG
+        // Debug builds only: lets simulator screenshots skip the passcode sheet.
+        if ProcessInfo.processInfo.arguments.contains("-skipLock") { isLocked = false; skipForDebug = true }
+        #endif
     }
+
+    private var skipForDebug = false
 
     func didEnterBackground() {
         backgroundedAt = ContinuousClock.now
     }
 
     func willEnterForeground() {
-        guard isEnabled, let backgroundedAt else { return }
+        guard isEnabled, !skipForDebug, let backgroundedAt else { return }
         let elapsed = ContinuousClock.now - backgroundedAt
         if elapsed >= timeout || elapsed < .zero { isLocked = true }
         self.backgroundedAt = nil
