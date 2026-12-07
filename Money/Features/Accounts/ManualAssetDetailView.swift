@@ -61,9 +61,14 @@ struct ManualAssetDetailView: View {
     }
 
     private func chartCard(_ values: [BalanceSnapshot]) -> some View {
-        var points = values.map { ChartPoint(date: $0.day.utcDate, value: Fmt.dollars($0.balanceCents)) }
-        if let last = values.last, last.day < app.today {
-            points.append(ChartPoint(date: app.today.utcDate, value: Fmt.dollars(last.balanceCents)))
+        // One point a day, so each value holds flat until the next one instead of curving between them.
+        var points: [ChartPoint] = []
+        if let first = values.first, first.day <= app.today {
+            var i = 0, current = first.balanceCents
+            for d in DayRange(first.day, app.today).days {
+                while i < values.count, values[i].day <= d { current = values[i].balanceCents; i += 1 }
+                points.append(ChartPoint(date: d.utcDate, value: Fmt.dollars(current)))
+            }
         }
         return Card("Over time") {
             EmptyView()
@@ -85,9 +90,16 @@ struct ManualAssetDetailView: View {
                 VStack(spacing: 0) {
                     ForEach(values.reversed(), id: \.day) { v in
                         Button { valueSheet = ManualValueDraft(day: v.day, cents: v.balanceCents) } label: {
-                            MoneyRow(title: Fmt.money(v.balanceCents), subtitle: "Since \(ManualAssetDays.long(v.day))") {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(Fmt.money(v.balanceCents)).font(.system(size: 15, weight: .medium))
+                                        .monospacedDigit().foregroundStyle(Theme.ink)
+                                    Text("Since \(ManualAssetDays.long(v.day))").font(Typography.tiny).foregroundStyle(Theme.muted)
+                                }
+                                Spacer()
                                 Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.faint)
                             }
+                            .padding(.vertical, 8)
                             .contentShape(.rect)
                         }
                         .buttonStyle(.plain)
@@ -132,8 +144,8 @@ struct ManualAssetDetailView: View {
 }
 
 enum ManualAssetDays {
-    /// "Jan 10, 2026" for a day key.
-    static func long(_ d: DayKey) -> String { "\(Fmt.short(d)), \(d.year)" }
+    /// "Jan 10", with the year when it isn't this year.
+    static func long(_ d: DayKey) -> String { Fmt.dated(d) }
 
     static let utc: Date.FormatStyle = {
         var f = Date.FormatStyle.dateTime.month(.abbreviated).day().year()

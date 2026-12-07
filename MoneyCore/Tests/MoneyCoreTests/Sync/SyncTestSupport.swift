@@ -51,9 +51,9 @@ actor InMemorySyncStore: SyncStore {
     }
 
     func replaceTransactionHistory(itemID: String, added: [Transaction], modified: [Transaction],
-                                   removedIDs: [String], nextCursor: String) async throws {
+                                   removedIDs: [String], nextCursor: String, onlyAccounts: Set<String>?) async throws {
         replaceCalls += 1
-        let accountIDs = Set(accounts.values.filter { $0.itemID == itemID }.map(\.id))
+        let accountIDs = Set(accounts.values.filter { $0.itemID == itemID && (onlyAccounts?.contains($0.id) ?? true) }.map(\.id))
         try await applyTransactionSync(itemID: itemID, added: added, modified: modified, removedIDs: removedIDs, nextCursor: nextCursor)
         let keep = Set((added + modified).map(\.id)).subtracting(removedIDs)
         for (id, t) in transactions where accountIDs.contains(t.accountID) && !keep.contains(id) { transactions[id] = nil }

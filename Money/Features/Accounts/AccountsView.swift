@@ -202,7 +202,7 @@ private struct AccountsManualAssetsCard: View {
 
     var body: some View {
         let assets = app.ledger.manualAssets
-        Card("Manual assets", info: "Things the bank does not report, like cash or a car. They count in net worth at the value you enter, from the day you add them.") {
+        Card("Manual assets", info: "Things the bank does not report, like cash or a car. Give each one a value as of a date, and add new values as it changes; net worth uses the latest value on or before each day.") {
             Button { sheet = AccountsManualDraft() } label: {
                 Image(systemName: "plus").font(.system(size: 14, weight: .semibold))
             }
@@ -215,7 +215,8 @@ private struct AccountsManualAssetsCard: View {
                 VStack(spacing: 0) {
                     ForEach(assets) { a in
                         NavigationLink(value: a.id) {
-                            MoneyRow(title: a.name, subtitle: "Updated \(Fmt.ago(a.updatedAt))") {
+                            MoneyRow(title: a.name, subtitle: app.ledger.manualValues(a).last.map { "As of \(Fmt.dated($0.day))" }
+                                     ?? "Updated \(Fmt.ago(a.updatedAt))") {
                                 Text(Fmt.money(a.valueCents)).font(Typography.amount).foregroundStyle(Theme.ink)
                             }
                             .contentShape(.rect)

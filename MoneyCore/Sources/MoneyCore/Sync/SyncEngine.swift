@@ -93,9 +93,21 @@ public actor SyncEngine {
         return await syncItem(item, mode: mode, deadline: deadline).0
     }
 
+    /// Downloads one account's history again. Plaid sends a bank login's history as a whole, so its item is
+    /// re-downloaded from a nil cursor, but only this account's stored rows are replaced: the other accounts at the
+    /// bank just get what's new or changed. Its card statement is fetched again, and for an investment account the
+    /// full investment window. Categories, notes and rules are kept.
+    public func resetAccount(_ accountID: String, itemID: String) async throws -> ItemSyncOutcome {
+        guard let item = try await store.loadItems().first(where: { $0.id == itemID }), !item.isImported else {
+            throw SyncError.itemNotFound(itemID)
+        }
+        return await syncItem(item, mode: .rebuild, deadline: nil, onlyAccounts: [accountID]).0
+    }
+
     struct DeadlineReached: Error {}
 
-    private func syncItem(_ original: Item, mode: SyncMode, deadline: Date?) async -> (ItemSyncOutcome, Bool) {
+    private func syncItem(_ original: Item, mode: SyncMode, deadline: Date?,
+                          onlyAccounts: Set<String>? = nil) async -> (ItemSyncOutcome, Bool) {
         var item = original
         var progress = ItemProgress()
         func outcome(_ result: ItemSyncResult) -> ItemSyncOutcome {
@@ -109,7 +121,8 @@ public actor SyncEngine {
             }
             switch mode {
             case .full: try await fullSync(item: &item, token: token, deadline: deadline, progress: &progress)
-            case .rebuild: try await fullSync(item: &item, token: token, deadline: deadline, progress: &progress, rebuild: true)
+            case .rebuild: try await fullSync(item: &item, token: token, deadline: deadline, progress: &progress, rebuild: true,
+                                              onlyAccounts: onlyAccounts)
             case .light: try await lightSync(item: &item, token: token, deadline: deadline, progress: &progress)
             }
             if !progress.markedPendingExpiration {

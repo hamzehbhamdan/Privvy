@@ -184,6 +184,46 @@ struct IncrementalSyncTests {
         #expect(after.transactions.count == ledger.transactions.count)
     }
 
+    // MARK: Resetting one account
+
+    @Test func resettingOneAccountReplacesOnlyItsRows() async throws {
+        let rig = TestWorld.rig(pageSize: 100)
+        let item = try await TestWorld.link(rig, "ins_lakeshore")
+        _ = await rig.engine.syncAll(mode: .full)
+        let total = await rig.store.transactions.count
+        var otherStale = domainStale()
+        otherStale.id = "stale-savings"
+        otherStale.accountID = "acc_savings"
+        await rig.store.seed(domainStale())
+        await rig.store.seed(otherStale)
+        await rig.mock.clearCalls()
+
+        let outcome = try await rig.engine.resetAccount("acc_checking", itemID: item.id)
+        #expect(outcome.result == .success)
+        #expect(await rig.mock.calls(to: .transactionsSync).first?.detail == "")   // from the start
+        #expect(await rig.store.transactions["stale"] == nil)
+        #expect(await rig.store.transactions["stale-savings"] != nil)
+        #expect(await rig.store.transactions.count == total + 1)
+    }
+
+    @Test func resettingAnInvestmentAccountReadsItsFullWindow() async throws {
+        let rig = TestWorld.rig()
+        let item = try await TestWorld.link(rig, "ins_summit")
+        _ = await rig.engine.syncAll(mode: .full)
+        await rig.mock.clearCalls()
+        _ = try await rig.engine.resetAccount("acc_401k", itemID: item.id)
+        #expect(await investmentWindows(rig) == ["\(TestWorld.today.adding(days: -730).iso)...\(TestWorld.today.iso)@0"])
+    }
+
+    @Test func resettingABankAccountKeepsTheShortInvestmentWindow() async throws {
+        let rig = TestWorld.rig()
+        let item = try await TestWorld.link(rig, "ins_summit")
+        _ = await rig.engine.syncAll(mode: .full)
+        await rig.mock.clearCalls()
+        _ = try await rig.engine.resetAccount("acc_other", itemID: item.id)
+        #expect(await investmentWindows(rig) == ["\(TestWorld.today.adding(days: -14).iso)...\(TestWorld.today.iso)@0"])
+    }
+
     private func domainStale() -> Transaction {
         Transaction(id: "stale", accountID: "acc_checking", day: TestWorld.today, authorizedDay: nil, amountCents: 500,
                     name: "Gone", merchantName: nil, pfcPrimary: nil, pfcDetailed: nil, pending: false,

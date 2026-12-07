@@ -158,6 +158,13 @@ struct StoreActorTests {
         a = try #require(l.manualAssets.first)
         #expect(l.manualValues(a).map(\.day) == [jan, feb])
         #expect(a.valueCents == 300_000)
+        // Moving the latest value earlier and changing its amount in one edit.
+        try await s.setManualAssetValue(id: asset.id, day: mar, valueCents: 300_000, replacing: feb)
+        try await s.setManualAssetValue(id: asset.id, day: feb, valueCents: 350_000, replacing: mar)
+        l = try await s.loadLedger()
+        #expect(l.manualAssets.first?.valueCents == 350_000)
+        #expect(l.manualValues(try #require(l.manualAssets.first)).map(\.day) == [jan, feb])
+        try await s.setManualAssetValue(id: asset.id, day: feb, valueCents: 300_000, replacing: nil)
         try await s.setManualAssetValue(id: asset.id, day: jan, valueCents: 250_000, replacing: jan)
         l = try await s.loadLedger()
         #expect(l.manualValues(try #require(l.manualAssets.first)).map(\.balanceCents) == [250_000, 300_000])

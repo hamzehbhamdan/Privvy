@@ -22,16 +22,17 @@ struct TransactionPages {
 extension SyncEngine {
     // MARK: Full
 
-    /// `rebuild` re-downloads everything: the transaction loop starts from a nil cursor and replaces what is stored.
+    /// `rebuild` re-downloads everything: the transaction loop starts from a nil cursor and replaces what is stored
+    /// (for `onlyAccounts` when given; the full investment window only when one of them is an investment account).
     func fullSync(item: inout Item, token: String, deadline: Date?, progress: inout ItemProgress,
-                  rebuild: Bool = false) async throws {
+                  rebuild: Bool = false, onlyAccounts: Set<String>? = nil) async throws {
         let api = self.api
         let accounts = try await refreshItemAndAccounts(item: &item, token: token, deadline: deadline, progress: &progress)
 
         // Transactions: accumulate every page, apply once, save the cursor only after the loop succeeds.
         // A rebuild ignores the saved cursor; if the loop fails nothing is applied, so old rows and cursor stay.
         let pages = try await loadAllTransactionPages(token: token, startCursor: rebuild ? nil : item.transactionsCursor, deadline: deadline)
-        try await applyTransactions(pages, item: &item, progress: &progress, replacing: rebuild)
+        try await applyTransactions(pages, item: &item, progress: &progress, replacing: rebuild, onlyAccounts: onlyAccounts)
 
         // Recurring streams are optional (the Trial plan may not include them).
         do {
@@ -46,8 +47,9 @@ extension SyncEngine {
         let investmentAccounts = accounts.filter { $0.kind == .investment }
         if !investmentAccounts.isEmpty {
             try await refreshHoldings(token: token, accountIDs: investmentAccounts.map(\.id), deadline: deadline)
+            let fullWindow = rebuild && (onlyAccounts.map { only in investmentAccounts.contains { only.contains($0.id) } } ?? true)
             try await refreshInvestmentTransactions(item: &item, token: token, accountIDs: investmentAccounts.map(\.id),
-                                                    deadline: deadline, progress: &progress, full: rebuild)
+                                                    deadline: deadline, progress: &progress, full: fullWindow)
         }
 
         try await saveSnapshots(accounts)
@@ -101,13 +103,14 @@ extension SyncEngine {
     }
 
     private func applyTransactions(_ pages: TransactionPages, item: inout Item, progress: inout ItemProgress,
-                                   replacing: Bool = false) async throws {
+                                   replacing: Bool = false, onlyAccounts: Set<String>? = nil) async throws {
         let added = pages.added.compactMap { $0.toDomain() }
         let modified = pages.modified.compactMap { $0.toDomain() }
         // Only replace when Plaid says the history is complete: a partial first download must not delete anything.
         if replacing && pages.status == "HISTORICAL_UPDATE_COMPLETE" {
             try await store.replaceTransactionHistory(itemID: item.id, added: added, modified: modified,
-                                                      removedIDs: pages.removed, nextCursor: pages.cursor)
+                                                      removedIDs: pages.removed, nextCursor: pages.cursor,
+                                                      onlyAccounts: onlyAccounts)
         } else {
             try await store.applyTransactionSync(itemID: item.id, added: added, modified: modified,
                                                  removedIDs: pages.removed, nextCursor: pages.cursor)

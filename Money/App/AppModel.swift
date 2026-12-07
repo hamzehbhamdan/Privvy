@@ -378,6 +378,39 @@ final class AppModel {
         }
     }
 
+    /// The last reset of each account this session, for its Account history page.
+    struct AccountReset: Equatable {
+        var before: AccountCoverage
+        var after: AccountCoverage
+        var at: Date
+        /// Why it didn't finish, when it didn't.
+        var problem: String?
+    }
+    private(set) var accountResets: [String: AccountReset] = [:]
+
+    /// Settings → Account history: downloads one account's history again (`SyncEngine.resetAccount`) and rebuilds.
+    func resetAccount(_ account: Account) async {
+        guard !isSyncing else { return }
+        if isDemo { show("Demo data doesn't sync."); return }
+        guard let engine else {
+            show(PlaidClientError.missingCredentials(mode.environment ?? .production).localizedDescription)
+            return
+        }
+        let before = AccountCoverage.build(ledger)[account.id] ?? AccountCoverage(accountID: account.id)
+        isSyncing = true
+        defer { isSyncing = false }
+        do {
+            let outcome = try await engine.resetAccount(account.id, itemID: account.itemID)
+            await recompute()
+            let after = AccountCoverage.build(ledger)[account.id] ?? AccountCoverage(accountID: account.id)
+            let problem: String? = if case .success = outcome.result { nil } else { message(for: outcome.result) }
+            accountResets[account.id] = AccountReset(before: before, after: after, at: Date(), problem: problem)
+            show(problem.map { "\(outcome.institutionName): \($0)" } ?? "\(account.name) downloaded again")
+        } catch {
+            show(error.localizedDescription)
+        }
+    }
+
     func message(for result: ItemSyncResult) -> String {
         switch result {
         case .success: "Up to date"

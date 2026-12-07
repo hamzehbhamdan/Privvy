@@ -17,9 +17,10 @@ public protocol SyncStore: Sendable {
                               removedIDs: [String], nextCursor: String) async throws
 
     /// Same as `applyTransactionSync`, but for a full re-download (nil cursor): after upserting, this item's stored
-    /// transactions whose ids were not returned are deleted. User-owned fields on surviving rows are kept.
+    /// transactions whose ids were not returned are deleted (only in `onlyAccounts` when given, so resetting one
+    /// account leaves the others at the bank alone). User-owned fields on surviving rows are kept.
     func replaceTransactionHistory(itemID: String, added: [Transaction], modified: [Transaction],
-                                   removedIDs: [String], nextCursor: String) async throws
+                                   removedIDs: [String], nextCursor: String, onlyAccounts: Set<String>?) async throws
 
     func replaceRecurring(itemID: String, streams: [RecurringStream]) async throws
     func upsertLiabilities(_ liabilities: [Liability]) async throws

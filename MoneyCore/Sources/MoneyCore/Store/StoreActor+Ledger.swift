@@ -226,7 +226,8 @@ extension StoreActor: LedgerStore {
                 try modelContext.delete(model: BalanceSnapshotModel.self, where: #Predicate { $0.key == oldKey })
             }
             try upsertSnapshotsInContext([BalanceSnapshot(accountID: accountID, day: day, balanceCents: valueCents, source: .live)])
-            try refreshManualAsset(row, accountID: accountID)
+            // The fetch may still see the moved row or miss the new one, so both are applied by hand.
+            try refreshManualAsset(row, accountID: accountID, excludingDay: oldDay, setting: (day, valueCents))
         }
     }
 
@@ -254,12 +255,15 @@ extension StoreActor: LedgerStore {
         try modelContext.fetch(FetchDescriptor<ManualAssetModel>(predicate: #Predicate { $0.id == id })).first
     }
 
-    /// Sets the asset's current value to its latest-dated value.
-    private func refreshManualAsset(_ row: ManualAssetModel, accountID: String, excludingDay: DayKey? = nil) throws {
+    /// Sets the asset's current value to its latest-dated value: what's stored, without `excludingDay` (just removed
+    /// or moved) and with `setting` (just written).
+    private func refreshManualAsset(_ row: ManualAssetModel, accountID: String, excludingDay: DayKey? = nil,
+                                    setting: (day: DayKey, cents: Cents)? = nil) throws {
         let all = try modelContext.fetch(FetchDescriptor<BalanceSnapshotModel>(predicate: #Predicate { $0.accountID == accountID }))
-        if let latest = all.filter({ $0.dayRaw != excludingDay?.raw }).max(by: { $0.dayRaw < $1.dayRaw }) {
-            row.valueCents = latest.balanceCents
-        }
+        var values = Dictionary(all.map { ($0.dayRaw, $0.balanceCents) }, uniquingKeysWith: { _, b in b })
+        if let excludingDay { values[excludingDay.raw] = nil }
+        if let setting { values[setting.day.raw] = setting.cents }
+        if let latest = values.max(by: { $0.key < $1.key }) { row.valueCents = latest.value }
         row.updatedAt = Date()
     }
 

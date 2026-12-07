@@ -38,6 +38,20 @@ struct SettingsView: View {
                 EmptyView()
             } content: {
                 VStack(alignment: .leading, spacing: 12) {
+                    NavigationLink { AccountHistoryView() } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Account history").font(Typography.body).foregroundStyle(Theme.ink)
+                                Text("How far back each account goes, and reset one")
+                                    .font(Typography.tiny).foregroundStyle(Theme.muted)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(Theme.faint)
+                        }
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
                     if app.isSyncing {
                         HStack(spacing: 8) {
                             ProgressView()

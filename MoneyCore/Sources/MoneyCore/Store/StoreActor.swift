@@ -122,11 +122,12 @@ public actor StoreActor: SyncStore {
     /// Full-history rebuild: upsert every returned row exactly like a normal sync (user fields and pending → posted
     /// carry preserved), then delete this item's stored rows that were not returned. One atomic write.
     public func replaceTransactionHistory(itemID: String, added: [Transaction], modified: [Transaction],
-                                          removedIDs: [String], nextCursor: String) throws {
+                                          removedIDs: [String], nextCursor: String, onlyAccounts: Set<String>? = nil) throws {
         try write {
             try applyTransactionSyncInContext(itemID: itemID, added: added, modified: modified,
                                               removedIDs: removedIDs, nextCursor: nextCursor)
-            let accountIDs = try modelContext.fetch(FetchDescriptor<AccountModel>(predicate: #Predicate { $0.itemID == itemID })).map(\.id)
+            let accountIDs = try modelContext.fetch(FetchDescriptor<AccountModel>(predicate: #Predicate { $0.itemID == itemID }))
+                .map(\.id).filter { onlyAccounts?.contains($0) ?? true }
             let keep = Set((added + modified).map(\.id)).subtracting(removedIDs)
             for chunk in Self.chunks(accountIDs) {
                 for row in try modelContext.fetch(FetchDescriptor<TxnModel>(predicate: #Predicate { chunk.contains($0.accountID) }))
