@@ -69,7 +69,8 @@ struct ImportValueStep: View {
                     }
                     if model.form.accountChoice == "new" {
                         labeled("Account name") {
-                            TextField("e.g. Summit 401(k)", text: $model.form.newAccountName)
+                            TextField(model.form.layoutName.isEmpty ? "e.g. Summit 401(k)" : model.form.layoutName,
+                                      text: $model.form.newAccountName)
                                 .textInputAutocapitalization(.words)
                         }
                     } else if app.ledger.account(model.form.accountChoice).map({ !$0.itemID.hasPrefix(Item.importPrefix) }) == true {

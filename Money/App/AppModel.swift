@@ -88,6 +88,8 @@ final class AppModel {
             phase = .ready
             if hasLinkedItems, SyncEngine.isSyncDue(lastSync: lastSyncAt, now: Date()) {
                 await refresh()
+            } else if needsRecomputeOnLaunch {
+                await recompute()
             }
         } catch {
             phase = .failed("Couldn't open your data: \(error.localizedDescription)")
@@ -203,11 +205,27 @@ final class AppModel {
         WidgetCenter.shared.reloadAllTimelines()
     }
 
+    private static let recomputeVersionKey = "recompute.version"
+    private static let recomputeDayKey = "recompute.day"
+
+    /// True when stored results came from an older pipeline or an earlier day (history needs today's point),
+    /// and there's something to compute.
+    private var needsRecomputeOnLaunch: Bool {
+        guard !isDemo, !ledger.accounts.isEmpty else { return false }
+        let d = UserDefaults.standard
+        return d.integer(forKey: Self.recomputeVersionKey) != Recompute.version
+            || d.string(forKey: Self.recomputeDayKey) != today.description
+    }
+
     /// Runs the post-sync pipeline, then reloads.
     func recompute() async {
         do {
             let prices = await Self.marketPrices(ledger: insights.ledger, isDemo: isDemo)
             let (_, summary) = try await Recompute.run(store: store, today: today, now: Date(), prices: prices)
+            if !isDemo {
+                UserDefaults.standard.set(Recompute.version, forKey: Self.recomputeVersionKey)
+                UserDefaults.standard.set(today.description, forKey: Self.recomputeDayKey)
+            }
             needsModelMerchants = summary.needsModel
             try await reload()
             Task { await categorizeWithModel() }

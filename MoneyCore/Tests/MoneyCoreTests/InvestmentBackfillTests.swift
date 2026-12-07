@@ -155,6 +155,28 @@ import Testing
         #expect(r.sources[d(2)] == .rebuilt)
     }
 
+    @Test func noHoldingsHoldsLatestValueAfterIt() {
+        // After the last statement the value is carried, not extrapolated, so it matches the account's balance.
+        let index = closes([(5, 100), (4, 110), (3, 120), (2, 125), (1, 130), (0, 140)])
+        let statement = NWFixture.snap("inv", d(3), 120_000, .statement)
+        let r = run(holdings: [], anchors: [statement], prices: MarketPrices(index: index), startBack: 5)
+        #expect(r.values[d(5)] == 100_000)
+        #expect(r.values[d(3)] == 120_000)
+        #expect(r.values[d(2)] == 120_000)
+        #expect(r.values[today] == 120_000)
+        #expect(r.sources[d(4)] == .estimated)
+        #expect(r.sources[d(2)] == .carried)
+        #expect(r.sources[today] == .carried)
+
+        let inv = NWFixture.account("inv", .investment, current: 120_000)
+        let cash = Dictionary(uniqueKeysWithValues: DayRange(d(5), today).days.map { ($0, Cents(0)) })
+        let days = NetWorthSeries.build(cash: cash, accounts: [inv], investmentSnapshots: [], backfill: ["inv": r], today: today)
+        let byDay = Dictionary(uniqueKeysWithValues: days.map { ($0.day, $0) })
+        #expect(byDay[today]?.investmentsSource == .carried)
+        #expect(byDay[today]?.totalCents == 120_000)
+        #expect(NetWorthSeries.change(days, over: .oneMonth, today: today)?.investmentsEstimatedUntil == d(3))
+    }
+
     @Test func noHoldingsNoIndexIsFlat() {
         let r = run(holdings: [], anchors: [live(2, 100_000)], startBack: 5)
         #expect(r.method == .flat)
@@ -223,6 +245,45 @@ import Testing
         let c2 = NetWorthSeries.change(without, over: .oneMonth, today: today)
         #expect(c2?.cashOnly == true)
         #expect(c2?.investmentsEstimatedUntil == nil)
+    }
+
+    @Test func seriesReachesBackToBackfillBeforeCashStarts() {
+        // Statements older than the bank history: the series starts at the backfill, cash carried back, approximate.
+        let inv = NWFixture.account("inv", .investment, current: 120_000)
+        let bank = NWFixture.account("bank", .depository, current: 50_000)
+        let statements = [NWFixture.snap("inv", d(6), 100_000, .statement), NWFixture.snap("inv", d(4), 110_000, .statement)]
+        let r = run(holdings: [], anchors: statements, startBack: 6)
+        let cash = Dictionary(uniqueKeysWithValues: DayRange(d(2), today).days.map { ($0, Cents(50_000)) })
+        let days = NetWorthSeries.build(cash: cash, accounts: [inv, bank], investmentSnapshots: [],
+                                        backfill: ["inv": r], cashBefore: 65_000, today: today)
+        #expect(days.count == 7)
+        #expect(days.first?.day == d(6))
+        let byDay = Dictionary(uniqueKeysWithValues: days.map { ($0.day, $0) })
+        #expect(byDay[d(6)]?.investmentsCents == 100_000)
+        #expect(byDay[d(6)]?.cashCents == 65_000)
+        #expect(byDay[d(3)]?.cashCents == 65_000)
+        #expect(byDay[d(2)]?.cashCents == 50_000)
+        #expect(byDay[d(6)]?.approximate == true)
+        #expect(byDay[d(4)]?.investmentsCents == 110_000)
+        #expect(byDay[d(2)]?.approximate == false)
+    }
+
+    @Test func seriesWithNoBanksIsNotApproximateBeforeCash() {
+        let inv = NWFixture.account("inv", .investment, current: 100_000)
+        let r = run(holdings: [], anchors: [NWFixture.snap("inv", d(5), 100_000, .statement)], startBack: 5)
+        let days = NetWorthSeries.build(cash: [today: 0], accounts: [inv], investmentSnapshots: [],
+                                        backfill: ["inv": r], today: today)
+        #expect(days.count == 6)
+        #expect(days.allSatisfy { !$0.approximate && $0.cashCents == 0 })
+    }
+
+    @Test func windowStartReachesEarliestAnchorWithinTwoYears() {
+        let snaps = [NWFixture.snap("inv", d(200), 1, .statement), NWFixture.snap("inv", d(40), 1, .live),
+                     NWFixture.snap("inv", d(300), 1, .rebuilt)]
+        #expect(InvestmentBackfill.windowStart(cashStart: d(30), anchors: snaps, today: today) == d(200))
+        #expect(InvestmentBackfill.windowStart(cashStart: d(500), anchors: snaps, today: today) == d(500))
+        let old = [NWFixture.snap("inv", d(900), 1, .statement)]
+        #expect(InvestmentBackfill.windowStart(cashStart: d(30), anchors: old, today: today) == d(730))
     }
 
     // MARK: Tickers

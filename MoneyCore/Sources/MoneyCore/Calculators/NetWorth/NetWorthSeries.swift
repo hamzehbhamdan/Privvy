@@ -49,9 +49,13 @@ public enum NetWorthSeries {
     /// Approximate: a day is approximate when it is earlier than the latest `coverageStart` of any counted
     /// bank/card account (its earlier days are unknown), or earlier than the latest `historyReliableFrom` among
     /// counted accounts whose `historyStatus` is `.drift`.
+    ///
+    /// Days: every day of `cash`, plus earlier backfilled days (statements older than the bank history). Those
+    /// earlier days carry `cashBefore` back (the cash value before the first known row; the first cash value when
+    /// nil) and are approximate when there are counted bank or card accounts.
     public static func build(cash: [DayKey: Cents], accounts: [Account], investmentSnapshots: [BalanceSnapshot],
                              coverageStarts: [String: DayKey] = [:], backfill: [String: InvestmentBackfillResult] = [:],
-                             today: DayKey) -> [NetWorthDay] {
+                             cashBefore: Cents? = nil, today: DayKey) -> [NetWorthDay] {
         let counted = accounts.filter { $0.includeInNetWorth }
         let banks = counted.filter { $0.kind == .depository || $0.kind.isLiability }
         let investmentIDs = Set(counted.filter { $0.kind == .investment }.map(\.id))
@@ -70,7 +74,15 @@ public enum NetWorthSeries {
         var latest: [String: Cents] = [:]
         var result: [NetWorthDay] = []
         let accountIDs = Set(readings.keys).union(backfill.keys.filter { investmentIDs.contains($0) })
-        for day in cash.keys.filter({ $0 <= today }).sorted() {
+        let cashDays = cash.keys.filter { $0 <= today }.sorted()
+        let cashStart = cashDays.first ?? today
+        let backfillStart = accountIDs.compactMap { backfill[$0]?.values.keys.min() }.min()
+        var allDays = cashDays
+        if let b = backfillStart, b < cashStart {
+            allDays = DayRange(b, cashStart.adding(days: -1)).days + cashDays
+        }
+        let firstCash = cashBefore ?? cashDays.first.flatMap { cash[$0] } ?? 0
+        for day in allDays {
             var sawToday = false
             for (id, series) in readings {
                 var i = next[id] ?? 0
@@ -92,10 +104,15 @@ public enum NetWorthSeries {
                 } else if let b = backfill[id], let v = b.values[day] {
                     total += v
                     any = true
-                    if b.sources[day] == .rebuilt { anyRebuilt = true } else { anyEstimated = true }
+                    switch b.sources[day] {
+                    case .rebuilt: anyRebuilt = true
+                    case .carried: break
+                    default: anyEstimated = true
+                    }
                 }
             }
-            let cashCents = cash[day] ?? 0
+            let beforeCash = day < cashStart
+            let cashCents = beforeCash ? firstCash : (cash[day] ?? 0)
             let investments: Cents? = any ? total : nil
             let source: InvestmentsSource
             if !any { source = .none }
@@ -105,7 +122,7 @@ public enum NetWorthSeries {
             else { source = .carried }
             result.append(NetWorthDay(day: day, totalCents: cashCents + (investments ?? 0), cashCents: cashCents,
                                       investmentsCents: investments, investmentsSource: source,
-                                      approximate: approximateBefore.map { day < $0 } ?? false))
+                                      approximate: (beforeCash && !banks.isEmpty) || (approximateBefore.map { day < $0 } ?? false)))
         }
         return result
     }

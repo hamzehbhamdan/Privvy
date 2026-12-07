@@ -18,6 +18,17 @@ public enum CashSeries {
                              manualSnapshots: [BalanceSnapshot] = [], today: DayKey,
                              windowDays: Int = defaultWindowDays,
                              pendingOverrides: [String: PendingInclusion] = [:]) -> [DayKey: Cents] {
+        buildWithOpening(accounts: accounts, transactions: transactions, manualAssets: manualAssets,
+                         manualSnapshots: manualSnapshots, today: today, windowDays: windowDays,
+                         pendingOverrides: pendingOverrides).series
+    }
+
+    /// `build`, plus the cash value at the end of the day before the series starts: the balance before the first
+    /// known row. Days before the series (older investment statements) carry this back.
+    public static func buildWithOpening(accounts: [Account], transactions: [Transaction], manualAssets: [ManualAsset] = [],
+                                        manualSnapshots: [BalanceSnapshot] = [], today: DayKey,
+                                        windowDays: Int = defaultWindowDays,
+                                        pendingOverrides: [String: PendingInclusion] = [:]) -> (series: [DayKey: Cents], opening: Cents) {
         let counted = accounts.filter {
             $0.includeInNetWorth && ($0.kind == .depository || $0.kind.isLiability) && $0.currentCents != nil
         }
@@ -87,6 +98,11 @@ public enum CashSeries {
                 out[d, default: 0] += manual
             }
         }
-        return out
+        // After the walk, `value` is the accounts' balance at the end of the day before `windowStart`.
+        var openingManual: Cents = 0
+        for series in perAsset.values {
+            if let last = series.last(where: { $0.day < windowStart }) { openingManual += last.balanceCents }
+        }
+        return (out, value + openingManual)
     }
 }

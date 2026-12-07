@@ -375,7 +375,9 @@ final class ImportFlowModel {
         }
         let target: ImportTarget
         if form.accountChoice == "new" {
-            let name = form.newAccountName.trimmingCharacters(in: .whitespaces)
+            // An empty account name takes the layout name, so a new provider needs one name, not two.
+            let typed = form.newAccountName.trimmingCharacters(in: .whitespaces)
+            let name = typed.isEmpty ? form.layoutName.trimmingCharacters(in: .whitespaces) : typed
             guard !name.isEmpty else { learnError = "Name the account this value belongs to."; return nil }
             target = .new(name: name, kind: .investment)
         } else {

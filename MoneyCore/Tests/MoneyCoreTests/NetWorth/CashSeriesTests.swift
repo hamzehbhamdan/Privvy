@@ -42,6 +42,19 @@ import Testing
         #expect(s[DayKey(2026, 12, 4)] == nil)
     }
 
+    @Test func openingIsTheBalanceBeforeTheFirstRow() {
+        let bank = F.account("bank", current: 100_000)
+        let card = F.account("card", .credit, current: 10_000)
+        let txns = [F.txn("b", "bank", DayKey(2026, 12, 3), 30_000),    // spend on the series' first day
+                    F.txn("c", "card", DayKey(2026, 12, 5), 10_000)]
+        let r = CashSeries.buildWithOpening(accounts: [bank, card], transactions: txns, today: today)
+        #expect(r.series.keys.min() == DayKey(2026, 12, 3))
+        #expect(r.series[DayKey(2026, 12, 3)] == 100_000)
+        // Before the spend: 1,300.00 in the bank and nothing owed on the card.
+        #expect(r.opening == 130_000)
+        #expect(r.series == CashSeries.build(accounts: [bank, card], transactions: txns, today: today))
+    }
+
     @Test func transferLegsOnDifferentDaysDoNotSpike() {
         let a = F.account("a", current: 400_000)
         let b = F.account("b", current: 600_000)

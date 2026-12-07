@@ -20,6 +20,15 @@ struct InvestmentsView: View {
         a.currentCents ?? holdings(a).reduce(0) { $0 + $1.valueCents }
     }
 
+    /// The last day with a read or rebuilt value, when the newest values have only been carried forward for more
+    /// than a week (an imported statement, or syncs that stopped). Nil when the values are current.
+    static func latestValueDay(_ days: [NetWorthDay]) -> DayKey? {
+        guard let latest = days.last(where: { $0.investmentsCents != nil }),
+              let known = days.last(where: { $0.investmentsCents != nil && $0.investmentsSource != .carried }),
+              latest.day.days(since: known.day) > 7 else { return nil }
+        return known.day
+    }
+
     var body: some View {
         Page(title: "Investments") {
             if accounts.isEmpty {
@@ -54,7 +63,10 @@ struct InvestmentsView: View {
         return Card("Total invested",
                     info: "Reported balances across your investment accounts. The change compares with the earliest reading in the last 30 days and includes any money you added or withdrew, not only market moves.") {
             Text(Fmt.money(sum, cents: false)).font(Typography.big).foregroundStyle(Theme.ink)
-            if let change {
+            if let asOf = Self.latestValueDay(app.insights.netWorthDays) {
+                Text("Latest value on file is from \(Fmt.short(asOf)).")
+                    .font(Typography.sub).foregroundStyle(Theme.muted)
+            } else if let change {
                 let up = change.delta >= 0
                 Text("\(Fmt.money(change.delta, cents: false, signed: true)) since \(Fmt.short(change.since))")
                     .font(Typography.sub.monospacedDigit())
@@ -274,6 +286,11 @@ private struct InvestmentValueCard: View {
         app.insights.netWorthDays.compactMap { d in d.investmentsCents.map { (d.day, $0, d.investmentsSource == .estimated) } }
     }
 
+    /// Fund prices only help when there are holdings with ticker symbols (not for statement-only accounts).
+    private var hasTickers: Bool {
+        !InvestmentBackfill.tickersNeedingPrices(holdings: app.ledger.holdings, securities: app.ledger.securities).isEmpty
+    }
+
     private var inRange: [(day: DayKey, cents: Cents, estimated: Bool)] {
         guard let start = range.startDay(today: app.insights.today) else { return readings }
         return readings.filter { $0.day >= start }
@@ -282,7 +299,7 @@ private struct InvestmentValueCard: View {
     var body: some View {
         if readings.count > 7 {
             Card("Value over time",
-                 info: "Your investment accounts' total value by day.\n\nWith the S&P 500 comparison on, both lines show the percent change since the first day of the range. Your line includes money you added or withdrew, so it isn't a pure return.\n\nDays before your first sync are rebuilt from your holdings and trades. Where a fund's prices or trades are missing, the value is estimated from the S&P 500 and drawn dashed.\n\nS&P 500 closes come from Yahoo Finance; the request carries nothing about you. Your funds' own prices are looked up only if you turn that on.",
+                 info: "Your investment accounts' total value by day.\n\nWith the S&P 500 comparison on, both lines show the percent change since the first day of the range. Your line includes money you added or withdrew, so it isn't a pure return.\n\nDays before your first sync are rebuilt from your holdings and trades. Where a fund's prices or trades are missing, the value is estimated from the S&P 500 and drawn dashed.\n\nImported statements set the value on their dates. Between statements it follows the S&P 500; after the latest one it stays at that value until the next.\n\nS&P 500 closes come from Yahoo Finance; the request carries nothing about you. Your funds' own prices are looked up only if you turn that on.",
                  trailing: { toggle }) {
                 content
             }
@@ -308,19 +325,25 @@ private struct InvestmentValueCard: View {
         VStack(alignment: .leading, spacing: 14) {
             if pts.count > 1 {
                 if compare, let closes, !closes.isEmpty {
+                    // A value carried forward from an old statement isn't a return: the portfolio line stops there.
+                    let asOf = InvestmentsView.latestValueDay(app.insights.netWorthDays)
                     let sp = IndexSeries.percentChange(IndexSeries.align(closes, to: pts.map(\.day)))
-                    let mine = IndexSeries.percentChange(pts.map { Optional(Double($0.cents)) })
+                    let mine = IndexSeries.percentChange(pts.map { p in asOf.map { p.day > $0 } == true ? nil : Double(p.cents) })
                     PercentCompareChart(days: pts.map { $0.day.utcDate }, portfolio: mine, index: sp)
                     HStack(spacing: 14) {
                         legendDot("Portfolio", Theme.accent)
                         legendDot("S&P 500", Theme.amber)
+                    }
+                    if let asOf, pts.contains(where: { $0.day > asOf }) {
+                        Text("Your line stops at \(Fmt.short(asOf)), the latest value on file.")
+                            .font(Typography.tiny).foregroundStyle(Theme.muted)
                     }
                 } else {
                     TrendChart(series: valueSeries(pts), height: 160, readoutFormat: Self.utcDay)
                     if let until = pts.last(where: \.estimated)?.day {
                         Text("Dashed: values through \(Fmt.short(until)) are estimated.")
                             .font(Typography.tiny).foregroundStyle(Theme.muted)
-                        if !lookUpPrices && !app.isDemo {
+                        if !lookUpPrices && !app.isDemo && hasTickers {
                             HStack(alignment: .firstTextBaseline, spacing: 10) {
                                 Text("For closer numbers, look up your funds' daily prices. Only ticker symbols are sent to Yahoo Finance.")
                                     .font(Typography.tiny).foregroundStyle(Theme.muted)

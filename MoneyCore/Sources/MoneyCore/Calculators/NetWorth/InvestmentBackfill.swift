@@ -15,7 +15,7 @@ public enum InvestmentBackfillMethod: String, Sendable {
 public struct InvestmentBackfillResult: Sendable {
     public var accountID: String
     public var values: [DayKey: Cents]
-    /// `.rebuilt` or `.estimated` per day in `values`.
+    /// `.rebuilt` or `.estimated` per day in `values`; `.carried` after the latest anchor when there are no holdings.
     public var sources: [DayKey: InvestmentsSource]
     public var method: InvestmentBackfillMethod
     /// Worst |walk - anchor| / anchor over anchors in range (holdings method only).
@@ -35,6 +35,15 @@ public struct InvestmentBackfillResult: Sendable {
 public enum InvestmentBackfill {
     static let anchorToleranceFraction = 0.02
     static let anchorToleranceCents: Double = 5_000
+
+    /// First day to rebuild: the cash series' first day, or the earliest live or statement value if that's earlier,
+    /// so statements older than the bank history still shape the chart. Never more than `maxDays` back.
+    public static func windowStart(cashStart: DayKey, anchors: [BalanceSnapshot], today: DayKey,
+                                   maxDays: Int = CashSeries.defaultWindowDays) -> DayKey {
+        let earliest = anchors.filter { $0.source == .live || $0.source == .statement }.map(\.day).min()
+        let start = min(cashStart, earliest ?? cashStart)
+        return max(start, today.adding(days: -maxDays))
+    }
 
     public static func isCash(_ security: Security?) -> Bool {
         guard let s = security else { return false }
@@ -106,6 +115,14 @@ public enum InvestmentBackfill {
             }
         }
         for a in realAnchors { values[a.day] = max(0, a.balanceCents) }
+        // Without holdings there's nothing to value after the latest anchor: carry it, as live readings are carried
+        // between syncs, so the chart ends at the account's balance instead of an index guess.
+        if method != .holdings, let last = realAnchors.last {
+            for day in days where day > last.day {
+                values[day] = max(0, last.balanceCents)
+                sources[day] = .carried
+            }
+        }
         return InvestmentBackfillResult(accountID: id, values: values, sources: sources, method: method,
                                         maxAnchorErrorFraction: errorFraction)
     }

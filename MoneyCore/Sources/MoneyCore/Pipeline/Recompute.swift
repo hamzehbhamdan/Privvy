@@ -4,6 +4,10 @@ import Foundation
 /// categorize → match transfers → flag duplicates → local recurring → rebuild and check history → net worth days.
 /// Reads one `Ledger`, writes results through `LedgerStore`/`SyncStore`, and returns the fresh ledger.
 public enum Recompute {
+    /// Bumped when stored results (net worth days, checks) are computed differently, so the app reruns the
+    /// pipeline once after an update instead of showing old numbers until the next sync.
+    public static let version = 4
+
     /// Item id that local (non-Plaid) recurring streams are stored under.
     public static let localRecurringItemID = "local"
 
@@ -88,12 +92,14 @@ public enum Recompute {
         // 5. Net worth days.
         let manualSnaps = ledger.snapshots.filter { $0.accountID.hasPrefix("manual:") }
         let pendingOverrides = Dictionary(uniqueKeysWithValues: ledger.accounts.map { ($0.id, $0.currentIncludesPending) })
-        let cash = CashSeries.build(accounts: ledger.accounts, transactions: ledger.transactions,
-                                    manualAssets: ledger.manualAssets, manualSnapshots: manualSnaps,
-                                    today: today, pendingOverrides: pendingOverrides)
+        let (cash, cashBefore) = CashSeries.buildWithOpening(accounts: ledger.accounts, transactions: ledger.transactions,
+                                                             manualAssets: ledger.manualAssets, manualSnapshots: manualSnaps,
+                                                             today: today, pendingOverrides: pendingOverrides)
         let investIDs = Set(ledger.accounts.filter { $0.kind == .investment }.map(\.id))
         let invSnaps = ledger.snapshots.filter { investIDs.contains($0.accountID) && $0.source == .live }
-        let backfillStart = cash.keys.min() ?? today.adding(days: -730)
+        let backfillStart = InvestmentBackfill.windowStart(
+            cashStart: cash.keys.min() ?? today, anchors: ledger.snapshots.filter { investIDs.contains($0.accountID) },
+            today: today)
         var backfill: [String: InvestmentBackfillResult] = [:]
         for account in ledger.accounts where account.kind == .investment {
             let mine = ledger.snapshots.filter {
@@ -105,7 +111,7 @@ public enum Recompute {
                 anchors: mine, prices: prices, from: backfillStart, today: today)
         }
         let days = NetWorthSeries.build(cash: cash, accounts: ledger.accounts, investmentSnapshots: invSnaps,
-                                        coverageStarts: coverage, backfill: backfill, today: today)
+                                        coverageStarts: coverage, backfill: backfill, cashBefore: cashBefore, today: today)
         try await store.replaceNetWorthDays(days)
         summary.netWorthDays = days.count
 
