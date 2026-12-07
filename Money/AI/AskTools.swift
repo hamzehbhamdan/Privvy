@@ -132,6 +132,11 @@ struct AskData: Sendable {
             return bad("netWorth", "no net worth history yet")
         }
         let dir = c.deltaCents >= 0 ? "up" : "down"
+        if c.cashOnly, let since = c.investmentsSince {
+            return AskResult(tool: "netWorth", chip: "Net worth \(key.uppercased()): cash and debts \(money(c.deltaCents, signed: true)); investments from \(since.iso)",
+                             detail: "Net worth over \(label) (\(c.startDay.iso) to \(c.endDay.iso)): investments have readings only from \(since.iso), so this is not a full net worth change. When answering, say investments are tracked only from \(since.iso) and that the change covers cash and debts only: \(money(c.deltaCents, signed: true)). Net worth today \(money(c.endCents)). Lowest \(money(c.minCents)), highest \(money(c.maxCents)).",
+                             sentence: "Investments are tracked only from \(Fmt.short(since)), so comparing like for like, your cash and debts went \(dir) \(money(abs(c.deltaCents))) over \(label). Net worth today is \(money(c.endCents)).")
+        }
         return AskResult(tool: "netWorth", chip: "Net worth \(key.uppercased()): \(money(c.startCents)) → \(money(c.endCents))",
                          detail: "Net worth over \(label) (\(c.startDay.iso) to \(c.endDay.iso)): start \(money(c.startCents)), end \(money(c.endCents)), change \(money(c.deltaCents, signed: true)), lowest \(money(c.minCents)), highest \(money(c.maxCents)).",
                          sentence: "Over \(label) your net worth went from \(money(c.startCents)) to \(money(c.endCents)), \(dir) \(money(abs(c.deltaCents))). The low was \(money(c.minCents)) and the high \(money(c.maxCents)).")

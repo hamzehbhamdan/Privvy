@@ -11,3 +11,17 @@ Format: date · decision · why.
 - 2026-12-06 · Project file generated with XcodeGen from `project.yml`. · Keeps the project file reviewable and avoids merge pain in a hand-edited pbxproj. XcodeGen is a build tool on the Mac, not an app dependency.
 - 2026-12-06 · Screen titles use the system serif (New York) instead of bundling Newsreader. · Avoids downloading font files during the build; swap in Newsreader later by adding the .ttf files and one line in `Design/Typography.swift`.
 - 2026-12-06 · Plaid LinkKit pinned from 6.5.10 (latest stable; 7.0 is still beta).
+
+## 2026-12-06: Ask lives in the tab bar accessory, not a floating button
+The spec puts Ask in a floating button at the bottom right. On every screen it covered right-aligned amounts
+(balances, budget targets), and a sixth `Tab(role: .search)` overflowed into "More". Ask is now an
+"Ask about your money" bar in `tabViewBottomAccessory`, directly above the tab bar, opening the Ask sheet.
+
+## 2026-12-06: Net worth change is like for like
+Plaid gives no investment history, so a brokerage's first reading appears as a jump in net worth. When a range starts
+before the first investment reading, `NetWorthSeries.change` compares cash and debts only and reports
+`investmentsSince`. Home shows "cash and debts since …" with "Investments tracked from …"; Ask states the caveat.
+
+## 2026-12-06: Lock in its own window
+SwiftUI sheets draw above root overlays, so the lock and privacy cover live in a UIWindow at alert level + 1 that
+takes key status while shown and covers synchronously on `UIScene.willDeactivate`.

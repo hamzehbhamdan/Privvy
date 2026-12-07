@@ -94,18 +94,25 @@ private struct HomeNetWorthCard: View {
         .font(Typography.sub)
     }
 
+    /// Change over the selected range. When investments were first read partway through the range, it compares
+    /// cash and debts only, so a newly linked brokerage doesn't read as growth.
     @ViewBuilder
     private func changeLabel(_ points: [NetWorthDay]) -> some View {
-        if let first = points.first, let last = points.last, points.count > 1 {
-            let delta = last.totalCents - first.totalCents
-            let pct = first.totalCents != 0 ? Double(delta) / Double(abs(first.totalCents)) : nil
-            HStack(spacing: 6) {
-                Text(Fmt.money(delta, cents: false, signed: true)).monospacedDigit()
-                if let pct { Text("(\(Fmt.percent(pct)))").monospacedDigit() }
-                Text("since \(Fmt.short(first.day))")
+        if points.count > 1, let c = NetWorthSeries.change(app.insights.netWorthDays, over: range, today: app.insights.today) {
+            let base = c.cashOnly ? (points.first?.cashCents ?? 0) : c.startCents
+            let pct = base != 0 ? Double(c.deltaCents) / Double(abs(base)) : nil
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(Fmt.money(c.deltaCents, cents: false, signed: true)).monospacedDigit()
+                    if let pct, abs(pct) < 10 { Text("(\(Fmt.percent(pct)))").monospacedDigit() }
+                    Text(c.cashOnly ? "cash and debts since \(Fmt.short(c.startDay))" : "since \(Fmt.short(c.startDay))")
+                }
+                .foregroundStyle(c.deltaCents >= 0 ? Theme.accent : Theme.rust)
+                if c.cashOnly, let since = c.investmentsSince {
+                    Text("Investments tracked from \(Fmt.short(since))").foregroundStyle(Theme.muted)
+                }
             }
             .font(Typography.sub)
-            .foregroundStyle(delta >= 0 ? Theme.accent : Theme.rust)
         }
     }
 

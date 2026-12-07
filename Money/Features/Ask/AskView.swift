@@ -94,6 +94,7 @@ final class AskModel {
         You answer questions about the user's personal finances using tools. Today is \(today.iso).
         Always call a tool to get numbers. Answer in 1 to 3 sentences using only numbers the tools return. \
         Never add, subtract or estimate numbers yourself. If a question is outside the data, say so. \
+        Keep any caveat a tool states (for example, that investments are only tracked from a date). \
         Dates passed to tools are yyyy-mm-dd; months are yyyy-mm. "This month" means \(today.monthKey.firstDay.iso) to \(today.iso). \
         Spending categories: \(data.categoryNames).
         """
@@ -111,6 +112,7 @@ final class AskModel {
 struct AskView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isPresented) private var isPresented
     @State private var model = AskModel()
     @State private var draft = ""
     @FocusState private var focused: Bool
@@ -172,12 +174,14 @@ struct AskView: View {
                 Button("New chat") { model.reset() }
                     .font(Typography.sub).foregroundStyle(Theme.muted)
             }
-            Button { dismiss() } label: {
-                Image(systemName: "xmark").font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Theme.muted).frame(width: 30, height: 30)
-                    .background(Theme.fill, in: .circle)
+            if isPresented {
+                Button { dismiss() } label: {
+                    Image(systemName: "xmark").font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.muted).frame(width: 30, height: 30)
+                        .background(Theme.fill, in: .circle)
+                }
+                .accessibilityLabel("Close")
             }
-            .accessibilityLabel("Close")
         }
         .padding(.horizontal, 20).padding(.top, 22).padding(.bottom, 8)
     }
@@ -274,22 +278,26 @@ struct AskFlowLayout: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let r = arrange(bounds.width, subviews)
         for (i, p) in r.origins.enumerated() {
-            subviews[i].place(at: CGPoint(x: bounds.minX + p.x, y: bounds.minY + p.y), proposal: .unspecified)
+            // Propose the measured (width-capped) size so a long chip wraps instead of running off the card.
+            subviews[i].place(at: CGPoint(x: bounds.minX + p.x, y: bounds.minY + p.y), proposal: ProposedViewSize(r.sizes[i]))
         }
     }
 
-    private func arrange(_ width: CGFloat, _ subviews: Subviews) -> (size: CGSize, origins: [CGPoint]) {
+    private func arrange(_ width: CGFloat, _ subviews: Subviews) -> (size: CGSize, origins: [CGPoint], sizes: [CGSize]) {
         var x: CGFloat = 0, y: CGFloat = 0, rowH: CGFloat = 0, maxW: CGFloat = 0
         var origins: [CGPoint] = []
+        var sizes: [CGSize] = []
         for s in subviews {
-            let sz = s.sizeThatFits(.init(width: width, height: nil))
+            var sz = s.sizeThatFits(.init(width: width, height: nil))
+            sz.width = min(sz.width, width)
+            sizes.append(sz)
             if x > 0, x + sz.width > width { x = 0; y += rowH + spacing; rowH = 0 }
             origins.append(CGPoint(x: x, y: y))
             x += sz.width + spacing
             rowH = max(rowH, sz.height)
             maxW = max(maxW, x - spacing)
         }
-        return (CGSize(width: maxW, height: y + rowH), origins)
+        return (CGSize(width: maxW, height: y + rowH), origins, sizes)
     }
 }
 

@@ -69,8 +69,8 @@ struct BudgetView: View {
 
     /// Placeholder for the AI advisor notes.
     @ViewBuilder private var advisorSlot: some View {
-        // Advisor notes (v1.2) inserted here
-        EmptyView()
+        // Advisor notes (v1.2, spec 8.3). Hidden when the on-device model is unavailable, and while editing.
+        if !editing { BudgetAdvisorCard(month: shown) }
     }
 
     // MARK: Month switcher
