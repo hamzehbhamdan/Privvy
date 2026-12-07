@@ -25,6 +25,11 @@ public struct NetWorthChange: Hashable, Sendable {
     public var deltaCents: Cents
     public var minCents: Cents
     public var maxCents: Cents
+    /// True when investments have no reading at the start of the range but do at the end. `deltaCents` then
+    /// compares cash and debts only, so a newly tracked brokerage doesn't show up as growth.
+    public var cashOnly: Bool = false
+    /// First day with an investment reading inside the range, if investments start partway through.
+    public var investmentsSince: DayKey? = nil
 }
 
 /// Combines the cash series with investment readings into `NetWorthDay`s (spec 7.5).
@@ -101,8 +106,13 @@ public enum NetWorthSeries {
             .sorted { $0.day < $1.day }
         guard let first = window.first, let last = window.last else { return nil }
         let totals = window.map(\.totalCents)
+        let startsUncovered = first.investmentsSource == .none
+        let since = startsUncovered ? window.first { $0.investmentsSource != .none }?.day : nil
+        let cashOnly = since != nil
+        let delta = cashOnly ? last.cashCents - first.cashCents : last.totalCents - first.totalCents
         return NetWorthChange(startDay: first.day, endDay: last.day, startCents: first.totalCents,
-                              endCents: last.totalCents, deltaCents: last.totalCents - first.totalCents,
-                              minCents: totals.min() ?? 0, maxCents: totals.max() ?? 0)
+                              endCents: last.totalCents, deltaCents: delta,
+                              minCents: totals.min() ?? 0, maxCents: totals.max() ?? 0,
+                              cashOnly: cashOnly, investmentsSince: since)
     }
 }

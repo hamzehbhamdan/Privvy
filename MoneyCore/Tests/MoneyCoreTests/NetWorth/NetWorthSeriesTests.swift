@@ -154,6 +154,22 @@ import Testing
         #expect(month.deltaCents == 3_000)   // 30 days × 100
     }
 
+    @Test func changeIgnoresNewlyTrackedInvestments() throws {
+        // Cash grows 100 → 150; investments of 10,000 are first read two days ago.
+        let days = [
+            NetWorthDay(day: today.adding(days: -3), totalCents: 100, cashCents: 100, investmentsCents: nil, investmentsSource: .none),
+            NetWorthDay(day: today.adding(days: -2), totalCents: 10_120, cashCents: 120, investmentsCents: 10_000, investmentsSource: .reading),
+            NetWorthDay(day: today.adding(days: -1), totalCents: 10_130, cashCents: 130, investmentsCents: 10_000, investmentsSource: .carried),
+            NetWorthDay(day: today, totalCents: 10_250, cashCents: 150, investmentsCents: 10_100, investmentsSource: .reading),
+        ]
+        let all = try #require(NetWorthSeries.change(days, over: .all, today: today))
+        #expect(all.cashOnly && all.investmentsSince == today.adding(days: -2))
+        #expect(all.deltaCents == 50)
+        // A window that starts inside coverage compares totals.
+        let covered = try #require(NetWorthSeries.change(Array(days.dropFirst()), over: .all, today: today))
+        #expect(!covered.cashOnly && covered.investmentsSince == nil && covered.deltaCents == 130)
+    }
+
     @Test func rangeStartDays() {
         #expect(NetWorthRange.oneMonth.startDay(today: today) == DayKey(2026, 11, 6))
         #expect(NetWorthRange.oneYear.startDay(today: today) == DayKey(2025, 12, 6))
