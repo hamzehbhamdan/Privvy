@@ -11,9 +11,10 @@ enum BackgroundSync {
         BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: nil) { task in
             schedule()
             let deadline = Date().addingTimeInterval(budget)
+            let box = TaskBox(task)
             let work = Task {
                 let ok = await run(deadline)
-                task.setTaskCompleted(success: ok)
+                box.task.setTaskCompleted(success: ok)
             }
             task.expirationHandler = { work.cancel() }
         }
@@ -25,4 +26,10 @@ enum BackgroundSync {
         request.earliestBeginDate = Date().addingTimeInterval(4 * 3600)
         try? BGTaskScheduler.shared.submit(request)
     }
+}
+
+/// BGTask isn't Sendable; iOS allows completing it from any thread.
+private final class TaskBox: @unchecked Sendable {
+    let task: BGTask
+    init(_ task: BGTask) { self.task = task }
 }
