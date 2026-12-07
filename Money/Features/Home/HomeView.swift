@@ -67,7 +67,7 @@ private struct HomeNetWorthCard: View {
                     changeLabel(points)
                 }
                 if points.count > 1 {
-                    TrendChart(series: series(points), height: 160)
+                    TrendChart(series: series(points), height: 160, readoutFormat: Self.utcDay)
                 } else {
                     Callout { Text("History appears here once an account has synced.") }
                 }
@@ -117,6 +117,13 @@ private struct HomeNetWorthCard: View {
         }
     }
 
+    /// Net worth days are stored at midnight UTC, so they're labelled in UTC to show the right day.
+    private static let utcDay: Date.FormatStyle = {
+        var f = Date.FormatStyle.dateTime.month(.abbreviated).day().year()
+        f.timeZone = .gmt
+        return f
+    }()
+
     /// Solid and dashed runs as separate series; each run starts at the previous run's last point so the line stays joined.
     private func series(_ points: [NetWorthDay]) -> [TrendChart.Series] {
         var runs: [(approx: Bool, pts: [ChartPoint])] = []
@@ -132,7 +139,8 @@ private struct HomeNetWorthCard: View {
         }
         let hasSolid = runs.contains { !$0.approx }
         return runs.enumerated().map { i, r in
-            TrendChart.Series(id: "run\(i)", points: r.pts, color: Theme.accent, dashed: r.approx, area: hasSolid && !r.approx)
+            TrendChart.Series(id: "run\(i)", points: r.pts, color: Theme.accent, dashed: r.approx, area: hasSolid && !r.approx,
+                              label: "Net worth")
         }
     }
 }
@@ -164,8 +172,28 @@ private struct HomeWeekCard: View {
                     .symbolSize(d == today ? 50 : 26)
                     .accessibilityLabel(Fmt.long(d))
                     .accessibilityValue(Fmt.money(daily[d] ?? 0))
+                if let sel = pickedDay(range), sel == d {
+                    RuleMark(x: .value("Day", spendingDate(d), unit: .day))
+                        .foregroundStyle(Theme.muted.opacity(0.5))
+                        .lineStyle(StrokeStyle(lineWidth: 1))
+                        .annotation(position: .top, spacing: 4,
+                                    overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
+                            ChartReadout(title: Fmt.long(d), rows: [.init(label: "", value: Fmt.dollars(daily[d] ?? 0), color: Theme.spend)])
+                        }
+                }
             }
+            // Drag to read a day's total; tap a day to see what made it up.
             .chartXSelection(value: $picked)
+            .chartOverlay { proxy in
+                GeometryReader { geo in
+                    Rectangle().fill(.clear).contentShape(Rectangle())
+                        .onTapGesture { location in
+                            guard let frame = proxy.plotFrame,
+                                  let date: Date = proxy.value(atX: location.x - geo[frame].origin.x) else { return }
+                            if let d = nearestDay(date, range) { selectedDay = HomeDay(day: d) }
+                        }
+                }
+            }
             .chartYAxis {
                 AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { v in
                     AxisGridLine().foregroundStyle(Theme.line)
@@ -183,17 +211,15 @@ private struct HomeWeekCard: View {
                     }
                 }
             }
-            .frame(height: 130)
-            .onChange(of: picked) {
-                guard let picked else { return }
-                let cal = Calendar.current
-                if let d = range.days.first(where: { cal.isDate(spendingDate($0), inSameDayAs: picked) }) {
-                    selectedDay = HomeDay(day: d)
-                }
-                self.picked = nil
-            }
+            .frame(height: 150)
         }
     }
+
+    private func nearestDay(_ date: Date, _ range: DayRange) -> DayKey? {
+        range.days.min { abs(spendingDate($0).timeIntervalSince(date)) < abs(spendingDate($1).timeIntervalSince(date)) }
+    }
+
+    private func pickedDay(_ range: DayRange) -> DayKey? { picked.flatMap { nearestDay($0, range) } }
 }
 
 private struct HomeDaySheet: View {

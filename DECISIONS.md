@@ -68,3 +68,6 @@ Tapping a widget opens the matching tab through the `money://` URL scheme.
   model never overrides.
 - **Ask** gained a `findTransactions` tool that runs the same `TransactionSearch` and returns totals plus at most a few
   short rows.
+
+## Reading values on charts
+Touch and drag on any line chart to read its values: a vertical rule snaps to the nearest point and a small card shows the date or month with every series' value (newest first). The card is drawn above all other marks. Vertical swipes that start on a chart still scroll the page. On Home's This week chart a tap opens that day, so tapping and scrubbing both work.

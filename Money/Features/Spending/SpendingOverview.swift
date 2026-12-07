@@ -71,8 +71,10 @@ struct SpendingOverviewSection: View {
                     .font(Typography.sub).foregroundStyle(Theme.muted)
             }
             TrendChart(series: [
-                .init(id: "last", points: lastPoints, color: Theme.faint, dashed: true),
-                .init(id: "this", points: thisPoints, color: Theme.accent, area: true),
+                .init(id: "last", points: lastPoints, color: Theme.faint, dashed: true,
+                      label: Fmt.month(prev).components(separatedBy: " ").first ?? "Last month"),
+                .init(id: "this", points: thisPoints, color: Theme.accent, area: true,
+                      label: Fmt.month(cur).components(separatedBy: " ").first ?? "This month"),
             ], reference: plan > 0 ? (Fmt.dollars(plan), "Plan \(Fmt.compact(plan))") : nil, height: 190)
             HStack(spacing: 16) {
                 legend(Theme.accent, Fmt.month(cur).components(separatedBy: " ").first ?? "This month")
