@@ -1,0 +1,15 @@
+{
+  "originHash" : "5e3390b0cde64e06c4068127d76901da1ca92263b7d4aafaf52a463fe3ffd401",
+  "pins" : [
+    {
+      "identity" : "plaid-link-ios-spm",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/plaid/plaid-link-ios-spm",
+      "state" : {
+        "revision" : "6c5340dc4fa4ab5dd1e14468fc63ae6531eaecc4",
+        "version" : "6.5.10"
+      }
+    }
+  ],
+  "version" : 3
+}

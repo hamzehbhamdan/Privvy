@@ -12,3 +12,6 @@ Exports/
 *.json
 !**/Fixtures/**/*.json
 !**/*.xcassets/**/*.json
+
+# Claude Code worktrees
+.claude/

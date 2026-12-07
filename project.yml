@@ -1,0 +1,50 @@
+name: Money
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    # Set your Apple team ID here (or in Xcode > Signing) before running on a device.
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+
+packages:
+  MoneyCore:
+    path: MoneyCore
+  LinkKit:
+    url: https://github.com/plaid/plaid-link-ios-spm
+    from: 6.5.10
+
+targets:
+  Money:
+    type: application
+    platform: iOS
+    sources:
+      - path: Money
+    dependencies:
+      - package: MoneyCore
+      - package: LinkKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.money
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        INFOPLIST_FILE: Money/Resources/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        SWIFT_EMIT_LOC_STRINGS: YES
+      configs:
+        Debug:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+    scheme:
+      testTargets:
+        - package: MoneyCore/MoneyCoreTests
