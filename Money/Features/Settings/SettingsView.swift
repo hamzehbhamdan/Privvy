@@ -12,6 +12,7 @@ struct SettingsView: View {
     @State private var importURL: URL?
     @State private var importPassword = ""
     @State private var showDelete = false
+    @State private var showResync = false
     @AppStorage(PriceHistory.backfillKey) private var backfillPrices = false
 
     var body: some View {
@@ -33,6 +34,25 @@ struct SettingsView: View {
                     .font(Typography.body).tint(Theme.accent)
             }
             SettingsNotificationsCard()
+            Card("Sync", info: "The first time you connect an account, the app downloads its full history, up to two years. After that it downloads only what changed since the last sync, so nothing is missed if you sync in the middle of the day.\n\nDownload again if something looks wrong. Your categories, notes and rules are kept.") {
+                EmptyView()
+            } content: {
+                VStack(alignment: .leading, spacing: 12) {
+                    if app.isSyncing {
+                        HStack(spacing: 8) {
+                            ProgressView()
+                            Text("Syncing\u{2026}").font(Typography.sub).foregroundStyle(Theme.muted)
+                        }
+                    } else {
+                        Button("Resync all history") { showResync = true }
+                            .buttonStyle(.pillGhost)
+                            .disabled(app.isDemo)
+                    }
+                    if app.isDemo {
+                        Text("Demo data doesn't sync.").font(Typography.tiny).foregroundStyle(Theme.muted)
+                    }
+                }
+            }
             Card("Siri & Shortcuts", info: "Siri and the Shortcuts app can answer from the same numbers you see here: spending, net worth, bills due and your budget, or any question you'd ask in Ask.\n\nSiri reads amounts out loud, so it answers only while your iPhone is unlocked. Nothing leaves your phone.") {
                 EmptyView()
             } content: {
@@ -80,6 +100,12 @@ struct SettingsView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog("Download all history again?", isPresented: $showResync, titleVisibility: .visible) {
+            Button("Download again") { Task { await app.resyncAllHistory() } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Every linked account downloads up to two years of transactions and investment activity again, and your history is rebuilt. Your categories, notes and rules are kept. This can take a few minutes.")
+        }
         .sheet(isPresented: $showExport) { SettingsExportSheet() }
         .sheet(isPresented: $showDelete) { SettingsDeleteSheet() }
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.data]) { result in

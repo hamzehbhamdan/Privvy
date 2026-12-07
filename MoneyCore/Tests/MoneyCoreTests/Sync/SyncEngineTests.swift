@@ -116,7 +116,7 @@ struct SyncEngineFullTests {
         #expect(await rig.mock.calls(to: .liabilities).count == 2)
     }
 
-    @Test func investmentsFirstSyncLooks730DaysThenThirty() async throws {
+    @Test func investmentsFirstSyncLooks730DaysThenTwoWeeks() async throws {
         let rig = TestWorld.rig()
         let item = try await TestWorld.link(rig, "ins_summit")
         let report = await rig.engine.syncAll(mode: .full)
@@ -131,7 +131,7 @@ struct SyncEngineFullTests {
         await rig.mock.clearCalls()
         _ = await rig.engine.syncAll(mode: .full)
         let second = try #require(await rig.mock.calls(to: .investmentTransactions).first?.detail)
-        #expect(second == "\(TestWorld.today.adding(days: -30).iso)...\(TestWorld.today.iso)@0")
+        #expect(second == "\(TestWorld.today.adding(days: -14).iso)...\(TestWorld.today.iso)@0")
     }
 
     @Test func investmentPagesAreWalkedByOffset() async throws {

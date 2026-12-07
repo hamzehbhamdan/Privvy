@@ -39,8 +39,9 @@ import Foundation
             let t = [leg("o", a, daysAgo: gap, 5_000, category: .transfer), leg("i", b, daysAgo: 0, -5_000, category: .transfer)]
             return TransferMatcher.match(t, accounts: accts).count
         }
-        #expect(pairCount("chk", "sav", gap: 5, [chk, sav]) == 2)
-        #expect(pairCount("chk", "sav", gap: 6, [chk, sav]) == 0)
+        // A week either way: the same window money is held as on its way.
+        #expect(pairCount("chk", "sav", gap: 7, [chk, sav]) == 2)
+        #expect(pairCount("chk", "sav", gap: 8, [chk, sav]) == 0)
         #expect(pairCount("chk", "card", gap: 7, [chk, card]) == 2)
         #expect(pairCount("chk", "card", gap: 8, [chk, card]) == 0)
     }
@@ -109,8 +110,116 @@ import Foundation
         let sav = NWFixture.account("sav", .depository, current: 5_000, include: false)
         let txns = [leg("out", "chk", daysAgo: 1, 10_000, name: "Transfer to savings", category: .transfer)]
         #expect(adjust([chk, sav, card], txns).isEmpty)
+        // Hidden but still counted in net worth: it takes part like any other counted account.
         let hidden = Account(id: "sav", itemID: "i", name: "sav", kind: .depository, currentCents: 5_000, isHidden: true)
-        #expect(adjust([chk, hidden], txns).isEmpty)
+        #expect(adjust([chk, hidden], txns) == [today.adding(days: -1): 10_000, today: 10_000])
+        let back = [leg("o", "chk", daysAgo: 3, 10_000, name: "Transfer to savings", category: .transfer),
+                    leg("i", "sav", daysAgo: 2, -10_000, name: "Transfer from checking", category: .transfer)]
+        #expect(TransferMatcher.match(back, accounts: [chk, hidden]).count == 2)
+    }
+
+    // MARK: Accounts that aren't linked
+
+    /// A purchase long ago so the card's history covers the earlier payments.
+    func cardHistory() -> Transaction { leg("buy", "card", daysAgo: 120, 2_000, name: "Grocer", category: .groceries) }
+
+    @Test func paymentsThatNeverPairedBeforeGoSomewhereElse() {
+        // Checking pays a card that isn't linked every month; the linked card is paid separately.
+        var txns = [cardHistory()]
+        for (i, back) in [70, 40].enumerated() {
+            txns.append(leg("amex\(i)", "chk", daysAgo: back, 30_000, name: "NORTHWIND CARD EPAYMENT ACH PMT"))
+            txns.append(leg("gout\(i)", "chk", daysAgo: back + 2, 10_000, name: "Granite Card Payment"))
+            txns.append(leg("gin\(i)", "card", daysAgo: back, -10_000, name: "Payment Thank You"))
+        }
+        // This month's unlinked card payment is money gone; this month's Granite payment is on its way.
+        let amex = leg("amexNow", "chk", daysAgo: 1, 30_000, name: "NORTHWIND CARD EPAYMENT ACH PMT")
+        #expect(adjust([chk, card], txns + [amex]).isEmpty)
+        let granite = leg("gNow", "chk", daysAgo: 1, 10_000, name: "Granite Card Payment")
+        #expect(adjust([chk, card], txns + [granite]) == [today.adding(days: -1): 10_000, today: 10_000])
+    }
+
+    @Test func cardPaidFromABankThatIsNotLinked() {
+        // Every earlier payment on the card came from somewhere that isn't linked.
+        let txns = [cardHistory(), leg("chkOld", "chk", daysAgo: 120, 500, name: "Coffee", category: .dining),
+                    leg("p1", "card", daysAgo: 60, -10_000, name: "Payment Thank You"),
+                    leg("p2", "card", daysAgo: 30, -10_000, name: "Payment Thank You")]
+        let now = leg("pNow", "card", daysAgo: 1, -10_000, name: "Payment Thank You")
+        #expect(adjust([chk, card], txns + [now]).isEmpty)
+    }
+
+    @Test func historyOnlyCountsOnceEveryTargetHadHistory() {
+        // The card's history starts after the old payment, so the old payment says nothing: wording decides.
+        let txns = [leg("amexOld", "chk", daysAgo: 40, 30_000, name: "NORTHWIND CARD EPAYMENT ACH PMT"),
+                    leg("buy", "card", daysAgo: 20, 2_000, name: "Grocer", category: .groceries)]
+        let amex = leg("amexNow", "chk", daysAgo: 1, 30_000, name: "NORTHWIND CARD EPAYMENT ACH PMT")
+        #expect(adjust([chk, card], txns + [amex]) == [today.adding(days: -1): 30_000, today: 30_000])
+    }
+
+    @Test func lastDigitsDecideWhenThereIsNoHistory() {
+        var sav = NWFixture.account("sav", .depository, current: 5_000)
+        sav.mask = "4821"
+        var mine = chk
+        mine.mask = "1111"
+        func held(_ name: String) -> Bool {
+            !adjust([mine, sav], [leg("o", "chk", daysAgo: 1, 10_000, name: name, category: .transfer)]).isEmpty
+        }
+        #expect(held("Online transfer to SAV x4821"))
+        #expect(held("Online transfer from CHK 1111 to SAV ...4821"))
+        // Savings somewhere else: the digits name no counted account.
+        #expect(!held("Online transfer to SAV x9999"))
+        #expect(!held("Online transfer from CHK 1111 to SAV x9999"))
+        // Only this account's own digits: wording decides.
+        #expect(held("Online transfer from CHK 1111"))
+    }
+
+    // MARK: Already in the other balance
+
+    func reading(_ account: String, daysAgo: Int, _ cents: Cents) -> BalanceSnapshot {
+        NWFixture.snap(account, today.adding(days: -daysAgo), cents, .live)
+    }
+
+    @Test func cardBalanceThatAlreadyDroppedIsNotOnItsWay() {
+        // Checking paid $100 yesterday. The card reported $300 owed three days ago and $200 now, with no row yet.
+        let txns = [leg("out", "chk", daysAgo: 1, 10_000)]
+        let readings = [reading("card", daysAgo: 3, 30_000)]
+        let adj = TransferTransit.adjustments(accounts: [chk, card], transactions: txns, categories: Category.seed,
+                                              pairs: [:], today: today, readings: readings, historyWindowDays: 10)
+        #expect(adj[today] == nil && adj[today.adding(days: -1)] == nil)
+        #expect(adj[today.adding(days: -2)] == -10_000 && adj[today.adding(days: -10)] == -10_000)
+        // The whole series is flat: $1,100 - $300 before, $1,000 - $200 after.
+        let series = CashSeries.build(accounts: [chk, card], transactions: txns, today: today, windowDays: 10, readings: readings)
+        #expect(Set(series.values) == [80_000])
+        let insights = Insights(ledger: Ledger(accounts: [chk, card], transactions: txns, snapshots: readings), netWorthDays: [], today: today)
+        #expect(insights.inTransitCents == 0 && insights.netWorthCents == 80_000)
+    }
+
+    @Test func listedPurchasesSinceTheReadingAreExplained() {
+        // $300 owed three days ago, a $50 purchase two days ago, and the $100 payment already in the $250 balance.
+        let card250 = NWFixture.account("card", .credit, current: 25_000)
+        let txns = [leg("out", "chk", daysAgo: 1, 10_000),
+                    leg("buy", "card", daysAgo: 2, 5_000, name: "Grocer", category: .groceries)]
+        let adj = TransferTransit.adjustments(accounts: [chk, card250], transactions: txns, categories: Category.seed,
+                                              pairs: [:], today: today, readings: [reading("card", daysAgo: 3, 30_000)],
+                                              historyWindowDays: 10)
+        #expect(adj[today] == nil)
+    }
+
+    @Test func cardBalanceNotYetLowerIsStillOnItsWay() {
+        let card300 = NWFixture.account("card", .credit, current: 30_000)
+        let adj = TransferTransit.adjustments(accounts: [chk, card300], transactions: [leg("out", "chk", daysAgo: 1, 10_000)],
+                                              categories: Category.seed, pairs: [:], today: today,
+                                              readings: [reading("card", daysAgo: 3, 30_000)])
+        #expect(adj == [today.adding(days: -1): 10_000, today: 10_000])
+    }
+
+    @Test func maskedDigitsIgnoreDatesAndAmounts() {
+        func digits(_ name: String) -> [String] { TransferKeywords.maskedDigits(leg("x", "chk", daysAgo: 0, 1, name: name)) }
+        #expect(digits("Transfer to x4821") == ["4821"])
+        #expect(digits("PAYMENT TO CARD ENDING IN 1177") == ["1177"])
+        #expect(digits("ONLINE TRANSFER TO SAV...9032") == ["9032"])
+        #expect(digits("AUTOPAY XXXXX6604") == ["6604"])
+        #expect(digits("ONLINE TRANSFER 12/05/2026 REF 7788 $1500.00").isEmpty)
+        #expect(digits("Max 2025 savings").isEmpty)
     }
 
     @Test func transferBetweenCountedBankAccountsInTransitIsAdjusted() {

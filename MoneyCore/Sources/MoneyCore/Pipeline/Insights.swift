@@ -34,7 +34,7 @@ public struct Insights: Sendable {
         let overrides = Dictionary(ledger.accounts.map { ($0.id, $0.currentIncludesPending) }, uniquingKeysWith: { a, _ in a })
         inTransitCents = TransferTransit.adjustments(accounts: ledger.accounts, transactions: ledger.transactions,
                                                      categories: ledger.categories, pairs: pairs, today: today,
-                                                     pendingOverrides: overrides)[today] ?? 0
+                                                     pendingOverrides: overrides, readings: ledger.snapshots)[today] ?? 0
         historyGap = NetWorthSeries.historyGap(accounts: ledger.accounts, transactions: ledger.transactions, today: today)
         summary = SpendingSummary(ledger: ledger)
         let salary = ledger.transactions.filter { $0.categoryID == .salary && !$0.pending }

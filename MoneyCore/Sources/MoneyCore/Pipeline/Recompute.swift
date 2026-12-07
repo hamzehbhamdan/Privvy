@@ -6,7 +6,7 @@ import Foundation
 public enum Recompute {
     /// Bumped when stored results (net worth days, checks) are computed differently, so the app reruns the
     /// pipeline once after an update instead of showing old numbers until the next sync.
-    public static let version = 6
+    public static let version = 7
 
     /// Item id that local (non-Plaid) recurring streams are stored under.
     public static let localRecurringItemID = "local"
@@ -96,7 +96,8 @@ public enum Recompute {
         let (cash, cashBefore) = CashSeries.buildWithOpening(accounts: ledger.accounts, transactions: ledger.transactions,
                                                              manualAssets: ledger.manualAssets, manualSnapshots: manualSnaps,
                                                              today: today, pendingOverrides: pendingOverrides,
-                                                             categories: ledger.categories)
+                                                             categories: ledger.categories,
+                                                             readings: ledger.snapshots.filter { $0.source == .live })
         let investIDs = Set(ledger.accounts.filter { $0.kind == .investment }.map(\.id))
         let invSnaps = ledger.snapshots.filter { investIDs.contains($0.accountID) && $0.source == .live }
         let backfillStart = InvestmentBackfill.windowStart(

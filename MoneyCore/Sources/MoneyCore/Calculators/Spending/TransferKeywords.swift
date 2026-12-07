@@ -36,6 +36,22 @@ public enum TransferKeywords {
         return transferPhrases.contains { s.contains($0) } || paymentPhrases.contains { s.contains($0) }
     }
 
+    /// A payment app or wire: usually money paid to someone else.
+    public static func isPeerPayment(_ t: Transaction) -> Bool {
+        let s = text(of: t)
+        return peerPhrases.contains { s.contains($0) }
+    }
+
+    /// Four-digit account endings written as masked numbers: "x4821", "XXXX4821", "*4821", "...4821", "…4821",
+    /// "#4821", "ending in 4821", "acct 4821", "CHK 4821", "SAV 4821". Bare numbers (dates, amounts, years) are not.
+    public static func maskedDigits(_ t: Transaction) -> [String] {
+        let s = text(of: t)
+        let pattern = #"(?:(?<![a-z])(?:x+|ending in|ending|acct|account|chk|sav|card)|\*+|\.{2,}|…|#)\s*(\d{4})(?!\d)"#
+        guard let re = try? NSRegularExpression(pattern: pattern) else { return [] }
+        let ns = s as NSString
+        return re.matches(in: s, range: NSRange(location: 0, length: ns.length)).map { ns.substring(with: $0.range(at: 1)) }
+    }
+
     /// Whether a plain transfer looks like it went to (or came from) one of the user's own bank accounts: it names
     /// one of their last digits, says savings or checking, or is a bank's own online transfer. Payment apps
     /// (Zelle, Venmo, PayPal) and wires never do, since they usually mean money paid to someone else.

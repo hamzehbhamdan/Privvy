@@ -26,6 +26,8 @@ public actor MockPlaidAPI: PlaidAPI {
     private var scripted: [Endpoint: [ScriptedFailure]] = [:]
     private var mutationInjections = 0
     private var extraTransactions: [String: [PlaidTransaction]] = [:]
+    private var extraInvestment: [PlaidInvestmentTransaction] = []
+    private var removedInvestmentIDs: Set<String> = []
     private var linkCounter = 0
     private var pagesServed: [String: Int] = [:]
 
@@ -68,6 +70,14 @@ public actor MockPlaidAPI: PlaidAPI {
     public func appendTransactions(_ transactions: [PlaidTransaction], institutionID: String) {
         extraTransactions[institutionID, default: []] += transactions
     }
+
+    /// A trade that shows up at the bank after the first fetch (served by `getInvestmentTransactions`).
+    public func appendInvestmentTransactions(_ transactions: [PlaidInvestmentTransaction]) {
+        extraInvestment += transactions
+    }
+
+    /// A trade the bank canceled: it is no longer returned.
+    public func removeInvestmentTransaction(id: String) { removedInvestmentIDs.insert(id) }
 
     public func calls(to endpoint: Endpoint) -> [Call] { calls.filter { $0.endpoint == endpoint } }
     public func clearCalls() { calls = [] }
@@ -217,8 +227,8 @@ public actor MockPlaidAPI: PlaidAPI {
         let accounts = bank.accounts(for: institutionID)
         let ids = Set(accounts.filter { $0.type == "investment" }.map(\.accountId))
         guard !ids.isEmpty else { throw PlaidError.productUnavailable(code: "PRODUCTS_NOT_SUPPORTED") }
-        let matching = bank.investmentTransactions.filter {
-            ids.contains($0.accountId) && $0.date >= start.iso && $0.date <= end.iso
+        let matching = (bank.investmentTransactions + extraInvestment).filter {
+            !removedInvestmentIDs.contains($0.investmentTransactionId) && ids.contains($0.accountId) && $0.date >= start.iso && $0.date <= end.iso
         }
         let page = Array(matching.dropFirst(max(offset, 0)).prefix(max(count, 1)))
         return InvestmentTransactionsGetResponse(accounts: accounts, investmentTransactions: page, securities: bank.securities,

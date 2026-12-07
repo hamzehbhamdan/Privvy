@@ -43,12 +43,15 @@ public struct Item: Identifiable, Hashable, Codable, Sendable {
     public var transactionsCursor: String?
     public var historyComplete: Bool
     public var investmentsHistoryComplete: Bool
+    /// Last day investment transactions were fetched through. The next fetch starts 14 days earlier.
+    public var investmentsSyncedThrough: DayKey?
     public var lastErrorCode: String?
     public var liabilitiesFetchedAt: Date?
 
     public init(id: String, institutionID: String? = nil, institutionName: String, status: ItemStatus = .ok,
                 lastSyncAt: Date? = nil, transactionsCursor: String? = nil, historyComplete: Bool = false,
-                investmentsHistoryComplete: Bool = false, lastErrorCode: String? = nil, liabilitiesFetchedAt: Date? = nil) {
+                investmentsHistoryComplete: Bool = false, lastErrorCode: String? = nil, liabilitiesFetchedAt: Date? = nil,
+                investmentsSyncedThrough: DayKey? = nil) {
         self.id = id
         self.institutionID = institutionID
         self.institutionName = institutionName
@@ -59,6 +62,7 @@ public struct Item: Identifiable, Hashable, Codable, Sendable {
         self.investmentsHistoryComplete = investmentsHistoryComplete
         self.lastErrorCode = lastErrorCode
         self.liabilitiesFetchedAt = liabilitiesFetchedAt
+        self.investmentsSyncedThrough = investmentsSyncedThrough
     }
 }
 

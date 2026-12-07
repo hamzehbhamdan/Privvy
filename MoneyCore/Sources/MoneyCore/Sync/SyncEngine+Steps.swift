@@ -22,13 +22,16 @@ struct TransactionPages {
 extension SyncEngine {
     // MARK: Full
 
-    func fullSync(item: inout Item, token: String, deadline: Date?, progress: inout ItemProgress) async throws {
+    /// `rebuild` re-downloads everything: the transaction loop starts from a nil cursor and replaces what is stored.
+    func fullSync(item: inout Item, token: String, deadline: Date?, progress: inout ItemProgress,
+                  rebuild: Bool = false) async throws {
         let api = self.api
         let accounts = try await refreshItemAndAccounts(item: &item, token: token, deadline: deadline, progress: &progress)
 
         // Transactions: accumulate every page, apply once, save the cursor only after the loop succeeds.
-        let pages = try await loadAllTransactionPages(token: token, startCursor: item.transactionsCursor, deadline: deadline)
-        try await applyTransactions(pages, item: &item, progress: &progress)
+        // A rebuild ignores the saved cursor; if the loop fails nothing is applied, so old rows and cursor stay.
+        let pages = try await loadAllTransactionPages(token: token, startCursor: rebuild ? nil : item.transactionsCursor, deadline: deadline)
+        try await applyTransactions(pages, item: &item, progress: &progress, replacing: rebuild)
 
         // Recurring streams are optional (the Trial plan may not include them).
         do {
@@ -38,12 +41,13 @@ extension SyncEngine {
             // Ignore silently.
         }
 
-        try await refreshLiabilities(item: &item, token: token, accounts: accounts, deadline: deadline)
+        try await refreshLiabilities(item: &item, token: token, accounts: accounts, deadline: deadline, force: rebuild)
 
         let investmentAccounts = accounts.filter { $0.kind == .investment }
         if !investmentAccounts.isEmpty {
             try await refreshHoldings(token: token, accountIDs: investmentAccounts.map(\.id), deadline: deadline)
-            try await refreshInvestmentTransactions(item: &item, token: token, deadline: deadline, progress: &progress)
+            try await refreshInvestmentTransactions(item: &item, token: token, accountIDs: investmentAccounts.map(\.id),
+                                                    deadline: deadline, progress: &progress, full: rebuild)
         }
 
         try await saveSnapshots(accounts)
@@ -96,23 +100,30 @@ extension SyncEngine {
         }
     }
 
-    private func applyTransactions(_ pages: TransactionPages, item: inout Item, progress: inout ItemProgress) async throws {
-        try await store.applyTransactionSync(
-            itemID: item.id,
-            added: pages.added.compactMap { $0.toDomain() },
-            modified: pages.modified.compactMap { $0.toDomain() },
-            removedIDs: pages.removed, nextCursor: pages.cursor)
+    private func applyTransactions(_ pages: TransactionPages, item: inout Item, progress: inout ItemProgress,
+                                   replacing: Bool = false) async throws {
+        let added = pages.added.compactMap { $0.toDomain() }
+        let modified = pages.modified.compactMap { $0.toDomain() }
+        // Only replace when Plaid says the history is complete: a partial first download must not delete anything.
+        if replacing && pages.status == "HISTORICAL_UPDATE_COMPLETE" {
+            try await store.replaceTransactionHistory(itemID: item.id, added: added, modified: modified,
+                                                      removedIDs: pages.removed, nextCursor: pages.cursor)
+        } else {
+            try await store.applyTransactionSync(itemID: item.id, added: added, modified: modified,
+                                                 removedIDs: pages.removed, nextCursor: pages.cursor)
+        }
         item.transactionsCursor = pages.cursor
         progress.newTransactions += pages.added.count
         if pages.status == "HISTORICAL_UPDATE_COMPLETE" { item.historyComplete = true }
         if !item.historyComplete { progress.historyPending = true }
     }
 
-    /// At most once per 24 hours per item, and only for items that have cards or loans.
-    private func refreshLiabilities(item: inout Item, token: String, accounts: [Account], deadline: Date?) async throws {
+    /// At most once per 24 hours per item (unless `force`), and only for items that have cards or loans.
+    private func refreshLiabilities(item: inout Item, token: String, accounts: [Account], deadline: Date?,
+                                    force: Bool = false) async throws {
         guard accounts.contains(where: { $0.kind.isLiability }) else { return }
         let current = now()
-        if let fetched = item.liabilitiesFetchedAt, current.timeIntervalSince(fetched) < Self.liabilitiesInterval { return }
+        if !force, let fetched = item.liabilitiesFetchedAt, current.timeIntervalSince(fetched) < Self.liabilitiesInterval { return }
         let api = self.api
         do {
             let response = try await call(deadline) { try await api.getLiabilities(accessToken: token) }
@@ -136,12 +147,22 @@ extension SyncEngine {
         }
     }
 
-    /// First sync: 730 days. Later: the last 30 days. PRODUCT_NOT_READY is reported, not thrown.
-    private func refreshInvestmentTransactions(item: inout Item, token: String, deadline: Date?,
-                                               progress: inout ItemProgress) async throws {
+    /// Days of overlap re-read on every investment fetch, so rows added later the same day or settled late are caught.
+    static let investmentOverlapDays = 14
+    static let investmentHistoryDays = 730
+
+    /// First fetch (or `full`): 730 days. Later: 14 days before the last fetch day, never earlier than 730 days back.
+    /// The stored rows inside the window are replaced by what came back, so canceled trades disappear.
+    /// PRODUCT_NOT_READY is reported, not thrown.
+    private func refreshInvestmentTransactions(item: inout Item, token: String, accountIDs: [String], deadline: Date?,
+                                               progress: inout ItemProgress, full: Bool = false) async throws {
         let api = self.api
         let today = DayKey.today(now: now(), timeZone: timeZone)
-        let start = today.adding(days: item.investmentsHistoryComplete ? -30 : -730)
+        let earliest = today.adding(days: -Self.investmentHistoryDays)
+        var start = earliest
+        if !full, let through = item.investmentsSyncedThrough {
+            start = max(earliest, through.adding(days: -Self.investmentOverlapDays))
+        }
         let pageCount = 500
         do {
             var collected: [PlaidInvestmentTransaction] = []
@@ -154,8 +175,10 @@ extension SyncEngine {
                 offset += page.investmentTransactions.count
                 if page.investmentTransactions.isEmpty || offset >= page.totalInvestmentTransactions { break }
             }
-            try await store.upsertInvestmentTxns(collected.compactMap { $0.toDomain() })
+            try await store.replaceInvestmentTxns(accountIDs: accountIDs, from: start, through: today,
+                                                  txns: collected.compactMap { $0.toDomain() })
             item.investmentsHistoryComplete = true
+            item.investmentsSyncedThrough = today
         } catch PlaidError.productNotReady {
             progress.investmentsNotReady = true
         } catch PlaidError.productUnavailable {

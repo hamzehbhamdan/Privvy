@@ -16,6 +16,7 @@ actor InMemorySyncStore: SyncStore {
     private(set) var accounts: [String: Account] = [:]
     private(set) var transactions: [String: Transaction] = [:]
     private(set) var applyCalls: [ApplyCall] = []
+    private(set) var replaceCalls = 0
     private(set) var recurring: [String: [RecurringStream]] = [:]
     private(set) var liabilities: [String: Liability] = [:]
     private(set) var liabilityUpserts = 0
@@ -26,6 +27,11 @@ actor InMemorySyncStore: SyncStore {
     private(set) var snapshotWrites = 0
 
     func seed(_ item: Item) { items[item.id] = item }
+    func seed(_ txn: Transaction) { transactions[txn.id] = txn }
+    func seed(_ txn: InvestmentTxn) { investmentTxns[txn.id] = txn }
+    func updateTransaction(_ id: String, _ change: (inout Transaction) -> Void) {
+        if var t = transactions[id] { change(&t); transactions[id] = t }
+    }
 
     func loadItems() async throws -> [Item] { items.values.sorted { $0.id < $1.id } }
     func upsertItem(_ item: Item) async throws { items[item.id] = item }
@@ -44,6 +50,15 @@ actor InMemorySyncStore: SyncStore {
         items[itemID]?.transactionsCursor = nextCursor
     }
 
+    func replaceTransactionHistory(itemID: String, added: [Transaction], modified: [Transaction],
+                                   removedIDs: [String], nextCursor: String) async throws {
+        replaceCalls += 1
+        let accountIDs = Set(accounts.values.filter { $0.itemID == itemID }.map(\.id))
+        try await applyTransactionSync(itemID: itemID, added: added, modified: modified, removedIDs: removedIDs, nextCursor: nextCursor)
+        let keep = Set((added + modified).map(\.id)).subtracting(removedIDs)
+        for (id, t) in transactions where accountIDs.contains(t.accountID) && !keep.contains(id) { transactions[id] = nil }
+    }
+
     func replaceRecurring(itemID: String, streams: [RecurringStream]) async throws { recurring[itemID] = streams }
 
     func upsertLiabilities(_ list: [Liability]) async throws {
@@ -59,6 +74,14 @@ actor InMemorySyncStore: SyncStore {
 
     func upsertInvestmentTxns(_ list: [InvestmentTxn]) async throws {
         for t in list { investmentTxns[t.id] = t }
+    }
+
+    func replaceInvestmentTxns(accountIDs: [String], from: DayKey, through: DayKey, txns: [InvestmentTxn]) async throws {
+        let keep = Set(txns.map(\.id))
+        for (id, t) in investmentTxns where accountIDs.contains(t.accountID) && t.day >= from && t.day <= through && !keep.contains(id) {
+            investmentTxns[id] = nil
+        }
+        for t in txns { investmentTxns[t.id] = t }
     }
 
     func upsertSnapshots(_ list: [BalanceSnapshot]) async throws {

@@ -109,6 +109,7 @@ public actor SyncEngine {
             }
             switch mode {
             case .full: try await fullSync(item: &item, token: token, deadline: deadline, progress: &progress)
+            case .rebuild: try await fullSync(item: &item, token: token, deadline: deadline, progress: &progress, rebuild: true)
             case .light: try await lightSync(item: &item, token: token, deadline: deadline, progress: &progress)
             }
             if !progress.markedPendingExpiration {

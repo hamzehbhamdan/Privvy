@@ -8,14 +8,14 @@ public enum TransferMatcher {
     /// primary starting `TRANSFER_` / `LOAN_PAYMENTS`, or (when nothing else classifies the row) payment or
     /// transfer wording in the description. A row the user categorized as a non-transfer is never considered.
     /// Legs must be in different accounts with equal and opposite amounts. The allowed day gap depends on the
-    /// accounts: `liabilityDayGap` when either leg is a card/loan (payments clear slowly), `depositoryDayGap`
-    /// between two bank accounts, and `maxDayGap` when account kinds are unknown (`accounts` empty).
-    /// Closest gap wins; each row joins at most one pair. Account masks are never used. When `accounts` is
-    /// non-empty, only counted accounts (includeInNetWorth, not hidden) take part, so a transfer to an
-    /// excluded account stays unpaired.
+    /// accounts: `liabilityDayGap` when either leg is a card/loan, `depositoryDayGap` between two bank accounts
+    /// (both 7, the same window `TransferTransit` holds money in flight for), and `maxDayGap` when account kinds are
+    /// unknown (`accounts` empty). Closest gap wins; each row joins at most one pair. Account masks are never
+    /// used. When `accounts` is non-empty, only accounts counted in net worth take part (hidden ones included),
+    /// so a transfer to an excluded account stays unpaired.
     public static func match(_ txns: [Transaction], categories: [Category] = Category.seed,
                              accounts: [Account] = [], maxDayGap: Int = 3,
-                             depositoryDayGap: Int = 5, liabilityDayGap: Int = 7) -> [String: String] {
+                             depositoryDayGap: Int = 7, liabilityDayGap: Int = 7) -> [String: String] {
         let candidates = candidateRows(txns, categories: categories, accounts: accounts, includePending: false)
         return pairUp(candidates, accounts: accounts, maxDayGap: maxDayGap,
                       depositoryDayGap: depositoryDayGap, liabilityDayGap: liabilityDayGap).reduce(into: [:]) { out, p in
@@ -31,7 +31,7 @@ public enum TransferMatcher {
     /// Returns `(firstID, secondID)` tuples with the outflow leg first.
     public static func matchPending(_ txns: [Transaction], matched: [String: String] = [:],
                                     categories: [Category] = Category.seed, accounts: [Account] = [],
-                                    maxDayGap: Int = 3, depositoryDayGap: Int = 5,
+                                    maxDayGap: Int = 3, depositoryDayGap: Int = 7,
                                     liabilityDayGap: Int = 7) -> [(String, String)] {
         let candidates = candidateRows(txns, categories: categories, accounts: accounts, includePending: true)
             .filter { matched[$0.id] == nil }
@@ -59,7 +59,7 @@ public enum TransferMatcher {
                                       includePending: Bool) -> [Transaction] {
         let kinds = Dictionary(categories.map { ($0.id, $0.kind) }, uniquingKeysWith: { a, _ in a })
         let eligibleAccounts: Set<String>? = accounts.isEmpty ? nil :
-            Set(accounts.filter { $0.includeInNetWorth && !$0.isHidden }.map(\.id))
+            Set(accounts.filter(\.includeInNetWorth).map(\.id))
         return txns.filter { t in
             guard includePending || !t.pending, t.amountCents != 0 else { return false }
             if let eligibleAccounts, !eligibleAccounts.contains(t.accountID) { return false }

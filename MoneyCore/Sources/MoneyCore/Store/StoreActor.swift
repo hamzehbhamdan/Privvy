@@ -113,6 +113,32 @@ public actor StoreActor: SyncStore {
     public func applyTransactionSync(itemID: String, added: [Transaction], modified: [Transaction],
                                      removedIDs: [String], nextCursor: String) throws {
         try write {
+            try applyTransactionSyncInContext(itemID: itemID, added: added, modified: modified,
+                                              removedIDs: removedIDs, nextCursor: nextCursor)
+        }
+    }
+
+    /// Full-history rebuild: upsert every returned row exactly like a normal sync (user fields and pending → posted
+    /// carry preserved), then delete this item's stored rows that were not returned. One atomic write.
+    public func replaceTransactionHistory(itemID: String, added: [Transaction], modified: [Transaction],
+                                          removedIDs: [String], nextCursor: String) throws {
+        try write {
+            try applyTransactionSyncInContext(itemID: itemID, added: added, modified: modified,
+                                              removedIDs: removedIDs, nextCursor: nextCursor)
+            let accountIDs = try modelContext.fetch(FetchDescriptor<AccountModel>(predicate: #Predicate { $0.itemID == itemID })).map(\.id)
+            let keep = Set((added + modified).map(\.id)).subtracting(removedIDs)
+            for chunk in Self.chunks(accountIDs) {
+                for row in try modelContext.fetch(FetchDescriptor<TxnModel>(predicate: #Predicate { chunk.contains($0.accountID) }))
+                where !keep.contains(row.id) {
+                    modelContext.delete(row)
+                }
+            }
+        }
+    }
+
+    private func applyTransactionSyncInContext(itemID: String, added: [Transaction], modified: [Transaction],
+                                               removedIDs: [String], nextCursor: String) throws {
+        do {
             guard let itemRow = try item(itemID) else { throw StoreError.notFound("item") }
 
             let pendingRefs = added.compactMap { $0.pending ? nil : $0.pendingTransactionID }
@@ -239,6 +265,33 @@ public actor StoreActor: SyncStore {
                     modelContext.insert(row)
                     existing[t.id] = row
                 }
+            }
+        }
+    }
+
+    /// Upsert the fetched rows, then delete stored rows for these accounts dated inside [from, through] that were not returned.
+    public func replaceInvestmentTxns(accountIDs: [String], from: DayKey, through: DayKey, txns: [InvestmentTxn]) throws {
+        try write {
+            var existing: [String: InvTxnModel] = [:]
+            for chunk in Self.chunks(txns.map(\.id)) {
+                for r in try modelContext.fetch(FetchDescriptor<InvTxnModel>(predicate: #Predicate { chunk.contains($0.id) })) {
+                    existing[r.id] = r
+                }
+            }
+            for t in txns {
+                if let row = existing[t.id] {
+                    row.update(from: t)
+                } else {
+                    modelContext.insert(InvTxnModel(from: t))
+                }
+            }
+            let keep = Set(txns.map(\.id))
+            let low = from.raw, high = through.raw
+            for chunk in Self.chunks(accountIDs) {
+                let rows = try modelContext.fetch(FetchDescriptor<InvTxnModel>(predicate: #Predicate {
+                    chunk.contains($0.accountID) && $0.dayRaw >= low && $0.dayRaw <= high
+                }))
+                for row in rows where !keep.contains(row.id) { modelContext.delete(row) }
             }
         }
     }

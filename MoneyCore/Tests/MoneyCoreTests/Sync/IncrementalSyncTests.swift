@@ -1,0 +1,193 @@
+import Foundation
+import Testing
+@testable import MoneyCore
+
+private func plaidTxn(_ id: String, account: String = "acc_checking", day: DayKey = TestWorld.today) -> PlaidTransaction {
+    PlaidTransaction(transactionId: id, accountId: account, amount: 12, date: day.iso, authorizedDate: nil, name: "Coffee \(id)",
+                     merchantName: "Cafe", pending: false, pendingTransactionId: nil, personalFinanceCategory: nil,
+                     isoCurrencyCode: "USD")
+}
+
+private func plaidTrade(_ id: String, day: DayKey, account: String = "acc_401k") -> PlaidInvestmentTransaction {
+    PlaidInvestmentTransaction(investmentTransactionId: id, accountId: account, securityId: nil, date: day.iso, name: "Buy",
+                               quantity: 1, amount: 100, price: 100, fees: nil, type: "buy", subtype: "buy", isoCurrencyCode: "USD")
+}
+
+private func domainTrade(_ id: String, day: DayKey, account: String = "acc_401k") -> InvestmentTxn {
+    InvestmentTxn(id: id, accountID: account, day: day, type: "buy", quantity: 1, price: 100, amountCents: 10_000)
+}
+
+private func investmentWindows(_ rig: TestWorld.Rig) async -> [String] {
+    await rig.mock.calls(to: .investmentTransactions).compactMap { $0.detail }.filter { $0.hasSuffix("@0") }
+}
+
+@Suite("Sync: incremental windows, mid-day, rebuild")
+struct IncrementalSyncTests {
+    // MARK: Investment window
+
+    @Test func secondInvestmentFetchStartsFourteenDaysBeforeTheLastFetchDay() async throws {
+        let rig = TestWorld.rig()
+        let item = try await TestWorld.link(rig, "ins_summit")
+        _ = await rig.engine.syncAll(mode: .full)
+        #expect(await rig.store.item(item.id)?.investmentsSyncedThrough == TestWorld.today)
+
+        rig.clock.advance(5 * 86_400)
+        await rig.mock.clearCalls()
+        _ = await rig.engine.syncAll(mode: .full)
+        let today = TestWorld.today.adding(days: 5)
+        #expect(await investmentWindows(rig) == ["\(TestWorld.today.adding(days: -14).iso)...\(today.iso)@0"])
+        #expect(await rig.store.item(item.id)?.investmentsSyncedThrough == today)
+    }
+
+    @Test func aSixtyDayGapIsCoveredByTheNextWindow() async throws {
+        let rig = TestWorld.rig()
+        _ = try await TestWorld.link(rig, "ins_summit")
+        _ = await rig.engine.syncAll(mode: .full)
+        rig.clock.advance(60 * 86_400)
+        await rig.mock.clearCalls()
+        _ = await rig.engine.syncAll(mode: .full)
+        let today = TestWorld.today.adding(days: 60)
+        #expect(await investmentWindows(rig) == ["\(TestWorld.today.adding(days: -14).iso)...\(today.iso)@0"])   // starts before the gap
+    }
+
+    @Test func theWindowNeverReachesPastSevenHundredThirtyDays() async throws {
+        let rig = TestWorld.rig()
+        _ = try await TestWorld.link(rig, "ins_summit")
+        _ = await rig.engine.syncAll(mode: .full)
+        rig.clock.advance(800 * 86_400)
+        await rig.mock.clearCalls()
+        _ = await rig.engine.syncAll(mode: .full)
+        let today = TestWorld.today.adding(days: 800)
+        #expect(await investmentWindows(rig) == ["\(today.adding(days: -730).iso)...\(today.iso)@0"])
+    }
+
+    // MARK: Reconcile
+
+    @Test func aTradeCanceledAtTheBankDisappearsInsideTheWindowOnly() async throws {
+        let rig = TestWorld.rig()
+        _ = try await TestWorld.link(rig, "ins_summit")
+        _ = await rig.engine.syncAll(mode: .full)
+
+        let recent = TestWorld.today.adding(days: -3)
+        let old = TestWorld.today.adding(days: -100)
+        await rig.mock.appendInvestmentTransactions([plaidTrade("t_recent", day: recent), plaidTrade("t_old", day: old)])
+        _ = await rig.engine.syncAll(mode: .full)
+        #expect(await rig.store.investmentTxns["t_recent"] != nil)
+        #expect(await rig.store.investmentTxns["t_old"] == nil)   // older than the 14-day window, never fetched again
+
+        await rig.store.seed(domainTrade("t_old", day: old))
+        await rig.mock.removeInvestmentTransaction(id: "t_recent")
+        await rig.mock.removeInvestmentTransaction(id: "t_old")
+        _ = await rig.engine.syncAll(mode: .full)
+        #expect(await rig.store.investmentTxns["t_recent"] == nil)  // canceled inside the window: gone
+        #expect(await rig.store.investmentTxns["t_old"] != nil)     // outside the window: untouched
+    }
+
+    // MARK: Mid-day
+
+    @Test func aBankTransactionAddedLaterTheSameDayIsPickedUp() async throws {
+        let rig = TestWorld.rig()
+        _ = try await TestWorld.link(rig, "ins_lakeshore")
+        _ = await rig.engine.syncAll(mode: .full)
+        #expect(await rig.store.transactions["late1"] == nil)
+
+        rig.clock.advance(3 * 3600)
+        await rig.mock.appendTransactions([plaidTxn("late1")], institutionID: "ins_lakeshore")
+        let report = await rig.engine.syncAll(mode: .full)
+        #expect(report.outcomes[0].newTransactions == 1)
+        #expect(await rig.store.transactions["late1"] != nil)
+    }
+
+    @Test func anInvestmentTradeAddedLaterTheSameDayIsPickedUp() async throws {
+        let rig = TestWorld.rig()
+        _ = try await TestWorld.link(rig, "ins_summit")
+        _ = await rig.engine.syncAll(mode: .full)
+        rig.clock.advance(3 * 3600)
+        await rig.mock.appendInvestmentTransactions([plaidTrade("late_trade", day: TestWorld.today)])
+        _ = await rig.engine.syncAll(mode: .full)
+        #expect(await rig.store.investmentTxns["late_trade"] != nil)
+    }
+
+    // MARK: Rebuild
+
+    @Test func rebuildStartsFromANilCursorAndRemovesStaleRows() async throws {
+        let rig = TestWorld.rig(pageSize: 100)
+        let item = try await TestWorld.link(rig, "ins_lakeshore")
+        _ = await rig.engine.syncAll(mode: .full)
+        let total = await rig.store.transactions.count
+        let savedCursor = try #require(await rig.store.cursor(item.id))
+        #expect(savedCursor.hasPrefix("c"))
+
+        await rig.store.seed(Transaction(id: "stale", accountID: "acc_checking", day: TestWorld.today, authorizedDay: nil,
+                                         amountCents: 500, name: "Gone", merchantName: nil, pfcPrimary: nil, pfcDetailed: nil,
+                                         pending: false, pendingTransactionID: nil, categoryID: nil, categorySource: .none,
+                                         userCategoryID: nil, transferPairID: nil, possibleDuplicate: false, note: nil))
+        await rig.mock.clearCalls()
+        let report = await rig.engine.syncAll(mode: .rebuild)
+        #expect(report.outcomes[0].result == .success)
+        #expect(await rig.mock.calls(to: .transactionsSync).first?.detail == "")   // nil cursor despite the saved one
+        #expect(await rig.store.replaceCalls == 1)
+        #expect(await rig.store.transactions["stale"] == nil)
+        #expect(await rig.store.transactions.count == total)
+        #expect(await rig.store.cursor(item.id) == savedCursor)
+    }
+
+    @Test func rebuildFetchesLiabilitiesIgnoringTheDailyLimitAndTheFullInvestmentWindow() async throws {
+        let rig = TestWorld.rig()
+        _ = try await TestWorld.link(rig, "ins_granite")
+        _ = try await TestWorld.link(rig, "ins_summit")
+        _ = await rig.engine.syncAll(mode: .full)
+        await rig.mock.clearCalls()
+        _ = await rig.engine.syncAll(mode: .rebuild)
+        #expect(await rig.mock.calls(to: .liabilities).count == 1)
+        #expect(await investmentWindows(rig) == ["\(TestWorld.today.adding(days: -730).iso)...\(TestWorld.today.iso)@0"])
+    }
+
+    @Test func aFailureMidRebuildLeavesRowsAndCursorUntouched() async throws {
+        let rig = TestWorld.rig(pageSize: 100)
+        let item = try await TestWorld.link(rig, "ins_lakeshore")
+        _ = await rig.engine.syncAll(mode: .full)
+        let before = await rig.store.transactions
+        let cursor = await rig.store.cursor(item.id)
+        await rig.store.seed(domainStale())
+        let seeded = await rig.store.transactions
+
+        for _ in 0..<4 { await rig.mock.enqueueFailure(.transport("offline"), on: .transactionsSync) }
+        let report = await rig.engine.syncAll(mode: .rebuild)
+        guard case .failed = report.outcomes[0].result else { Issue.record("expected failure"); return }
+        #expect(await rig.store.transactions == seeded)
+        #expect(seeded.count == before.count + 1)
+        #expect(await rig.store.cursor(item.id) == cursor)
+        #expect(await rig.store.replaceCalls == 0)
+    }
+
+    @Test func rebuildKeepsTheUserCategoryAndNoteOnSurvivingRows() async throws {
+        let mock = MockPlaidAPI(today: TestWorld.today)
+        let store = StoreActor(modelContainer: try MoneyContainer.make(inMemory: true))
+        try await store.bootstrap()
+        let clock = TestClock(TestWorld.noon)
+        let engine = SyncEngine(api: mock, store: store, vault: InMemoryVault(), now: { clock.now },
+                                sleep: { _ in }, timeZone: TimeZone(identifier: "UTC")!)
+        let token = try await mock.sandboxCreatePublicToken(institutionID: "ins_lakeshore", products: ["transactions"])
+        _ = try await engine.completeLink(publicToken: token, institutionID: "ins_lakeshore", institutionName: "Lakeshore")
+        _ = await engine.syncAll(mode: .full)
+
+        let ledger = try await store.loadLedger()
+        let target = try #require(ledger.transactions.first)
+        try await store.setTransactionCategory(id: target.id, categoryID: .gifts, note: "for mom")
+
+        let report = await engine.syncAll(mode: .rebuild)
+        #expect(report.outcomes[0].result == .success)
+        let after = try await store.loadLedger()
+        let kept = try #require(after.transactions.first { $0.id == target.id })
+        #expect(kept.userCategoryID == .gifts && kept.note == "for mom")
+        #expect(after.transactions.count == ledger.transactions.count)
+    }
+
+    private func domainStale() -> Transaction {
+        Transaction(id: "stale", accountID: "acc_checking", day: TestWorld.today, authorizedDay: nil, amountCents: 500,
+                    name: "Gone", merchantName: nil, pfcPrimary: nil, pfcDetailed: nil, pending: false,
+                    pendingTransactionID: nil, categoryID: nil, categorySource: .none, userCategoryID: nil,
+                    transferPairID: nil, possibleDuplicate: false, note: nil)
+    }
+}

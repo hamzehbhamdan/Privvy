@@ -356,6 +356,28 @@ final class AppModel {
         }
     }
 
+    /// Settings: download every linked account's full history again and rebuild from it. Slow, so it only runs on request.
+    func resyncAllHistory() async {
+        guard !isSyncing else { return }
+        if isDemo { show("Demo data doesn't sync."); return }
+        guard let engine else {
+            show(PlaidClientError.missingCredentials(mode.environment ?? .production).localizedDescription)
+            return
+        }
+        guard ledger.items.contains(where: { !$0.isImported }) else { show("No linked accounts to download."); return }
+        isSyncing = true
+        defer { isSyncing = false }
+        let report = await engine.syncAll(mode: .rebuild)
+        lastReport = report
+        await recompute()
+        let failed = report.outcomes.filter { if case .success = $0.result { false } else { true } }
+        if let first = failed.first {
+            show("\(first.institutionName): \(message(for: first.result))")
+        } else {
+            show("All history downloaded again")
+        }
+    }
+
     func message(for result: ItemSyncResult) -> String {
         switch result {
         case .success: "Up to date"

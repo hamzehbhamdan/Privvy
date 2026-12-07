@@ -5,6 +5,9 @@ public enum SyncMode: String, Sendable {
     case full
     /// Background (SPEC 12): `/item/get`, `/accounts/get`, one `/transactions/sync` page, snapshots.
     case light
+    /// Re-downloads every item's full history: transactions from a nil cursor (replacing what is stored),
+    /// liabilities regardless of the 24-hour limit, holdings, recurring, and the full investment window.
+    case rebuild
 }
 
 public enum ItemSyncResult: Sendable, Equatable {

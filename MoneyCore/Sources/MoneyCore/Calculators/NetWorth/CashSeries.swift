@@ -18,10 +18,11 @@ public enum CashSeries {
                              manualSnapshots: [BalanceSnapshot] = [], today: DayKey,
                              windowDays: Int = defaultWindowDays,
                              pendingOverrides: [String: PendingInclusion] = [:],
-                             categories: [Category] = Category.seed) -> [DayKey: Cents] {
+                             categories: [Category] = Category.seed,
+                             readings: [BalanceSnapshot] = []) -> [DayKey: Cents] {
         buildWithOpening(accounts: accounts, transactions: transactions, manualAssets: manualAssets,
                          manualSnapshots: manualSnapshots, today: today, windowDays: windowDays,
-                         pendingOverrides: pendingOverrides, categories: categories).series
+                         pendingOverrides: pendingOverrides, categories: categories, readings: readings).series
     }
 
     /// `build`, plus the cash value at the end of the day before the series starts: the balance before the first
@@ -30,7 +31,8 @@ public enum CashSeries {
                                         manualSnapshots: [BalanceSnapshot] = [], today: DayKey,
                                         windowDays: Int = defaultWindowDays,
                                         pendingOverrides: [String: PendingInclusion] = [:],
-                                        categories: [Category] = Category.seed) -> (series: [DayKey: Cents], opening: Cents) {
+                                        categories: [Category] = Category.seed,
+                                        readings: [BalanceSnapshot] = []) -> (series: [DayKey: Cents], opening: Cents) {
         let counted = accounts.filter {
             $0.includeInNetWorth && ($0.kind == .depository || $0.kind.isLiability) && $0.currentCents != nil
         }
@@ -90,7 +92,8 @@ public enum CashSeries {
         let pairs = Dictionary(transactions.compactMap { t in t.transferPairID.map { (t.id, $0) } },
                                uniquingKeysWith: { a, _ in a })
         for (d, c) in TransferTransit.adjustments(accounts: accounts, transactions: transactions, categories: categories,
-                                                   pairs: pairs, today: today, pendingOverrides: pendingOverrides)
+                                                   pairs: pairs, today: today, pendingOverrides: pendingOverrides,
+                                                   readings: readings, historyWindowDays: windowDays)
         where out[d] != nil { out[d, default: 0] += c }
 
         // Add the manual step functions, oldest to newest.

@@ -13,6 +13,8 @@ public final class ItemModel {
     public var investmentsHistoryComplete: Bool = false
     public var lastErrorCode: String?
     public var liabilitiesFetchedAt: Date?
+    /// `DayKey.raw` of the last investment fetch. Optional so existing stores migrate on their own.
+    public var investmentsSyncedThroughRaw: Int?
 
     public init(from d: Item) {
         id = d.id
@@ -29,6 +31,7 @@ public final class ItemModel {
         investmentsHistoryComplete = d.investmentsHistoryComplete
         lastErrorCode = d.lastErrorCode
         liabilitiesFetchedAt = d.liabilitiesFetchedAt
+        investmentsSyncedThroughRaw = d.investmentsSyncedThrough?.raw
     }
 
     public var domain: Item {
@@ -36,7 +39,8 @@ public final class ItemModel {
              status: ItemStatus(rawValue: statusRaw) ?? .error, lastSyncAt: lastSyncAt,
              transactionsCursor: transactionsCursor, historyComplete: historyComplete,
              investmentsHistoryComplete: investmentsHistoryComplete, lastErrorCode: lastErrorCode,
-             liabilitiesFetchedAt: liabilitiesFetchedAt)
+             liabilitiesFetchedAt: liabilitiesFetchedAt,
+             investmentsSyncedThrough: investmentsSyncedThroughRaw.map { DayKey(raw: $0) })
     }
 }
 

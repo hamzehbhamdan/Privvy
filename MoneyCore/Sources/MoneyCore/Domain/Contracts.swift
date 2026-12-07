@@ -16,11 +16,19 @@ public protocol SyncStore: Sendable {
     func applyTransactionSync(itemID: String, added: [Transaction], modified: [Transaction],
                               removedIDs: [String], nextCursor: String) async throws
 
+    /// Same as `applyTransactionSync`, but for a full re-download (nil cursor): after upserting, this item's stored
+    /// transactions whose ids were not returned are deleted. User-owned fields on surviving rows are kept.
+    func replaceTransactionHistory(itemID: String, added: [Transaction], modified: [Transaction],
+                                   removedIDs: [String], nextCursor: String) async throws
+
     func replaceRecurring(itemID: String, streams: [RecurringStream]) async throws
     func upsertLiabilities(_ liabilities: [Liability]) async throws
     /// Replace all holdings for the given accounts.
     func replaceHoldings(accountIDs: [String], holdings: [Holding], securities: [Security]) async throws
     func upsertInvestmentTxns(_ txns: [InvestmentTxn]) async throws
+    /// Upsert the fetched rows, then delete stored rows for `accountIDs` dated within [from, through] that were not
+    /// returned (canceled or corrected trades). Rows outside the window are untouched.
+    func replaceInvestmentTxns(accountIDs: [String], from: DayKey, through: DayKey, txns: [InvestmentTxn]) async throws
     /// Upsert by (accountID, day).
     func upsertSnapshots(_ snapshots: [BalanceSnapshot]) async throws
 }
