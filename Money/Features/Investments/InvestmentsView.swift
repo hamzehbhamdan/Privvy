@@ -272,7 +272,8 @@ struct InvestmentsView: View {
 
 // MARK: Value over time
 
-/// Investment value over time, with an optional S&P 500 comparison as % change from the first day of the range.
+/// Investment value over time, with an optional S&P 500 comparison: both as returns from the first day of the range,
+/// the portfolio's time-weighted so deposits and withdrawals don't count.
 private struct InvestmentValueCard: View {
     @Environment(AppModel.self) private var app
     @AppStorage("investments.compareSP500") private var compare = false
@@ -282,8 +283,10 @@ private struct InvestmentValueCard: View {
     @State private var loading = false
     @State private var failed = false
 
-    private var readings: [(day: DayKey, cents: Cents, estimated: Bool)] {
-        app.insights.netWorthDays.compactMap { d in d.investmentsCents.map { (d.day, $0, d.investmentsSource == .estimated) } }
+    private var readings: [(day: DayKey, cents: Cents, estimated: Bool, growth: Double?)] {
+        app.insights.netWorthDays.compactMap { d in
+            d.investmentsCents.map { (d.day, $0, d.investmentsSource == .estimated, d.investmentsGrowth) }
+        }
     }
 
     /// Fund prices only help when there are holdings with ticker symbols (not for statement-only accounts).
@@ -291,7 +294,7 @@ private struct InvestmentValueCard: View {
         !InvestmentBackfill.tickersNeedingPrices(holdings: app.ledger.holdings, securities: app.ledger.securities).isEmpty
     }
 
-    private var inRange: [(day: DayKey, cents: Cents, estimated: Bool)] {
+    private var inRange: [(day: DayKey, cents: Cents, estimated: Bool, growth: Double?)] {
         guard let start = range.startDay(today: app.insights.today) else { return readings }
         return readings.filter { $0.day >= start }
     }
@@ -299,7 +302,7 @@ private struct InvestmentValueCard: View {
     var body: some View {
         if readings.count > 7 {
             Card("Value over time",
-                 info: "Your investment accounts' total value by day.\n\nWith the S&P 500 comparison on, both lines show the percent change since the first day of the range. Your line includes money you added or withdrew, so it isn't a pure return.\n\nDays before your first sync are rebuilt from your holdings and trades. Where a fund's prices or trades are missing, the value is estimated from the S&P 500 and drawn dashed.\n\nImported statements set the value on their dates. Between statements it follows the S&P 500; after the latest one it stays at that value until the next.\n\nS&P 500 closes come from Yahoo Finance; the request carries nothing about you. Your funds' own prices are looked up only if you turn that on.",
+                 info: "Your investment accounts' total value by day.\n\nWith the S&P 500 comparison on, both lines show the return since the first day of the range. Yours is time-weighted, like a fund's: each day's change leaves out money you added or withdrew (contributions, deposits, transfers, and the paycheck money behind a workplace plan's buys), so a deposit doesn't read as a gain. For an account that doesn't report its transactions, a one-day jump of more than 15% is taken as money moved.\n\nDays before your first sync are rebuilt from your holdings and trades. Where a fund's prices or trades are missing, the value is estimated from the S&P 500 and drawn dashed.\n\nImported statements set the value on their dates. Between statements it follows the S&P 500; after the latest one it stays at that value until the next.\n\nS&P 500 closes come from Yahoo Finance; the request carries nothing about you. Your funds' own prices are looked up only if you turn that on.",
                  trailing: { toggle }) {
                 content
             }
@@ -328,11 +331,12 @@ private struct InvestmentValueCard: View {
                     // A value carried forward from an old statement isn't a return: the portfolio line stops there.
                     let asOf = InvestmentsView.latestValueDay(app.insights.netWorthDays)
                     let sp = IndexSeries.percentChange(IndexSeries.align(closes, to: pts.map(\.day)))
-                    let mine = IndexSeries.percentChange(pts.map { p in asOf.map { p.day > $0 } == true ? nil : Double(p.cents) })
+                    // Time-weighted: deposits and withdrawals don't move the line.
+                    let mine = InvestmentReturns.returns(pts.map { p in asOf.map { p.day > $0 } == true ? nil : p.growth })
                     PercentCompareChart(days: pts.map { $0.day.utcDate }, portfolio: mine, index: sp)
                     HStack(spacing: 14) {
-                        legendDot("Portfolio", Theme.accent)
-                        legendDot("S&P 500", Theme.amber)
+                        legendDot("Portfolio", Theme.accent, mine.last { $0 != nil } ?? nil)
+                        legendDot("S&P 500", Theme.amber, sp.last { $0 != nil } ?? nil)
                     }
                     if let asOf, pts.contains(where: { $0.day > asOf }) {
                         Text("Your line stops at \(Fmt.short(asOf)), the latest value on file.")
@@ -371,7 +375,7 @@ private struct InvestmentValueCard: View {
     }
 
     /// Estimated and real stretches as separate series; each run starts at the previous run's last point.
-    private func valueSeries(_ pts: [(day: DayKey, cents: Cents, estimated: Bool)]) -> [TrendChart.Series] {
+    private func valueSeries(_ pts: [(day: DayKey, cents: Cents, estimated: Bool, growth: Double?)]) -> [TrendChart.Series] {
         var runs: [(estimated: Bool, pts: [ChartPoint])] = []
         var prev: ChartPoint?
         for p in pts {
@@ -388,10 +392,13 @@ private struct InvestmentValueCard: View {
         }
     }
 
-    private func legendDot(_ label: String, _ color: Color) -> some View {
+    private func legendDot(_ label: String, _ color: Color, _ change: Double? = nil) -> some View {
         HStack(spacing: 6) {
             Circle().fill(color).frame(width: 8, height: 8)
             Text(label).foregroundStyle(Theme.muted)
+            if let change {
+                Text(String(format: "%+.1f%%", change * 100)).foregroundStyle(Theme.ink).monospacedDigit()
+            }
         }
         .font(Typography.sub)
     }

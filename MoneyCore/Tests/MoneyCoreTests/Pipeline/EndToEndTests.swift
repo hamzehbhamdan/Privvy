@@ -38,6 +38,14 @@ import Testing
         let expected = ledger.accounts.filter(\.includeInNetWorth).reduce(Cents(0)) { $0 + $1.netWorthCents }
         #expect(todayNW.totalCents == expected)
 
+        // Investment returns are time-weighted: every day with a value has a growth index, and the demo IRA's monthly
+        // contributions and the 401(k)'s paycheck buys never show up as a jump.
+        let invested = days.filter { $0.investmentsCents != nil }
+        #expect(!invested.isEmpty && invested.allSatisfy { $0.investmentsGrowth != nil })
+        let growth = invested.compactMap(\.investmentsGrowth)
+        let worstDay = zip(growth.dropFirst(), growth).map { abs($0 / $1 - 1) }.max() ?? 0
+        #expect(worstDay < 0.05)
+
         // Bills come out named and classified from their charges: the stream Plaid only called "Pro" is named for
         // its merchant, the blank-named savings transfer isn't a bill, and every bill in a month it was charged is paid.
         let insights = Insights(ledger: ledger, netWorthDays: days, today: Self.today)

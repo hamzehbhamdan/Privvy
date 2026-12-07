@@ -6,7 +6,7 @@ import Foundation
 public enum Recompute {
     /// Bumped when stored results (net worth days, checks) are computed differently, so the app reruns the
     /// pipeline once after an update instead of showing old numbers until the next sync.
-    public static let version = 8
+    public static let version = 9
 
     /// Item id that local (non-Plaid) recurring streams are stored under.
     public static let localRecurringItemID = "local"
@@ -113,8 +113,18 @@ public enum Recompute {
                 securities: ledger.securities, txns: ledger.investmentTxns.filter { $0.accountID == account.id },
                 anchors: mine, prices: prices, from: backfillStart, today: today)
         }
+        // Money in and out of each investment account, so its return isn't moved by deposits (`InvestmentReturns`).
+        var flows: [String: [DayKey: Cents]] = [:]
+        var withoutFlowData: Set<String> = []
+        for account in ledger.accounts where account.kind == .investment {
+            let mine = ledger.investmentTxns.filter { $0.accountID == account.id }
+            if mine.isEmpty { withoutFlowData.insert(account.id); continue }
+            flows[account.id] = InvestmentReturns.flows(account: account, txns: mine, securities: ledger.securities,
+                                                        from: backfillStart, today: today)
+        }
         let days = NetWorthSeries.build(cash: cash, accounts: ledger.accounts, investmentSnapshots: invSnaps,
-                                        coverageStarts: coverage, backfill: backfill, cashBefore: cashBefore, today: today)
+                                        coverageStarts: coverage, backfill: backfill, cashBefore: cashBefore,
+                                        investmentFlows: flows, withoutFlowData: withoutFlowData, today: today)
         try await store.replaceNetWorthDays(days)
         summary.netWorthDays = days.count
 

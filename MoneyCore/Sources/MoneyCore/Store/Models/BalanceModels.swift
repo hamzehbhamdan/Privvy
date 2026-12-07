@@ -39,6 +39,7 @@ public final class NetWorthDayModel {
     public var investmentsCents: Int64?
     public var investmentsSourceRaw: String = InvestmentsSource.none.rawValue
     public var approximate: Bool = false
+    public var investmentsGrowth: Double?
 
     public init(from d: NetWorthDay) {
         dayRaw = d.day.raw
@@ -51,12 +52,14 @@ public final class NetWorthDayModel {
         investmentsCents = d.investmentsCents
         investmentsSourceRaw = d.investmentsSource.rawValue
         approximate = d.approximate
+        investmentsGrowth = d.investmentsGrowth
     }
 
     public var domain: NetWorthDay {
         NetWorthDay(day: DayKey(raw: dayRaw), totalCents: totalCents, cashCents: cashCents,
                     investmentsCents: investmentsCents,
-                    investmentsSource: InvestmentsSource(rawValue: investmentsSourceRaw) ?? .none, approximate: approximate)
+                    investmentsSource: InvestmentsSource(rawValue: investmentsSourceRaw) ?? .none, approximate: approximate,
+                    investmentsGrowth: investmentsGrowth)
     }
 }
 

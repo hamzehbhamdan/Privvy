@@ -56,7 +56,8 @@ public enum NetWorthSeries {
     /// nil) and are approximate when there are counted bank or card accounts.
     public static func build(cash: [DayKey: Cents], accounts: [Account], investmentSnapshots: [BalanceSnapshot],
                              coverageStarts: [String: DayKey] = [:], backfill: [String: InvestmentBackfillResult] = [:],
-                             cashBefore: Cents? = nil, today: DayKey) -> [NetWorthDay] {
+                             cashBefore: Cents? = nil, investmentFlows: [String: [DayKey: Cents]] = [:],
+                             withoutFlowData: Set<String> = [], today: DayKey) -> [NetWorthDay] {
         let counted = accounts.filter { $0.includeInNetWorth }
         let banks = counted.filter { $0.kind == .depository || $0.kind.isLiability }
         let investmentIDs = Set(counted.filter { $0.kind == .investment }.map(\.id))
@@ -83,13 +84,16 @@ public enum NetWorthSeries {
             allDays = DayRange(b, cashStart.adding(days: -1)).days + cashDays
         }
         let firstCash = cashBefore ?? cashDays.first.flatMap { cash[$0] } ?? 0
-        for day in allDays {
+        var perAccount: [String: [InvestmentReturns.Point?]] = [:]
+        for id in accountIDs { perAccount[id] = Array(repeating: nil, count: allDays.count) }
+        for (dayIndex, day) in allDays.enumerated() {
             var sawToday = false
+            var readToday: Set<String> = []
             for (id, series) in readings {
                 var i = next[id] ?? 0
                 while i < series.count, series[i].day <= day {
                     latest[id] = series[i].balanceCents
-                    if series[i].day == day { sawToday = true }
+                    if series[i].day == day { sawToday = true; readToday.insert(id) }
                     i += 1
                 }
                 next[id] = i
@@ -102,6 +106,7 @@ public enum NetWorthSeries {
                 if let v = latest[id] {
                     total += v
                     any = true
+                    perAccount[id]?[dayIndex] = .init(cents: v, observed: readToday.contains(id))
                 } else if let b = backfill[id], let v = b.values[day] {
                     total += v
                     any = true
@@ -110,6 +115,7 @@ public enum NetWorthSeries {
                     case .carried: break
                     default: anyEstimated = true
                     }
+                    perAccount[id]?[dayIndex] = .init(cents: v, observed: b.sources[day] != .carried)
                 }
             }
             let beforeCash = day < cashStart
@@ -125,6 +131,9 @@ public enum NetWorthSeries {
                                       investmentsCents: investments, investmentsSource: source,
                                       approximate: (beforeCash && !banks.isEmpty) || (approximateBefore.map { day < $0 } ?? false)))
         }
+        let growth = InvestmentReturns.growth(days: allDays, values: perAccount, flows: investmentFlows,
+                                              withoutFlowData: withoutFlowData)
+        for i in result.indices { result[i].investmentsGrowth = growth[i] }
         return result
     }
 

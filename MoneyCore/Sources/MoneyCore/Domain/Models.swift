@@ -517,15 +517,19 @@ public struct NetWorthDay: Hashable, Codable, Sendable {
     public var investmentsSource: InvestmentsSource
     /// True when any counted account is drifting/unchecked on this day, or the day is before its coverage.
     public var approximate: Bool
+    /// Time-weighted growth of the investment accounts (1.0 on their first day; see `InvestmentReturns`).
+    /// Money added or withdrawn doesn't move it.
+    public var investmentsGrowth: Double?
 
     public init(day: DayKey, totalCents: Cents, cashCents: Cents, investmentsCents: Cents?,
-                investmentsSource: InvestmentsSource, approximate: Bool = false) {
+                investmentsSource: InvestmentsSource, approximate: Bool = false, investmentsGrowth: Double? = nil) {
         self.day = day
         self.totalCents = totalCents
         self.cashCents = cashCents
         self.investmentsCents = investmentsCents
         self.investmentsSource = investmentsSource
         self.approximate = approximate
+        self.investmentsGrowth = investmentsGrowth
     }
 }
 

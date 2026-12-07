@@ -527,23 +527,45 @@ final class AppModel {
         }
     }
 
-    /// A year of made-up daily readings for the demo's investment accounts (a steady climb with market-like wiggles,
-    /// ending at today's balance), so the investment charts have something to show. Same numbers on every launch.
+    /// A year of made-up daily readings for the demo's investment accounts, ending at today's balance, so the
+    /// investment charts have something to show. Walked back from today: each day undoes that day's market move
+    /// and then the money that came in that day (the IRA's contributions, the 401(k)'s paycheck buys), so the
+    /// time-weighted return reads like the market and deposits don't. The market is the S&P 500's own closes when
+    /// they're cached (the demo holds index funds), with a little tracking noise; otherwise about 10% a year with
+    /// wiggles.
     private func addDemoInvestmentHistory(_ demoStore: StoreActor) async throws {
         let ledger = try await demoStore.loadLedger()
         var snapshots: [BalanceSnapshot] = []
+        let start = today.adding(days: -365)
+        let sp500 = await PriceHistory.shared.cachedCloses(for: [PriceHistory.sp500])[PriceHistory.sp500] ?? []
+        let closeOn = Dictionary(sp500.map { ($0.day, $0.close) }, uniquingKeysWith: { _, b in b })
+        func close(onOrBefore day: DayKey) -> Double? {
+            (0..<7).lazy.compactMap { closeOn[day.adding(days: -$0)] }.first
+        }
         for (index, account) in ledger.accounts.enumerated() where account.kind == .investment {
             guard let now = account.currentCents, now > 0 else { continue }
+            let flows = InvestmentReturns.flows(account: account, txns: ledger.investmentTxns, securities: ledger.securities,
+                                                from: start, today: today)
             var seed = UInt64(index + 1) &* 0x9E37_79B9_7F4A_7C15
             var wiggle = 0.0
-            for back in 1...365 {
+            var value = Double(now)
+            for back in 0..<365 {
+                let day = today.adding(days: -back)
+                if back > 0 {
+                    snapshots.append(BalanceSnapshot(accountID: account.id, day: day, balanceCents: Cents(value.rounded()),
+                                                     source: .live))
+                }
                 seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
                 let noise = Double(seed >> 33) / Double(1 << 31) - 0.5
-                wiggle = wiggle * 0.97 + noise * 0.012
-                let trend = 1 - 0.14 * Double(back) / 365
-                let value = Double(now) * trend * (1 + wiggle + 0.025 * sin(Double(back) / 23))
-                snapshots.append(BalanceSnapshot(accountID: account.id, day: today.adding(days: -back),
-                                                 balanceCents: Cents(value.rounded()), source: .live))
+                let market: Double
+                if let now = close(onOrBefore: day), let before = close(onOrBefore: day.adding(days: -1)), before > 0 {
+                    market = now / before - 1 + (closeOn[day] == nil ? 0 : noise * 0.002)
+                } else {
+                    wiggle = wiggle * 0.6 + noise * 0.014
+                    market = 0.10 / 365 + wiggle
+                }
+                // End of `day` = (end of the day before + money in) × (1 + market), so step back through both.
+                value = max(0, value / (1 + market) - Double(flows[day] ?? 0))
             }
         }
         try await demoStore.upsertSnapshots(snapshots)
