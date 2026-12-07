@@ -81,7 +81,8 @@ public enum Recompute {
             checks += outcome.results
             summary.checkedAccounts += 1
         }
-        if !checks.isEmpty { try await store.saveHistoryChecks(checks) }
+        let evaluated = Set(ledger.accounts.filter { $0.kind == .depository || $0.kind.isLiability }.map(\.id))
+        try await store.replaceHistoryChecks(checks, forAccounts: evaluated)
 
         // 5. Net worth days.
         let manualSnaps = ledger.snapshots.filter { $0.accountID.hasPrefix("manual:") }

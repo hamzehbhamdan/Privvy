@@ -309,6 +309,16 @@ final class AppModel {
         }
     }
 
+    /// Removes a statement balance entered by mistake; the account is checked again without it.
+    func removeStatementBalance(accountID: String, day: DayKey) async {
+        do {
+            try await store.deleteStatementSnapshot(accountID: accountID, day: day)
+            await recompute()
+        } catch {
+            show(error.localizedDescription)
+        }
+    }
+
     func saveManualAsset(_ asset: ManualAsset) async {
         do {
             try await store.upsertManualAsset(asset, day: today)

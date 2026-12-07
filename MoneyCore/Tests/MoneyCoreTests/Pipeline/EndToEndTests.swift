@@ -47,6 +47,19 @@ import Testing
             #expect(rows.reduce(Cents(0)) { $0 + $1.amountCents } == total)
         }
 
+        // A statement balance that disagrees flips the account to drift; removing it restores the earlier status.
+        let checking = try #require(ledger.accounts.first { $0.kind == .depository && $0.subtype == "checking" })
+        let before = checking.historyStatus
+        let anchorDay = Self.today.adding(days: -30)
+        try await store.upsertSnapshots([BalanceSnapshot(accountID: checking.id, day: anchorDay, balanceCents: 1, source: .statement)])
+        let (drifted, _) = try await Recompute.run(store: store, today: Self.today, now: Self.noon)
+        #expect(drifted.account(checking.id)?.historyStatus == .drift)
+        #expect(drifted.historyChecks.contains { $0.accountID == checking.id && $0.day == anchorDay })
+        try await store.deleteStatementSnapshot(accountID: checking.id, day: anchorDay)
+        let (restored, _) = try await Recompute.run(store: store, today: Self.today, now: Self.noon)
+        #expect(restored.account(checking.id)?.historyStatus == before)
+        #expect(!restored.historyChecks.contains { $0.accountID == checking.id && $0.day == anchorDay })
+
         // Second recompute is stable (idempotent).
         let (_, again) = try await Recompute.run(store: store, today: Self.today, now: Self.noon)
         #expect(again.categorized == 0)

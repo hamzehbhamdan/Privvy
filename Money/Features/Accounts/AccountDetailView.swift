@@ -86,6 +86,15 @@ struct AccountDetailView: View {
                             Text(abs(c.diffCents) <= 100 ? "Match" : "Off by \(Fmt.money(abs(c.diffCents)))")
                                 .foregroundStyle(abs(c.diffCents) <= 100 ? Theme.accent : Theme.rust)
                                 .monospacedDigit()
+                            if c.anchorSource == .statement {
+                                Button {
+                                    Task { await app.removeStatementBalance(accountID: c.accountID, day: c.day) }
+                                } label: {
+                                    Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.faint)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Remove statement balance for \(Fmt.short(c.day))")
+                            }
                         }
                         .font(Typography.sub)
                     }

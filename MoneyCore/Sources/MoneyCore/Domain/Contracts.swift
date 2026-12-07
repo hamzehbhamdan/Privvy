@@ -42,6 +42,8 @@ public protocol LedgerStore: Sendable {
     func updateAccountSettings(id: String, includeInNetWorth: Bool?, isHidden: Bool?) async throws
     func updateAccountHistory(id: String, pending: PendingInclusion, status: HistoryStatus, reliableFrom: DayKey?) async throws
     func saveHistoryChecks(_ checks: [HistoryCheckResult]) async throws
+    func replaceHistoryChecks(_ checks: [HistoryCheckResult], forAccounts accountIDs: Set<String>) async throws
+    func deleteStatementSnapshot(accountID: String, day: DayKey) async throws
 
     func upsertManualAsset(_ asset: ManualAsset, day: DayKey) async throws
     func deleteManualAsset(id: UUID) async throws

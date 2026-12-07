@@ -195,6 +195,28 @@ extension StoreActor: LedgerStore {
     }
 
     /// Deletes the asset and its snapshots.
+    /// Replaces the stored check results for `accountIDs` with `checks`, so a removed anchor leaves no stale result.
+    public func replaceHistoryChecks(_ checks: [HistoryCheckResult], forAccounts accountIDs: Set<String>) throws {
+        try write {
+            let keep = Set(checks.map { HistoryCheckModel.key($0.accountID, $0.day.raw) })
+            for row in try modelContext.fetch(FetchDescriptor<HistoryCheckModel>())
+            where accountIDs.contains(row.accountID) && !keep.contains(row.key) {
+                modelContext.delete(row)
+            }
+        }
+        if !checks.isEmpty { try saveHistoryChecks(checks) }
+    }
+
+    /// Removes a statement balance the user entered (spec 7.6c). Live and other snapshots are left alone.
+    public func deleteStatementSnapshot(accountID: String, day: DayKey) throws {
+        try write {
+            let key = BalanceSnapshotModel.key(accountID, day.raw)
+            let statement = SnapshotSource.statement.rawValue
+            try modelContext.delete(model: BalanceSnapshotModel.self,
+                                    where: #Predicate { $0.key == key && $0.sourceRaw == statement })
+        }
+    }
+
     public func deleteManualAsset(id: UUID) throws {
         try write {
             try modelContext.delete(model: ManualAssetModel.self, where: #Predicate { $0.id == id })
