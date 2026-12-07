@@ -234,12 +234,12 @@ struct StoreActorTests {
         #expect(try await s.loadLedger().historyChecks == [c])
     }
 
-    @Test func rangeQueryAndCategoryEdit() async throws {
+    @Test func ledgerLoadAndCategoryEdit() async throws {
         let s = try await StoreFx.seeded()
         let ts = [StoreFx.txn("a", day: DayKey(2026, 3, 1)), StoreFx.txn("b", day: DayKey(2026, 3, 15)), StoreFx.txn("c", day: DayKey(2026, 4, 1))]
         try await s.applyTransactionSync(itemID: "item1", added: ts, modified: [], removedIDs: [], nextCursor: "c")
-        let r = try await s.transactions(in: DayRange(DayKey(2026, 3, 1), DayKey(2026, 3, 31)))
-        #expect(r.map(\.id) == ["b", "a"])
+        let r = try await s.loadLedger().transactions.filter { $0.day <= DayKey(2026, 3, 31) }
+        #expect(Set(r.map(\.id)) == ["a", "b"])
         let cats = Array(Category.seed.prefix(3))
         try await s.setCategories(cats)
         #expect(try await s.loadLedger().categories == cats)

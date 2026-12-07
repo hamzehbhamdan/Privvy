@@ -34,25 +34,58 @@ extension SyncEngine {
         let pages = try await loadAllTransactionPages(token: token, startCursor: rebuild ? nil : item.transactionsCursor, deadline: deadline)
         try await applyTransactions(pages, item: &item, progress: &progress, replacing: rebuild, onlyAccounts: onlyAccounts)
 
-        // Recurring streams are optional (the Trial plan may not include them).
+        // Today's balances don't depend on anything below, so they are saved before the optional products.
+        try await saveSnapshots(accounts)
+
+        // The products below are optional: one failing (a 500, a rate limit, PRODUCT_NOT_READY) must not stop the
+        // rest. Only a login problem, cancellation or the deadline ends the sync; anything else marks it incomplete.
+
+        // Recurring streams (the Trial plan may not include them).
         do {
             let recurring = try await call(deadline) { try await api.getRecurring(accessToken: token) }
             try await store.replaceRecurring(itemID: item.id, streams: recurring.toDomain())
         } catch PlaidError.productUnavailable, PlaidError.productNotReady {
             // Ignore silently.
+        } catch where Self.mustAbort(error) {
+            throw error
+        } catch {
+            progress.optionalIncomplete = true
         }
 
-        try await refreshLiabilities(item: &item, token: token, accounts: accounts, deadline: deadline, force: rebuild)
+        do {
+            try await refreshLiabilities(item: &item, token: token, accounts: accounts, deadline: deadline, force: rebuild)
+        } catch where Self.mustAbort(error) {
+            throw error
+        } catch {
+            progress.optionalIncomplete = true
+        }
 
         let investmentAccounts = accounts.filter { $0.kind == .investment }
         if !investmentAccounts.isEmpty {
-            try await refreshHoldings(token: token, accountIDs: investmentAccounts.map(\.id), deadline: deadline)
+            do {
+                try await refreshHoldings(token: token, accountIDs: investmentAccounts.map(\.id), deadline: deadline)
+            } catch where Self.mustAbort(error) {
+                throw error
+            } catch {
+                progress.optionalIncomplete = true
+            }
             let fullWindow = rebuild && (onlyAccounts.map { only in investmentAccounts.contains { only.contains($0.id) } } ?? true)
-            try await refreshInvestmentTransactions(item: &item, token: token, accountIDs: investmentAccounts.map(\.id),
-                                                    deadline: deadline, progress: &progress, full: fullWindow)
+            do {
+                try await refreshInvestmentTransactions(item: &item, token: token, accountIDs: investmentAccounts.map(\.id),
+                                                        deadline: deadline, progress: &progress, full: fullWindow)
+            } catch where Self.mustAbort(error) {
+                throw error
+            } catch {
+                progress.optionalIncomplete = true
+            }
         }
+    }
 
-        try await saveSnapshots(accounts)
+    /// Errors that end a sync even in an optional step: sign-in needed, cancellation, the time limit.
+    static func mustAbort(_ error: Error) -> Bool {
+        if error is CancellationError || error is DeadlineReached { return true }
+        if let plaid = error as? PlaidError, case .itemLoginRequired = plaid { return true }
+        return false
     }
 
     /// `/item/get` then `/accounts/get`. Returns the mapped accounts (already saved).
@@ -96,8 +129,9 @@ extension SyncEngine {
                     cursor = page.nextCursor
                     if !page.hasMore { return pages }
                 }
-            } catch let error as PlaidError where error.isRestartable && restarts < Self.syncRestartLimit {
+            } catch let error as PlaidError where error.restart != .never && restarts < Self.syncRestartLimit {
                 restarts += 1
+                if error.restart == .afterDelay { try await sleep(Double(1 << restarts)) } // 2s, 4s, 8s
             }
         }
     }
@@ -178,8 +212,11 @@ extension SyncEngine {
                 offset += page.investmentTransactions.count
                 if page.investmentTransactions.isEmpty || offset >= page.totalInvestmentTransactions { break }
             }
-            try await store.replaceInvestmentTxns(accountIDs: accountIDs, from: start, through: today,
-                                                  txns: collected.compactMap { $0.toDomain() })
+            // An empty answer for the window is never taken as "everything was canceled": stored trades stay.
+            let txns = collected.compactMap { $0.toDomain() }
+            if !txns.isEmpty {
+                try await store.replaceInvestmentTxns(accountIDs: accountIDs, from: start, through: today, txns: txns)
+            }
             item.investmentsHistoryComplete = true
             item.investmentsSyncedThrough = today
         } catch PlaidError.productNotReady {
@@ -204,6 +241,8 @@ extension SyncEngine {
             pages.append(page)
             try await applyTransactions(pages, item: &item, progress: &progress)
             progress.historyPending = false
+        } else {
+            progress.lightPageDiscarded = true
         }
 
         try await saveSnapshots(accounts)

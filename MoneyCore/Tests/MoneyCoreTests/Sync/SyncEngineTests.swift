@@ -241,7 +241,7 @@ struct SyncEngineOtherTests {
         let total = await rig.mock.bank.transactionsByInstitution["ins_granite"]!.count
 
         let first = await rig.engine.syncAll(mode: .light)
-        #expect(first.outcomes[0].result == .success)
+        guard case .notReady = first.outcomes[0].result else { Issue.record("expected notReady"); return }
         #expect(first.outcomes[0].newTransactions == 0)
         #expect(await rig.store.applyCalls.isEmpty)               // has_more == true: page discarded
         #expect(await rig.store.cursor(item.id) == nil)

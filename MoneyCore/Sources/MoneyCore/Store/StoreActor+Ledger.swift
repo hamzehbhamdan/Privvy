@@ -26,14 +26,6 @@ extension StoreActor: LedgerStore {
         )
     }
 
-    /// Transactions in an inclusive day range, newest first.
-    public func transactions(in range: DayRange) throws -> [Transaction] {
-        let lo = range.start.raw, hi = range.end.raw
-        let d = FetchDescriptor<TxnModel>(predicate: #Predicate { $0.dayRaw >= lo && $0.dayRaw <= hi },
-                                          sortBy: [SortDescriptor(\.dayRaw, order: .reverse), SortDescriptor(\.id)])
-        return try modelContext.fetch(d).map(\.domain)
-    }
-
     public func loadNetWorthDays() throws -> [NetWorthDay] {
         try modelContext.fetch(FetchDescriptor<NetWorthDayModel>(sortBy: [SortDescriptor(\.dayRaw)])).map(\.domain)
     }
@@ -194,7 +186,6 @@ extension StoreActor: LedgerStore {
         }
     }
 
-    /// Deletes the asset and its snapshots.
     /// Replaces the stored check results for `accountIDs` with `checks`, so a removed anchor leaves no stale result.
     public func replaceHistoryChecks(_ checks: [HistoryCheckResult], forAccounts accountIDs: Set<String>) throws {
         try write {
@@ -267,6 +258,7 @@ extension StoreActor: LedgerStore {
         row.updatedAt = Date()
     }
 
+    /// Deletes the asset and its snapshots.
     public func deleteManualAsset(id: UUID) throws {
         try write {
             try modelContext.delete(model: ManualAssetModel.self, where: #Predicate { $0.id == id })

@@ -21,8 +21,6 @@ public protocol PlaidAPI: Sendable {
     func getInvestmentTransactions(accessToken: String, start: DayKey, end: DayKey,
                                    offset: Int, count: Int) async throws -> InvestmentTransactionsGetResponse
 
-    func getInstitution(id: String) async throws -> PlaidInstitution
-
     func sandboxCreatePublicToken(institutionID: String, products: [String]) async throws -> String
     func sandboxResetLogin(accessToken: String) async throws
 }
@@ -94,11 +92,6 @@ public struct LivePlaidAPI: PlaidAPI {
             accessToken: accessToken, startDate: start.iso, endDate: end.iso,
             options: .init(offset: offset, count: count))
         return try await post("investments/transactions/get", request)
-    }
-
-    public func getInstitution(id: String) async throws -> PlaidInstitution {
-        let response: InstitutionsGetByIdResponse = try await post("institutions/get_by_id", InstitutionsGetByIdRequest(institutionId: id))
-        return response.institution
     }
 
     public func sandboxCreatePublicToken(institutionID: String, products: [String]) async throws -> String {

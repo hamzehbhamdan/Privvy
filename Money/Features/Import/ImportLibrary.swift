@@ -25,10 +25,23 @@ struct ImportLibrary: Codable, Sendable {
             .appendingPathComponent("import-library.json")
     }
 
+    /// A missing file is a fresh library. A file that can't be read is moved aside to `import-library.json.bak`
+    /// (replacing an older one) so the next save doesn't overwrite templates and file fingerprints for good.
     static func load() -> ImportLibrary {
-        guard let url, let data = try? Data(contentsOf: url),
-              let lib = try? JSONDecoder().decode(ImportLibrary.self, from: data) else { return ImportLibrary() }
-        return lib
+        guard let url, let data = try? Data(contentsOf: url) else { return ImportLibrary() }
+        do {
+            return try JSONDecoder().decode(ImportLibrary.self, from: data)
+        } catch {
+            let backup = url.appendingPathExtension("bak")
+            try? FileManager.default.removeItem(at: backup)
+            do {
+                try FileManager.default.moveItem(at: url, to: backup)
+                NSLog("ImportLibrary: couldn't decode import-library.json; moved it to import-library.json.bak")
+            } catch {
+                NSLog("ImportLibrary: couldn't decode import-library.json and couldn't move it aside")
+            }
+            return ImportLibrary()
+        }
     }
 
     func save() throws {

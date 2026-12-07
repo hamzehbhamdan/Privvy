@@ -98,11 +98,18 @@ public enum PlaidError: Error, Sendable, Equatable, LocalizedError {
 
     public var errorDescription: String? { userMessage }
 
-    /// Errors where discarding the partial loop and starting over from the saved cursor can help.
-    var isRestartable: Bool {
+    /// How a failed `/transactions/sync` loop may be retried from the saved cursor.
+    enum Restart: Sendable { case immediately, afterDelay, never }
+
+    /// A change made mid-pagination is retried at once; network trouble, an unreadable reply and Plaid 5xx errors
+    /// after a pause; everything else (a 4xx, bad request, unknown code) is permanent and fails fast.
+    var restart: Restart {
         switch self {
-        case .mutationDuringPagination, .transport, .invalidResponse, .other: true
-        default: false
+        case .mutationDuringPagination: .immediately
+        case .transport, .invalidResponse: .afterDelay
+        case .other(let code, _):
+            code.hasPrefix("HTTP_5") || code == "INTERNAL_SERVER_ERROR" || code == "PLANNED_MAINTENANCE" ? .afterDelay : .never
+        default: .never
         }
     }
 

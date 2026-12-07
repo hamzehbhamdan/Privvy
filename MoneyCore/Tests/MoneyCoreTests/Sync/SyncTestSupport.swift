@@ -72,10 +72,6 @@ actor InMemorySyncStore: SyncStore {
         securities = newSecurities
     }
 
-    func upsertInvestmentTxns(_ list: [InvestmentTxn]) async throws {
-        for t in list { investmentTxns[t.id] = t }
-    }
-
     func replaceInvestmentTxns(accountIDs: [String], from: DayKey, through: DayKey, txns: [InvestmentTxn]) async throws {
         let keep = Set(txns.map(\.id))
         for (id, t) in investmentTxns where accountIDs.contains(t.accountID) && t.day >= from && t.day <= through && !keep.contains(id) {

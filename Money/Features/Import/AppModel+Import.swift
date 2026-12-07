@@ -42,13 +42,12 @@ extension AppModel {
             }
             try await store.upsertAccounts([account])
 
-            var seen: [String: Int] = [:]
-            let txns: [Transaction] = rows.map { r in
-                let key = ImportDedup.key(accountID: account.id, day: r.day, amountCents: r.amountCents, description: r.description)
-                let n = seen[key, default: 0]
-                seen[key] = n + 1
-                return Transaction(id: ImportDedup.transactionID(accountID: account.id, row: r, occurrence: n),
-                                   accountID: account.id, day: r.day, amountCents: r.amountCents, name: r.description)
+            // Ids skip occurrence numbers already stored for this account, so an overlapping statement's new
+            // copy of an identical row is added rather than mistaken for the saved one.
+            let existingIDs = Set(ledger.transactions.lazy.filter { $0.accountID == account.id }.map(\.id))
+            let ids = ImportDedup.transactionIDs(for: rows, accountID: account.id, existingIDs: existingIDs)
+            let txns: [Transaction] = zip(rows, ids).map { r, id in
+                Transaction(id: id, accountID: account.id, day: r.day, amountCents: r.amountCents, name: r.description)
             }
             try await store.applyTransactionSync(itemID: account.itemID, added: txns, modified: [], removedIDs: [],
                                                  nextCursor: "imported")
