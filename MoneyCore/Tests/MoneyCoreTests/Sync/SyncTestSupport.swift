@@ -71,27 +71,6 @@ actor InMemorySyncStore: SyncStore {
     func item(_ id: String) -> Item? { items[id] }
 }
 
-/// In-memory `SecretVault`.
-final class InMemoryVault: SecretVault {
-    private struct State {
-        var credentials: [PlaidEnvironment: PlaidCredentials] = [:]
-        var tokens: [String: String] = [:]
-        var userID = "11111111-2222-3333-4444-555555555555"
-    }
-
-    private let state = Mutex(State())
-
-    func plaidCredentials(for environment: PlaidEnvironment) throws -> PlaidCredentials? { state.withLock { $0.credentials[environment] } }
-    func setPlaidCredentials(_ credentials: PlaidCredentials) throws { state.withLock { $0.credentials[credentials.environment] = credentials } }
-    func accessToken(itemID: String) throws -> String? { state.withLock { $0.tokens[itemID] } }
-    func setAccessToken(_ token: String, itemID: String) throws { state.withLock { $0.tokens[itemID] = token } }
-    func removeAccessToken(itemID: String) throws { state.withLock { $0.tokens[itemID] = nil } }
-    func clientUserID() throws -> String { state.withLock { $0.userID } }
-    func alphaVantageKey() throws -> String? { nil }
-    func setAlphaVantageKey(_ key: String?) throws {}
-    func removeAll() throws { state.withLock { $0.tokens = [:]; $0.credentials = [:] } }
-}
-
 /// Manually advanced clock.
 final class TestClock: Sendable {
     private let current: Mutex<Date>
