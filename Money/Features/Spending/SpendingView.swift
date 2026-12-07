@@ -18,6 +18,7 @@ struct SpendingView: View {
     @Environment(AppModel.self) private var app
     @State private var section: SpendingSection = SpendingView.launchSection
     @State private var query = ""
+    @State private var smart = SmartSearchState()
 
     /// Debug builds only: `-spendingSection recurring` opens a section at launch, for simulator screenshots.
     private static var launchSection: SpendingSection {
@@ -44,7 +45,7 @@ struct SpendingView: View {
             Group {
                 switch section {
                 case .overview: SpendingOverviewSection()
-                case .transactions: SpendingTransactionsSection(query: query)
+                case .transactions: SpendingTransactionsSection(query: query, smart: smart)
                 case .recurring: SpendingRecurringSection()
                 case .reports: SpendingReportsSection()
                 }
@@ -55,6 +56,60 @@ struct SpendingView: View {
         }
         .refreshable { await app.refresh() }
         .modifier(SpendingSearch(enabled: section == .transactions, text: $query))
+        .onSubmit(of: .search) { Task { await smart.interpret(query, insights: app.insights) } }
+        .onChange(of: query) { if query != smart.sourceText { smart.clear() } }
+        .navigationDestination(for: SpendingRoute.self) { route in
+            switch route {
+            case .merchant(let key): MerchantDetailView(merchant: key)
+            case .rules: RulesView()
+            case .review: AIReviewView()
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    NavigationLink(value: SpendingRoute.rules) { Label("Category rules", systemImage: "list.bullet.rectangle") }
+                    NavigationLink(value: SpendingRoute.review) { Label("Apple Intelligence categories", systemImage: "sparkles") }
+                } label: {
+                    Image(systemName: "line.3.horizontal.decrease")
+                }
+                .accessibilityLabel("Categorization")
+            }
+        }
+    }
+}
+
+/// Screens pushed from Spending.
+enum SpendingRoute: Hashable {
+    case merchant(String)
+    case rules
+    case review
+}
+
+/// A typed search turned into filters, by Apple Intelligence or the built-in parser.
+@Observable
+@MainActor
+final class SmartSearchState {
+    var query: TransactionQuery?
+    private(set) var usedModel = false
+    private(set) var interpreting = false
+    /// The text that produced `query`; editing the search field away from it clears the result.
+    private(set) var sourceText = ""
+
+    func interpret(_ text: String, insights: Insights) async {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !interpreting else { return }
+        interpreting = true
+        defer { interpreting = false }
+        let outcome = await SmartSearch.interpret(trimmed, insights: insights)
+        sourceText = text
+        usedModel = outcome.usedModel
+        query = outcome.query
+    }
+
+    func clear() {
+        query = nil
+        sourceText = ""
     }
 }
 
@@ -64,7 +119,7 @@ private struct SpendingSearch: ViewModifier {
 
     func body(content: Content) -> some View {
         if enabled {
-            content.searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search merchants and notes")
+            content.searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Try \u{201C}coffee over $5 last month\u{201D}")
         } else {
             content
         }

@@ -13,10 +13,40 @@ struct SpendingOverviewSection: View {
         let ins = app.insights
         trendCard(ins)
         categoriesCard(ins)
+        aiCard(ins)
         cashFlowCard(ins)
         incomeCard(ins)
         cardBillsCard(ins)
         merchantsCard(ins)
+    }
+
+    // MARK: Apple Intelligence
+
+    /// Shown once Apple Intelligence has sorted something, or has guesses waiting.
+    @ViewBuilder
+    private func aiCard(_ ins: Insights) -> some View {
+        let sorted = ins.ledger.merchantMap.filter { $0.source == .model }.count
+        let waiting = app.aiReview.count
+        if sorted > 0 || waiting > 0 {
+            NavigationLink(value: SpendingRoute.review) {
+                HStack(spacing: 12) {
+                    Image(systemName: "sparkles").font(.system(size: 18)).foregroundStyle(Theme.accent)
+                        .frame(width: 36, height: 36).background(Theme.accentSoft, in: .circle)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Apple Intelligence sorted \(sorted) merchant\(sorted == 1 ? "" : "s")")
+                            .font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.ink)
+                        Text(waiting > 0 ? "\(waiting) need\(waiting == 1 ? "s" : "") a look" : "Tap to review or change them")
+                            .font(Typography.sub).foregroundStyle(waiting > 0 ? Theme.amber : Theme.muted)
+                    }
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.faint)
+                }
+                .padding(16)
+                .background(Theme.card, in: .rect(cornerRadius: Theme.cardRadius))
+                .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).stroke(Theme.ink.opacity(0.05)))
+            }
+            .buttonStyle(.plain)
+        }
     }
 
     // MARK: Trend

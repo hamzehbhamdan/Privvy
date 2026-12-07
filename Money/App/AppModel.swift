@@ -28,7 +28,11 @@ final class AppModel {
     private(set) var aiReview: [MerchantMapping] = []
     /// Merchants already sent to the model this launch, so a low-confidence answer isn't asked again in a loop.
     private var askedModel: Set<String> = []
-    private var isCategorizing = false
+    private(set) var isCategorizing = false
+    /// Every merchant with its totals, rebuilt on each reload.
+    private(set) var merchants: [MerchantSummary] = []
+    /// Rule suggestions the user said "Not now" to, by merchant key.
+    private(set) var dismissedSuggestions: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "rules.dismissed") ?? [])
 
     // MARK: Dependencies
 
@@ -90,9 +94,14 @@ final class AppModel {
         let store = store
         let today = today
         let (ledger, days) = try await (store.loadLedger(), store.loadNetWorthDays())
-        insights = await Task.detached(priority: .userInitiated) {
-            Insights(ledger: ledger, netWorthDays: days, today: today)
+        let (fresh, merchantList) = await Task.detached(priority: .userInitiated) {
+            let ins = Insights(ledger: ledger, netWorthDays: days, today: today)
+            return (ins, MerchantDirectory.build(rows: ins.summary.rows))
         }.value
+        insights = fresh
+        merchants = merchantList
+        let mapped = Set(ledger.merchantMap.filter { $0.source != .model }.map(\.normalizedMerchant))
+        aiReview.removeAll { mapped.contains($0.normalizedMerchant) }
         updateWidgets()
     }
 
@@ -384,6 +393,51 @@ final class AppModel {
     func saveMerchantMappings(_ mappings: [MerchantMapping]) async {
         try? await store.upsertMerchantMappings(mappings)
         await recompute()
+    }
+
+    /// Saves new or edited rules, then recategorizes. A merchant rule replaces any earlier rule for the same merchant text.
+    func saveRules(_ rules: [Rule]) async {
+        do {
+            for r in rules {
+                for old in Self.replacedRules(by: r, in: ledger.rules) { try await store.deleteRule(id: old.id) }
+                try await store.upsertRule(r)
+            }
+            await recompute()
+            show(rules.count == 1 ? "Rule saved" : "\(rules.count) rules saved")
+        } catch {
+            show(error.localizedDescription)
+        }
+    }
+
+    /// "Always put this merchant in…": an exact-merchant rule, replacing any earlier one for the same merchant.
+    func setMerchantCategory(_ merchant: String, to category: CategoryID) async {
+        await saveRules([Categorizer.ruleForAlways(merchant: merchant, category: category)])
+    }
+
+    /// Saved merchant rules a new merchant rule takes over from: same merchant text, different rule.
+    nonisolated static func replacedRules(by rule: Rule, in rules: [Rule]) -> [Rule] {
+        let merchantKinds: Set<RuleMatchKind> = [.merchantEquals, .merchantContains]
+        guard merchantKinds.contains(rule.matchKind) else { return [] }
+        return rules.filter { $0.id != rule.id && merchantKinds.contains($0.matchKind) && $0.matchValue == rule.matchValue }
+    }
+
+    func dismissSuggestion(_ merchant: String) {
+        dismissedSuggestions.insert(merchant)
+        UserDefaults.standard.set(Array(dismissedSuggestions), forKey: "rules.dismissed")
+    }
+
+    /// Confirms or corrects an Apple Intelligence category. Saved as your own mapping, so the model won't change it.
+    func confirmMerchant(_ merchant: String, as category: CategoryID) async {
+        aiReview.removeAll { $0.normalizedMerchant == merchant }
+        await saveMerchantMappings([MerchantMapping(normalizedMerchant: merchant, categoryID: category, source: .user,
+                                                    confidence: .high, updatedAt: Date())])
+    }
+
+    /// Asks the model again about every merchant still uncategorized, including ones it was unsure about.
+    func categorizeRemaining() async {
+        askedModel.subtract(needsModelMerchants)
+        await categorizeWithModel()
+        if !isCategorizing { show(needsModelMerchants.isEmpty ? "Everything has a category" : "Categories updated") }
     }
 
     func deleteRule(_ id: UUID) async {

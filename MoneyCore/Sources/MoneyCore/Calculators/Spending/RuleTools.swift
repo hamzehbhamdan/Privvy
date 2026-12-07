@@ -1,0 +1,186 @@
+import Foundation
+
+/// Default priorities. Lower wins (spec 7.3). More specific rules get lower numbers so they beat broad ones:
+/// "uber eats" (contains) outranks "uber" (contains), and any exact merchant outranks both.
+public enum RulePriority {
+    public static func suggested(kind: RuleMatchKind, value: String) -> Int {
+        switch kind {
+        case .merchantEquals: 50
+        case .merchantContains: max(51, 70 - MerchantNormalizer.normalize(value).count)
+        case .amountRange: 80
+        case .pfcDetailed: 85
+        case .account: 90
+        }
+    }
+}
+
+/// What a rule would do to the current transactions.
+public struct RuleImpact: Hashable, Sendable {
+    /// Rows the rule's condition matches.
+    public var matched: Int
+    /// Matched rows whose category would change (not already in the rule's category, and not won by a stronger rule).
+    public var changed: Int
+    /// Matched rows that a stronger existing rule keeps.
+    public var shadowed: Int
+    /// Up to five matched rows, newest first.
+    public var samples: [Transaction]
+}
+
+public enum RulePreview {
+    /// `existing` are the saved rules; a rule with the same id as `rule` is ignored (editing).
+    public static func impact(of rule: Rule, rows: [ClassifiedTransaction], existing: [Rule]) -> RuleImpact {
+        let others = existing.filter { $0.id != rule.id && $0.priority <= rule.priority }
+        var matched = 0, changed = 0, shadowed = 0
+        var samples: [ClassifiedTransaction] = []
+        for r in rows {
+            let merchant = MerchantNormalizer.normalize(r.txn)
+            guard Categorizer.matches(rule, r.txn, merchant: merchant) else { continue }
+            matched += 1
+            samples.append(r)
+            if others.contains(where: { Categorizer.matches($0, r.txn, merchant: merchant) }) {
+                shadowed += 1
+            } else if r.categoryID != rule.categoryID {
+                changed += 1
+            }
+        }
+        let newest = samples.sorted { ($0.txn.day, $0.txn.id) > ($1.txn.day, $1.txn.id) }.prefix(5).map(\.txn)
+        return RuleImpact(matched: matched, changed: changed, shadowed: shadowed, samples: Array(newest))
+    }
+}
+
+/// Plain-language text for a rule's condition.
+public enum RuleDescriber {
+    public static func condition(_ rule: Rule, accountName: (String) -> String) -> String {
+        switch rule.matchKind {
+        case .merchantEquals: "Merchant is \u{201C}\(rule.matchValue)\u{201D}"
+        case .merchantContains: "Merchant contains \u{201C}\(rule.matchValue)\u{201D}"
+        case .pfcDetailed: "Bank category is \(pfcLabel(rule.matchValue))"
+        case .amountRange:
+            if let r = Categorizer.parseAmountRange(rule.matchValue) {
+                amountLabel(r)
+            } else {
+                "Amount (unreadable range)"
+            }
+        case .account: "Account is \(accountName(rule.matchValue))"
+        }
+    }
+
+    /// Open-ended ranges read as "over" / "under"; the validator stores a missing top as $1,000,000.
+    static func amountLabel(_ r: ClosedRange<Cents>) -> String {
+        let openTop = r.upperBound >= 100_000_000
+        switch (r.lowerBound, openTop) {
+        case (0, true): return "Any amount"
+        case (let lo, true) where lo % 100 == 1: return "Amount over \(MoneyFormat.string(lo - 1))"
+        case (let lo, true): return "Amount \(MoneyFormat.string(lo)) or more"
+        case (0, false) where r.upperBound % 100 == 99: return "Amount under \(MoneyFormat.string(r.upperBound + 1))"
+        case (0, false): return "Amount up to \(MoneyFormat.string(r.upperBound))"
+        default: return "Amount from \(MoneyFormat.string(r.lowerBound)) to \(MoneyFormat.string(r.upperBound))"
+        }
+    }
+
+    /// "FOOD_AND_DRINK_COFFEE" → "Food and drink coffee".
+    public static func pfcLabel(_ raw: String) -> String {
+        let words = raw.lowercased().split(separator: "_").joined(separator: " ")
+        return words.prefix(1).uppercased() + words.dropFirst()
+    }
+}
+
+/// "You moved Trader Joe's to Groceries 3 times. Always?"
+public struct RuleSuggestion: Identifiable, Hashable, Sendable {
+    public var id: String { rule.matchValue }
+    public var rule: Rule
+    /// Display name of the merchant.
+    public var merchantName: String
+    /// How many rows you changed by hand.
+    public var count: Int
+}
+
+public enum RuleSuggester {
+    /// Merchants you recategorized by hand at least `minCount` times, always to the same category,
+    /// that no rule covers yet.
+    public static func suggest(transactions: [Transaction], rules: [Rule], minCount: Int = 2) -> [RuleSuggestion] {
+        var byMerchant: [String: (cats: [CategoryID: Int], name: String, sample: Transaction)] = [:]
+        for t in transactions {
+            guard let user = t.userCategoryID else { continue }
+            let key = MerchantNormalizer.normalize(t)
+            guard !key.isEmpty else { continue }
+            var e = byMerchant[key] ?? ([:], t.displayMerchant, t)
+            e.cats[user, default: 0] += 1
+            byMerchant[key] = e
+        }
+        var out: [RuleSuggestion] = []
+        for (key, e) in byMerchant {
+            guard e.cats.count == 1, let (cat, n) = e.cats.first, n >= minCount else { continue }
+            if rules.contains(where: { Categorizer.matches($0, e.sample, merchant: key) }) { continue }
+            let rule = Rule(matchKind: .merchantEquals, matchValue: key, categoryID: cat,
+                            priority: RulePriority.suggested(kind: .merchantEquals, value: key))
+            out.append(RuleSuggestion(rule: rule, merchantName: e.name, count: n))
+        }
+        return out.sorted { ($0.count, $1.merchantName) > ($1.count, $0.merchantName) }
+    }
+}
+
+/// Checks a rule proposed by the on-device model (or typed by hand) before it can be saved.
+public enum RuleValidator {
+    /// Kinds the model may propose, mapped to stored kinds.
+    public static let modelKinds: [String: RuleMatchKind] = [
+        "merchantIs": .merchantEquals, "merchantContains": .merchantContains, "amountBetween": .amountRange,
+    ]
+
+    /// Returns a ready-to-save rule, or nil when the proposal is unusable.
+    /// - merchant kinds: the value is normalized and must have at least 2 characters.
+    /// - amount: dollars, at least one bound, not negative; stored in cents as "min...max" (Plaid sign, money out).
+    /// - category must be a known, assignable category.
+    public static func make(kind: RuleMatchKind, value: String, minDollars: Double? = nil, maxDollars: Double? = nil,
+                            categoryID: CategoryID, categories: [Category], existing: [Rule] = []) -> Rule? {
+        guard categoryID != .uncategorized, categories.contains(where: { $0.id == categoryID }) else { return nil }
+        let matchValue: String
+        switch kind {
+        case .merchantEquals, .merchantContains:
+            let v = MerchantNormalizer.normalize(value)
+            guard v.count >= 2 else { return nil }
+            matchValue = v
+        case .amountRange:
+            guard minDollars != nil || maxDollars != nil else { return nil }
+            let lo = minDollars ?? 0, hi = maxDollars ?? 1_000_000
+            guard lo >= 0, hi >= 0, lo.isFinite, hi.isFinite else { return nil }
+            let a = Cents((min(lo, hi) * 100).rounded()), b = Cents((max(lo, hi) * 100).rounded())
+            matchValue = "\(a)...\(b)"
+        case .pfcDetailed:
+            let v = value.uppercased().trimmingCharacters(in: .whitespaces)
+            guard CategoryMap.category(detailed: v) != nil else { return nil }
+            matchValue = v
+        case .account:
+            let v = value.trimmingCharacters(in: .whitespaces)
+            guard !v.isEmpty else { return nil }
+            matchValue = v
+        }
+        if existing.contains(where: { $0.matchKind == kind && $0.matchValue == matchValue && $0.categoryID == categoryID }) {
+            return nil
+        }
+        return Rule(matchKind: kind, matchValue: matchValue, categoryID: categoryID,
+                    priority: RulePriority.suggested(kind: kind, value: matchValue))
+    }
+}
+
+/// Reads amount rules ("anything over $2,000 is household") straight from a request, without the model.
+/// Amounts are where a small model slips, and the search parser already reads them exactly.
+/// Clauses are split on commas, semicolons and new lines; a clause becomes a rule only when it has an amount,
+/// exactly one category and no merchant words.
+public enum RuleClauseParser {
+    public static func amountRules(in request: String, today: DayKey, categories: [Category],
+                                   existing: [Rule] = []) -> [Rule] {
+        var out: [Rule] = []
+        for clause in request.split(whereSeparator: { ",;\n".contains($0) }) {
+            let q = QueryParser.parse(String(clause), today: today, categories: categories)
+            guard q.minCents != nil || q.maxCents != nil, q.text.isEmpty, q.categoryIDs.count == 1,
+                  let rule = RuleValidator.make(kind: .amountRange, value: "",
+                                                minDollars: q.minCents.map { Double($0) / 100 },
+                                                maxDollars: q.maxCents.map { Double($0) / 100 },
+                                                categoryID: q.categoryIDs[0], categories: categories,
+                                                existing: existing + out) else { continue }
+            out.append(rule)
+        }
+        return out
+    }
+}

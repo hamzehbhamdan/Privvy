@@ -35,3 +35,26 @@ Widgets can't ask for Face ID, so anything on the Home Screen is visible to whoe
 `.privacySensitive()` (redacted on the locked Lock Screen when "Allow access when locked" is off), and Settings has
 "Show amounts in widgets"; turning it off deletes the snapshot and the widgets say "Open Money to update".
 Tapping a widget opens the matching tab through the `money://` URL scheme.
+
+## 2026-12-06: Apple Intelligence search, rules and review
+- **Search is parser-first.** `QueryParser` (MoneyCore) reads amounts, dates, direction and category names exactly.
+  When Apple Intelligence is available, `SmartSearch` asks it for the same filters and `QueryMerge` keeps only what
+  is grounded in the typed text: its merchant words must appear in the request, accounts only when named, categories
+  only when the parser found none. If the merged search finds nothing but the parser's does, the parser's wins. The
+  model sees the request, today's date and category and account names; never transactions (spec 8.1). The filters it
+  produced show as removable chips.
+- **Merchants** are a directory built from the ledger (`MerchantDirectory`): totals, usual amount, a 12-month chart, and
+  "Always use…" which saves an exact-merchant rule.
+- **Rules drafted by Apple Intelligence are proposals.** "Describe a rule" turns a sentence into up to six rules,
+  each checked by `RuleValidator` and shown with what it would change (`RulePreview`) before anything is saved. Amount
+  clauses come from `RuleClauseParser` (the search parser) rather than the model, which skipped them in testing. The
+  model sees the sentence, category names and up to 30 merchant names that share a word with it.
+- **Rule priority follows specificity** (`RulePriority.suggested`): exact merchant 50, merchant contains 51–70 (longer
+  text wins), amount 80, bank category 85, account 90. A new merchant rule replaces an older rule for the same
+  merchant text instead of being outranked by it.
+- **Suggested rules** come from the user's own edits: a merchant moved to the same category at least twice.
+- **Review queue.** Merchants the model was unsure of wait in "Needs a look" without being changed; confident ones are
+  listed under "Sorted by Apple Intelligence" with one-tap correction. A correction is saved as a user mapping, which the
+  model never overrides.
+- **Ask** gained a `findTransactions` tool that runs the same `TransactionSearch` and returns totals plus at most a few
+  short rows.

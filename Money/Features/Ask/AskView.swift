@@ -103,6 +103,7 @@ final class AskModel {
             SpendingTool(data: data, log: log), TopMerchantsTool(data: data, log: log),
             BudgetStatusTool(data: data, log: log), NetWorthTool(data: data, log: log),
             RecurringTool(data: data, log: log), AccountsTool(data: data, log: log),
+            FindTransactionsTool(data: data, log: log),
         ]
         session = LanguageModelSession(tools: tools, instructions: text)
         exchangesInSession = 0

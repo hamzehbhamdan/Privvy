@@ -138,6 +138,12 @@ struct SpendingEditSheet: View {
 
     private var categories: [Category] { app.ledger.categories.sorted { $0.sortOrder < $1.sortOrder } }
 
+    /// The merchant's category came from Apple Intelligence (a model mapping).
+    private var isModelMerchant: Bool {
+        let key = MerchantNormalizer.normalize(txn)
+        return app.ledger.merchantMap.contains { $0.normalizedMerchant == key && $0.source == .model }
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -146,6 +152,8 @@ struct SpendingEditSheet: View {
                         Text(txn.displayMerchant).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink)
                         Text("\(Fmt.money(abs(txn.amountCents))) · \(Fmt.long(txn.day)) · \(app.insights.accountName(txn.accountID))")
                             .font(Typography.sub).foregroundStyle(Theme.muted)
+                        Text("\(categorySourceLabel(txn.categorySource == .merchantMap && isModelMerchant ? .model : txn.categorySource)) · \(app.insights.category(txn.categoryID ?? .uncategorized).name)")
+                            .font(Typography.tiny).foregroundStyle(Theme.muted)
                         if txn.pending || txn.possibleDuplicate {
                             HStack(spacing: 5) {
                                 if txn.pending { StatusTag(text: "Pending") }

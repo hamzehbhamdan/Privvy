@@ -86,6 +86,46 @@ struct AskData: Sendable {
                          sentence: "You spent \(money(total))\(what.isEmpty ? "" : " on \(what)") from \(short(r.start)) to \(short(r.end)), across \(count) transaction\(count == 1 ? "" : "s").")
     }
 
+    /// Finds individual transactions (spec 8.4 extension). Runs `TransactionSearch`; the model only picks filters.
+    func findTransactions(query q: TransactionQuery) -> AskResult {
+        let result = TransactionSearch.run(q, rows: insights.summary.rows, today: today) { insights.category($0).name }
+        var parts: [String] = []
+        if !q.text.isEmpty { parts.append("\u{201C}\(q.text)\u{201D}") }
+        parts += q.categoryIDs.map { insights.category($0).name }
+        if let p = q.period { parts.append(p.label(today: today).lowercased()) }
+        if let lo = q.minCents { parts.append("from \(money(lo))") }
+        if let hi = q.maxCents { parts.append("up to \(money(hi))") }
+        let label = parts.isEmpty ? "All transactions" : parts.joined(separator: " · ")
+        guard result.count > 0 else {
+            return AskResult(tool: "findTransactions", chip: "\(label): none", detail: "No transactions match \(label).",
+                             sentence: "I found no transactions matching \(label).")
+        }
+        let list = result.rows.prefix(5).map { "\(short($0.txn.day)) \($0.txn.displayMerchant) \(money($0.txn.amountCents))" }
+        let totals = result.incomeCents > 0 && result.spendingCents == 0
+            ? "income \(money(result.incomeCents))" : "net spending \(money(result.spendingCents))"
+        return AskResult(tool: "findTransactions", chip: "\(label): \(result.count) txns · \(totals)",
+                         detail: "\(result.count) transactions match \(label); \(totals). Newest: \(list.joined(separator: "; ")).",
+                         sentence: "\(result.count) transaction\(result.count == 1 ? "" : "s") match, \(totals). Most recent: \(list.prefix(3).joined(separator: ", ")).")
+    }
+
+    func findTransactions(words: String, category: String?, minDollars: Double?, maxDollars: Double?,
+                          from: String, to: String) -> AskResult {
+        var q = TransactionQuery(text: words.trimmingCharacters(in: .whitespaces))
+        if let category, !category.isEmpty {
+            guard let id = resolveCategory(category) else { return bad("findTransactions", "unknown category \(category)") }
+            q.categoryIDs = [id]
+        }
+        if !from.isEmpty || !to.isEmpty {
+            guard let r = range(from.isEmpty ? "2000-01-01" : from, to.isEmpty ? today.iso : to) else {
+                return bad("findTransactions", "dates must be yyyy-mm-dd")
+            }
+            q.period = .between(r)
+        }
+        if let m = minDollars, m >= 0 { q.minCents = Cents((m * 100).rounded()) }
+        if let m = maxDollars, m >= 0 { q.maxCents = Cents((m * 100).rounded()) }
+        return findTransactions(query: q)
+    }
+
     func topMerchants(from: String, to: String, limit: Int) -> AskResult {
         guard let r = range(from, to) else { return bad("topMerchants", "dates must be yyyy-mm-dd") }
         let top = insights.summary.topMerchants(range: r, limit: min(max(limit, 1), 10))
@@ -204,6 +244,36 @@ struct SpendingTool: Tool {
 
     func call(arguments a: Arguments) async throws -> String {
         let r = data.spending(category: a.category, merchant: a.merchant, from: a.from, to: a.to)
+        log.record(r)
+        return r.detail
+    }
+}
+
+struct FindTransactionsTool: Tool {
+    let data: AskData
+    let log: AskToolLog
+    let name = "findTransactions"
+    let description = "Finds individual transactions by merchant words, category, amount and dates. Returns the count, total and newest rows."
+
+    @Generable
+    struct Arguments {
+        @Guide(description: "Merchant or note words, lowercase; empty for none")
+        var words: String
+        @Guide(description: "Category id or name; empty for any")
+        var category: String
+        @Guide(description: "Smallest amount in dollars, or null")
+        var minDollars: Double?
+        @Guide(description: "Largest amount in dollars, or null")
+        var maxDollars: Double?
+        @Guide(description: "First day, yyyy-mm-dd; empty for no limit")
+        var from: String
+        @Guide(description: "Last day, yyyy-mm-dd; empty for today")
+        var to: String
+    }
+
+    func call(arguments a: Arguments) async throws -> String {
+        let r = data.findTransactions(words: a.words, category: a.category, minDollars: a.minDollars,
+                                      maxDollars: a.maxDollars, from: a.from, to: a.to)
         log.record(r)
         return r.detail
     }
@@ -330,6 +400,13 @@ enum AskFallback {
         if has("budget", "on track", "pace") {
             let r = data.budgetStatus(month: today.monthKey.string)
             return (r.sentence, [r])
+        }
+        if has("show", "find", "list", "search", "transactions", "purchases from", "charges from") {
+            let query = QueryParser.parse(question, today: today, categories: data.insights.ledger.categories)
+            if !query.isEmpty {
+                let r = data.findTransactions(query: query)
+                return (r.sentence, [r])
+            }
         }
         if has("top merchant", "biggest", "most at", "where do i spend", "where did") {
             let span = data.iso(monthOffset: has("last month") ? -1 : 0)
