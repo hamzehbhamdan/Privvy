@@ -6,7 +6,7 @@ import Testing
 struct BackupCodecTests {
     static func payload() -> BackupPayload {
         BackupPayload(exportedAt: Date(timeIntervalSince1970: 1_700_000_000),
-                      items: [Fx.item], accounts: [Fx.account], transactions: [Fx.txn("t1")],
+                      items: [StoreFx.item], accounts: [StoreFx.account], transactions: [StoreFx.txn("t1")],
                       categories: Category.seed,
                       holdings: [Holding(accountID: "acc1", securityID: "s", quantity: Decimal(string: "12.345678")!, price: Decimal(string: "250.123")!, valueCents: 1)],
                       budgets: [BudgetPlan(month: MonthKey(year: 2026, month: 3), lines: [.dining: 5], createdBy: .user)])
@@ -61,15 +61,15 @@ struct BackupCodecTests {
     }
 
     @Test func exportImportThroughStore() async throws {
-        let s = try await Fx.seeded()
-        try await s.applyTransactionSync(itemID: "item1", added: [Fx.txn("a"), Fx.txn("b")], modified: [], removedIDs: [], nextCursor: "c5")
+        let s = try await StoreFx.seeded()
+        try await s.applyTransactionSync(itemID: "item1", added: [StoreFx.txn("a"), StoreFx.txn("b")], modified: [], removedIDs: [], nextCursor: "c5")
         try await s.upsertManualAsset(ManualAsset(name: "Car", valueCents: 5, updatedAt: Date(timeIntervalSince1970: 1)), day: DayKey(2026, 1, 1))
         try await s.replaceRecurring(itemID: "item1", streams: [RecurringStream(id: "r", merchant: "A", cadence: .monthly, typicalCents: 1, lastDay: DayKey(2026, 1, 1), source: .plaid)])
         try await s.replaceNetWorthDays([NetWorthDay(day: DayKey(2026, 1, 1), totalCents: 1, cashCents: 1, investmentsCents: nil, investmentsSource: .none)])
         let before = try await s.loadLedger()
         let data = try BackupCodec.encode(try await s.exportPayload(), password: "pw", rounds: 1_000)
 
-        let fresh = try Fx.makeStore()
+        let fresh = try StoreFx.makeStore()
         try await fresh.importPayload(try BackupCodec.decode(data, password: "pw"))
         let after = try await fresh.loadLedger()
         #expect(after.transactions == before.transactions && after.accounts == before.accounts)

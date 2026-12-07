@@ -1,7 +1,7 @@
 import Foundation
 @testable import MoneyCore
 
-enum Fx {
+enum StoreFx {
     static func makeStore() throws -> StoreActor {
         StoreActor(modelContainer: try MoneyContainer.make(inMemory: true))
     }

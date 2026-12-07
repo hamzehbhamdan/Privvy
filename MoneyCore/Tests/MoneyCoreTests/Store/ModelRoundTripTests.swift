@@ -4,11 +4,11 @@ import Testing
 
 @Suite("Model <-> domain round trips")
 struct ModelRoundTripTests {
-    @Test func item() { #expect(ItemModel(from: Fx.item).domain == Fx.item) }
-    @Test func account() { #expect(AccountModel(from: Fx.account).domain == Fx.account) }
+    @Test func item() { #expect(ItemModel(from: StoreFx.item).domain == StoreFx.item) }
+    @Test func account() { #expect(AccountModel(from: StoreFx.account).domain == StoreFx.account) }
 
     @Test func transaction() {
-        var t = Fx.txn("t1")
+        var t = StoreFx.txn("t1")
         t.categoryID = .dining; t.categorySource = .user; t.userCategoryID = .dining
         t.transferPairID = "t2"; t.possibleDuplicate = true; t.note = "n"; t.pendingTransactionID = "p1"
         #expect(TxnModel(from: t).domain == t)
