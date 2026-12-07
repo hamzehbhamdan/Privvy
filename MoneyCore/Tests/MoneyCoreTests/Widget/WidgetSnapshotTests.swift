@@ -18,10 +18,10 @@ import Testing
         #expect(s.safePerDay(on: Self.today) == budget.safePerDayCents)
         #expect(s.upcoming.count <= 4)
         #expect(s.upcoming.map(\.day) == s.upcoming.map(\.day).sorted())
-        // Demo investments are first read today, so the month change is cash and debts only, and so is the sparkline.
-        #expect(s.monthChangeCashOnly)
+        // Demo investments are first read today but their past is backfilled, so the month change covers everything.
+        #expect(!s.monthChangeCashOnly)
         #expect(s.spark.count >= 28)
-        #expect(s.spark.last == insights.netWorthDays.first { $0.day == Self.today }?.cashCents)
+        #expect(s.spark.last == insights.netWorthDays.first { $0.day == Self.today }?.totalCents)
     }
 
     @Test func safePerDayCountsDown() throws {

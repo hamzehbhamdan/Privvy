@@ -1,0 +1,237 @@
+import Foundation
+
+/// How an account's past values were produced.
+public enum InvestmentBackfillMethod: String, Sendable {
+    /// Today's holdings walked backward through investment transactions, valued at historical closes.
+    case holdings
+    /// No holdings: the earliest anchor scaled by the S&P 500.
+    case indexScaled
+    /// No holdings and no index: the earliest anchor carried backward.
+    case flat
+    /// Nothing to go on.
+    case none
+}
+
+public struct InvestmentBackfillResult: Sendable {
+    public var accountID: String
+    public var values: [DayKey: Cents]
+    /// `.rebuilt` or `.estimated` per day in `values`.
+    public var sources: [DayKey: InvestmentsSource]
+    public var method: InvestmentBackfillMethod
+    /// Worst |walk - anchor| / anchor over anchors in range (holdings method only).
+    public var maxAnchorErrorFraction: Double?
+
+    public init(accountID: String, values: [DayKey: Cents] = [:], sources: [DayKey: InvestmentsSource] = [:],
+                method: InvestmentBackfillMethod = .none, maxAnchorErrorFraction: Double? = nil) {
+        self.accountID = accountID
+        self.values = values
+        self.sources = sources
+        self.method = method
+        self.maxAnchorErrorFraction = maxAnchorErrorFraction
+    }
+}
+
+/// Rebuilds investment account values for days before the first live reading (see DECISIONS.md).
+public enum InvestmentBackfill {
+    static let anchorToleranceFraction = 0.02
+    static let anchorToleranceCents: Double = 5_000
+
+    public static func isCash(_ security: Security?) -> Bool {
+        guard let s = security else { return false }
+        return s.type == "cash" || (s.ticker?.hasPrefix("CUR:") ?? false)
+    }
+
+    public static func rebuild(account: Account, holdings: [Holding], securities: [Security], txns: [InvestmentTxn],
+                               anchors: [BalanceSnapshot], prices: MarketPrices, from start: DayKey,
+                               today: DayKey) -> InvestmentBackfillResult {
+        let id = account.id
+        guard start <= today else { return InvestmentBackfillResult(accountID: id) }
+        let days = DayRange(start, today).days
+        let myHoldings = holdings.filter { $0.accountID == id }
+        let realAnchors = pickAnchors(anchors.filter { $0.accountID == id }, start: start, today: today)
+        let indexAligned: [Double?]? = prices.index.flatMap { $0.isEmpty ? nil : IndexSeries.align($0, to: days) }
+
+        var estimate: [Double]
+        var realDay: [Bool]            // true when the estimate used only real prices
+        let method: InvestmentBackfillMethod
+        var errorFraction: Double?
+        let needsPin: Bool
+
+        if !myHoldings.isEmpty {
+            method = .holdings
+            let walk = walkHoldings(accountID: id, holdings: myHoldings, securities: securities, txns: txns,
+                                    prices: prices, days: days, indexAligned: indexAligned)
+            estimate = walk.values
+            realDay = walk.real
+            var worst = 0.0
+            var failed = false
+            for a in realAnchors {
+                let anchor = Double(a.balanceCents)
+                let err = abs(estimate[a.day.days(since: start)] - anchor)
+                if err > max(anchorToleranceFraction * abs(anchor), anchorToleranceCents) { failed = true }
+                if anchor != 0 { worst = max(worst, err / abs(anchor)) }
+            }
+            errorFraction = realAnchors.isEmpty ? nil : worst
+            needsPin = failed
+        } else if let first = realAnchors.first {
+            needsPin = true
+            let base = Double(first.balanceCents)
+            let firstClose = indexAligned?.compactMap { $0 }.first
+            if let idx = indexAligned, let firstClose,
+               let baseIdx = idx[first.day.days(since: start)] ?? Optional(firstClose), baseIdx > 0 {
+                method = .indexScaled
+                estimate = idx.map { base * (($0 ?? firstClose) / baseIdx) }
+            } else {
+                method = .flat
+                estimate = Array(repeating: base, count: days.count)
+            }
+            realDay = Array(repeating: false, count: days.count)
+        } else {
+            return InvestmentBackfillResult(accountID: id, method: .none)
+        }
+
+        if needsPin && !realAnchors.isEmpty {
+            estimate = pin(estimate, anchors: realAnchors, start: start)
+        }
+        var values: [DayKey: Cents] = [:]
+        var sources: [DayKey: InvestmentsSource] = [:]
+        let anchorDays = Set(realAnchors.map(\.day))
+        let walkTrusted = method == .holdings && !needsPin
+        for (i, day) in days.enumerated() {
+            values[day] = Cents(max(0, estimate[i]).rounded())
+            if anchorDays.contains(day) {
+                sources[day] = .rebuilt
+            } else {
+                sources[day] = (walkTrusted && realDay[i]) ? .rebuilt : .estimated
+            }
+        }
+        for a in realAnchors { values[a.day] = max(0, a.balanceCents) }
+        return InvestmentBackfillResult(accountID: id, values: values, sources: sources, method: method,
+                                        maxAnchorErrorFraction: errorFraction)
+    }
+
+    /// securityID → ticker for securities worth fetching Yahoo history for.
+    public static func tickersNeedingPrices(holdings: [Holding], securities: [Security]) -> [String: String] {
+        let byID = Dictionary(securities.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let allowed = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-^")
+        var out: [String: String] = [:]
+        for h in holdings {
+            guard let s = byID[h.securityID], !isCash(s) else { continue }
+            let t = (s.ticker ?? "").trimmingCharacters(in: .whitespaces).uppercased()
+            guard !t.isEmpty, t.count <= 12, !t.hasPrefix("CUR:"),
+                  t.unicodeScalars.allSatisfy({ allowed.contains($0) }) else { continue }
+            out[h.securityID] = t
+        }
+        return out
+    }
+
+    // MARK: Anchors
+
+    /// One real anchor per day (live beats statement), within the window, ascending.
+    private static func pickAnchors(_ snaps: [BalanceSnapshot], start: DayKey, today: DayKey) -> [BalanceSnapshot] {
+        var byDay: [DayKey: BalanceSnapshot] = [:]
+        for s in snaps where (s.source == .live || s.source == .statement) && s.day >= start && s.day <= today {
+            if let existing = byDay[s.day], existing.source == .live { continue }
+            byDay[s.day] = s
+        }
+        return byDay.values.sorted { $0.day < $1.day }
+    }
+
+    /// Multiplies the estimate by a factor interpolated between the anchor/estimate ratios at each anchor.
+    private static func pin(_ estimate: [Double], anchors: [BalanceSnapshot], start: DayKey) -> [Double] {
+        let pts: [(Int, Double)] = anchors.map { a in
+            let i = a.day.days(since: start)
+            let e = estimate[i]
+            return (i, e > 0 ? Double(a.balanceCents) / e : 1)
+        }
+        var out = estimate
+        for i in estimate.indices {
+            let factor: Double
+            if i <= pts[0].0 {
+                factor = pts[0].1
+            } else if i >= pts[pts.count - 1].0 {
+                factor = pts[pts.count - 1].1
+            } else {
+                var k = 0
+                while pts[k + 1].0 < i { k += 1 }
+                let (i0, r0) = pts[k], (i1, r1) = pts[k + 1]
+                factor = r0 + (r1 - r0) * Double(i - i0) / Double(i1 - i0)
+            }
+            out[i] = estimate[i] * factor
+        }
+        return out
+    }
+
+    // MARK: Holdings walk
+
+    private static func double(_ d: Decimal) -> Double { NSDecimalNumber(decimal: d).doubleValue }
+
+    private static func walkHoldings(accountID: String, holdings: [Holding], securities: [Security], txns: [InvestmentTxn],
+                                     prices: MarketPrices, days: [DayKey],
+                                     indexAligned: [Double?]?) -> (values: [Double], real: [Bool]) {
+        let byID = Dictionary(securities.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let today = days[days.count - 1]
+
+        var qty: [String: Decimal] = [:]
+        var cash: Int64 = 0
+        var basePrice: [String: Double] = [:]   // today's holding price per held non-cash security
+        for h in holdings {
+            if isCash(byID[h.securityID]) {
+                cash += h.valueCents
+            } else {
+                qty[h.securityID, default: 0] += h.quantity
+                basePrice[h.securityID] = double(h.price)
+            }
+        }
+
+        var byDay: [DayKey: [InvestmentTxn]] = [:]
+        var txnPrice: [String: Double] = [:]    // latest txn price, for securities no longer held
+        for t in txns.sorted(by: { $0.day < $1.day }) where t.accountID == accountID && t.day <= today {
+            if t.subtype == "split" { continue }
+            byDay[t.day, default: []].append(t)
+            if let s = t.securityID, t.price > 0 { txnPrice[s] = double(t.price) }
+        }
+
+        var aligned: [String: [Double?]] = [:]
+        for (sid, closes) in prices.bySecurity where !closes.isEmpty { aligned[sid] = IndexSeries.align(closes, to: days) }
+        let todayIdx = indexAligned?[days.count - 1]
+
+        func price(_ sid: String, _ i: Int) -> (Double, Bool) {
+            if let p = aligned[sid]?[i] { return (p, true) }
+            if let base = basePrice[sid] {
+                if let idx = indexAligned?[i], let t = todayIdx, t > 0 { return (base * idx / t, false) }
+                return (base, false)
+            }
+            return (txnPrice[sid] ?? 0, false)
+        }
+
+        var values = [Double](repeating: 0, count: days.count)
+        var real = [Bool](repeating: true, count: days.count)
+        var i = days.count - 1
+        while i >= 0 {
+            var total = Double(cash)
+            var allReal = true
+            for (sid, q) in qty {
+                let qd = double(q)
+                if abs(qd) < 1e-6 { continue }
+                let (p, isReal) = price(sid, i)
+                total += qd * p * 100   // dollars to cents
+                if !isReal { allReal = false }
+            }
+            values[i] = max(0, total)
+            real[i] = allReal
+            for t in byDay[days[i]] ?? [] {
+                // Shares of a cash-like fund are already inside the cash pool: buying them moves money within it.
+                if let sid = t.securityID, t.quantity != 0, isCash(byID[sid]) { continue }
+                if let sid = t.securityID, t.quantity != 0 {
+                    var q = (qty[sid] ?? 0) - t.quantity
+                    if abs(double(q)) < 1e-6 { q = 0 }
+                    qty[sid] = q
+                }
+                cash += t.amountCents
+            }
+            i -= 1
+        }
+        return (values, real)
+    }
+}

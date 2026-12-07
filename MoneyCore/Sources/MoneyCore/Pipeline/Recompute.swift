@@ -18,7 +18,8 @@ public enum Recompute {
         public var needsModel: [String] = []
     }
 
-    public static func run(store: some LedgerStore & SyncStore, today: DayKey, now: Date) async throws -> (Ledger, Summary) {
+    public static func run(store: some LedgerStore & SyncStore, today: DayKey, now: Date,
+                           prices: MarketPrices = MarketPrices()) async throws -> (Ledger, Summary) {
         var ledger = try await store.loadLedger()
         var summary = Summary()
 
@@ -92,8 +93,19 @@ public enum Recompute {
                                     today: today, pendingOverrides: pendingOverrides)
         let investIDs = Set(ledger.accounts.filter { $0.kind == .investment }.map(\.id))
         let invSnaps = ledger.snapshots.filter { investIDs.contains($0.accountID) && $0.source == .live }
+        let backfillStart = cash.keys.min() ?? today.adding(days: -730)
+        var backfill: [String: InvestmentBackfillResult] = [:]
+        for account in ledger.accounts where account.kind == .investment {
+            let mine = ledger.snapshots.filter {
+                $0.accountID == account.id && ($0.source == .live || $0.source == .statement)
+            }
+            backfill[account.id] = InvestmentBackfill.rebuild(
+                account: account, holdings: ledger.holdings.filter { $0.accountID == account.id },
+                securities: ledger.securities, txns: ledger.investmentTxns.filter { $0.accountID == account.id },
+                anchors: mine, prices: prices, from: backfillStart, today: today)
+        }
         let days = NetWorthSeries.build(cash: cash, accounts: ledger.accounts, investmentSnapshots: invSnaps,
-                                        coverageStarts: coverage, today: today)
+                                        coverageStarts: coverage, backfill: backfill, today: today)
         try await store.replaceNetWorthDays(days)
         summary.netWorthDays = days.count
 

@@ -30,6 +30,8 @@ public struct NetWorthChange: Hashable, Sendable {
     public var cashOnly: Bool = false
     /// First day with an investment reading inside the range, if investments start partway through.
     public var investmentsSince: DayKey? = nil
+    /// Last day in the window whose investment value is rebuilt or estimated rather than read; nil if none.
+    public var investmentsEstimatedUntil: DayKey? = nil
 }
 
 /// Combines the cash series with investment readings into `NetWorthDay`s (spec 7.5).
@@ -40,11 +42,16 @@ public enum NetWorthSeries {
     /// carry the last reading per account forward (`.carried`), and days before the first reading have no
     /// investment value (`.none`). Totals sum each account's latest reading.
     ///
+    /// Backfill: for a counted account, days before its first `.live` reading (all days if it has none) take the
+    /// backfilled value when present. The day's source is `.estimated` if any account is estimated, else `.reading`
+    /// if any account has a reading that day, else `.rebuilt` if any account is rebuilt, else `.carried`.
+    ///
     /// Approximate: a day is approximate when it is earlier than the latest `coverageStart` of any counted
     /// bank/card account (its earlier days are unknown), or earlier than the latest `historyReliableFrom` among
     /// counted accounts whose `historyStatus` is `.drift`.
     public static func build(cash: [DayKey: Cents], accounts: [Account], investmentSnapshots: [BalanceSnapshot],
-                             coverageStarts: [String: DayKey] = [:], today: DayKey) -> [NetWorthDay] {
+                             coverageStarts: [String: DayKey] = [:], backfill: [String: InvestmentBackfillResult] = [:],
+                             today: DayKey) -> [NetWorthDay] {
         let counted = accounts.filter { $0.includeInNetWorth }
         let banks = counted.filter { $0.kind == .depository || $0.kind.isLiability }
         let investmentIDs = Set(counted.filter { $0.kind == .investment }.map(\.id))
@@ -62,6 +69,7 @@ public enum NetWorthSeries {
         var next: [String: Int] = [:]
         var latest: [String: Cents] = [:]
         var result: [NetWorthDay] = []
+        let accountIDs = Set(readings.keys).union(backfill.keys.filter { investmentIDs.contains($0) })
         for day in cash.keys.filter({ $0 <= today }).sorted() {
             var sawToday = false
             for (id, series) in readings {
@@ -73,9 +81,28 @@ public enum NetWorthSeries {
                 }
                 next[id] = i
             }
+            var total: Cents = 0
+            var any = false
+            var anyEstimated = false
+            var anyRebuilt = false
+            for id in accountIDs {
+                if let v = latest[id] {
+                    total += v
+                    any = true
+                } else if let b = backfill[id], let v = b.values[day] {
+                    total += v
+                    any = true
+                    if b.sources[day] == .rebuilt { anyRebuilt = true } else { anyEstimated = true }
+                }
+            }
             let cashCents = cash[day] ?? 0
-            let investments: Cents? = latest.isEmpty ? nil : latest.values.reduce(0, +)
-            let source: InvestmentsSource = investments == nil ? .none : (sawToday ? .reading : .carried)
+            let investments: Cents? = any ? total : nil
+            let source: InvestmentsSource
+            if !any { source = .none }
+            else if anyEstimated { source = .estimated }
+            else if sawToday { source = .reading }
+            else if anyRebuilt { source = .rebuilt }
+            else { source = .carried }
             result.append(NetWorthDay(day: day, totalCents: cashCents + (investments ?? 0), cashCents: cashCents,
                                       investmentsCents: investments, investmentsSource: source,
                                       approximate: approximateBefore.map { day < $0 } ?? false))
@@ -109,10 +136,11 @@ public enum NetWorthSeries {
         let startsUncovered = first.investmentsSource == .none
         let since = startsUncovered ? window.first { $0.investmentsSource != .none }?.day : nil
         let cashOnly = since != nil
+        let estimatedUntil = window.last { $0.investmentsSource == .estimated || $0.investmentsSource == .rebuilt }?.day
         let delta = cashOnly ? last.cashCents - first.cashCents : last.totalCents - first.totalCents
         return NetWorthChange(startDay: first.day, endDay: last.day, startCents: first.totalCents,
                               endCents: last.totalCents, deltaCents: delta,
                               minCents: totals.min() ?? 0, maxCents: totals.max() ?? 0,
-                              cashOnly: cashOnly, investmentsSince: since)
+                              cashOnly: cashOnly, investmentsSince: since, investmentsEstimatedUntil: estimatedUntil)
     }
 }

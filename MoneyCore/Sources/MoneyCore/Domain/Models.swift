@@ -451,7 +451,7 @@ public struct ManualAsset: Identifiable, Hashable, Codable, Sendable {
 }
 
 public enum InvestmentsSource: String, Codable, Sendable {
-    case reading, carried, estimated, none
+    case reading, carried, rebuilt, estimated, none
 }
 
 public struct NetWorthDay: Hashable, Codable, Sendable {
