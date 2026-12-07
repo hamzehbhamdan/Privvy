@@ -3,9 +3,263 @@ import SwiftUI
 
 struct AccountsView: View {
     @Environment(AppModel.self) private var app
-    
+    @State private var itemToRemove: Item?
+    @State private var manualSheet: AccountsManualDraft?
+
+    private var ledger: Ledger { app.ledger }
 
     var body: some View {
-        Page(title: "AccountsView") { Text("Coming soon") }
+        Page(title: "Accounts") {
+            summaryRow
+            if ledger.items.isEmpty {
+                Card("Institutions") {
+                    Callout { Text("No institutions yet. Link a bank to start. Your data stays on this phone.") }
+                }
+            }
+            ForEach(ledger.items) { item in
+                AccountsInstitutionCard(item: item) { itemToRemove = item }
+            }
+            AccountsManualAssetsCard(sheet: $manualSheet)
+            NavigationLink(value: "settings") {
+                Card("Settings") {
+                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.faint)
+                } content: {
+                    Text("Data source, Plaid keys, Face ID lock, backup and delete.")
+                        .font(Typography.sub).foregroundStyle(Theme.muted)
+                }
+            }
+            .buttonStyle(.plain)
+        }
+        .navigationDestination(for: String.self) { id in
+            if id == "settings" { SettingsView() } else { AccountDetailView(accountID: id) }
+        }
+        .refreshable { await app.refresh() }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink(value: "settings") { Image(systemName: "gearshape") }
+                    .accessibilityLabel("Settings")
+            }
+        }
+        .sheet(item: $manualSheet) { AccountsManualAssetSheet(draft: $0) }
+        .confirmationDialog("Remove \(itemToRemove?.institutionName ?? "institution")?",
+                            isPresented: Binding(get: { itemToRemove != nil }, set: { if !$0 { itemToRemove = nil } }),
+                            titleVisibility: .visible, presenting: itemToRemove) { item in
+            Button("Remove institution", role: .destructive) { Task { await app.removeItem(id: item.id) } }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("This disconnects the bank and deletes its accounts and transactions from this phone. It does not free the Plaid slot: Trial allows 10 Items in total, and a removed one still counts.")
+        }
+    }
+
+    private var summaryRow: some View {
+        HStack(spacing: 10) {
+            Button {
+                Task { await app.linkNewInstitution() }
+            } label: {
+                Label("Link a bank", systemImage: "plus")
+            }
+            .buttonStyle(.pill)
+            Spacer()
+            if app.isSyncing {
+                ProgressView().controlSize(.small)
+                Text("Syncing…").font(Typography.tiny).foregroundStyle(Theme.muted)
+            } else {
+                Text("Updated \(Fmt.ago(app.lastSyncAt))").font(Typography.tiny).foregroundStyle(Theme.muted)
+            }
+        }
+        .padding(.horizontal, 4)
+    }
+}
+
+// MARK: Institutions
+
+private struct AccountsInstitutionCard: View {
+    @Environment(AppModel.self) private var app
+    let item: Item
+    let remove: () -> Void
+
+    var body: some View {
+        let accounts = app.ledger.accounts.filter { $0.itemID == item.id }
+        Card(item.institutionName) {
+            AccountsItemTag(status: item.status)
+        } content: {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(item.lastSyncAt == nil ? "Not synced yet" : "Last sync \(Fmt.ago(item.lastSyncAt))")
+                    .font(Typography.tiny).foregroundStyle(Theme.muted)
+                if item.status == .loginRequired || item.status == .pendingExpiration {
+                    WarningBox(text: item.status == .loginRequired
+                               ? "Sign in again to keep these accounts syncing."
+                               : "Access to this bank expires soon. Reconnect to avoid a gap.")
+                    Button("Relink") { Task { await app.relink(itemID: item.id) } }
+                        .buttonStyle(.pill)
+                } else if item.status == .error {
+                    WarningBox(text: item.lastErrorCode.map { "This bank reported an error (\($0))." } ?? "This bank reported an error.")
+                }
+                VStack(spacing: 0) {
+                    ForEach(accounts) { a in
+                        NavigationLink(value: a.id) { AccountsAccountRow(account: a) }
+                            .buttonStyle(.plain)
+                        if a.id != accounts.last?.id { Divider().overlay(Theme.line) }
+                    }
+                }
+                Button("Remove institution", role: .destructive, action: remove)
+                    .font(Typography.sub)
+                    .foregroundStyle(Theme.rust)
+                    .padding(.top, 4)
+            }
+        }
+    }
+}
+
+struct AccountsItemTag: View {
+    let status: ItemStatus
+    var body: some View {
+        switch status {
+        case .ok: StatusTag(text: "Connected", tone: .good)
+        case .loginRequired: StatusTag(text: "Login required", tone: .warn)
+        case .pendingExpiration: StatusTag(text: "Expires soon", tone: .warn)
+        case .error: StatusTag(text: "Error", tone: .bad)
+        }
+    }
+}
+
+private struct AccountsAccountRow: View {
+    let account: Account
+
+    var body: some View {
+        HStack(spacing: 12) {
+            InitialDot(name: account.name, color: account.kind.isLiability ? Theme.rust : Theme.muted)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(account.name).font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.ink).lineLimit(1)
+                Text(accountsSubtitle(account)).font(Typography.tiny).foregroundStyle(Theme.muted).lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(account.currentCents == nil ? "–" : Fmt.money(account.netWorthCents))
+                    .font(Typography.amount)
+                    .foregroundStyle(account.kind.isLiability ? Theme.rust : Theme.ink)
+                if !account.includeInNetWorth || account.isHidden {
+                    Text(account.isHidden ? "Hidden" : "Not counted").font(Typography.tiny).foregroundStyle(Theme.muted)
+                }
+            }
+            Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.faint)
+        }
+        .padding(.vertical, 9)
+        .contentShape(.rect)
+        .opacity(account.isHidden ? 0.6 : 1)
+    }
+}
+
+func accountsSubtitle(_ a: Account) -> String {
+    var parts: [String] = []
+    let kind = (a.subtype?.isEmpty == false ? a.subtype! : a.kind.rawValue).capitalized
+    parts.append(kind)
+    if let mask = a.mask, !mask.isEmpty { parts.append("••\(mask)") }
+    return parts.joined(separator: " · ")
+}
+
+// MARK: Manual assets
+
+struct AccountsManualDraft: Identifiable {
+    let id = UUID()
+    var asset: ManualAsset?
+}
+
+private struct AccountsManualAssetsCard: View {
+    @Environment(AppModel.self) private var app
+    @Binding var sheet: AccountsManualDraft?
+
+    var body: some View {
+        let assets = app.ledger.manualAssets
+        Card("Manual assets", info: "Things the bank does not report, like cash or a car. They count in net worth at the value you enter, from the day you add them.") {
+            Button { sheet = AccountsManualDraft(asset: nil) } label: {
+                Image(systemName: "plus").font(.system(size: 14, weight: .semibold))
+            }
+            .foregroundStyle(Theme.accent)
+            .accessibilityLabel("Add manual asset")
+        } content: {
+            if assets.isEmpty {
+                Callout { Text("No manual assets.") }
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(assets) { a in
+                        Button { sheet = AccountsManualDraft(asset: a) } label: {
+                            MoneyRow(title: a.name, subtitle: "Updated \(Fmt.ago(a.updatedAt))") {
+                                Text(Fmt.money(a.valueCents)).font(Typography.amount).foregroundStyle(Theme.ink)
+                            }
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .contextMenu {
+                            Button("Delete", role: .destructive) { Task { await app.deleteManualAsset(a.id) } }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct AccountsManualAssetSheet: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
+    let draft: AccountsManualDraft
+    @State private var name = ""
+    @State private var value = ""
+    @State private var included = true
+    @State private var confirmDelete = false
+
+    private var parsed: Cents? { MoneyFormat.parse(value) }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Name", text: $name)
+                    TextField("Value", text: $value).keyboardType(.decimalPad)
+                    Toggle("Include in net worth", isOn: $included)
+                }
+                if draft.asset != nil {
+                    Section {
+                        Button("Delete asset", role: .destructive) { confirmDelete = true }
+                    }
+                }
+            }
+            .navigationTitle(draft.asset == nil ? "Add asset" : "Edit asset")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") { save() }
+                        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || parsed == nil)
+                }
+            }
+            .confirmationDialog("Delete this asset?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("Delete", role: .destructive) {
+                    if let id = draft.asset?.id { Task { await app.deleteManualAsset(id) } }
+                    dismiss()
+                }
+            }
+            .onAppear {
+                if let a = draft.asset {
+                    name = a.name
+                    value = MoneyFormat.string(a.valueCents, showCents: a.valueCents % 100 != 0).replacingOccurrences(of: "$", with: "")
+                        .replacingOccurrences(of: ",", with: "")
+                    included = a.includeInNetWorth
+                }
+            }
+        }
+        .presentationDetents([.medium])
+    }
+
+    private func save() {
+        guard let cents = parsed else { return }
+        var asset = draft.asset ?? ManualAsset(name: name, valueCents: cents, updatedAt: Date())
+        asset.name = name.trimmingCharacters(in: .whitespaces)
+        asset.valueCents = cents
+        asset.includeInNetWorth = included
+        asset.updatedAt = Date()
+        Task { await app.saveManualAsset(asset) }
+        dismiss()
     }
 }

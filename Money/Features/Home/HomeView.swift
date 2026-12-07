@@ -4,8 +4,336 @@ import SwiftUI
 struct HomeView: View {
     @Environment(AppModel.self) private var app
     @Binding var tab: Tab
+    @State private var range: NetWorthRange = .threeMonths
+    @State private var selectedDay: HomeDay?
 
     var body: some View {
-        Page(title: "HomeView") { Text("Coming soon") }
+        Page(title: "Home") {
+            syncLine
+            HomeNetWorthCard(range: $range)
+            HomeWeekCard(selectedDay: $selectedDay)
+            HomeBudgetCard { tab = .budget }
+            HomeUpcomingCard()
+            HomeLatestCard { tab = .spending }
+        }
+        .refreshable { await app.refresh() }
+        .sheet(item: $selectedDay) { d in
+            HomeDaySheet(day: d.day).presentationDetents([.medium, .large])
+        }
+    }
+
+    private var syncLine: some View {
+        HStack(spacing: 8) {
+            if app.isSyncing {
+                ProgressView().controlSize(.small)
+                Text("Syncing…")
+            } else {
+                Text(app.lastSyncAt.map { "Updated \(Fmt.ago($0))" } ?? "Not synced yet")
+            }
+            Spacer()
+        }
+        .font(Typography.tiny)
+        .foregroundStyle(Theme.muted)
+        .padding(.horizontal, 4)
+    }
+}
+
+struct HomeDay: Identifiable, Hashable {
+    let day: DayKey
+    var id: Int { day.raw }
+}
+
+// MARK: Net worth
+
+private struct HomeNetWorthCard: View {
+    @Environment(AppModel.self) private var app
+    @Binding var range: NetWorthRange
+
+    var body: some View {
+        let insights = app.insights
+        let points = insights.netWorthPoints(range: range)
+        let b = insights.netWorthBreakdown()
+        let assets = b.checking + b.savings + b.cash + b.investments
+        let debts = abs(b.owed)
+        Card("Net worth",
+             info: "Net worth is everything you own minus what you owe, across accounts you count. Past days are rebuilt from today's balances and your transactions, so they are estimates. Dashed stretches are less certain: an account's history was not checked, or the day is before its history starts. Turn an account off in Accounts to leave it out of every day.") {
+            EmptyView()
+        } content: {
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Fmt.money(insights.netWorthCents, cents: false))
+                        .font(Typography.big).foregroundStyle(Theme.ink)
+                    changeLabel(points)
+                }
+                if points.count > 1 {
+                    TrendChart(series: series(points), height: 160)
+                } else {
+                    Callout { Text("History appears here once an account has synced.") }
+                }
+                SegmentedTrack(options: [(NetWorthRange.oneMonth, "1M"), (.threeMonths, "3M"), (.sixMonths, "6M"),
+                                         (.oneYear, "1Y"), (.all, "All")], selection: $range)
+                VStack(spacing: 8) {
+                    StackBar(segments: [.init(id: "assets", value: Double(max(assets, 0)), color: Theme.accent),
+                                        .init(id: "debts", value: Double(debts), color: Theme.rust)])
+                    HStack {
+                        legend("Assets", Fmt.compact(assets), Theme.accent)
+                        Spacer()
+                        legend("Debts", Fmt.compact(debts), Theme.rust)
+                    }
+                }
+            }
+        }
+    }
+
+    private func legend(_ label: String, _ value: String, _ color: Color) -> some View {
+        HStack(spacing: 6) {
+            Circle().fill(color).frame(width: 8, height: 8)
+            Text(label).foregroundStyle(Theme.muted)
+            Text(value).foregroundStyle(Theme.ink).monospacedDigit()
+        }
+        .font(Typography.sub)
+    }
+
+    @ViewBuilder
+    private func changeLabel(_ points: [NetWorthDay]) -> some View {
+        if let first = points.first, let last = points.last, points.count > 1 {
+            let delta = last.totalCents - first.totalCents
+            let pct = first.totalCents != 0 ? Double(delta) / Double(abs(first.totalCents)) : nil
+            HStack(spacing: 6) {
+                Text(Fmt.money(delta, cents: false, signed: true)).monospacedDigit()
+                if let pct { Text("(\(Fmt.percent(pct)))").monospacedDigit() }
+                Text("since \(Fmt.short(first.day))")
+            }
+            .font(Typography.sub)
+            .foregroundStyle(delta >= 0 ? Theme.accent : Theme.rust)
+        }
+    }
+
+    /// Solid and dashed runs as separate series; each run starts at the previous run's last point so the line stays joined.
+    private func series(_ points: [NetWorthDay]) -> [TrendChart.Series] {
+        var runs: [(approx: Bool, pts: [ChartPoint])] = []
+        var prev: ChartPoint?
+        for p in points {
+            let cp = ChartPoint(date: p.day.utcDate, value: Fmt.dollars(p.totalCents))
+            if let last = runs.last, last.approx == p.approximate {
+                runs[runs.count - 1].pts.append(cp)
+            } else {
+                runs.append((p.approximate, prev.map { [$0, cp] } ?? [cp]))
+            }
+            prev = cp
+        }
+        let hasSolid = runs.contains { !$0.approx }
+        return runs.enumerated().map { i, r in
+            TrendChart.Series(id: "run\(i)", points: r.pts, color: Theme.accent, dashed: r.approx, area: hasSolid && !r.approx)
+        }
+    }
+}
+
+// MARK: This week
+
+private struct HomeWeekCard: View {
+    @Environment(AppModel.self) private var app
+    @Binding var selectedDay: HomeDay?
+
+    var body: some View {
+        let today = app.today
+        let range = DayRange(today.adding(days: -6), today)
+        let daily = app.insights.summary.dailySpending(range: range)
+        let maxV = max(daily.values.max() ?? 1, 1)
+        let total = daily.values.reduce(0, +)
+        Card("This week", info: "Spending per day for the last seven days, not counting transfers and card payments. Tap a day to see what made it up.") {
+            Text(Fmt.money(total, cents: false)).font(Typography.amount).foregroundStyle(Theme.ink)
+        } content: {
+            HStack(alignment: .bottom, spacing: 8) {
+                ForEach(range.days, id: \.self) { d in
+                    let v = daily[d] ?? 0
+                    Button { selectedDay = HomeDay(day: d) } label: {
+                        VStack(spacing: 6) {
+                            Text(v > 0 ? Fmt.compact(v) : " ")
+                                .font(.system(size: 10.5)).foregroundStyle(Theme.muted).monospacedDigit()
+                                .lineLimit(1).minimumScaleFactor(0.7)
+                            ZStack(alignment: .bottom) {
+                                RoundedRectangle(cornerRadius: 6).fill(Theme.fill).frame(height: 84)
+                                RoundedRectangle(cornerRadius: 6)
+                                    .fill(d == today ? Theme.accent : Theme.spend)
+                                    .frame(height: v > 0 ? max(4, 84 * CGFloat(v) / CGFloat(maxV)) : 0)
+                            }
+                            Text(String(Fmt.dayNames[d.weekday].prefix(1)))
+                                .font(.system(size: 12, weight: d == today ? .semibold : .regular))
+                                .foregroundStyle(d == today ? Theme.ink : Theme.muted)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(Fmt.long(d)), \(Fmt.money(v))")
+                }
+            }
+        }
+    }
+}
+
+private struct HomeDaySheet: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
+    let day: DayKey
+
+    var body: some View {
+        let rows = app.insights.summary.rows
+            .filter { $0.txn.day == day && $0.flow == .spending }
+            .sorted { $0.txn.amountCents > $1.txn.amountCents }
+        let total = rows.reduce(Cents(0)) { $0 + $1.txn.amountCents }
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text("Spent").foregroundStyle(Theme.muted)
+                        Spacer()
+                        Text(Fmt.money(total)).font(Typography.mid).foregroundStyle(Theme.ink)
+                    }
+                    .padding(.bottom, 8)
+                    if rows.isEmpty {
+                        Callout { Text("No spending on this day.") }
+                    }
+                    ForEach(rows, id: \.txn.id) { r in
+                        HomeTxnRow(txn: r.txn, categoryID: r.categoryID)
+                    }
+                }
+                .padding(16)
+            }
+            .background(Theme.page)
+            .navigationTitle(Fmt.long(day))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+    }
+}
+
+// MARK: Budget
+
+private struct HomeBudgetCard: View {
+    @Environment(AppModel.self) private var app
+    let open: () -> Void
+
+    var body: some View {
+        let s = app.insights.budget(month: app.insights.currentMonth).summary
+        Button(action: open) {
+            Card("Budget", info: "Left to spend is this month's plan minus what you have spent and the bills still due. Safe per day spreads that over the days left, today included.") {
+                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.faint)
+            } content: {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(alignment: .firstTextBaseline) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Left to spend").font(Typography.tiny).foregroundStyle(Theme.muted)
+                            Text(Fmt.money(s.freeToSpendCents, cents: false))
+                                .font(Typography.mid)
+                                .foregroundStyle(s.freeToSpendCents < 0 ? Theme.rust : Theme.ink)
+                        }
+                        Spacer()
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Text("Safe per day").font(Typography.tiny).foregroundStyle(Theme.muted)
+                            Text(Fmt.money(s.safePerDayCents, cents: false)).font(Typography.mid).foregroundStyle(Theme.ink)
+                        }
+                    }
+                    let plan = max(s.planTotalCents, 1)
+                    ProgressBar(fraction: Double(s.spentCents) / Double(plan),
+                                committed: Double(max(s.billsDueCents, 0)) / Double(plan),
+                                color: s.status == .overPace ? Theme.rust : Theme.accent)
+                    Text("\(Fmt.money(s.spentCents, cents: false)) spent of \(Fmt.money(s.planTotalCents, cents: false)), \(s.daysLeft) days left")
+                        .font(Typography.tiny).foregroundStyle(Theme.muted)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: Upcoming
+
+private struct HomeUpcomingCard: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        let items = app.insights.upcoming(days: 7)
+        Card("Next 7 days", info: "Recurring bills not yet paid this month, card payments that are due, and paychecks expected from your usual schedule.") {
+            EmptyView()
+        } content: {
+            if items.isEmpty {
+                Callout { Text("Nothing due in the next week.") }
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(items) { item in
+                        MoneyRow(title: item.title,
+                                 subtitle: "\(Fmt.relative(item.day, today: app.today)) · \(label(item.kind))",
+                                 dotColor: item.kind == .income ? Theme.accent : Theme.muted) {
+                            Text(item.kind == .income ? "+" + Fmt.money(item.cents) : Fmt.money(item.cents))
+                                .font(Typography.amount)
+                                .foregroundStyle(item.kind == .income ? Theme.accent : Theme.ink)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func label(_ k: UpcomingItem.Kind) -> String {
+        switch k {
+        case .bill: "Bill"
+        case .cardPayment: "Card payment"
+        case .income: "Expected income"
+        }
+    }
+}
+
+// MARK: Latest
+
+private struct HomeLatestCard: View {
+    @Environment(AppModel.self) private var app
+    let seeAll: () -> Void
+
+    var body: some View {
+        let hidden = Set(app.ledger.accounts.filter { $0.isHidden || !$0.includeInNetWorth }.map(\.id))
+        let rows = app.insights.summary.rows
+            .filter { !hidden.contains($0.txn.accountID) }
+            .sorted { ($0.txn.day, $0.txn.id) > ($1.txn.day, $1.txn.id) }
+            .prefix(8)
+        Card("Latest transactions") {
+            Button("See all", action: seeAll).font(Typography.sub).foregroundStyle(Theme.accent)
+        } content: {
+            if rows.isEmpty {
+                Callout { Text("No transactions yet.") }
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(Array(rows), id: \.txn.id) { r in
+                        HomeTxnRow(txn: r.txn, categoryID: r.categoryID, showDate: true)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct HomeTxnRow: View {
+    @Environment(AppModel.self) private var app
+    let txn: Transaction
+    let categoryID: CategoryID
+    var showDate = false
+
+    var body: some View {
+        let cat = app.insights.category(categoryID)
+        let income = txn.amountCents < 0
+        HStack(spacing: 12) {
+            Circle().fill(cat.color).frame(width: 10, height: 10)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(txn.displayMerchant).font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.ink).lineLimit(1)
+                Text([showDate ? Fmt.relative(txn.day, today: app.today) : nil, app.insights.accountName(txn.accountID),
+                      txn.pending ? "Pending" : nil].compactMap { $0 }.joined(separator: " · "))
+                    .font(Typography.tiny).foregroundStyle(Theme.muted).lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            Text(Fmt.money(-txn.amountCents, signed: income))
+                .font(Typography.amount)
+                .foregroundStyle(income ? Theme.accent : Theme.ink)
+        }
+        .padding(.vertical, 9)
     }
 }
