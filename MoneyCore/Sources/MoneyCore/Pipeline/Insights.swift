@@ -22,6 +22,8 @@ public struct Insights: Sendable {
     public let netWorthDays: [NetWorthDay]
     /// Today's money in transit between counted accounts (see `TransferTransit`); included in `netWorthCents`.
     public let inTransitCents: Cents
+    /// Why net worth before a day is drawn dashed, if any bank or card account limits it.
+    public let historyGap: NetWorthHistoryGap?
 
     public init(ledger: Ledger, netWorthDays: [NetWorthDay], today: DayKey) {
         self.ledger = ledger
@@ -33,6 +35,7 @@ public struct Insights: Sendable {
         inTransitCents = TransferTransit.adjustments(accounts: ledger.accounts, transactions: ledger.transactions,
                                                      categories: ledger.categories, pairs: pairs, today: today,
                                                      pendingOverrides: overrides)[today] ?? 0
+        historyGap = NetWorthSeries.historyGap(accounts: ledger.accounts, transactions: ledger.transactions, today: today)
         summary = SpendingSummary(ledger: ledger)
         let salary = ledger.transactions.filter { $0.categoryID == .salary && !$0.pending }
         payroll = PayrollProjector(transactions: salary)

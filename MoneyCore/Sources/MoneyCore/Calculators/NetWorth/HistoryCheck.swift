@@ -16,16 +16,27 @@ public enum HistoryCheck {
     public static let toleranceCents: Cents = 100
     /// An anchor must be at least this many days old for the account to count as checked.
     public static let minimumAnchorAgeDays = 7
+    /// A card statement covers activity through its closing date, which can be a few days before the date the
+    /// statement carries (some issuers date it the day after closing, before that day's charges).
+    public static let statementSlackDays = 3
+
+    /// The rebuilt balance to compare with an anchor: the end of the anchor's day, or for a statement whichever of
+    /// its day and the `statementSlackDays` before it comes closest. Nil when none of those days is rebuilt.
+    public static func rebuilt(for anchor: BalanceSnapshot, in balances: [DayKey: Cents]) -> Cents? {
+        guard anchor.source == .statement else { return balances[anchor.day] }
+        let candidates = (0...statementSlackDays).compactMap { balances[anchor.day.adding(days: -$0)] }
+        return candidates.min { abs($0 - anchor.balanceCents) < abs($1 - anchor.balanceCents) }
+    }
 
     /// Evaluates `history` against `anchors`. Only this account's `.live`, `.assets` and `.statement` anchors dated
-    /// before `today` and inside the history's coverage are used. Drift wins over insufficient: any anchor off by
+    /// before `today` and inside the history's coverage are used (statements per `rebuilt(for:in:)`). Drift wins over insufficient: any anchor off by
     /// more than $1.00 is drift; otherwise no anchor at least 7 days old is insufficient; otherwise verified.
     public static func evaluate(account: Account, history: AccountHistory, anchors: [BalanceSnapshot],
                                 today: DayKey, checkedAt: Date) -> HistoryCheckOutcome {
         let allowed: Set<SnapshotSource> = [.live, .assets, .statement]
         let usable = anchors
             .filter { $0.accountID == account.id && allowed.contains($0.source) && $0.day < today }
-            .compactMap { a in history.balances[a.day].map { (anchor: a, rebuilt: $0) } }
+            .compactMap { a in rebuilt(for: a, in: history.balances).map { (anchor: a, rebuilt: $0) } }
             .sorted { $0.anchor.day < $1.anchor.day }
         let results = usable.map {
             HistoryCheckResult(accountID: account.id, day: $0.anchor.day, knownCents: $0.anchor.balanceCents,

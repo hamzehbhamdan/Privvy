@@ -119,4 +119,43 @@ import Testing
         #expect(o.status == .drift)  // 400.00 statement vs 200.00 rebuilt
         #expect(o.largestDiff == 20_000)
     }
+
+    @Test func statementDatedTheDayAfterClosingStillMatches() {
+        // The statement is dated Nov 25 but closed before that day's $50 of charges: it shows what was owed on Nov 24.
+        let card = F.account("card", .credit, current: 20_000)
+        let txns = [F.txn("c1", "card", DayKey(2026, 11, 22), -20_000),
+                    F.txn("c2", "card", DayKey(2026, 11, 25), 5_000),
+                    F.txn("c3", "card", DayKey(2026, 11, 26), 15_000),
+                    F.txn("c0", "card", DayKey(2026, 11, 10), 30_000)]
+        let h = HistoryRebuild.rebuild(account: card, transactions: txns, today: today)
+        let stmt = BalanceSnapshot(accountID: "card", day: DayKey(2026, 11, 25), balanceCents: 0, source: .statement)
+        let o = HistoryCheck.evaluate(account: card, history: h, anchors: [stmt], today: today, checkedAt: checkedAt)
+        #expect(o.status == .verified)
+        #expect(o.results.first?.rebuiltCents == 0)
+        // A live reading means that exact day, so the same number dated Nov 25 is off by $50.
+        let live = BalanceSnapshot(accountID: "card", day: DayKey(2026, 11, 25), balanceCents: 0, source: .live)
+        #expect(HistoryCheck.evaluate(account: card, history: h, anchors: [live], today: today, checkedAt: checkedAt).status == .drift)
+    }
+}
+
+@Suite struct NetWorthHistoryGapTests {
+    typealias F = NWFixture
+
+    @Test func latestStartOrDriftWins() {
+        var card = F.account("card", .credit, current: 10_000)
+        card.name = "Harbor Rewards"
+        var savings = F.account("savings", current: 50_000)
+        savings.name = "Rainy Day Savings"
+        let txns = [F.txn("a", "card", DayKey(2026, 1, 3), 1_000), F.txn("b", "savings", DayKey(2026, 2, 10), -1_000)]
+        let starts = NetWorthSeries.historyGap(accounts: [card, savings], transactions: txns, today: F.today)
+        #expect(starts == NetWorthHistoryGap(before: DayKey(2026, 2, 10), accountID: "savings",
+                                             accountName: "Rainy Day Savings", reason: .historyStarts))
+        card.historyStatus = .drift
+        card.historyReliableFrom = DayKey(2026, 12, 2)
+        let drift = NetWorthSeries.historyGap(accounts: [card, savings], transactions: txns, today: F.today)
+        #expect(drift?.reason == .doesNotMatch && drift?.before == DayKey(2026, 12, 2) && drift?.accountName == "Harbor Rewards")
+        // Accounts left out of net worth don't count.
+        card.includeInNetWorth = false
+        #expect(NetWorthSeries.historyGap(accounts: [card, savings], transactions: txns, today: F.today)?.accountID == "savings")
+    }
 }

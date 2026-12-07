@@ -162,3 +162,41 @@ public enum NetWorthSeries {
                               cashOnly: cashOnly, investmentsSince: since, investmentsEstimatedUntil: estimatedUntil)
     }
 }
+
+/// Why net worth before a day is drawn dashed: the counted bank or card account that sets `NetWorthDay.approximate`.
+public struct NetWorthHistoryGap: Equatable, Sendable {
+    public enum Reason: Equatable, Sendable {
+        /// The account's transactions start on `before`, so its earlier balances are unknown.
+        case historyStarts
+        /// The account's rebuilt balances didn't match a balance it reported (a sync reading or a statement).
+        case doesNotMatch
+    }
+    /// First day drawn solid.
+    public var before: DayKey
+    public var accountID: String
+    public var accountName: String
+    public var reason: Reason
+}
+
+extension NetWorthSeries {
+    /// The latest of the counted bank and card accounts' history start days and drift `historyReliableFrom` days,
+    /// the same rule `build` uses for `approximate`. Nil when nothing is dashed for that reason.
+    public static func historyGap(accounts: [Account], transactions: [Transaction], today: DayKey) -> NetWorthHistoryGap? {
+        let banks = accounts.filter { $0.includeInNetWorth && ($0.kind == .depository || $0.kind.isLiability) }
+        let ids = Set(banks.map(\.id))
+        var firstDay: [String: DayKey] = [:]
+        for t in transactions where !t.pending && t.day <= today && ids.contains(t.accountID) {
+            firstDay[t.accountID] = min(firstDay[t.accountID] ?? t.day, t.day)
+        }
+        var best: NetWorthHistoryGap?
+        for a in banks {
+            var candidates: [(DayKey, NetWorthHistoryGap.Reason)] = []
+            if let f = firstDay[a.id] { candidates.append((f, .historyStarts)) }
+            if a.historyStatus == .drift, let r = a.historyReliableFrom { candidates.append((r, .doesNotMatch)) }
+            for (day, reason) in candidates where best.map({ day > $0.before }) ?? true {
+                best = NetWorthHistoryGap(before: day, accountID: a.id, accountName: a.name, reason: reason)
+            }
+        }
+        return best
+    }
+}

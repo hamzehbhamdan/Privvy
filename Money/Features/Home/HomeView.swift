@@ -59,7 +59,7 @@ private struct HomeNetWorthCard: View {
         let insights = app.insights
         let points = insights.netWorthPoints(range: range)
         Card("Net worth",
-             info: "Net worth is everything you own minus what you owe, across accounts you count.\n\nPast days are rebuilt from today's balances and your transactions, so they are estimates. Dashed stretches are less certain: an account's history was not checked, the day is before its history starts, or investment values had to be estimated from the S&P 500.\n\nInvestment values before your first sync are rebuilt from your holdings and trades, priced with each fund's daily close.\n\nMoney moving between your own accounts, like a card payment or a transfer to savings, still counts while it's on its way. Net worth doesn't dip for the few days before the other side shows up. If nothing arrives within a week, it counts as spent.\n\nTurn an account off in Accounts to leave it out of every day.") {
+             info: "Net worth is everything you own minus what you owe, across accounts you count.\n\nPast days are rebuilt from today's balances and your transactions, so they are estimates. Dashed stretches are less certain: an account's rebuilt balances don't match one it reported, the day is before an account's history starts, or investment values had to be estimated from the S&P 500. The line under the chart says which.\n\nInvestment values before your first sync are rebuilt from your holdings and trades, priced with each fund's daily close. When a workplace plan like a 401(k) reports its purchases but not the paycheck money behind them, each purchase is treated as paid from that paycheck.\n\nMoney moving between your own accounts, like a card payment or a transfer to savings, still counts while it's on its way. Net worth doesn't dip for the few days before the other side shows up. If nothing arrives within a week, it counts as spent.\n\nTurn an account off in Accounts to leave it out of every day.") {
             EmptyView()
         } content: {
             VStack(alignment: .leading, spacing: 14) {
@@ -91,17 +91,33 @@ private struct HomeNetWorthCard: View {
                 HStack(spacing: 6) {
                     Text(Fmt.money(c.deltaCents, cents: false, signed: true)).monospacedDigit()
                     if let pct, abs(pct) < 10 { Text("(\(Fmt.percent(pct)))").monospacedDigit() }
-                    Text(c.cashOnly ? "cash and debts since \(Fmt.short(c.startDay))" : "since \(Fmt.short(c.startDay))")
+                    Text(c.cashOnly ? "cash and debts since \(dayText(c.startDay))" : "since \(dayText(c.startDay))")
                 }
                 .foregroundStyle(c.deltaCents >= 0 ? Theme.accent : Theme.rust)
                 if c.cashOnly, let since = c.investmentsSince {
-                    Text("Investments tracked from \(Fmt.short(since))").foregroundStyle(Theme.muted)
+                    Text("Investments tracked from \(dayText(since))").foregroundStyle(Theme.muted)
                 } else if let until = c.investmentsEstimatedUntil {
-                    Text("Investments through \(Fmt.short(until)) are rebuilt estimates").foregroundStyle(Theme.muted)
+                    Text("Investments through \(dayText(until)) are rebuilt estimates").foregroundStyle(Theme.muted)
+                }
+                if let gap = app.insights.historyGap, c.startDay < gap.before {
+                    Text(gapText(gap)).foregroundStyle(Theme.muted)
                 }
             }
             .font(Typography.sub)
         }
+    }
+
+    /// Why the line is dashed before a day: an account's history starts then, or doesn't match what it reported.
+    private func gapText(_ gap: NetWorthHistoryGap) -> String {
+        switch gap.reason {
+        case .historyStarts: "Less certain before \(dayText(gap.before)), when history for \(gap.accountName) starts"
+        case .doesNotMatch: "Less certain before \(dayText(gap.before)): \(gap.accountName) doesn't match a balance it reported"
+        }
+    }
+
+    /// "Dec 6", or "Dec 6, 2025" outside the current year.
+    private func dayText(_ day: DayKey) -> String {
+        day.year == app.insights.today.year ? Fmt.short(day) : "\(Fmt.short(day)), \(day.year)"
     }
 
     /// Net worth days are stored at midnight UTC, so they're labelled in UTC to show the right day.

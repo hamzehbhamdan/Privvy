@@ -69,7 +69,8 @@ public enum InvestmentBackfill {
         if !myHoldings.isEmpty {
             method = .holdings
             let walk = walkHoldings(accountID: id, holdings: myHoldings, securities: securities, txns: txns,
-                                    prices: prices, days: days, indexAligned: indexAligned)
+                                    prices: prices, days: days, indexAligned: indexAligned,
+                                    payroll: fundedByUnreportedPayroll(account: account, txns: txns, from: start))
             estimate = walk.values
             realDay = walk.real
             var worst = 0.0
@@ -142,6 +143,45 @@ public enum InvestmentBackfill {
         return out
     }
 
+    // MARK: Payroll-funded plans
+
+    /// Workplace plans, funded straight from paychecks.
+    static let payrollSubtypes: Set<String> = ["401a", "401k", "403b", "457b", "roth 401k", "pension", "profit sharing plan",
+                                               "retirement", "thrift savings plan", "keogh", "sarsep", "simple ira"]
+    /// Rows that bring money into an account from outside.
+    static let moneyInSubtypes: Set<String> = ["contribution", "deposit", "transfer", "rollover"]
+
+    /// True for a workplace plan that reports buys but none of the money coming in. Walking such a plan back from
+    /// today would turn every payroll buy into cash that was never there, so past values would stay near today's.
+    public static func fundedByUnreportedPayroll(account: Account, txns: [InvestmentTxn], from start: DayKey) -> Bool {
+        guard payrollSubtypes.contains((account.subtype ?? "").lowercased()) else { return false }
+        let mine = txns.filter { $0.accountID == account.id && $0.day >= start }
+        let buys = mine.contains { $0.type == "buy" && $0.amountCents > 0 }
+        let moneyIn = mine.contains { t in
+            t.amountCents < 0 && t.quantity == 0
+                && (t.type == "transfer" || (t.type == "cash" && moneyInSubtypes.contains((t.subtype ?? "").lowercased())))
+        }
+        return buys && !moneyIn
+    }
+
+    /// End-of-day cash for a payroll-funded plan. Money doesn't sit idle: a buy is paid from cash on hand (sale
+    /// proceeds, dividends) and the rest by that day's paycheck contribution. Cash today that this doesn't explain
+    /// was there from the start; cash it leaves over was paid out.
+    static func payrollCash(days: [DayKey], byDay: [DayKey: [InvestmentTxn]], skip: (InvestmentTxn) -> Bool,
+                            cashToday: Double) -> [Double] {
+        var cash = 0.0
+        var out = [Double](repeating: 0, count: days.count)
+        for (i, day) in days.enumerated() {
+            // Money in first, so a same-day sale pays for a same-day buy.
+            for t in (byDay[day] ?? []).sorted(by: { $0.amountCents < $1.amountCents }) where !skip(t) {
+                cash = max(0, cash - Double(t.amountCents))
+            }
+            out[i] = cash
+        }
+        let unexplained = cashToday - (out.last ?? 0)
+        return out.map { max(0, $0 + unexplained) }
+    }
+
     // MARK: Anchors
 
     /// One real anchor per day (live beats statement), within the window, ascending.
@@ -184,8 +224,8 @@ public enum InvestmentBackfill {
     private static func double(_ d: Decimal) -> Double { NSDecimalNumber(decimal: d).doubleValue }
 
     private static func walkHoldings(accountID: String, holdings: [Holding], securities: [Security], txns: [InvestmentTxn],
-                                     prices: MarketPrices, days: [DayKey],
-                                     indexAligned: [Double?]?) -> (values: [Double], real: [Bool]) {
+                                     prices: MarketPrices, days: [DayKey], indexAligned: [Double?]?,
+                                     payroll: Bool = false) -> (values: [Double], real: [Bool]) {
         let byID = Dictionary(securities.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let today = days[days.count - 1]
 
@@ -222,11 +262,18 @@ public enum InvestmentBackfill {
             return (txnPrice[sid] ?? 0, false)
         }
 
+        // Shares of a cash-like fund are already inside the cash pool: buying them moves money within it.
+        func movesCashOnly(_ t: InvestmentTxn) -> Bool {
+            guard let sid = t.securityID, t.quantity != 0 else { return false }
+            return isCash(byID[sid])
+        }
+        let payrollCash = payroll ? Self.payrollCash(days: days, byDay: byDay, skip: movesCashOnly, cashToday: Double(cash)) : nil
+
         var values = [Double](repeating: 0, count: days.count)
         var real = [Bool](repeating: true, count: days.count)
         var i = days.count - 1
         while i >= 0 {
-            var total = Double(cash)
+            var total = payrollCash?[i] ?? Double(cash)
             var allReal = true
             for (sid, q) in qty {
                 let qd = double(q)
@@ -238,8 +285,7 @@ public enum InvestmentBackfill {
             values[i] = max(0, total)
             real[i] = allReal
             for t in byDay[days[i]] ?? [] {
-                // Shares of a cash-like fund are already inside the cash pool: buying them moves money within it.
-                if let sid = t.securityID, t.quantity != 0, isCash(byID[sid]) { continue }
+                if movesCashOnly(t) { continue }
                 if let sid = t.securityID, t.quantity != 0 {
                     var q = (qty[sid] ?? 0) - t.quantity
                     if abs(double(q)) < 1e-6 { q = 0 }

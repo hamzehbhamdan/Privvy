@@ -124,7 +124,15 @@ extension SyntheticBankBuilder {
                 buy(Ids.retirement401k, "sec_vti", dollars: 450, on: day)
                 buy(Ids.retirement401k, "sec_vxus", dollars: 150, on: day)
             }
-            if day.day == 6 { buy(Ids.ira, "sec_vti", dollars: 500, on: day) }
+            if day.day == 6 {
+                // The checking transfer from the 5th lands in the IRA, then buys. 401(k) payroll buys report no
+                // contribution rows, as many workplace plans do.
+                result.append(PlaidInvestmentTransaction(
+                    investmentTransactionId: "inv_\(result.count + 1)", accountId: Ids.ira, securityId: nil, date: day.iso,
+                    name: "Contribution", quantity: 0, amount: Self.dec("-500"), price: 0, fees: 0,
+                    type: "cash", subtype: "contribution", isoCurrencyCode: "USD"))
+                buy(Ids.ira, "sec_vti", dollars: 500, on: day)
+            }
             if day.day == 28, [3, 6, 9, 12].contains(day.month) {
                 result.append(PlaidInvestmentTransaction(
                     investmentTransactionId: "inv_\(result.count + 1)", accountId: Ids.ira, securityId: "sec_vti", date: day.iso,

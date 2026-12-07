@@ -81,7 +81,7 @@ public enum HistoryRebuild {
         func result(_ assumption: PendingInclusion) -> (usable: Int, ok: Bool) {
             let history = rebuild(account: account, transactions: transactions, today: today,
                                   startBalanceOverride: assumption)
-            let usable = mine.compactMap { a in history.balances[a.day].map { (a.balanceCents, $0) } }
+            let usable = mine.compactMap { a in HistoryCheck.rebuilt(for: a, in: history.balances).map { (a.balanceCents, $0) } }
             return (usable.count, usable.allSatisfy { abs($0.1 - $0.0) <= toleranceCents })
         }
         let yes = result(.yes)

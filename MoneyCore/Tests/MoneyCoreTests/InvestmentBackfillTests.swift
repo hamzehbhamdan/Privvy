@@ -76,6 +76,66 @@ import Testing
         #expect(r.values[d(3)] == 0)
     }
 
+    // MARK: Workplace plans with unreported payroll contributions
+
+    func plan(_ subtype: String = "401k") -> Account {
+        var a = acct
+        a.subtype = subtype
+        return a
+    }
+
+    func runPlan(_ account: Account, holdings: [Holding], txns: [InvestmentTxn]) -> InvestmentBackfillResult {
+        let bbb = Security(id: "bbb", ticker: "BBB", name: "Bond Fund", type: "etf")
+        let prices = MarketPrices(bySecurity: ["aaa": closes((0...6).map { ($0, 100.0) }),
+                                               "bbb": closes((0...6).map { ($0, 50.0) })])
+        return InvestmentBackfill.rebuild(account: account, holdings: holdings, securities: [aaa, bbb, usd], txns: txns,
+                                          anchors: [], prices: prices, from: d(6), today: today)
+    }
+
+    @Test func payrollBuysWithoutContributionsMakeNoPhantomCash() {
+        // Two paycheck buys of $400; the plan holds no cash. Before them it held 2 fewer shares, not $800 of cash.
+        let holdings = [holding("aaa", qty: 10, price: 100, value: 100_000)]
+        let txns = [txn("b1", 4, "buy", sec: "aaa", qty: 4, price: 100, amount: 40_000),
+                    txn("b2", 1, "buy", sec: "aaa", qty: 4, price: 100, amount: 40_000)]
+        let r = runPlan(plan(), holdings: holdings, txns: txns)
+        #expect(r.values[d(0)] == 100_000)
+        #expect(r.values[d(1)] == 100_000)
+        #expect(r.values[d(2)] == 60_000)
+        #expect(r.values[d(5)] == 20_000)
+        // A brokerage account with the same rows reads them as cash that was invested.
+        let brokerage = runPlan(plan("brokerage"), holdings: holdings, txns: txns)
+        #expect(brokerage.values[d(5)] == 100_000)
+    }
+
+    @Test func payrollPlanSaleStillPaysForASameDayBuy() {
+        // Rebalance: sell $300 of AAA, buy $300 of BBB the same day. Nothing comes from a paycheck.
+        let holdings = [holding("aaa", qty: 7, price: 100, value: 70_000), holding("bbb", qty: 6, price: 50, value: 30_000)]
+        let txns = [txn("b", 2, "buy", sec: "bbb", qty: 6, price: 50, amount: 30_000),
+                    txn("s", 2, "sell", sec: "aaa", qty: -3, price: 100, amount: -30_000)]
+        let r = runPlan(plan(), holdings: holdings, txns: txns)
+        #expect(r.values[d(2)] == 100_000)
+        #expect(r.values[d(3)] == 100_000)
+    }
+
+    @Test func payrollPlanKeepsCashItCannotExplain() {
+        // $50 of cash today that no row explains was there all along.
+        let holdings = [holding("aaa", qty: 10, price: 100, value: 100_000), holding("usd", qty: 50, price: 1, value: 5_000)]
+        let txns = [txn("b1", 2, "buy", sec: "aaa", qty: 4, price: 100, amount: 40_000)]
+        let r = runPlan(plan(), holdings: holdings, txns: txns)
+        #expect(r.values[d(2)] == 105_000)
+        #expect(r.values[d(3)] == 65_000)
+    }
+
+    @Test func planThatReportsContributionsWalksBackAsBefore() {
+        let holdings = [holding("aaa", qty: 10, price: 100, value: 100_000)]
+        let txns = [txn("c", 3, "cash", sub: "contribution", amount: -40_000),
+                    txn("b", 3, "buy", sec: "aaa", qty: 4, price: 100, amount: 40_000)]
+        #expect(!InvestmentBackfill.fundedByUnreportedPayroll(account: plan(), txns: txns, from: d(6)))
+        let r = runPlan(plan(), holdings: holdings, txns: txns)
+        #expect(r.values[d(3)] == 100_000)
+        #expect(r.values[d(4)] == 60_000)
+    }
+
     @Test func dividendAddsCashFromItsDay() {
         let holdings = [holding("aaa", qty: 10, price: 100, value: 100_000), holding("usd", qty: 100, price: 1, value: 10_000)]
         let txns = [txn("div", 1, "cash", sub: "dividend", sec: "aaa", amount: -500)]
