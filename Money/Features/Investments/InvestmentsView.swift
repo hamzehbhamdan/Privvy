@@ -281,7 +281,7 @@ private struct InvestmentValueCard: View {
     var body: some View {
         if readings.count > 7 {
             Card("Value over time",
-                 info: "Your investment accounts' total value by day. With the S&P 500 comparison on, both lines show the percent change since the first day of the range. Your line includes money you added or withdrew, so it isn't a pure return. Past days are rebuilt from your accounts' history and may be estimates. S&P 500 closes come from Yahoo Finance, fetched only when this is on; nothing about you is sent.",
+                 info: "Your investment accounts' total value by day.\n\nWith the S&P 500 comparison on, both lines show the percent change since the first day of the range. Your line includes money you added or withdrew, so it isn't a pure return.\n\nPast days are rebuilt from your accounts' history and may be estimates.\n\nS&P 500 closes come from Yahoo Finance, fetched only when this is on; nothing about you is sent.",
                  trailing: { toggle }) {
                 content
             }

@@ -56,7 +56,7 @@ private struct HomeNetWorthCard: View {
         let assets = b.checking + b.savings + b.cash + b.investments
         let debts = abs(b.owed)
         Card("Net worth",
-             info: "Net worth is everything you own minus what you owe, across accounts you count. Past days are rebuilt from today's balances and your transactions, so they are estimates. Dashed stretches are less certain: an account's history was not checked, or the day is before its history starts. Turn an account off in Accounts to leave it out of every day.") {
+             info: "Net worth is everything you own minus what you owe, across accounts you count.\n\nPast days are rebuilt from today's balances and your transactions, so they are estimates. Dashed stretches are less certain: an account's history was not checked, or the day is before its history starts.\n\nTurn an account off in Accounts to leave it out of every day.") {
             EmptyView()
         } content: {
             VStack(alignment: .leading, spacing: 14) {

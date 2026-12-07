@@ -68,7 +68,7 @@ struct SpendingOverviewSection: View {
         let otherName = Compare.label(compareBack, from: cur)
         let thisName = Compare.monthName(cur)
         return Card("Spending this month",
-                    info: "Running total of spending from day 1, compared with the same days of the period you pick. The 12-month average averages the running totals of the last 12 months. The dashed amber line is your plan for the month.",
+                    info: "Running total of spending from day 1, compared with the same days of the period you pick. The 12-month average averages the running totals of the last 12 months.\n\nThe dashed amber line is your plan for the month.",
                     trailing: { CompareMenu(back: $compareBack, month: cur) }) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(Fmt.money(spent, cents: false)).font(Typography.big).foregroundStyle(Theme.ink)

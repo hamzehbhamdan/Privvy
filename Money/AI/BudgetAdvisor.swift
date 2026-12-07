@@ -107,7 +107,8 @@ enum BudgetAdvisor {
     static func advise(input: Input) async -> Result? {
         guard AIAvailability.isAvailable, !input.rows.isEmpty else { return nil }
         let session = LanguageModelSession(instructions: """
-            You review a monthly budget. Write plain, calm observations about specific categories. \
+            You review a monthly budget. Write plain, calm observations about specific categories, \
+            one category per note, each note a single sentence. \
             Quote only dollar amounts that appear in the input, never compute new numbers, and never use percentages.
             """)
         do {

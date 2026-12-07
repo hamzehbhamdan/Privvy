@@ -24,7 +24,7 @@ struct SettingsView: View {
                 Toggle("Lock with Face ID", isOn: $lock.isEnabled)
                     .font(Typography.body).tint(Theme.accent)
             }
-            Card("Widgets", info: "Widgets read a small summary the app saves after each sync: net worth, this month's budget and the next few bills. It holds no bank sign-ins or account numbers. Home Screen widgets show amounts without Face ID, so turn this off if others see your phone. On the Lock Screen, amounts are hidden until you unlock.") {
+            Card("Widgets", info: "Widgets read a small summary the app saves after each sync: net worth, this month's budget and the next few bills. It holds no bank sign-ins or account numbers.\n\nHome Screen widgets show amounts without Face ID, so turn this off if others see your phone. On the Lock Screen, amounts are hidden until you unlock.") {
                 EmptyView()
             } content: {
                 Toggle("Show amounts in widgets", isOn: $app.widgetsEnabled)
@@ -33,7 +33,7 @@ struct SettingsView: View {
             if app.isDemo {
                 Callout { Text("Backup and Delete everything are off during a demo, so they can't touch your real data.") }
             } else {
-            Card("Backup", info: "A backup holds your transactions, rules, budgets and manual assets, encrypted with the password you choose. It does not include Plaid keys or bank sign-ins, so you sign in to each bank again after restoring.") {
+            Card("Backup", info: "A backup holds your transactions, rules, budgets and manual assets, encrypted with the password you choose.\n\nIt does not include Plaid keys or bank sign-ins, so you sign in to each bank again after restoring.") {
                 EmptyView()
             } content: {
                 VStack(alignment: .leading, spacing: 12) {
@@ -85,7 +85,7 @@ struct SettingsView: View {
     }
 
     private var demoCard: some View {
-        Card("Demo", info: "Shows made-up banks, transactions and investments so you can show the app to someone without showing your money. Your real data stays on this phone unchanged, keeps syncing in the background, and comes back when you end the demo. Widgets show the demo numbers while it's on.") {
+        Card("Demo", info: "Shows made-up banks, transactions and investments so you can show the app to someone without showing your money.\n\nYour real data stays on this phone unchanged, keeps syncing in the background, and comes back when you end the demo.\n\nWidgets show the demo numbers while it's on.") {
             if app.isDemo { StatusTag(text: "On", tone: .warn) }
         } content: {
             VStack(alignment: .leading, spacing: 10) {

@@ -41,7 +41,7 @@ struct RulesView: View {
     @ViewBuilder
     private func describeCard(_ ins: Insights) -> some View {
         Card("Describe a rule",
-             info: "Write what you want in your own words. Apple Intelligence turns it into rules on this iPhone, using only your sentence, your category names and merchant names that match it. Nothing is saved until you tap Save.") {
+             info: "Write what you want in your own words. Apple Intelligence turns it into rules on this iPhone, using only your sentence, your category names and merchant names that match it.\n\nNothing is saved until you tap Save.") {
             if let reason = AIAvailability.unavailableReason {
                 Callout { Text("\(reason) You can still add rules with the + button.") }
             } else {

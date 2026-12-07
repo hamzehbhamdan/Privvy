@@ -112,7 +112,7 @@ struct BudgetView: View {
         let s = b.summary
         let over = s.freeToSpendCents < 0
         return Card(isCurrent ? "This month" : "That month",
-                    info: "Free to spend is the plan minus what you have spent and the recurring bills still due this month. Safe per day spreads that over the days left, including today. The projection adds your usual daily pace for the rest of the month. The comparison uses the same days of the month you pick.",
+                    info: "Free to spend is the plan minus what you have spent and the recurring bills still due this month.\n\nSafe per day spreads that over the days left, including today.\n\nThe projection adds your usual daily pace for the rest of the month.\n\nThe comparison uses the same days of the month you pick.",
                     trailing: {
                         HStack(spacing: 8) {
                             if updating { ProgressView().controlSize(.mini).accessibilityLabel("Updating") }
@@ -182,7 +182,7 @@ struct BudgetView: View {
 
     private func linesCard(_ b: BudgetMonth, _ snap: AppModel.BudgetSnapshot) -> some View {
         Card("Categories", warning: editing ? "editing" : nil,
-             info: "Each bar shows what you have spent. The lighter part is recurring bills still due. The tag compares your projected month to the target: on track, close (within 10%), or over pace.") {
+             info: "Each bar shows what you have spent. The lighter part is recurring bills still due.\n\nThe tag compares your projected month to the target: on track, close (within 10%), or over pace.") {
             VStack(spacing: 0) {
                 ForEach(Array(b.lines.enumerated()), id: \.element.category) { i, line in
                     if i > 0 { Divider().overlay(Theme.line) }

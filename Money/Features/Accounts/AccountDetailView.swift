@@ -60,7 +60,7 @@ struct AccountDetailView: View {
         let checks = app.ledger.historyChecks.filter { $0.accountID == a.id }.sorted { $0.day > $1.day }
         let largest = checks.max { abs($0.diffCents) < abs($1.diffCents) }
         return Card("History check",
-                    info: "The app rebuilds past balances by walking back from today through your transactions. It then compares the result with balances known independently: ones saved by earlier syncs, card statements, and statement balances you enter. Within $1.00 counts as a match.") {
+                    info: "The app rebuilds past balances by walking back from today through your transactions.\n\nIt then compares the result with balances known independently: ones saved by earlier syncs, card statements, and statement balances you enter.\n\nWithin $1.00 counts as a match.") {
             statusTag(a)
         } content: {
             VStack(alignment: .leading, spacing: 10) {

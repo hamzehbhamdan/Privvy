@@ -93,6 +93,9 @@ final class AskModel {
         var text = """
         You answer questions about the user's personal finances using tools. Today is \(today.iso).
         Always call a tool to get numbers. Answer in 1 to 3 sentences using only numbers the tools return. \
+        When the answer names three or more items (merchants, categories, accounts, bills, transactions), \
+        write one short lead sentence, then put each item on its own line starting with "- ". \
+        Otherwise write a single short paragraph with no line breaks. Don't use bold, headings or tables. \
         Never add, subtract or estimate numbers yourself. If a question is outside the data, say so. \
         Keep any caveat a tool states (for example, that investments are only tracked from a date). \
         Dates passed to tools are yyyy-mm-dd; months are yyyy-mm. "This month" means \(today.monthKey.firstDay.iso) to \(today.iso). \
@@ -214,8 +217,7 @@ struct AskView: View {
                 .frame(maxWidth: 320, alignment: .trailing)
             if !m.answer.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(m.answer).font(Typography.body).foregroundStyle(Theme.ink)
-                        .fixedSize(horizontal: false, vertical: true)
+                    AskAnswerText(text: m.answer)
                     if !m.chips.isEmpty {
                         AskFlowLayout(spacing: 6) {
                             ForEach(Array(m.chips.enumerated()), id: \.offset) { _, c in
@@ -312,3 +314,46 @@ extension AskView {
     }
 }
 #endif
+
+
+/// An answer as paragraphs and bullet lines. Lines starting with "- ", "• ", "* " or "1. " become bullets;
+/// stray markdown bold is removed. Blank lines are dropped so spacing stays even.
+struct AskAnswerText: View {
+    let text: String
+
+    private enum Line: Hashable { case para(String), bullet(String) }
+
+    private var lines: [Line] {
+        text.replacingOccurrences(of: "**", with: "")
+            .components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+            .map { line in
+                for marker in ["- ", "• ", "* "] where line.hasPrefix(marker) {
+                    return .bullet(String(line.dropFirst(marker.count)))
+                }
+                if let r = line.range(of: #"^\d{1,2}[.)] "#, options: .regularExpression) {
+                    return .bullet(String(line[r.upperBound...]))
+                }
+                return .para(line)
+            }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                switch line {
+                case .para(let t):
+                    Text(t)
+                case .bullet(let t):
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text("•").foregroundStyle(Theme.muted)
+                        Text(t)
+                    }
+                }
+            }
+        }
+        .font(Typography.body).foregroundStyle(Theme.ink)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}

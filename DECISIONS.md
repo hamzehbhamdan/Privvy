@@ -86,3 +86,6 @@ Budget numbers for a month are computed off the main thread and cached per ledge
 
 ## Comparisons
 Spending this month and the Budget summary compare against a month you pick (1 to 12 months back) or the 12-month average, from a "vs November" menu in the card. The choice is shared between the two cards. Home's weekly card is bars ("Spend this week"): seven separate days, not a trend.
+
+## Line breaks
+Card descriptions ("?") break into short paragraphs where they change topic; one-idea descriptions stay one paragraph. Ask answers are one short paragraph, or a lead sentence plus one line per item when they name three or more things; the answer view renders "- " lines as bullets and drops stray markdown. Budget suggestions are one sentence per note.

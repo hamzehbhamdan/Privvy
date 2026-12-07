@@ -105,7 +105,7 @@ struct AskData: Sendable {
             ? "income \(money(result.incomeCents))" : "net spending \(money(result.spendingCents))"
         return AskResult(tool: "findTransactions", chip: "\(label): \(result.count) txns · \(totals)",
                          detail: "\(result.count) transactions match \(label); \(totals). Newest: \(list.joined(separator: "; ")).",
-                         sentence: "\(result.count) transaction\(result.count == 1 ? "" : "s") match, \(totals). Most recent: \(list.prefix(3).joined(separator: ", ")).")
+                         sentence: "\(result.count) transaction\(result.count == 1 ? "" : "s") match, \(totals). Most recent:\n" + list.prefix(3).map { "- \($0)" }.joined(separator: "\n"))
     }
 
     func findTransactions(words: String, category: String?, minDollars: Double?, maxDollars: Double?,
@@ -137,8 +137,8 @@ struct AskData: Sendable {
         let list = top.map { "\($0.merchant) \(money($0.cents)) (\($0.count))" }.joined(separator: "; ")
         return AskResult(tool: "topMerchants", chip: "Top \(top.count) \(span): \(top[0].merchant) \(money(top[0].cents))",
                          detail: "Top merchants from \(r.start.iso) to \(r.end.iso): \(list).",
-                         sentence: "Your biggest merchants from \(short(r.start)) to \(short(r.end)): " +
-                             top.prefix(5).map { "\($0.merchant) (\(money($0.cents)))" }.joined(separator: ", ") + ".")
+                         sentence: "Your biggest merchants from \(short(r.start)) to \(short(r.end)):\n" +
+                             top.prefix(5).map { "- \($0.merchant) \(money($0.cents))" }.joined(separator: "\n"))
     }
 
     func budgetStatus(month: String) -> AskResult {
@@ -198,7 +198,7 @@ struct AskData: Sendable {
         let totalOut = out.reduce(Cents(0)) { $0 + $1.cents }
         let list = items.prefix(12).map(line).joined(separator: "; ")
         var sentence = "In the \(span) (through \(short(end))), \(out.count) payment\(out.count == 1 ? " is" : "s are") due, totaling \(money(totalOut))"
-        sentence += out.isEmpty ? "." : ": " + out.prefix(5).map { "\($0.title) \(money($0.cents)) on \(short($0.day))" }.joined(separator: ", ") + "."
+        sentence += out.isEmpty ? "." : ":\n" + out.prefix(5).map { "- \($0.title) \(money($0.cents)) on \(short($0.day))" }.joined(separator: "\n")
         return AskResult(tool: "recurring", chip: "Due \(span): \(out.count) · \(money(totalOut))",
                          detail: "Upcoming through \(end.iso): \(list). Payments total \(money(totalOut)).", sentence: sentence)
     }
