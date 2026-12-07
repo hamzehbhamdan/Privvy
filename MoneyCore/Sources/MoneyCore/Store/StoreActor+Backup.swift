@@ -15,14 +15,17 @@ extension StoreActor {
                              budgets: l.budgets, historyChecks: l.historyChecks, netWorthDays: try loadNetWorthDays())
     }
 
-    /// Replaces everything with the payload. Backups hold no tokens, so every item is marked `.loginRequired`
+    /// Replaces everything with the payload. Backups hold no tokens, so every Plaid item is marked `.loginRequired`
     /// with `lastErrorCode == "RELINK_AFTER_IMPORT"` and its sync cursor is cleared (a relink starts a fresh sync).
     public func importPayload(_ p: BackupPayload) throws {
         try write {
             try deleteAllInContext()
             for var i in p.items {
-                i.status = .loginRequired
-                i.lastErrorCode = Self.relinkErrorCode
+                // Imported (statement) items never sync, so they have nothing to relink.
+                if !i.isImported {
+                    i.status = .loginRequired
+                    i.lastErrorCode = Self.relinkErrorCode
+                }
                 i.transactionsCursor = nil
                 modelContext.insert(ItemModel(from: i))
             }

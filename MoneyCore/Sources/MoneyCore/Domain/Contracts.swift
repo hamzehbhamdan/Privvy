@@ -26,7 +26,6 @@ public protocol SyncStore: Sendable {
     func upsertLiabilities(_ liabilities: [Liability]) async throws
     /// Replace all holdings for the given accounts.
     func replaceHoldings(accountIDs: [String], holdings: [Holding], securities: [Security]) async throws
-    func upsertInvestmentTxns(_ txns: [InvestmentTxn]) async throws
     /// Upsert the fetched rows, then delete stored rows for `accountIDs` dated within [from, through] that were not
     /// returned (canceled or corrected trades). Rows outside the window are untouched.
     func replaceInvestmentTxns(accountIDs: [String], from: DayKey, through: DayKey, txns: [InvestmentTxn]) async throws

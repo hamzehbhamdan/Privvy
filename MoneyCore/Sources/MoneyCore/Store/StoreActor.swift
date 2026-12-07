@@ -251,26 +251,6 @@ public actor StoreActor: SyncStore {
         }
     }
 
-    public func upsertInvestmentTxns(_ txns: [InvestmentTxn]) throws {
-        try write {
-            var existing: [String: InvTxnModel] = [:]
-            for chunk in Self.chunks(txns.map(\.id)) {
-                for r in try modelContext.fetch(FetchDescriptor<InvTxnModel>(predicate: #Predicate { chunk.contains($0.id) })) {
-                    existing[r.id] = r
-                }
-            }
-            for t in txns {
-                if let row = existing[t.id] {
-                    row.update(from: t)
-                } else {
-                    let row = InvTxnModel(from: t)
-                    modelContext.insert(row)
-                    existing[t.id] = row
-                }
-            }
-        }
-    }
-
     /// Upsert the fetched rows, then delete stored rows for these accounts dated inside [from, through] that were not returned.
     public func replaceInvestmentTxns(accountIDs: [String], from: DayKey, through: DayKey, txns: [InvestmentTxn]) throws {
         try write {

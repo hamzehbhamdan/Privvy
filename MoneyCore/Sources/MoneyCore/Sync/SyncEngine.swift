@@ -21,6 +21,10 @@ public actor SyncEngine {
     /// Consecutive not-ready results per item (drives `BackoffPolicy`). In memory: it only matters while the app is open.
     var notReadyAttempts: [String: Int] = [:]
 
+    /// Items being synced right now. The actor is reentrant at every `await`, so without this two runs on one item
+    /// could overlap and the later save would overwrite the newer cursor and status.
+    var inFlight: Set<String> = []
+
     /// - Parameters:
     ///   - now: injected clock; the engine never calls `Date()` itself.
     ///   - sleep: injected so tests don't wait out rate-limit backoff.
@@ -108,6 +112,11 @@ public actor SyncEngine {
 
     private func syncItem(_ original: Item, mode: SyncMode, deadline: Date?,
                           onlyAccounts: Set<String>? = nil) async -> (ItemSyncOutcome, Bool) {
+        guard inFlight.insert(original.id).inserted else {
+            return (ItemSyncOutcome(itemID: original.id, institutionName: original.institutionName,
+                                    result: .failed(message: "Already syncing. Try again in a moment."), newTransactions: 0), false)
+        }
+        defer { inFlight.remove(original.id) }
         var item = original
         var progress = ItemProgress()
         func outcome(_ result: ItemSyncResult) -> ItemSyncOutcome {
@@ -129,10 +138,12 @@ public actor SyncEngine {
                 item.status = .ok
                 item.lastErrorCode = nil
             }
-            item.lastSyncAt = now()
+            // A discarded background page means nothing was brought up to date: keep the old time so the
+            // foreground catch-up isn't held off for 6 hours.
+            if !progress.lightPageDiscarded { item.lastSyncAt = now() }
             try await store.upsertItem(item)
 
-            if progress.historyPending || progress.investmentsNotReady {
+            if progress.historyPending || progress.investmentsNotReady || progress.optionalIncomplete || progress.lightPageDiscarded {
                 return (outcome(.notReady(retryAfter: nextRetryDate(itemID: item.id))), false)
             }
             notReadyAttempts[item.id] = nil
@@ -190,6 +201,10 @@ public actor SyncEngine {
         var historyPending = false
         var investmentsNotReady = false
         var markedPendingExpiration = false
+        /// An optional product (recurring, liabilities, holdings, investment trades) failed this run.
+        var optionalIncomplete = false
+        /// A background sync's single page had more behind it and was thrown away.
+        var lightPageDiscarded = false
     }
 
     func checkDeadline(_ deadline: Date?) throws {

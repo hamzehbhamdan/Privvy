@@ -112,14 +112,6 @@ public actor MockPlaidAPI: PlaidAPI {
         return PublicTokenExchangeResponse(accessToken: token, itemId: institution.itemID)
     }
 
-    public func getInstitution(id: String) async throws -> PlaidInstitution {
-        try record(.institution, institutionID: id)
-        guard let institution = bank.institution(id: id) else {
-            throw PlaidError.other(code: "INVALID_INSTITUTION", message: "Unknown institution.")
-        }
-        return PlaidInstitution(institutionId: id, name: institution.name, products: ["transactions"])
-    }
-
     public func sandboxResetLogin(accessToken: String) async throws {
         let institutionID = try institution(for: accessToken)
         try record(.sandboxResetLogin, institutionID: institutionID)

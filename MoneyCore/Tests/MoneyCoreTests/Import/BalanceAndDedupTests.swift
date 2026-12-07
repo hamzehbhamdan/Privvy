@@ -82,6 +82,21 @@ import Foundation
         ParsedRow(id: id, day: day, description: desc, amountCents: cents)
     }
 
+    @Test func overlappingStatementKeepsItsExtraIdenticalRow() {
+        let d = DayKey(2026, 11, 3)
+        let rows = [Self.row(1, d, 450, "COFFEE"), Self.row(2, d, 450, "COFFEE")]
+        // The account already holds the first "COFFEE 4.50" (occurrence 0).
+        let stored = Self.tx(ImportDedup.transactionID(accountID: Self.acct, row: rows[0], occurrence: 0), d, 450, "COFFEE")
+        let (new, dups) = ImportDedup.split(rows, accountID: Self.acct, existing: [stored])
+        #expect(new.count == 1 && dups.count == 1)
+        let ids = ImportDedup.transactionIDs(for: new, accountID: Self.acct, existingIDs: [stored.id])
+        #expect(ids.count == 1 && ids[0] != stored.id)
+        #expect(ids[0] == ImportDedup.transactionID(accountID: Self.acct, row: rows[0], occurrence: 1))
+        // Nothing stored: numbering starts at 0 and identical rows stay distinct.
+        let fresh = ImportDedup.transactionIDs(for: rows, accountID: Self.acct, existingIDs: [])
+        #expect(Set(fresh).count == 2 && fresh[0] == stored.id)
+    }
+
     @Test func keyIgnoresCaseDigitsAndPunctuation() {
         let d = DayKey(2026, 11, 3)
         let a = ImportDedup.key(accountID: "a", day: d, amountCents: 450, description: "SQ *Blue Bottle #123 Chicago IL")
