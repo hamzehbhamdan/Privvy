@@ -71,3 +71,6 @@ Tapping a widget opens the matching tab through the `money://` URL scheme.
 
 ## Reading values on charts
 Touch and drag on any line chart to read its values: a vertical rule snaps to the nearest point and a small card shows the date or month with every series' value (newest first). The card is drawn above all other marks. Vertical swipes that start on a chart still scroll the page. On Home's This week chart a tap opens that day, so tapping and scrubbing both work.
+
+## S&P 500 comparison
+The Investments "Value over time" card can overlay the S&P 500 as % change since the first day of the range. Closes come from Yahoo's public chart endpoint (`query1.finance.yahoo.com`, `^GSPC`, 2 years daily), the only non-Plaid host the app talks to. It is unofficial and may break or change without notice, so a failed fetch just shows "S&P 500 data isn't available right now." and keeps the portfolio line. It is fetched only after the user turns the toggle on, with an ephemeral session, no cookies, a generic User-Agent and no personal data in the request. Parsed closes are cached in memory and in the Caches directory for 6 hours. Each close is mapped to its New York trading date and carried forward over weekends and holidays. The portfolio line includes money added or withdrawn, so it isn't a pure return.

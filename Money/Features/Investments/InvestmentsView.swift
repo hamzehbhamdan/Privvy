@@ -26,6 +26,7 @@ struct InvestmentsView: View {
                 emptyState
             } else {
                 totalCard
+                InvestmentValueCard()
                 allocationCard
                 ForEach(accounts) { holdingsCard($0) }
                 transactionsCard
@@ -252,6 +253,199 @@ struct InvestmentsView: View {
         case "fee": return "Fee"
         case "transfer": return "Transfer"
         default: return t.type.capitalized
+        }
+    }
+}
+
+
+// MARK: Value over time
+
+/// Investment value over time, with an optional S&P 500 comparison as % change from the first day of the range.
+private struct InvestmentValueCard: View {
+    @Environment(AppModel.self) private var app
+    @AppStorage("investments.compareSP500") private var compare = false
+    @State private var range: NetWorthRange = .sixMonths
+    @State private var closes: [IndexClose]?
+    @State private var loading = false
+    @State private var failed = false
+
+    private var readings: [(day: DayKey, cents: Cents)] {
+        app.insights.netWorthDays.compactMap { d in d.investmentsCents.map { (d.day, $0) } }
+    }
+
+    private var inRange: [(day: DayKey, cents: Cents)] {
+        guard let start = range.startDay(today: app.insights.today) else { return readings }
+        return readings.filter { $0.day >= start }
+    }
+
+    var body: some View {
+        if readings.count > 7 {
+            Card("Value over time",
+                 info: "Your investment accounts' total value by day. With the S&P 500 comparison on, both lines show the percent change since the first day of the range. Your line includes money you added or withdrew, so it isn't a pure return. Past days are rebuilt from your accounts' history and may be estimates. S&P 500 closes come from Yahoo Finance, fetched only when this is on; nothing about you is sent.",
+                 trailing: { toggle }) {
+                content
+            }
+            .task(id: compare) { await loadIndex() }
+        }
+    }
+
+    private var toggle: some View {
+        Button { compare.toggle() } label: {
+            Text("vs S&P 500")
+                .font(.system(size: 12, weight: .medium))
+                .padding(.horizontal, 10).padding(.vertical, 5)
+                .foregroundStyle(compare ? Theme.card : Theme.muted)
+                .background(compare ? Theme.ink : Theme.line.opacity(0.6), in: .capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(compare ? .isSelected : [])
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        let pts = inRange
+        VStack(alignment: .leading, spacing: 14) {
+            if pts.count > 1 {
+                if compare, let closes, !closes.isEmpty {
+                    let sp = IndexSeries.percentChange(IndexSeries.align(closes, to: pts.map(\.day)))
+                    let mine = IndexSeries.percentChange(pts.map { Optional(Double($0.cents)) })
+                    PercentCompareChart(days: pts.map { $0.day.utcDate }, portfolio: mine, index: sp)
+                    HStack(spacing: 14) {
+                        legendDot("Portfolio", Theme.accent)
+                        legendDot("S&P 500", Theme.amber)
+                    }
+                } else {
+                    TrendChart(series: [TrendChart.Series(id: "value",
+                                                          points: pts.map { ChartPoint(date: $0.day.utcDate, value: Fmt.dollars($0.cents)) },
+                                                          color: Theme.accent, area: true, label: "Value")],
+                               height: 160, readoutFormat: Self.utcDay)
+                }
+            } else {
+                Callout { Text("Not enough readings in this range yet.") }
+            }
+            if compare, failed {
+                Text("S&P 500 data isn't available right now.").font(Typography.sub).foregroundStyle(Theme.muted)
+            } else if compare, loading, closes == nil {
+                Text("Loading S&P 500…").font(Typography.sub).foregroundStyle(Theme.muted)
+            }
+            SegmentedTrack(options: [(NetWorthRange.oneMonth, "1M"), (.threeMonths, "3M"), (.sixMonths, "6M"),
+                                     (.oneYear, "1Y"), (.all, "All")], selection: $range)
+        }
+    }
+
+    private func legendDot(_ label: String, _ color: Color) -> some View {
+        HStack(spacing: 6) {
+            Circle().fill(color).frame(width: 8, height: 8)
+            Text(label).foregroundStyle(Theme.muted)
+        }
+        .font(Typography.sub)
+    }
+
+    private func loadIndex() async {
+        guard compare else { failed = false; return }
+        loading = true
+        failed = false
+        let result = await MarketIndex.shared.closes()
+        closes = result
+        failed = result == nil
+        loading = false
+    }
+
+    static let utcDay: Date.FormatStyle = {
+        var f = Date.FormatStyle.dateTime.month(.abbreviated).day().year()
+        f.timeZone = .gmt
+        return f
+    }()
+}
+
+/// Two lines of % change from the first day (portfolio vs S&P 500) with a touch-and-drag readout.
+private struct PercentCompareChart: View {
+    let days: [Date]
+    let portfolio: [Double?]
+    let index: [Double?]
+    @State private var selected: Date?
+
+    private static let indexColor = Theme.amber
+
+    private func points(_ values: [Double?]) -> [ChartPoint] {
+        zip(days, values).compactMap { d, v in v.map { ChartPoint(date: d, value: $0) } }
+    }
+
+    private func pct(_ x: Double) -> String { String(format: "%+.1f%%", x * 100) }
+
+    var body: some View {
+        let mine = points(portfolio), sp = points(index)
+        let snapped = selected.flatMap { nearestDate($0, in: days) }
+        Chart {
+            ForEach(sp) { p in
+                LineMark(x: .value("Day", p.date), y: .value("Change", p.value), series: .value("Series", "sp"))
+                    .foregroundStyle(Self.indexColor)
+                    .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                    .interpolationMethod(.monotone)
+            }
+            ForEach(mine) { p in
+                LineMark(x: .value("Day", p.date), y: .value("Change", p.value), series: .value("Series", "me"))
+                    .foregroundStyle(Theme.accent)
+                    .lineStyle(StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
+                    .interpolationMethod(.monotone)
+            }
+            if let snapped {
+                RuleMark(x: .value("Selected", snapped))
+                    .foregroundStyle(Theme.muted.opacity(0.5))
+                    .lineStyle(StrokeStyle(lineWidth: 1))
+                    .annotation(position: .top, spacing: 4,
+                                overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
+                        readout(snapped, mine: mine, sp: sp)
+                    }
+                if let p = mine.first(where: { $0.date == snapped }) {
+                    PointMark(x: .value("Day", snapped), y: .value("Change", p.value)).foregroundStyle(Theme.accent).symbolSize(55)
+                }
+                if let p = sp.first(where: { $0.date == snapped }) {
+                    PointMark(x: .value("Day", snapped), y: .value("Change", p.value)).foregroundStyle(Self.indexColor).symbolSize(55)
+                }
+            }
+        }
+        .chartYAxis {
+            AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { v in
+                AxisGridLine().foregroundStyle(Theme.line)
+                AxisValueLabel {
+                    if let d = v.as(Double.self) { Text(String(format: "%.0f%%", d * 100)).font(.system(size: 10.5)).foregroundStyle(Theme.muted) }
+                }
+            }
+        }
+        .chartXAxis {
+            AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                AxisValueLabel(format: .dateTime.month(.abbreviated).day()).font(.system(size: 10.5)).foregroundStyle(Theme.muted)
+            }
+        }
+        .chartYScale(domain: .automatic(includesZero: true))
+        .chartXSelection(value: $selected)
+        .frame(height: 180)
+    }
+
+    private func readout(_ day: Date, mine: [ChartPoint], sp: [ChartPoint]) -> some View {
+        var title = Date.FormatStyle.dateTime.month(.abbreviated).day().year()
+        title.timeZone = .gmt
+        return VStack(alignment: .leading, spacing: 3) {
+            Text(day.formatted(title)).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(Theme.muted)
+            row("Portfolio", mine.first { $0.date == day }?.value, Theme.accent)
+            row("S&P 500", sp.first { $0.date == day }?.value, Self.indexColor)
+        }
+        .padding(.horizontal, 10).padding(.vertical, 7)
+        .background(Theme.card, in: .rect(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line))
+        .shadow(color: Theme.ink.opacity(0.08), radius: 6, y: 2)
+    }
+
+    @ViewBuilder
+    private func row(_ label: String, _ value: Double?, _ color: Color) -> some View {
+        if let value {
+            HStack(spacing: 6) {
+                Circle().fill(color).frame(width: 7, height: 7)
+                Text(label).foregroundStyle(Theme.muted)
+                Text(pct(value)).foregroundStyle(Theme.ink).monospacedDigit()
+            }
+            .font(.system(size: 12.5, weight: .medium))
         }
     }
 }
