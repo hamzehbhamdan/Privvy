@@ -23,6 +23,11 @@ final class AppModel {
     var toast: String?
     private(set) var mode: PlaidMode
     private(set) var needsModelMerchants: [String] = []
+    /// Low-confidence model guesses waiting for a human (spec 8.2). Not applied.
+    private(set) var aiReview: [MerchantMapping] = []
+    /// Merchants already sent to the model this launch, so a low-confidence answer isn't asked again in a loop.
+    private var askedModel: Set<String> = []
+    private var isCategorizing = false
 
     // MARK: Dependencies
 
@@ -95,6 +100,7 @@ final class AppModel {
             let (_, summary) = try await Recompute.run(store: store, today: today, now: Date())
             needsModelMerchants = summary.needsModel
             try await reload()
+            Task { await categorizeWithModel() }
         } catch {
             show("Couldn't update the numbers: \(error.localizedDescription)")
         }
@@ -144,6 +150,19 @@ final class AppModel {
             _ = try? await Recompute.run(store: store, today: DayKey.today(), now: Date())
         }
         return report.storeError == nil
+    }
+
+    /// Sends merchants the rules couldn't place to the on-device model, then applies high and medium answers.
+    func categorizeWithModel() async {
+        let pending = needsModelMerchants.filter { !askedModel.contains($0) }
+        guard !pending.isEmpty, !isCategorizing, AIAvailability.isAvailable else { return }
+        isCategorizing = true
+        defer { isCategorizing = false }
+        askedModel.formUnion(pending.prefix(100))
+        let result = await MerchantCategorizer.categorize(merchants: Array(pending.prefix(100)), ledger: ledger)
+        let reviewed = Set(result.review.map(\.normalizedMerchant))
+        aiReview = aiReview.filter { !reviewed.contains($0.normalizedMerchant) } + result.review
+        if !result.apply.isEmpty { await saveMerchantMappings(result.apply) }
     }
 
     // MARK: Linking
