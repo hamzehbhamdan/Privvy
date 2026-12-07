@@ -103,7 +103,8 @@ enum SmartSearch {
     private static func ask(_ text: String, insights: Insights) async -> SearchIntent? {
         let cats = insights.ledger.categories.filter { $0.id != .uncategorized }
             .map { "\($0.id.rawValue): \($0.name)" }.joined(separator: "; ")
-        let accounts = insights.ledger.accounts.filter { !$0.isHidden }.map(\.displayName).joined(separator: "; ")
+        // Names only: the last digits of an account number stay on the device.
+        let accounts = insights.ledger.accounts.filter { !$0.isHidden }.map(\.name).joined(separator: "; ")
         let instructions = """
         You turn a search typed in a personal finance app into filters. Today is \(insights.today.iso).
         Categories (id: name): \(cats).

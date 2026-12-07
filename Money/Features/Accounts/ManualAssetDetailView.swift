@@ -63,9 +63,9 @@ struct ManualAssetDetailView: View {
     private func chartCard(_ values: [BalanceSnapshot]) -> some View {
         // One point a day, so each value holds flat until the next one instead of curving between them.
         var points: [ChartPoint] = []
-        if let first = values.first, first.day <= app.today {
+        if let first = values.first, first.day <= app.insights.today {
             var i = 0, current = first.balanceCents
-            for d in DayRange(first.day, app.today).days {
+            for d in DayRange(first.day, app.insights.today).days {
                 while i < values.count, values[i].day <= d { current = values[i].balanceCents; i += 1 }
                 points.append(ChartPoint(date: d.utcDate, value: Fmt.dollars(current)))
             }

@@ -41,6 +41,15 @@ final class AppLock {
         self.backgroundedAt = nil
     }
 
+    /// Asks for Face ID or the passcode before a setting that weakens the lock changes. True when it's okay to go on
+    /// (also when the device has no passcode, as with `unlock`).
+    func confirmIdentity(reason: String) async -> Bool {
+        let context = LAContext()
+        var error: NSError?
+        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else { return true }
+        return (try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)) ?? false
+    }
+
     func unlock() async {
         guard isEnabled else { isLocked = false; return }
         let context = LAContext()

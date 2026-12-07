@@ -10,6 +10,8 @@ struct InvestmentsView: View {
         ledger.accounts.filter { $0.kind == .investment && !$0.isHidden }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
+    /// The accounts the headline, the change and the chart count: investment accounts included in net worth.
+    private var counted: [Account] { ledger.accounts.filter { $0.kind == .investment && $0.includeInNetWorth } }
     private var securities: [String: Security] { Dictionary(ledger.securities.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }) }
 
     private func holdings(_ a: Account) -> [Holding] {
@@ -30,20 +32,30 @@ struct InvestmentsView: View {
     }
 
     var body: some View {
+        let shown = accounts
         Page(title: "Investments") {
-            if accounts.isEmpty {
+            if shown.isEmpty {
                 emptyState
             } else {
                 totalCard
                 InvestmentValueCard()
-                allocationCard
-                ForEach(accounts) { holdingsCard($0) }
-                transactionsCard
+                allocationCard(shown)
+                ForEach(shown) { holdingsCard($0) }
+                transactionsCard(shown)
             }
         }
     }
 
-    private var emptyState: some View {
+    @ViewBuilder private var emptyState: some View {
+        if app.isSyncing && ledger.accounts.isEmpty {
+            // The demo (or a first sync) is still loading; don't claim there is nothing yet.
+            Card("Investments") { LoadingRow(text: "Loading investments") }
+        } else {
+            noAccountsCard
+        }
+    }
+
+    private var noAccountsCard: some View {
         Card("Investments") {
             VStack(spacing: 8) {
                 Image(systemName: "chart.pie").font(.system(size: 28)).foregroundStyle(Theme.faint)
@@ -58,10 +70,13 @@ struct InvestmentsView: View {
     // MARK: Total
 
     private var totalCard: some View {
-        let sum = accounts.reduce(Cents(0)) { $0 + total($1) }
+        let counted = counted
+        let sum = counted.reduce(Cents(0)) { $0 + total($1) }
+        let ids = Set(counted.map(\.id))
+        let holdingCount = ledger.holdings.filter { ids.contains($0.accountID) }.count
         let change = changeSince()
         return Card("Total invested",
-                    info: "Reported balances across your investment accounts. The change compares with the earliest reading in the last 30 days and includes any money you added or withdrew, not only market moves.") {
+                    info: "Reported balances across your investment accounts that count toward net worth. The change compares with the earliest reading in the last 30 days and includes any money you added or withdrew, not only market moves.") {
             Text(Fmt.money(sum, cents: false)).font(Typography.big).foregroundStyle(Theme.ink)
             if let asOf = Self.latestValueDay(app.insights.netWorthDays) {
                 Text("Latest value on file is from \(Fmt.short(asOf)).")
@@ -75,9 +90,9 @@ struct InvestmentsView: View {
                 Text("Change appears after a few days of readings.").font(Typography.sub).foregroundStyle(Theme.muted)
             }
             HStack {
-                Text("\(accounts.count) account\(accounts.count == 1 ? "" : "s")")
+                Text("\(counted.count) account\(counted.count == 1 ? "" : "s")")
                 Text("·")
-                Text("\(ledger.holdings.count) holding\(ledger.holdings.count == 1 ? "" : "s")")
+                Text("\(holdingCount) holding\(holdingCount == 1 ? "" : "s")")
             }
             .font(Typography.tiny).foregroundStyle(Theme.muted)
         }
@@ -114,9 +129,11 @@ struct InvestmentsView: View {
         }
     }
 
-    private var slices: [Slice] {
+    private func slices(_ shown: [Account]) -> [Slice] {
         var byClass: [String: Cents] = [:]
-        for h in ledger.holdings where accounts.contains(where: { $0.id == h.accountID }) {
+        let ids = Set(shown.map(\.id))
+        let securities = securities
+        for h in ledger.holdings where ids.contains(h.accountID) {
             byClass[Self.assetClass(securities[h.securityID]?.type), default: 0] += h.valueCents
         }
         return byClass.filter { $0.value > 0 }.sorted { $0.value > $1.value }.enumerated().map {
@@ -124,8 +141,8 @@ struct InvestmentsView: View {
         }
     }
 
-    @ViewBuilder private var allocationCard: some View {
-        let s = slices
+    @ViewBuilder private func allocationCard(_ shown: [Account]) -> some View {
+        let s = slices(shown)
         let sum = max(s.reduce(Cents(0)) { $0 + $1.value }, 1)
         if !s.isEmpty {
             Card("Allocation", info: "Holdings grouped by the security type your broker reports.") {
@@ -225,8 +242,8 @@ struct InvestmentsView: View {
 
     // MARK: Transactions
 
-    @ViewBuilder private var transactionsCard: some View {
-        let ids = Set(accounts.map(\.id))
+    @ViewBuilder private func transactionsCard(_ shown: [Account]) -> some View {
+        let ids = Set(shown.map(\.id))
         let rows = ledger.investmentTxns.filter { ids.contains($0.accountID) }
             .sorted { ($0.day, $1.id) > ($1.day, $0.id) }.prefix(12)
         if !rows.isEmpty {
@@ -294,17 +311,19 @@ private struct InvestmentValueCard: View {
         !InvestmentBackfill.tickersNeedingPrices(holdings: app.ledger.holdings, securities: app.ledger.securities).isEmpty
     }
 
-    private var inRange: [(day: DayKey, cents: Cents, estimated: Bool, growth: Double?)] {
-        guard let start = range.startDay(today: app.insights.today) else { return readings }
-        return readings.filter { $0.day >= start }
+    private func inRange(_ all: [(day: DayKey, cents: Cents, estimated: Bool, growth: Double?)])
+        -> [(day: DayKey, cents: Cents, estimated: Bool, growth: Double?)] {
+        guard let start = range.startDay(today: app.insights.today) else { return all }
+        return all.filter { $0.day >= start }
     }
 
     var body: some View {
-        if readings.count > 7 {
+        let all = readings
+        if all.count > 7 {
             Card("Value over time",
                  info: "Your investment accounts' total value by day.\n\nWith the S&P 500 comparison on, both lines show the return since the first day of the range. Yours is time-weighted, like a fund's: each day's change leaves out money you added or withdrew (contributions, deposits, transfers, and the paycheck money behind a workplace plan's buys), so a deposit doesn't read as a gain. For an account that doesn't report its transactions, a one-day jump of more than 15% is taken as money moved.\n\nDays before your first sync are rebuilt from your holdings and trades. Where a fund's prices or trades are missing, the value is estimated from the S&P 500 and drawn dashed.\n\nImported statements set the value on their dates. Between statements it follows the S&P 500; after the latest one it stays at that value until the next.\n\nS&P 500 closes come from Yahoo Finance; the request carries nothing about you. Your funds' own prices are looked up only if you turn that on.",
                  trailing: { toggle }) {
-                content
+                content(inRange(all))
             }
             .task(id: compare) { await loadIndex() }
         }
@@ -323,8 +342,7 @@ private struct InvestmentValueCard: View {
     }
 
     @ViewBuilder
-    private var content: some View {
-        let pts = inRange
+    private func content(_ pts: [(day: DayKey, cents: Cents, estimated: Bool, growth: Double?)]) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             if pts.count > 1 {
                 if compare, let closes, !closes.isEmpty {
@@ -354,7 +372,7 @@ private struct InvestmentValueCard: View {
                                 Spacer(minLength: 0)
                                 Button("Turn on") {
                                     lookUpPrices = true
-                                    Task { await app.refreshPrices() }
+                                    Task { await app.refreshPrices(recomputeAnyway: true) }
                                 }
                                 .font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.accent)
                             }

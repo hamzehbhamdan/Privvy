@@ -22,8 +22,9 @@ actor PriceHistory {
 
     private static let maxAge: TimeInterval = 12 * 3600
     private var memory: [String: Cached] = [:]
-    /// Tickers that failed this launch (unknown symbol, no data): not retried until the next launch.
-    private var failed: Set<String> = []
+    /// Tickers that failed (unknown symbol, no data, offline), with when they can be tried again.
+    private var failed: [String: Date] = [:]
+    private static let retryAfter: TimeInterval = 15 * 60
 
     // MARK: Reading
 
@@ -46,7 +47,7 @@ actor PriceHistory {
     /// Returns true when anything new arrived.
     func refresh(_ tickers: [String]) async -> Bool {
         let stale = tickers.filter { t in
-            !failed.contains(t) && (cached(t).map { Date().timeIntervalSince($0.fetchedAt) >= Self.maxAge } ?? true)
+            !isCoolingDown(t) && (cached(t).map { Date().timeIntervalSince($0.fetchedAt) >= Self.maxAge } ?? true)
         }
         guard !stale.isEmpty else { return false }
         var changed = false
@@ -65,8 +66,12 @@ actor PriceHistory {
     /// Removes every cached price file (used by Delete all data).
     func clear() {
         memory = [:]
-        failed = []
+        failed = [:]
         if let dir = Self.directory { try? FileManager.default.removeItem(at: dir) }
+    }
+
+    private func isCoolingDown(_ ticker: String) -> Bool {
+        failed[ticker].map { $0 > Date() } ?? false
     }
 
     // MARK: Cache
@@ -81,9 +86,10 @@ actor PriceHistory {
 
     private func fetchAndStore(_ ticker: String) async -> [IndexClose]? {
         guard let fresh = await Self.fetch(ticker) else {
-            failed.insert(ticker)
+            failed[ticker] = Date().addingTimeInterval(Self.retryAfter)
             return nil
         }
+        failed[ticker] = nil
         let entry = Cached(fetchedAt: Date(), closes: fresh)
         memory[ticker] = entry
         if let url = Self.fileURL(ticker), let data = try? JSONEncoder().encode(entry) {

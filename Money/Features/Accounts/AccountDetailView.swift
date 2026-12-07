@@ -5,6 +5,11 @@ struct AccountDetailView: View {
     @Environment(AppModel.self) private var app
     let accountID: String
     @State private var showCheck = false
+    /// Switch positions shown right away; cleared once the saved value has caught up.
+    @State private var includeShown: Bool?
+    @State private var hiddenShown: Bool?
+    /// This account's newest transactions, found once per data version instead of on every render.
+    @State private var recent: [Transaction]?
 
     var body: some View {
         if let account = app.ledger.account(accountID) {
@@ -16,6 +21,7 @@ struct AccountDetailView: View {
             }
             .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $showCheck) { AccountsStatementSheet(account: account) }
+            .task(id: app.insightsVersion) { recent = recentTransactions(account) }
         } else {
             Page(title: "Account") { Callout { Text("This account is no longer available.") } }
         }
@@ -45,11 +51,17 @@ struct AccountDetailView: View {
         } content: {
             VStack(spacing: 4) {
                 Toggle("Include in net worth", isOn: Binding(
-                    get: { a.includeInNetWorth },
-                    set: { v in Task { await app.setAccount(a.id, includeInNetWorth: v) } }))
+                    get: { includeShown ?? a.includeInNetWorth },
+                    set: { v in
+                        includeShown = v
+                        Task { await app.setAccount(a.id, includeInNetWorth: v); includeShown = nil }
+                    }))
                 Toggle("Hide this account", isOn: Binding(
-                    get: { a.isHidden },
-                    set: { v in Task { await app.setAccount(a.id, isHidden: v) } }))
+                    get: { hiddenShown ?? a.isHidden },
+                    set: { v in
+                        hiddenShown = v
+                        Task { await app.setAccount(a.id, isHidden: v); hiddenShown = nil }
+                    }))
             }
             .font(Typography.body)
             .tint(Theme.accent)
@@ -137,9 +149,12 @@ struct AccountDetailView: View {
         .font(Typography.sub)
     }
 
+    private func recentTransactions(_ a: Account) -> [Transaction] {
+        Array(app.ledger.transactions.filter { $0.accountID == a.id }.sorted { ($0.day, $0.id) > ($1.day, $1.id) }.prefix(15))
+    }
+
     private func transactionsCard(_ a: Account) -> some View {
-        let rows = app.ledger.transactions.filter { $0.accountID == a.id }
-            .sorted { ($0.day, $0.id) > ($1.day, $1.id) }.prefix(15)
+        let rows = recent ?? recentTransactions(a)
         return Card("Recent transactions") {
             EmptyView()
         } content: {
@@ -147,10 +162,10 @@ struct AccountDetailView: View {
                 Callout { Text("No transactions for this account.") }
             } else {
                 VStack(spacing: 0) {
-                    ForEach(Array(rows)) { t in
+                    ForEach(rows) { t in
                         let cat = app.insights.category(t.userCategoryID ?? t.categoryID)
                         MoneyRow(title: t.displayMerchant,
-                                 subtitle: [Fmt.relative(t.day, today: app.today), cat.name, t.pending ? "Pending" : nil]
+                                 subtitle: [Fmt.relative(t.day, today: app.insights.today), cat.name, t.pending ? "Pending" : nil]
                                     .compactMap { $0 }.joined(separator: " · "),
                                  dotColor: cat.color) {
                             Text(Fmt.money(-t.amountCents, signed: t.amountCents < 0))

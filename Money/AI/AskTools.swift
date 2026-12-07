@@ -120,7 +120,8 @@ struct AskData: Sendable {
         let totals = result.incomeCents > 0 && result.spendingCents == 0
             ? "income \(money(result.incomeCents))" : "net spending \(money(result.spendingCents))"
         return AskResult(tool: "findTransactions", chip: "\(label): \(result.count) txns · \(totals)",
-                         detail: "\(result.count) transactions match \(label); \(totals). Newest: \(list.joined(separator: "; ")).",
+                         // Counts and totals only: the model never sees individual transactions. The example rows are for the person.
+                         detail: "\(result.count) transactions match \(label); \(totals).",
                          sentence: "\(result.count) transaction\(result.count == 1 ? "" : "s") match, \(totals). Most recent:\n" + list.prefix(3).map { "- \($0)" }.joined(separator: "\n"))
     }
 

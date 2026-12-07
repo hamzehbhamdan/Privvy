@@ -82,7 +82,7 @@ struct AccountsView: View {
                 Label("Link a bank", systemImage: "plus").lineLimit(1).fixedSize()
             }
             .buttonStyle(.pill)
-            .disabled(app.isDemo)
+            .disabled(app.isDemo || app.isLinking)
             Button {
                 Task { await app.refresh() }
             } label: {
@@ -124,6 +124,7 @@ private struct AccountsInstitutionCard: View {
                                : "Access to this bank expires soon. Reconnect to avoid a gap.")
                     Button("Relink") { Task { await app.relink(itemID: item.id) } }
                         .buttonStyle(.pill)
+                        .disabled(app.isLinking)
                 } else if item.status == .error {
                     WarningBox(text: item.lastErrorCode.map { "This bank reported an error (\($0))." } ?? "This bank reported an error.")
                 }
@@ -199,6 +200,7 @@ struct AccountsManualDraft: Identifiable {
 private struct AccountsManualAssetsCard: View {
     @Environment(AppModel.self) private var app
     @Binding var sheet: AccountsManualDraft?
+    @State private var assetToDelete: ManualAsset?
 
     var body: some View {
         let assets = app.ledger.manualAssets
@@ -223,11 +225,19 @@ private struct AccountsManualAssetsCard: View {
                         }
                         .buttonStyle(.plain)
                         .contextMenu {
-                            Button("Delete", role: .destructive) { Task { await app.deleteManualAsset(a.id) } }
+                            Button("Delete", role: .destructive) { assetToDelete = a }
                         }
                     }
                 }
             }
+        }
+        .confirmationDialog("Delete \(assetToDelete?.name ?? "asset")?",
+                            isPresented: Binding(get: { assetToDelete != nil }, set: { if !$0 { assetToDelete = nil } }),
+                            titleVisibility: .visible, presenting: assetToDelete) { asset in
+            Button("Delete asset", role: .destructive) { Task { await app.deleteManualAsset(asset.id) } }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("This deletes the asset and all its values from this phone, and it stops counting in past net worth.")
         }
     }
 }

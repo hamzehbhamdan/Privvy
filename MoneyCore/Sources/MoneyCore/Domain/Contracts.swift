@@ -38,6 +38,8 @@ public protocol LedgerStore: Sendable {
     func loadLedger() async throws -> Ledger
 
     func setTransactionCategory(id: String, categoryID: CategoryID?, note: String?) async throws
+    /// Sets or clears ("") only the note; the category and its source are left as they are.
+    func setTransactionNote(id: String, note: String) async throws
     /// Bulk-apply pipeline results (categoryID + source) for transactions without a user category.
     func applyCategorization(_ results: [String: (CategoryID, CategorySource)]) async throws
     func setTransferPairs(_ pairs: [String: String]) async throws

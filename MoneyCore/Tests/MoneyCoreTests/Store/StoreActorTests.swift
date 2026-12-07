@@ -105,6 +105,18 @@ struct StoreActorTests {
         #expect(byID["p"]?.categoryID == .dining && byID["p"]?.categorySource == .rule)
     }
 
+    @Test func noteEditKeepsCategoryAndCanClear() async throws {
+        let s = try await StoreFx.seeded()
+        try await s.applyTransactionSync(itemID: "item1", added: [StoreFx.txn("n")], modified: [], removedIDs: [], nextCursor: "c")
+        try await s.applyCategorization(["n": (.dining, .rule)])
+        try await s.setTransactionNote(id: "n", note: "with Sam")
+        var t = try #require(try await s.loadLedger().transactions.first)
+        #expect(t.note == "with Sam" && t.categoryID == .dining && t.categorySource == .rule && t.userCategoryID == nil)
+        try await s.setTransactionNote(id: "n", note: "")
+        t = try #require(try await s.loadLedger().transactions.first)
+        #expect(t.note == nil && t.categorySource == .rule)
+    }
+
     @Test func transferPairsAndDuplicatesReplace() async throws {
         let s = try await StoreFx.seeded()
         try await s.applyTransactionSync(itemID: "item1", added: [StoreFx.txn("a"), StoreFx.txn("b"), StoreFx.txn("c")], modified: [], removedIDs: [], nextCursor: "c")

@@ -7,7 +7,7 @@ struct AccountHistoryView: View {
 
     var body: some View {
         let ledger = app.ledger
-        let coverage = AccountCoverage.build(ledger)
+        let coverage = app.accountCoverage()
         Page(title: "Account history") {
             Callout {
                 Text("Banks send up to two years of transactions the first time an account is connected, then only what changed. Tap an account to see what it holds or download it again.")
@@ -52,7 +52,7 @@ struct AccountHistoryView: View {
 
     private func row(_ a: Account, _ c: AccountCoverage?) -> some View {
         NavigationLink { AccountHistoryDetailView(accountID: a.id) } label: {
-            MoneyRow(title: a.name + (a.mask.map { " ••\($0)" } ?? ""), subtitle: c.map(summary) ?? "Nothing yet") {
+            MoneyRow(title: a.name + (a.mask.map { " ••\($0)" } ?? ""), subtitle: c.map(accountHistorySummary) ?? "Nothing yet") {
                 Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.faint)
             }
             .contentShape(.rect)
@@ -83,8 +83,6 @@ func accountHistorySummary(_ c: AccountCoverage) -> String {
     return parts.isEmpty ? "Nothing yet" : parts.joined(separator: " · ")
 }
 
-private func summary(_ c: AccountCoverage) -> String { accountHistorySummary(c) }
-
 func countText(_ n: Int, _ one: String) -> String {
     "\(n.formatted()) \(n == 1 ? one : one + "s")"
 }
@@ -98,7 +96,7 @@ struct AccountHistoryDetailView: View {
     var body: some View {
         let ledger = app.ledger
         if let a = ledger.account(accountID) {
-            let c = AccountCoverage.build(ledger)[a.id] ?? AccountCoverage(accountID: a.id)
+            let c = app.accountCoverage()[a.id] ?? AccountCoverage(accountID: a.id)
             let item = ledger.items.first { $0.id == a.itemID }
             Page(title: a.name) {
                 backCard(a, c)
@@ -131,7 +129,7 @@ struct AccountHistoryDetailView: View {
             VStack(alignment: .leading, spacing: 8) {
                 if let from = c.historyFrom {
                     Text(Fmt.dated(from)).font(Typography.big).foregroundStyle(Theme.ink)
-                    let days = DayKey.today().days(since: from)
+                    let days = app.insights.today.days(since: from)
                     Text("\(days.formatted()) days of history").font(Typography.sub).foregroundStyle(Theme.muted)
                 } else {
                     Text("No history yet").font(Typography.body).foregroundStyle(Theme.muted)
