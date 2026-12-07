@@ -8,24 +8,57 @@ import UIKit
 final class ShieldWindow {
     private let window: UIWindow
     private let lock: AppLock
+    private weak var scene: UIWindowScene?
+    private var observers: [NSObjectProtocol] = []
 
     init(scene: UIWindowScene, lock: AppLock) {
         self.lock = lock
+        self.scene = scene
         window = UIWindow(windowScene: scene)
         window.windowLevel = .alert + 1
         let host = UIHostingController(rootView: ShieldView(lock: lock))
         host.view.backgroundColor = .clear
+        host.view.accessibilityViewIsModal = true
         window.rootViewController = host
         window.backgroundColor = .clear
+
+        // Cover synchronously when the scene is about to deactivate, so the app-switcher snapshot
+        // is taken with the cover already drawn (the SwiftUI scenePhase change can arrive a beat later).
+        let center = NotificationCenter.default
+        observers.append(center.addObserver(forName: UIScene.willDeactivateNotification, object: scene, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.coverNow() }
+        })
+        observers.append(center.addObserver(forName: UIScene.didEnterBackgroundNotification, object: scene, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.coverNow() }
+        })
         update()
+    }
+
+    private func coverNow() {
+        lock.isCovered = true
+        apply(show: true)
+        window.rootViewController?.view.layoutIfNeeded()
     }
 
     /// Shows the window while locked or covered, and hides it (so touches reach the app) otherwise.
     func update() {
         withObservationTracking {
-            window.isHidden = !lock.needsShield
+            apply(show: lock.needsShield)
         } onChange: { [weak self] in
             Task { @MainActor in self?.update() }
+        }
+    }
+
+    private func apply(show: Bool) {
+        guard show != !window.isHidden else { return }
+        if show {
+            // Drop any focused text field in the app so keystrokes can't land behind the shield.
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            window.isHidden = false
+            window.makeKey()
+        } else {
+            window.isHidden = true
+            scene?.windows.first { $0 !== window && $0.windowLevel == .normal }?.makeKey()
         }
     }
 }
