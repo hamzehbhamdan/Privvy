@@ -1,0 +1,199 @@
+import MoneyCore
+import SwiftUI
+
+struct AccountDetailView: View {
+    @Environment(AppModel.self) private var app
+    let accountID: String
+    @State private var showCheck = false
+
+    var body: some View {
+        if let account = app.ledger.account(accountID) {
+            Page(title: account.name) {
+                header(account)
+                settingsCard(account)
+                historyCard(account)
+                transactionsCard(account)
+            }
+            .navigationBarTitleDisplayMode(.inline)
+            .sheet(isPresented: $showCheck) { AccountsStatementSheet(account: account) }
+        } else {
+            Page(title: "Account") { Callout { Text("This account is no longer available.") } }
+        }
+    }
+
+    private func header(_ a: Account) -> some View {
+        Card(accountsSubtitle(a)) {
+            Text(app.ledger.items.first { $0.id == a.itemID }?.institutionName ?? "")
+                .font(Typography.sub).foregroundStyle(Theme.muted)
+        } content: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(a.currentCents == nil ? "–" : Fmt.money(a.currentCents ?? 0))
+                    .font(Typography.big)
+                    .foregroundStyle(a.kind.isLiability ? Theme.rust : Theme.ink)
+                Text(a.kind.isLiability ? "Amount owed" : "Balance")
+                    .font(Typography.tiny).foregroundStyle(Theme.muted)
+                if let asOf = a.balanceAsOf {
+                    Text("As of \(Fmt.ago(asOf))").font(Typography.tiny).foregroundStyle(Theme.muted)
+                }
+            }
+        }
+    }
+
+    private func settingsCard(_ a: Account) -> some View {
+        Card("Settings") {
+            EmptyView()
+        } content: {
+            VStack(spacing: 4) {
+                Toggle("Include in net worth", isOn: Binding(
+                    get: { a.includeInNetWorth },
+                    set: { v in Task { await app.setAccount(a.id, includeInNetWorth: v) } }))
+                Toggle("Hide this account", isOn: Binding(
+                    get: { a.isHidden },
+                    set: { v in Task { await app.setAccount(a.id, isHidden: v) } }))
+            }
+            .font(Typography.body)
+            .tint(Theme.accent)
+        }
+    }
+
+    private func historyCard(_ a: Account) -> some View {
+        let checks = app.ledger.historyChecks.filter { $0.accountID == a.id }.sorted { $0.day > $1.day }
+        let largest = checks.max { abs($0.diffCents) < abs($1.diffCents) }
+        return Card("History check",
+                    info: "The app rebuilds past balances by walking back from today through your transactions. It then compares the result with balances known independently: ones saved by earlier syncs, card statements, and statement balances you enter. Within $1.00 counts as a match.") {
+            statusTag(a)
+        } content: {
+            VStack(alignment: .leading, spacing: 10) {
+                switch a.historyStatus {
+                case .verified:
+                    Text("Every anchor matches the rebuilt history.").font(Typography.sub).foregroundStyle(Theme.muted)
+                case .drift:
+                    WarningBox(text: a.historyReliableFrom.map { "Rebuilt history may be off before \(Fmt.short($0)). Earlier days are dashed in net worth." }
+                               ?? "Rebuilt history disagrees with a known balance.")
+                case .unchecked, .insufficient:
+                    Text("Not yet checked. A check needs a known balance at least a week old. Syncs add one over time, or enter a statement balance.")
+                        .font(Typography.sub).foregroundStyle(Theme.muted)
+                }
+                if let largest {
+                    row("Largest difference", Fmt.money(abs(largest.diffCents)) + " on " + Fmt.short(largest.day))
+                }
+                if !checks.isEmpty {
+                    Text("Anchors used").font(Typography.tiny).foregroundStyle(Theme.muted).padding(.top, 4)
+                    ForEach(Array(checks.prefix(6)), id: \.day) { c in
+                        HStack {
+                            Text("\(Fmt.short(c.day)) · \(sourceLabel(c.anchorSource))")
+                            Spacer()
+                            Text(abs(c.diffCents) <= 100 ? "Match" : "Off by \(Fmt.money(abs(c.diffCents)))")
+                                .foregroundStyle(abs(c.diffCents) <= 100 ? Theme.accent : Theme.rust)
+                                .monospacedDigit()
+                        }
+                        .font(Typography.sub)
+                    }
+                    if checks.count > 6 {
+                        Text("and \(checks.count - 6) older").font(Typography.tiny).foregroundStyle(Theme.muted)
+                    }
+                }
+                Button("Check history") { showCheck = true }
+                    .buttonStyle(.pillGhost)
+                    .padding(.top, 4)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func statusTag(_ a: Account) -> some View {
+        switch a.historyStatus {
+        case .verified: StatusTag(text: "Verified", tone: .good)
+        case .drift: StatusTag(text: "Drift", tone: .warn)
+        case .unchecked, .insufficient: StatusTag(text: "Not yet checked", tone: .neutral)
+        }
+    }
+
+    private func sourceLabel(_ s: SnapshotSource) -> String {
+        switch s {
+        case .live: "Earlier sync"
+        case .assets: "Assets report"
+        case .statement: "Statement"
+        case .rebuilt: "Rebuilt"
+        case .carried: "Carried"
+        }
+    }
+
+    private func row(_ l: String, _ v: String) -> some View {
+        HStack {
+            Text(l).foregroundStyle(Theme.muted)
+            Spacer()
+            Text(v).foregroundStyle(Theme.ink).monospacedDigit()
+        }
+        .font(Typography.sub)
+    }
+
+    private func transactionsCard(_ a: Account) -> some View {
+        let rows = app.ledger.transactions.filter { $0.accountID == a.id }
+            .sorted { ($0.day, $0.id) > ($1.day, $1.id) }.prefix(15)
+        return Card("Recent transactions") {
+            EmptyView()
+        } content: {
+            if rows.isEmpty {
+                Callout { Text("No transactions for this account.") }
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(Array(rows)) { t in
+                        let cat = app.insights.category(t.userCategoryID ?? t.categoryID)
+                        MoneyRow(title: t.displayMerchant,
+                                 subtitle: [Fmt.relative(t.day, today: app.today), cat.name, t.pending ? "Pending" : nil]
+                                    .compactMap { $0 }.joined(separator: " · "),
+                                 dotColor: cat.color) {
+                            Text(Fmt.money(-t.amountCents, signed: t.amountCents < 0))
+                                .font(Typography.amount)
+                                .foregroundStyle(t.amountCents < 0 ? Theme.accent : Theme.ink)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// MARK: Check history sheet
+
+private struct AccountsStatementSheet: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
+    let account: Account
+    @State private var date = Calendar.current.date(byAdding: .day, value: -30, to: Date()) ?? Date()
+    @State private var amount = ""
+
+    private var parsed: Cents? { MoneyFormat.parse(amount) }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    DatePicker("Statement date", selection: $date, in: ...Date(), displayedComponents: .date)
+                    TextField(account.kind.isLiability ? "Amount owed" : "Ending balance", text: $amount)
+                        .keyboardType(.decimalPad)
+                } footer: {
+                    Text(account.kind.isLiability
+                         ? "Enter the balance owed at the end of that day, as a positive number."
+                         : "Enter the ending balance from a bank statement. The app compares it with the rebuilt balance for that day.")
+                }
+            }
+            .navigationTitle("Check history")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Check") {
+                        guard let cents = parsed else { return }
+                        let day = DayKey.today(now: date)
+                        Task { await app.addStatementBalance(accountID: account.id, day: day, cents: cents) }
+                        dismiss()
+                    }
+                    .disabled(parsed == nil)
+                }
+            }
+        }
+        .presentationDetents([.medium])
+    }
+}
