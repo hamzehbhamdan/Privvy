@@ -68,7 +68,7 @@ public actor SyncEngine {
             return report
         }
 
-        for item in items {
+        for item in items where !item.isImported {
             if let deadline, now() >= deadline {
                 report.stoppedForDeadline = true
                 break
