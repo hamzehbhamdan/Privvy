@@ -42,6 +42,12 @@ public enum TransferKeywords {
         return peerPhrases.contains { s.contains($0) }
     }
 
+    /// Same check for free text, such as a recurring stream's description.
+    public static func isPeerPayment(text: String) -> Bool {
+        let s = text.lowercased()
+        return peerPhrases.contains { s.contains($0) }
+    }
+
     /// Four-digit account endings written as masked numbers: "x4821", "XXXX4821", "*4821", "...4821", "…4821",
     /// "#4821", "ending in 4821", "acct 4821", "CHK 4821", "SAV 4821". Bare numbers (dates, amounts, years) are not.
     public static func maskedDigits(_ t: Transaction) -> [String] {

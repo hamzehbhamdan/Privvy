@@ -46,8 +46,16 @@ public enum MoneyAlerts {
             let historyStart = insights.ledger.transactions.map(\.day).min()
             var seen = Set<String>()
             for stream in insights.bills {
-                let key = MerchantNormalizer.normalize(stream.merchant)
-                guard seen.insert(key).inserted, let group = byMerchant[key] else { continue }
+                // The bill's own charges when it lists them; the key comes from how the bank names them, so it stays
+                // the same if the bill's display name changes.
+                let ids = Set(stream.transactionIDs)
+                let listed = charges.filter { ids.contains($0.id) || $0.pendingTransactionID.map(ids.contains) == true }
+                    .sorted { ($0.day, $0.id) < ($1.day, $1.id) }
+                let key = listed.last.map { MerchantNormalizer.normalize($0) } ?? MerchantNormalizer.normalize(stream.merchant)
+                let group = ids.isEmpty ? byMerchant[key] ?? [] : listed + (byMerchant[key] ?? []).filter { t in
+                    !listed.contains { $0.id == t.id } && t.day > (listed.last?.day ?? stream.lastDay)
+                }
+                guard !group.isEmpty, seen.insert(key).inserted else { continue }
                 if settings.kinds.contains(.newSubscription),
                    let a = newSubscription(stream, key: key, group: group, insights: insights, since: since, historyStart: historyStart) {
                     out.append(a)
@@ -69,9 +77,10 @@ public enum MoneyAlerts {
         let posted = Dictionary(grouping: charges.filter { !$0.pending }, by: { MerchantNormalizer.normalize($0) })
         // A known bill at its usual amount (rent, tuition, insurance) is expected, however large: no alert.
         var expected: [String: Cents] = [:]
+        let txnByID = Dictionary(insights.ledger.transactions.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         for b in insights.bills where b.isActive && b.typicalCents > 0 {
-            let key = MerchantNormalizer.normalize(b.merchant)
-            expected[key] = max(expected[key] ?? 0, b.typicalCents)
+            let keys = Set([MerchantNormalizer.normalize(b.merchant)] + b.transactionIDs.compactMap { txnByID[$0] }.map { MerchantNormalizer.normalize($0) })
+            for key in keys { expected[key] = max(expected[key] ?? 0, b.typicalCents) }
         }
         func isUsualBill(_ t: Transaction) -> Bool {
             guard let typical = expected[MerchantNormalizer.normalize(t)] else { return false }

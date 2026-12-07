@@ -72,12 +72,15 @@ struct SpendingRecurringSection: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(Fmt.long(d)).font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.muted)
                         ForEach(items, id: \.stream.id) { s in
-                            HStack {
-                                Circle().fill(dotColor(s.state)).frame(width: 8, height: 8)
-                                Text(s.stream.merchant).font(Typography.body).foregroundStyle(Theme.ink)
-                                Spacer()
-                                Text(Fmt.money(s.paid?.amountCents ?? s.stream.typicalCents)).font(Typography.amount).foregroundStyle(Theme.ink)
+                            NavigationLink(value: SpendingRoute.bill(s.stream.id)) {
+                                HStack {
+                                    Circle().fill(dotColor(s.state)).frame(width: 8, height: 8)
+                                    Text(s.stream.merchant).font(Typography.body).foregroundStyle(Theme.ink).lineLimit(1)
+                                    Spacer()
+                                    Text(Fmt.money(s.paid?.amountCents ?? s.stream.typicalCents)).font(Typography.amount).foregroundStyle(Theme.ink)
+                                }
                             }
+                            .buttonStyle(.plain)
                         }
                         ForEach(pay, id: \.day) { p in
                             HStack {
@@ -146,19 +149,28 @@ struct SpendingRecurringSection: View {
     @ViewBuilder
     private func streamRows(_ streams: [RecurringStream], status: [StreamMonthStatus], ins: Insights) -> some View {
         ForEach(streams) { s in
-            let st = status.first { $0.stream.id == s.id }
-            MoneyRow(title: s.merchant, subtitle: subtitle(s, ins: ins), dotColor: ins.category(s.categoryID).color) {
-                VStack(alignment: .trailing, spacing: 4) {
-                    Text(Fmt.money(s.typicalCents)).font(Typography.amount).foregroundStyle(Theme.ink)
-                    stateTag(st)
+            // The latest due day this month that's late, else the next one coming up, else the last one paid.
+            let mine = status.filter { $0.stream.id == s.id }
+            let st = mine.last { $0.state == .overdue } ?? mine.first { $0.state == .upcoming } ?? mine.last
+            NavigationLink(value: SpendingRoute.bill(s.id)) {
+                MoneyRow(title: s.merchant, subtitle: subtitle(s, status: st), dotColor: ins.category(s.categoryID).color) {
+                    VStack(alignment: .trailing, spacing: 4) {
+                        Text(Fmt.money(s.typicalCents)).font(Typography.amount).foregroundStyle(Theme.ink)
+                        stateTag(st)
+                    }
                 }
             }
+            .buttonStyle(.plain)
         }
     }
 
-    private func subtitle(_ s: RecurringStream, ins: Insights) -> String {
+    private func subtitle(_ s: RecurringStream, status: StreamMonthStatus? = nil) -> String {
         var parts = [spendingCadenceLabel(s.cadence)]
-        if let n = s.nextDay { parts.append("next \(Fmt.short(n))") }
+        if let st = status, st.state == .overdue {
+            parts.append("was due \(Fmt.short(st.expectedDay))")
+        } else if let n = s.nextDay {
+            parts.append("next \(Fmt.short(n))")
+        }
         if s.amountVaries { parts.append("amount varies") }
         return parts.joined(separator: " · ")
     }
@@ -169,7 +181,7 @@ struct SpendingRecurringSection: View {
             .sorted { ($0.nextDay ?? $0.lastDay) < ($1.nextDay ?? $1.lastDay) }
         let subs = ins.bills.filter(\.isSubscription)
             .sorted { spendingMonthlyCents($0) > spendingMonthlyCents($1) }
-        let inflows = ins.ledger.recurring.filter { $0.direction == .inflow && $0.isActive && $0.source == (ins.ledger.recurring.contains { $0.source == .plaid } ? .plaid : .local) }
+        let inflows = ins.incomeStreams
         Card("Bills", warning: Fmt.month(m)) {
             if bills.isEmpty { Text("No recurring bills found.").font(Typography.sub).foregroundStyle(Theme.muted) }
             streamRows(bills, status: status, ins: ins)
@@ -185,9 +197,12 @@ struct SpendingRecurringSection: View {
                 }
             }
             ForEach(inflows) { s in
-                MoneyRow(title: s.merchant, subtitle: subtitle(s, ins: ins), dotColor: Theme.accent) {
-                    Text(Fmt.money(s.typicalCents)).font(Typography.amount).foregroundStyle(Theme.accent)
+                NavigationLink(value: SpendingRoute.bill(s.id)) {
+                    MoneyRow(title: s.merchant, subtitle: subtitle(s), dotColor: Theme.accent) {
+                        Text(Fmt.money(s.typicalCents)).font(Typography.amount).foregroundStyle(Theme.accent)
+                    }
                 }
+                .buttonStyle(.plain)
             }
             if ins.payroll.schedule == nil && inflows.isEmpty {
                 Text("No recurring income found.").font(Typography.sub).foregroundStyle(Theme.muted)

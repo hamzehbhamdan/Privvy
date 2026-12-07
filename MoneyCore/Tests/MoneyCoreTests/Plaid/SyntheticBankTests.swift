@@ -93,8 +93,10 @@ struct SyntheticBankTests {
         let pending = all.filter(\.pending)
         #expect(!pending.isEmpty)
         #expect(pending.allSatisfy { DayKey(iso: $0.date)! >= today.adding(days: -1) })
-        let names = Set(bank.outflowStreams.compactMap(\.merchantName))
-        #expect(Set(["Streamflix", "CloudNote", "AI Assist Pro", "Maple Court Apartments"]).isSubset(of: names))
+        let names = Set(bank.outflowStreams.compactMap(\.description))
+        #expect(Set(["Streamflix", "CloudNote", "AI Assist Pro", "Maple Court Apartments", "Transfer to Savings"]).isSubset(of: names))
+        // Like real Plaid data: a bare plan name, and a transfer with no merchant name.
+        #expect(bank.outflowStreams.contains { $0.merchantName == "Pro" } && bank.outflowStreams.contains { $0.merchantName == "" })
         #expect(bank.inflowStreams.first?.frequency == "SEMI_MONTHLY")
         let streams = RecurringGetResponse(inflowStreams: bank.inflowStreams, outflowStreams: bank.outflowStreams).toDomain()
         #expect(streams.allSatisfy { $0.lastDay <= today && ($0.nextDay ?? today.adding(days: 1)) > today })

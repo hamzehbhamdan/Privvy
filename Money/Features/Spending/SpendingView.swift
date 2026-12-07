@@ -60,6 +60,7 @@ struct SpendingView: View {
         .navigationDestination(for: SpendingRoute.self) { route in
             switch route {
             case .merchant(let key): MerchantDetailView(merchant: key)
+            case .bill(let id): BillDetailView(id: id)
             case .rules: RulesView()
             case .review: AIReviewView()
             }
@@ -82,6 +83,7 @@ struct SpendingView: View {
 /// Screens pushed from Spending.
 enum SpendingRoute: Hashable {
     case merchant(String)
+    case bill(String)
     case rules
     case review
 }

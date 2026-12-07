@@ -38,6 +38,16 @@ import Testing
         let expected = ledger.accounts.filter(\.includeInNetWorth).reduce(Cents(0)) { $0 + $1.netWorthCents }
         #expect(todayNW.totalCents == expected)
 
+        // Bills come out named and classified from their charges: the stream Plaid only called "Pro" is named for
+        // its merchant, the blank-named savings transfer isn't a bill, and every bill in a month it was charged is paid.
+        let insights = Insights(ledger: ledger, netWorthDays: days, today: Self.today)
+        let billNames = Set(insights.bills.map(\.merchant))
+        #expect(billNames.contains("AI Assist Pro") && billNames.contains("Maple Court Apartments"))
+        #expect(!billNames.contains("Pro") && !billNames.contains("") && !billNames.contains { $0.contains("Transfer") })
+        #expect(insights.bills.allSatisfy { !$0.transactionIDs.isEmpty && $0.categoryID != nil })
+        let november = insights.billStatus(month: MonthKey(year: 2026, month: 11))
+        #expect(!november.isEmpty && november.allSatisfy { $0.state == .paid })
+
         // A category's monthly total equals the sum of the rows shown in it.
         let summaryCalc = SpendingSummary(ledger: ledger)
         let month = MonthKey(year: 2026, month: 11)

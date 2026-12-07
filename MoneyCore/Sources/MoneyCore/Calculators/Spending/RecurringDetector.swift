@@ -127,6 +127,7 @@ public enum RecurringDetector {
             id: "local:\(key)", accountID: last.accountID, merchant: last.displayMerchant, cadence: cadence,
             typicalCents: typical, lastDay: last.day, nextDay: next, categoryID: last.categoryID ?? last.userCategoryID,
             isSubscription: subscription, isActive: isActive(nextDay: next, cadence: cadence, today: today),
-            source: .local, direction: .outflow, amountVaries: varies)
+            source: .local, direction: .outflow, amountVaries: varies,
+            transactionIDs: kept.map(\.id), firstDay: kept.first?.day)
     }
 }

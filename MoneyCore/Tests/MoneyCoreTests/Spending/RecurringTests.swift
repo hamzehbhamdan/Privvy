@@ -161,17 +161,19 @@ import Foundation
         #expect(r.map(\.day) == [DayKey(2026, 1, 31), DayKey(2026, 2, 28), DayKey(2026, 3, 31), DayKey(2026, 4, 30)])
     }
 
-    @Test func monthStatusMatchesWithinFiveDaysAndTwentyFivePercent() {
+    @Test func monthStatusMatchesTheClosestDueDayAndTwentyFivePercent() {
         let s = stream("netflix", .monthly, next: DayKey(2026, 12, 10), cents: 1_599, merchant: "Netflix")
         let m = MonthKey(year: 2026, month: 12)
         let paid = Fx.txn("p", DayKey(2026, 12, 8), 1_599, name: "NETFLIX.COM")
         let r = RecurringSchedule.monthStatus([s], month: m, transactions: [paid], today: DayKey(2026, 12, 12))
         #expect(r.count == 1 && r[0].paid?.id == "p" && r[0].state == .paid && r[0].expectedDay == DayKey(2026, 12, 10))
 
-        let late = Fx.txn("l", DayKey(2026, 12, 16), 1_599, name: "Netflix")         // 6 days off
-        #expect(RecurringSchedule.monthStatus([s], month: m, transactions: [late], today: DayKey(2026, 12, 12))[0].paid == nil)
-        let edge = Fx.txn("e", DayKey(2026, 12, 15), 1_599, name: "Netflix")         // exactly 5 days
-        #expect(RecurringSchedule.monthStatus([s], month: m, transactions: [edge], today: DayKey(2026, 12, 12))[0].paid?.id == "e")
+        // A week late still pays Dec 10: it's closer to it than to Jan 10.
+        let late = Fx.txn("l", DayKey(2026, 12, 17), 1_599, name: "Netflix")
+        #expect(RecurringSchedule.monthStatus([s], month: m, transactions: [late], today: DayKey(2026, 12, 20))[0].paid?.id == "l")
+        // Dec 26 is closer to Jan 10, so it doesn't pay December.
+        let next = Fx.txn("n", DayKey(2026, 12, 26), 1_599, name: "Netflix")
+        #expect(RecurringSchedule.monthStatus([s], month: m, transactions: [next], today: DayKey(2026, 12, 27))[0].paid == nil)
 
         let pricey = Fx.txn("x", DayKey(2026, 12, 10), 2_100, name: "Netflix")        // +31%
         #expect(RecurringSchedule.monthStatus([s], month: m, transactions: [pricey], today: DayKey(2026, 12, 12))[0].paid == nil)

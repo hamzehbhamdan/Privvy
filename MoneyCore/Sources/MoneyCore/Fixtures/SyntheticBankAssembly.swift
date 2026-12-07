@@ -155,12 +155,23 @@ extension SyntheticBankBuilder {
             let last = current <= today ? current : monthly(bill.dom, in: thisMonth.previous)
             let next = current > today ? current : monthly(bill.dom, in: thisMonth.next)
             let amount = PlaidStreamAmount(amount: PlaidMoney.dollars(cents: bill.typicalCents), isoCurrencyCode: "USD")
+            // Like real Plaid data: some streams carry only the plan name.
             return PlaidRecurringStream(
-                streamId: "strm_\(bill.id)", accountId: bill.account, merchantName: bill.merchant, description: bill.merchant,
+                streamId: "strm_\(bill.id)", accountId: bill.account, merchantName: bill.id == "aiassist" ? "Pro" : bill.merchant,
+                description: bill.merchant,
                 frequency: "MONTHLY", averageAmount: amount, lastAmount: amount, firstDate: start.iso, lastDate: last.iso,
                 predictedNextDate: next.iso, isActive: true, status: "MATURE",
                 personalFinanceCategory: PlaidPFC(primary: bill.pfc.primary, detailed: bill.pfc.detailed, confidenceLevel: "HIGH"))
         }
+        // Plaid lists transfers as outflow streams too, often with a blank merchant name. They aren't bills.
+        let savings = PlaidStreamAmount(amount: PlaidMoney.dollars(cents: 150_000), isoCurrencyCode: "USD")
+        let sixteenth = monthly(16, in: thisMonth) <= today ? monthly(16, in: thisMonth) : monthly(16, in: thisMonth.previous)
+        let transfer = PlaidRecurringStream(
+            streamId: "strm_savings", accountId: Ids.checking, merchantName: "", description: "Transfer to Savings",
+            frequency: "MONTHLY", averageAmount: savings, lastAmount: savings, firstDate: start.iso, lastDate: sixteenth.iso,
+            predictedNextDate: sixteenth.monthKey.next.firstDay.adding(days: 15).iso, isActive: true, status: "MATURE",
+            personalFinanceCategory: PlaidPFC(primary: "TRANSFER_OUT", detailed: "TRANSFER_OUT_SAVINGS", confidenceLevel: "HIGH"))
+        let outflowAll = outflow + [transfer]
         let paydays = [thisMonth.previous, thisMonth, thisMonth.next].flatMap { Self.paydays($0) }
         let salary = PlaidStreamAmount(amount: -PlaidMoney.dollars(cents: Self.salaryCents), isoCurrencyCode: "USD")
         let inflow = [PlaidRecurringStream(
@@ -169,7 +180,7 @@ extension SyntheticBankBuilder {
             lastDate: paydays.filter { $0 <= today }.max()?.iso, predictedNextDate: paydays.filter { $0 > today }.min()?.iso,
             isActive: true, status: "MATURE",
             personalFinanceCategory: PlaidPFC(primary: "INCOME", detailed: "INCOME_WAGES", confidenceLevel: "HIGH"))]
-        return (outflow, inflow)
+        return (outflowAll, inflow)
     }
 
     private func makeLiabilities() -> [PlaidCreditLiability] {

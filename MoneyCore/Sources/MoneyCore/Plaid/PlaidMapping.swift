@@ -40,6 +40,16 @@ extension PlaidAccount {
     }
 }
 
+// MARK: - Text
+
+enum PlaidText {
+    /// Nil for nil, empty or whitespace-only strings.
+    static func nonBlank(_ s: String?) -> String? {
+        guard let t = s?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty else { return nil }
+        return t
+    }
+}
+
 // MARK: - Transactions
 
 extension PlaidTransaction {
@@ -49,7 +59,7 @@ extension PlaidTransaction {
         return Transaction(
             id: transactionId, accountID: accountId, day: day,
             authorizedDay: authorizedDate.flatMap { DayKey(iso: $0) },
-            amountCents: PlaidMoney.cents(amount), name: name, merchantName: merchantName,
+            amountCents: PlaidMoney.cents(amount), name: name, merchantName: PlaidText.nonBlank(merchantName),
             pfcPrimary: personalFinanceCategory?.primary, pfcDetailed: personalFinanceCategory?.detailed,
             pending: pending, pendingTransactionID: pendingTransactionId)
     }
@@ -80,13 +90,19 @@ extension PlaidRecurringStream {
         let primary = personalFinanceCategory?.primary ?? ""
         let subscriptionCategories: Set<String> = ["ENTERTAINMENT", "PERSONAL_CARE", "GENERAL_SERVICES"]
         let periodic: Set<Cadence> = [.weekly, .monthly, .yearly]
+        // Plaid sends "" rather than null for streams it couldn't name (often transfers); the app names those
+        // from their transactions (`BillResolver`).
         return RecurringStream(
-            id: streamId, accountID: accountId, merchant: merchantName ?? description ?? "Unknown",
+            id: streamId, accountID: accountId,
+            merchant: PlaidText.nonBlank(merchantName) ?? PlaidText.nonBlank(description) ?? "",
             cadence: cadence, typicalCents: average, lastDay: last,
             nextDay: predictedNextDate.flatMap { DayKey(iso: $0) }, categoryID: nil,
             isSubscription: direction == .outflow && periodic.contains(cadence) && subscriptionCategories.contains(primary),
             isActive: isActive && status?.uppercased() != "TOMBSTONED",
-            source: .plaid, direction: direction, amountVaries: varies)
+            source: .plaid, direction: direction, amountVaries: varies,
+            transactionIDs: transactionIds ?? [], detail: PlaidText.nonBlank(description),
+            pfcPrimary: personalFinanceCategory?.primary, pfcDetailed: personalFinanceCategory?.detailed,
+            firstDay: firstDate.flatMap { DayKey(iso: $0) })
     }
 }
 

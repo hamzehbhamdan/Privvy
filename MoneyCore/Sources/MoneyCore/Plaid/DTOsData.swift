@@ -103,6 +103,28 @@ public struct PlaidRecurringStream: Codable, Hashable, Sendable {
     /// MATURE, EARLY_DETECTION, TOMBSTONED.
     public var status: String?
     public var personalFinanceCategory: PlaidPFC?
+    /// The transactions Plaid grouped into this stream.
+    public var transactionIds: [String]?
+
+    public init(streamId: String, accountId: String, merchantName: String? = nil, description: String? = nil,
+                frequency: String, averageAmount: PlaidStreamAmount? = nil, lastAmount: PlaidStreamAmount? = nil,
+                firstDate: String? = nil, lastDate: String? = nil, predictedNextDate: String? = nil, isActive: Bool,
+                status: String? = nil, personalFinanceCategory: PlaidPFC? = nil, transactionIds: [String]? = nil) {
+        self.streamId = streamId
+        self.accountId = accountId
+        self.merchantName = merchantName
+        self.description = description
+        self.frequency = frequency
+        self.averageAmount = averageAmount
+        self.lastAmount = lastAmount
+        self.firstDate = firstDate
+        self.lastDate = lastDate
+        self.predictedNextDate = predictedNextDate
+        self.isActive = isActive
+        self.status = status
+        self.personalFinanceCategory = personalFinanceCategory
+        self.transactionIds = transactionIds
+    }
 }
 
 public struct RecurringGetResponse: Codable, Hashable, Sendable {

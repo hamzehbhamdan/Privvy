@@ -19,6 +19,8 @@ public struct Insights: Sendable {
     public let payroll: PayrollProjector
     /// Active outflow streams: Plaid's when present, otherwise the local detector's.
     public let bills: [RecurringStream]
+    /// Recurring deposits other than paychecks and transfers between the user's own accounts.
+    public let incomeStreams: [RecurringStream]
     public let netWorthDays: [NetWorthDay]
     /// Today's money in transit between counted accounts (see `TransferTransit`); included in `netWorthCents`.
     public let inTransitCents: Cents
@@ -41,8 +43,11 @@ public struct Insights: Sendable {
         payroll = PayrollProjector(transactions: salary)
         let plaid = ledger.recurring.filter { $0.source == .plaid }
         let source = plaid.isEmpty ? ledger.recurring : plaid
-        bills = source.filter { $0.isActive && $0.direction == .outflow }
-            .sorted { $0.merchant.localizedCaseInsensitiveCompare($1.merchant) == .orderedAscending }
+        let resolved = BillResolver.resolve(source.filter(\.isActive), transactions: ledger.transactions,
+                                            categories: ledger.categories, today: today,
+                                            hasPayroll: payroll.schedule != nil)
+        bills = resolved.bills
+        incomeStreams = resolved.income
     }
 
     public var currentMonth: MonthKey { today.monthKey }
@@ -77,6 +82,12 @@ public struct Insights: Sendable {
     }
 
     // MARK: Recurring and upcoming
+
+    /// The charges behind a bill (or deposits behind income), newest first.
+    public func charges(of s: RecurringStream) -> [Transaction] {
+        let ids = Set(s.transactionIDs)
+        return ledger.transactions.filter { ids.contains($0.id) }.sorted { ($0.day, $0.id) > ($1.day, $1.id) }
+    }
 
     public func billStatus(month: MonthKey) -> [StreamMonthStatus] {
         RecurringSchedule.monthStatus(bills, month: month, transactions: ledger.transactions, today: today)

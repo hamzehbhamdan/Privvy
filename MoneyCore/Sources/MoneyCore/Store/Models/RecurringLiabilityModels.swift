@@ -18,6 +18,12 @@ public final class RecurringStreamModel {
     public var sourceRaw: String = StreamSource.local.rawValue
     public var directionRaw: String = StreamDirection.outflow.rawValue
     public var amountVaries: Bool = false
+    /// Comma-joined transaction ids (Plaid ids have no commas).
+    public var transactionIDsJoined: String = ""
+    public var detail: String?
+    public var pfcPrimary: String?
+    public var pfcDetailed: String?
+    public var firstDayRaw: Int?
 
     public init(from d: RecurringStream, itemID: String) {
         id = d.id
@@ -38,6 +44,11 @@ public final class RecurringStreamModel {
         sourceRaw = d.source.rawValue
         directionRaw = d.direction.rawValue
         amountVaries = d.amountVaries
+        transactionIDsJoined = d.transactionIDs.joined(separator: ",")
+        detail = d.detail
+        pfcPrimary = d.pfcPrimary
+        pfcDetailed = d.pfcDetailed
+        firstDayRaw = d.firstDay?.raw
     }
 
     public var domain: RecurringStream {
@@ -47,7 +58,10 @@ public final class RecurringStreamModel {
                         nextDay: nextDayRaw.map(DayKey.init(raw:)),
                         categoryID: categoryID.map { CategoryID($0) }, isSubscription: isSubscription, isActive: isActive,
                         source: StreamSource(rawValue: sourceRaw) ?? .local,
-                        direction: StreamDirection(rawValue: directionRaw) ?? .outflow, amountVaries: amountVaries)
+                        direction: StreamDirection(rawValue: directionRaw) ?? .outflow, amountVaries: amountVaries,
+                        transactionIDs: transactionIDsJoined.split(separator: ",").map(String.init),
+                        detail: detail, pfcPrimary: pfcPrimary, pfcDetailed: pfcDetailed,
+                        firstDay: firstDayRaw.map(DayKey.init(raw:)))
     }
 }
 

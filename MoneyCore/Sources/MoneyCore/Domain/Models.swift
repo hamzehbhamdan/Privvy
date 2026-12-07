@@ -219,7 +219,10 @@ public struct Transaction: Identifiable, Hashable, Codable, Sendable {
     }
 
     /// Merchant name if Plaid gave one, otherwise the raw name.
-    public var displayMerchant: String { merchantName ?? name }
+    public var displayMerchant: String {
+        if let m = merchantName, !m.trimmingCharacters(in: .whitespaces).isEmpty { return m }
+        return name
+    }
 }
 
 public enum RuleMatchKind: String, Codable, Sendable {
@@ -311,10 +314,22 @@ public struct RecurringStream: Identifiable, Hashable, Codable, Sendable {
     public var source: StreamSource
     public var direction: StreamDirection
     public var amountVaries: Bool
+    /// The charges (or deposits) behind the stream: Plaid's `transaction_ids`, or the rows the local detector grouped.
+    public var transactionIDs: [String]
+    /// Plaid's description of the stream (usually the raw bank wording), kept for naming.
+    public var detail: String?
+    public var pfcPrimary: String?
+    public var pfcDetailed: String?
+    /// First charge seen.
+    public var firstDay: DayKey?
+    /// Days of the month it's due on, worked out from its charges (two for twice a month). Not stored.
+    public var daysOfMonth: [Int]
 
     public init(id: String, accountID: String? = nil, merchant: String, cadence: Cadence, typicalCents: Cents,
                 lastDay: DayKey, nextDay: DayKey? = nil, categoryID: CategoryID? = nil, isSubscription: Bool = false,
-                isActive: Bool = true, source: StreamSource, direction: StreamDirection = .outflow, amountVaries: Bool = false) {
+                isActive: Bool = true, source: StreamSource, direction: StreamDirection = .outflow, amountVaries: Bool = false,
+                transactionIDs: [String] = [], detail: String? = nil, pfcPrimary: String? = nil, pfcDetailed: String? = nil,
+                firstDay: DayKey? = nil, daysOfMonth: [Int] = []) {
         self.id = id
         self.accountID = accountID
         self.merchant = merchant
@@ -328,6 +343,41 @@ public struct RecurringStream: Identifiable, Hashable, Codable, Sendable {
         self.source = source
         self.direction = direction
         self.amountVaries = amountVaries
+        self.transactionIDs = transactionIDs
+        self.detail = detail
+        self.pfcPrimary = pfcPrimary
+        self.pfcDetailed = pfcDetailed
+        self.firstDay = firstDay
+        self.daysOfMonth = daysOfMonth
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, accountID, merchant, cadence, typicalCents, lastDay, nextDay, categoryID, isSubscription, isActive
+        case source, direction, amountVaries, transactionIDs, detail, pfcPrimary, pfcDetailed, firstDay, daysOfMonth
+    }
+
+    /// Backups written before the newer fields existed still decode.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        accountID = try c.decodeIfPresent(String.self, forKey: .accountID)
+        merchant = try c.decode(String.self, forKey: .merchant)
+        cadence = try c.decode(Cadence.self, forKey: .cadence)
+        typicalCents = try c.decode(Cents.self, forKey: .typicalCents)
+        lastDay = try c.decode(DayKey.self, forKey: .lastDay)
+        nextDay = try c.decodeIfPresent(DayKey.self, forKey: .nextDay)
+        categoryID = try c.decodeIfPresent(CategoryID.self, forKey: .categoryID)
+        isSubscription = try c.decode(Bool.self, forKey: .isSubscription)
+        isActive = try c.decode(Bool.self, forKey: .isActive)
+        source = try c.decode(StreamSource.self, forKey: .source)
+        direction = try c.decode(StreamDirection.self, forKey: .direction)
+        amountVaries = try c.decode(Bool.self, forKey: .amountVaries)
+        transactionIDs = try c.decodeIfPresent([String].self, forKey: .transactionIDs) ?? []
+        detail = try c.decodeIfPresent(String.self, forKey: .detail)
+        pfcPrimary = try c.decodeIfPresent(String.self, forKey: .pfcPrimary)
+        pfcDetailed = try c.decodeIfPresent(String.self, forKey: .pfcDetailed)
+        firstDay = try c.decodeIfPresent(DayKey.self, forKey: .firstDay)
+        daysOfMonth = try c.decodeIfPresent([Int].self, forKey: .daysOfMonth) ?? []
     }
 }
 
