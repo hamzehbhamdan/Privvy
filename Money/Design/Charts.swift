@@ -61,6 +61,9 @@ struct TrendChart: View {
     let series: [Series]
     var reference: (value: Double, label: String)? = nil
     var height: CGFloat = 200
+    /// Scale the y axis to the values, filled areas included (balances). Off keeps a filled area's axis at zero
+    /// (spending so far against a plan).
+    var fitToData = false
     var xFormat: Date.FormatStyle = .dateTime.month(.abbreviated).day()
     /// Date format in the readout.
     var readoutFormat: Date.FormatStyle = .dateTime.month(.abbreviated).day()
@@ -78,13 +81,28 @@ struct TrendChart: View {
         return rows.reversed()
     }
 
+    /// With a filled series, the y range the values need, padded a little. Areas fill down to its bottom instead of
+    /// to zero: an area down to zero pulls the axis to $0 and flattens a week's move on a six-figure balance.
+    private var areaDomain: ClosedRange<Double>? {
+        guard fitToData, series.contains(where: \.area) else { return nil }
+        var values = series.flatMap { $0.points.map(\.value) }
+        if let reference { values.append(reference.value) }
+        guard let lo = values.min(), let hi = values.max() else { return nil }
+        let pad = max((hi - lo) * 0.15, abs(hi) * 0.01, 1)
+        return (lo >= 0 ? max(0, lo - pad) : lo - pad)...(hi + pad)
+    }
+
     var body: some View {
         let snapped = selected.flatMap { nearestDate($0, in: series.flatMap { $0.points.map(\.date) }) }
-        Chart {
+        let domain = areaDomain
+        let values = series.flatMap { $0.points.map(\.value) }
+        let span = domain.map { $0.upperBound - $0.lowerBound } ?? ((values.max() ?? 0) - (values.min() ?? 0))
+        let chart = Chart {
             ForEach(series) { s in
                 ForEach(s.points) { p in
                     if s.area {
-                        AreaMark(x: .value("Day", p.date), y: .value("Value", p.value))
+                        AreaMark(x: .value("Day", p.date), yStart: .value("Base", domain?.lowerBound ?? 0),
+                                 yEnd: .value("Value", p.value))
                             .foregroundStyle(s.color.opacity(0.10))
                             .interpolationMethod(.monotone)
                     }
@@ -126,7 +144,7 @@ struct TrendChart: View {
             AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { v in
                 AxisGridLine().foregroundStyle(Theme.line)
                 AxisValueLabel {
-                    if let d = v.as(Double.self) { Text(compactDollars(d)).font(.system(size: 10.5)).foregroundStyle(Theme.muted) }
+                    if let d = v.as(Double.self) { Text(compactDollars(d, span: span)).font(.system(size: 10.5)).foregroundStyle(Theme.muted) }
                 }
             }
         }
@@ -135,9 +153,13 @@ struct TrendChart: View {
                 AxisValueLabel(format: xFormat).font(.system(size: 10.5)).foregroundStyle(Theme.muted)
             }
         }
-        .chartYScale(domain: .automatic(includesZero: false))
         .chartXSelection(value: $selected)
         .frame(height: height)
+        if let domain {
+            chart.chartYScale(domain: domain)
+        } else {
+            chart.chartYScale(domain: .automatic(includesZero: false))
+        }
     }
 }
 
@@ -237,9 +259,16 @@ struct StackBar: View {
 }
 
 /// "$1.2K"-style label for chart axes (display only).
-func compactDollars(_ v: Double) -> String {
+/// `span` is the range an axis covers: a narrow one gets a decimal or two so neighbouring labels differ
+/// ($66.5K, not $67K twice).
+func compactDollars(_ v: Double, span: Double? = nil) -> String {
     let a = abs(v), sign = v < 0 ? "-" : ""
-    if a >= 1_000_000 { return "\(sign)$\(String(format: a >= 10_000_000 ? "%.0f" : "%.1f", a / 1_000_000))M" }
-    if a >= 1000 { return "\(sign)$\(String(format: a >= 10_000 ? "%.0f" : "%.1f", a / 1000))K" }
+    func digits(_ unit: Double, _ standard: Int) -> Int {
+        guard let span, span > 0 else { return standard }
+        // About three labels across the span: enough digits of the unit to tell them apart.
+        return max(standard, min(2, Int(ceil(log10(unit * 3 / span)))))
+    }
+    if a >= 1_000_000 { return "\(sign)$\(String(format: "%.\(digits(1_000_000, a >= 10_000_000 ? 0 : 1))f", a / 1_000_000))M" }
+    if a >= 1000 { return "\(sign)$\(String(format: "%.\(digits(1000, a >= 10_000 ? 0 : 1))f", a / 1000))K" }
     return "\(sign)$\(Int(a.rounded()))"
 }

@@ -93,6 +93,10 @@ import Testing
 
     @Test func downsampleCounts() {
         let all = series(days: 800)
+        let oneWeek = NetWorthSeries.downsample(all, range: .oneWeek, today: today)
+        #expect(oneWeek.count == 8)     // Nov 29 ... Dec 6, every day
+        #expect(oneWeek.first?.day == DayKey(2026, 11, 29))
+        #expect(oneWeek.last?.day == today)
         let oneMonth = NetWorthSeries.downsample(all, range: .oneMonth, today: today)
         #expect(oneMonth.count == 31)   // Nov 6 ... Dec 6
         #expect(oneMonth.first?.day == DayKey(2026, 11, 6))
@@ -171,6 +175,7 @@ import Testing
     }
 
     @Test func rangeStartDays() {
+        #expect(NetWorthRange.oneWeek.startDay(today: today) == DayKey(2026, 11, 29))
         #expect(NetWorthRange.oneMonth.startDay(today: today) == DayKey(2026, 11, 6))
         #expect(NetWorthRange.oneYear.startDay(today: today) == DayKey(2025, 12, 6))
         #expect(NetWorthRange.all.startDay(today: today) == nil)

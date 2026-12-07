@@ -1,12 +1,13 @@
 import Foundation
 
-/// Range control on the Home net worth card.
+/// Range control on the Home net worth and Investments cards.
 public enum NetWorthRange: String, CaseIterable, Sendable {
-    case oneMonth, threeMonths, sixMonths, oneYear, all
+    case oneWeek, oneMonth, threeMonths, sixMonths, oneYear, all
 
     /// First day of the range (inclusive), or nil for `.all`.
     public func startDay(today: DayKey) -> DayKey? {
         switch self {
+        case .oneWeek: today.adding(days: -7)
         case .oneMonth: today.addingMonths(-1)
         case .threeMonths: today.addingMonths(-3)
         case .sixMonths: today.addingMonths(-6)
@@ -127,14 +128,14 @@ public enum NetWorthSeries {
         return result
     }
 
-    /// Chart points for a range: 1M daily, 3M weekly (every 7th day counting back from the latest day),
+    /// Chart points for a range: 1W and 1M daily, 3M weekly (every 7th day counting back from the latest day),
     /// 6M / 1Y / All month-ends plus the latest day. Output is ascending.
     public static func downsample(_ days: [NetWorthDay], range: NetWorthRange, today: DayKey) -> [NetWorthDay] {
         let sorted = days.filter { $0.day <= today }.sorted { $0.day < $1.day }
         guard let last = sorted.last else { return [] }
         let inRange = sorted.filter { d in range.startDay(today: today).map { d.day >= $0 } ?? true }
         switch range {
-        case .oneMonth:
+        case .oneWeek, .oneMonth:
             return inRange
         case .threeMonths:
             return inRange.filter { last.day.days(since: $0.day) % 7 == 0 }

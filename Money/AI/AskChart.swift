@@ -39,7 +39,7 @@ extension AskData {
     enum ChartSubject: String { case spending, income, netWorth = "net worth", investments }
     enum ChartSplit: String { case month, week, day, category, merchant }
 
-    static let chartPeriods = ["this month", "last month", "3 months", "6 months", "12 months", "this year"]
+    static let chartPeriods = ["past week", "this month", "last month", "3 months", "6 months", "12 months", "this year"]
 
     /// A period the question names outright. It wins over the model's pick, which can drift on small models.
     static func periodHint(_ question: String) -> String? {
@@ -51,12 +51,14 @@ extension AskData {
         if has("3 month", "three month", "quarter") { return "3 months" }
         if has("last month", "previous month") { return "last month" }
         if has("this month") { return "this month" }
+        if has("this week", "past week", "last week", "7 days", "seven days") { return "past week" }
         return nil
     }
 
     func chartRange(_ period: String) -> DayRange {
         let m = today.monthKey
         switch period.lowercased().trimmingCharacters(in: .whitespaces) {
+        case "past week": return DayRange(today.adding(days: -6), today)
         case "this month": return DayRange(m.firstDay, today)
         case "last month": let p = m.adding(months: -1); return DayRange(p.firstDay, p.lastDay)
         case "3 months": return DayRange(m.adding(months: -2).firstDay, today)
@@ -74,6 +76,8 @@ extension AskData {
         }
         var split = ChartSplit(rawValue: rawSplit.lowercased().trimmingCharacters(in: .whitespaces)) ?? .month
         var range = chartRange(period)
+        // A week is a handful of days: bars per day, not one bar for the week or month.
+        if period.lowercased().trimmingCharacters(in: .whitespaces) == "past week", split == .month || split == .week { split = .day }
         // A month-by-month chart of one month is a single bar: show the last 6 months instead.
         if split == .month, range.start.monthKey == range.end.monthKey,
            [ChartSubject.spending, .income].contains(ChartSubject(rawValue: rawSubject.lowercased().trimmingCharacters(in: .whitespaces))) {
@@ -93,6 +97,7 @@ extension AskData {
         case .netWorth, .investments:
             // Same windows as the net worth card (1 year back from today), so the chart and NetWorth tool agree.
             switch period.lowercased().trimmingCharacters(in: .whitespaces) {
+            case "past week": range = DayRange(today.adding(days: -7), today)
             case "3 months": range = DayRange(today.addingMonths(-3), today)
             case "6 months": range = DayRange(today.addingMonths(-6), today)
             case "12 months": range = DayRange(today.addingMonths(-12), today)
@@ -370,7 +375,7 @@ struct AskChartView: View {
             run.append(p)
         }
         flush(nil)
-        return TrendChart(series: series, height: 170, readoutFormat: Self.utcDay)
+        return TrendChart(series: series, height: 170, fitToData: true, readoutFormat: Self.utcDay)
     }
 
     private static let utcDay: Date.FormatStyle = {

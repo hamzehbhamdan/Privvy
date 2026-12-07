@@ -66,11 +66,11 @@ private struct HomeNetWorthCard: View {
                     changeLabel(points)
                 }
                 if points.count > 1 {
-                    TrendChart(series: series(points), height: 160, readoutFormat: Self.utcDay)
+                    TrendChart(series: series(points), height: 160, fitToData: true, readoutFormat: Self.utcDay)
                 } else {
                     Callout { Text("History appears here once an account has synced.") }
                 }
-                SegmentedTrack(options: [(NetWorthRange.oneMonth, "1M"), (.threeMonths, "3M"), (.sixMonths, "6M"),
+                SegmentedTrack(options: [(NetWorthRange.oneWeek, "1W"), (.oneMonth, "1M"), (.threeMonths, "3M"), (.sixMonths, "6M"),
                                          (.oneYear, "1Y"), (.all, "All")], selection: $range)
                 VStack(spacing: 8) {
                     StackBar(segments: [.init(id: "assets", value: Double(max(assets, 0)), color: Theme.accent),

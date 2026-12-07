@@ -11,6 +11,10 @@ struct AskMessage: Identifiable, Equatable {
     var charts: [AskChart] = []
     /// True when the answer was worked out directly from the numbers instead of by the model.
     var computedDirectly = false
+    /// A greeting, thanks or similar, answered without the model. Left out of the recap a new session gets.
+    var smallTalk = false
+    /// Questions to tap next (after a greeting or "what can you do").
+    var followUps: [String] = []
     var pending = true
 }
 
@@ -42,13 +46,22 @@ final class AskModel {
         defer { thinking = false }
         let data = AskData(insights: insights)
 
-        if let r = AskFallback.chart(question, data: data), r.chart != nil {
+        if let talk = SmallTalk.classify(question), !(talk == .acknowledgement && previousAnswerAsked(before: index)) {
+            // "hi", "thanks", "what can you do": a reply of its own, never a figure from the last question.
+            messages[index].answer = talk.reply
+            messages[index].smallTalk = true
+            messages[index].computedDirectly = true
+            if talk.offersSuggestions {
+                let asked = Set(messages.map(\.question))
+                messages[index].followUps = Array(Self.suggestions.filter { !asked.contains($0) }.prefix(3))
+            }
+        } else if let r = AskFallback.chart(question, data: data), r.chart != nil {
             // A plain chart request: draw it and describe it from the same numbers, so the words can't disagree.
             messages[index].answer = r.sentence
             messages[index].charts = [r.chart!]
             messages[index].computedDirectly = true
         } else if AIAvailability.isAvailable, let r = await askModel(question, data: data) {
-            messages[index].answer = r.text
+            messages[index].answer = Self.repaired(r.text, results: r.results)
             messages[index].chips = r.results.filter { $0.chart == nil }.map(\.chip)
             messages[index].charts = Array(r.results.compactMap(\.chart).suffix(2))
         } else if let r = AskFallback.answer(question, data: data) {
@@ -62,6 +75,21 @@ final class AskModel {
                 : AskFallback.help
         }
         messages[index].pending = false
+    }
+
+    /// True when the answer just before `index` ended with a question, so "yes" or "no" is a reply to it.
+    private func previousAnswerAsked(before index: Int) -> Bool {
+        guard index > 0 else { return false }
+        return messages[index - 1].answer.trimmingCharacters(in: .whitespacesAndNewlines).hasSuffix("?")
+    }
+
+    /// A reply with no words in it (the model sometimes answers "- $82.98") becomes the tool's own sentence,
+    /// which is built from the same numbers.
+    static func repaired(_ text: String, results: [AskResult]) -> String {
+        let words = text.split { !$0.isLetter }.filter { $0.count > 1 }
+        let plain = results.filter { $0.chart == nil }
+        guard words.count < 2, plain.count == 1 else { return text }
+        return plain[0].sentence
     }
 
     func reset() {
@@ -97,12 +125,16 @@ final class AskModel {
     private func startSession(data: AskData) {
         log = AskToolLog()
         // Carry a short recap of the last two exchanges into the new session.
-        let recap = messages.dropLast().filter { !$0.answer.isEmpty }.suffix(2)
+        let recap = messages.dropLast().filter { !$0.answer.isEmpty && !$0.smallTalk }.suffix(2)
             .map { "Q: \($0.question) A: \($0.answer.prefix(160))" }.joined(separator: "\n")
         let today = data.today
         var text = """
         You answer questions about the user's personal finances using tools. Today is \(today.iso).
-        Always call a tool to get numbers. Answer in 1 to 3 sentences using only numbers the tools return. \
+        Reply only to the newest message. Never repeat an earlier answer unless the user asks for it again. \
+        If the newest message is small talk or isn't about money, reply in one short friendly sentence without \
+        calling any tool, and say you can help with spending, budgets, bills, balances and net worth. \
+        For questions about money, call a tool to get the numbers. Answer in 1 to 3 full sentences using only \
+        numbers the tools return; a single number always goes in a sentence that says what it is. \
         When the answer names three or more items (merchants, categories, accounts, bills, transactions), \
         write one short lead sentence, then put each item on its own line starting with "- ". \
         Otherwise write a single short paragraph with no line breaks. Don't use bold, headings or tables. \
@@ -249,6 +281,21 @@ struct AskView: View {
                             }
                         }
                     }
+                    if !m.followUps.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            ForEach(m.followUps, id: \.self) { s in
+                                Button { send(s) } label: {
+                                    Text(s).font(Typography.sub).foregroundStyle(Theme.accent)
+                                        .multilineTextAlignment(.leading)
+                                        .padding(.horizontal, 12).padding(.vertical, 8)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .background(Theme.accentSoft, in: .rect(cornerRadius: 12))
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(model.thinking)
+                            }
+                        }
+                    }
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -338,7 +385,7 @@ extension AskView {
 #endif
 
 
-/// An answer as paragraphs and bullet lines. Lines starting with "- ", "• ", "* " or "1. " become bullets;
+/// An answer as paragraphs and bullet lines. Lines starting with "- ", "• ", "* " or "1. " become bullets (a lone one stays plain);
 /// stray markdown bold is removed. Blank lines are dropped so spacing stays even.
 struct AskAnswerText: View {
     let text: String
@@ -346,6 +393,13 @@ struct AskAnswerText: View {
     private enum Line: Hashable { case para(String), bullet(String) }
 
     private var lines: [Line] {
+        let lines = parsed
+        // A lone bullet reads better as plain text.
+        guard lines.filter({ if case .bullet = $0 { true } else { false } }).count == 1 else { return lines }
+        return lines.map { if case .bullet(let t) = $0 { .para(t) } else { $0 } }
+    }
+
+    private var parsed: [Line] {
         text.replacingOccurrences(of: "**", with: "")
             .components(separatedBy: .newlines)
             .map { $0.trimmingCharacters(in: .whitespaces) }

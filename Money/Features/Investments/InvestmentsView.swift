@@ -339,7 +339,7 @@ private struct InvestmentValueCard: View {
                             .font(Typography.tiny).foregroundStyle(Theme.muted)
                     }
                 } else {
-                    TrendChart(series: valueSeries(pts), height: 160, readoutFormat: Self.utcDay)
+                    TrendChart(series: valueSeries(pts), height: 160, fitToData: true, readoutFormat: Self.utcDay)
                     if let until = pts.last(where: \.estimated)?.day {
                         Text("Dashed: values through \(Fmt.short(until)) are estimated.")
                             .font(Typography.tiny).foregroundStyle(Theme.muted)
@@ -365,7 +365,7 @@ private struct InvestmentValueCard: View {
             } else if compare, loading, closes == nil {
                 Text("Loading S&P 500…").font(Typography.sub).foregroundStyle(Theme.muted)
             }
-            SegmentedTrack(options: [(NetWorthRange.oneMonth, "1M"), (.threeMonths, "3M"), (.sixMonths, "6M"),
+            SegmentedTrack(options: [(NetWorthRange.oneWeek, "1W"), (.oneMonth, "1M"), (.threeMonths, "3M"), (.sixMonths, "6M"),
                                      (.oneYear, "1Y"), (.all, "All")], selection: $range)
         }
     }

@@ -58,7 +58,7 @@ import Testing
         let b = insights.netWorthBreakdown()
         let total = b.checking + b.savings + b.cash + b.investments - b.owed
         #expect(total == insights.netWorthCents)
-        for range in [NetWorthRange.oneMonth, .threeMonths, .oneYear, .all] {
+        for range in [NetWorthRange.oneWeek, .oneMonth, .threeMonths, .oneYear, .all] {
             let points = insights.netWorthPoints(range: range)
             #expect(!points.isEmpty)
             #expect(points.last?.day == Self.today)

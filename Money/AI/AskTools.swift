@@ -178,6 +178,7 @@ struct AskData: Sendable {
     func netWorth(range name: String) -> AskResult {
         let key = name.lowercased().trimmingCharacters(in: .whitespaces)
         let (range, label): (NetWorthRange, String) = switch key {
+        case "1w": (.oneWeek, "the past week")
         case "1m": (.oneMonth, "the past month")
         case "3m": (.threeMonths, "the past 3 months")
         case "6m": (.sixMonths, "the past 6 months")
@@ -345,7 +346,7 @@ struct NetWorthTool: Tool {
 
     @Generable
     struct Arguments {
-        @Guide(description: "Range", .anyOf(["1M", "3M", "6M", "1Y", "all"]))
+        @Guide(description: "Range", .anyOf(["1W", "1M", "3M", "6M", "1Y", "all"]))
         var range: String
     }
 
@@ -404,7 +405,8 @@ enum AskFallback {
 
         if let r = chart(question, data: data) { return (r.sentence, [r]) }
         if has("net worth", "worth") {
-            let range = has("month") && !has("3 month", "6 month") ? "1M" : has("3 month", "quarter") ? "3M" : has("6 month") ? "6M"
+            let range = has("week", "7 days", "seven days") ? "1W"
+                : has("month") && !has("3 month", "6 month") ? "1M" : has("3 month", "quarter") ? "3M" : has("6 month") ? "6M"
                 : has("all time", "ever") ? "all" : "1Y"
             let r = data.netWorth(range: range)
             return (r.sentence, [r])
