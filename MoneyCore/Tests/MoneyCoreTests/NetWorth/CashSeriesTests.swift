@@ -98,7 +98,9 @@ import Testing
         let txns = [F.txn("p", "a", DayKey(2026, 12, 6), 5_000, pending: true),
                     F.txn("q", "a", DayKey(2026, 12, 4), 1_000)]
         let s = CashSeries.build(accounts: [a], transactions: txns, today: today)
-        #expect(s[today] == 105_000)
+        // Today shows the reported balance; earlier days walk back from the posted-only balance.
+        #expect(s[today] == 100_000)
+        #expect(s[today.adding(days: -1)] == 105_000)
         let off = CashSeries.build(accounts: [a], transactions: txns, today: today,
                                    pendingOverrides: ["a": .no])
         #expect(off[today] == 100_000)

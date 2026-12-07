@@ -24,6 +24,9 @@ public enum CashSeries {
         let countedIDs = Set(counted.map(\.id))
 
         var base: Cents = 0
+        // Today's point shows what the banks report (`current`), even when that includes pending rows.
+        // The walk back starts from the posted-only balance so earlier days use posted rows only.
+        let reportedToday = counted.reduce(Cents(0)) { $0 + $1.netWorthCents }
         for a in counted {
             let start = HistoryRebuild.startBalance(account: a, transactions: transactions,
                                                     override: pendingOverrides[a.id]) ?? 0
@@ -64,7 +67,7 @@ public enum CashSeries {
         var value = base
         var day = today
         while day >= windowStart {
-            out[day] = value
+            out[day] = day == today ? reportedToday : value
             value += amountByDay[day] ?? 0
             day = day.adding(days: -1)
         }

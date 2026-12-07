@@ -1,0 +1,102 @@
+import Foundation
+
+/// Everything that runs after a sync or a user edit, in order:
+/// categorize → match transfers → flag duplicates → local recurring → rebuild and check history → net worth days.
+/// Reads one `Ledger`, writes results through `LedgerStore`/`SyncStore`, and returns the fresh ledger.
+public enum Recompute {
+    /// Item id that local (non-Plaid) recurring streams are stored under.
+    public static let localRecurringItemID = "local"
+
+    public struct Summary: Sendable {
+        public var categorized = 0
+        public var transferPairs = 0
+        public var duplicates = 0
+        public var localStreams = 0
+        public var checkedAccounts = 0
+        public var netWorthDays = 0
+        /// Normalized merchants the on-device model could help with (v1.2).
+        public var needsModel: [String] = []
+    }
+
+    public static func run(store: some LedgerStore & SyncStore, today: DayKey, now: Date) async throws -> (Ledger, Summary) {
+        var ledger = try await store.loadLedger()
+        var summary = Summary()
+
+        // 1. Categorize (user overrides are kept by the store).
+        let result = Categorizer.categorize(ledger.transactions, rules: ledger.rules, merchantMap: ledger.merchantMap)
+        let changed = result.assignments.filter { id, value in
+            guard let t = ledger.transactions.first(where: { $0.id == id }) else { return false }
+            return t.userCategoryID == nil && (t.categoryID != value.0 || t.categorySource != value.1)
+        }
+        if !changed.isEmpty { try await store.applyCategorization(changed) }
+        summary.categorized = changed.count
+        summary.needsModel = result.needsModel
+        for i in ledger.transactions.indices {
+            let t = ledger.transactions[i]
+            if t.userCategoryID == nil, let a = result.assignments[t.id] {
+                ledger.transactions[i].categoryID = a.0
+                ledger.transactions[i].categorySource = a.1
+            }
+        }
+
+        // 2. Transfers and duplicates.
+        let pairs = TransferMatcher.match(ledger.transactions, categories: ledger.categories, accounts: ledger.accounts)
+        try await store.setTransferPairs(pairs)
+        summary.transferPairs = pairs.count / 2
+        let dups = DuplicateDetector.possibleDuplicates(ledger.transactions)
+        try await store.setPossibleDuplicates(dups)
+        summary.duplicates = dups.count
+        for i in ledger.transactions.indices {
+            ledger.transactions[i].transferPairID = pairs[ledger.transactions[i].id]
+            ledger.transactions[i].possibleDuplicate = dups.contains(ledger.transactions[i].id)
+        }
+
+        // 3. Local recurring fallback (Plaid's Recurring product isn't on the Trial plan).
+        let local = RecurringDetector.detect(ledger.transactions, today: today, categories: ledger.categories)
+        try await store.replaceRecurring(itemID: localRecurringItemID, streams: local)
+        summary.localStreams = local.count
+
+        // 4. History rebuild and per-account check (spec 7.6a, 7.6c).
+        var anchors = ledger.snapshots.filter { $0.source != .rebuilt && $0.source != .carried }
+        anchors += ledger.liabilities.compactMap(HistoryCheck.statementAnchor(for:))
+        var checks: [HistoryCheckResult] = []
+        var coverage: [String: DayKey] = [:]
+        for account in ledger.accounts where account.kind == .depository || account.kind.isLiability {
+            let mine = ledger.transactions.filter { $0.accountID == account.id }
+            let inferred = HistoryRebuild.inferPendingInclusion(account: account, transactions: mine, anchors: anchors, today: today)
+            let pending = inferred == .unknown ? account.currentIncludesPending : inferred
+            let history = HistoryRebuild.rebuild(account: account, transactions: mine, today: today, startBalanceOverride: pending)
+            let outcome = HistoryCheck.evaluate(account: account, history: history, anchors: anchors, today: today, checkedAt: now)
+            if let start = history.coverageStart { coverage[account.id] = start }
+            if outcome.status != account.historyStatus || outcome.reliableFrom != account.historyReliableFrom
+                || pending != account.currentIncludesPending {
+                try await store.updateAccountHistory(id: account.id, pending: pending, status: outcome.status,
+                                                     reliableFrom: outcome.reliableFrom)
+            }
+            if let idx = ledger.accounts.firstIndex(where: { $0.id == account.id }) {
+                ledger.accounts[idx].currentIncludesPending = pending
+                ledger.accounts[idx].historyStatus = outcome.status
+                ledger.accounts[idx].historyReliableFrom = outcome.reliableFrom
+            }
+            checks += outcome.results
+            summary.checkedAccounts += 1
+        }
+        if !checks.isEmpty { try await store.saveHistoryChecks(checks) }
+
+        // 5. Net worth days.
+        let manualSnaps = ledger.snapshots.filter { $0.accountID.hasPrefix("manual:") }
+        let pendingOverrides = Dictionary(uniqueKeysWithValues: ledger.accounts.map { ($0.id, $0.currentIncludesPending) })
+        let cash = CashSeries.build(accounts: ledger.accounts, transactions: ledger.transactions,
+                                    manualAssets: ledger.manualAssets, manualSnapshots: manualSnaps,
+                                    today: today, pendingOverrides: pendingOverrides)
+        let investIDs = Set(ledger.accounts.filter { $0.kind == .investment }.map(\.id))
+        let invSnaps = ledger.snapshots.filter { investIDs.contains($0.accountID) && $0.source == .live }
+        let days = NetWorthSeries.build(cash: cash, accounts: ledger.accounts, investmentSnapshots: invSnaps,
+                                        coverageStarts: coverage, today: today)
+        try await store.replaceNetWorthDays(days)
+        summary.netWorthDays = days.count
+
+        ledger = try await store.loadLedger()
+        return (ledger, summary)
+    }
+}
