@@ -46,9 +46,12 @@ public enum TransferTransit {
             guard let a = byID[t.accountID] else { return false }
             let others = counted.filter { $0.id != a.id }
             if a.kind.isLiability { return others.contains { $0.kind == .depository } }
-            // A bank-account leg: a card payment needs a counted card/loan, a plain transfer another bank account.
+            // A bank-account leg: a card payment needs a counted card/loan. A plain transfer needs another counted
+            // bank account and wording that points at it, so a Zelle or Venmo payment to someone else still
+            // counts as money gone the day it leaves.
             if isCardPayment(t, kinds: kinds) { return others.contains { $0.kind.isLiability } }
-            return others.contains { $0.kind == .depository }
+            let banks = others.filter { $0.kind == .depository }
+            return !banks.isEmpty && TransferKeywords.pointsAtOwnAccount(t, masks: banks.compactMap(\.mask))
         }
 
         var out: [DayKey: Cents] = [:]

@@ -36,6 +36,17 @@ final class AppModel {
     private(set) var merchants: [MerchantSummary] = []
     /// Rule suggestions the user said "Not now" to, by merchant key.
     private(set) var dismissedSuggestions: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "rules.dismissed") ?? [])
+    /// Weekly recap and alert switches (Settings → Notifications).
+    private(set) var notificationPrefs = NotificationPrefs.load()
+    /// Set when iOS has notifications for Money turned off, so Settings can say where to turn them on.
+    private(set) var notificationsDenied = false
+    /// A tapped notification: the tab to show and, for an alert, the charge to open.
+    struct OpenRequest: Equatable, Identifiable {
+        let id = UUID()
+        let tab: Tab
+        let transactionID: String?
+    }
+    var openRequest: OpenRequest?
 
     // MARK: Dependencies
 
@@ -71,7 +82,19 @@ final class AppModel {
 
     // MARK: Startup
 
-    func start() async {
+    private var loadTask: Task<Void, Never>?
+    private var started = false
+
+    /// Opens the store and loads the ledger (or the demo). Safe to call more than once: later calls wait for the
+    /// first. Siri and Shortcuts call this without a window; the window calls `start()`, which also syncs when due.
+    func load() async {
+        if let loadTask { await loadTask.value; return }
+        let task = Task { await performLoad() }
+        loadTask = task
+        await task.value
+    }
+
+    private func performLoad() async {
         do {
             try await realStore.bootstrap()
             try await dropLegacyNonProductionData()
@@ -86,13 +109,26 @@ final class AppModel {
             rebuildEngine()
             try await reload()
             phase = .ready
-            if hasLinkedItems, SyncEngine.isSyncDue(lastSync: lastSyncAt, now: Date()) {
-                await refresh()
-            } else if needsRecomputeOnLaunch {
-                await recompute()
-            }
         } catch {
             phase = .failed("Couldn't open your data: \(error.localizedDescription)")
+        }
+    }
+
+    func start() async {
+        await load()
+        #if DEBUG
+        if !started, phase == .ready, ProcessInfo.processInfo.arguments.contains("-notifyNow") {
+            await MoneyNotifier.debugFire(insights: insights, prefs: notificationPrefs)
+        }
+        #endif
+        guard !started, phase == .ready, !isDemo else { return }
+        started = true
+        if hasLinkedItems, SyncEngine.isSyncDue(lastSync: lastSyncAt, now: Date()) {
+            await refresh()
+        } else if needsRecomputeOnLaunch {
+            await recompute()
+        } else {
+            await notify()
         }
     }
 
@@ -135,6 +171,43 @@ final class AppModel {
         let mapped = Set(ledger.merchantMap.filter { $0.source != .model }.map(\.normalizedMerchant))
         aiReview.removeAll { mapped.contains($0.normalizedMerchant) }
         updateWidgets()
+        Task { await notify() }
+    }
+
+    // MARK: Notifications
+
+    /// Reschedules the weekly recap and shows new alerts from the current numbers. Never for demo data.
+    func notify() async {
+        guard !isDemo, phase == .ready, !ledger.accounts.isEmpty else { return }
+        await MoneyNotifier.update(insights: insights, prefs: notificationPrefs)
+    }
+
+    /// Saves new switches. Turning the recap or alerts on asks iOS for permission first; if it's refused the switch
+    /// goes back off. Alerts start from today, so turning them on never brings up old charges.
+    func setNotificationPrefs(_ new: NotificationPrefs) async {
+        let old = notificationPrefs
+        var new = new
+        notificationPrefs = new
+        let turningOn = (new.recap && !old.recap) || (new.alerts && !old.alerts)
+        if turningOn {
+            let allowed = await MoneyNotifier.requestPermission()
+            notificationsDenied = !allowed
+            if !allowed {
+                new.recap = new.recap && old.recap
+                new.alerts = new.alerts && old.alerts
+                notificationPrefs = new
+            }
+        }
+        if new.alerts && !old.alerts && !isDemo { MoneyNotifier.startAlerts(insights: insights, prefs: new) }
+        if !new.recap && old.recap { MoneyNotifier.clear(recap: true, alerts: false) }
+        new.save()
+        await notify()
+    }
+
+    /// Whether iOS still allows Money's notifications (checked when Settings appears).
+    func refreshNotificationStatus() async {
+        guard notificationPrefs.recap || notificationPrefs.alerts else { notificationsDenied = false; return }
+        notificationsDenied = !(await MoneyNotifier.isAuthorized())
     }
 
     // MARK: Budget (computed off the main actor)
@@ -308,8 +381,11 @@ final class AppModel {
             if let (ledger, _) = try? await Recompute.run(store: store, today: today, now: Date(), prices: prices),
                let days = try? await store.loadNetWorthDays() {
                 let enabled = UserDefaults.standard.object(forKey: widgetsKey) as? Bool ?? true
-                writeWidgetSnapshot(insights: Insights(ledger: ledger, netWorthDays: days, today: today),
-                                    isDemo: false, enabled: enabled)
+                let insights = Insights(ledger: ledger, netWorthDays: days, today: today)
+                writeWidgetSnapshot(insights: insights, isDemo: false, enabled: enabled)
+                if !ledger.accounts.isEmpty {
+                    await MoneyNotifier.update(insights: insights, prefs: NotificationPrefs.load())
+                }
             }
         }
         return report.storeError == nil
@@ -633,6 +709,8 @@ final class AppModel {
             for item in ledger.items { try? await engine.removeItem(id: item.id) }
         }
         try? vault.removeAll()
+        MoneyNotifier.clear()
+        MoneyNotifier.forgetHistory()
         ImportLibrary.delete()
         await PriceHistory.shared.clear()
         try? await store.deleteAll()

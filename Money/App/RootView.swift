@@ -8,6 +8,8 @@ struct RootView: View {
     @Environment(AppModel.self) private var app
     @State private var tab: Tab = RootView.launchTab
     @State private var showAsk = RootView.launchAsk
+    /// The charge a tapped alert points at.
+    @State private var alertTransaction: Transaction?
 
     /// Debug builds only: `-tab spending` opens a tab and `-ask` opens Ask at launch, for simulator screenshots.
     private static var launchTab: Tab {
@@ -44,6 +46,18 @@ struct RootView: View {
             tab = target
         }
         .sheet(isPresented: $showAsk) { AskView() }
+        // A tapped notification: the recap opens Home, an alert opens Spending with its charge.
+        .task(id: app.openRequest?.id) {
+            guard let request = app.openRequest else { return }
+            await app.load()
+            showAsk = false
+            tab = request.tab
+            if let id = request.transactionID {
+                alertTransaction = app.ledger.transactions.first { $0.id == id || $0.pendingTransactionID == id }
+            }
+            app.openRequest = nil
+        }
+        .sheet(item: $alertTransaction) { SpendingEditSheet(txn: $0) }
         .overlay(alignment: .top) {
             if let toast = app.toast {
                 Text(toast)

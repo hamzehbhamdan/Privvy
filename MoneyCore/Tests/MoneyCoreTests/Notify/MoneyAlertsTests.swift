@@ -22,6 +22,16 @@ import Testing
         #expect(alerts[0].transactionID == "exact")
     }
 
+    @Test func usualBillsAreNotLargeCharges() {
+        let rent = F.stream("Oakwood Apartments", cents: 185_000, last: DayKey(2026, 11, 1))
+        let usual = [F.charge("rent", DayKey(2026, 12, 1), 185_000, "Oakwood Apartments")]
+        #expect(MoneyAlerts.detect(F.insights(usual, streams: [rent]), settings: Self.only(.largeCharge), since: Self.since).isEmpty)
+        // Well above the usual amount is still worth a look.
+        let higher = [F.charge("rent", DayKey(2026, 12, 1), 240_000, "Oakwood Apartments")]
+        #expect(MoneyAlerts.detect(F.insights(higher, streams: [rent]), settings: Self.only(.largeCharge), since: Self.since)
+            .map(\.id) == ["charge:rent"])
+    }
+
     @Test func customThresholdAndBody() {
         let txns = [F.charge("t", DayKey(2026, 12, 3), 124_000, "Apple Store")]
         let a = MoneyAlerts.detect(F.insights(txns), settings: AlertSettings(largeChargeCents: 100_000), since: Self.since)
@@ -177,9 +187,18 @@ import Testing
         #expect(MoneyAlerts.detect(Self.priceLedger(from: 1_799, to: 1_549), settings: s, since: Self.since).isEmpty)
     }
 
-    @Test func varyingStreamsNeverGetPriceAlerts() {
+    @Test func billsThatChangeEveryMonthNeverGetPriceAlerts() {
+        let txns = [F.charge("a", DayKey(2026, 9, 5), 7_985, "Lakeview Electric"),
+                    F.charge("b", DayKey(2026, 10, 5), 8_210, "Lakeview Electric"),
+                    F.charge("c", DayKey(2026, 11, 5), 7_720, "Lakeview Electric"),
+                    F.charge("d", DayKey(2026, 12, 5), 8_407, "Lakeview Electric")]
+        let ins = F.insights(txns, streams: [F.stream("Lakeview Electric", cents: 8_000, last: DayKey(2026, 12, 5))])
+        #expect(!MoneyAlerts.detect(ins, settings: AlertSettings(), since: Self.since).contains { $0.kind == .priceIncrease })
+    }
+
+    @Test func steadyPriceThatRoseAlertsEvenWhenTheStreamNowReadsAsVarying() {
         let a = MoneyAlerts.detect(Self.priceLedger(from: 1_549, to: 1_999, varies: true), settings: AlertSettings(), since: Self.since)
-        #expect(!a.contains { $0.kind == .priceIncrease })
+        #expect(a.contains { $0.kind == .priceIncrease })
     }
 
     // MARK: Settings and since

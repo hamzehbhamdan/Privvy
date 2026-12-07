@@ -28,7 +28,7 @@ struct AccountsView: View {
                 Card("Settings") {
                     Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.faint)
                 } content: {
-                    Text("Demo, Plaid keys, Face ID lock, backup and delete.")
+                    Text("Demo, Plaid keys, Face ID lock, notifications, Siri, backup and delete.")
                         .font(Typography.sub).foregroundStyle(Theme.muted)
                 }
             }

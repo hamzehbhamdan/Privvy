@@ -56,7 +56,7 @@ private struct HomeNetWorthCard: View {
         let assets = b.checking + b.savings + b.cash + b.investments
         let debts = abs(b.owed)
         Card("Net worth",
-             info: "Net worth is everything you own minus what you owe, across accounts you count.\n\nPast days are rebuilt from today's balances and your transactions, so they are estimates. Dashed stretches are less certain: an account's history was not checked, the day is before its history starts, or investment values had to be estimated from the S&P 500.\n\nInvestment values before your first sync are rebuilt from your holdings and trades, priced with each fund's daily close.\n\nTurn an account off in Accounts to leave it out of every day.") {
+             info: "Net worth is everything you own minus what you owe, across accounts you count.\n\nPast days are rebuilt from today's balances and your transactions, so they are estimates. Dashed stretches are less certain: an account's history was not checked, the day is before its history starts, or investment values had to be estimated from the S&P 500.\n\nInvestment values before your first sync are rebuilt from your holdings and trades, priced with each fund's daily close.\n\nMoney moving between your own accounts, like a card payment or a transfer to savings, still counts while it's on its way. Net worth doesn't dip for the few days before the other side shows up. If nothing arrives within a week, it counts as spent.\n\nTurn an account off in Accounts to leave it out of every day.") {
             EmptyView()
         } content: {
             VStack(alignment: .leading, spacing: 14) {

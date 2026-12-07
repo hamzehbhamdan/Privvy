@@ -119,6 +119,19 @@ import Foundation
         #expect(adjust([chk, sav], txns) == [today.adding(days: -1): 10_000, today: 10_000])
     }
 
+    @Test func paymentAppTransfersToSomeoneElseAreNotHeld() {
+        let sav = NWFixture.account("sav", .depository, current: 5_000)
+        for name in ["Zelle payment to Sam", "VENMO PAYMENT 1023", "Transfer to Alex", "Wire transfer to title co"] {
+            let txns = [leg("out", "chk", daysAgo: 1, 10_000, name: name, category: .transfer)]
+            #expect(adjust([chk, sav], txns).isEmpty, "\(name)")
+        }
+        // Naming the savings account's last digits is enough.
+        var masked = sav
+        masked.mask = "4821"
+        let txns = [leg("out", "chk", daysAgo: 1, 10_000, name: "Transfer to x4821", category: .transfer)]
+        #expect(adjust([chk, masked], txns) == [today.adding(days: -1): 10_000, today: 10_000])
+    }
+
     @Test func investmentAccountsNeverTakePart() {
         let inv = NWFixture.account("inv", .investment, current: 50_000)
         let txns = [leg("out", "chk", daysAgo: 1, 10_000, category: .cardPayment)]

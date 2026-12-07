@@ -12,6 +12,13 @@ public enum TransferKeywords {
     public static let transferPhrases: [String] = [
         "online transfer", "transfer to", "transfer from", "xfer", "internal transfer",
     ]
+    /// Wording that points at another of the user's own bank accounts.
+    static let ownAccountPhrases: [String] = [
+        "savings", "checking", "online transfer", "internal transfer", "transfer to sav", "transfer from sav",
+        "transfer to chk", "transfer from chk",
+    ]
+    /// Payment apps and wires: a transfer through these usually goes to someone else.
+    static let peerPhrases: [String] = ["zelle", "venmo", "paypal", "cash app", "cashapp", "apple cash", "wire"]
     /// Wording that is clearly about a card, even when the account kind is unknown.
     static let cardOnlyPhrases: [String] = ["card payment", "payment thank you"]
 
@@ -27,6 +34,17 @@ public enum TransferKeywords {
     public static func isTransferLike(_ t: Transaction) -> Bool {
         let s = text(of: t)
         return transferPhrases.contains { s.contains($0) } || paymentPhrases.contains { s.contains($0) }
+    }
+
+    /// Whether a plain transfer looks like it went to (or came from) one of the user's own bank accounts: it names
+    /// one of their last digits, says savings or checking, or is a bank's own online transfer. Payment apps
+    /// (Zelle, Venmo, PayPal) and wires never do, since they usually mean money paid to someone else.
+    public static func pointsAtOwnAccount(_ t: Transaction, masks: [String]) -> Bool {
+        let s = text(of: t)
+        if peerPhrases.contains(where: { s.contains($0) }) { return false }
+        if masks.contains(where: { $0.count >= 3 && s.contains($0) }) { return true }
+        if let d = t.pfcDetailed?.uppercased(), d.hasSuffix("_SAVINGS") { return true }
+        return ownAccountPhrases.contains { s.contains($0) }
     }
 
     /// Category for a description-only match: `.cardPayment` on a card/loan account or with payment wording,

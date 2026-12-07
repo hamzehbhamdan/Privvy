@@ -1,14 +1,24 @@
+import AppIntents
 import MoneyCore
 import SwiftUI
+import UserNotifications
 
 @main
 struct MoneyApp: App {
-    @State private var app = AppModel()
+    @State private var app: AppModel
     @State private var lock = AppLock()
     @Environment(\.scenePhase) private var phase
 
     init() {
+        let model = AppModel()
+        _app = State(initialValue: model)
+        // Siri and Shortcuts answer from the same model the screens use (real data, or the demo while it's on).
+        AppDependencyManager.shared.add(dependency: model)
         BackgroundSync.register { deadline in await AppModel.backgroundSync(deadline: deadline) }
+        // Before launch finishes, so a tap on a notification that launched the app isn't missed.
+        NotificationRouter.shared.app = model
+        UNUserNotificationCenter.current().delegate = NotificationRouter.shared
+        MoneyNotifier.registerCategories()
     }
 
     var body: some Scene {

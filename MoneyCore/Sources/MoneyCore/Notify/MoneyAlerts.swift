@@ -52,7 +52,7 @@ public enum MoneyAlerts {
                    let a = newSubscription(stream, key: key, group: group, insights: insights, since: since, historyStart: historyStart) {
                     out.append(a)
                 }
-                if settings.kinds.contains(.priceIncrease), !stream.amountVaries,
+                if settings.kinds.contains(.priceIncrease),
                    let a = priceIncrease(stream, key: key, group: group, since: since) {
                     out.append(a)
                 }
@@ -67,13 +67,23 @@ public enum MoneyAlerts {
                                      since: DayKey) -> [MoneyAlert] {
         let wantLarge = settings.kinds.contains(.largeCharge), wantUnusual = settings.kinds.contains(.unusualCharge)
         let posted = Dictionary(grouping: charges.filter { !$0.pending }, by: { MerchantNormalizer.normalize($0) })
+        // A known bill at its usual amount (rent, tuition, insurance) is expected, however large: no alert.
+        var expected: [String: Cents] = [:]
+        for b in insights.bills where b.isActive && b.typicalCents > 0 {
+            let key = MerchantNormalizer.normalize(b.merchant)
+            expected[key] = max(expected[key] ?? 0, b.typicalCents)
+        }
+        func isUsualBill(_ t: Transaction) -> Bool {
+            guard let typical = expected[MerchantNormalizer.normalize(t)] else { return false }
+            return t.amountCents <= typical + max(100, typical / 10)
+        }
         // The same id can appear twice if a pending row and its posted replacement are both present: posted wins.
         var byID: [String: MoneyAlert] = [:]
         for t in charges where t.day >= since {
             let id = "charge:" + (t.pendingTransactionID ?? t.id)
             let place = "\(t.displayMerchant) on \(insights.ledger.account(t.accountID)?.name ?? "your account")"
             var alert: MoneyAlert?
-            if wantLarge && t.amountCents >= settings.largeChargeCents {
+            if wantLarge && t.amountCents >= settings.largeChargeCents && !isUsualBill(t) {
                 alert = MoneyAlert(id: id, kind: .largeCharge, day: t.day, cents: t.amountCents, title: "Large charge",
                                    body: "\(money(t.amountCents)) at \(place).", transactionID: t.id)
             } else if wantUnusual, t.amountCents >= unusualMinimumCents {
@@ -117,8 +127,11 @@ public enum MoneyAlerts {
                                       since: DayKey) -> MoneyAlert? {
         // Posted rows only, so the id (which carries the day) cannot change when a pending row posts.
         let rows = group.filter { !$0.pending }.sorted { ($0.day, $0.id) < ($1.day, $1.id) }
-        guard rows.count >= 2, let latest = rows.last, latest.day >= since else { return nil }
-        let previous = rows[rows.count - 2]
+        guard rows.count >= 3, let latest = rows.last, latest.day >= since else { return nil }
+        let previous = rows[rows.count - 2], before = rows[rows.count - 3]
+        // A set price that went up, not a bill that's different every time (electricity, water). The stream's own
+        // "varies" flag can't decide this: after one increase, the local detector marks the stream as varying.
+        guard abs(previous.amountCents - before.amountCents) <= max(10, previous.amountCents / 100) else { return nil }
         let rise = latest.amountCents - previous.amountCents
         let needed = max(priceIncreaseMinimumCents, (previous.amountCents * 5 + 99) / 100)
         guard rise > 0, rise >= needed else { return nil }

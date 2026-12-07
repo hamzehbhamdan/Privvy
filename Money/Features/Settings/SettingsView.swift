@@ -1,3 +1,4 @@
+import AppIntents
 import MoneyCore
 import SwiftUI
 import UniformTypeIdentifiers
@@ -30,6 +31,17 @@ struct SettingsView: View {
             } content: {
                 Toggle("Show amounts in widgets", isOn: $app.widgetsEnabled)
                     .font(Typography.body).tint(Theme.accent)
+            }
+            SettingsNotificationsCard()
+            Card("Siri & Shortcuts", info: "Siri and the Shortcuts app can answer from the same numbers you see here: spending, net worth, bills due and your budget, or any question you'd ask in Ask.\n\nSiri reads amounts out loud, so it answers only while your iPhone is unlocked. Nothing leaves your phone.") {
+                EmptyView()
+            } content: {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Say \u{201C}What's my net worth in Money\u{201D}, \u{201C}How much did I spend in Money\u{201D}, \u{201C}What's due in Money\u{201D}, \u{201C}Am I on budget in Money\u{201D} or \u{201C}Ask Money\u{201D}.")
+                        .font(Typography.sub).foregroundStyle(Theme.muted)
+                    ShortcutsLink()
+                        .shortcutsLinkStyle(.automaticOutline)
+                }
             }
             Card("Investment history", info: "Before your first sync, the app rebuilds what your investments were worth from your holdings and the trades your broker reports, priced with each fund's daily closing price.\n\nOff by default. When on, the ticker symbols of the funds you hold are sent to Yahoo Finance to get prices; amounts and account details never are. With it off, past values are estimated from the S&P 500 and shown dashed.") {
                 EmptyView()
@@ -227,5 +239,91 @@ private struct SettingsDeleteSheet: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
         .presentationDetents([.large])
+    }
+}
+
+// MARK: Notifications
+
+/// Weekly recap and alerts. Everything is worked out on this phone after each sync; no server sends these.
+private struct SettingsNotificationsCard: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.openURL) private var openURL
+
+    private static let thresholds: [Cents] = [10_000, 25_000, 50_000, 100_000, 250_000]
+
+    var body: some View {
+        let prefs = app.notificationPrefs
+        Card("Notifications", info: "The weekly recap arrives Sundays at 6 PM: what you spent, where it went, bills due next week and how net worth moved.\n\nAlerts tell you about large charges, a charge several times bigger than usual at a place you shop, a new subscription, or a subscription that got more expensive. Regular bills at their usual amount never count as large.\n\nBoth are worked out on this phone after each sync, so nothing is sent to a server. They never show account numbers, and while your iPhone is locked they say only \u{201C}Open Money to see it\u{201D} unless you've changed Show Previews in iOS Settings.") {
+            EmptyView()
+        } content: {
+            VStack(alignment: .leading, spacing: 14) {
+                row("Weekly recap", detail: "Sundays at 6 PM", isOn: bind(\.recap))
+                row("Alerts", detail: "Large or unusual charges, new subscriptions and price increases", isOn: bind(\.alerts))
+                if prefs.alerts {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Toggle("Large charges", isOn: kind(.largeCharge)).font(Typography.body).tint(Theme.accent)
+                        if prefs.kinds.contains(.largeCharge) {
+                            HStack {
+                                Text("Over").font(Typography.sub).foregroundStyle(Theme.muted)
+                                Picker("Over", selection: bind(\.largeChargeCents)) {
+                                    ForEach(Self.thresholds, id: \.self) { Text(Fmt.money($0, cents: false)).tag($0) }
+                                }
+                                .pickerStyle(.menu).tint(Theme.accent)
+                                Spacer()
+                            }
+                        }
+                        Toggle("Unusual charges", isOn: kind(.unusualCharge)).font(Typography.body).tint(Theme.accent)
+                        Toggle("New subscriptions", isOn: kind(.newSubscription)).font(Typography.body).tint(Theme.accent)
+                        Toggle("Price increases", isOn: kind(.priceIncrease)).font(Typography.body).tint(Theme.accent)
+                    }
+                    .padding(.leading, 12)
+                }
+                if prefs.recap || prefs.alerts {
+                    row("Hide amounts and merchants", detail: "Notifications only say there's something to look at",
+                        isOn: bind(\.hideDetails))
+                }
+                if app.notificationsDenied {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Notifications for Money are off in iOS Settings.")
+                            .font(Typography.sub).foregroundStyle(Theme.rust)
+                        Button("Open iOS Settings") {
+                            if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+                        }
+                        .font(.system(size: 14, weight: .medium)).tint(Theme.accent)
+                    }
+                }
+                if app.isDemo && (prefs.recap || prefs.alerts) {
+                    Text("Nothing is sent for demo data. Notifications start again when the demo ends.")
+                        .font(Typography.tiny).foregroundStyle(Theme.muted)
+                }
+            }
+        }
+        .task { await app.refreshNotificationStatus() }
+    }
+
+    private func row(_ title: String, detail: String, isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(Typography.body)
+                Text(detail).font(Typography.tiny).foregroundStyle(Theme.muted)
+            }
+        }
+        .tint(Theme.accent)
+    }
+
+    private func bind<V>(_ path: WritableKeyPath<NotificationPrefs, V>) -> Binding<V> {
+        Binding(get: { app.notificationPrefs[keyPath: path] }, set: { value in
+            var p = app.notificationPrefs
+            p[keyPath: path] = value
+            Task { await app.setNotificationPrefs(p) }
+        })
+    }
+
+    private func kind(_ k: MoneyAlert.Kind) -> Binding<Bool> {
+        Binding(get: { app.notificationPrefs.kinds.contains(k) }, set: { on in
+            var p = app.notificationPrefs
+            if on { p.kinds.insert(k) } else { p.kinds.remove(k) }
+            Task { await app.setNotificationPrefs(p) }
+        })
     }
 }
