@@ -25,3 +25,13 @@ before the first investment reading, `NetWorthSeries.change` compares cash and d
 ## 2026-12-06: Lock in its own window
 SwiftUI sheets draw above root overlays, so the lock and privacy cover live in a UIWindow at alert level + 1 that
 takes key status while shown and covers synchronously on `UIScene.willDeactivate`.
+
+## 2026-12-06: Widgets read a small snapshot, amounts show without Face ID
+Widgets (Safe to spend, Net worth, At a glance; Home Screen and Lock Screen) read `widget-snapshot.json` from the App
+Group `group.com.example.money`, written after every reload and background sync. It holds totals only: net worth,
+month change, a 30-point sparkline, budget totals and up to four upcoming bills by name. No tokens, account IDs or
+account numbers. File protection matches D7 so the timeline can refresh while locked.
+Widgets can't ask for Face ID, so anything on the Home Screen is visible to whoever holds an unlocked phone. Amounts are
+`.privacySensitive()` (redacted on the locked Lock Screen when "Allow access when locked" is off), and Settings has
+"Show amounts in widgets"; turning it off deletes the snapshot and the widgets say "Open Money to update".
+Tapping a widget opens the matching tab through the `money://` URL scheme.

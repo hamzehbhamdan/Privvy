@@ -32,9 +32,11 @@ targets:
     dependencies:
       - package: MoneyCore
       - package: LinkKit
+      - target: MoneyWidgets
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.money
+        CODE_SIGN_ENTITLEMENTS: Money/Resources/Money.entitlements
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
         TARGETED_DEVICE_FAMILY: "1"
@@ -48,3 +50,28 @@ targets:
     scheme:
       testTargets:
         - package: MoneyCore/MoneyCoreTests
+
+  # Home Screen and Lock Screen widgets (spec 12). Reads the App Group summary the app writes; no network, no store.
+  MoneyWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: MoneyWidgets
+      - path: Money/Design/Theme.swift
+      - path: Money/Design/Format.swift
+    dependencies:
+      - package: MoneyCore
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.money.widgets
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        INFOPLIST_FILE: MoneyWidgets/Info.plist
+        CODE_SIGN_ENTITLEMENTS: MoneyWidgets/MoneyWidgets.entitlements
+        SKIP_INSTALL: YES
+      configs:
+        Debug:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG

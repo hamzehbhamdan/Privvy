@@ -15,6 +15,7 @@ struct SettingsView: View {
 
     var body: some View {
         @Bindable var lock = lock
+        @Bindable var app = app
         Page(title: "Settings") {
             dataSourceCard
             SettingsKeysCard(environment: .sandbox)
@@ -23,6 +24,12 @@ struct SettingsView: View {
                 EmptyView()
             } content: {
                 Toggle("Lock with Face ID", isOn: $lock.isEnabled)
+                    .font(Typography.body).tint(Theme.accent)
+            }
+            Card("Widgets", info: "Widgets read a small summary the app saves after each sync: net worth, this month's budget and the next few bills. It holds no bank sign-ins or account numbers. Home Screen widgets show amounts without Face ID, so turn this off if others see your phone. On the Lock Screen, amounts are hidden until you unlock.") {
+                EmptyView()
+            } content: {
+                Toggle("Show amounts in widgets", isOn: $app.widgetsEnabled)
                     .font(Typography.body).tint(Theme.accent)
             }
             Card("Backup", info: "A backup holds your transactions, rules, budgets and manual assets, encrypted with the password you choose. It does not include Plaid keys or bank sign-ins, so you sign in to each bank again after restoring.") {

@@ -37,6 +37,12 @@ struct RootView: View {
         }
         .tint(Theme.accent)
         .tabViewBottomAccessory { AskAccessory { showAsk = true } }
+        // Widgets open money://home, money://budget, money://spending. Only switches tabs; carries no data.
+        .onOpenURL { url in
+            guard url.scheme == "money", let target = Tab(rawValue: url.host() ?? "") else { return }
+            showAsk = false
+            tab = target
+        }
         .sheet(isPresented: $showAsk) { AskView() }
         .overlay(alignment: .top) {
             if let toast = app.toast {

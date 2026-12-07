@@ -3,6 +3,7 @@ import MoneyCore
 import OSLog
 import SwiftData
 import SwiftUI
+import WidgetKit
 
 private let log = Logger(subsystem: "com.example.money", category: "app")
 
@@ -92,6 +93,38 @@ final class AppModel {
         insights = await Task.detached(priority: .userInitiated) {
             Insights(ledger: ledger, netWorthDays: days, today: today)
         }.value
+        updateWidgets()
+    }
+
+    // MARK: Widgets
+
+    nonisolated static let widgetsKey = "widgets.enabled"
+
+    /// Whether widgets may show amounts. Off removes the snapshot file, so widgets show nothing private.
+    var widgetsEnabled: Bool = UserDefaults.standard.object(forKey: AppModel.widgetsKey) as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(widgetsEnabled, forKey: Self.widgetsKey)
+            updateWidgets()
+        }
+    }
+
+    /// Writes the widget snapshot (aggregates only) to the App Group and asks WidgetKit to reload.
+    func updateWidgets() {
+        Self.writeWidgetSnapshot(insights: insights, isDemo: mode == .demo, enabled: widgetsEnabled)
+    }
+
+    nonisolated static func writeWidgetSnapshot(insights: Insights, isDemo: Bool, enabled: Bool) {
+        guard let url = WidgetSnapshotFile.defaultURL else { return }
+        if enabled && !insights.ledger.items.isEmpty {
+            do {
+                try WidgetSnapshotFile.write(WidgetSnapshot.make(insights: insights, isDemo: isDemo, now: Date()), to: url)
+            } catch {
+                log.error("Widget snapshot write failed")
+            }
+        } else {
+            WidgetSnapshotFile.delete(at: url)
+        }
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     /// Runs the post-sync pipeline, then reloads.
@@ -147,7 +180,13 @@ final class AppModel {
         guard let engine = try? PlaidClientFactory.make(mode: mode, store: store, vault: vault) else { return false }
         let report = await engine.syncAll(mode: .light, deadline: deadline)
         if Date() < deadline.addingTimeInterval(-3) {
-            _ = try? await Recompute.run(store: store, today: DayKey.today(), now: Date())
+            let today = DayKey.today()
+            if let (ledger, _) = try? await Recompute.run(store: store, today: today, now: Date()),
+               let days = try? await store.loadNetWorthDays() {
+                let enabled = UserDefaults.standard.object(forKey: widgetsKey) as? Bool ?? true
+                writeWidgetSnapshot(insights: Insights(ledger: ledger, netWorthDays: days, today: today),
+                                    isDemo: false, enabled: enabled)
+            }
         }
         return report.storeError == nil
     }
