@@ -11,8 +11,9 @@ final class AppLock {
         didSet { UserDefaults.standard.set(isEnabled, forKey: "lock.enabled") }
     }
 
-    private var backgroundedAt: Date?
-    private let timeout: TimeInterval = 300
+    /// Monotonic (keeps counting while the phone sleeps; ignores wall-clock changes).
+    private var backgroundedAt: ContinuousClock.Instant?
+    private let timeout: Duration = .seconds(300)
 
     init() {
         isEnabled = UserDefaults.standard.object(forKey: "lock.enabled") as? Bool ?? true
@@ -20,12 +21,13 @@ final class AppLock {
     }
 
     func didEnterBackground() {
-        backgroundedAt = Date()
+        backgroundedAt = ContinuousClock.now
     }
 
     func willEnterForeground() {
         guard isEnabled, let backgroundedAt else { return }
-        if Date().timeIntervalSince(backgroundedAt) >= timeout { isLocked = true }
+        let elapsed = ContinuousClock.now - backgroundedAt
+        if elapsed >= timeout || elapsed < .zero { isLocked = true }
         self.backgroundedAt = nil
     }
 
