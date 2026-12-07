@@ -14,12 +14,11 @@ struct BudgetView: View {
     private var isCurrent: Bool { shown == current }
     private var earliest: MonthKey { current.adding(months: -12) }
 
-    private var inputs: BudgetInputs { insights.budgetInputs(month: shown) }
-    private var plan: BudgetPlan { insights.plan(for: shown) }
-    /// While editing, the pace is evaluated against the draft so the numbers move with the steppers.
-    private var budget: BudgetMonth {
-        editing ? BudgetEngine.evaluate(inputs, plan: draft) : insights.budget(month: shown)
-    }
+    @AppStorage(Compare.storageKey) private var compareBack = 1
+
+    /// Computed in the background by AppModel; nil until the first result for this month arrives.
+    private var snapshot: AppModel.BudgetSnapshot? { app.budgetCache[shown] }
+    private var updating: Bool { !app.isBudgetFresh(shown) }
 
     var body: some View {
         Page(title: "Budget") {
@@ -29,17 +28,19 @@ struct BudgetView: View {
                     Text("Link an account to build a budget from your spending.")
                         .font(Typography.sub).foregroundStyle(Theme.muted)
                 }
-            } else {
-                let b = budget
-                summaryCard(b)
+            } else if let snap = snapshot {
+                let b = editing ? BudgetEngine.evaluate(snap.inputs, plan: draft) : snap.budget
+                summaryCard(b, snap)
                 advisorSlot
-                linesCard(b)
+                linesCard(b, snap)
+            } else {
+                Card(isCurrent ? "This month" : "That month") { LoadingRow(text: "Loading budget") }
             }
         }
         .askButton()
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                if isCurrent && app.hasItems {
+                if isCurrent && app.hasItems && snapshot != nil {
                     if editing {
                         Button("Save") { save() }.fontWeight(.semibold)
                     } else {
@@ -56,6 +57,11 @@ struct BudgetView: View {
         }
         .sheet(isPresented: $showBuilder) {
             BudgetBuilderSheet(month: shown)
+        }
+        .task(id: shown) {
+            app.loadBudget(shown)
+            // Warm the month the arrows lead to next, so stepping back is instant.
+            if shown > earliest { app.loadBudget(shown.previous) }
         }
         .task {
             #if DEBUG
@@ -102,12 +108,17 @@ struct BudgetView: View {
 
     // MARK: Summary
 
-    private func summaryCard(_ b: BudgetMonth) -> some View {
+    private func summaryCard(_ b: BudgetMonth, _ snap: AppModel.BudgetSnapshot) -> some View {
         let s = b.summary
         let over = s.freeToSpendCents < 0
         return Card(isCurrent ? "This month" : "That month",
-                    info: "Free to spend is the plan minus what you have spent and the recurring bills still due this month. Safe per day spreads that over the days left, including today. The projection adds your usual daily pace for the rest of the month.",
-                    trailing: { StatusTag(text: budgetLabel(s.status), tone: budgetTone(s.status)) }) {
+                    info: "Free to spend is the plan minus what you have spent and the recurring bills still due this month. Safe per day spreads that over the days left, including today. The projection adds your usual daily pace for the rest of the month. The comparison uses the same days of the month you pick.",
+                    trailing: {
+                        HStack(spacing: 8) {
+                            if updating { ProgressView().controlSize(.mini).accessibilityLabel("Updating") }
+                            StatusTag(text: budgetLabel(s.status), tone: budgetTone(s.status))
+                        }
+                    }) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(over ? "Over by" : "Free to spend").font(Typography.sub).foregroundStyle(Theme.muted)
                 Text(Fmt.money(abs(s.freeToSpendCents), cents: false))
@@ -123,6 +134,7 @@ struct BudgetView: View {
                 Spacer()
                 stat("Plan", Fmt.money(s.planTotalCents, cents: false))
             }
+            compareRow(spent: s.spentCents)
             Divider().overlay(Theme.line)
             HStack(alignment: .top) {
                 if isCurrent {
@@ -137,6 +149,27 @@ struct BudgetView: View {
         }
     }
 
+    /// Spent so far against the same days of an earlier month (or the 12-month average), picked from a menu.
+    private func compareRow(spent: Cents) -> some View {
+        let day = isCurrent ? insights.today.day : shown.daysInMonth
+        let other = Compare.spent(insights.summary, back: compareBack, from: shown, throughDay: day)
+        let diff = spent - other
+        return HStack(alignment: .center, spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(isCurrent ? "By this day" : "Whole month").font(Typography.tiny).foregroundStyle(Theme.muted)
+                if other > 0 {
+                    Text("\(Fmt.money(abs(diff), cents: false)) \(diff > 0 ? "more" : diff < 0 ? "less" : "the same")")
+                        .font(Typography.mid).foregroundStyle(diff > 0 ? Theme.rust : Theme.accent)
+                    Text("\(Fmt.money(other, cents: false)) spent then").font(Typography.tiny).foregroundStyle(Theme.muted)
+                } else {
+                    Text("No spending to compare").font(Typography.sub).foregroundStyle(Theme.muted)
+                }
+            }
+            Spacer()
+            CompareMenu(back: $compareBack, month: shown)
+        }
+    }
+
     private func stat(_ title: String, _ value: String, sub: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(Typography.tiny).foregroundStyle(Theme.muted)
@@ -147,13 +180,13 @@ struct BudgetView: View {
 
     // MARK: Lines
 
-    private func linesCard(_ b: BudgetMonth) -> some View {
+    private func linesCard(_ b: BudgetMonth, _ snap: AppModel.BudgetSnapshot) -> some View {
         Card("Categories", warning: editing ? "editing" : nil,
              info: "Each bar shows what you have spent. The lighter part is recurring bills still due. The tag compares your projected month to the target: on track, close (within 10%), or over pace.") {
             VStack(spacing: 0) {
                 ForEach(Array(b.lines.enumerated()), id: \.element.category) { i, line in
                     if i > 0 { Divider().overlay(Theme.line) }
-                    BudgetLineRow(line: line, category: insights.category(line.category), note: note(for: line),
+                    BudgetLineRow(line: line, category: insights.category(line.category), note: note(for: line, snap),
                                   editing: editing) { delta in
                         let base = draft[line.category] ?? line.targetCents
                         draft[line.category] = max(0, base + delta)
@@ -163,7 +196,8 @@ struct BudgetView: View {
         }
     }
 
-    private func note(for line: BudgetLine) -> String {
+    private func note(for line: BudgetLine, _ snap: AppModel.BudgetSnapshot) -> String {
+        let plan = snap.plan, inputs = snap.inputs
         if let saved = plan.notes[line.category], !saved.isEmpty { return saved }
         let id = line.category
         let base = inputs.baseline[id] ?? 0
@@ -189,14 +223,15 @@ struct BudgetView: View {
     // MARK: Edit
 
     private func startEditing() {
-        var d = plan.lines
-        for l in insights.budget(month: shown).lines where d[l.category] == nil { d[l.category] = l.targetCents }
+        guard let snap = snapshot else { return }
+        var d = snap.plan.lines
+        for l in snap.budget.lines where d[l.category] == nil { d[l.category] = l.targetCents }
         draft = d
         editing = true
     }
 
     private func save() {
-        var p = plan
+        guard var p = snapshot?.plan else { return }
         p.lines = draft
         p.createdBy = .user
         editing = false

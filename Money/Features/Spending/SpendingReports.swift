@@ -79,9 +79,9 @@ struct SpendingReportsSection: View {
         // Average over months that have any activity, so a short history is not diluted.
         let active = Int64(max(1, months.filter { (totals[$0]?.income ?? 0) > 0 || (totals[$0]?.spending ?? 0) > 0 }.count))
         let hasPlan = ins.ledger.budgets.contains { $0.month == ins.currentMonth }
-        let inputs = ins.budgetInputs(month: ins.currentMonth)
+        let inputs = app.budgetCache[ins.currentMonth]?.inputs
         func plan(_ id: CategoryID) -> Cents? {
-            guard hasPlan else { return nil }
+            guard hasPlan, let inputs else { return nil }
             switch id {
             case .salary: return inputs.takeHomeCents
             case .contractor: return inputs.sideIncomeCents

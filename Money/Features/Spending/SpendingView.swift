@@ -54,7 +54,6 @@ struct SpendingView: View {
             .offset(y: -SpendingView.debugSkip)
             #endif
         }
-        .refreshable { await app.refresh() }
         .modifier(SpendingSearch(enabled: section == .transactions, text: $query))
         .onSubmit(of: .search) { Task { await smart.interpret(query, insights: app.insights) } }
         .onChange(of: query) { if query != smart.sourceText { smart.clear() } }

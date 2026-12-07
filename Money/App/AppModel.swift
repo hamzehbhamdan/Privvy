@@ -22,7 +22,10 @@ final class AppModel {
     private(set) var lastReport: SyncReport?
     /// Short-lived message for the toast.
     var toast: String?
-    private(set) var mode: PlaidMode
+    /// Demo shows made-up banks from a separate in-memory store; your real data and keys stay untouched.
+    private(set) var isDemo = UserDefaults.standard.bool(forKey: AppModel.demoKey)
+    /// Real data always comes from Plaid Production. `.demo` only while a demo is showing.
+    var mode: PlaidMode { isDemo ? .demo : .production }
     private(set) var needsModelMerchants: [String] = []
     /// Low-confidence model guesses waiting for a human (spec 8.2). Not applied.
     private(set) var aiReview: [MerchantMapping] = []
@@ -36,27 +39,28 @@ final class AppModel {
 
     // MARK: Dependencies
 
-    let store: StoreActor
+    /// The store screens read: the real one, or the demo's in-memory one.
+    private(set) var store: StoreActor
+    private let realStore: StoreActor
+    /// Keychain: Plaid keys and real access tokens. Demo never writes here.
     let vault: any SecretVault
     private var engine: SyncEngine?
     private let container: ModelContainer
+    private var demoContainer: ModelContainer?
 
-    nonisolated static let modeKey = "plaid.mode"
+    /// Old builds kept a Demo/Sandbox/Production choice here; only Production remains.
+    nonisolated static let legacyModeKey = "plaid.mode"
+    nonisolated static let demoKey = "demo.active"
 
     init() {
-        #if DEBUG
-        let defaultMode = PlaidMode.demo
-        #else
-        let defaultMode = PlaidMode.production
-        #endif
-        mode = UserDefaults.standard.string(forKey: Self.modeKey).flatMap(PlaidMode.init(rawValue:)) ?? defaultMode
         do {
             container = try MoneyContainer.make()
         } catch {
             log.error("Store failed to open; falling back to memory")
             container = try! MoneyContainer.make(inMemory: true)
         }
-        store = StoreActor(modelContainer: container)
+        realStore = StoreActor(modelContainer: container)
+        store = realStore
         vault = KeychainVault.isUsable() ? KeychainVault() : InMemoryVault()
         insights = Insights(ledger: Ledger(), netWorthDays: [], today: DayKey.today())
     }
@@ -69,13 +73,20 @@ final class AppModel {
 
     func start() async {
         do {
-            try await store.bootstrap()
+            try await realStore.bootstrap()
+            try await dropLegacyNonProductionData()
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("-demo") { isDemo = true }
+            #endif
+            if isDemo {
+                phase = .ready
+                await loadDemo()
+                return
+            }
             rebuildEngine()
             try await reload()
             phase = .ready
-            if mode == .demo && !hasItems {
-                await resetDemo()
-            } else if hasItems, SyncEngine.isSyncDue(lastSync: lastSyncAt, now: Date()) {
+            if hasItems, SyncEngine.isSyncDue(lastSync: lastSyncAt, now: Date()) {
                 await refresh()
             }
         } catch {
@@ -86,7 +97,22 @@ final class AppModel {
     var lastSyncAt: Date? { ledger.items.compactMap(\.lastSyncAt).max() }
 
     private func rebuildEngine() {
-        engine = try? PlaidClientFactory.make(mode: mode, store: store, vault: vault)
+        engine = try? PlaidClientFactory.make(mode: .production, store: realStore, vault: vault)
+    }
+
+    /// Data saved under the old Demo or Sandbox choice isn't real, so it's cleared once. Production data is kept.
+    private func dropLegacyNonProductionData() async throws {
+        let defaults = UserDefaults.standard
+        let raw = defaults.string(forKey: Self.legacyModeKey)
+        defaults.removeObject(forKey: Self.legacyModeKey)
+        let items = try await realStore.loadItems()
+        // Debug builds used to default to Demo without saving the choice, so also look for the made-up banks.
+        let demoInstitutions: Set<String> = ["ins_lakeshore", "ins_granite", "ins_harbor", "ins_summit", "ins_northpoint"]
+        let hasDemoItems = items.contains { demoInstitutions.contains($0.institutionID ?? "") }
+        guard hasDemoItems || (raw != nil && raw != PlaidMode.production.rawValue) else { return }
+        for item in items { try? vault.removeAccessToken(itemID: item.id) }
+        try await realStore.deleteAll()
+        try await realStore.bootstrap()
     }
 
     /// Reloads the ledger and recomputes insights off the main actor.
@@ -100,9 +126,48 @@ final class AppModel {
         }.value
         insights = fresh
         merchants = merchantList
+        budgetGeneration += 1
+        for month in Set(budgetCache.keys).union([fresh.currentMonth, fresh.currentMonth.previous]) { loadBudget(month) }
         let mapped = Set(ledger.merchantMap.filter { $0.source != .model }.map(\.normalizedMerchant))
         aiReview.removeAll { mapped.contains($0.normalizedMerchant) }
         updateWidgets()
+    }
+
+    // MARK: Budget (computed off the main actor)
+
+    /// Budget numbers for a month, built in the background. Kept after the ledger changes (marked stale by
+    /// `generation`) so screens show the last numbers while new ones compute.
+    struct BudgetSnapshot: Sendable {
+        let generation: Int
+        let inputs: BudgetInputs
+        let plan: BudgetPlan
+        let budget: BudgetMonth
+    }
+
+    private(set) var budgetCache: [MonthKey: BudgetSnapshot] = [:]
+    private var budgetGeneration = 0
+    /// Month -> generation being computed.
+    private var budgetLoading: [MonthKey: Int] = [:]
+
+    func isBudgetFresh(_ month: MonthKey) -> Bool { budgetCache[month]?.generation == budgetGeneration }
+
+    /// Starts computing a month's budget if it isn't cached for the current ledger. Safe to call often.
+    func loadBudget(_ month: MonthKey) {
+        let gen = budgetGeneration
+        guard !isBudgetFresh(month), budgetLoading[month] != gen else { return }
+        budgetLoading[month] = gen
+        let ins = insights
+        Task {
+            let snap = await Task.detached(priority: .utility) {
+                let inputs = ins.budgetInputs(month: month)
+                let plan = ins.plan(for: month)
+                return BudgetSnapshot(generation: gen, inputs: inputs, plan: plan,
+                                      budget: BudgetEngine.evaluate(inputs, plan: plan.lines))
+            }.value
+            if budgetLoading[month] == gen { budgetLoading[month] = nil }
+            guard gen == budgetGeneration else { return }
+            budgetCache[month] = snap
+        }
     }
 
     // MARK: Widgets
@@ -150,10 +215,10 @@ final class AppModel {
 
     // MARK: Sync
 
-    /// Full foreground sync (pull to refresh). Demo mode regenerates the synthetic data.
+    /// Full foreground sync, from the Sync button in Accounts (and after linking). Scheduled syncs run in the background.
     func refresh() async {
         guard !isSyncing else { return }
-        if mode == .demo { await resetDemo(); return }
+        if isDemo { show("Demo data doesn't sync."); return }
         guard let engine else {
             show(PlaidClientError.missingCredentials(mode.environment ?? .production).localizedDescription)
             return
@@ -182,11 +247,11 @@ final class AppModel {
 
     /// Light background sync (BGAppRefreshTask). Runs without the UI.
     nonisolated static func backgroundSync(deadline: Date) async -> Bool {
-        guard let raw = UserDefaults.standard.string(forKey: modeKey), let mode = PlaidMode(rawValue: raw), mode != .demo,
-              let container = try? MoneyContainer.make() else { return false }
+        // Always the real store, even while a demo is showing in the app.
+        guard let container = try? MoneyContainer.make() else { return false }
         let store = StoreActor(modelContainer: container)
         let vault: any SecretVault = KeychainVault()
-        guard let engine = try? PlaidClientFactory.make(mode: mode, store: store, vault: vault) else { return false }
+        guard let engine = try? PlaidClientFactory.make(mode: .production, store: store, vault: vault) else { return false }
         let report = await engine.syncAll(mode: .light, deadline: deadline)
         if Date() < deadline.addingTimeInterval(-3) {
             let today = DayKey.today()
@@ -224,8 +289,8 @@ final class AppModel {
     }
 
     private func runLink(updateItemID: String?) async {
-        if mode == .demo {
-            show("Demo mode uses made-up banks. Switch to Sandbox or Production in Settings to link a real one.")
+        if isDemo {
+            show("End the demo in Settings to link a real bank.")
             return
         }
         guard let engine else {
@@ -256,7 +321,7 @@ final class AppModel {
 
     func removeItem(id: String) async {
         do {
-            if mode == .demo {
+            if isDemo {
                 try await store.deleteItem(id: id)
             } else {
                 try await engine?.removeItem(id: id)
@@ -269,38 +334,83 @@ final class AppModel {
 
     // MARK: Demo
 
-    func resetDemo() async {
+    /// Shows made-up banks so you can show the app without showing your money. Real data stays in its store.
+    func startDemo() async {
+        guard !isDemo else { return }
+        isDemo = true
+        UserDefaults.standard.set(true, forKey: Self.demoKey)
+        await loadDemo()
+        show("Demo on. Your real data is hidden, not changed.")
+    }
+
+    func endDemo() async {
+        guard isDemo else { return }
+        isDemo = false
+        UserDefaults.standard.set(false, forKey: Self.demoKey)
+        store = realStore
+        demoContainer = nil
+        resetDerivedState()
+        rebuildEngine()
+        try? await reload()
+        show("Demo off.")
+    }
+
+    /// Builds the demo ledger in memory through the normal link and sync path, with a throwaway vault.
+    private func loadDemo() async {
         isSyncing = true
         defer { isSyncing = false }
         do {
-            for item in ledger.items { try? vault.removeAccessToken(itemID: item.id) }
-            try await store.deleteAll()
-            try await store.bootstrap()
-            let demo = try PlaidClientFactory.make(mode: .demo, store: store, vault: vault)
+            let container = try MoneyContainer.make(inMemory: true)
+            let demoStore = StoreActor(modelContainer: container)
+            try await demoStore.bootstrap()
+            let demo = try PlaidClientFactory.make(mode: .demo, store: demoStore, vault: InMemoryVault())
             try await PlaidClientFactory.linkDemoInstitutions(engine: demo)
             _ = await demo.syncAll(mode: .full)
-            try await store.upsertManualAsset(ManualAsset(name: "Cash on hand", valueCents: 150_000, updatedAt: Date()),
-                                              day: today.adding(days: -60))
+            try await demoStore.upsertManualAsset(ManualAsset(name: "Cash on hand", valueCents: 150_000, updatedAt: Date()),
+                                                  day: today.adding(days: -60))
+            try await addDemoInvestmentHistory(demoStore)
+            demoContainer = container
+            store = demoStore
+            engine = nil
+            resetDerivedState()
             await recompute()
         } catch {
             show("Demo data failed to load: \(error.localizedDescription)")
         }
     }
 
-    // MARK: Settings and modes
-
-    func setMode(_ newMode: PlaidMode) async {
-        guard newMode != mode else { return }
-        // Different environments hold different data, so switching starts clean. Plaid keys are kept.
-        for item in ledger.items { try? vault.removeAccessToken(itemID: item.id) }
-        try? await store.deleteAll()
-        try? await store.bootstrap()
-        mode = newMode
-        UserDefaults.standard.set(newMode.rawValue, forKey: Self.modeKey)
-        rebuildEngine()
-        try? await reload()
-        if newMode == .demo { await resetDemo() }
+    /// A year of made-up daily readings for the demo's investment accounts (a steady climb with market-like wiggles,
+    /// ending at today's balance), so the investment charts have something to show. Same numbers on every launch.
+    private func addDemoInvestmentHistory(_ demoStore: StoreActor) async throws {
+        let ledger = try await demoStore.loadLedger()
+        var snapshots: [BalanceSnapshot] = []
+        for (index, account) in ledger.accounts.enumerated() where account.kind == .investment {
+            guard let now = account.currentCents, now > 0 else { continue }
+            var seed = UInt64(index + 1) &* 0x9E37_79B9_7F4A_7C15
+            var wiggle = 0.0
+            for back in 1...365 {
+                seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+                let noise = Double(seed >> 33) / Double(1 << 31) - 0.5
+                wiggle = wiggle * 0.97 + noise * 0.012
+                let trend = 1 - 0.14 * Double(back) / 365
+                let value = Double(now) * trend * (1 + wiggle + 0.025 * sin(Double(back) / 23))
+                snapshots.append(BalanceSnapshot(accountID: account.id, day: today.adding(days: -back),
+                                                 balanceCents: Cents(value.rounded()), source: .live))
+            }
+        }
+        try await demoStore.upsertSnapshots(snapshots)
     }
+
+    /// Clears values computed from the other store so nothing from it shows for a moment.
+    private func resetDerivedState() {
+        budgetCache = [:]
+        aiReview = []
+        needsModelMerchants = []
+        askedModel = []
+        lastReport = nil
+    }
+
+    // MARK: Settings
 
     func saveCredentials(clientID: String, secret: String, environment: PlaidEnvironment) {
         do {
@@ -468,7 +578,8 @@ final class AppModel {
 
     /// Removes every Item at Plaid (slots are not freed), the store, and all Keychain items.
     func deleteAllData() async {
-        if mode != .demo, let engine {
+        guard !isDemo else { show("End the demo first."); return }
+        if let engine {
             for item in ledger.items { try? await engine.removeItem(id: item.id) }
         }
         try? vault.removeAll()

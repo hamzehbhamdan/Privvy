@@ -17,7 +17,10 @@ struct BudgetBuilderSheet: View {
     @State private var loaded = false
 
     private var insights: Insights { app.insights }
-    private var inputs: BudgetInputs { insights.budgetInputs(month: month) }
+    /// From the background budget cache; the sheet only opens once it's there.
+    private var cached: AppModel.BudgetSnapshot? { app.budgetCache[month] }
+    private var inputs: BudgetInputs { cached?.inputs ?? insights.budgetInputs(month: month) }
+    private var currentPlan: BudgetPlan { cached?.plan ?? insights.plan(for: month) }
 
     private var incomeCents: Cents {
         switch source {
@@ -28,7 +31,7 @@ struct BudgetBuilderSheet: View {
     }
     private var options: BuilderOptions {
         BuilderOptions(incomeCents: incomeCents, savingsGoalCents: Self.cents(savingsText), trimPercent: trim / 100,
-                       protected: protected, currentPlan: insights.plan(for: month).lines)
+                       protected: protected, currentPlan: currentPlan.lines)
     }
 
     var body: some View {
@@ -54,7 +57,7 @@ struct BudgetBuilderSheet: View {
         .onAppear {
             guard !loaded else { return }
             loaded = true
-            let saved = insights.plan(for: month).savingsGoalCents
+            let saved = currentPlan.savingsGoalCents
             if saved > 0 { savingsText = String(saved / 100) }
             if inputs.takeHomeCents == 0 { source = .custom }
         }
@@ -101,7 +104,7 @@ struct BudgetBuilderSheet: View {
     private var previewCard: some View {
         let b = BudgetEngine.build(inputs, options: options)
         let target = incomeCents - Self.cents(savingsText)
-        let cur = insights.plan(for: month).lines
+        let cur = currentPlan.lines
         let ids = b.lines.keys.sorted { insights.category($0).sortOrder < insights.category($1).sortOrder }
         return Card("Preview") {
             HStack {
@@ -167,7 +170,7 @@ struct BudgetBuilderSheet: View {
 
     private func save() {
         let b = BudgetEngine.build(inputs, options: options)
-        var plan = insights.plan(for: month)
+        var plan = currentPlan
         plan.lines = b.lines
         plan.savingsGoalCents = Self.cents(savingsText)
         plan.createdBy = .builder

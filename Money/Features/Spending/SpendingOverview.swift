@@ -8,6 +8,7 @@ enum SpendingCategoryMode: String, Hashable {
 struct SpendingOverviewSection: View {
     @Environment(AppModel.self) private var app
     @State private var mode: SpendingCategoryMode = .thisMonth
+    @AppStorage(Compare.storageKey) private var compareBack = 1
 
     var body: some View {
         let ins = app.insights
@@ -52,42 +53,45 @@ struct SpendingOverviewSection: View {
     // MARK: Trend
 
     private func trendCard(_ ins: Insights) -> some View {
-        let cur = ins.currentMonth, prev = cur.previous
+        let cur = ins.currentMonth
         let thisCum = ins.summary.cumulativeSpending(month: cur, throughDay: ins.today.day)
-        let lastCum = ins.summary.cumulativeSpending(month: prev, throughDay: prev.daysInMonth)
-        let plan = ins.budget(month: cur).summary.planTotalCents
+        let otherCum = Compare.cumulative(ins.summary, back: compareBack, from: cur, days: cur.daysInMonth)
+        let plan = app.budgetCache[cur]?.budget.summary.planTotalCents ?? 0
         let thisPoints = thisCum.enumerated().map {
             ChartPoint(date: spendingDate(DayKey(cur.year, cur.month, $0.offset + 1)), value: Fmt.dollars($0.element))
         }
-        let lastPoints = lastCum.enumerated().filter { $0.offset < cur.daysInMonth }.map {
+        let otherPoints = otherCum.enumerated().map {
             ChartPoint(date: spendingDate(DayKey(cur.year, cur.month, $0.offset + 1)), value: Fmt.dollars($0.element))
         }
         let spent = thisCum.last ?? 0
-        let lastSoFar = lastCum.isEmpty ? 0 : lastCum[min(ins.today.day, lastCum.count) - 1]
-        return Card("Spending this month", info: "Running total of spending from day 1, compared with the same days last month. The dashed amber line is your plan for the month.") {
+        let otherSoFar = otherCum.isEmpty ? 0 : otherCum[min(ins.today.day, otherCum.count) - 1]
+        let otherName = Compare.label(compareBack, from: cur)
+        let thisName = Compare.monthName(cur)
+        return Card("Spending this month",
+                    info: "Running total of spending from day 1, compared with the same days of the period you pick. The 12-month average averages the running totals of the last 12 months. The dashed amber line is your plan for the month.",
+                    trailing: { CompareMenu(back: $compareBack, month: cur) }) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(Fmt.money(spent, cents: false)).font(Typography.big).foregroundStyle(Theme.ink)
-                Text(compareText(spent: spent, lastSoFar: lastSoFar))
+                Text(compareText(spent: spent, otherSoFar: otherSoFar, cur: cur))
                     .font(Typography.sub).foregroundStyle(Theme.muted)
             }
             TrendChart(series: [
-                .init(id: "last", points: lastPoints, color: Theme.faint, dashed: true,
-                      label: Fmt.month(prev).components(separatedBy: " ").first ?? "Last month"),
-                .init(id: "this", points: thisPoints, color: Theme.accent, area: true,
-                      label: Fmt.month(cur).components(separatedBy: " ").first ?? "This month"),
+                .init(id: "other", points: otherPoints, color: Theme.faint, dashed: true, label: otherName),
+                .init(id: "this", points: thisPoints, color: Theme.accent, area: true, label: thisName),
             ], reference: plan > 0 ? (Fmt.dollars(plan), "Plan \(Fmt.compact(plan))") : nil, height: 190)
             HStack(spacing: 16) {
-                legend(Theme.accent, Fmt.month(cur).components(separatedBy: " ").first ?? "This month")
-                legend(Theme.faint, Fmt.month(prev).components(separatedBy: " ").first ?? "Last month")
+                legend(Theme.accent, thisName)
+                legend(Theme.faint, otherName)
             }
         }
     }
 
-    private func compareText(spent: Cents, lastSoFar: Cents) -> String {
-        guard lastSoFar > 0 else { return "so far this month" }
-        let diff = spent - lastSoFar
-        if diff == 0 { return "so far, the same as this point last month" }
-        return "so far, \(Fmt.money(abs(diff), cents: false)) \(diff > 0 ? "more" : "less") than this point last month"
+    private func compareText(spent: Cents, otherSoFar: Cents, cur: MonthKey) -> String {
+        guard otherSoFar > 0 else { return "so far this month" }
+        let diff = spent - otherSoFar
+        let phrase = Compare.phrase(compareBack, from: cur)
+        if diff == 0 { return "so far, the same as \(phrase)" }
+        return "so far, \(Fmt.money(abs(diff), cents: false)) \(diff > 0 ? "more" : "less") than \(phrase)"
     }
 
     private func legend(_ color: Color, _ text: String) -> some View {

@@ -17,7 +17,6 @@ struct HomeView: View {
             HomeUpcomingCard()
             HomeLatestCard { tab = .spending }
         }
-        .refreshable { await app.refresh() }
         .sheet(item: $selectedDay) { d in
             HomeDaySheet(day: d.day).presentationDetents([.medium, .large])
         }
@@ -157,28 +156,25 @@ private struct HomeWeekCard: View {
         let range = DayRange(today.adding(days: -6), today)
         let daily = app.insights.summary.dailySpending(range: range)
         let total = daily.values.reduce(0, +)
-        Card("This week", info: "Spending per day for the last seven days, not counting transfers and card payments. Tap a day to see what made it up.") {
+        let sel = pickedDay(range)
+        Card("Spend this week", info: "Spending per day for the last seven days, not counting transfers and card payments. Drag across the bars to read each day; tap a bar to see what made it up.") {
             Text(Fmt.money(total, cents: false)).font(Typography.amount).foregroundStyle(Theme.ink)
         } content: {
             Chart(range.days, id: \.self) { d in
                 let v = Fmt.dollars(daily[d] ?? 0)
-                AreaMark(x: .value("Day", spendingDate(d), unit: .day), y: .value("Spent", v))
-                    .foregroundStyle(Theme.spend.opacity(0.10))
-                LineMark(x: .value("Day", spendingDate(d), unit: .day), y: .value("Spent", v))
-                    .foregroundStyle(Theme.spend)
-                    .lineStyle(StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
-                PointMark(x: .value("Day", spendingDate(d), unit: .day), y: .value("Spent", v))
+                BarMark(x: .value("Day", spendingDate(d), unit: .day), y: .value("Spent", v), width: .ratio(0.6))
                     .foregroundStyle(d == today ? Theme.accent : Theme.spend)
-                    .symbolSize(d == today ? 50 : 26)
+                    .opacity(sel == nil || sel == d ? 1 : 0.35)
+                    .clipShape(.rect(cornerRadius: 5))
                     .accessibilityLabel(Fmt.long(d))
                     .accessibilityValue(Fmt.money(daily[d] ?? 0))
-                if let sel = pickedDay(range), sel == d {
+                if sel == d {
+                    // An invisible rule carries the readout above the bar.
                     RuleMark(x: .value("Day", spendingDate(d), unit: .day))
-                        .foregroundStyle(Theme.muted.opacity(0.5))
-                        .lineStyle(StrokeStyle(lineWidth: 1))
+                        .foregroundStyle(.clear)
                         .annotation(position: .top, spacing: 4,
                                     overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
-                            ChartReadout(title: Fmt.long(d), rows: [.init(label: "", value: Fmt.dollars(daily[d] ?? 0), color: Theme.spend)])
+                            ChartReadout(title: Fmt.long(d), rows: [.init(label: "", value: v, color: d == today ? Theme.accent : Theme.spend)])
                         }
                 }
             }
@@ -204,7 +200,7 @@ private struct HomeWeekCard: View {
             }
             .chartXAxis {
                 AxisMarks(values: .stride(by: .day)) { v in
-                    AxisValueLabel {
+                    AxisValueLabel(centered: true) {
                         if let date = v.as(Date.self) {
                             Text(date.formatted(.dateTime.weekday(.narrow))).font(.system(size: 11)).foregroundStyle(Theme.muted)
                         }
@@ -265,7 +261,14 @@ private struct HomeBudgetCard: View {
     let open: () -> Void
 
     var body: some View {
-        let s = app.insights.budget(month: app.insights.currentMonth).summary
+        if let s = app.budgetCache[app.insights.currentMonth]?.budget.summary {
+            card(s)
+        } else {
+            Card("Budget") { LoadingRow(text: "Loading budget") }
+        }
+    }
+
+    private func card(_ s: BudgetSummary) -> some View {
         Button(action: open) {
             Card("Budget", info: "Left to spend is this month's plan minus what you have spent and the bills still due. Safe per day spreads that over the days left, today included.") {
                 Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.faint)

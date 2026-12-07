@@ -24,7 +24,7 @@ struct AccountsView: View {
                 Card("Settings") {
                     Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.faint)
                 } content: {
-                    Text("Data source, Plaid keys, Face ID lock, backup and delete.")
+                    Text("Demo, Plaid keys, Face ID lock, backup and delete.")
                         .font(Typography.sub).foregroundStyle(Theme.muted)
                 }
             }
@@ -33,7 +33,6 @@ struct AccountsView: View {
         .navigationDestination(for: String.self) { id in
             if id == "settings" { SettingsView() } else { AccountDetailView(accountID: id) }
         }
-        .refreshable { await app.refresh() }
         .askButton()
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -57,9 +56,17 @@ struct AccountsView: View {
             Button {
                 Task { await app.linkNewInstitution() }
             } label: {
-                Label("Link a bank", systemImage: "plus")
+                Label("Link a bank", systemImage: "plus").lineLimit(1).fixedSize()
             }
             .buttonStyle(.pill)
+            .disabled(app.isDemo)
+            Button {
+                Task { await app.refresh() }
+            } label: {
+                Label("Sync", systemImage: "arrow.triangle.2.circlepath").lineLimit(1).fixedSize()
+            }
+            .buttonStyle(.pillGhost)
+            .disabled(app.isSyncing || !app.hasItems)
             Spacer()
             if app.isSyncing {
                 ProgressView().controlSize(.small)

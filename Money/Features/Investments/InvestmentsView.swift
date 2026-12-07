@@ -317,7 +317,7 @@ private struct InvestmentValueCard: View {
                 } else {
                     TrendChart(series: [TrendChart.Series(id: "value",
                                                           points: pts.map { ChartPoint(date: $0.day.utcDate, value: Fmt.dollars($0.cents)) },
-                                                          color: Theme.accent, area: true, label: "Value")],
+                                                          color: Theme.accent, label: "Value")],
                                height: 160, readoutFormat: Self.utcDay)
                 }
             } else {

@@ -6,7 +6,6 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var app
     @Environment(AppLock.self) private var lock
 
-    @State private var pendingMode: PlaidMode?
     @State private var showExport = false
     @State private var showImporter = false
     @State private var importURL: URL?
@@ -17,8 +16,7 @@ struct SettingsView: View {
         @Bindable var lock = lock
         @Bindable var app = app
         Page(title: "Settings") {
-            dataSourceCard
-            SettingsKeysCard(environment: .sandbox)
+            demoCard
             SettingsKeysCard(environment: .production)
             Card("Security") {
                 EmptyView()
@@ -32,6 +30,9 @@ struct SettingsView: View {
                 Toggle("Show amounts in widgets", isOn: $app.widgetsEnabled)
                     .font(Typography.body).tint(Theme.accent)
             }
+            if app.isDemo {
+                Callout { Text("Backup and Delete everything are off during a demo, so they can't touch your real data.") }
+            } else {
             Card("Backup", info: "A backup holds your transactions, rules, budgets and manual assets, encrypted with the password you choose. It does not include Plaid keys or bank sign-ins, so you sign in to each bank again after restoring.") {
                 EmptyView()
             } content: {
@@ -52,6 +53,7 @@ struct SettingsView: View {
                     Button("Delete all data", role: .destructive) { showDelete = true }
                         .font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.rust)
                 }
+            }
             }
             Callout {
                 Text("Your data stays on this phone. Plaid keys and bank sign-ins are kept in the Keychain and never leave the device. The app has no analytics.")
@@ -80,42 +82,20 @@ struct SettingsView: View {
         } message: {
             Text("Enter the password you used when you exported this backup. It replaces the data on this phone.")
         }
-        .confirmationDialog("Switch to \(pendingMode.map(Self.modeName) ?? "")?",
-                            isPresented: Binding(get: { pendingMode != nil }, set: { if !$0 { pendingMode = nil } }),
-                            titleVisibility: .visible, presenting: pendingMode) { mode in
-            Button("Switch and clear data", role: .destructive) { Task { await app.setMode(mode) } }
-            Button("Cancel", role: .cancel) {}
-        } message: { _ in
-            Text("Each data source keeps its own data, so switching clears everything on this phone first. Plaid keys stay saved.")
-        }
     }
 
-    static func modeName(_ m: PlaidMode) -> String {
-        switch m {
-        case .demo: "Demo"
-        case .sandbox: "Sandbox"
-        case .production: "Production"
-        }
-    }
-
-    private var dataSourceCard: some View {
-        Card("Data source", info: "Demo uses made-up banks and needs no keys. Sandbox uses Plaid's test banks. Production links your real accounts and uses one of your 10 Plaid Trial Items.") {
-            EmptyView()
+    private var demoCard: some View {
+        Card("Demo", info: "Shows made-up banks, transactions and investments so you can show the app to someone without showing your money. Your real data stays on this phone unchanged, keeps syncing in the background, and comes back when you end the demo. Widgets show the demo numbers while it's on.") {
+            if app.isDemo { StatusTag(text: "On", tone: .warn) }
         } content: {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Text("Current").foregroundStyle(Theme.muted)
-                    Spacer()
-                    StatusTag(text: Self.modeName(app.mode), tone: app.mode == .production ? .good : .neutral)
+            VStack(alignment: .leading, spacing: 10) {
+                if app.isDemo {
+                    Button("End demo") { Task { await app.endDemo() } }.buttonStyle(.pill)
+                    Text("You're looking at made-up data.").font(Typography.tiny).foregroundStyle(Theme.muted)
+                } else {
+                    Button("Start demo") { Task { await app.startDemo() } }.buttonStyle(.pill)
+                        .disabled(app.isSyncing)
                 }
-                .font(Typography.sub)
-                #if DEBUG
-                SegmentedTrack(options: PlaidMode.allCases.map { ($0, Self.modeName($0)) },
-                               selection: Binding(get: { pendingMode ?? app.mode },
-                                                  set: { if $0 != app.mode { pendingMode = $0 } }))
-                Text("Debug builds only. Switching clears the data on this phone.")
-                    .font(Typography.tiny).foregroundStyle(Theme.muted)
-                #endif
             }
         }
     }
