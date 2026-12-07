@@ -1,11 +1,305 @@
+import FoundationModels
 import MoneyCore
 import SwiftUI
 
-struct AskView: View {
-    @Environment(AppModel.self) private var app
-    
+/// One question and its answer in the transcript.
+struct AskMessage: Identifiable, Equatable {
+    let id = UUID()
+    var question: String
+    var answer: String = ""
+    var chips: [String] = []
+    /// True when the answer was worked out directly from the numbers instead of by the model.
+    var computedDirectly = false
+    var pending = true
+}
 
-    var body: some View {
-        Page(title: "AskView") { Text("Coming soon") }
+@MainActor @Observable
+final class AskModel {
+    private(set) var messages: [AskMessage] = []
+    private(set) var thinking = false
+
+    private var session: LanguageModelSession?
+    private var log = AskToolLog()
+    private var exchangesInSession = 0
+    /// Start a fresh session after this many exchanges so the 4,096 token window never fills (spec 8.1, 8.4).
+    static let maxExchangesPerSession = 6
+
+    static let suggestions = [
+        "How much did I spend on dining this month?",
+        "What's due in the next week?",
+        "How has my net worth changed this year?",
+        "Am I on track with my budget?",
+    ]
+
+    func ask(_ raw: String, insights: Insights) async {
+        let question = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !question.isEmpty, !thinking else { return }
+        messages.append(AskMessage(question: question))
+        let index = messages.count - 1
+        thinking = true
+        defer { thinking = false }
+        let data = AskData(insights: insights)
+
+        if AIAvailability.isAvailable, let r = await askModel(question, data: data) {
+            messages[index].answer = r.text
+            messages[index].chips = r.chips
+        } else if let r = AskFallback.answer(question, data: data) {
+            messages[index].answer = r.text
+            messages[index].chips = r.results.map(\.chip)
+            messages[index].computedDirectly = true
+        } else {
+            messages[index].answer = AIAvailability.isAvailable
+                ? "I couldn't answer that just now. Try asking in a different way."
+                : AskFallback.help
+        }
+        messages[index].pending = false
+    }
+
+    func reset() {
+        messages = []
+        session = nil
+        exchangesInSession = 0
+    }
+
+    // MARK: Model path
+
+    private func askModel(_ question: String, data: AskData) async -> (text: String, chips: [String])? {
+        for attempt in 0..<2 {
+            if session == nil || exchangesInSession >= Self.maxExchangesPerSession || attempt > 0 {
+                startSession(data: data)
+            }
+            _ = log.drain()
+            do {
+                let response = try await session!.respond(to: question, options: GenerationOptions(temperature: 0.2))
+                exchangesInSession += 1
+                let results = log.drain()
+                return (response.content, results.map(\.chip))
+            } catch let error as LanguageModelSession.GenerationError {
+                if case .exceededContextWindowSize = error { session = nil; continue }
+                return nil
+            } catch {
+                return nil
+            }
+        }
+        return nil
+    }
+
+    private func startSession(data: AskData) {
+        log = AskToolLog()
+        // Carry a short recap of the last two exchanges into the new session.
+        let recap = messages.dropLast().filter { !$0.answer.isEmpty }.suffix(2)
+            .map { "Q: \($0.question) A: \($0.answer.prefix(160))" }.joined(separator: "\n")
+        let today = data.today
+        var text = """
+        You answer questions about the user's personal finances using tools. Today is \(today.iso).
+        Always call a tool to get numbers. Answer in 1 to 3 sentences using only numbers the tools return. \
+        Never add, subtract or estimate numbers yourself. If a question is outside the data, say so. \
+        Dates passed to tools are yyyy-mm-dd; months are yyyy-mm. "This month" means \(today.monthKey.firstDay.iso) to \(today.iso). \
+        Spending categories: \(data.categoryNames).
+        """
+        if !recap.isEmpty { text += "\nEarlier in this chat:\n\(recap)" }
+        let tools: [any Tool] = [
+            SpendingTool(data: data, log: log), TopMerchantsTool(data: data, log: log),
+            BudgetStatusTool(data: data, log: log), NetWorthTool(data: data, log: log),
+            RecurringTool(data: data, log: log), AccountsTool(data: data, log: log),
+        ]
+        session = LanguageModelSession(tools: tools, instructions: text)
+        exchangesInSession = 0
     }
 }
+
+struct AskView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
+    @State private var model = AskModel()
+    @State private var draft = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        if let reason = AIAvailability.unavailableReason {
+                            Callout {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(reason)
+                                    Text("The questions below still work. Answers are worked out directly from your numbers on this device.")
+                                }
+                            }
+                        }
+                        if model.messages.isEmpty { suggestions }
+                        ForEach(model.messages) { m in
+                            exchange(m).id(m.id)
+                        }
+                        if model.thinking {
+                            HStack(spacing: 8) {
+                                ProgressView().controlSize(.small)
+                                Text("Looking at your numbers").font(Typography.sub).foregroundStyle(Theme.muted)
+                            }
+                            .id("thinking")
+                        }
+                    }
+                    .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 16)
+                }
+                .scrollDismissesKeyboard(.interactively)
+                .onChange(of: model.messages) {
+                    if let last = model.messages.last { withAnimation { proxy.scrollTo(last.id, anchor: .bottom) } }
+                }
+            }
+            inputBar
+        }
+        .background(Theme.page)
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+        #if DEBUG
+        .task {
+            try? await Task.sleep(for: .seconds(5))
+            for n in AskView.debugQuestionIndexes where (1...AskModel.suggestions.count).contains(n) {
+                while model.thinking { try? await Task.sleep(for: .milliseconds(100)) }
+                await model.ask(AskModel.suggestions[n - 1], insights: app.insights)
+            }
+        }
+        #endif
+    }
+
+    private var header: some View {
+        HStack {
+            Text("Ask").font(Typography.title(30)).foregroundStyle(Theme.ink)
+            Spacer()
+            if !model.messages.isEmpty {
+                Button("New chat") { model.reset() }
+                    .font(Typography.sub).foregroundStyle(Theme.muted)
+            }
+            Button { dismiss() } label: {
+                Image(systemName: "xmark").font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.muted).frame(width: 30, height: 30)
+                    .background(Theme.fill, in: .circle)
+            }
+            .accessibilityLabel("Close")
+        }
+        .padding(.horizontal, 20).padding(.top, 22).padding(.bottom, 8)
+    }
+
+    private var suggestions: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Try asking").font(Typography.tiny).foregroundStyle(Theme.muted)
+            ForEach(AskModel.suggestions, id: \.self) { s in
+                Button { send(s) } label: {
+                    Text(s)
+                        .font(Typography.body).foregroundStyle(Theme.ink)
+                        .multilineTextAlignment(.leading)
+                        .padding(.horizontal, 14).padding(.vertical, 11)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Theme.card, in: .rect(cornerRadius: 14))
+                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func exchange(_ m: AskMessage) -> some View {
+        VStack(alignment: .trailing, spacing: 10) {
+            Text(m.question)
+                .font(Typography.body).foregroundStyle(Theme.ink)
+                .padding(.horizontal, 14).padding(.vertical, 10)
+                .background(Theme.accentSoft, in: .rect(cornerRadius: 16))
+                .frame(maxWidth: 320, alignment: .trailing)
+            if !m.answer.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(m.answer).font(Typography.body).foregroundStyle(Theme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !m.chips.isEmpty {
+                        AskFlowLayout(spacing: 6) {
+                            ForEach(Array(m.chips.enumerated()), id: \.offset) { _, c in
+                                Text(c).font(Typography.tiny).foregroundStyle(Theme.muted)
+                                    .padding(.horizontal, 10).padding(.vertical, 5)
+                                    .background(Theme.fill, in: .capsule)
+                            }
+                        }
+                    }
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Theme.card, in: .rect(cornerRadius: 16))
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.ink.opacity(0.05)))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .trailing)
+    }
+
+    private var inputBar: some View {
+        HStack(spacing: 10) {
+            TextField("Ask about your money", text: $draft, axis: .vertical)
+                .lineLimit(1...3)
+                .focused($focused)
+                .submitLabel(.send)
+                .onSubmit { send(draft) }
+                .padding(.horizontal, 14).padding(.vertical, 10)
+                .background(Theme.card, in: .rect(cornerRadius: 20))
+                .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.line))
+            Button { send(draft) } label: {
+                Image(systemName: "arrow.up").font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(.white).frame(width: 40, height: 40)
+                    .background(canSend ? Theme.accent : Theme.control, in: .circle)
+            }
+            .disabled(!canSend)
+            .accessibilityLabel("Send")
+        }
+        .padding(.horizontal, 16).padding(.vertical, 10)
+        .background(Theme.page)
+    }
+
+    private var canSend: Bool { !draft.trimmingCharacters(in: .whitespaces).isEmpty && !model.thinking }
+
+    private func send(_ text: String) {
+        let q = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty, !model.thinking else { return }
+        draft = ""
+        let insights = app.insights
+        Task { await model.ask(q, insights: insights) }
+    }
+}
+
+/// Wrapping row of small chips.
+struct AskFlowLayout: Layout {
+    var spacing: CGFloat = 6
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        arrange(proposal.width ?? 300, subviews).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let r = arrange(bounds.width, subviews)
+        for (i, p) in r.origins.enumerated() {
+            subviews[i].place(at: CGPoint(x: bounds.minX + p.x, y: bounds.minY + p.y), proposal: .unspecified)
+        }
+    }
+
+    private func arrange(_ width: CGFloat, _ subviews: Subviews) -> (size: CGSize, origins: [CGPoint]) {
+        var x: CGFloat = 0, y: CGFloat = 0, rowH: CGFloat = 0, maxW: CGFloat = 0
+        var origins: [CGPoint] = []
+        for s in subviews {
+            let sz = s.sizeThatFits(.init(width: width, height: nil))
+            if x > 0, x + sz.width > width { x = 0; y += rowH + spacing; rowH = 0 }
+            origins.append(CGPoint(x: x, y: y))
+            x += sz.width + spacing
+            rowH = max(rowH, sz.height)
+            maxW = max(maxW, x - spacing)
+        }
+        return (CGSize(width: maxW, height: y + rowH), origins)
+    }
+}
+
+#if DEBUG
+extension AskView {
+    /// `-askQuestion 1,2` (1 to 4) auto-sends suggestions, for simulator screenshots.
+    static var debugQuestionIndexes: [Int] {
+        let a = ProcessInfo.processInfo.arguments
+        guard let i = a.firstIndex(of: "-askQuestion"), i + 1 < a.count else { return [] }
+        return a[i + 1].split(separator: ",").compactMap { Int($0) }
+    }
+}
+#endif
