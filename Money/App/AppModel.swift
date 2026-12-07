@@ -253,7 +253,9 @@ final class AppModel {
         let vault: any SecretVault = KeychainVault()
         guard let engine = try? PlaidClientFactory.make(mode: .production, store: store, vault: vault) else { return false }
         let report = await engine.syncAll(mode: .light, deadline: deadline)
-        if Date() < deadline.addingTimeInterval(-3) {
+        // During a demo the widgets keep the demo numbers; real totals return when the demo ends.
+        let demoShowing = UserDefaults.standard.bool(forKey: demoKey)
+        if !demoShowing, Date() < deadline.addingTimeInterval(-3) {
             let today = DayKey.today()
             if let (ledger, _) = try? await Recompute.run(store: store, today: today, now: Date()),
                let days = try? await store.loadNetWorthDays() {
