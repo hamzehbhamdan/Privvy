@@ -12,10 +12,20 @@ Format: date · decision · why.
 - 2026-12-06 · Screen titles use the system serif (New York) instead of bundling Newsreader. · Avoids downloading font files during the build; swap in Newsreader later by adding the .ttf files and one line in `Design/Typography.swift`.
 - 2026-12-06 · Plaid LinkKit pinned from 6.5.10 (latest stable; 7.0 is still beta).
 
-## 2026-12-06: Ask lives in the tab bar accessory, not a floating button
-The spec puts Ask in a floating button at the bottom right. On every screen it covered right-aligned amounts
-(balances, budget targets), and a sixth `Tab(role: .search)` overflowed into "More". Ask is now an
-"Ask about your money" bar in `tabViewBottomAccessory`, directly above the tab bar, opening the Ask sheet.
+## 2026-12-06: Ask is a button at the top right of every tab
+The spec puts Ask in a floating button at the bottom right; it covered right-aligned amounts. A sixth
+`Tab(role: .search)` overflows into "More" on iPhone, and the full-width tab bar accessory took a whole row. Ask is now
+a sparkles button in its own glass circle at the far right of each tab's navigation bar (`askButton()`), opening the
+Ask sheet.
+
+## 2026-12-06: Charts and page headers
+- Anything with time on the x axis is a line: monthly income and spending (Reports), a merchant's months, and the
+  last seven days on Home (straight segments, since each point is one day's total; tapping a day still opens it).
+  Monthly lines show complete months only, because a month in progress reads as a sudden drop. Bars stay for
+  comparing categories.
+- Controls above a list stay to one row where possible. On Transactions, the Transactions/Merchants switch and the
+  category, account and month filters live in one menu button on the list's card; filters in use show as removable
+  chips inside the card. The categorization menu uses a tag icon so it isn't mistaken for a filter.
 
 ## 2026-12-06: Net worth change is like for like
 Plaid gives no investment history, so a brokerage's first reading appears as a jump in net worth. When a range starts

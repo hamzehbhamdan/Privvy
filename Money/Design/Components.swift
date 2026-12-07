@@ -264,7 +264,7 @@ struct Page<Content: View>: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16)
-            .padding(.bottom, 110)
+            .padding(.bottom, 32)
         }
         .scrollIndicators(.hidden)
         .background(Theme.page.ignoresSafeArea())

@@ -65,13 +65,14 @@ struct SpendingView: View {
             case .review: AIReviewView()
             }
         }
+        .askButton()
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     NavigationLink(value: SpendingRoute.rules) { Label("Category rules", systemImage: "list.bullet.rectangle") }
                     NavigationLink(value: SpendingRoute.review) { Label("Apple Intelligence categories", systemImage: "sparkles") }
                 } label: {
-                    Image(systemName: "line.3.horizontal.decrease")
+                    Image(systemName: "tag")
                 }
                 .accessibilityLabel("Categorization")
             }

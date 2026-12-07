@@ -1,3 +1,4 @@
+import Charts
 import MoneyCore
 import SwiftUI
 
@@ -141,39 +142,55 @@ private struct HomeNetWorthCard: View {
 private struct HomeWeekCard: View {
     @Environment(AppModel.self) private var app
     @Binding var selectedDay: HomeDay?
+    @State private var picked: Date?
 
     var body: some View {
         let today = app.today
         let range = DayRange(today.adding(days: -6), today)
         let daily = app.insights.summary.dailySpending(range: range)
-        let maxV = max(daily.values.max() ?? 1, 1)
         let total = daily.values.reduce(0, +)
         Card("This week", info: "Spending per day for the last seven days, not counting transfers and card payments. Tap a day to see what made it up.") {
             Text(Fmt.money(total, cents: false)).font(Typography.amount).foregroundStyle(Theme.ink)
         } content: {
-            HStack(alignment: .bottom, spacing: 8) {
-                ForEach(range.days, id: \.self) { d in
-                    let v = daily[d] ?? 0
-                    Button { selectedDay = HomeDay(day: d) } label: {
-                        VStack(spacing: 6) {
-                            Text(v > 0 ? Fmt.compact(v) : " ")
-                                .font(.system(size: 10.5)).foregroundStyle(Theme.muted).monospacedDigit()
-                                .lineLimit(1).minimumScaleFactor(0.7)
-                            ZStack(alignment: .bottom) {
-                                RoundedRectangle(cornerRadius: 6).fill(Theme.fill).frame(height: 84)
-                                RoundedRectangle(cornerRadius: 6)
-                                    .fill(d == today ? Theme.accent : Theme.spend)
-                                    .frame(height: v > 0 ? max(4, 84 * CGFloat(v) / CGFloat(maxV)) : 0)
-                            }
-                            Text(String(Fmt.dayNames[d.weekday].prefix(1)))
-                                .font(.system(size: 12, weight: d == today ? .semibold : .regular))
-                                .foregroundStyle(d == today ? Theme.ink : Theme.muted)
-                        }
-                        .frame(maxWidth: .infinity)
+            Chart(range.days, id: \.self) { d in
+                let v = Fmt.dollars(daily[d] ?? 0)
+                AreaMark(x: .value("Day", spendingDate(d), unit: .day), y: .value("Spent", v))
+                    .foregroundStyle(Theme.spend.opacity(0.10))
+                LineMark(x: .value("Day", spendingDate(d), unit: .day), y: .value("Spent", v))
+                    .foregroundStyle(Theme.spend)
+                    .lineStyle(StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
+                PointMark(x: .value("Day", spendingDate(d), unit: .day), y: .value("Spent", v))
+                    .foregroundStyle(d == today ? Theme.accent : Theme.spend)
+                    .symbolSize(d == today ? 50 : 26)
+                    .accessibilityLabel(Fmt.long(d))
+                    .accessibilityValue(Fmt.money(daily[d] ?? 0))
+            }
+            .chartXSelection(value: $picked)
+            .chartYAxis {
+                AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { v in
+                    AxisGridLine().foregroundStyle(Theme.line)
+                    AxisValueLabel {
+                        if let d = v.as(Double.self) { Text(compactDollars(d)).font(.system(size: 10.5)).foregroundStyle(Theme.muted) }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("\(Fmt.long(d)), \(Fmt.money(v))")
                 }
+            }
+            .chartXAxis {
+                AxisMarks(values: .stride(by: .day)) { v in
+                    AxisValueLabel {
+                        if let date = v.as(Date.self) {
+                            Text(date.formatted(.dateTime.weekday(.narrow))).font(.system(size: 11)).foregroundStyle(Theme.muted)
+                        }
+                    }
+                }
+            }
+            .frame(height: 130)
+            .onChange(of: picked) {
+                guard let picked else { return }
+                let cal = Calendar.current
+                if let d = range.days.first(where: { cal.isDate(spendingDate($0), inSameDayAs: picked) }) {
+                    selectedDay = HomeDay(day: d)
+                }
+                self.picked = nil
             }
         }
     }

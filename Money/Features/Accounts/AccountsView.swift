@@ -34,6 +34,7 @@ struct AccountsView: View {
             if id == "settings" { SettingsView() } else { AccountDetailView(accountID: id) }
         }
         .refreshable { await app.refresh() }
+        .askButton()
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink(value: "settings") { Image(systemName: "gearshape") }

@@ -71,26 +71,37 @@ struct TrendChart: View {
     }
 }
 
-/// Paired monthly bars (income vs spending).
-struct MonthlyBarsChart: View {
-    struct Bar: Identifiable {
+/// Monthly totals over time as lines, one per series (income, spending). Time on the x axis reads as a line.
+/// Pass complete months only: a month in progress would read as a sudden drop.
+struct MonthlyLineChart: View {
+    struct Point: Identifiable {
         var id: String { "\(month.timeIntervalSince1970)-\(kind)" }
         let month: Date
         let kind: String
         let value: Double
     }
 
-    let bars: [Bar]
+    let points: [Point]
     var height: CGFloat = 210
+    /// Fill under the line when there is a single series.
+    var area = false
+    static let colors: KeyValuePairs<String, Color> = ["Income": Theme.accent, "Spending": Theme.spend]
 
     var body: some View {
-        Chart(bars) { b in
-            BarMark(x: .value("Month", b.month, unit: .month), y: .value("Amount", b.value))
-                .foregroundStyle(by: .value("Kind", b.kind))
-                .position(by: .value("Kind", b.kind))
-                .clipShape(.rect(cornerRadius: 2))
+        Chart(points) { p in
+            if area {
+                AreaMark(x: .value("Month", p.month, unit: .month), y: .value("Amount", p.value))
+                    .foregroundStyle(Theme.spend.opacity(0.10))
+            }
+            LineMark(x: .value("Month", p.month, unit: .month), y: .value("Amount", p.value),
+                     series: .value("Kind", p.kind))
+                .foregroundStyle(by: .value("Kind", p.kind))
+                .lineStyle(StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
+            PointMark(x: .value("Month", p.month, unit: .month), y: .value("Amount", p.value))
+                .foregroundStyle(by: .value("Kind", p.kind))
+                .symbolSize(18)
         }
-        .chartForegroundStyleScale(["Income": Theme.accent, "Spending": Theme.spend])
+        .chartForegroundStyleScale(Self.colors)
         .chartLegend(.hidden)
         .chartYAxis {
             AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { v in
@@ -101,8 +112,8 @@ struct MonthlyBarsChart: View {
             }
         }
         .chartXAxis {
-            AxisMarks(values: .stride(by: .month)) { _ in
-                AxisValueLabel(format: .dateTime.month(.narrow)).font(.system(size: 10.5)).foregroundStyle(Theme.muted)
+            AxisMarks(values: .stride(by: .month, count: 2)) { _ in
+                AxisValueLabel(format: .dateTime.month(.abbreviated)).font(.system(size: 10.5)).foregroundStyle(Theme.muted)
             }
         }
         .frame(height: height)

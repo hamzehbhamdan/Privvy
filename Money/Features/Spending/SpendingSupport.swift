@@ -45,30 +45,6 @@ func spendingDayTitle(_ d: DayKey, today: DayKey) -> String {
     return rel == Fmt.short(d) ? Fmt.long(d) : "\(rel), \(Fmt.short(d))"
 }
 
-/// A small tappable filter chip that opens a menu.
-struct SpendingChip<Content: View>: View {
-    let label: String
-    var active: Bool
-    @ViewBuilder var menu: () -> Content
-
-    var body: some View {
-        Menu {
-            menu()
-        } label: {
-            HStack(spacing: 4) {
-                Text(label).lineLimit(1)
-                Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
-            }
-            .font(.system(size: 13, weight: .medium))
-            .padding(.horizontal, 12)
-            .frame(height: 32)
-            .foregroundStyle(active ? Theme.accent : Theme.ink)
-            .background(active ? Theme.accentSoft : Theme.card, in: .capsule)
-            .overlay(Capsule().stroke(active ? Theme.accent.opacity(0.4) : Theme.control))
-        }
-    }
-}
-
 /// One transaction row: category-colored initial, tags, amount. Money in is shown with a plus in accent.
 struct SpendingTxnRow: View {
     @Environment(AppModel.self) private var app

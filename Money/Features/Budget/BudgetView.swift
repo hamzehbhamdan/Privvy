@@ -36,6 +36,7 @@ struct BudgetView: View {
                 linesCard(b)
             }
         }
+        .askButton()
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 if isCurrent && app.hasItems {

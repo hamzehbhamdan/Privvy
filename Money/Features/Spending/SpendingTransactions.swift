@@ -18,15 +18,11 @@ struct SpendingTransactionsSection: View {
 
     var body: some View {
         let ins = app.insights
+        // View and filters live in one menu on the card, so the list starts high on the page.
         VStack(alignment: .leading, spacing: Theme.gap) {
-            HStack {
-                SegmentedTrack(options: [(Mode.transactions, "Transactions"), (Mode.merchants, "Merchants")], selection: $mode)
-                Spacer(minLength: 0)
-            }
             switch mode {
             case .transactions:
                 smartBanner(ins)
-                filterBar(ins)
                 if !smart.interpreting { transactionsCard(ins) }
             case .merchants:
                 merchantsCard
@@ -35,6 +31,9 @@ struct SpendingTransactionsSection: View {
         .sheet(item: $editing) { SpendingEditSheet(txn: $0) }
         .onChange(of: query) { limit = 60 }
         .onChange(of: mode) { limit = 60 }
+        .onChange(of: category) { limit = 60 }
+        .onChange(of: account) { limit = 60 }
+        .onChange(of: month) { limit = 60 }
     }
 
     // MARK: Transactions
@@ -44,6 +43,9 @@ struct SpendingTransactionsSection: View {
         let shown = Array(result.rows.prefix(limit))
         let anyFilter = !q.isEmpty || category != nil || account != nil || month != nil
         return Card("Transactions", warning: result.rows.isEmpty ? nil : "\(result.count)") {
+            optionsMenu(ins)
+        } content: {
+            activeFilters(ins)
             if result.rows.isEmpty {
                 Text(anyFilter ? "Nothing matches this search." : "No transactions yet.")
                     .font(Typography.sub).foregroundStyle(Theme.muted)
@@ -102,20 +104,7 @@ struct SpendingTransactionsSection: View {
                             Text("Everything").font(Typography.sub).foregroundStyle(Theme.muted)
                         }
                         ForEach(chips) { chip in
-                            Button {
-                                withAnimation(.snappy) { smart.query = chip.remove(query) }
-                            } label: {
-                                HStack(spacing: 4) {
-                                    Text(chip.label).lineLimit(1)
-                                    Image(systemName: "xmark").font(.system(size: 9, weight: .bold))
-                                }
-                                .font(.system(size: 13, weight: .medium))
-                                .padding(.horizontal, 10).frame(height: 28)
-                                .foregroundStyle(Theme.accent)
-                                .background(Theme.accentSoft, in: .capsule)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Remove \(chip.label)")
+                            RemovableChip(label: chip.label) { smart.query = chip.remove(query) }
                         }
                     }
                 }
@@ -142,34 +131,68 @@ struct SpendingTransactionsSection: View {
         }
     }
 
-    private func filterBar(_ ins: Insights) -> some View {
+    private var activeCount: Int { [category != nil, account != nil, month != nil].filter { $0 }.count }
+
+    /// One compact button for what the list shows and how it is filtered.
+    private func optionsMenu(_ ins: Insights) -> some View {
         let cats = ins.ledger.categories.sorted { $0.sortOrder < $1.sortOrder }
         let accounts = ins.ledger.accounts.filter { !$0.isHidden }
         let months = (0..<14).map { ins.currentMonth.adding(months: -$0) }
-        let active = category != nil || account != nil || month != nil
-        return ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                SpendingChip(label: category.map { ins.category($0).name } ?? "Category", active: category != nil) {
-                    Button("All categories") { category = nil; limit = 60 }
-                    ForEach(cats) { c in Button(c.name) { category = c.id; limit = 60 } }
-                }
-                SpendingChip(label: account.map { ins.accountName($0) } ?? "Account", active: account != nil) {
-                    Button("All accounts") { account = nil; limit = 60 }
-                    ForEach(accounts) { a in Button(a.displayName) { account = a.id; limit = 60 } }
-                }
-                SpendingChip(label: month.map { "\(Fmt.monthNames[$0.month - 1]) \($0.year)" } ?? "Month", active: month != nil) {
-                    Button("All months") { month = nil; limit = 60 }
-                    ForEach(months, id: \.self) { m in Button(Fmt.month(m)) { month = m; limit = 60 } }
-                }
-                if active {
-                    Button("Clear") { category = nil; account = nil; month = nil; limit = 60 }
-                        .font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.muted)
-                        .padding(.horizontal, 6)
+        let active = mode == .transactions ? activeCount : 0
+        return Menu {
+            Picker("Show", selection: $mode) {
+                Label("Transactions", systemImage: "list.bullet").tag(Mode.transactions)
+                Label("Merchants", systemImage: "storefront").tag(Mode.merchants)
+            }
+            .pickerStyle(.inline)
+            if mode == .transactions {
+                Section("Filter") {
+                    Picker(selection: $category) {
+                        Text("All categories").tag(CategoryID?.none)
+                        ForEach(cats) { c in Text(c.name).tag(Optional(c.id)) }
+                    } label: { Label("Category", systemImage: "tag") }
+                    .pickerStyle(.menu)
+                    Picker(selection: $account) {
+                        Text("All accounts").tag(String?.none)
+                        ForEach(accounts) { a in Text(a.displayName).tag(Optional(a.id)) }
+                    } label: { Label("Account", systemImage: "creditcard") }
+                    .pickerStyle(.menu)
+                    Picker(selection: $month) {
+                        Text("All months").tag(MonthKey?.none)
+                        ForEach(months, id: \.self) { m in Text(Fmt.month(m)).tag(Optional(m)) }
+                    } label: { Label("Month", systemImage: "calendar") }
+                    .pickerStyle(.menu)
+                    if active > 0 {
+                        Button("Clear filters", systemImage: "xmark.circle") { category = nil; account = nil; month = nil }
+                    }
                 }
             }
-            .padding(.vertical, 2)
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "line.3.horizontal.decrease")
+                if active > 0 { Text("\(active)").monospacedDigit() }
+            }
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(active > 0 ? .white : Theme.accent)
+            .padding(.horizontal, 10).frame(height: 28)
+            .background(active > 0 ? Theme.accent : Theme.accentSoft, in: .capsule)
         }
-        .scrollIndicators(.hidden)
+        .accessibilityLabel(active > 0 ? "Show and filter, \(active) filter\(active == 1 ? "" : "s") on" : "Show and filter")
+    }
+
+    /// Filters in use, each removable. Nothing shows when no filter is on.
+    @ViewBuilder
+    private func activeFilters(_ ins: Insights) -> some View {
+        if activeCount > 0 {
+            ScrollView(.horizontal) {
+                HStack(spacing: 6) {
+                    if let category { RemovableChip(label: ins.category(category).name) { self.category = nil } }
+                    if let account { RemovableChip(label: ins.accountName(account)) { self.account = nil } }
+                    if let month { RemovableChip(label: Fmt.month(month)) { self.month = nil } }
+                }
+            }
+            .scrollIndicators(.hidden)
+        }
     }
 
     // MARK: Merchants
@@ -180,6 +203,8 @@ struct SpendingTransactionsSection: View {
         let shown = Array(found.prefix(limit))
         return Card("Merchants", warning: found.isEmpty ? nil : "\(found.count)",
                     info: "Every place you've spent or been paid, with all-time totals. Tap one to see its history or always put it in a category.") {
+            optionsMenu(ins)
+        } content: {
             if found.isEmpty {
                 Text(q.isEmpty ? "No merchants yet." : "No merchant matches \u{201C}\(q)\u{201D}.")
                     .font(Typography.sub).foregroundStyle(Theme.muted)
@@ -198,6 +223,29 @@ struct SpendingTransactionsSection: View {
                 }
             }
         }
+    }
+}
+
+/// A filter shown as a small capsule; tapping removes it.
+struct RemovableChip: View {
+    let label: String
+    let remove: () -> Void
+
+    var body: some View {
+        Button {
+            withAnimation(.snappy) { remove() }
+        } label: {
+            HStack(spacing: 4) {
+                Text(label).lineLimit(1)
+                Image(systemName: "xmark").font(.system(size: 9, weight: .bold))
+            }
+            .font(.system(size: 13, weight: .medium))
+            .padding(.horizontal, 10).frame(height: 28)
+            .foregroundStyle(Theme.accent)
+            .background(Theme.accentSoft, in: .capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Remove \(label)")
     }
 }
 

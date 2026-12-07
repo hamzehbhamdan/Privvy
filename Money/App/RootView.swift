@@ -27,16 +27,16 @@ struct RootView: View {
     }
 
     var body: some View {
-        // Ask sits in the tab bar's bottom accessory, so it never covers amounts on the pages (spec 8.4).
+        // Ask is a sparkles button at the top right of every tab (`askButton()`), so it never covers amounts (spec 8.4).
         TabView(selection: $tab) {
-            SwiftUI.Tab("Home", systemImage: "house", value: Tab.home) { NavigationStack { HomeView(tab: $tab) } }
+            SwiftUI.Tab("Home", systemImage: "house", value: Tab.home) { NavigationStack { HomeView(tab: $tab).askButton() } }
             SwiftUI.Tab("Spending", systemImage: "creditcard", value: Tab.spending) { NavigationStack { SpendingView() } }
             SwiftUI.Tab("Budget", systemImage: "chart.bar.doc.horizontal", value: Tab.budget) { NavigationStack { BudgetView() } }
-            SwiftUI.Tab("Invest", systemImage: "chart.pie", value: Tab.investments) { NavigationStack { InvestmentsView() } }
+            SwiftUI.Tab("Invest", systemImage: "chart.pie", value: Tab.investments) { NavigationStack { InvestmentsView().askButton() } }
             SwiftUI.Tab("Accounts", systemImage: "building.columns", value: Tab.accounts) { NavigationStack { AccountsView() } }
         }
         .tint(Theme.accent)
-        .tabViewBottomAccessory { AskAccessory { showAsk = true } }
+        .environment(\.openAsk, AskAction { showAsk = true })
         // Widgets open money://home, money://budget, money://spending. Only switches tabs; carries no data.
         .onOpenURL { url in
             guard url.scheme == "money", let target = Tab(rawValue: url.host() ?? "") else { return }

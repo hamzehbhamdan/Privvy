@@ -104,14 +104,16 @@ struct MerchantDetailView: View {
     }
 
     private func chartCard(_ ins: Insights) -> some View {
-        let months = MerchantDirectory.monthly(for: merchant, in: ins.summary.rows, today: ins.today)
-        let bars = months.map {
-            MonthlyBarsChart.Bar(month: spendingDate($0.month.firstDay), kind: "Spending", value: Fmt.dollars(max($0.spendingCents, 0)))
+        // Full months only: a month in progress would read as a drop on the line.
+        let months = MerchantDirectory.monthly(for: merchant, in: ins.summary.rows,
+                                               today: ins.currentMonth.adding(months: -1).lastDay)
+        let points = months.map {
+            MonthlyLineChart.Point(month: spendingDate($0.month.firstDay), kind: "Spending", value: Fmt.dollars(max($0.spendingCents, 0)))
         }
         let active = months.filter { $0.count > 0 }
         let avg = active.isEmpty ? 0 : active.reduce(Cents(0)) { $0 + $1.spendingCents } / Cents(active.count)
-        return Card("Last 12 months", warning: active.isEmpty ? nil : "\(Fmt.money(avg, cents: false)) a month when you go") {
-            MonthlyBarsChart(bars: bars, height: 150)
+        return Card("Last 12 full months", warning: active.isEmpty ? nil : "\(Fmt.money(avg, cents: false)) a month when you go") {
+            MonthlyLineChart(points: points, height: 150, area: true)
         }
     }
 }

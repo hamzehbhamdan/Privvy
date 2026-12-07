@@ -10,20 +10,23 @@ struct SpendingReportsSection: View {
         let months = (0..<12).map { cur.adding(months: -(11 - $0)) }
         let range = DayRange(months[0].firstDay, ins.today)
         let totals = ins.summary.monthlyTotals(months: months)
-        barsCard(months: months, totals: totals)
+        trendCard(ins)
         totalsCard(months: months, totals: totals)
         merchantsCard(ins, range: range)
         incomeSourcesCard(ins, range: range, months: months, totals: totals)
     }
 
-    private func barsCard(months: [MonthKey], totals: [MonthKey: MonthTotals]) -> some View {
-        let bars = months.flatMap { m -> [MonthlyBarsChart.Bar] in
+    /// The last 12 complete months. A month still in progress would read as a sudden drop on a line.
+    private func trendCard(_ ins: Insights) -> some View {
+        let months = (1...12).map { ins.currentMonth.adding(months: -(13 - $0)) }
+        let totals = ins.summary.monthlyTotals(months: months)
+        let points = months.flatMap { m -> [MonthlyLineChart.Point] in
             let income = totals[m]?.income ?? 0, spending = totals[m]?.spending ?? 0
             return [.init(month: spendingDate(m.firstDay), kind: "Income", value: Fmt.dollars(income)),
                     .init(month: spendingDate(m.firstDay), kind: "Spending", value: Fmt.dollars(spending))]
         }
-        return Card("Income and spending", info: "The last 12 months, including the month so far.") {
-            MonthlyBarsChart(bars: bars)
+        return Card("Income and spending", info: "The last 12 full months. This month so far is in the totals below.") {
+            MonthlyLineChart(points: points)
             HStack(spacing: 16) {
                 dot(Theme.accent, "Income")
                 dot(Theme.spend, "Spending")
@@ -42,7 +45,7 @@ struct SpendingReportsSection: View {
         let income = months.reduce(Cents(0)) { $0 + (totals[$1]?.income ?? 0) }
         let spending = months.reduce(Cents(0)) { $0 + (totals[$1]?.spending ?? 0) }
         let net = income - spending
-        return Card("12-month totals", info: "Adds up the twelve bars above. Transfers and card payments are not counted.") {
+        return Card("12-month totals", info: "Adds up the twelve months in the chart above. Transfers and card payments are not counted.") {
             totalRow("Income", Fmt.money(income, cents: false), Theme.accent)
             Divider().overlay(Theme.line)
             totalRow("Spending", Fmt.money(spending, cents: false), Theme.ink)
