@@ -11,6 +11,7 @@ struct SettingsView: View {
     @State private var importURL: URL?
     @State private var importPassword = ""
     @State private var showDelete = false
+    @AppStorage(PriceHistory.backfillKey) private var backfillPrices = true
 
     var body: some View {
         @Bindable var lock = lock
@@ -29,6 +30,13 @@ struct SettingsView: View {
             } content: {
                 Toggle("Show amounts in widgets", isOn: $app.widgetsEnabled)
                     .font(Typography.body).tint(Theme.accent)
+            }
+            Card("Investment history", info: "Before your first sync, the app rebuilds what your investments were worth from your holdings and the trades your broker reports, priced with each fund's daily closing price.\n\nPrices come from Yahoo Finance. Only ticker symbols are sent, never amounts or account details. With this off, past values are estimated from the S&P 500 instead and shown dashed.") {
+                EmptyView()
+            } content: {
+                Toggle("Look up prices for my funds", isOn: $backfillPrices)
+                    .font(Typography.body).tint(Theme.accent)
+                    .onChange(of: backfillPrices) { Task { await app.recompute() } }
             }
             if app.isDemo {
                 Callout { Text("Backup and Delete everything are off during a demo, so they can't touch your real data.") }

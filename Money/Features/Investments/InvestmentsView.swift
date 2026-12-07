@@ -269,11 +269,11 @@ private struct InvestmentValueCard: View {
     @State private var loading = false
     @State private var failed = false
 
-    private var readings: [(day: DayKey, cents: Cents)] {
-        app.insights.netWorthDays.compactMap { d in d.investmentsCents.map { (d.day, $0) } }
+    private var readings: [(day: DayKey, cents: Cents, estimated: Bool)] {
+        app.insights.netWorthDays.compactMap { d in d.investmentsCents.map { (d.day, $0, d.investmentsSource == .estimated) } }
     }
 
-    private var inRange: [(day: DayKey, cents: Cents)] {
+    private var inRange: [(day: DayKey, cents: Cents, estimated: Bool)] {
         guard let start = range.startDay(today: app.insights.today) else { return readings }
         return readings.filter { $0.day >= start }
     }
@@ -281,7 +281,7 @@ private struct InvestmentValueCard: View {
     var body: some View {
         if readings.count > 7 {
             Card("Value over time",
-                 info: "Your investment accounts' total value by day.\n\nWith the S&P 500 comparison on, both lines show the percent change since the first day of the range. Your line includes money you added or withdrew, so it isn't a pure return.\n\nPast days are rebuilt from your accounts' history and may be estimates.\n\nS&P 500 closes come from Yahoo Finance, fetched only when this is on; nothing about you is sent.",
+                 info: "Your investment accounts' total value by day.\n\nWith the S&P 500 comparison on, both lines show the percent change since the first day of the range. Your line includes money you added or withdrew, so it isn't a pure return.\n\nDays before your first sync are rebuilt from your holdings and trades. Where a fund's prices or trades are missing, the value is estimated from the S&P 500 and drawn dashed.\n\nS&P 500 closes come from Yahoo Finance, fetched only when this is on; nothing about you is sent.",
                  trailing: { toggle }) {
                 content
             }
@@ -315,10 +315,11 @@ private struct InvestmentValueCard: View {
                         legendDot("S&P 500", Theme.amber)
                     }
                 } else {
-                    TrendChart(series: [TrendChart.Series(id: "value",
-                                                          points: pts.map { ChartPoint(date: $0.day.utcDate, value: Fmt.dollars($0.cents)) },
-                                                          color: Theme.accent, label: "Value")],
-                               height: 160, readoutFormat: Self.utcDay)
+                    TrendChart(series: valueSeries(pts), height: 160, readoutFormat: Self.utcDay)
+                    if let until = pts.last(where: \.estimated)?.day {
+                        Text("Dashed: values through \(Fmt.short(until)) are estimated.")
+                            .font(Typography.tiny).foregroundStyle(Theme.muted)
+                    }
                 }
             } else {
                 Callout { Text("Not enough readings in this range yet.") }
@@ -330,6 +331,24 @@ private struct InvestmentValueCard: View {
             }
             SegmentedTrack(options: [(NetWorthRange.oneMonth, "1M"), (.threeMonths, "3M"), (.sixMonths, "6M"),
                                      (.oneYear, "1Y"), (.all, "All")], selection: $range)
+        }
+    }
+
+    /// Estimated and real stretches as separate series; each run starts at the previous run's last point.
+    private func valueSeries(_ pts: [(day: DayKey, cents: Cents, estimated: Bool)]) -> [TrendChart.Series] {
+        var runs: [(estimated: Bool, pts: [ChartPoint])] = []
+        var prev: ChartPoint?
+        for p in pts {
+            let cp = ChartPoint(date: p.day.utcDate, value: Fmt.dollars(p.cents))
+            if let last = runs.last, last.estimated == p.estimated {
+                runs[runs.count - 1].pts.append(cp)
+            } else {
+                runs.append((p.estimated, prev.map { [$0, cp] } ?? [cp]))
+            }
+            prev = cp
+        }
+        return runs.enumerated().map { i, r in
+            TrendChart.Series(id: "value\(i)", points: r.pts, color: Theme.accent, dashed: r.estimated, label: "Value")
         }
     }
 
@@ -345,7 +364,7 @@ private struct InvestmentValueCard: View {
         guard compare else { failed = false; return }
         loading = true
         failed = false
-        let result = await MarketIndex.shared.closes()
+        let result = await MarketIndex.closes()
         closes = result
         failed = result == nil
         loading = false

@@ -8,6 +8,7 @@ struct AskMessage: Identifiable, Equatable {
     var question: String
     var answer: String = ""
     var chips: [String] = []
+    var charts: [AskChart] = []
     /// True when the answer was worked out directly from the numbers instead of by the model.
     var computedDirectly = false
     var pending = true
@@ -29,6 +30,7 @@ final class AskModel {
         "What's due in the next week?",
         "How has my net worth changed this year?",
         "Am I on track with my budget?",
+        "Chart my spending by month",
     ]
 
     func ask(_ raw: String, insights: Insights) async {
@@ -40,12 +42,19 @@ final class AskModel {
         defer { thinking = false }
         let data = AskData(insights: insights)
 
-        if AIAvailability.isAvailable, let r = await askModel(question, data: data) {
+        if let r = AskFallback.chart(question, data: data), r.chart != nil {
+            // A plain chart request: draw it and describe it from the same numbers, so the words can't disagree.
+            messages[index].answer = r.sentence
+            messages[index].charts = [r.chart!]
+            messages[index].computedDirectly = true
+        } else if AIAvailability.isAvailable, let r = await askModel(question, data: data) {
             messages[index].answer = r.text
-            messages[index].chips = r.chips
+            messages[index].chips = r.results.filter { $0.chart == nil }.map(\.chip)
+            messages[index].charts = Array(r.results.compactMap(\.chart).suffix(2))
         } else if let r = AskFallback.answer(question, data: data) {
             messages[index].answer = r.text
-            messages[index].chips = r.results.map(\.chip)
+            messages[index].chips = r.results.filter { $0.chart == nil }.map(\.chip)
+            messages[index].charts = r.results.compactMap(\.chart)
             messages[index].computedDirectly = true
         } else {
             messages[index].answer = AIAvailability.isAvailable
@@ -63,17 +72,18 @@ final class AskModel {
 
     // MARK: Model path
 
-    private func askModel(_ question: String, data: AskData) async -> (text: String, chips: [String])? {
+    private func askModel(_ question: String, data: AskData) async -> (text: String, results: [AskResult])? {
         for attempt in 0..<2 {
             if session == nil || exchangesInSession >= Self.maxExchangesPerSession || attempt > 0 {
                 startSession(data: data)
             }
             _ = log.drain()
+            log.question = question
             do {
                 let response = try await session!.respond(to: question, options: GenerationOptions(temperature: 0.2))
                 exchangesInSession += 1
                 let results = log.drain()
-                return (response.content, results.map(\.chip))
+                return (response.content, results)
             } catch let error as LanguageModelSession.GenerationError {
                 if case .exceededContextWindowSize = error { session = nil; continue }
                 return nil
@@ -97,6 +107,9 @@ final class AskModel {
         write one short lead sentence, then put each item on its own line starting with "- ". \
         Otherwise write a single short paragraph with no line breaks. Don't use bold, headings or tables. \
         Never add, subtract or estimate numbers yourself. If a question is outside the data, say so. \
+        When the user asks to show, see, chart, plot, break down or compare spending, income, net worth or investments \
+        over time or by category or merchant, call showChart, \
+        then reply with one short sentence and don't repeat the chart's values. \
         Keep any caveat a tool states (for example, that investments are only tracked from a date). \
         Dates passed to tools are yyyy-mm-dd; months are yyyy-mm. "This month" means \(today.monthKey.firstDay.iso) to \(today.iso). \
         Spending categories: \(data.categoryNames).
@@ -106,7 +119,7 @@ final class AskModel {
             SpendingTool(data: data, log: log), TopMerchantsTool(data: data, log: log),
             BudgetStatusTool(data: data, log: log), NetWorthTool(data: data, log: log),
             RecurringTool(data: data, log: log), AccountsTool(data: data, log: log),
-            FindTransactionsTool(data: data, log: log),
+            FindTransactionsTool(data: data, log: log), ShowChartTool(data: data, log: log),
         ]
         session = LanguageModelSession(tools: tools, instructions: text)
         exchangesInSession = 0
@@ -166,6 +179,14 @@ struct AskView: View {
                 while model.thinking { try? await Task.sleep(for: .milliseconds(100)) }
                 await model.ask(AskModel.suggestions[n - 1], insights: app.insights)
             }
+            // `-askText "question|question"` sends free text, for simulator checks.
+            let a = ProcessInfo.processInfo.arguments
+            if let i = a.firstIndex(of: "-askText"), i + 1 < a.count {
+                for q in a[i + 1].split(separator: "|") {
+                    while model.thinking { try? await Task.sleep(for: .milliseconds(100)) }
+                    await model.ask(String(q), insights: app.insights)
+                }
+            }
         }
         #endif
     }
@@ -218,6 +239,7 @@ struct AskView: View {
             if !m.answer.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
                     AskAnswerText(text: m.answer)
+                    ForEach(m.charts) { AskChartView(chart: $0) }
                     if !m.chips.isEmpty {
                         AskFlowLayout(spacing: 6) {
                             ForEach(Array(m.chips.enumerated()), id: \.offset) { _, c in

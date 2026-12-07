@@ -1,10 +1,13 @@
 import MoneyCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct AccountsView: View {
     @Environment(AppModel.self) private var app
     @State private var itemToRemove: Item?
     @State private var manualSheet: AccountsManualDraft?
+    @State private var pickingStatement = false
+    @State private var importFile: ImportFile?
 
     private var ledger: Ledger { app.ledger }
 
@@ -19,6 +22,7 @@ struct AccountsView: View {
             ForEach(ledger.items) { item in
                 AccountsInstitutionCard(item: item) { itemToRemove = item }
             }
+            AccountsStatementsCard { pickingStatement = true }
             AccountsManualAssetsCard(sheet: $manualSheet)
             NavigationLink(value: "settings") {
                 Card("Settings") {
@@ -41,13 +45,31 @@ struct AccountsView: View {
             }
         }
         .sheet(item: $manualSheet) { AccountsManualAssetSheet(draft: $0) }
+        .fileImporter(isPresented: $pickingStatement, allowedContentTypes: [.pdf, .commaSeparatedText, .plainText]) { result in
+            if case .success(let url) = result { importFile = ImportFile(url: url) }
+        }
+        .sheet(item: $importFile) { ImportFlowView(url: $0.url) }
+        #if DEBUG
+        .task {
+            // `-importFile name.pdf` opens a file from the app's Documents folder in the import flow (simulator testing).
+            let args = ProcessInfo.processInfo.arguments
+            if let i = args.firstIndex(of: "-importFile"), i + 1 < args.count,
+               let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
+                importFile = ImportFile(url: docs.appendingPathComponent(args[i + 1]))
+            }
+        }
+        #endif
         .confirmationDialog("Remove \(itemToRemove?.institutionName ?? "institution")?",
                             isPresented: Binding(get: { itemToRemove != nil }, set: { if !$0 { itemToRemove = nil } }),
                             titleVisibility: .visible, presenting: itemToRemove) { item in
             Button("Remove institution", role: .destructive) { Task { await app.removeItem(id: item.id) } }
             Button("Cancel", role: .cancel) {}
-        } message: { _ in
-            Text("This disconnects the bank and deletes its accounts and transactions from this phone. It does not free the Plaid slot: Trial allows 10 Items in total, and a removed one still counts.")
+        } message: { item in
+            if item.isImported {
+                Text("This deletes the imported account and its transactions from this phone. Your saved statement layout stays.")
+            } else {
+                Text("This disconnects the bank and deletes its accounts and transactions from this phone.\n\nIt does not free the Plaid slot: Trial allows 10 Items in total, and a removed one still counts.")
+            }
         }
     }
 
@@ -66,7 +88,7 @@ struct AccountsView: View {
                 Label("Sync", systemImage: "arrow.triangle.2.circlepath").lineLimit(1).fixedSize()
             }
             .buttonStyle(.pillGhost)
-            .disabled(app.isSyncing || !app.hasItems)
+            .disabled(app.isSyncing || !app.hasLinkedItems)
             Spacer()
             if app.isSyncing {
                 ProgressView().controlSize(.small)
@@ -89,10 +111,11 @@ private struct AccountsInstitutionCard: View {
     var body: some View {
         let accounts = app.ledger.accounts.filter { $0.itemID == item.id }
         Card(item.institutionName) {
-            AccountsItemTag(status: item.status)
+            if item.isImported { StatusTag(text: "Imported", tone: .neutral) } else { AccountsItemTag(status: item.status) }
         } content: {
             VStack(alignment: .leading, spacing: 8) {
-                Text(item.lastSyncAt == nil ? "Not synced yet" : "Last sync \(Fmt.ago(item.lastSyncAt))")
+                Text(item.isImported ? "Last import \(Fmt.ago(item.lastSyncAt))"
+                     : item.lastSyncAt == nil ? "Not synced yet" : "Last sync \(Fmt.ago(item.lastSyncAt))")
                     .font(Typography.tiny).foregroundStyle(Theme.muted)
                 if item.status == .loginRequired || item.status == .pendingExpiration {
                     WarningBox(text: item.status == .loginRequired
@@ -110,7 +133,7 @@ private struct AccountsInstitutionCard: View {
                         if a.id != accounts.last?.id { Divider().overlay(Theme.line) }
                     }
                 }
-                Button("Remove institution", role: .destructive, action: remove)
+                Button(item.isImported ? "Remove account" : "Remove institution", role: .destructive, action: remove)
                     .font(Typography.sub)
                     .foregroundStyle(Theme.rust)
                     .padding(.top, 4)
@@ -269,5 +292,65 @@ private struct AccountsManualAssetSheet: View {
         asset.updatedAt = Date()
         Task { await app.saveManualAsset(asset) }
         dismiss()
+    }
+}
+
+
+// MARK: Statements
+
+struct ImportFile: Identifiable {
+    let id = UUID()
+    let url: URL
+}
+
+/// Import CSV or PDF statements for banks Plaid can't reach, and manage the layouts learned from them.
+private struct AccountsStatementsCard: View {
+    @Environment(AppModel.self) private var app
+    let pick: () -> Void
+    @State private var templates: [StatementTemplate] = []
+
+    var body: some View {
+        Card("Statements", info: "For a bank Plaid can't connect, download a PDF or CSV statement from its website and import it here. Everything is read on this phone.\n\nThe first time, you check two rows and name the layout. After that, statements from that bank import with a quick spot check.") {
+            Button(action: pick) {
+                Image(systemName: "square.and.arrow.down").font(.system(size: 15, weight: .semibold))
+            }
+            .tint(Theme.accent)
+            .disabled(app.isDemo)
+            .accessibilityLabel("Import a statement")
+        } content: {
+            VStack(alignment: .leading, spacing: 10) {
+                Button("Import a statement", action: pick).buttonStyle(.pillGhost).disabled(app.isDemo)
+                if !templates.isEmpty {
+                    Text("Saved layouts").font(Typography.tiny).foregroundStyle(Theme.muted)
+                    ForEach(templates) { t in
+                        HStack {
+                            Image(systemName: t.kind == .pdf ? "doc.richtext" : "tablecells")
+                                .foregroundStyle(Theme.muted).frame(width: 20)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(t.name).font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.ink)
+                                Text(t.accountID.flatMap { app.ledger.account($0)?.name }.map { "Imports into \($0)" } ?? t.kind.rawValue.uppercased())
+                                    .font(Typography.tiny).foregroundStyle(Theme.muted)
+                            }
+                            Spacer()
+                            Menu {
+                                Button("Forget layout", systemImage: "trash", role: .destructive) { forget(t) }
+                            } label: {
+                                Image(systemName: "ellipsis").frame(width: 32, height: 32)
+                            }
+                            .tint(Theme.muted)
+                        }
+                    }
+                }
+            }
+        }
+        .onAppear { templates = ImportLibrary.load().templates }
+        .onChange(of: app.ledger.transactions.count) { templates = ImportLibrary.load().templates }
+    }
+
+    private func forget(_ t: StatementTemplate) {
+        var lib = ImportLibrary.load()
+        lib.templates.removeAll { $0.id == t.id }
+        try? lib.save()
+        templates = lib.templates
     }
 }

@@ -56,7 +56,7 @@ private struct HomeNetWorthCard: View {
         let assets = b.checking + b.savings + b.cash + b.investments
         let debts = abs(b.owed)
         Card("Net worth",
-             info: "Net worth is everything you own minus what you owe, across accounts you count.\n\nPast days are rebuilt from today's balances and your transactions, so they are estimates. Dashed stretches are less certain: an account's history was not checked, or the day is before its history starts.\n\nTurn an account off in Accounts to leave it out of every day.") {
+             info: "Net worth is everything you own minus what you owe, across accounts you count.\n\nPast days are rebuilt from today's balances and your transactions, so they are estimates. Dashed stretches are less certain: an account's history was not checked, the day is before its history starts, or investment values had to be estimated from the S&P 500.\n\nInvestment values before your first sync are rebuilt from your holdings and trades, priced with each fund's daily close.\n\nTurn an account off in Accounts to leave it out of every day.") {
             EmptyView()
         } content: {
             VStack(alignment: .leading, spacing: 14) {
@@ -110,6 +110,8 @@ private struct HomeNetWorthCard: View {
                 .foregroundStyle(c.deltaCents >= 0 ? Theme.accent : Theme.rust)
                 if c.cashOnly, let since = c.investmentsSince {
                     Text("Investments tracked from \(Fmt.short(since))").foregroundStyle(Theme.muted)
+                } else if let until = c.investmentsEstimatedUntil {
+                    Text("Investments through \(Fmt.short(until)) are rebuilt estimates").foregroundStyle(Theme.muted)
                 }
             }
             .font(Typography.sub)
@@ -129,10 +131,11 @@ private struct HomeNetWorthCard: View {
         var prev: ChartPoint?
         for p in points {
             let cp = ChartPoint(date: p.day.utcDate, value: Fmt.dollars(p.totalCents))
-            if let last = runs.last, last.approx == p.approximate {
+            let approx = p.approximate || p.investmentsSource == .estimated
+            if let last = runs.last, last.approx == approx {
                 runs[runs.count - 1].pts.append(cp)
             } else {
-                runs.append((p.approximate, prev.map { [$0, cp] } ?? [cp]))
+                runs.append((approx, prev.map { [$0, cp] } ?? [cp]))
             }
             prev = cp
         }

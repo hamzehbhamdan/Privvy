@@ -86,7 +86,7 @@ final class AppModel {
             rebuildEngine()
             try await reload()
             phase = .ready
-            if hasItems, SyncEngine.isSyncDue(lastSync: lastSyncAt, now: Date()) {
+            if hasLinkedItems, SyncEngine.isSyncDue(lastSync: lastSyncAt, now: Date()) {
                 await refresh()
             }
         } catch {
@@ -94,7 +94,9 @@ final class AppModel {
         }
     }
 
-    var lastSyncAt: Date? { ledger.items.compactMap(\.lastSyncAt).max() }
+    /// Last Plaid sync. Imported statements don't count; they never sync.
+    var lastSyncAt: Date? { ledger.items.filter { !$0.isImported }.compactMap(\.lastSyncAt).max() }
+    var hasLinkedItems: Bool { ledger.items.contains { !$0.isImported } }
 
     private func rebuildEngine() {
         engine = try? PlaidClientFactory.make(mode: .production, store: realStore, vault: vault)
@@ -204,13 +206,40 @@ final class AppModel {
     /// Runs the post-sync pipeline, then reloads.
     func recompute() async {
         do {
-            let (_, summary) = try await Recompute.run(store: store, today: today, now: Date())
+            let prices = await Self.marketPrices(ledger: insights.ledger, isDemo: isDemo)
+            let (_, summary) = try await Recompute.run(store: store, today: today, now: Date(), prices: prices)
             needsModelMerchants = summary.needsModel
             try await reload()
             Task { await categorizeWithModel() }
+            Task { await refreshPrices() }
         } catch {
             show("Couldn't update the numbers: \(error.localizedDescription)")
         }
+    }
+
+    // MARK: Prices
+
+    /// Cached daily closes for the investment backfill: held tickers (when allowed, never in a demo) and the S&P 500.
+    /// Reads the cache only; `refreshPrices` does the network.
+    nonisolated static func marketPrices(ledger: Ledger, isDemo: Bool) async -> MarketPrices {
+        let useTickers = PriceHistory.backfillEnabled && !isDemo
+        let tickers = useTickers ? InvestmentBackfill.tickersNeedingPrices(holdings: ledger.holdings, securities: ledger.securities) : [:]
+        let cache = await PriceHistory.shared.cachedCloses(for: Array(Set(tickers.values)) + [PriceHistory.sp500])
+        var bySecurity: [String: [IndexClose]] = [:]
+        for (sid, t) in tickers { if let c = cache[t] { bySecurity[sid] = c } }
+        return MarketPrices(bySecurity: bySecurity, index: cache[PriceHistory.sp500])
+    }
+
+    /// Fetches stale or missing closes, then reruns the pipeline if anything new arrived.
+    /// Only when there are investment accounts; tickers only with the Settings switch on.
+    func refreshPrices() async {
+        let ledger = insights.ledger
+        guard ledger.accounts.contains(where: { $0.kind == .investment }) else { return }
+        var list = [PriceHistory.sp500]
+        if PriceHistory.backfillEnabled && !isDemo {
+            list += Set(InvestmentBackfill.tickersNeedingPrices(holdings: ledger.holdings, securities: ledger.securities).values)
+        }
+        if await PriceHistory.shared.refresh(list) { await recompute() }
     }
 
     // MARK: Sync
@@ -257,7 +286,8 @@ final class AppModel {
         let demoShowing = UserDefaults.standard.bool(forKey: demoKey)
         if !demoShowing, Date() < deadline.addingTimeInterval(-3) {
             let today = DayKey.today()
-            if let (ledger, _) = try? await Recompute.run(store: store, today: today, now: Date()),
+            let prices = await marketPrices(ledger: (try? await store.loadLedger()) ?? Ledger(), isDemo: false)
+            if let (ledger, _) = try? await Recompute.run(store: store, today: today, now: Date(), prices: prices),
                let days = try? await store.loadNetWorthDays() {
                 let enabled = UserDefaults.standard.object(forKey: widgetsKey) as? Bool ?? true
                 writeWidgetSnapshot(insights: Insights(ledger: ledger, netWorthDays: days, today: today),
@@ -323,7 +353,7 @@ final class AppModel {
 
     func removeItem(id: String) async {
         do {
-            if isDemo {
+            if isDemo || id.hasPrefix(Item.importPrefix) {
                 try await store.deleteItem(id: id)
             } else {
                 try await engine?.removeItem(id: id)
@@ -585,6 +615,8 @@ final class AppModel {
             for item in ledger.items { try? await engine.removeItem(id: item.id) }
         }
         try? vault.removeAll()
+        ImportLibrary.delete()
+        await PriceHistory.shared.clear()
         try? await store.deleteAll()
         try? await store.bootstrap()
         rebuildEngine()

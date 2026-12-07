@@ -9,12 +9,21 @@ struct AskResult: Sendable, Identifiable, Equatable {
     var chip: String
     var detail: String
     var sentence: String
+    /// A chart to show under the answer (showChart only).
+    var chart: AskChart? = nil
 }
 
 /// Thread-safe collector for the tool calls made while answering one question.
 final class AskToolLog: @unchecked Sendable {
     private let lock = NSLock()
     private var items: [AskResult] = []
+    private var currentQuestion = ""
+
+    /// The question being answered, for tools that read the user's own words (showChart's period).
+    var question: String {
+        get { lock.lock(); defer { lock.unlock() }; return currentQuestion }
+        set { lock.lock(); currentQuestion = newValue; lock.unlock() }
+    }
 
     func record(_ r: AskResult) { lock.lock(); items.append(r); lock.unlock() }
 
@@ -78,11 +87,18 @@ struct AskData: Sendable {
         else if mer == nil { total = insights.summary.totalSpending(range: r) }
         else { total = rows.reduce(0) { $0 + $1.txn.amountCents } }
         let count = rows.count
+        var breakdown = ""
+        if catID == nil, mer == nil {
+            let top = insights.summary.spendingByCategory(range: r).filter { $0.value > 0 }
+                .sorted { $0.value > $1.value }.prefix(8)
+                .map { "\(insights.category($0.key).name) \(money($0.value))" }
+            if !top.isEmpty { breakdown = " By category: \(top.joined(separator: "; "))." }
+        }
         let what = [catID.map { insights.category($0).name }, mer].compactMap { $0 }.joined(separator: " at ")
         let label = what.isEmpty ? "All spending" : what
         let span = "\(short(r.start))–\(short(r.end))"
         return AskResult(tool: "spending", chip: "\(label) \(span): \(money(total)) · \(count) txns",
-                         detail: "\(label) from \(r.start.iso) to \(r.end.iso): total \(money(total)), \(count) transactions.",
+                         detail: "\(label) from \(r.start.iso) to \(r.end.iso): total \(money(total)), \(count) transactions.\(breakdown)",
                          sentence: "You spent \(money(total))\(what.isEmpty ? "" : " on \(what)") from \(short(r.start)) to \(short(r.end)), across \(count) transaction\(count == 1 ? "" : "s").")
     }
 
@@ -386,6 +402,7 @@ enum AskFallback {
         func has(_ words: String...) -> Bool { words.contains { q.contains($0) } }
         let today = data.today
 
+        if let r = chart(question, data: data) { return (r.sentence, [r]) }
         if has("net worth", "worth") {
             let range = has("month") && !has("3 month", "6 month") ? "1M" : has("3 month", "quarter") ? "3M" : has("6 month") ? "6M"
                 : has("all time", "ever") ? "all" : "1Y"
@@ -428,6 +445,28 @@ enum AskFallback {
             return (r.sentence, [r])
         }
         return nil
+    }
+
+    /// True when the question plainly asks for a chart or a breakdown.
+    static func wantsChart(_ question: String) -> Bool {
+        let q = question.lowercased()
+        return ["chart", "graph", "plot", "visual", "trend", "over time", "by month", "per month", "each month",
+                "by category", "by merchant", "breakdown", "break down"].contains { q.contains($0) }
+    }
+
+    /// The chart a plain reading of the question asks for, or nil when it doesn't ask for one.
+    static func chart(_ question: String, data: AskData) -> AskResult? {
+        guard wantsChart(question) else { return nil }
+        let q = question.lowercased()
+        func has(_ words: String...) -> Bool { words.contains { q.contains($0) } }
+        let subject = has("net worth", "worth") ? "net worth" : has("invest", "portfolio", "brokerage") ? "investments"
+            : has("income", "earn", "paycheck", "salary") ? "income" : "spending"
+        let by = has("by category", "categories", "per category", "break down", "breakdown") ? "category"
+            : has("merchant", "store", "where") ? "merchant" : has("week") ? "week"
+            : has("daily", "each day", "per day") ? "day" : "month"
+        let period = AskData.periodHint(question) ?? (by == "category" || by == "merchant" ? "this month" : "6 months")
+        let cat = subject == "spending" && by != "category" ? detectCategory(in: q, data: data) : nil
+        return data.chart(subject: subject, by: by, period: period, category: cat, merchant: nil, title: "")
     }
 
     private static let aliases: [(String, String)] = [

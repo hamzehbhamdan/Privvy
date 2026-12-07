@@ -76,7 +76,8 @@ enum AmountParser {
             guard frac.dropFirst(2).allSatisfy({ $0 == "0" }) else { return nil }
             frac = String(frac.prefix(2)); fracDigits = 2
         }
-        guard whole.count <= 15 else { return nil }
+        // At most 11 whole digits (under $100 billion) so sums over a capped file can't overflow Int64.
+        guard whole.drop(while: { $0 == "0" }).count <= 11 else { return nil }
         let w = Int64(whole.isEmpty ? "0" : whole) ?? 0
         let f = Int64(frac.isEmpty ? "0" : frac) ?? 0
         let fc = fracDigits == 1 ? f * 10 : f
