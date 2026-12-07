@@ -31,7 +31,8 @@ enum StatementFileReader {
     static let maxBytes = 25 * 1024 * 1024
     static let maxRows = 50_000
 
-    static func read(_ url: URL) async throws -> Loaded {
+    /// `@concurrent`: the file read and PDF open run off the main actor.
+    @concurrent static func read(_ url: URL) async throws -> Loaded {
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
         guard let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= maxBytes else {

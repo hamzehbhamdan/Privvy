@@ -57,6 +57,14 @@ extension StoreActor: LedgerStore {
         }
     }
 
+    /// Sets or clears (empty text) the note only. The category and its source stay as they are.
+    public func setTransactionNote(id: String, note: String) throws {
+        try write {
+            guard let row = try txnsByID([id])[id] else { throw StoreError.notFound("transaction") }
+            row.note = note.isEmpty ? nil : note
+        }
+    }
+
     /// Applies pipeline results; transactions with a user category are never touched.
     public func applyCategorization(_ results: [String: (CategoryID, CategorySource)]) throws {
         try write {

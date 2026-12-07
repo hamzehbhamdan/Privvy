@@ -26,6 +26,8 @@ final class AskModel {
     private var session: LanguageModelSession?
     private var log = AskToolLog()
     private var exchangesInSession = 0
+    /// The data version the session's tools were built from.
+    private var sessionVersion = 0
     /// Start a fresh session after this many exchanges so the 4,096 token window never fills (spec 8.1, 8.4).
     static let maxExchangesPerSession = 6
 
@@ -37,50 +39,68 @@ final class AskModel {
         "Chart my spending by month",
     ]
 
-    func ask(_ raw: String, insights: Insights) async {
+    func ask(_ raw: String, insights: Insights, version: Int = 0) async {
         let question = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty, !thinking else { return }
-        messages.append(AskMessage(question: question))
-        let index = messages.count - 1
+        let message = AskMessage(question: question)
+        let id = message.id
+        let before = messages.last
+        messages.append(message)
         thinking = true
         defer { thinking = false }
         let data = AskData(insights: insights)
+        // A sync or edit since the session began means its tools hold old numbers: start over.
+        if session != nil, version != sessionVersion { session = nil }
+        sessionVersion = version
 
-        if let talk = SmallTalk.classify(question), !(talk == .acknowledgement && previousAnswerAsked(before: index)) {
-            // "hi", "thanks", "what can you do": a reply of its own, never a figure from the last question.
-            messages[index].answer = talk.reply
-            messages[index].smallTalk = true
-            messages[index].computedDirectly = true
-            if talk.offersSuggestions {
-                let asked = Set(messages.map(\.question))
-                messages[index].followUps = Array(Self.suggestions.filter { !asked.contains($0) }.prefix(3))
-            }
-        } else if let r = AskFallback.chart(question, data: data), r.chart != nil {
-            // A plain chart request: draw it and describe it from the same numbers, so the words can't disagree.
-            messages[index].answer = r.sentence
-            messages[index].charts = [r.chart!]
-            messages[index].computedDirectly = true
-        } else if AIAvailability.isAvailable, let r = await askModel(question, data: data) {
-            messages[index].answer = Self.repaired(r.text, results: r.results)
-            messages[index].chips = r.results.filter { $0.chart == nil }.map(\.chip)
-            messages[index].charts = Array(r.results.compactMap(\.chart).suffix(2))
-        } else if let r = AskFallback.answer(question, data: data) {
-            messages[index].answer = r.text
-            messages[index].chips = r.results.filter { $0.chart == nil }.map(\.chip)
-            messages[index].charts = r.results.compactMap(\.chart)
-            messages[index].computedDirectly = true
-        } else {
-            messages[index].answer = AIAvailability.isAvailable
-                ? "I couldn't answer that just now. Try asking in a different way."
-                : AskFallback.help
+        // The chat can be cleared while the answer is being worked out; a result for a gone message is dropped.
+        func update(_ change: (inout AskMessage) -> Void) {
+            guard let i = messages.firstIndex(where: { $0.id == id }) else { return }
+            change(&messages[i])
         }
-        messages[index].pending = false
+
+        if let talk = SmallTalk.classify(question), !(talk == .acknowledgement && Self.asked(before)) {
+            // "hi", "thanks", "what can you do": a reply of its own, never a figure from the last question.
+            let asked = Set(messages.map(\.question))
+            update {
+                $0.answer = talk.reply
+                $0.smallTalk = true
+                $0.computedDirectly = true
+                if talk.offersSuggestions { $0.followUps = Array(Self.suggestions.filter { !asked.contains($0) }.prefix(3)) }
+            }
+        } else if let r = AskFallback.chart(question, data: data), let chart = r.chart {
+            // A plain chart request: draw it and describe it from the same numbers, so the words can't disagree.
+            update {
+                $0.answer = r.sentence
+                $0.charts = [chart]
+                $0.computedDirectly = true
+            }
+        } else if AIAvailability.isAvailable, let r = await askModel(question, data: data) {
+            update {
+                $0.answer = Self.repaired(r.text, results: r.results)
+                $0.chips = r.results.filter { $0.chart == nil }.map(\.chip)
+                $0.charts = Array(r.results.compactMap(\.chart).suffix(2))
+            }
+        } else if let r = AskFallback.answer(question, data: data) {
+            update {
+                $0.answer = r.text
+                $0.chips = r.results.filter { $0.chart == nil }.map(\.chip)
+                $0.charts = r.results.compactMap(\.chart)
+                $0.computedDirectly = true
+            }
+        } else {
+            update {
+                $0.answer = AIAvailability.isAvailable
+                    ? "I couldn't answer that just now. Try asking in a different way."
+                    : AskFallback.help
+            }
+        }
+        update { $0.pending = false }
     }
 
-    /// True when the answer just before `index` ended with a question, so "yes" or "no" is a reply to it.
-    private func previousAnswerAsked(before index: Int) -> Bool {
-        guard index > 0 else { return false }
-        return messages[index - 1].answer.trimmingCharacters(in: .whitespacesAndNewlines).hasSuffix("?")
+    /// True when that answer ended with a question, so "yes" or "no" is a reply to it.
+    private static func asked(_ previous: AskMessage?) -> Bool {
+        previous?.answer.trimmingCharacters(in: .whitespacesAndNewlines).hasSuffix("?") ?? false
     }
 
     /// A reply with no words in it (the model sometimes answers "- $82.98") becomes the tool's own sentence,
@@ -209,14 +229,14 @@ struct AskView: View {
             try? await Task.sleep(for: .seconds(5))
             for n in AskView.debugQuestionIndexes where (1...AskModel.suggestions.count).contains(n) {
                 while model.thinking { try? await Task.sleep(for: .milliseconds(100)) }
-                await model.ask(AskModel.suggestions[n - 1], insights: app.insights)
+                await model.ask(AskModel.suggestions[n - 1], insights: app.insights, version: app.insightsVersion)
             }
             // `-askText "question|question"` sends free text, for simulator checks.
             let a = ProcessInfo.processInfo.arguments
             if let i = a.firstIndex(of: "-askText"), i + 1 < a.count {
                 for q in a[i + 1].split(separator: "|") {
                     while model.thinking { try? await Task.sleep(for: .milliseconds(100)) }
-                    await model.ask(String(q), insights: app.insights)
+                    await model.ask(String(q), insights: app.insights, version: app.insightsVersion)
                 }
             }
         }
@@ -230,6 +250,7 @@ struct AskView: View {
             if !model.messages.isEmpty {
                 Button("New chat") { model.reset() }
                     .font(Typography.sub).foregroundStyle(Theme.muted)
+                    .disabled(model.thinking)
             }
             if isPresented {
                 Button { dismiss() } label: {
@@ -334,8 +355,8 @@ struct AskView: View {
         let q = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty, !model.thinking else { return }
         draft = ""
-        let insights = app.insights
-        Task { await model.ask(q, insights: insights) }
+        let insights = app.insights, version = app.insightsVersion
+        Task { await model.ask(q, insights: insights, version: version) }
     }
 }
 

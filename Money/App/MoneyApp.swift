@@ -47,6 +47,8 @@ struct MoneyApp: App {
                     BackgroundSync.schedule()
                 case .active:
                     lock.willEnterForeground()
+                    // Left open overnight: "today" moved on, so the numbers are rebuilt for the new day.
+                    Task { await app.refreshIfDayChanged() }
                 default: break
                 }
             }

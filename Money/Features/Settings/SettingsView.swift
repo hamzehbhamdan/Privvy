@@ -20,11 +20,17 @@ struct SettingsView: View {
         @Bindable var app = app
         Page(title: "Settings") {
             demoCard
-            SettingsKeysCard(environment: .production)
+            if !app.isDemo { SettingsKeysCard(environment: .production) }
             Card("Security") {
                 EmptyView()
             } content: {
-                Toggle("Lock with Face ID", isOn: $lock.isEnabled)
+                // Turning the lock off asks for Face ID or the passcode first.
+                Toggle("Lock with Face ID", isOn: Binding(
+                    get: { lock.isEnabled },
+                    set: { on in
+                        if on { lock.isEnabled = true; return }
+                        Task { if await lock.confirmIdentity(reason: "Turn off the lock") { lock.isEnabled = false } }
+                    }))
                     .font(Typography.body).tint(Theme.accent)
             }
             Card("Widgets", info: "Widgets read a small summary the app saves after each sync: net worth, this month's budget and the next few bills. It holds no bank sign-ins or account numbers.\n\nHome Screen widgets show amounts without Face ID, so turn this off if others see your phone. On the Lock Screen, amounts are hidden until you unlock.") {
@@ -77,12 +83,12 @@ struct SettingsView: View {
                         .shortcutsLinkStyle(.automaticOutline)
                 }
             }
-            Card("Investment history", info: "Before your first sync, the app rebuilds what your investments were worth from your holdings and the trades your broker reports, priced with each fund's daily closing price.\n\nOff by default. When on, the ticker symbols of the funds you hold are sent to Yahoo Finance to get prices; amounts and account details never are. With it off, past values are estimated from the S&P 500 and shown dashed.") {
+            Card("Investment history", info: "Before your first sync, the app rebuilds what your investments were worth from your holdings and the trades your broker reports, priced with each fund's daily closing price.\n\nOff by default. When on, the ticker symbols of the funds you hold are sent to Yahoo Finance to get prices; amounts and account details never are. With it off, past values are estimated from the S&P 500 and shown dashed.\n\nWhenever you have an investment account, the S&P 500's daily closes come from Yahoo Finance too. That request carries only the index ticker.") {
                 EmptyView()
             } content: {
                 Toggle("Look up prices for my funds", isOn: $backfillPrices)
                     .font(Typography.body).tint(Theme.accent)
-                    .onChange(of: backfillPrices) { Task { await app.recompute() } }
+                    .onChange(of: backfillPrices) { Task { await app.refreshPrices(recomputeAnyway: true) } }
             }
             if app.isDemo {
                 Callout { Text("Backup and Delete everything are off during a demo, so they can't touch your real data.") }
@@ -136,7 +142,13 @@ struct SettingsView: View {
                 importURL = nil
                 Task {
                     do { try await app.importBackup(from: url, password: pw) }
-                    catch { app.show("Couldn't restore: wrong password or not a Money backup.") }
+                    catch let error as BackupError {
+                        switch error {
+                        case .wrongPassword, .malformed: app.show("Couldn't restore: wrong password or not a Money backup.")
+                        case .unsupportedVersion: app.show("Couldn't restore: this backup is from a newer version of Money.")
+                        default: app.show("Couldn't restore: \(error.localizedDescription)")
+                        }
+                    } catch { app.show("Couldn't restore: \(error.localizedDescription)") }
                 }
             }
         } message: {

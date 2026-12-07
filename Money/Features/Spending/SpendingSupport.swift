@@ -105,9 +105,11 @@ struct SpendingEditSheet: View {
     @State private var note: String
     @State private var always = false
     @State private var saving = false
+    private let originalCategory: CategoryID
 
     init(txn: Transaction) {
         self.txn = txn
+        originalCategory = txn.userCategoryID ?? txn.categoryID ?? .uncategorized
         _selected = State(initialValue: txn.userCategoryID ?? txn.categoryID ?? .uncategorized)
         _note = State(initialValue: txn.note ?? "")
     }
@@ -178,8 +180,11 @@ struct SpendingEditSheet: View {
                     Button("Save") {
                         saving = true
                         let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
+                        // Only a changed category (or "Always") pins one; a note-only edit leaves the category to the rules.
+                        let category: CategoryID? = (selected != originalCategory || always) ? selected : nil
+                        let newNote: String? = trimmed != (txn.note ?? "") ? trimmed : nil
                         Task {
-                            await app.setCategory(transaction: txn, to: selected, note: trimmed.isEmpty ? nil : trimmed, always: always)
+                            await app.saveTransactionEdit(txn, category: category, note: newNote, always: always)
                             dismiss()
                         }
                     }

@@ -18,8 +18,11 @@ final class AppModel {
 
     private(set) var phase: Phase = .starting
     private(set) var insights: Insights
+    /// Bumps each time `insights` is replaced. Ask starts a new model session when it changes.
+    private(set) var insightsVersion = 0
     private(set) var isSyncing = false
-    private(set) var lastReport: SyncReport?
+    /// True while a bank link sheet is open or finishing, so a second tap can't start another session.
+    private(set) var isLinking = false
     /// Short-lived message for the toast.
     var toast: String?
     /// Demo shows made-up banks from a separate in-memory store; your real data and keys stay untouched.
@@ -57,6 +60,10 @@ final class AppModel {
     let vault: any SecretVault
     private var engine: SyncEngine?
     private let container: ModelContainer
+    /// Why the real store couldn't open, if it couldn't. Money doesn't run on a store that won't save.
+    private let storeOpenError: String?
+    /// False when the Keychain can't be used, so linking is refused (a bank link couldn't be kept).
+    private let keychainUsable: Bool
     private var demoContainer: ModelContainer?
 
     /// Old builds kept a Demo/Sandbox/Production choice here; only Production remains.
@@ -64,15 +71,20 @@ final class AppModel {
     nonisolated static let demoKey = "demo.active"
 
     init() {
+        var openError: String?
         do {
             container = try MoneyContainer.make()
         } catch {
-            log.error("Store failed to open; falling back to memory")
+            // Nothing is saved to this stand-in store, so `performLoad` refuses to open instead of letting you link into it.
+            log.error("Store failed to open")
+            openError = error.localizedDescription
             container = try! MoneyContainer.make(inMemory: true)
         }
+        storeOpenError = openError
         realStore = StoreActor(modelContainer: container)
         store = realStore
-        vault = KeychainVault.isUsable() ? KeychainVault() : InMemoryVault()
+        keychainUsable = KeychainVault.isUsable()
+        vault = keychainUsable ? KeychainVault() : InMemoryVault()
         insights = Insights(ledger: Ledger(), netWorthDays: [], today: DayKey.today())
     }
 
@@ -95,6 +107,10 @@ final class AppModel {
     }
 
     private func performLoad() async {
+        if let storeOpenError {
+            phase = .failed("Couldn't open your data: \(storeOpenError)\nClose Money and open it again. Nothing was changed.")
+            return
+        }
         do {
             try await realStore.bootstrap()
             try await dropLegacyNonProductionData()
@@ -103,7 +119,12 @@ final class AppModel {
             #endif
             if isDemo {
                 phase = .ready
-                await loadDemo()
+                if !(await enterDemo()) {
+                    // The demo wouldn't build: go back to the real data instead of sitting on an empty demo.
+                    leaveDemoState()
+                    rebuildEngine()
+                    try await reload()
+                }
                 return
             }
             rebuildEngine()
@@ -123,7 +144,12 @@ final class AppModel {
         #endif
         guard !started, phase == .ready, !isDemo else { return }
         started = true
-        if hasLinkedItems, SyncEngine.isSyncDue(lastSync: lastSyncAt, now: Date()) {
+        await runDueChecks()
+    }
+
+    /// Syncs when the data is stale, else recomputes when the pipeline or the day changed, else just notifies.
+    private func runDueChecks() async {
+        if hasLinkedItems, SyncEngine.isSyncDue(lastSync: oldestSyncAt, now: Date()) {
             await refresh()
         } else if needsRecomputeOnLaunch {
             await recompute()
@@ -132,11 +158,24 @@ final class AppModel {
         }
     }
 
-    /// Last Plaid sync. Imported statements don't count; they never sync.
+    /// Last Plaid sync (newest linked item), for "Updated ..." labels. Imported statements never sync.
     var lastSyncAt: Date? { ledger.items.filter { !$0.isImported }.compactMap(\.lastSyncAt).max() }
+    /// The stalest linked item (nil if one never synced). Sync is due by this, so one fresh item doesn't hide a stale one.
+    private var oldestSyncAt: Date? {
+        let linked = ledger.items.filter { !$0.isImported }
+        if linked.contains(where: { $0.lastSyncAt == nil }) { return nil }
+        return linked.compactMap(\.lastSyncAt).min()
+    }
     var hasLinkedItems: Bool { ledger.items.contains { !$0.isImported } }
 
+    /// The app came back to the front: a new day since the last reload moves "today" for every screen.
+    func refreshIfDayChanged() async {
+        guard phase == .ready, !isSyncing, DayKey.today() != insights.today else { return }
+        if needsRecomputeOnLaunch { await recompute() } else { try? await reload() }
+    }
+
     private func rebuildEngine() {
+        guard !isDemo else { return }
         engine = try? PlaidClientFactory.make(mode: .production, store: realStore, vault: vault)
     }
 
@@ -156,18 +195,29 @@ final class AppModel {
     }
 
     /// Reloads the ledger and recomputes insights off the main actor.
-    func reload() async throws {
+    /// `loaded` is a ledger the caller just read from the store (the recompute pipeline's), so it isn't read twice.
+    /// Overlapping reloads: only the newest one's result is shown.
+    func reload(loaded: Ledger? = nil) async throws {
+        reloadGeneration += 1
+        let generation = reloadGeneration
         let store = store
         let today = today
-        let (ledger, days) = try await (store.loadLedger(), store.loadNetWorthDays())
+        let (ledger, days): (Ledger, [NetWorthDay])
+        if let loaded {
+            (ledger, days) = (loaded, try await store.loadNetWorthDays())
+        } else {
+            (ledger, days) = try await (store.loadLedger(), store.loadNetWorthDays())
+        }
         let (fresh, merchantList) = await Task.detached(priority: .userInitiated) {
             let ins = Insights(ledger: ledger, netWorthDays: days, today: today)
             return (ins, MerchantDirectory.build(rows: ins.summary.rows))
         }.value
+        guard generation == reloadGeneration else { return }
         insights = fresh
+        insightsVersion += 1
         merchants = merchantList
         budgetGeneration += 1
-        for month in Set(budgetCache.keys).union([fresh.currentMonth, fresh.currentMonth.previous]) { loadBudget(month) }
+        for month in Set(recentBudgetMonths).union([fresh.currentMonth, fresh.currentMonth.previous]) { startBudget(month) }
         let mapped = Set(ledger.merchantMap.filter { $0.source != .model }.map(\.normalizedMerchant))
         aiReview.removeAll { mapped.contains($0.normalizedMerchant) }
         updateWidgets()
@@ -222,6 +272,9 @@ final class AppModel {
     }
 
     private(set) var budgetCache: [MonthKey: BudgetSnapshot] = [:]
+    private var reloadGeneration = 0
+    /// Months a screen asked for lately; only these (plus this and last month) are rebuilt after a reload.
+    private var recentBudgetMonths: [MonthKey] = []
     private var budgetGeneration = 0
     /// Month -> generation being computed.
     private var budgetLoading: [MonthKey: Int] = [:]
@@ -230,6 +283,13 @@ final class AppModel {
 
     /// Starts computing a month's budget if it isn't cached for the current ledger. Safe to call often.
     func loadBudget(_ month: MonthKey) {
+        recentBudgetMonths.removeAll { $0 == month }
+        recentBudgetMonths.append(month)
+        if recentBudgetMonths.count > 3 { recentBudgetMonths.removeFirst() }
+        startBudget(month)
+    }
+
+    private func startBudget(_ month: MonthKey) {
         let gen = budgetGeneration
         guard !isBudgetFresh(month), budgetLoading[month] != gen else { return }
         budgetLoading[month] = gen
@@ -261,8 +321,15 @@ final class AppModel {
 
     /// Writes the widget snapshot (aggregates only) to the App Group and asks WidgetKit to reload.
     func updateWidgets() {
-        Self.writeWidgetSnapshot(insights: insights, isDemo: mode == .demo, enabled: widgetsEnabled)
+        let insights = insights, isDemo = mode == .demo, enabled = widgetsEnabled
+        // Built and written off the main actor, one after another so an older snapshot never lands last.
+        let previous = widgetTask
+        widgetTask = Task.detached(priority: .utility) {
+            await previous?.value
+            Self.writeWidgetSnapshot(insights: insights, isDemo: isDemo, enabled: enabled)
+        }
     }
+    private var widgetTask: Task<Void, Never>?
 
     nonisolated static func writeWidgetSnapshot(insights: Insights, isDemo: Bool, enabled: Bool) {
         guard let url = WidgetSnapshotFile.defaultURL else { return }
@@ -290,17 +357,38 @@ final class AppModel {
             || d.string(forKey: Self.recomputeDayKey) != today.description
     }
 
-    /// Runs the post-sync pipeline, then reloads.
+    private var recomputeTask: Task<Void, Never>?
+    private var recomputeDirty = false
+
+    /// Runs the post-sync pipeline, then reloads. One run at a time: a call that arrives during a run asks for
+    /// one more pass afterwards (so it sees its own edit) and waits for it.
     func recompute() async {
+        if let recomputeTask {
+            recomputeDirty = true
+            await recomputeTask.value
+            return
+        }
+        let task = Task {
+            repeat {
+                recomputeDirty = false
+                await recomputeOnce()
+            } while recomputeDirty
+            recomputeTask = nil
+        }
+        recomputeTask = task
+        await task.value
+    }
+
+    private func recomputeOnce() async {
         do {
             let prices = await Self.marketPrices(ledger: insights.ledger, isDemo: isDemo)
-            let (_, summary) = try await Recompute.run(store: store, today: today, now: Date(), prices: prices)
+            let (ledger, summary) = try await Recompute.run(store: store, today: today, now: Date(), prices: prices)
             if !isDemo {
                 UserDefaults.standard.set(Recompute.version, forKey: Self.recomputeVersionKey)
                 UserDefaults.standard.set(today.description, forKey: Self.recomputeDayKey)
             }
             needsModelMerchants = summary.needsModel
-            try await reload()
+            try await reload(loaded: ledger)
             Task { await categorizeWithModel() }
             Task { await refreshPrices() }
         } catch {
@@ -323,14 +411,19 @@ final class AppModel {
 
     /// Fetches stale or missing closes, then reruns the pipeline if anything new arrived.
     /// Only when there are investment accounts; tickers only with the Settings switch on.
-    func refreshPrices() async {
+    /// `recomputeAnyway`: the caller changed a price setting, so the numbers are rebuilt even if nothing new arrived.
+    func refreshPrices(recomputeAnyway: Bool = false) async {
         let ledger = insights.ledger
-        guard ledger.accounts.contains(where: { $0.kind == .investment }) else { return }
+        guard ledger.accounts.contains(where: { $0.kind == .investment }) else {
+            if recomputeAnyway { await recompute() }
+            return
+        }
         var list = [PriceHistory.sp500]
         if PriceHistory.backfillEnabled && !isDemo {
             list += Set(InvestmentBackfill.tickersNeedingPrices(holdings: ledger.holdings, securities: ledger.securities).values)
         }
-        if await PriceHistory.shared.refresh(list) { await recompute() }
+        let fetched = await PriceHistory.shared.refresh(list)
+        if fetched || recomputeAnyway { await recompute() }
     }
 
     // MARK: Sync
@@ -346,7 +439,6 @@ final class AppModel {
         isSyncing = true
         defer { isSyncing = false }
         let report = await engine.syncAll(mode: .full)
-        lastReport = report
         await recompute()
         let failed = report.outcomes.filter { if case .success = $0.result { false } else { true } }
         if let first = failed.first {
@@ -368,7 +460,6 @@ final class AppModel {
         isSyncing = true
         defer { isSyncing = false }
         let report = await engine.syncAll(mode: .rebuild)
-        lastReport = report
         await recompute()
         let failed = report.outcomes.filter { if case .success = $0.result { false } else { true } }
         if let first = failed.first {
@@ -388,6 +479,16 @@ final class AppModel {
     }
     private(set) var accountResets: [String: AccountReset] = [:]
 
+    @ObservationIgnored private var coverageCache: (version: Int, map: [String: AccountCoverage])?
+
+    /// What the app holds for each account, built once per ledger version (not on every render).
+    func accountCoverage() -> [String: AccountCoverage] {
+        if let coverageCache, coverageCache.version == insightsVersion { return coverageCache.map }
+        let map = AccountCoverage.build(ledger)
+        coverageCache = (insightsVersion, map)
+        return map
+    }
+
     /// Settings → Account history: downloads one account's history again (`SyncEngine.resetAccount`) and rebuilds.
     func resetAccount(_ account: Account) async {
         guard !isSyncing else { return }
@@ -396,13 +497,13 @@ final class AppModel {
             show(PlaidClientError.missingCredentials(mode.environment ?? .production).localizedDescription)
             return
         }
-        let before = AccountCoverage.build(ledger)[account.id] ?? AccountCoverage(accountID: account.id)
+        let before = accountCoverage()[account.id] ?? AccountCoverage(accountID: account.id)
         isSyncing = true
         defer { isSyncing = false }
         do {
             let outcome = try await engine.resetAccount(account.id, itemID: account.itemID)
             await recompute()
-            let after = AccountCoverage.build(ledger)[account.id] ?? AccountCoverage(accountID: account.id)
+            let after = accountCoverage()[account.id] ?? AccountCoverage(accountID: account.id)
             let problem: String? = if case .success = outcome.result { nil } else { message(for: outcome.result) }
             accountResets[account.id] = AccountReset(before: before, after: after, at: Date(), problem: problem)
             show(problem.map { "\(outcome.institutionName): \($0)" } ?? "\(account.name) downloaded again")
@@ -470,14 +571,21 @@ final class AppModel {
     }
 
     private func runLink(updateItemID: String?) async {
-        if isDemo {
+        guard !isLinking else { return }
+        if isDemo || isBuildingDemo {
             show("End the demo in Settings to link a real bank.")
+            return
+        }
+        guard keychainUsable else {
+            show("Money can't use the Keychain right now, so it can't keep a bank connection. Restart your phone and try again.")
             return
         }
         guard let engine else {
             show(PlaidClientError.missingCredentials(mode.environment ?? .production).localizedDescription)
             return
         }
+        isLinking = true
+        defer { isLinking = false }
         do {
             let token = try await engine.createLinkToken(updateItemID: updateItemID)
             switch await LinkPresenter.open(linkToken: token) {
@@ -489,7 +597,12 @@ final class AppModel {
                     _ = try await engine.completeLink(publicToken: publicToken, institutionID: institutionID, institutionName: name)
                     show("\(name) linked. Importing history can take a few minutes.")
                 }
-                await refresh()
+                if isSyncing {
+                    // A sync is already running and doesn't include this bank.
+                    show("\(name) is saved. Sync again to import it.")
+                } else {
+                    await refresh()
+                }
             case .exited(let message):
                 if let message { show(message) }
             case .failed(let message):
@@ -501,11 +614,19 @@ final class AppModel {
     }
 
     func removeItem(id: String) async {
+        guard !isSyncing else {
+            show("Wait for the sync to finish, then try again.")
+            return
+        }
         do {
             if isDemo || id.hasPrefix(Item.importPrefix) {
                 try await store.deleteItem(id: id)
             } else {
-                try await engine?.removeItem(id: id)
+                guard let engine else {
+                    show(PlaidClientError.missingCredentials(mode.environment ?? .production).localizedDescription)
+                    return
+                }
+                try await engine.removeItem(id: id)
             }
             await recompute()
         } catch {
@@ -515,31 +636,57 @@ final class AppModel {
 
     // MARK: Demo
 
+    private var isBuildingDemo = false
+
     /// Shows made-up banks so you can show the app without showing your money. Real data stays in its store.
+    /// The real numbers leave the screen first; demo mode starts only once the demo is built.
     func startDemo() async {
-        guard !isDemo else { return }
-        isDemo = true
-        UserDefaults.standard.set(true, forKey: Self.demoKey)
-        await loadDemo()
-        show("Demo on. Your real data is hidden, not changed.")
+        guard !isDemo, !isBuildingDemo, !isSyncing else { return }
+        await recomputeTask?.value
+        clearShownState()
+        if await enterDemo() {
+            show("Demo on. Your real data is hidden, not changed.")
+        } else {
+            // It didn't build: the real data comes back as it was.
+            try? await reload()
+        }
     }
 
     func endDemo() async {
         guard isDemo else { return }
-        isDemo = false
-        UserDefaults.standard.set(false, forKey: Self.demoKey)
-        store = realStore
-        demoContainer = nil
-        resetDerivedState()
+        leaveDemoState()
+        clearShownState()
         rebuildEngine()
         try? await reload()
         show("Demo off.")
+        await runDueChecks()
     }
 
-    /// Builds the demo ledger in memory through the normal link and sync path, with a throwaway vault.
-    private func loadDemo() async {
+    /// Back to the real store and the saved "demo off" choice.
+    private func leaveDemoState() {
+        isDemo = false
+        UserDefaults.standard.set(false, forKey: Self.demoKey)
+        reloadGeneration += 1
+        store = realStore
+        demoContainer = nil
+        resetDerivedState()
+    }
+
+    /// Empties what the screens show, so numbers from the other store never linger while one loads.
+    private func clearShownState() {
+        reloadGeneration += 1
+        insights = Insights(ledger: Ledger(), netWorthDays: [], today: today)
+        insightsVersion += 1
+        budgetGeneration += 1
+        resetDerivedState()
+    }
+
+    /// Builds the demo ledger in memory through the normal link and sync path, with a throwaway vault. Demo mode
+    /// (`isDemo`, the saved choice) switches on only when it's ready; on failure nothing has changed.
+    private func enterDemo() async -> Bool {
+        isBuildingDemo = true
         isSyncing = true
-        defer { isSyncing = false }
+        defer { isBuildingDemo = false; isSyncing = false }
         do {
             let container = try MoneyContainer.make(inMemory: true)
             let demoStore = StoreActor(modelContainer: container)
@@ -552,13 +699,19 @@ final class AppModel {
             try await demoStore.setManualAssetValue(id: cash.id, day: today.adding(days: -70), valueCents: 180_000, replacing: nil)
             try await demoStore.setManualAssetValue(id: cash.id, day: today.adding(days: -25), valueCents: 150_000, replacing: nil)
             try await addDemoInvestmentHistory(demoStore)
+            await recomputeTask?.value
             demoContainer = container
             store = demoStore
             engine = nil
+            isDemo = true
+            UserDefaults.standard.set(true, forKey: Self.demoKey)
+            reloadGeneration += 1
             resetDerivedState()
             await recompute()
+            return true
         } catch {
             show("Demo data failed to load: \(error.localizedDescription)")
+            return false
         }
     }
 
@@ -609,15 +762,24 @@ final class AppModel {
     /// Clears values computed from the other store so nothing from it shows for a moment.
     private func resetDerivedState() {
         budgetCache = [:]
+        merchants = []
+        accountResets = [:]
         aiReview = []
         needsModelMerchants = []
         askedModel = []
-        lastReport = nil
     }
 
     // MARK: Settings
 
     func saveCredentials(clientID: String, secret: String, environment: PlaidEnvironment) {
+        guard !isDemo else {
+            show("End the demo to change your Plaid keys.")
+            return
+        }
+        guard keychainUsable else {
+            show("Money can't use the Keychain right now, so it can't save keys. Restart your phone and try again.")
+            return
+        }
         do {
             try vault.setPlaidCredentials(PlaidCredentials(clientID: clientID.trimmingCharacters(in: .whitespacesAndNewlines),
                                                            secret: secret.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -635,22 +797,24 @@ final class AppModel {
 
     // MARK: Edits
 
-    /// Sets a transaction's category. `always` also writes a rule for the merchant.
-    func setCategory(transaction: Transaction, to category: CategoryID?, note: String?, always: Bool) async {
+    /// Saves an edit from the transaction sheet. `category` is set only when the user changed it or chose "Always"
+    /// (a category saved here is pinned as the user's own); `note` is set only when it changed, and "" clears it.
+    func saveTransactionEdit(_ transaction: Transaction, category: CategoryID?, note: String?, always: Bool) async {
         do {
-            try await store.setTransactionCategory(id: transaction.id, categoryID: category, note: note)
-            if always, let category {
-                try await store.upsertRule(Categorizer.ruleForAlways(transaction, category: category))
+            if let category {
+                try await store.setTransactionCategory(id: transaction.id, categoryID: category, note: note)
+                if always {
+                    try await store.upsertRule(Categorizer.ruleForAlways(transaction, category: category))
+                }
+            } else if let note {
+                try await store.setTransactionNote(id: transaction.id, note: note)
+            } else {
+                return
             }
             await recompute()
         } catch {
             show(error.localizedDescription)
         }
-    }
-
-    func setNote(transaction: Transaction, note: String) async {
-        try? await store.setTransactionCategory(id: transaction.id, categoryID: transaction.userCategoryID, note: note)
-        try? await reload()
     }
 
     func setAccount(_ id: String, includeInNetWorth: Bool? = nil, isHidden: Bool? = nil) async {
@@ -816,22 +980,57 @@ final class AppModel {
         show("Backup restored. Sign in to each bank again to resume syncing.")
     }
 
-    /// Removes every Item at Plaid (slots are not freed), the store, and all Keychain items.
+    /// Removes every linked bank at Plaid first (slots are not freed). If any can't be disconnected, nothing is
+    /// deleted, so no Plaid Item is left without its token. Then the store, the Keychain and the saved settings.
     func deleteAllData() async {
         guard !isDemo else { show("End the demo first."); return }
-        if let engine {
-            for item in ledger.items { try? await engine.removeItem(id: item.id) }
+        guard !isSyncing, !isLinking else { show("Wait for the sync to finish, then try again."); return }
+        isSyncing = true
+        defer { isSyncing = false }
+        let linked = ledger.items.filter { !$0.isImported }
+        if !linked.isEmpty {
+            guard let engine else {
+                show(PlaidClientError.missingCredentials(mode.environment ?? .production).localizedDescription)
+                return
+            }
+            var failed: [String] = []
+            for item in linked {
+                do { try await engine.removeItem(id: item.id) } catch { failed.append(item.institutionName) }
+            }
+            if !failed.isEmpty {
+                // Banks removed before the failure are already gone, so show what is left.
+                try? await reload()
+                show("Couldn't disconnect \(failed.joined(separator: ", ")). Nothing was deleted. Try again when you're online.")
+                return
+            }
         }
-        try? vault.removeAll()
+        do {
+            try await store.deleteAll()
+            try await store.bootstrap()
+            try vault.removeAll()
+        } catch {
+            try? await reload()
+            show("Couldn't delete everything: \(error.localizedDescription)")
+            return
+        }
         MoneyNotifier.clear()
         MoneyNotifier.forgetHistory()
         ImportLibrary.delete()
         await PriceHistory.shared.clear()
-        try? await store.deleteAll()
-        try? await store.bootstrap()
+        let defaults = UserDefaults.standard
+        defaults.removeObject(forKey: "rules.dismissed")
+        defaults.removeObject(forKey: Self.recomputeVersionKey)
+        defaults.removeObject(forKey: Self.recomputeDayKey)
+        dismissedSuggestions = []
+        recentBudgetMonths = []
+        resetDerivedState()
         rebuildEngine()
-        try? await reload()
-        show("All data deleted.")
+        do {
+            try await reload()
+            show("All data deleted.")
+        } catch {
+            show("Deleted, but the screens couldn't refresh: \(error.localizedDescription)")
+        }
     }
 
     // MARK: Helpers
@@ -839,8 +1038,10 @@ final class AppModel {
     func show(_ message: String) {
         toast = message
         let current = message
+        // Longer messages (errors, "couldn't ...") stay up a bit longer.
+        let seconds = message.count > 45 ? 6.0 : 3.5
         Task { @MainActor in
-            try? await Task.sleep(for: .seconds(3.5))
+            try? await Task.sleep(for: .seconds(seconds))
             if toast == current { toast = nil }
         }
     }

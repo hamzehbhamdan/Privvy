@@ -71,5 +71,8 @@ struct RootView: View {
             }
         }
         .animation(.snappy, value: app.toast)
+        .onChange(of: app.toast) { _, new in
+            if let new { AccessibilityNotification.Announcement(new).post() }
+        }
     }
 }

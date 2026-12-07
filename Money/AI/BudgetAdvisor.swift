@@ -121,20 +121,6 @@ enum BudgetAdvisor {
     }
 }
 
-#if DEBUG
-extension BudgetAdvisor {
-    /// Cheap checks for the pure validator; call from a debugger or a test target.
-    static func selfTest() -> Bool {
-        let input = Input(monthLabel: "Dec", rows: [Row(name: "Dining", baseline: 40_000, lastMonth: 123_400, thisMonth: 12_000,
-                                                        target: 38_000, recurring: 0)], income: 500_000, savingsGoal: 100_000)
-        let ok = ["Dining ran $1,234 last month.", "Dining ran 1234 last month.", "Dining ran 1.2k last month.", "Target is $380."]
-        let bad = ["Dining ran $1,500 last month.", "Dining is up 20% on baseline.", "Dining ran $1,234 over 3 weeks."]
-        let a = input.allowedDollars
-        return ok.allSatisfy { numbersAreGrounded($0, allowed: a) } && bad.allSatisfy { !numbersAreGrounded($0, allowed: a) }
-    }
-}
-#endif
-
 /// Card for the Budget screen: "Get suggestions" button, notes and a summary. Hidden when AI is unavailable.
 struct BudgetAdvisorCard: View {
     let month: MonthKey

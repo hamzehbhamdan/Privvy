@@ -65,7 +65,8 @@ enum MerchantCategorizer {
     static func categorize(merchants: [String], ledger: Ledger) async -> (apply: [MerchantMapping], review: [MerchantMapping]) {
         guard AIAvailability.isAvailable else { return ([], []) }
         let unique = Array(Set(merchants)).sorted()
-        let items = buildItems(merchants: unique, ledger: ledger)
+        // Normalizing every transaction takes a while on a big ledger, so it runs off the main actor.
+        let items = await Task.detached(priority: .utility) { buildItems(merchants: unique, ledger: ledger) }.value
         let batches = stride(from: 0, to: items.count, by: batchSize).prefix(maxBatches).map {
             Array(items[$0..<min($0 + batchSize, items.count)])
         }
