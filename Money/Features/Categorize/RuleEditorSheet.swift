@@ -27,7 +27,8 @@ struct RuleEditorSheet: View {
         let range = r?.matchKind == .amountRange ? r.flatMap { Categorizer.parseAmountRange($0.matchValue) } : nil
         func dollars(_ c: Cents) -> String { c % 100 == 0 ? String(c / 100) : String(format: "%.2f", Double(c) / 100) }
         _minText = State(initialValue: range.map { dollars($0.lowerBound) } ?? "")
-        _maxText = State(initialValue: range.map { dollars($0.upperBound) } ?? "")
+        // An empty "To" field means no upper limit (stored as $1,000,000).
+        _maxText = State(initialValue: range.flatMap { $0.upperBound >= 100_000_000 ? nil : dollars($0.upperBound) } ?? "")
         _pfc = State(initialValue: r?.matchKind == .pfcDetailed ? r?.matchValue ?? "" : CategoryMap.allDetailedValues.first ?? "")
         _account = State(initialValue: r?.matchKind == .account ? r?.matchValue ?? "" : "")
         _category = State(initialValue: r?.categoryID ?? .dining)
@@ -72,7 +73,7 @@ struct RuleEditorSheet: View {
                         HStack {
                             TextField("From $", text: $minText).keyboardType(.decimalPad)
                             Text("to").foregroundStyle(Theme.muted)
-                            TextField("To $", text: $maxText).keyboardType(.decimalPad)
+                            TextField("To $ (no limit)", text: $maxText).keyboardType(.decimalPad)
                         }
                     case .pfcDetailed:
                         Picker("Bank category", selection: $pfc) {
