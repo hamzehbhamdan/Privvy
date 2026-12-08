@@ -107,7 +107,7 @@ struct AtAGlanceView: View {
                 .font(.system(size: 12, weight: .medium).monospacedDigit())
                 .lineLimit(1)
             } else {
-                Text("Open Money for this month").font(.system(size: 13)).foregroundStyle(Theme.muted)
+                Text("Open Finances for this month").font(.system(size: 13)).foregroundStyle(Theme.muted)
             }
         }
     }

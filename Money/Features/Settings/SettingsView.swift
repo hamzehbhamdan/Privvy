@@ -77,7 +77,7 @@ struct SettingsView: View {
                 EmptyView()
             } content: {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Say \u{201C}What's my net worth in Money\u{201D}, \u{201C}How much did I spend in Money\u{201D}, \u{201C}What's due in Money\u{201D}, \u{201C}Am I on budget in Money\u{201D} or \u{201C}Ask Money\u{201D}.")
+                    Text("Say \u{201C}What's my net worth in Finances\u{201D}, \u{201C}How much did I spend in Finances\u{201D}, \u{201C}What's due in Finances\u{201D}, \u{201C}Am I on budget in Finances\u{201D} or \u{201C}Ask Finances\u{201D}.")
                         .font(Typography.sub).foregroundStyle(Theme.muted)
                     ShortcutsLink()
                         .shortcutsLinkStyle(.automaticOutline)
@@ -144,8 +144,8 @@ struct SettingsView: View {
                     do { try await app.importBackup(from: url, password: pw) }
                     catch let error as BackupError {
                         switch error {
-                        case .wrongPassword, .malformed: app.show("Couldn't restore: wrong password or not a Money backup.")
-                        case .unsupportedVersion: app.show("Couldn't restore: this backup is from a newer version of Money.")
+                        case .wrongPassword, .malformed: app.show("Couldn't restore: wrong password or not a Finances backup.")
+                        case .unsupportedVersion: app.show("Couldn't restore: this backup is from a newer version of Finances.")
                         default: app.show("Couldn't restore: \(error.localizedDescription)")
                         }
                     } catch { app.show("Couldn't restore: \(error.localizedDescription)") }
@@ -305,7 +305,7 @@ private struct SettingsNotificationsCard: View {
 
     var body: some View {
         let prefs = app.notificationPrefs
-        Card("Notifications", info: "The weekly recap arrives Sundays at 6 PM: what you spent, where it went, bills due next week and how net worth moved.\n\nAlerts tell you about large charges, a charge several times bigger than usual at a place you shop, a new subscription, or a subscription that got more expensive. Regular bills at their usual amount never count as large.\n\nBoth are worked out on this phone after each sync, so nothing is sent to a server. They never show account numbers, and while your iPhone is locked they say only \u{201C}Open Money to see it\u{201D} unless you've changed Show Previews in iOS Settings.") {
+        Card("Notifications", info: "The weekly recap arrives Sundays at 6 PM: what you spent, where it went, bills due next week and how net worth moved.\n\nAlerts tell you about large charges, a charge several times bigger than usual at a place you shop, a new subscription, or a subscription that got more expensive. Regular bills at their usual amount never count as large.\n\nBoth are worked out on this phone after each sync, so nothing is sent to a server. They never show account numbers, and while your iPhone is locked they say only \u{201C}Open Finances to see it\u{201D} unless you've changed Show Previews in iOS Settings.") {
             EmptyView()
         } content: {
             VStack(alignment: .leading, spacing: 14) {
@@ -336,7 +336,7 @@ private struct SettingsNotificationsCard: View {
                 }
                 if app.notificationsDenied {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Notifications for Money are off in iOS Settings.")
+                        Text("Notifications for Finances are off in iOS Settings.")
                             .font(Typography.sub).foregroundStyle(Theme.rust)
                         Button("Open iOS Settings") {
                             if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }

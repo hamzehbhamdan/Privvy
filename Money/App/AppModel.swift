@@ -113,7 +113,7 @@ final class AppModel {
 
     private func performLoad() async {
         if let storeOpenError {
-            phase = .failed("Couldn't open your data: \(storeOpenError)\nClose Money and open it again. Nothing was changed.")
+            phase = .failed("Couldn't open your data: \(storeOpenError)\nClose Finances and open it again. Nothing was changed.")
             return
         }
         do {
@@ -590,7 +590,7 @@ final class AppModel {
             return
         }
         guard keychainUsable else {
-            show("Money can't use the Keychain right now, so it can't keep a bank connection. Restart your phone and try again.")
+            show("Finances can't use the Keychain right now, so it can't keep a bank connection. Restart your phone and try again.")
             return
         }
         guard let engine else {
@@ -790,7 +790,7 @@ final class AppModel {
             return
         }
         guard keychainUsable else {
-            show("Money can't use the Keychain right now, so it can't save keys. Restart your phone and try again.")
+            show("Finances can't use the Keychain right now, so it can't save keys. Restart your phone and try again.")
             return
         }
         do {
@@ -978,7 +978,7 @@ final class AppModel {
         let payload = try await store.exportPayload(now: Date())
         let data = try await Task.detached { try BackupCodec.encode(payload, password: password) }.value
         let stamp = today.iso
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Money-\(stamp).moneybackup")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Finances-\(stamp).moneybackup")
         try data.write(to: url, options: [.atomic, .completeFileProtection])
         return url
     }

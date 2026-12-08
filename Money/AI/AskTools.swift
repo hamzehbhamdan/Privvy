@@ -309,7 +309,7 @@ struct AskData: Sendable {
             spoken = "I can't be sure I found every \(name) purchase. At the \(one ? "place" : "places") I matched to \(name) \(when): "
                 + shownPlaces.map { "\($0.name), \(money($0.cents))" }.joined(separator: "; ")
                 + (rest.isEmpty ? "" : "; and \(count(rest.count, "more place")), \(money(rest.reduce(0) { $0 + $1.cents }))")
-                + (one ? "." : ". That's \(total) in all.") + " You can choose the places that count in Money."
+                + (one ? "." : ". That's \(total) in all.") + " You can choose the places that count in Finances."
         }
         let note: String? = m.reviewed ? "Your \(name) list" : store && Set(places.map(\.name)).count > 1 ? "Merchants named \(name)" : nil
         let review = AskReview(phrase: p, title: title, name: name, range: r, question: ctx.question, reviewed: m.reviewed)

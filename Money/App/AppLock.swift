@@ -104,12 +104,12 @@ struct Wordmark: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Text("M")
+            Text("F")
                 .font(.system(size: size * 0.5, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: size * 1.25, height: size * 1.25)
                 .background(Theme.accent, in: .rect(cornerRadius: size * 0.35))
-            Text("Money").font(Typography.title(size)).foregroundStyle(Theme.ink)
+            Text("Finances").font(Typography.title(size)).foregroundStyle(Theme.ink)
         }
     }
 }

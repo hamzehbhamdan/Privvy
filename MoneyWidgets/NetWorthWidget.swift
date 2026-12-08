@@ -56,7 +56,7 @@ struct NetWorthView: View {
                 }
             }
         } else if family == .accessoryRectangular {
-            Text("Open Money to update").font(.system(size: 13))
+            Text("Open Finances to update").font(.system(size: 13))
         } else {
             WidgetEmpty(compact: family == .systemSmall)
         }

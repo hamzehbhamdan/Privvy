@@ -1,4 +1,4 @@
-# Money: local-first personal finance app for iPhone
+# Finances: local-first personal finance app for iPhone
 
 Technical spec v0.2 · Dec 6, 2026 · Owner: Hamzeh Hamdan
 
@@ -83,7 +83,7 @@ Rules:
 
 ## 4. Project setup
 
-- Xcode project `Money`. Targets: `Money` (app), `MoneyTests` (Swift Testing). Later: `MoneyWidget`.
+- Xcode project `Money`. Targets: `Money` (app), `MoneyTests` (Swift Testing). Later: `MoneyWidget`. (The app shows as Finances; the project, targets and modules keep the name Money.)
 - Folders: `App/`, `Design/`, `Models/`, `Calculators/`, `Store/`, `Sync/`, `Plaid/`, `AI/`, `Features/<Screen>/`, `Fixtures/`.
 - Plaid LinkKit through Swift Package Manager. Take the current package URL and minimum version from Plaid's iOS docs.
 - Build configurations: Debug uses Plaid Sandbox, Release uses Plaid Production. A hidden Settings > Developer screen can switch environments in Debug.

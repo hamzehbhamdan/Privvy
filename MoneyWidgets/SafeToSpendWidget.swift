@@ -45,7 +45,7 @@ struct SafeToSpendView: View {
                 small(s, budget: budget, perDay: perDay)
             }
         } else if family == .accessoryInline {
-            Text("Open Money to update")
+            Text("Open Finances to update")
         } else if family == .accessoryCircular || family == .accessoryRectangular {
             Image(systemName: "dollarsign.circle")
         } else {

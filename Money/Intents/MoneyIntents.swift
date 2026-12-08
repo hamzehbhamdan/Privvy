@@ -11,8 +11,8 @@ enum MoneyIntentError: Error, CustomLocalizedStringResourceConvertible {
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
-        case .notReady: "Money couldn't open your data. Open the app and try again."
-        case .noAccounts: "There's nothing to look at yet. Link an account or import a statement in Money first."
+        case .notReady: "Finances couldn't open your data. Open the app and try again."
+        case .noAccounts: "There's nothing to look at yet. Link an account or import a statement in Finances first."
         }
     }
 }
@@ -291,14 +291,14 @@ struct BudgetStatusIntent: AppIntent {
 // MARK: - Ask
 
 struct AskMoneyIntent: AppIntent {
-    static let title: LocalizedStringResource = "Ask Money"
+    static let title: LocalizedStringResource = "Ask Finances"
     static let description = IntentDescription("Ask a question about your spending, budget, bills, balances or net worth.")
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Question", requestValueDialog: "What would you like to know?") var question: String
     @Dependency private var app: AppModel
 
-    static var parameterSummary: some ParameterSummary { Summary("Ask Money \(\.$question)") }
+    static var parameterSummary: some ParameterSummary { Summary("Ask Finances \(\.$question)") }
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
@@ -347,6 +347,6 @@ struct MoneyShortcuts: AppShortcutsProvider {
         AppShortcut(intent: AskMoneyIntent(), phrases: [
             "Ask \(.applicationName)",
             "Ask \(.applicationName) a question",
-        ], shortTitle: "Ask Money", systemImageName: "sparkles")
+        ], shortTitle: "Ask Finances", systemImageName: "sparkles")
     }
 }
