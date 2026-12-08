@@ -45,6 +45,46 @@ public enum AnswerCheck {
         }.map(\.cents)
     }
 
+    /// A model's answer without the workings a small model sometimes leaves in it: a tool call written out as JSON, a
+    /// sentence about calling tools ("To compare, we need to call the tools..."), or a tool's raw result pasted in (a
+    /// line with the tools' "Answer:" marker partway through). `tools` are the tool names, which never belong in an
+    /// answer. Empty when nothing is left.
+    public static func withoutWorkings(_ text: String, tools: Set<String>) -> String {
+        var text = text
+        for object in JSONValue.objects(in: text).reversed() { text.removeSubrange(object.range) }
+        var lines: [String] = []
+        for raw in text.components(separatedBy: .newlines) {
+            var line = raw.trimmingCharacters(in: .whitespaces)
+            if line.hasPrefix("Answer:") { line = String(line.dropFirst("Answer:".count)).trimmingCharacters(in: .whitespaces) }
+            if line.contains("Answer:") || line.hasPrefix("```") { continue }
+            line = sentences(in: line).filter { !aboutTools($0, tools: tools) }.joined(separator: " ")
+            if !line.isEmpty { lines.append(line) }
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    /// The sentences of one line, each with its own end mark.
+    static func sentences(in line: String) -> [String] {
+        guard let re = try? NSRegularExpression(pattern: #"(?<=[.!?])\s+(?=[A-Z$\-"])"#) else { return [line] }
+        let ns = line as NSString
+        var out: [String] = [], start = 0
+        for m in re.matches(in: line, range: NSRange(location: 0, length: ns.length)) {
+            out.append(ns.substring(with: NSRange(location: start, length: m.range.location - start)))
+            start = m.range.location + m.range.length
+        }
+        out.append(ns.substring(from: start))
+        return out.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+
+    /// Whether a sentence talks about the model's own tools rather than the person's money.
+    static func aboutTools(_ sentence: String, tools: Set<String>) -> Bool {
+        let lower = sentence.lowercased()
+        if lower.range(of: #"\btools?\b|\bfunction calls?\b|\b(let me|i'll|i will|we need to|i need to) call\b"#,
+                       options: .regularExpression) != nil { return true }
+        // Names like categoryBreakdown; a plain word such as "spending" or "income" can't tell.
+        return tools.contains { $0.contains(where: \.isUppercase) && sentence.contains($0) }
+    }
+
     /// Whether `answer` mentions `figure`, exactly or rounded.
     public static func mentions(_ answer: String, _ figure: Cents) -> Bool {
         written(in: answer).contains { abs($0.cents - abs(figure)) <= $0.tolerance }

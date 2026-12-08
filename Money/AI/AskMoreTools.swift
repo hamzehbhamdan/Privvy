@@ -306,16 +306,22 @@ extension AskData {
         func line(_ x: (month: MonthKey, flow: CashFlow)) -> String {
             "\(monthLabel(x.month)): in \(money(x.flow.income)), spent \(money(x.flow.spending)), \(left(x.flow))"
         }
-        let answer = net >= 0
+        // Worked out here, so "on average per month" never depends on the model dividing (or not) by itself.
+        let average = Cents((Double(net) / Double(keys.count)).rounded())
+        let perMonth = keys.count > 1
+            ? (average >= 0 ? " That's \(money(average)) a month left over on average." : " That's \(money(-average)) a month more than came in, on average.")
+            : ""
+        let answer = (net >= 0
             ? "\(span.prefix(1).uppercased() + span.dropFirst()) you took in \(money(income)) and spent \(money(spending)), leaving \(money(net))."
-            : "\(span.prefix(1).uppercased() + span.dropFirst()) you took in \(money(income)) and spent \(money(spending)), \(money(-net)) more than came in."
+            : "\(span.prefix(1).uppercased() + span.dropFirst()) you took in \(money(income)) and spent \(money(spending)), \(money(-net)) more than came in.")
+            + perMonth
         let sentence = "Money in and out \(span):\n" + flows.map { "- \(line($0))" }.joined(separator: "\n") + "\n" + answer
         return AskResult(tool: "cashFlow",
                          source: AskSource(icon: "arrow.left.arrow.right", title: "Cash flow",
                                            detail: "\(whole.shortLabel(today: today)) · \(count(keys.count, "month"))",
                                            value: money(net, signed: true),
-                                           figures: [income, spending, net] + flows.flatMap { [$0.flow.income, $0.flow.spending, abs($0.flow.net)] }),
-                         detail: "Cash flow \(span) (\(whole.start.iso) to \(whole.end.iso)): \(flows.map(line).joined(separator: "; ")). Total in \(money(income)), spent \(money(spending)), \(net >= 0 ? "left over" : "over by") \(money(abs(net))). Answer: \(answer)",
+                                           figures: [income, spending, net, abs(average)] + flows.flatMap { [$0.flow.income, $0.flow.spending, abs($0.flow.net)] }),
+                         detail: "Cash flow \(span) (\(whole.start.iso) to \(whole.end.iso)): \(flows.map(line).joined(separator: "; ")). Total in \(money(income)), spent \(money(spending)), \(net >= 0 ? "left over" : "over by") \(money(abs(net)))\(keys.count > 1 ? "; per month on average \(average >= 0 ? "left over" : "over by") \(money(abs(average)))" : ""). Answer: \(answer)",
                          sentence: sentence, range: whole)
     }
 

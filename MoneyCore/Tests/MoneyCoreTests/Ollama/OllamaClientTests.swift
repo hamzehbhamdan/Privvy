@@ -121,6 +121,39 @@ struct OllamaClientTests {
         #expect(broken == OllamaToolCall(name: "calculate", arguments: [:]))
         #expect(OllamaToolCall.writtenAsText(#"{"name": "deleteEverything"}"#, tools: tools) == nil)
         #expect(OllamaToolCall.writtenAsText("You spent $4.50 on coffee.", tools: tools) == nil)
+        // After a sentence about what it's about to do (llama3.1 does this).
+        let inProse = OllamaToolCall.writtenAsText(
+            "To work out the average, we need the total.\n{\"name\": \"spending\", \"parameters\": {\"what\": \"{coffee}\"}}", tools: tools)
+        #expect(inProse == OllamaToolCall(name: "spending", arguments: ["what": "{coffee}"]))
+        #expect(OllamaToolCall.writtenAsText(#"Here it is: {"name": "nope"} and {"name": "calculate"}"#, tools: tools)?.function.name == "calculate")
+    }
+
+    @Test func findsJSONObjectsInProse() {
+        let text = #"Before {"a": {"b": "}"}} middle {not json} after {"c": 1}"#
+        let found = JSONValue.objects(in: text)
+        #expect(found.map(\.value) == [["a": ["b": "}"]], ["c": 1]])
+        #expect(text[found[0].range] == #"{"a": {"b": "}"}}"#)
+        #expect(JSONValue.objects(in: "No braces here.").isEmpty)
+    }
+
+    @Test func answersLoseTheirWorkings() {
+        let tools: Set<String> = ["spending", "categoryBreakdown", "cashFlow"]
+        // Talk about tools, a pasted tool result and a written-out call go; the answer stays.
+        let messy = """
+        You spent $219.40 on groceries this month. To compare, we need to call the tools that give last month's figure.
+        Spending by category (2026-11-01 to 2026-11-30): Groceries $788.20 (20%). Answer: You spent $3,846.86 in November.
+        {"name": "cashFlow", "parameters": {"months": "3"}}
+        That's $568.80 less than last month.
+        """
+        #expect(AnswerCheck.withoutWorkings(messy, tools: tools)
+                == "You spent $219.40 on groceries this month.\nThat's $568.80 less than last month.")
+        // A line that is only the tools' answer keeps it, without the marker.
+        #expect(AnswerCheck.withoutWorkings("Answer: You spent $4.50 on coffee.", tools: tools) == "You spent $4.50 on coffee.")
+        // A tool named in the answer gives the sentence away; ordinary words don't.
+        #expect(AnswerCheck.withoutWorkings("I used categoryBreakdown. Your spending was $12.00.", tools: tools) == "Your spending was $12.00.")
+        #expect(AnswerCheck.withoutWorkings("Your biggest category was Household.\n- Rent $1,800.00\n- Power $92.10", tools: tools)
+                == "Your biggest category was Household.\n- Rent $1,800.00\n- Power $92.10")
+        #expect(AnswerCheck.withoutWorkings(#"{"name": "cashFlow", "parameters": {}}"#, tools: tools).isEmpty)
     }
 
     @Test func dropsWrittenReasoning() {

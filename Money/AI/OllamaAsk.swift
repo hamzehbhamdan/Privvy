@@ -49,9 +49,33 @@ struct OllamaAsk {
             var calls = reply.toolCalls ?? []
             if calls.isEmpty, !tools.isEmpty, let written = OllamaToolCall.writtenAsText(reply.content, tools: Self.toolNames) { calls = [written] }
             guard !calls.isEmpty, !tools.isEmpty else {
-                let text = Self.withoutThinking(reply.content)
-                // JSON on its own (a tool call it couldn't make, say) isn't an answer.
-                if text.hasPrefix("{") || text.hasPrefix("["), JSONValue.parse(text) != nil { return Outcome(text: "", results: results) }
+                // Without the workings a small model leaves in: a call written out, talk about tools, a pasted result.
+                let text = AnswerCheck.withoutWorkings(Self.withoutThinking(reply.content), tools: Self.toolNames)
+                // JSON on its own isn't an answer.
+                if text.hasPrefix("["), JSONValue.parse(text) != nil { return Outcome(text: "", results: results) }
+                // It looked things up, then left nothing but workings, or answered as if the question were small talk
+                // (llama3.1 copies the instructions' "I can help with..." line): ask again, then give up so another
+                // answer is used.
+                if !results.isEmpty, text.isEmpty || Self.isSmallTalkReply(text) {
+                    guard corrections < Self.maxCorrections, round < Self.maxRounds else { return Outcome(text: "", results: results) }
+                    corrections += 1
+                    Self.trace("answer ignored the tool results; asking again")
+                    messages.append(.init(role: .assistant, content: reply.content))
+                    messages.append(.init(role: .user, content: "Answer my question from the tool results above, in one or two sentences."))
+                    continue
+                }
+                if text.isEmpty { return Outcome(text: "", results: results) }
+                // It looked this question up but answered with figures from an earlier answer only (a small model may
+                // repeat the last reply): ask again.
+                let fresh = results.filter { $0.source != nil }.flatMap { AnswerCheck.amounts(in: $0.detail) }
+                if !fresh.isEmpty, !AnswerCheck.amounts(in: text).isEmpty, !fresh.contains(where: { AnswerCheck.mentions(text, $0) }),
+                   corrections < Self.maxCorrections, round < Self.maxRounds {
+                    corrections += 1
+                    Self.trace("answer repeated an earlier answer; asking again")
+                    messages.append(.init(role: .assistant, content: reply.content))
+                    messages.append(.init(role: .user, content: "That repeats an earlier answer. Answer this question from the tool results you just got."))
+                    continue
+                }
                 // A figure no tool gave: point to it and let the model fix its answer, a couple of times at most.
                 let unsupported = AnswerCheck.unsupported(in: text, known: figures)
                 if !unsupported.isEmpty, corrections < Self.maxCorrections, round < Self.maxRounds {
@@ -67,7 +91,7 @@ struct OllamaAsk {
             for call in calls.prefix(6) {
                 await progress(Self.label(call.function.name))
                 let r = await run(call, data: data, context: context, known: figures)
-                if r.detail.hasPrefix("Error:") { Self.trace("\(call.function.name) refused") }
+                Self.trace("\(call.function.name) \(call.function.arguments.jsonText)\(r.detail.hasPrefix("Error:") ? " refused" : "")")
                 results.append(r)
                 figures += AnswerCheck.amounts(in: r.detail) + AnswerCheck.amounts(in: r.sentence)
                 messages.append(.init(role: .tool, content: r.detail, toolName: call.function.name))
@@ -90,6 +114,20 @@ struct OllamaAsk {
 
     /// Reasoning some models write into the answer itself, removed.
     static func withoutThinking(_ text: String) -> String { OllamaClient.withoutThinking(text) }
+
+    /// True when a question weighs periods against each other ("compare", "than last month", "month to month"), so
+    /// the one period it names mustn't override the model's dates for every tool.
+    static func comparesPeriods(_ question: String) -> Bool {
+        let q = " " + question.lowercased() + " "
+        return [" compar", " vs", "versus", " than ", "differ", "change", "trend", "month to month", "each month",
+                "per month", "by month", "every month", " average", " both ", " and last ", " and this "].contains { q.contains($0) }
+    }
+
+    /// The instructions' reply for small talk, which a small model sometimes gives after looking something up.
+    static func isSmallTalkReply(_ text: String) -> Bool {
+        let t = text.lowercased()
+        return t.contains("help with spending") && t.contains("net worth") && AnswerCheck.amounts(in: text).isEmpty
+    }
 
     /// What the model hears when its answer has figures no tool returned.
     static func correction(_ figures: [Cents]) -> String {
@@ -125,6 +163,8 @@ struct OllamaAsk {
         with figures from tool results. Never do arithmetic yourself.
         - A tool result ending in "Answer:" gives a correct answer to the simple question. Use it as it is, or build \
         on it when the question asks for more.
+        - Give the answer, not how you got it: never mention tools or what you're going to call. Write a difference \
+        as an amount more or less (like "$45.20 less than last month"), never with a minus sign.
         - Keep any caveat a tool gives, for example that it can't be sure which places count as coffee.
         - Tools give totals and counts, never the transactions themselves. If the tools can't tell you something, say \
         so plainly instead of guessing.

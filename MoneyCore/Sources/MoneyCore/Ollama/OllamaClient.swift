@@ -110,12 +110,10 @@ extension OllamaToolCall {
     /// {"name": "spending", "parameters": {"what": "coffee"}}, maybe in a code fence. That's read as the call it
     /// meant, when it names one of `tools`. Nil for anything else.
     public static func writtenAsText(_ content: String, tools: Set<String>) -> OllamaToolCall? {
-        var text = OllamaClient.withoutThinking(content)
-        if text.hasPrefix("```") {
-            text = text.components(separatedBy: .newlines).filter { !$0.hasPrefix("```") }.joined(separator: "\n")
-        }
-        guard let json = JSONValue.parse(text.trimmingCharacters(in: .whitespacesAndNewlines)),
-              let name = json["name"]?.string, tools.contains(name) else { return nil }
+        // On its own, in a code block, or after a sentence about what it's going to do.
+        let text = OllamaClient.withoutThinking(content)
+        guard let json = JSONValue.objects(in: text).map(\.value).first(where: { $0["name"]?.string.map(tools.contains) == true }),
+              let name = json["name"]?.string else { return nil }
         var arguments = json["parameters"] ?? json["arguments"] ?? [:]
         if case .string(let inner) = arguments { arguments = JSONValue.parse(inner) ?? [:] }
         if case .object = arguments {} else { arguments = [:] }

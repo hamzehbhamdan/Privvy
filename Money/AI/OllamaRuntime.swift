@@ -182,6 +182,7 @@ final class OllamaRuntime {
 
     /// `holder` is done with the model. When nothing else needs it, it's unloaded.
     func release(_ holder: Holder) {
+        OllamaAsk.trace("release \(holder) (held: \(holders.map { "\($0)" }.sorted()))")
         guard holders.remove(holder) != nil, holders.isEmpty else { return }
         Task { await stop() }
     }
@@ -224,6 +225,7 @@ final class OllamaRuntime {
 
     /// Unloads the model Finances loaded, unless something needs it again by then.
     private func stop() async {
+        OllamaAsk.trace("stop: unloading \(loadedByUs ?? "nothing")")
         guard let m = loadedByUs, holders.isEmpty else { return }
         loadedByUs = nil
         try? await client.unload(m)

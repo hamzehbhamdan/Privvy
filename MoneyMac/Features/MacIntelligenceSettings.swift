@@ -26,11 +26,11 @@ struct MacIntelligenceSettings: View {
             }
 
             if ollama.enabled {
-                Section("Ollama") {
+                Section {
                     LabeledContent("Status") {
                         HStack(spacing: 8) {
                             if checking { ProgressView().controlSize(.small) }
-                            Text(statusText).foregroundStyle(.secondary)
+                            Text(statusText).foregroundStyle(.secondary).lineLimit(1).help(statusText)
                             statusButton
                         }
                     }
@@ -47,25 +47,15 @@ struct MacIntelligenceSettings: View {
                             }
                         }
                     }
-                }
-                if !ollama.models.isEmpty {
-                    Section {
-                        if ollama.isLarge {
-                            Label("This model is large for this Mac's memory. Answers may be slow, and other apps may slow down while Ask is open.",
-                                  systemImage: "exclamationmark.triangle")
-                                .foregroundStyle(.secondary)
-                        }
-                        let skipped = ollama.models.compactMap { m in OllamaRuntime.whyNot(m).map { "\(m.name) (\($0))" } }
-                        if !skipped.isEmpty {
-                            Text("Not offered: \(skipped.joined(separator: ", ")).").foregroundStyle(.secondary)
-                        }
-                        if ollama.choices.isEmpty {
-                            Text("None of your models can use tools. In Terminal, try ollama pull llama3.1:8b or ollama pull qwen3:8b.")
-                                .foregroundStyle(.secondary)
-                        }
+                } header: {
+                    Text("Ollama")
+                } footer: {
+                    // Only when there's something to say: an empty section would leave a gap.
+                    if !modelNotes.isEmpty {
+                        Text(modelNotes.joined(separator: "\n")).settingsFooter()
                     }
                 }
-                Section("Use it to") {
+                Section("Sorting") {
                     LabeledContent {
                         Button(app.isCategorizing ? "Sorting…" : "Sort Again") { Task { await app.sortAgainWithOllama() } }
                             .disabled(!ollama.usable || app.isCategorizing)
@@ -93,17 +83,34 @@ struct MacIntelligenceSettings: View {
         }
     }
 
+    /// Short, so it fits beside the button; the model's name is in the picker below.
     private var statusText: String {
         switch app.ollama.status {
         case .unknown: "Checking…"
         case .notInstalled: "Not installed"
         case .stopped: "Not running"
         case .starting: "Starting…"
-        case .running(let v): "Running (version \(v))"
-        case .loading(let m): "Loading \(m)…"
-        case .ready(let m): "\(m) is loaded"
+        case .running: "Running"
+        case .loading: "Loading the model…"
+        case .ready: "Model loaded"
         case .failed(let why): why
         }
+    }
+
+    /// What to know about the installed models: a size warning, ones that can't be chosen, or that none can.
+    private var modelNotes: [String] {
+        let ollama = app.ollama
+        guard !ollama.models.isEmpty else { return [] }
+        var notes: [String] = []
+        if ollama.isLarge {
+            notes.append("This model is large for this Mac's memory. Answers may be slow, and other apps may slow down while Ask is open.")
+        }
+        let skipped = ollama.models.compactMap { m in OllamaRuntime.whyNot(m).map { "\(m.name) (\($0))" } }
+        if !skipped.isEmpty { notes.append("Not offered: \(skipped.joined(separator: ", ")).") }
+        if ollama.choices.isEmpty {
+            notes.append("None of your models can use tools. In Terminal, try ollama pull llama3.1:8b or ollama pull qwen3:8b.")
+        }
+        return notes
     }
 
     @ViewBuilder private var statusButton: some View {

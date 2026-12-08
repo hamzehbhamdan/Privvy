@@ -88,7 +88,7 @@ final class AskModel {
             }
         // The person's own model goes first: it has the chart tool too, and reads "per month" questions better than
         // the plain chart reading, which stays as the fallback.
-        } else if let ollama, ollama.usable, case .answered(let text, let results, let model) = await askOwnModel(question, data: data, ollama: ollama, note: { n in update { $0.note = n } }) {
+        } else if let ollama, ollama.usable, case .answered(let text, let results, let model) = await askOwnModel(question, data: data, named: named, ollama: ollama, note: { n in update { $0.note = n } }) {
             remember(results)
             update {
                 $0.answer = text
@@ -143,7 +143,7 @@ final class AskModel {
 
     /// Asks the person's Ollama model, loading it first if this is the chat's first question. On failure, `note`
     /// hears why in a few words, and the caller answers another way.
-    private func askOwnModel(_ question: String, data: AskData, ollama: OllamaRuntime,
+    private func askOwnModel(_ question: String, data: AskData, named: DayRange?, ollama: OllamaRuntime,
                              note: (String) -> Void) async -> OwnModelAnswer {
         let name = ollama.engine.name
         do {
@@ -153,8 +153,11 @@ final class AskModel {
             let history = messages.dropLast().filter { !$0.recap.isEmpty && !$0.pending && !$0.smallTalk }
                 .map { (question: $0.question, answer: $0.recap) }
             let asker = OllamaAsk(model: model, think: ollama.thinking(forAnswers: true))
-            // Its own dates: a question that compares two periods needs both, so the question's dates don't win here.
-            let outcome = try await asker.answer(question, history: history, data: data, context: AskContext(question: question),
+            // The one period a question names wins over the model's dates (small models get "this month" wrong),
+            // unless the question compares periods and needs both.
+            let range = OllamaAsk.comparesPeriods(question) ? nil : named
+            let outcome = try await asker.answer(question, history: history, data: data,
+                                                 context: AskContext(question: question, range: range),
                                                  known: knownFigures) { [weak self] in self?.progress = $0 }
             progress = nil
             guard !outcome.text.isEmpty else {

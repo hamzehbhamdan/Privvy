@@ -75,6 +75,43 @@ public enum JSONValue: Sendable, Equatable, Codable, ExpressibleByStringLiteral,
         try? JSONDecoder().decode(JSONValue.self, from: Data(text.utf8))
     }
 
+    /// Every JSON object written inside `text` (prose around it is skipped), with where it sits, in order.
+    /// An object inside another counts once, as part of the outer one.
+    public static func objects(in text: String) -> [(range: Range<String.Index>, value: JSONValue)] {
+        var found: [(range: Range<String.Index>, value: JSONValue)] = []
+        var i = text.startIndex
+        while let open = text[i...].firstIndex(of: "{") {
+            if let close = closingBrace(in: text, from: open), let value = parse(String(text[open...close])) {
+                found.append((open..<text.index(after: close), value))
+                i = text.index(after: close)
+            } else {
+                i = text.index(after: open)
+            }
+        }
+        return found
+    }
+
+    /// The `}` that closes the `{` at `open`, skipping braces inside strings.
+    private static func closingBrace(in text: String, from open: String.Index) -> String.Index? {
+        var depth = 0, inString = false, escaped = false
+        var i = open
+        while i < text.endIndex {
+            let c = text[i]
+            if inString {
+                if escaped { escaped = false } else if c == "\\" { escaped = true } else if c == "\"" { inString = false }
+            } else if c == "\"" {
+                inString = true
+            } else if c == "{" {
+                depth += 1
+            } else if c == "}" {
+                depth -= 1
+                if depth == 0 { return i }
+            }
+            i = text.index(after: i)
+        }
+        return nil
+    }
+
     /// Compact JSON text.
     public var jsonText: String {
         let encoder = JSONEncoder()
