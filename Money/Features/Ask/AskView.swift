@@ -445,11 +445,7 @@ struct AskView: View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Ask").font(Typography.title(Device.isMac ? 24 : 30)).foregroundStyle(Theme.ink)
-                if app.ollama.usable {
-                    Label("\(app.ollama.engine.name) on this Mac", systemImage: "cpu")
-                        .font(Typography.tiny).foregroundStyle(Theme.muted)
-                        .help("Answers come from your own Ollama model. It's loaded when you ask and freed when you close Ask.")
-                }
+                engineLine
             }
             Spacer()
             if !model.messages.isEmpty {
@@ -468,6 +464,21 @@ struct AskView: View {
             }
         }
         .padding(.horizontal, 20).padding(.top, 22).padding(.bottom, 8)
+    }
+
+    /// Which model answers. On the Mac a new chat offers the choice; once it starts, this just names the model.
+    @ViewBuilder private var engineLine: some View {
+        #if os(macOS)
+        if model.messages.isEmpty {
+            AskEnginePicker()
+        } else if app.ollama.usable || AIAvailability.isAvailable {
+            Label("\(app.ollama.engine.name) on this Mac", systemImage: app.ollama.usable ? "cpu" : "sparkles")
+                .font(Typography.tiny).foregroundStyle(Theme.muted)
+                .help(app.ollama.usable
+                      ? "Answers come from your own Ollama model. It's loaded when you ask and freed when you close Ask."
+                      : "Answers come from Apple Intelligence, on this Mac.")
+        }
+        #endif
     }
 
     /// Starter questions, just above the input: slim capsules that fit their words.

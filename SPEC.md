@@ -326,6 +326,7 @@ Each month's budget is editable and saved with that month.
 ### 8.5 Your own model with Ollama (Mac, optional)
 
 - Settings › Intelligence: turn it on, pick a model installed in Ollama (only local models that can use tools), and choose whether a reasoning model thinks first. It shows whether Ollama is running, with Start Ollama or Get Ollama when it isn't.
+- Ask, at the top of a new chat: a small menu picks who answers, Apple Intelligence or one of the installed Ollama models (the same choice as Settings, which it also opens). Once the chat starts it just names the model ("gemma4:26b on this Mac"). Picking Apple Intelligence frees a loaded Ollama model at once.
 - Only http://127.0.0.1:11434. Cloud models are refused before anything is sent.
 - The model is loaded on the first question and unloaded when Ask closes, the app locks or quits. Finances opens Ollama if it isn't running.
 - Ask: the 8.4 tools plus `categoryBreakdown`, `monthlyTotals`, `merchantProfile`, `subscriptions`, `cashFlow`, `investments` and `calculate`, up to 8 rounds of tool calls. Same rules: totals only, every figure from a tool, a guess says so. An answer with a figure no tool gave is sent back for a fix (at most twice), then dropped. On any failure, Apple Intelligence or the worked-out answer replies, with a note.

@@ -5,6 +5,11 @@ import UniformTypeIdentifiers
 /// Finances > Settings (⌘,): the iPhone's Settings screen as a Mac settings window, one tab per kind of setting.
 struct MacSettingsView: View {
     @Environment(AppLock.self) private var lock
+    /// The tab showing, kept so Ask can open Settings at Intelligence.
+    @AppStorage(MacSettingsView.tabKey) private var tab = "general"
+
+    static let tabKey = "settings.tab"
+    static let intelligenceTab = "intelligence"
 
     var body: some View {
         Group {
@@ -17,12 +22,12 @@ struct MacSettingsView: View {
                 }
                 .frame(width: 560, height: 320)
             } else {
-                TabView {
-                    SwiftUI.Tab("General", systemImage: "gearshape") { MacGeneralSettings() }
-                    SwiftUI.Tab("Notifications", systemImage: "bell.badge") { MacNotificationSettings() }
-                    SwiftUI.Tab("Intelligence", systemImage: "sparkles") { MacIntelligenceSettings() }
-                    SwiftUI.Tab("Banks", systemImage: "building.columns") { MacBankSettings() }
-                    SwiftUI.Tab("Data", systemImage: "externaldrive") { MacDataSettings() }
+                TabView(selection: $tab) {
+                    SwiftUI.Tab("General", systemImage: "gearshape", value: "general") { MacGeneralSettings() }
+                    SwiftUI.Tab("Notifications", systemImage: "bell.badge", value: "notifications") { MacNotificationSettings() }
+                    SwiftUI.Tab("Intelligence", systemImage: "sparkles", value: Self.intelligenceTab) { MacIntelligenceSettings() }
+                    SwiftUI.Tab("Banks", systemImage: "building.columns", value: "banks") { MacBankSettings() }
+                    SwiftUI.Tab("Data", systemImage: "externaldrive", value: "data") { MacDataSettings() }
                 }
                 .frame(width: 560)
             }
