@@ -20,7 +20,8 @@ final class AppLock {
 
     /// Monotonic (keeps counting while the phone sleeps; ignores wall-clock changes).
     private var backgroundedAt: ContinuousClock.Instant?
-    private let timeout: Duration = .seconds(300)
+    /// How long the app can be away before it locks.
+    let timeout: Duration = .seconds(300)
 
     init() {
         isEnabled = UserDefaults.standard.object(forKey: "lock.enabled") as? Bool ?? true
