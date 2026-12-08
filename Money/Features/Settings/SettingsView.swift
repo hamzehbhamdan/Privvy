@@ -13,6 +13,8 @@ struct SettingsView: View {
     @State private var importPassword = ""
     @State private var showDelete = false
     @State private var showResync = false
+    @State private var confirmHistoryOff = false
+    @State private var confirmClearHistory = false
     @AppStorage(PriceHistory.backfillKey) private var backfillPrices = false
 
     var body: some View {
@@ -84,6 +86,36 @@ struct SettingsView: View {
                         .shortcutsLinkStyle(.automaticOutline)
                     #endif
                 }
+            }
+            Card("Ask", info: "Ask saves your chats on this phone so you can go back to them from History. They aren't synced or included in backups, and Delete everything removes them too.\n\nTurning this off deletes the chats already saved.") {
+                EmptyView()
+            } content: {
+                VStack(alignment: .leading, spacing: 12) {
+                    Toggle("Keep chat history", isOn: Binding(
+                        get: { app.keepsAskHistory },
+                        set: { on in
+                            if on || app.askHistory.chats.isEmpty { app.keepsAskHistory = on } else { confirmHistoryOff = true }
+                        }))
+                        .font(Typography.body).tint(Theme.accent)
+                        .disabled(app.isDemo)
+                    if app.keepsAskHistory && !app.askHistory.chats.isEmpty && !app.isDemo {
+                        Button("Delete all chats") { confirmClearHistory = true }
+                            .buttonStyle(.pillGhost)
+                    }
+                    if app.isDemo {
+                        Text("Chat history can't be changed during a demo.").font(Typography.tiny).foregroundStyle(Theme.muted)
+                    }
+                }
+            }
+            .confirmationDialog("Turn off chat history?", isPresented: $confirmHistoryOff, titleVisibility: .visible) {
+                Button("Turn Off and Delete Chats", role: .destructive) { app.keepsAskHistory = false }
+            } message: {
+                Text("Ask stops saving chats, and the ones saved on this phone are deleted. This can't be undone.")
+            }
+            .confirmationDialog("Delete all chats?", isPresented: $confirmClearHistory, titleVisibility: .visible) {
+                Button("Delete All Chats", role: .destructive) { app.clearAskHistory() }
+            } message: {
+                Text("Every saved chat on this phone is deleted. This can't be undone.")
             }
             Card("Investment history", info: "Before your first sync, the app rebuilds what your investments were worth from your holdings and the trades your broker reports, priced with each fund's daily closing price.\n\nOff by default. When on, the ticker symbols of the funds you hold are sent to Yahoo Finance to get prices; amounts and account details never are. With it off, past values are estimated from the S&P 500 and shown dashed.\n\nWhenever you have an investment account, the S&P 500's daily closes come from Yahoo Finance too. That request carries only the index ticker.") {
                 EmptyView()

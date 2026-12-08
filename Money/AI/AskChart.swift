@@ -6,8 +6,8 @@ import SwiftUI
 
 /// A chart shown under an Ask answer. The model only picks what to chart (subject, split, period, filters, title);
 /// every value here is computed on the device from the same calculators the rest of the app uses.
-struct AskChart: Sendable, Equatable, Identifiable {
-    enum Style: Sendable, Equatable {
+struct AskChart: Sendable, Equatable, Identifiable, Codable {
+    enum Style: Sendable, Equatable, Codable {
         /// Vertical bars over time (months, weeks, days).
         case bars
         /// A line over time (net worth, investments).
@@ -16,7 +16,7 @@ struct AskChart: Sendable, Equatable, Identifiable {
         case ranked
     }
 
-    struct Point: Sendable, Equatable, Identifiable {
+    struct Point: Sendable, Equatable, Identifiable, Codable {
         var id: String { label }
         var label: String
         var day: DayKey?

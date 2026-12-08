@@ -29,6 +29,10 @@ import Testing
         #expect(named("how much have I spent so far in total") == .all)
         #expect(named("How much did I spend on groceries in October") == .category(.groceries))
         #expect(named("and on gas?") == .phrase("gas"))
+        // A chart request names how to show spending, not a thing it was spent on.
+        #expect(named("Chart my spending by month") == .all)
+        #expect(named("Graph my coffee spending over time") == .phrase("coffee"))
+        #expect(named("Plot my grocery spending per week") == .category(.groceries))
     }
 
     @Test func aPhraseCountsTheMerchantsItCovers() {

@@ -3,8 +3,9 @@ import MoneyCore
 import SwiftUI
 
 /// One question and its answer in the transcript.
-struct AskMessage: Identifiable, Equatable {
-    let id = UUID()
+/// Saved as it is in the chat history (`AskHistory`), on this device only.
+struct AskMessage: Identifiable, Equatable, Codable, Sendable {
+    var id = UUID()
     var question: String
     var answer: String = ""
     /// What a model may be told about this answer in a later question (`AskModel.recap`).
@@ -28,6 +29,9 @@ struct AskMessage: Identifiable, Equatable {
 final class AskModel {
     private(set) var messages: [AskMessage] = []
     private(set) var thinking = false
+    /// This chat in the history; a new chat gets a new one.
+    private(set) var chatID = UUID()
+    private var started = Date()
     /// What the person's own model is doing, for the line under the question ("Adding up your spending").
     private(set) var progress: String?
 
@@ -53,8 +57,9 @@ final class AskModel {
 
     /// `ollama`: the person's own model, when it's turned on (Mac). It answers first; if it can't, Apple
     /// Intelligence or the worked-out answer does, with a note saying so.
+    /// `history`: where the chat is saved after each answer (nil saves nothing).
     func ask(_ raw: String, insights: Insights, version: Int = 0, matcher: MerchantMatcher? = nil,
-             ollama: OllamaRuntime? = nil) async {
+             ollama: OllamaRuntime? = nil, history: AskHistory? = nil) async {
         let question = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty, !thinking else { return }
         let message = AskMessage(question: question)
@@ -132,6 +137,26 @@ final class AskModel {
             }
         }
         update { $0.pending = false }
+        save(to: history)
+    }
+
+    /// Saves the chat's answered questions, unless there's nothing in it but small talk.
+    private func save(to history: AskHistory?) {
+        let done = messages.filter { !$0.pending }
+        guard let history, let first = done.first, done.contains(where: { !$0.smallTalk }) else { return }
+        history.save(AskHistory.Chat(id: chatID, title: AskHistory.Archive.title(for: first.question),
+                                     started: started, updated: Date(), messages: done))
+    }
+
+    /// Continues a saved chat. Its answers were worked out when they were asked; a new question uses today's numbers.
+    func open(_ chat: AskHistory.Chat) {
+        guard !thinking else { return }
+        reset()
+        chatID = chat.id
+        started = chat.started
+        messages = chat.messages
+        // Figures the chat already showed may be repeated in a follow-up.
+        knownFigures = chat.messages.flatMap { $0.sources.flatMap(\.figures) + AnswerCheck.amounts(in: $0.answer) }
     }
 
     // MARK: The person's own model (Ollama)
@@ -251,7 +276,7 @@ final class AskModel {
     }
 
     /// Works an answer out again after its list of places was reviewed, so it shows the new total.
-    func refresh(_ id: UUID, review: AskReview, insights: Insights, matcher: MerchantMatcher?) async {
+    func refresh(_ id: UUID, review: AskReview, insights: Insights, matcher: MerchantMatcher?, history: AskHistory? = nil) async {
         let data = AskData(insights: insights, matcher: matcher)
         let r = await data.spending(what: review.phrase, from: review.range.start.iso, to: review.range.end.iso,
                                     context: AskContext(question: review.question, range: review.range))
@@ -268,10 +293,13 @@ final class AskModel {
             messages[i].answer += "\n" + r.sentence
             messages[i].recap += "\n" + r.sentence
         }
+        save(to: history)
     }
 
     func reset() {
         messages = []
+        chatID = UUID()
+        started = Date()
         session = nil
         exchangesInSession = 0
         lastRange = nil
@@ -351,6 +379,8 @@ struct AskView: View {
     @FocusState private var focused: Bool
     /// The list of places being reviewed, and the answer it came from.
     @State private var reviewing: ReviewTarget?
+    /// Past chats showing in place of this one.
+    @State private var showingHistory = false
 
     struct ReviewTarget: Identifiable {
         let review: AskReview
@@ -361,6 +391,66 @@ struct AskView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
+            if showingHistory {
+                AskHistoryView(current: model.chatID, thinking: model.thinking) { chat in
+                    model.open(chat)
+                    showingHistory = false
+                } deleted: { id in
+                    if id == nil || id == model.chatID { model.reset() }
+                }
+            } else {
+                chat
+            }
+        }
+        .sheet(item: $reviewing) { t in
+            PlaceListView(review: t.review) {
+                let insights = app.insights, matcher = app.merchantMatcher
+                let history = app.askHistory
+                Task { await model.refresh(t.message, review: t.review, insights: insights, matcher: matcher, history: history) }
+            }
+            .macSheet(width: 520, height: 640)
+        }
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+        // Closing the chat (or locking) frees the person's own model; it's loaded again on the next question.
+        // Chats that couldn't be read at launch (the phone was locked) are read now.
+        .onAppear { app.askHistory.loadIfNeeded() }
+        .onDisappear { app.ollama.release(.ask) }
+        // Starting or ending the demo: its chats and the real ones never mix.
+        .onChange(of: app.isDemo) {
+            model.reset()
+            showingHistory = false
+        }
+        #if DEBUG
+        .task {
+            try? await Task.sleep(for: .seconds(5))
+            for n in AskView.debugQuestionIndexes where (1...AskModel.suggestions.count).contains(n) {
+                while model.thinking { try? await Task.sleep(for: .milliseconds(100)) }
+                await model.ask(AskModel.suggestions[n - 1], insights: app.insights, version: app.insightsVersion, matcher: app.merchantMatcher,
+                                ollama: app.ollama, history: app.askHistory)
+            }
+            // `-askText "question|question"` sends free text, for simulator checks.
+            let a = ProcessInfo.processInfo.arguments
+            if let i = a.firstIndex(of: "-askText"), i + 1 < a.count {
+                for q in a[i + 1].split(separator: "|") {
+                    while model.thinking { try? await Task.sleep(for: .milliseconds(100)) }
+                    let started = Date()
+                    await model.ask(String(q), insights: app.insights, version: app.insightsVersion, matcher: app.merchantMatcher,
+                                    ollama: app.ollama, history: app.askHistory)
+                    // Made-up demo data only: prints each answer for checks run from Terminal.
+                    if app.isDemo, let m = model.messages.last {
+                        print("ASK [\(Int(Date().timeIntervalSince(started)))s] \(m.question)\n  by: \(m.answeredBy ?? (m.computedDirectly ? "worked out" : "Apple Intelligence"))\(m.note.map { " · note: \($0)" } ?? "")\n  \(m.answer.replacingOccurrences(of: "\n", with: "\n  "))\n  sources: \(m.sources.map { "\($0.title) \($0.value ?? "")" })", terminator: "\n\n")
+                        fflush(stdout)
+                    }
+                }
+            }
+        }
+        #endif
+    }
+
+    /// The chat itself: questions and answers, starter questions while it's empty, and the input.
+    private var chat: some View {
+        VStack(spacing: 0) {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
@@ -389,47 +479,14 @@ struct AskView: View {
                 .onChange(of: model.messages) {
                     if let last = model.messages.last { withAnimation { proxy.scrollTo(last.id, anchor: .bottom) } }
                 }
+                // A chat opened from the history starts at its last answer.
+                .onAppear {
+                    if let last = model.messages.last { proxy.scrollTo(last.id, anchor: .bottom) }
+                }
             }
             if model.messages.isEmpty { suggestions }
             inputBar
         }
-        .background(Theme.page)
-        .sheet(item: $reviewing) { t in
-            PlaceListView(review: t.review) {
-                let insights = app.insights, matcher = app.merchantMatcher
-                Task { await model.refresh(t.message, review: t.review, insights: insights, matcher: matcher) }
-            }
-            .macSheet(width: 520, height: 640)
-        }
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
-        // Closing the chat (or locking) frees the person's own model; it's loaded again on the next question.
-        .onDisappear { app.ollama.release(.ask) }
-        #if DEBUG
-        .task {
-            try? await Task.sleep(for: .seconds(5))
-            for n in AskView.debugQuestionIndexes where (1...AskModel.suggestions.count).contains(n) {
-                while model.thinking { try? await Task.sleep(for: .milliseconds(100)) }
-                await model.ask(AskModel.suggestions[n - 1], insights: app.insights, version: app.insightsVersion, matcher: app.merchantMatcher,
-                                ollama: app.ollama)
-            }
-            // `-askText "question|question"` sends free text, for simulator checks.
-            let a = ProcessInfo.processInfo.arguments
-            if let i = a.firstIndex(of: "-askText"), i + 1 < a.count {
-                for q in a[i + 1].split(separator: "|") {
-                    while model.thinking { try? await Task.sleep(for: .milliseconds(100)) }
-                    let started = Date()
-                    await model.ask(String(q), insights: app.insights, version: app.insightsVersion, matcher: app.merchantMatcher,
-                                    ollama: app.ollama)
-                    // Made-up demo data only: prints each answer for checks run from Terminal.
-                    if app.isDemo, let m = model.messages.last {
-                        print("ASK [\(Int(Date().timeIntervalSince(started)))s] \(m.question)\n  by: \(m.answeredBy ?? (m.computedDirectly ? "worked out" : "Apple Intelligence"))\(m.note.map { " · note: \($0)" } ?? "")\n  \(m.answer.replacingOccurrences(of: "\n", with: "\n  "))\n  sources: \(m.sources.map { "\($0.title) \($0.value ?? "")" })", terminator: "\n\n")
-                        fflush(stdout)
-                    }
-                }
-            }
-        }
-        #endif
     }
 
     /// The line under a question while it's being answered.
@@ -444,14 +501,28 @@ struct AskView: View {
     private var header: some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Ask").font(Typography.title(Device.isMac ? 24 : 30)).foregroundStyle(Theme.ink)
-                engineLine
+                Text(showingHistory ? "History" : "Ask").font(Typography.title(Device.isMac ? 24 : 30)).foregroundStyle(Theme.ink)
+                if !showingHistory { engineLine }
             }
             Spacer()
-            if !model.messages.isEmpty {
-                Button("New chat") { model.reset() }
-                    .font(Typography.sub).foregroundStyle(Theme.muted)
-                    .disabled(model.thinking)
+            if showingHistory {
+                Button("Done") { showingHistory = false }
+                    .font(Typography.sub.weight(.semibold)).foregroundStyle(Theme.accent)
+            } else {
+                if app.askHistory.enabled {
+                    Button { showingHistory = true } label: {
+                        Image(systemName: "clock.arrow.circlepath").font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(Theme.muted).frame(width: 28, height: 28).contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Chat history")
+                    .accessibilityLabel("Chat history")
+                }
+                if !model.messages.isEmpty {
+                    Button("New chat") { model.reset() }
+                        .font(Typography.sub).foregroundStyle(Theme.muted)
+                        .disabled(model.thinking)
+                }
             }
             // On Mac, Ask is a panel beside the page; the toolbar's sparkles button closes it.
             if isPresented && !Device.isMac {
@@ -615,7 +686,8 @@ struct AskView: View {
         guard !q.isEmpty, !model.thinking else { return }
         draft = ""
         let insights = app.insights, version = app.insightsVersion, matcher = app.merchantMatcher, ollama = app.ollama
-        Task { await model.ask(q, insights: insights, version: version, matcher: matcher, ollama: ollama) }
+        let history = app.askHistory
+        Task { await model.ask(q, insights: insights, version: version, matcher: matcher, ollama: ollama, history: history) }
     }
 }
 

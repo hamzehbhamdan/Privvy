@@ -3,7 +3,7 @@ import FoundationModels
 import MoneyCore
 
 /// Where an answer's figures came from, shown under the answer: an icon, what it is, when, and the figure.
-struct AskSource: Sendable, Hashable {
+struct AskSource: Sendable, Hashable, Codable {
     /// SF Symbol.
     var icon: String
     /// "Coffee", "Starbucks", "Budget".
@@ -21,7 +21,7 @@ struct AskSource: Sendable, Hashable {
 }
 
 /// A phrase's list of places, as an answer offers it for review.
-struct AskReview: Sendable, Hashable, Identifiable {
+struct AskReview: Sendable, Hashable, Identifiable, Codable {
     /// The phrase's words ("coffee").
     var phrase: String
     /// As a title ("Coffee") and in a sentence ("coffee", "Starbucks").

@@ -34,6 +34,26 @@ final class AppModel {
     private let realMatcher = MerchantMatcher(persistent: true)
     private let demoMatcher = MerchantMatcher(persistent: false)
     var merchantMatcher: MerchantMatcher { isDemo ? demoMatcher : realMatcher }
+    /// Ask's past chats. The demo's stay in memory, apart from the real ones.
+    private let realAskHistory = AskHistory(persistent: true)
+    private let demoAskHistory = AskHistory(persistent: false)
+    var askHistory: AskHistory { isDemo ? demoAskHistory : realAskHistory }
+
+    /// Settings: keep Ask's chats or not. Off deletes the saved ones. Can't change during a demo, which mustn't
+    /// touch real data.
+    var keepsAskHistory: Bool {
+        get { realAskHistory.enabled }
+        set {
+            guard !isDemo else { return }
+            realAskHistory.enabled = newValue
+            demoAskHistory.enabled = newValue
+        }
+    }
+
+    func clearAskHistory() {
+        guard !isDemo else { return }
+        realAskHistory.removeAll()
+    }
     private(set) var needsModelMerchants: [String] = []
     /// Low-confidence model guesses waiting for a human (spec 8.2). Not applied.
     private(set) var aiReview: [MerchantMapping] = []
@@ -1090,6 +1110,7 @@ final class AppModel {
         ImportLibrary.delete()
         await PriceHistory.shared.clear()
         await realMatcher.removeAll()
+        realAskHistory.removeAll()
         let defaults = UserDefaults.standard
         defaults.removeObject(forKey: "rules.dismissed")
         defaults.removeObject(forKey: Self.recomputeVersionKey)

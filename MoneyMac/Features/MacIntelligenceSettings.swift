@@ -6,6 +6,8 @@ struct MacIntelligenceSettings: View {
     @Environment(AppModel.self) private var app
     @Environment(\.openURL) private var openURL
     @State private var checking = false
+    @State private var confirmHistoryOff = false
+    @State private var confirmClearHistory = false
 
     var body: some View {
         @Bindable var ollama = app.ollama
@@ -23,6 +25,24 @@ struct MacIntelligenceSettings: View {
                      ? "Apple Intelligence answers whenever your model can't. Siri and the automatic sorting after each sync keep using Apple Intelligence."
                      : "Ask, Siri and sorting use Apple Intelligence on this Mac.")
                     .settingsFooter()
+            }
+
+            Section {
+                Toggle(isOn: keepHistory) {
+                    Text("Keep chat history")
+                    Text("Ask saves your chats on this Mac so you can go back to them. They aren't synced or included in backups.")
+                }
+                .disabled(app.isDemo)
+                if app.keepsAskHistory {
+                    LabeledContent("Saved chats") {
+                        Button("Delete All Chats…") { confirmClearHistory = true }
+                            .disabled(app.isDemo || app.askHistory.chats.isEmpty)
+                    }
+                }
+            } header: {
+                Text("Ask")
+            } footer: {
+                if app.isDemo { Text("Chat history can't be changed during a demo, so it can't touch your real chats.").settingsFooter() }
             }
 
             if ollama.enabled {
@@ -73,6 +93,16 @@ struct MacIntelligenceSettings: View {
             }
         }
         .formStyle(.grouped)
+        .confirmationDialog("Turn off chat history?", isPresented: $confirmHistoryOff, titleVisibility: .visible) {
+            Button("Turn Off and Delete Chats", role: .destructive) { app.keepsAskHistory = false }
+        } message: {
+            Text("Ask stops saving chats, and the ones saved on this Mac are deleted. This can't be undone.")
+        }
+        .confirmationDialog("Delete all chats?", isPresented: $confirmClearHistory, titleVisibility: .visible) {
+            Button("Delete All Chats", role: .destructive) { app.clearAskHistory() }
+        } message: {
+            Text("Every saved chat on this Mac is deleted. This can't be undone.")
+        }
         .frame(minHeight: 260)
         .fixedSize(horizontal: false, vertical: true)
         .task(id: ollama.enabled) {
@@ -81,6 +111,13 @@ struct MacIntelligenceSettings: View {
             await ollama.refresh()
             checking = false
         }
+    }
+
+    /// Turning it off asks first when there are chats it would delete.
+    private var keepHistory: Binding<Bool> {
+        Binding(get: { app.keepsAskHistory }, set: { on in
+            if on || app.askHistory.chats.isEmpty { app.keepsAskHistory = on } else { confirmHistoryOff = true }
+        })
     }
 
     /// Short, so it fits beside the button; the model's name is in the picker below.

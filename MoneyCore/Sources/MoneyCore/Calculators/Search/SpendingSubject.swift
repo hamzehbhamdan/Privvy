@@ -49,6 +49,9 @@ public enum SpendingSubject: Hashable, Sendable {
         "out", "go", "went", "did", "does", "do", "give", "need", "want", "know", "check", "see", "am", "be", "ask",
         "i", "ive", "im", "purchases", "purchase", "bought", "buy", "buying", "charges", "charged", "past", "last",
         "this", "month", "week", "year", "today", "lately", "recently", "around", "roughly", "hey", "siri",
+        // Asking for a chart ("Chart my spending by month") says how to show it, not what it was spent on.
+        "chart", "charts", "graph", "plot", "draw", "visualize", "monthly", "weekly", "daily", "per", "each",
+        "over", "time", "trend", "months", "weeks", "days",
     ]
 
     /// Whether a row is in this subject. A phrase needs the merchants it covers (`MerchantMatch`).

@@ -321,6 +321,7 @@ Each month's budget is editable and saved with that month.
 - Instructions: answer in 1 to 3 sentences using only numbers the tools return, and say when a question is outside the data.
 - Show the tool results under each answer as small chips, so every number is traceable.
 - Keep a rolling transcript and start a fresh session before the context fills.
+- **History** (iPhone and Mac): every chat is saved on the device, newest first, grouped by day (Today, Yesterday, Previous 7 Days, Previous 30 Days, then by month), searchable by question and answer. Opening one shows its answers, charts and chips as they were, and a follow-up continues it. Swipe or right-click to delete one, or delete all. Kept to the newest 200. Settings › Ask (Intelligence on the Mac) has Keep chat history, on by default; turning it off deletes what's saved. Chats that are only small talk aren't saved. The demo keeps its chats in memory only and can't change the setting.
 - Acceptance: 20 scripted questions, each answered with numbers that match the calculators exactly.
 
 ### 8.5 Your own model with Ollama (Mac, optional)
@@ -421,6 +422,7 @@ Light theme by default. A dark variant can come later.
 - **File protection (D7):** the SwiftData store uses `NSFileProtectionCompleteUntilFirstUserAuthentication`. Keychain items use `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`. Both are readable while locked once the phone has been unlocked once since restart, which background sync needs. After a restart, nothing is readable until the first unlock, and Face ID still gates opening the app. `ThisDeviceOnly` keeps secrets out of backups and off other devices.
 - Network allowlist in code: Plaid production and sandbox hosts, Alpha Vantage. No analytics SDKs.
 - Logging with OSLog, using `privacy: .private` for merchants, amounts, and IDs. Tokens are never logged.
+- **Ask history:** one JSON file in Application Support with complete file protection on iPhone (readable only while unlocked; a Mac app can't use that class, so the Mac uses the store's) and excluded from iCloud, device and Time Machine backups. It isn't synced, isn't in the encrypted export, and is removed by Delete all data. It holds what Ask already showed (questions, answers, the totals in chips and charts), never a transaction list. A file that can't be opened yet (an app started in the background while locked) is never written over.
 - **Export:** password-encrypted JSON backup. Derive the key with PBKDF2-HMAC-SHA256 (`CCKeyDerivationPBKDF` from CommonCrypto, at least 600,000 rounds, 16-byte random salt), then encrypt with AES-GCM (CryptoKit). The file stores the format version, salt, round count, nonce, and ciphertext. Import restores everything except Plaid tokens and secrets.
 - Delete all data: removes the store and Keychain items and calls `/item/remove` for each Item, with a warning that Trial slots are not freed.
 - Lost phone: rotate the Plaid secret in the Plaid dashboard (D1).
