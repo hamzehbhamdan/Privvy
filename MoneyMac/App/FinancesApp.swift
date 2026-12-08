@@ -1,0 +1,50 @@
+import AppIntents
+import MoneyCore
+import SwiftUI
+import UserNotifications
+
+@main
+struct FinancesApp: App {
+    @State private var app: AppModel
+    @State private var lock = AppLock()
+    @State private var router = MacRouter()
+
+    init() {
+        let model = AppModel()
+        _app = State(initialValue: model)
+        // Siri and Shortcuts answer from the same model the window uses (real data, or the demo while it's on).
+        AppDependencyManager.shared.add(dependency: model)
+        NotificationRouter.shared.app = model
+        UNUserNotificationCenter.current().delegate = NotificationRouter.shared
+        MoneyNotifier.registerCategories()
+    }
+
+    var body: some Scene {
+        // One window: closing it keeps Finances running so it can sync and notify; the Dock icon brings it back.
+        Window("Finances", id: "main") {
+            MacRootView()
+                .environment(app)
+                .environment(lock)
+                .environment(router)
+                .preferredColorScheme(.light)
+                .task {
+                    #if DEBUG
+                    MacDebug.applyWindowSize()
+                    #endif
+                    MacLockMonitor.install(lock: lock)
+                    MacSync.start(app: app)
+                    await app.start()
+                }
+        }
+        .defaultSize(width: 1320, height: 860)
+        .windowToolbarStyle(.unified)
+        .commands { MacCommands(app: app, lock: lock, router: router) }
+
+        Settings {
+            MacSettingsView()
+                .environment(app)
+                .environment(lock)
+                .preferredColorScheme(.light)
+        }
+    }
+}

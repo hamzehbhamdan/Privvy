@@ -12,13 +12,13 @@ struct SpendingOverviewSection: View {
 
     var body: some View {
         let ins = app.insights
-        trendCard(ins)
-        categoriesCard(ins)
-        aiCard(ins)
-        cashFlowCard(ins)
-        incomeCard(ins)
-        cardBillsCard(ins)
-        merchantsCard(ins)
+        trendCard(ins).slot(.main)
+        categoriesCard(ins).slot(.side)
+        aiCard(ins).slot(.side)
+        cashFlowCard(ins).slot(.main)
+        incomeCard(ins).slot(.main)
+        cardBillsCard(ins).slot(.main)
+        merchantsCard(ins).slot(.side)
     }
 
     // MARK: Apple Intelligence
@@ -36,7 +36,7 @@ struct SpendingOverviewSection: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Apple Intelligence sorted \(sorted) merchant\(sorted == 1 ? "" : "s")")
                             .font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.ink)
-                        Text(waiting > 0 ? "\(waiting) need\(waiting == 1 ? "s" : "") a look" : "Tap to review or change them")
+                        Text(waiting > 0 ? "\(waiting) need\(waiting == 1 ? "s" : "") a look" : "\(Device.Tap) to review or change them")
                             .font(Typography.sub).foregroundStyle(waiting > 0 ? Theme.amber : Theme.muted)
                     }
                     Spacer(minLength: 8)
@@ -123,7 +123,7 @@ struct SpendingOverviewSection: View {
         let rows = data.values.filter { $0.value != 0 }.sorted { ($1.value, $0.key) < ($0.value, $1.key) }
         let total = rows.reduce(Cents(0)) { $0 + $1.value }
         let positive = rows.filter { $0.value > 0 }.reduce(Cents(0)) { $0 + $1.value }
-        return Card("Categories", info: "Spending by category with refunds netted out. Tap a category to see exactly the transactions that make up its total.") {
+        return Card("Categories", info: "Spending by category with refunds netted out. \(Device.Tap) a category to see exactly the transactions that make up its total.") {
             SegmentedTrack(options: [(SpendingCategoryMode.thisMonth, "This month"), (.lastMonth, "Last month"), (.average, "12-mo avg")],
                            selection: $mode)
             HStack(alignment: .firstTextBaseline) {
@@ -323,8 +323,8 @@ struct SpendingCategoryDetail: View {
                 }
             }
         }
-        .navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $editing) { SpendingEditSheet(txn: $0) }
+        .inlineTitle()
+        .sheet(item: $editing) { SpendingEditSheet(txn: $0).macSheet(width: 460, height: 620) }
     }
 
     private func periodTitle(_ ins: Insights) -> String {

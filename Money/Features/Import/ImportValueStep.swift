@@ -53,7 +53,7 @@ struct ImportValueStep: View {
                         if model.valueMatched == nil || model.valuePicksChanged {
                             labeled("Layout name") {
                                 TextField("e.g. Summit 401(k)", text: $model.form.layoutName)
-                                    .textInputAutocapitalization(.words)
+                                    .autocaps(.words)
                             }
                         } else {
                             Text("Layout: \(model.form.layoutName)").font(Typography.sub).foregroundStyle(Theme.muted)
@@ -71,7 +71,7 @@ struct ImportValueStep: View {
                         labeled("Account name") {
                             TextField(model.form.layoutName.isEmpty ? "e.g. Summit 401(k)" : model.form.layoutName,
                                       text: $model.form.newAccountName)
-                                .textInputAutocapitalization(.words)
+                                .autocaps(.words)
                         }
                     } else if app.ledger.account(model.form.accountChoice).map({ !$0.itemID.hasPrefix(Item.importPrefix) }) == true {
                         Text("This account is linked, so its balance still comes from the bank. The statement's value fixes its history.")
@@ -128,13 +128,13 @@ private struct ValueFigureFields: View {
     @Binding var date: Date
     @Binding var amount: String
     let model: ImportFlowModel
-    @State private var snippet: UIImage?
+    @State private var snippet: PlatformImage?
 
     var body: some View {
         let chosen = model.figure(figureID)
         VStack(alignment: .leading, spacing: 12) {
             if let snippet {
-                Image(uiImage: snippet).resizable().scaledToFit()
+                Image(platformImage: snippet).resizable().scaledToFit()
                     .clipShape(.rect(cornerRadius: 8))
                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.line))
                     .accessibilityLabel(chosen?.label ?? "")
@@ -158,15 +158,17 @@ private struct ValueFigureFields: View {
                         .font(Typography.sub)
                 }
                 .tint(Theme.accent)
+                .inlineMenu()
             }
             Text("Read as").font(Typography.tiny).foregroundStyle(Theme.muted)
             DatePicker(dateLabel, selection: $date, displayedComponents: .date)
                 .environment(\.timeZone, .gmt)
                 .font(Typography.body)
             TextField("Value", text: $amount)
-                .keyboardType(.decimalPad)
+                .keypad(.decimal)
                 .font(Typography.body.monospacedDigit())
                 .padding(.horizontal, 12).padding(.vertical, 9)
+                .textFieldStyle(.plain)
                 .background(Theme.fill, in: .rect(cornerRadius: 10))
         }
         .task(id: figureID) {

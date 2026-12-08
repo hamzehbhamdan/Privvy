@@ -12,7 +12,7 @@ struct NetWorthWidget: Widget {
         }
         .configurationDisplayName("Net worth")
         .description("Your net worth and how it moved over the last month.")
-        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
+        .supportedFamilies(WidgetSizes.netWorth)
     }
 }
 
@@ -23,6 +23,7 @@ struct NetWorthView: View {
     var body: some View {
         if let s = entry.snapshot {
             switch family {
+            #if os(iOS)
             case .accessoryRectangular:
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Net worth").font(.system(size: 12, weight: .semibold))
@@ -33,6 +34,7 @@ struct NetWorthView: View {
                             .font(.system(size: 12)).privacySensitive()
                     }
                 }
+            #endif
             case .systemMedium:
                 HStack(alignment: .top, spacing: 16) {
                     VStack(alignment: .leading, spacing: 0) {
@@ -55,7 +57,7 @@ struct NetWorthView: View {
                     WidgetFooter(snapshot: s, day: entry.day)
                 }
             }
-        } else if family == .accessoryRectangular {
+        } else if family.isLockScreen {
             Text("Open Finances to update").font(.system(size: 13))
         } else {
             WidgetEmpty(compact: family == .systemSmall)

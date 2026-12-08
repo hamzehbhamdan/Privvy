@@ -48,12 +48,12 @@ struct RulesView: View {
             rulesCard(ins, matched: analysis.matched)
         }
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItem(placement: .barTrailing) {
                 Button { editor = RuleEditorDraft(rule: nil) } label: { Image(systemName: "plus") }
                     .accessibilityLabel("Add rule")
             }
         }
-        .sheet(item: $editor) { RuleEditorSheet(existing: $0.rule) }
+        .sheet(item: $editor) { RuleEditorSheet(existing: $0.rule).macSheet(width: 520, height: 620) }
         .confirmationDialog("Delete this rule?", isPresented: Binding(get: { pendingDelete != nil },
                                                                       set: { if !$0 { pendingDelete = nil } }),
                             titleVisibility: .visible, presenting: pendingDelete) { rule in
@@ -68,7 +68,7 @@ struct RulesView: View {
     @ViewBuilder
     private func describeCard(_ ins: Insights) -> some View {
         Card("Describe a rule",
-             info: "Write what you want in your own words. Apple Intelligence turns it into rules on this iPhone, using only your sentence, your category names and merchant names that match it.\n\nNothing is saved until you tap Save.") {
+             info: "Write what you want in your own words. Apple Intelligence turns it into rules on this \(Device.model), using only your sentence, your category names and merchant names that match it.\n\nNothing is saved until you \(Device.tap) Save.") {
             if let reason = AIAvailability.unavailableReason {
                 Callout { Text("\(reason) You can still add rules with the + button.") }
             } else {
@@ -105,11 +105,15 @@ struct RulesView: View {
                         } label: {
                             HStack(spacing: 4) {
                                 Text("→ \(ins.category(d.rule.categoryID).name)")
-                                Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
+                                // The Mac draws its own menu chevron.
+                                if !Device.isMac {
+                                    Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
+                                }
                             }
                             .font(.system(size: 14, weight: .medium))
                         }
                         .tint(Theme.accent)
+                        .inlineMenu(indicator: true)
                         Text(impactText(impact)).font(Typography.tiny)
                             .foregroundStyle(impact.matched == 0 || impact.shadowed > 0 ? Theme.amber : Theme.muted)
                         if let old = replaced.first {
@@ -180,7 +184,7 @@ struct RulesView: View {
         return Card("Your rules", warning: rules.isEmpty ? nil : "\(rules.count)",
                     info: "Rules run first, before your own one-off changes, learned merchants, your bank's categories and Apple Intelligence. When two rules match, the one listed higher wins.") {
             if rules.isEmpty {
-                Text("No rules yet. Turn on \u{201C}Always use this category\u{201D} when you edit a transaction, describe one above, or tap +.")
+                Text("No rules yet. Turn on \u{201C}Always use this category\u{201D} when you edit a transaction, describe one above, or \(Device.tap) +.")
                     .font(Typography.sub).foregroundStyle(Theme.muted)
             } else {
                 LazyVStack(alignment: .leading, spacing: 0) {
@@ -229,6 +233,7 @@ private struct RuleRequestField: View {
                 .font(Typography.body)
                 .focused($focused)
                 .padding(12)
+                .textFieldStyle(.plain)
                 .background(Theme.fill, in: .rect(cornerRadius: 12))
                 .submitLabel(.done)
             HStack {

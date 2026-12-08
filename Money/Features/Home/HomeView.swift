@@ -10,15 +10,16 @@ struct HomeView: View {
 
     var body: some View {
         Page(title: "Home") {
-            syncLine
-            HomeNetWorthCard(range: $range)
-            HomeWeekCard(selectedDay: $selectedDay)
-            HomeBudgetCard { tab = .budget }
-            HomeUpcomingCard()
-            HomeLatestCard { tab = .spending }
+            // The Mac sidebar shows when the numbers were updated.
+            if !Device.isMac { syncLine }
+            HomeNetWorthCard(range: $range).slot(.main)
+            HomeWeekCard(selectedDay: $selectedDay).slot(.main)
+            HomeBudgetCard { tab = .budget }.slot(.side)
+            HomeUpcomingCard().slot(.side)
+            HomeLatestCard { tab = .spending }.slot(.side)
         }
         .sheet(item: $selectedDay) { d in
-            HomeDaySheet(day: d.day).presentationDetents([.medium, .large])
+            HomeDaySheet(day: d.day).presentationDetents([.medium, .large]).macSheet(width: 460, height: 560)
         }
         .navigationDestination(for: HomeAccountRoute.self) { AccountDetailView(accountID: $0.id) }
     }
@@ -159,7 +160,7 @@ private struct HomeWeekCard: View {
         let daily = app.insights.summary.dailySpending(range: range)
         let total = daily.values.reduce(0, +)
         let sel = pickedDay(range)
-        Card("Spend this week", info: "Spending per day for the last seven days, not counting transfers and card payments. Drag across the bars to read each day; tap a bar to see what made it up.") {
+        Card("Spend this week", info: "Spending per day for the last seven days, not counting transfers and card payments. Drag across the bars to read each day; \(Device.tap) a bar to see what made it up.") {
             Text(Fmt.money(total, cents: false)).font(Typography.amount).foregroundStyle(Theme.ink)
         } content: {
             Chart(range.days, id: \.self) { d in
@@ -250,7 +251,7 @@ private struct HomeDaySheet: View {
             }
             .background(Theme.page)
             .navigationTitle(Fmt.long(day))
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineTitle()
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
     }

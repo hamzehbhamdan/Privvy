@@ -20,7 +20,11 @@ enum Theme {
     static let amberSoft = Color(hex: 0xF6EEDD)
     static let spend = Color(hex: 0x8B909A)
 
+    #if os(macOS)
+    static let cardRadius: CGFloat = 16
+    #else
     static let cardRadius: CGFloat = 20
+    #endif
     static let gap: CGFloat = 16
 
     /// Muted category palette.
@@ -50,6 +54,16 @@ enum Typography {
         .system(size: size, weight: .medium, design: .serif)
     }
 
+    #if os(macOS)
+    // A step smaller than the iPhone: Mac text is read closer, with a pointer, and cards sit side by side.
+    static let cardTitle = Font.system(size: 15, weight: .semibold)
+    static let big = Font.system(size: 30, weight: .semibold).monospacedDigit()
+    static let mid = Font.system(size: 19, weight: .semibold).monospacedDigit()
+    static let body = Font.system(size: 13.5)
+    static let sub = Font.system(size: 12.5)
+    static let tiny = Font.system(size: 11.5)
+    static let amount = Font.system(size: 13.5, weight: .semibold).monospacedDigit()
+    #else
     static let cardTitle = Font.system(size: 16, weight: .semibold)
     static let big = Font.system(size: 30, weight: .semibold).monospacedDigit()
     static let mid = Font.system(size: 20, weight: .semibold).monospacedDigit()
@@ -57,4 +71,5 @@ enum Typography {
     static let sub = Font.system(size: 13.5)
     static let tiny = Font.system(size: 12)
     static let amount = Font.system(size: 15, weight: .semibold).monospacedDigit()
+    #endif
 }

@@ -51,7 +51,7 @@ struct SpendingTransactionsSection: View {
                 merchantsCard
             }
         }
-        .sheet(item: $editing) { SpendingEditSheet(txn: $0) }
+        .sheet(item: $editing) { SpendingEditSheet(txn: $0).macSheet(width: 460, height: 620) }
         .onChange(of: query) { limit = 60 }
         .task(id: query) {
             // Clearing the field shows everything again at once; typing waits for a pause.
@@ -238,7 +238,7 @@ struct SpendingTransactionsSection: View {
         let found = MerchantDirectory.search(app.merchants, text: q)
         let shown = Array(found.prefix(limit))
         return Card("Merchants", warning: found.isEmpty ? nil : "\(found.count)",
-                    info: "Every place you've spent or been paid, with all-time totals. Tap one to see its history or always put it in a category.") {
+                    info: "Every place you've spent or been paid, with all-time totals. \(Device.Tap) one to see its history or always put it in a category.") {
             optionsMenu(ins)
         } content: {
             if found.isEmpty {

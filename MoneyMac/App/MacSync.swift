@@ -1,0 +1,25 @@
+import Foundation
+import MoneyCore
+
+/// The Mac stays running, so instead of the iPhone's light background task it runs the normal full sync every few
+/// hours while Finances is open, when macOS says it's a good time (on power, not busy).
+@MainActor
+enum MacSync {
+    private static var scheduler: NSBackgroundActivityScheduler?
+
+    static func start(app: AppModel) {
+        guard scheduler == nil else { return }
+        let s = NSBackgroundActivityScheduler(identifier: "com.example.money.mac.sync")
+        s.repeats = true
+        s.interval = 4 * 3600
+        s.tolerance = 3600
+        s.qualityOfService = .utility
+        s.schedule { done in
+            Task { @MainActor in
+                if app.hasLinkedItems && !app.isDemo && !app.isSyncing { await app.refresh() }
+                done(.finished)
+            }
+        }
+        scheduler = s
+    }
+}

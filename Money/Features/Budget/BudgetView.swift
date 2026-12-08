@@ -40,16 +40,16 @@ struct BudgetView: View {
                 }
             } else if let snap = snapshot {
                 let b = editing ? BudgetEngine.evaluate(snap.inputs, plan: draft) : snap.budget
-                summaryCard(b, snap)
-                advisorSlot
-                linesCard(b, snap)
+                summaryCard(b, snap).slot(.side)
+                advisorSlot.slot(.side)
+                linesCard(b, snap).slot(.main)
             } else {
                 Card(isCurrent ? "This month" : "That month") { LoadingRow(text: "Loading budget") }
             }
         }
         .askButton()
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItem(placement: .barTrailing) {
                 if isCurrent && app.hasItems && snapshot != nil {
                     if editing {
                         Button("Save") { save() }.fontWeight(.semibold)
@@ -61,12 +61,12 @@ struct BudgetView: View {
                     }
                 }
             }
-            ToolbarItem(placement: .topBarLeading) {
+            ToolbarItem(placement: .barLeading) {
                 if editing { Button("Cancel") { editing = false; draft = [:] } }
             }
         }
         .sheet(isPresented: $showBuilder) {
-            BudgetBuilderSheet(month: shown)
+            BudgetBuilderSheet(month: shown).macSheet(width: 640, height: 720)
         }
         .task(id: shown) {
             app.loadBudget(shown)
@@ -91,7 +91,35 @@ struct BudgetView: View {
 
     // MARK: Month switcher
 
-    private var monthSwitcher: some View {
+    @ViewBuilder private var monthSwitcher: some View {
+        #if os(macOS)
+        // The Mac reads like Calendar: the month on the left, arrows and a way back to today on the right.
+        HStack(spacing: 10) {
+            Text(Fmt.month(shown)).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink)
+            if !isCurrent { StatusTag(text: "Read only", tone: .neutral) }
+            Spacer()
+            if !isCurrent {
+                Button("This Month") { month = nil }.disabled(editing)
+            }
+            ControlGroup {
+                Button { step(-1) } label: { Image(systemName: "chevron.left") }
+                    .disabled(shown <= earliest || editing)
+                    .help("Previous month")
+                    .accessibilityLabel("Previous month")
+                Button { step(1) } label: { Image(systemName: "chevron.right") }
+                    .disabled(shown >= current || editing)
+                    .help("Next month")
+                    .accessibilityLabel("Next month")
+            }
+            .fixedSize()
+        }
+        .padding(.horizontal, 2)
+        #else
+        iPhoneMonthSwitcher
+        #endif
+    }
+
+    private var iPhoneMonthSwitcher: some View {
         HStack {
             Button { step(-1) } label: { Image(systemName: "chevron.left").frame(width: 36, height: 36) }
                 .disabled(shown <= earliest || editing)

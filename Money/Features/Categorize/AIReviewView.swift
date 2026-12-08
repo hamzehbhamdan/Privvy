@@ -44,7 +44,7 @@ struct AIReviewView: View {
     private var statusCard: some View {
         let remaining = app.needsModelMerchants.count
         return Card("How it works") {
-            Text("When your bank leaves a merchant uncategorized or files it under a catch-all, Apple Intelligence picks a category on this iPhone. It sees merchant names, your bank's category label and typical amounts, never whole transactions. Your rules and your own changes always win.")
+            Text("When your bank leaves a merchant uncategorized or files it under a catch-all, Apple Intelligence picks a category on this \(Device.model). It sees merchant names, your bank's category label and typical amounts, never whole transactions. Your rules and your own changes always win.")
                 .font(Typography.sub).foregroundStyle(Theme.muted)
             if let reason = AIAvailability.unavailableReason {
                 Callout { Text(reason) }
@@ -109,5 +109,6 @@ struct AIReviewView: View {
             Text(label).font(.system(size: 14, weight: .medium))
         }
         .tint(Theme.accent)
+        .inlineMenu()
     }
 }

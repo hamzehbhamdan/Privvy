@@ -1,4 +1,4 @@
-# Finances: local-first personal finance app for iPhone
+# Finances: local-first personal finance app for iPhone and Mac
 
 Technical spec v0.2 · Dec 6, 2026 · Owner: Hamzeh Hamdan
 
@@ -370,6 +370,10 @@ Navigation: tab bar with Home, Spending, Budget (v1.1), Investments, Accounts, p
 - Toggling include-in-net-worth updates the headline and the whole history chart immediately.
 - Pull to refresh finishes or fails per institution, with a visible reason for each failure.
 - Entering a statement balance that disagrees with the rebuild flips that account to `drift` and dashes its earlier history.
+
+**Mac**
+
+The same screens in a Mac window (see DECISIONS, "A Mac app"). Sidebar: Home; Spending (Overview, Transactions, Recurring, Reports, Categories); Plan (Budget); Wealth (Investments, Accounts). Pages are two-column dashboards that fall back to one column in a narrow window. Transactions are a table. Ask is an inspector on the right. Settings is the app's Settings window (General, Notifications, Banks, Data). Bank linking is off on the Mac for now; statements import there, by the file picker or by dropping one on the window.
 
 ---
 

@@ -305,6 +305,7 @@ struct AskView: View {
                 let insights = app.insights, matcher = app.merchantMatcher
                 Task { await model.refresh(t.message, review: t.review, insights: insights, matcher: matcher) }
             }
+            .macSheet(width: 520, height: 640)
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
@@ -329,14 +330,15 @@ struct AskView: View {
 
     private var header: some View {
         HStack {
-            Text("Ask").font(Typography.title(30)).foregroundStyle(Theme.ink)
+            Text("Ask").font(Typography.title(Device.isMac ? 24 : 30)).foregroundStyle(Theme.ink)
             Spacer()
             if !model.messages.isEmpty {
                 Button("New chat") { model.reset() }
                     .font(Typography.sub).foregroundStyle(Theme.muted)
                     .disabled(model.thinking)
             }
-            if isPresented {
+            // On Mac, Ask is a panel beside the page; the toolbar's sparkles button closes it.
+            if isPresented && !Device.isMac {
                 Button { dismiss() } label: {
                     Image(systemName: "xmark").font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Theme.muted).frame(width: 30, height: 30)
@@ -453,6 +455,7 @@ struct AskView: View {
                 .submitLabel(.send)
                 .onSubmit { send(draft) }
                 .padding(.horizontal, 14).padding(.vertical, 10)
+                .textFieldStyle(.plain)
                 .background(Theme.card, in: .rect(cornerRadius: 20))
                 .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.line))
             Button { send(draft) } label: {

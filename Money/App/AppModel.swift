@@ -590,7 +590,7 @@ final class AppModel {
             return
         }
         guard keychainUsable else {
-            show("Finances can't use the Keychain right now, so it can't keep a bank connection. Restart your phone and try again.")
+            show("Finances can't use the Keychain right now, so it can't keep a bank connection. Restart your \(Device.noun) and try again.")
             return
         }
         guard let engine else {
@@ -790,7 +790,7 @@ final class AppModel {
             return
         }
         guard keychainUsable else {
-            show("Finances can't use the Keychain right now, so it can't save keys. Restart your phone and try again.")
+            show("Finances can't use the Keychain right now, so it can't save keys. Restart your \(Device.noun) and try again.")
             return
         }
         do {

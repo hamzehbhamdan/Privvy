@@ -53,6 +53,19 @@ struct CompareMenu: View {
     let month: MonthKey
 
     var body: some View {
+        #if os(macOS)
+        // A native pop-up button: the Mac flattens a custom menu label and drops its pill.
+        Picker("Compare with", selection: $back) {
+            ForEach(1...12, id: \.self) { n in Text("vs \(Compare.label(n, from: month))").tag(n) }
+            Divider()
+            Text("vs 12-month average").tag(Compare.average)
+        }
+        .pickerStyle(.menu)
+        .labelsHidden()
+        .controlSize(.small)
+        .fixedSize()
+        .accessibilityLabel("Compare with \(Compare.label(back, from: month))")
+        #else
         Menu {
             Picker("Compare with", selection: $back) {
                 ForEach(1...12, id: \.self) { n in Text(Compare.label(n, from: month)).tag(n) }
@@ -70,5 +83,6 @@ struct CompareMenu: View {
             .foregroundStyle(Theme.ink)
         }
         .accessibilityLabel("Compare with \(Compare.label(back, from: month))")
+        #endif
     }
 }

@@ -57,7 +57,7 @@ struct PlaceListView: View {
                 }
                 Section("Add a place") {
                     TextField("Search your merchants", text: $search)
-                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .autocaps(.never).autocorrectionDisabled()
                     ForEach(found, id: \.key) { c in
                         Button { add(c) } label: {
                             HStack {
@@ -84,7 +84,7 @@ struct PlaceListView: View {
                 }
             }
             .navigationTitle(review.title)
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

@@ -37,11 +37,11 @@ struct InvestmentsView: View {
             if shown.isEmpty {
                 emptyState
             } else {
-                totalCard
-                InvestmentValueCard()
-                allocationCard(shown)
-                ForEach(shown) { holdingsCard($0) }
-                transactionsCard(shown)
+                totalCard.slot(.side)
+                InvestmentValueCard().slot(.main)
+                allocationCard(shown).slot(.side)
+                ForEach(shown) { holdingsCard($0).slot(.main) }
+                transactionsCard(shown).slot(.side)
             }
         }
     }

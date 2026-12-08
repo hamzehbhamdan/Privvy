@@ -11,10 +11,10 @@ struct SpendingReportsSection: View {
         let months = (1...12).map { ins.currentMonth.adding(months: -(13 - $0)) }
         let range = DayRange(months[0].firstDay, months[11].lastDay)
         let totals = ins.summary.monthlyTotals(months: months)
-        trendCard(months: months, totals: totals)
-        totalsCard(months: months, totals: totals)
-        merchantsCard(ins, range: range)
-        incomeSourcesCard(ins, range: range, months: months, totals: totals)
+        trendCard(months: months, totals: totals).slot(.main)
+        totalsCard(months: months, totals: totals).slot(.side)
+        merchantsCard(ins, range: range).slot(.side)
+        incomeSourcesCard(ins, range: range, months: months, totals: totals).slot(.main)
     }
 
     private func trendCard(months: [MonthKey], totals: [MonthKey: MonthTotals]) -> some View {

@@ -144,3 +144,32 @@ extension WidgetSnapshot.Budget {
         }
     }
 }
+
+extension WidgetFamily {
+    var isLockScreen: Bool {
+        #if os(iOS)
+        [.accessoryCircular, .accessoryRectangular, .accessoryInline].contains(self)
+        #else
+        false
+        #endif
+    }
+
+    var isInline: Bool {
+        #if os(iOS)
+        self == .accessoryInline
+        #else
+        false
+        #endif
+    }
+}
+
+/// Each widget's sizes. Lock Screen sizes are iPhone-only; the Mac shows the Home Screen sizes on the desktop.
+enum WidgetSizes {
+    #if os(iOS)
+    static let safeToSpend: [WidgetFamily] = [.systemSmall, .accessoryRectangular, .accessoryCircular, .accessoryInline]
+    static let netWorth: [WidgetFamily] = [.systemSmall, .systemMedium, .accessoryRectangular]
+    #else
+    static let safeToSpend: [WidgetFamily] = [.systemSmall]
+    static let netWorth: [WidgetFamily] = [.systemSmall, .systemMedium]
+    #endif
+}

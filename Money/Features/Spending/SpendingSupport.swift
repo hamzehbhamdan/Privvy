@@ -186,7 +186,7 @@ struct SpendingEditSheet: View {
             .scrollContentBackground(.hidden)
             .background(Theme.page)
             .navigationTitle("Edit transaction")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

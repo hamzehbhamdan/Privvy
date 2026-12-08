@@ -13,17 +13,27 @@ struct AccountsView: View {
 
     var body: some View {
         Page(title: "Accounts") {
-            summaryRow
+            // The Mac keeps Sync in the toolbar and the last update in the sidebar, and can't link a bank yet.
+            if !Device.isMac { summaryRow }
             if ledger.items.isEmpty {
                 Card("Institutions") {
-                    Callout { Text("No institutions yet. Link a bank to start. Your data stays on this phone.") }
+                    Callout {
+                        if Device.isMac {
+                            Text("No institutions yet. Import a statement, or restore a backup from your iPhone in Finances > Settings > Data. Your data stays on this Mac.")
+                        } else {
+                            Text("No institutions yet. Link a bank to start. Your data stays on this \(Device.noun).")
+                        }
+                    }
                 }
+                .slot(.main)
             }
             ForEach(ledger.items) { item in
-                AccountsInstitutionCard(item: item) { itemToRemove = item }
+                AccountsInstitutionCard(item: item) { itemToRemove = item }.slot(.main)
             }
-            AccountsStatementsCard { pickingStatement = true }
-            AccountsManualAssetsCard(sheet: $manualSheet)
+            AccountsStatementsCard { pickingStatement = true }.slot(.side)
+            AccountsManualAssetsCard(sheet: $manualSheet).slot(.side)
+            // The Mac has its own Settings window (Finances > Settings).
+            if !Device.isMac {
             NavigationLink(value: "settings") {
                 Card("Settings") {
                     Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.faint)
@@ -33,6 +43,7 @@ struct AccountsView: View {
                 }
             }
             .buttonStyle(.plain)
+            }
         }
         .navigationDestination(for: String.self) { id in
             if id == "settings" { SettingsView() } else { AccountDetailView(accountID: id) }
@@ -40,16 +51,18 @@ struct AccountsView: View {
         .navigationDestination(for: UUID.self) { ManualAssetDetailView(assetID: $0) }
         .askButton()
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink(value: "settings") { Image(systemName: "gearshape") }
-                    .accessibilityLabel("Settings")
+            if !Device.isMac {
+                ToolbarItem(placement: .barTrailing) {
+                    NavigationLink(value: "settings") { Image(systemName: "gearshape") }
+                        .accessibilityLabel("Settings")
+                }
             }
         }
-        .sheet(item: $manualSheet) { _ in AccountsManualAssetSheet() }
+        .sheet(item: $manualSheet) { _ in AccountsManualAssetSheet().macSheet(width: 460, height: 540) }
         .fileImporter(isPresented: $pickingStatement, allowedContentTypes: [.pdf, .commaSeparatedText, .plainText]) { result in
             if case .success(let url) = result { importFile = ImportFile(url: url) }
         }
-        .sheet(item: $importFile) { ImportFlowView(url: $0.url) }
+        .sheet(item: $importFile) { ImportFlowView(url: $0.url).macSheet(width: 640, height: 720) }
         #if DEBUG
         .task {
             // `-importFile name.pdf` opens a file from the app's Documents folder in the import flow (simulator testing).
@@ -67,9 +80,9 @@ struct AccountsView: View {
             Button("Cancel", role: .cancel) {}
         } message: { item in
             if item.isImported {
-                Text("This deletes the imported account and its transactions from this phone. Your saved statement layout stays.")
+                Text("This deletes the imported account and its transactions from this \(Device.noun). Your saved statement layout stays.")
             } else {
-                Text("This disconnects the bank and deletes its accounts and transactions from this phone.\n\nIt does not free the Plaid slot: Trial allows 10 Items in total, and a removed one still counts.")
+                Text("This disconnects the bank and deletes its accounts and transactions from this \(Device.noun).\n\nIt does not free the Plaid slot: Trial allows 10 Items in total, and a removed one still counts.")
             }
         }
     }
@@ -122,9 +135,14 @@ private struct AccountsInstitutionCard: View {
                     WarningBox(text: item.status == .loginRequired
                                ? "Sign in again to keep these accounts syncing."
                                : "Access to this bank expires soon. Reconnect to avoid a gap.")
-                    Button("Relink") { Task { await app.relink(itemID: item.id) } }
-                        .buttonStyle(.pill)
-                        .disabled(app.isLinking)
+                    if Device.isMac {
+                        // Plaid Link runs on the iPhone only for now.
+                        Text("Sign in again from Finances on your iPhone.").font(Typography.tiny).foregroundStyle(Theme.muted)
+                    } else {
+                        Button("Relink") { Task { await app.relink(itemID: item.id) } }
+                            .buttonStyle(.pill)
+                            .disabled(app.isLinking)
+                    }
                 } else if item.status == .error {
                     WarningBox(text: item.lastErrorCode.map { "This bank reported an error (\($0))." } ?? "This bank reported an error.")
                 }
@@ -237,7 +255,7 @@ private struct AccountsManualAssetsCard: View {
             Button("Delete asset", role: .destructive) { Task { await app.deleteManualAsset(asset.id) } }
             Button("Cancel", role: .cancel) {}
         } message: { _ in
-            Text("This deletes the asset and all its values from this phone, and it stops counting in past net worth.")
+            Text("This deletes the asset and all its values from this \(Device.noun), and it stops counting in past net worth.")
         }
     }
 }
@@ -257,7 +275,7 @@ private struct AccountsManualAssetSheet: View {
             Form {
                 Section {
                     TextField("Name", text: $name)
-                    TextField("Value", text: $value).keyboardType(.decimalPad)
+                    TextField("Value", text: $value).keypad(.decimal)
                     DatePicker("As of", selection: $asOf, in: ...Date(), displayedComponents: .date)
                     Toggle("Include in net worth", isOn: $included)
                 } footer: {
@@ -265,7 +283,7 @@ private struct AccountsManualAssetSheet: View {
                 }
             }
             .navigationTitle("Add asset")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -303,7 +321,7 @@ private struct AccountsStatementsCard: View {
     @State private var valueLayouts: [ValueLayout] = []
 
     var body: some View {
-        Card("Statements", info: "For a bank Plaid can't connect, download a PDF or CSV statement from its website and import it here. Everything is read on this phone.\n\nThe first time, you check two rows and name the layout. After that, statements from that bank import with a quick spot check.\n\nInvestment, retirement and policy statements (a 401(k) or a life policy, say) import as balance only: their value on the statement date fixes that account's history in net worth.") {
+        Card("Statements", info: "For a bank Plaid can't connect, download a PDF or CSV statement from its website and import it here. Everything is read on this \(Device.noun).\n\nThe first time, you check two rows and name the layout. After that, statements from that bank import with a quick spot check.\n\nInvestment, retirement and policy statements (a 401(k) or a life policy, say) import as balance only: their value on the statement date fixes that account's history in net worth.") {
             Button(action: pick) {
                 Image(systemName: "square.and.arrow.down").font(.system(size: 15, weight: .semibold))
             }
@@ -331,6 +349,7 @@ private struct AccountsStatementsCard: View {
                                 Image(systemName: "ellipsis").frame(width: 32, height: 32)
                             }
                             .tint(Theme.muted)
+                            .inlineMenu()
                         }
                     }
                     ForEach(valueLayouts) { v in
@@ -348,6 +367,7 @@ private struct AccountsStatementsCard: View {
                                 Image(systemName: "ellipsis").frame(width: 32, height: 32)
                             }
                             .tint(Theme.muted)
+                            .inlineMenu()
                         }
                     }
                 }

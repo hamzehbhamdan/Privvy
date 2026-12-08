@@ -57,7 +57,7 @@ struct MerchantDetailView: View {
                 }
             }
         }
-        .sheet(item: $editing) { SpendingEditSheet(txn: $0) }
+        .sheet(item: $editing) { SpendingEditSheet(txn: $0).macSheet(width: 460, height: 620) }
     }
 
     private func header(_ m: MerchantSummary, _ ins: Insights) -> some View {
@@ -104,6 +104,7 @@ struct MerchantDetailView: View {
                     Text("Always use…").font(.system(size: 14, weight: .medium))
                 }
                 .tint(Theme.accent)
+                .inlineMenu()
             }
             if let rule {
                 HStack {

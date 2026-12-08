@@ -84,18 +84,18 @@ struct RuleEditorSheet: View {
                     switch kind {
                     case .merchantEquals, .merchantContains:
                         TextField("Merchant, e.g. trader joe", text: $text)
-                            .textInputAutocapitalization(.never).autocorrectionDisabled()
+                            .autocaps(.never).autocorrectionDisabled()
                     case .amountRange:
                         HStack {
-                            TextField("From $", text: $minText).keyboardType(.decimalPad)
+                            TextField("From $", text: $minText).keypad(.decimal)
                             Text("to").foregroundStyle(Theme.muted)
-                            TextField("To $ (no limit)", text: $maxText).keyboardType(.decimalPad)
+                            TextField("To $ (no limit)", text: $maxText).keypad(.decimal)
                         }
                     case .pfcDetailed:
                         Picker("Bank category", selection: $pfc) {
                             ForEach(CategoryMap.allDetailedValues, id: \.self) { Text(RuleDescriber.pfcLabel($0)).tag($0) }
                         }
-                        .pickerStyle(.navigationLink)
+                        .longPickerStyle()
                     case .account:
                         Picker("Account", selection: $account) {
                             Text("Choose").tag("")
@@ -109,7 +109,7 @@ struct RuleEditorSheet: View {
                             Label { Text(c.name) } icon: { Circle().fill(c.color).frame(width: 10, height: 10) }.tag(c.id)
                         }
                     }
-                    .pickerStyle(.navigationLink)
+                    .longPickerStyle()
                 }
                 Section {
                     Stepper("Priority \(priority)", value: Binding(get: { priority }, set: { priority = $0; priorityTouched = true }),
@@ -143,7 +143,7 @@ struct RuleEditorSheet: View {
                 }
             }
             .navigationTitle(existing == nil ? "New rule" : "Edit rule")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

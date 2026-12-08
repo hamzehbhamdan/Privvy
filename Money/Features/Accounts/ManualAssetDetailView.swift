@@ -20,8 +20,8 @@ struct ManualAssetDetailView: View {
                 valuesCard(values)
                 settingsCard(asset)
             }
-            .navigationBarTitleDisplayMode(.inline)
-            .sheet(item: $valueSheet) { ManualValueSheet(assetID: asset.id, draft: $0, canDelete: values.count > 1) }
+            .inlineTitle()
+            .sheet(item: $valueSheet) { ManualValueSheet(assetID: asset.id, draft: $0, canDelete: values.count > 1).macSheet(width: 420, height: 440) }
             .alert("Rename asset", isPresented: $renaming) {
                 TextField("Name", text: $newName)
                 Button("Save") { rename(asset) }
@@ -36,7 +36,7 @@ struct ManualAssetDetailView: View {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("This deletes the asset and all its values from this phone, and it stops counting in past net worth.")
+                Text("This deletes the asset and all its values from this \(Device.noun), and it stops counting in past net worth.")
             }
         } else {
             Page(title: "Asset") { Callout { Text("This asset is no longer available.") } }
@@ -181,7 +181,7 @@ private struct ManualValueSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Value", text: $value).keyboardType(.decimalPad)
+                    TextField("Value", text: $value).keypad(.decimal)
                     DatePicker("As of", selection: $date, in: ...Date(), displayedComponents: .date)
                 } footer: {
                     Text("Saving on a date that already has a value replaces it.")
@@ -193,7 +193,7 @@ private struct ManualValueSheet: View {
                 }
             }
             .navigationTitle(draft.day == nil ? "Add value" : "Edit value")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

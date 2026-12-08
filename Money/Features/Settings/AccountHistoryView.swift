@@ -10,7 +10,7 @@ struct AccountHistoryView: View {
         let coverage = app.accountCoverage()
         Page(title: "Account history") {
             Callout {
-                Text("Banks send up to two years of transactions the first time an account is connected, then only what changed. Tap an account to see what it holds or download it again.")
+                Text("Banks send up to two years of transactions the first time an account is connected, then only what changed. \(Device.Tap) an account to see what it holds or download it again.")
             }
             ForEach(ledger.items.filter { !$0.isImported }) { item in
                 let accounts = ledger.accounts.filter { $0.itemID == item.id }

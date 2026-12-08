@@ -1,4 +1,7 @@
 import LocalAuthentication
+#if os(macOS)
+import AppKit
+#endif
 import SwiftUI
 
 /// Face ID / passcode lock on launch and after 5 minutes in the background (spec 11).
@@ -30,6 +33,12 @@ final class AppLock {
 
     private var skipForDebug = false
 
+    /// Locks right away (Mac: the screen locked or the Mac went to sleep, or Lock Now from the menu).
+    func lockNow() {
+        guard isEnabled, !skipForDebug else { return }
+        isLocked = true
+    }
+
     func didEnterBackground() {
         backgroundedAt = ContinuousClock.now
     }
@@ -50,8 +59,14 @@ final class AppLock {
         return (try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)) ?? false
     }
 
+    /// True while the Face ID / Touch ID prompt is up, so a second request doesn't stack another prompt.
+    private var authenticating = false
+
     func unlock() async {
         guard isEnabled else { isLocked = false; return }
+        guard !authenticating else { return }
+        authenticating = true
+        defer { authenticating = false }
         let context = LAContext()
         var error: NSError?
         // .deviceOwnerAuthentication falls back to the passcode when Face ID fails or is unavailable.
@@ -81,12 +96,12 @@ struct LockScreen: View {
             Theme.page.ignoresSafeArea()
             VStack(spacing: 18) {
                 Wordmark(size: 34)
-                Text("Your money, on this phone only.")
+                Text("Your money, on this \(Device.noun) only.")
                     .font(Typography.sub).foregroundStyle(Theme.muted)
                 Button {
                     Task { await lock.unlock() }
                 } label: {
-                    Label("Unlock", systemImage: "faceid")
+                    Label("Unlock", systemImage: Device.isMac ? "touchid" : "faceid")
                 }
                 .buttonStyle(.pill)
                 .padding(.top, 8)
@@ -95,7 +110,19 @@ struct LockScreen: View {
                 }
             }
         }
-        .task { await lock.unlock() }
+        .task {
+            // The Mac asks only while Finances is the app in front: a Touch ID prompt shouldn't pop up over
+            // whatever else you're doing when the lock comes on in the background. It asks when you come back.
+            #if os(macOS)
+            guard NSApplication.shared.isActive else { return }
+            #endif
+            await lock.unlock()
+        }
+        #if os(macOS)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            Task { await lock.unlock() }
+        }
+        #endif
     }
 }
 

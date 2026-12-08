@@ -19,8 +19,8 @@ struct AccountDetailView: View {
                 historyCard(account)
                 transactionsCard(account)
             }
-            .navigationBarTitleDisplayMode(.inline)
-            .sheet(isPresented: $showCheck) { AccountsStatementSheet(account: account) }
+            .inlineTitle()
+            .sheet(isPresented: $showCheck) { AccountsStatementSheet(account: account).macSheet(width: 520, height: 600) }
             .task(id: app.insightsVersion) { recent = recentTransactions(account) }
         } else {
             Page(title: "Account") { Callout { Text("This account is no longer available.") } }
@@ -196,7 +196,7 @@ private struct AccountsStatementSheet: View {
                 Section {
                     DatePicker("Statement date", selection: $date, in: ...Date(), displayedComponents: .date)
                     TextField(account.kind.isLiability ? "Amount owed" : "Ending balance", text: $amount)
-                        .keyboardType(.decimalPad)
+                        .keypad(.decimal)
                 } footer: {
                     Text(account.kind.isLiability
                          ? "Enter the balance owed at the end of that day, as a positive number."
@@ -204,7 +204,7 @@ private struct AccountsStatementSheet: View {
                 }
             }
             .navigationTitle("Check history")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

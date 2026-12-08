@@ -131,7 +131,7 @@ struct BudgetAdvisorCard: View {
 
     var body: some View {
         if AIAvailability.isAvailable {
-            Card("Suggestions", info: "Written on this device from your budget numbers. Nothing leaves your phone, and every dollar amount comes from your data.") {
+            Card("Suggestions", info: "Written on this device from your budget numbers. Nothing leaves your \(Device.noun), and every dollar amount comes from your data.") {
                 VStack(alignment: .leading, spacing: 12) {
                     if let result {
                         if !result.summary.isEmpty {

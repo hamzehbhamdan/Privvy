@@ -288,12 +288,31 @@ struct DayHeader: View {
     }
 }
 
-/// Page scaffold: serif title, page background, scrolling stack of cards.
+/// Page scaffold: serif title, page background, scrolling stack of cards. On Mac the cards fill two columns
+/// (`slot`), under a serif title, with the width capped so lines stay readable on a large display.
 struct Page<Content: View>: View {
     let title: String
     @ViewBuilder var content: () -> Content
 
     var body: some View {
+        #if os(macOS)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                Text(title)
+                    .font(Typography.title(30))
+                    .foregroundStyle(Theme.ink)
+                    .accessibilityAddTraits(.isHeader)
+                DashboardColumns { content() }
+            }
+            .frame(maxWidth: 1240, alignment: .leading)
+            .padding(.horizontal, 32)
+            .padding(.top, 14)
+            .padding(.bottom, 40)
+            .frame(maxWidth: .infinity)
+        }
+        .background(Theme.page)
+        .navigationTitle(title)
+        #else
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.gap) {
                 content()
@@ -305,7 +324,8 @@ struct Page<Content: View>: View {
         .scrollIndicators(.hidden)
         .background(Theme.page.ignoresSafeArea())
         .navigationTitle(title)
-        .toolbarTitleDisplayMode(.inlineLarge)
+        .largeInlineTitle()
+        #endif
     }
 }
 

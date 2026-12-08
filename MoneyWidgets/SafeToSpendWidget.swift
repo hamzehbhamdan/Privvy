@@ -12,7 +12,7 @@ struct SafeToSpendWidget: Widget {
         }
         .configurationDisplayName("Safe to spend")
         .description("How much you can spend today and still stay on budget.")
-        .supportedFamilies([.systemSmall, .accessoryRectangular, .accessoryCircular, .accessoryInline])
+        .supportedFamilies(WidgetSizes.safeToSpend)
     }
 }
 
@@ -23,6 +23,7 @@ struct SafeToSpendView: View {
     var body: some View {
         if let s = entry.snapshot, let budget = s.budget, let perDay = s.safePerDay(on: entry.day) {
             switch family {
+            #if os(iOS)
             case .accessoryInline:
                 Text("\(Fmt.money(perDay, cents: false)) safe today").privacySensitive()
             case .accessoryCircular:
@@ -41,12 +42,13 @@ struct SafeToSpendView: View {
                     Text("\(Fmt.money(budget.freeToSpendCents, cents: false)) left this month")
                         .font(.system(size: 12)).privacySensitive()
                 }
+            #endif
             default:
                 small(s, budget: budget, perDay: perDay)
             }
-        } else if family == .accessoryInline {
+        } else if family.isInline {
             Text("Open Finances to update")
-        } else if family == .accessoryCircular || family == .accessoryRectangular {
+        } else if family.isLockScreen {
             Image(systemName: "dollarsign.circle")
         } else {
             WidgetEmpty(compact: true)

@@ -11,9 +11,9 @@ struct SpendingRecurringSection: View {
         let m = month ?? ins.currentMonth
         let status = ins.billStatus(month: m)
         let income = ins.payroll.expected(month: m, today: ins.today)
-        calendarCard(ins, month: m, status: status, income: income)
+        calendarCard(ins, month: m, status: status, income: income).slot(.main)
         listCards(ins, month: m, status: status)
-        subscriptionsCard(ins)
+        subscriptionsCard(ins).slot(.main)
     }
 
     // MARK: Calendar
@@ -32,7 +32,7 @@ struct SpendingRecurringSection: View {
         let lead = m.firstDay.weekday
         let cells: [Int?] = Array(repeating: nil, count: lead) + (1...m.daysInMonth).map { Optional($0) }
         let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
-        return Card("Calendar", info: "Dots mark days a recurring charge is expected: green is paid, gray is coming up, red is late. A ring marks an expected paycheck. Tap a day to see its charges.") {
+        return Card("Calendar", info: "Dots mark days a recurring charge is expected: green is paid, gray is coming up, red is late. A ring marks an expected paycheck. \(Device.Tap) a day to see its charges.") {
             HStack {
                 Button { shift(-1, from: m) } label: { Image(systemName: "chevron.left").frame(width: 32, height: 32) }
                     .accessibilityLabel("Previous month")
@@ -210,10 +210,12 @@ struct SpendingRecurringSection: View {
             if bills.isEmpty { Text("No recurring bills found.").font(Typography.sub).foregroundStyle(Theme.muted) }
             streamRows(bills, status: status, ins: ins)
         }
+        .slot(.side)
         Card("Subscriptions", warning: Fmt.month(m)) {
             if subs.isEmpty { Text("No subscriptions found.").font(Typography.sub).foregroundStyle(Theme.muted) }
             streamRows(subs, status: status, ins: ins)
         }
+        .slot(.side)
         Card("Income") {
             if let p = ins.payroll.schedule {
                 MoneyRow(title: "Paycheck", subtitle: "\(spendingCadenceLabel(p.cadence)) · last \(Fmt.short(p.lastDay))", dotColor: Theme.accent) {
@@ -233,6 +235,7 @@ struct SpendingRecurringSection: View {
                 Text("No recurring income found.").font(Typography.sub).foregroundStyle(Theme.muted)
             }
         }
+        .slot(.main)
     }
 
     private func subscriptionsCard(_ ins: Insights) -> some View {

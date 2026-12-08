@@ -1,13 +1,6 @@
 import LinkKit
 import UIKit
 
-/// Result of one Plaid Link session.
-enum LinkOutcome: Sendable {
-    case success(publicToken: String, institutionID: String, institutionName: String)
-    case exited(message: String?)
-    case failed(String)
-}
-
 /// Opens Plaid Link (LinkKit) from the top view controller and waits for it to finish.
 @MainActor
 enum LinkPresenter {

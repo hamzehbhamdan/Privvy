@@ -57,6 +57,46 @@ targets:
       testTargets:
         - package: MoneyCore/MoneyCoreTests
 
+  # The Mac app. It shares the iPhone app's model, AI, design and screens (Money/), minus the iPhone-only shell
+  # (tab bar, shield window, LinkKit, BGTask), and adds a Mac window, sidebar, menus and Settings window (MoneyMac/).
+  # It shows as Finances, like the iPhone app; the target keeps the project's Money naming.
+  MoneyMac:
+    type: application
+    platform: macOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: Money
+        excludes:
+          - App/MoneyApp.swift
+          - App/RootView.swift
+          - App/ShieldWindow.swift
+          - App/LinkPresenter.swift
+          - App/BackgroundSync.swift
+          - Resources
+      - path: MoneyMac
+        excludes:
+          - Widgets
+    dependencies:
+      - package: MoneyCore
+      - target: MoneyMacWidgets
+    settings:
+      base:
+        PRODUCT_NAME: Finances
+        PRODUCT_MODULE_NAME: MoneyMac
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.money.mac
+        CODE_SIGN_ENTITLEMENTS: MoneyMac/Resources/Finances.entitlements
+        ENABLE_HARDENED_RUNTIME: YES
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        INFOPLIST_FILE: MoneyMac/Resources/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        SWIFT_EMIT_LOC_STRINGS: YES
+        COMBINE_HIDPI_IMAGES: YES
+      configs:
+        Debug:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+
   # Home Screen and Lock Screen widgets (spec 12). Reads the App Group summary the app writes; no network, no store.
   MoneyWidgets:
     type: app-extension
@@ -77,6 +117,37 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         INFOPLIST_FILE: MoneyWidgets/Info.plist
         CODE_SIGN_ENTITLEMENTS: MoneyWidgets/MoneyWidgets.entitlements
+        SKIP_INSTALL: YES
+      configs:
+        Debug:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+
+  # The same widgets on the Mac desktop and in Notification Center. Lock Screen sizes are iPhone-only.
+  MoneyMacWidgets:
+    type: app-extension
+    platform: macOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: MoneyWidgets
+        excludes:
+          - Info.plist
+          - MoneyWidgets.entitlements
+      - path: Money/Design/Theme.swift
+      - path: Money/Design/Format.swift
+    dependencies:
+      - package: MoneyCore
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    settings:
+      base:
+        PRODUCT_NAME: FinancesWidgets
+        PRODUCT_MODULE_NAME: MoneyMacWidgets
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.money.mac.widgets
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        INFOPLIST_FILE: MoneyMac/Widgets/Info.plist
+        CODE_SIGN_ENTITLEMENTS: MoneyMac/Widgets/FinancesWidgets.entitlements
+        ENABLE_HARDENED_RUNTIME: YES
         SKIP_INSTALL: YES
       configs:
         Debug:

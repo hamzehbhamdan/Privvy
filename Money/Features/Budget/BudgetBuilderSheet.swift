@@ -48,7 +48,7 @@ struct BudgetBuilderSheet: View {
             .scrollDismissesKeyboard(.interactively)
             .background(Theme.page.ignoresSafeArea())
             .navigationTitle("Plan builder")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("Save") { save() }.fontWeight(.semibold) }
@@ -160,10 +160,11 @@ struct BudgetBuilderSheet: View {
             Spacer()
             HStack(spacing: 2) {
                 Text("$").foregroundStyle(Theme.muted)
-                TextField("0", text: text).keyboardType(.numberPad).multilineTextAlignment(.trailing)
+                TextField("0", text: text).keypad(.number).multilineTextAlignment(.trailing)
                     .font(Typography.amount).frame(width: 90)
             }
             .padding(.horizontal, 12).frame(height: 38)
+            .textFieldStyle(.plain)
             .background(Theme.fill, in: .rect(cornerRadius: 10))
         }
     }

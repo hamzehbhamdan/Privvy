@@ -17,8 +17,8 @@ private struct AskToolbarButton: ViewModifier {
 
     func body(content: Content) -> some View {
         content.toolbar {
-            ToolbarSpacer(.fixed, placement: .topBarTrailing)
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarSpacer(.fixed, placement: .barTrailing)
+            ToolbarItem(placement: .barTrailing) {
                 Button { openAsk() } label: {
                     Image(systemName: "sparkles")
                 }
@@ -30,5 +30,12 @@ private struct AskToolbarButton: ViewModifier {
 }
 
 extension View {
-    func askButton() -> some View { modifier(AskToolbarButton()) }
+    /// iPhone: a sparkles button on the page. The Mac window has one Ask button in its toolbar for every page.
+    @ViewBuilder func askButton() -> some View {
+        #if os(iOS)
+        modifier(AskToolbarButton())
+        #else
+        self
+        #endif
+    }
 }

@@ -429,7 +429,7 @@ private struct ImportCheckStep: View {
                     if model.isNewTemplate || model.edited {
                         labeled("Layout name") {
                             TextField("e.g. Northwind Bank Checking", text: $model.templateName)
-                                .textInputAutocapitalization(.words)
+                                .autocaps(.words)
                         }
                     } else {
                         Text("Layout: \(model.templateName)").font(Typography.sub).foregroundStyle(Theme.muted)
@@ -445,7 +445,7 @@ private struct ImportCheckStep: View {
                     if model.accountChoice == "new" {
                         labeled("Account name") {
                             TextField("e.g. Northwind Bank Checking", text: $model.newAccountName)
-                                .textInputAutocapitalization(.words)
+                                .autocaps(.words)
                         }
                         Picker("Type", selection: $model.newAccountKind) {
                             Text("Bank account").tag(AccountKind.depository)
@@ -482,13 +482,13 @@ private struct ImportCheckStep: View {
 private struct SampleCard: View {
     @Binding var sample: ImportFlowModel.Sample
     let document: PDFDocument?
-    @State private var snippet: UIImage?
+    @State private var snippet: PlatformImage?
 
     var body: some View {
         Card("Row on the statement") {
             VStack(alignment: .leading, spacing: 12) {
                 if let snippet {
-                    Image(uiImage: snippet).resizable().scaledToFit()
+                    Image(platformImage: snippet).resizable().scaledToFit()
                         .clipShape(.rect(cornerRadius: 8))
                         .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.line))
                         .accessibilityLabel(sample.sourceText)
@@ -504,12 +504,14 @@ private struct SampleCard: View {
                 TextField("Description", text: $sample.description, axis: .vertical)
                     .font(Typography.body)
                     .padding(.horizontal, 12).padding(.vertical, 9)
+                    .textFieldStyle(.plain)
                     .background(Theme.fill, in: .rect(cornerRadius: 10))
                 HStack(spacing: 10) {
                     TextField("Amount", text: $sample.amountText)
-                        .keyboardType(.decimalPad)
+                        .keypad(.decimal)
                         .font(Typography.body.monospacedDigit())
                         .padding(.horizontal, 12).padding(.vertical, 9)
+                        .textFieldStyle(.plain)
                         .background(Theme.fill, in: .rect(cornerRadius: 10))
                     Picker("Direction", selection: $sample.moneyOut) {
                         Text("Money out").tag(true)

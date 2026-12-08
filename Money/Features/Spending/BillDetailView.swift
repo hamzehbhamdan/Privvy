@@ -55,7 +55,7 @@ struct BillDetailView: View {
                 }
             }
         }
-        .sheet(item: $editing) { SpendingEditSheet(txn: $0) }
+        .sheet(item: $editing) { SpendingEditSheet(txn: $0).macSheet(width: 460, height: 620) }
     }
 
     private func scheduleCard(_ s: RecurringStream, _ ins: Insights, latest: Transaction?) -> some View {

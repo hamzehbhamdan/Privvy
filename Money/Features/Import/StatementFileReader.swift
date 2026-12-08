@@ -1,7 +1,11 @@
 import Foundation
 import MoneyCore
 import PDFKit
+#if os(iOS)
 import UIKit
+#else
+import AppKit
+#endif
 import Vision
 
 /// Turns a picked file into an `ImportSource`. PDFs with a text layer are read with PDFKit, word by word with
@@ -86,7 +90,7 @@ enum StatementFileReader {
         let scale: CGFloat = 2.5
         let size = CGSize(width: bounds.width * scale, height: bounds.height * scale)
         let image = page.thumbnail(of: size, for: .mediaBox)
-        guard let cg = image.cgImage else { return [] }
+        guard let cg = image.bitmap else { return [] }
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = false
@@ -120,15 +124,26 @@ enum StatementFileReader {
 
     /// A strip of the page around a line, for showing where a row came from.
     @MainActor
-    static func snippet(_ doc: PDFDocument, page: Int, y: Double, width: CGFloat = 900) -> UIImage? {
+    static func snippet(_ doc: PDFDocument, page: Int, y: Double, width: CGFloat = 900) -> PlatformImage? {
         guard let p = doc.page(at: page) else { return nil }
         let b = p.bounds(for: .mediaBox)
         let scale = width / b.width
         let full = p.thumbnail(of: CGSize(width: b.width * scale, height: b.height * scale), for: .mediaBox)
+        #if os(iOS)
+        let pixelScale = full.scale
+        let source = full.cgImage
+        #else
+        let source = full.cgImage(forProposedRect: nil, context: nil, hints: nil)
+        let pixelScale = source.map { CGFloat($0.height) / max(full.size.height, 1) } ?? 1
+        #endif
         let bandHeight = full.size.height * 0.07
         let top = max(0, min(full.size.height - bandHeight, full.size.height * y - bandHeight / 2))
-        let rect = CGRect(x: 0, y: top * full.scale, width: full.size.width * full.scale, height: bandHeight * full.scale)
-        guard let cropped = full.cgImage?.cropping(to: rect) else { return nil }
-        return UIImage(cgImage: cropped, scale: full.scale, orientation: .up)
+        let rect = CGRect(x: 0, y: top * pixelScale, width: full.size.width * pixelScale, height: bandHeight * pixelScale)
+        guard let cropped = source?.cropping(to: rect) else { return nil }
+        #if os(iOS)
+        return UIImage(cgImage: cropped, scale: pixelScale, orientation: .up)
+        #else
+        return NSImage(cgImage: cropped, size: CGSize(width: rect.width / pixelScale, height: rect.height / pixelScale))
+        #endif
     }
 }

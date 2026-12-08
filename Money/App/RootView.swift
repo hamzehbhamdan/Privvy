@@ -1,8 +1,6 @@
 import MoneyCore
 import SwiftUI
 
-enum Tab: String, Hashable { case home, spending, budget, investments, accounts }
-
 /// Tab bar with the five sections plus Ask (spec 9).
 struct RootView: View {
     @Environment(AppModel.self) private var app

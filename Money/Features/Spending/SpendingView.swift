@@ -67,7 +67,7 @@ struct SpendingView: View {
         }
         .askButton()
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItem(placement: .barTrailing) {
                 Menu {
                     NavigationLink(value: SpendingRoute.rules) { Label("Category rules", systemImage: "list.bullet.rectangle") }
                     NavigationLink(value: SpendingRoute.review) { Label("Apple Intelligence categories", systemImage: "sparkles") }
@@ -121,7 +121,11 @@ private struct SpendingSearch: ViewModifier {
 
     func body(content: Content) -> some View {
         if enabled {
+            #if os(iOS)
             content.searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Try \u{201C}coffee over $5 last month\u{201D}")
+            #else
+            content.searchable(text: $text, prompt: "Try \u{201C}coffee over $5 last month\u{201D}")
+            #endif
         } else {
             content
         }

@@ -79,8 +79,10 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Say \u{201C}What's my net worth in Finances\u{201D}, \u{201C}How much did I spend in Finances\u{201D}, \u{201C}What's due in Finances\u{201D}, \u{201C}Am I on budget in Finances\u{201D} or \u{201C}Ask Finances\u{201D}.")
                         .font(Typography.sub).foregroundStyle(Theme.muted)
+                    #if os(iOS)
                     ShortcutsLink()
                         .shortcutsLinkStyle(.automaticOutline)
+                    #endif
                 }
             }
             Card("Investment history", info: "Before your first sync, the app rebuilds what your investments were worth from your holdings and the trades your broker reports, priced with each fund's daily closing price.\n\nOff by default. When on, the ticker symbols of the funds you hold are sent to Yahoo Finance to get prices; amounts and account details never are. With it off, past values are estimated from the S&P 500 and shown dashed.\n\nWhenever you have an investment account, the S&P 500's daily closes come from Yahoo Finance too. That request carries only the index ticker.") {
@@ -119,7 +121,7 @@ struct SettingsView: View {
                 Text("Your data stays on this phone. Plaid keys and bank sign-ins are kept in the Keychain and never leave the device. The app has no analytics.")
             }
         }
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineTitle()
         .confirmationDialog("Download all history again?", isPresented: $showResync, titleVisibility: .visible) {
             Button("Download again") { Task { await app.resyncAllHistory() } }
             Button("Cancel", role: .cancel) {}
@@ -189,10 +191,12 @@ private struct SettingsKeysCard: View {
         } content: {
             VStack(spacing: 10) {
                 TextField("Client ID", text: $clientID)
-                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .autocaps(.never).autocorrectionDisabled()
+                    .textFieldStyle(.plain)
                     .padding(12).background(Theme.fill, in: .rect(cornerRadius: 12))
                 SecureField(saved ? "Secret (saved, enter to replace)" : "Secret", text: $secret)
-                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .autocaps(.never).autocorrectionDisabled()
+                    .textFieldStyle(.plain)
                     .padding(12).background(Theme.fill, in: .rect(cornerRadius: 12))
                 Button(saved ? "Replace keys" : "Save keys") {
                     app.saveCredentials(clientID: clientID, secret: secret, environment: environment)
@@ -253,7 +257,7 @@ private struct SettingsExportSheet: View {
                 }
             }
             .navigationTitle("Export backup")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineTitle()
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
@@ -276,7 +280,7 @@ private struct SettingsDeleteSheet: View {
                         .foregroundStyle(Theme.rust)
                 }
                 Section("Type DELETE to confirm") {
-                    TextField("DELETE", text: $typed).textInputAutocapitalization(.characters).autocorrectionDisabled()
+                    TextField("DELETE", text: $typed).autocaps(.characters).autocorrectionDisabled()
                 }
                 Section {
                     Button("Delete all data", role: .destructive) {
@@ -287,7 +291,7 @@ private struct SettingsDeleteSheet: View {
                 }
             }
             .navigationTitle("Delete all data")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineTitle()
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
         .presentationDetents([.large])
@@ -339,7 +343,7 @@ private struct SettingsNotificationsCard: View {
                         Text("Notifications for Finances are off in iOS Settings.")
                             .font(Typography.sub).foregroundStyle(Theme.rust)
                         Button("Open iOS Settings") {
-                            if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+                            if let url = PlatformLinks.notificationSettings { openURL(url) }
                         }
                         .font(.system(size: 14, weight: .medium)).tint(Theme.accent)
                     }
