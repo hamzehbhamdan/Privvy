@@ -305,6 +305,11 @@ struct AskMoneyIntent: AppIntent {
         let ins = try await IntentAnswers.insights(app)
         let model = AskModel()
         await model.ask(question, insights: ins, matcher: app.merchantMatcher)
+        // Siri can't hand over a file, and "save it below" would point at nothing.
+        if model.messages.last?.exports?.isEmpty == false {
+            let text = "I can't give you a file through Siri. Ask for it in Finances, and it'll be there to save or share."
+            return .result(value: text, dialog: "\(text)")
+        }
         let answer = IntentAnswers.spoken(model.messages.last?.answer ?? "")
         let text = answer.isEmpty ? "I couldn't answer that. Try asking in a different way." : answer
         return .result(value: text, dialog: "\(text)")

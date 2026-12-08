@@ -72,6 +72,8 @@ final class MacRouter {
     /// Asks the window to open the file picker for a statement (File > Import Statement).
     var pickingStatement = false
     var importFile: ImportFile?
+    /// Asks the window to open Export Data (File > Export Data…).
+    var exporting = false
 
     /// Debug builds only: `-section transactions` opens a page and `-ask` opens Ask at launch, for screenshots.
     private static var launchSection: MacSection {

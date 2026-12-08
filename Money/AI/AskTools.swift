@@ -53,6 +53,8 @@ struct AskResult: Sendable, Identifiable, Equatable {
     var guess: String? = nil
     /// For Siri: the same answer without a bulleted list. Nil means `sentence`.
     var spoken: String? = nil
+    /// A file to offer under the answer (exportData only).
+    var export: AskExport? = nil
 }
 
 /// What the tools know about the question beyond the model's arguments.
@@ -61,6 +63,8 @@ struct AskContext: Sendable {
     var question = ""
     /// The dates the question names, or a follow-up carries over. They win over the model's dates.
     var range: DayRange?
+    /// The question before it in the chat, for "export those".
+    var previous: String? = nil
 }
 
 /// Thread-safe collector for the tool calls made while answering one question.

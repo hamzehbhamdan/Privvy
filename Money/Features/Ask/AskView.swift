@@ -12,6 +12,8 @@ struct AskMessage: Identifiable, Equatable, Codable, Sendable {
     var recap: String = ""
     var sources: [AskSource] = []
     var charts: [AskChart] = []
+    /// Files offered under the answer. Optional so chats saved before exports still open.
+    var exports: [AskExport]? = nil
     /// True when the answer was worked out directly from the numbers instead of by the model.
     var computedDirectly = false
     /// A greeting, thanks or similar, answered without the model. Left out of the recap a new session gets.
@@ -74,7 +76,11 @@ final class AskModel {
         sessionVersion = version
         // The dates the question names win over the model's; a follow-up keeps the last answer's dates.
         let named = QueryParser.period(in: question, today: data.today).flatMap { $0.range(today: data.today) }
-        let range = named ?? (Self.isFollowUp(question) ? lastRange : nil)
+        // A request for a file can't be answered with words alone: only an answer that made one counts.
+        let wantsFile = ExportIntent.wants(question)
+        // A short question leans on the one before it; a request for a file only when it says so ("export those").
+        let pointsBack = wantsFile ? ExportIntent.refersBack(question) : Self.isFollowUp(question)
+        let range = named ?? (pointsBack ? lastRange : nil)
 
         // The chat can be cleared while the answer is being worked out; a result for a gone message is dropped.
         func update(_ change: (inout AskMessage) -> Void) {
@@ -93,17 +99,20 @@ final class AskModel {
             }
         // The person's own model goes first: it has the chart tool too, and reads "per month" questions better than
         // the plain chart reading, which stays as the fallback.
-        } else if let ollama, ollama.usable, case .answered(let text, let results, let model) = await askOwnModel(question, data: data, named: named, ollama: ollama, note: { n in update { $0.note = n } }) {
+        } else if let ollama, ollama.usable, case .answered(let text, let results, let model) = await askOwnModel(question, data: data, named: named, ollama: ollama, note: { n in update { $0.note = n } }),
+                  !wantsFile || results.contains(where: { $0.export != nil }) {
             remember(results)
+            let text = Self.exportAnswer(results) ?? text
             update {
                 $0.answer = text
                 $0.recap = Self.recap(text, results: results)
                 $0.sources = Self.sources(for: text, results: results)
                 $0.charts = Array(results.compactMap(\.chart).suffix(2))
+                $0.exports = Self.exports(results)
                 $0.answeredBy = model
                 $0.note = nil
             }
-        } else if let r = await AskFallback.chart(question, data: data), let chart = r.chart {
+        } else if !wantsFile, let r = await AskFallback.chart(question, data: data), let chart = r.chart {
             // A plain chart request: draw it and describe it from the same numbers, so the words can't disagree.
             update {
                 $0.answer = r.sentence
@@ -112,13 +121,24 @@ final class AskModel {
                 $0.computedDirectly = true
             }
         } else if AIAvailability.isAvailable, let r = await askModel(question, data: data, range: range),
-                  let text = checked(r.text, results: r.results) {
+                  let text = Self.exportAnswer(r.results) ?? (wantsFile ? nil : checked(r.text, results: r.results)) {
             remember(r.results)
             update {
                 $0.answer = text
                 $0.recap = Self.recap(text, results: r.results)
                 $0.sources = Self.sources(for: text, results: r.results)
                 $0.charts = Array(r.results.compactMap(\.chart).suffix(2))
+                $0.exports = Self.exports(r.results)
+            }
+        } else if wantsFile {
+            // No model made the file: read the request from the question (and, for "export those", the one before).
+            let r = await AskFallback.export(question, data: data, range: range, previous: previousQuestion)
+            remember([r])
+            update {
+                $0.answer = r.sentence
+                $0.recap = r.sentence
+                $0.exports = Self.exports([r])
+                $0.computedDirectly = true
             }
         } else if let r = await AskFallback.answer(question, data: data, range: range) {
             remember(r.results)
@@ -182,7 +202,7 @@ final class AskModel {
             // unless the question compares periods and needs both.
             let range = OllamaAsk.comparesPeriods(question) ? nil : named
             let outcome = try await asker.answer(question, history: history, data: data,
-                                                 context: AskContext(question: question, range: range),
+                                                 context: AskContext(question: question, range: range, previous: previousQuestion),
                                                  known: knownFigures) { [weak self] in self?.progress = $0 }
             progress = nil
             guard !outcome.text.isEmpty else {
@@ -209,6 +229,29 @@ final class AskModel {
         return results.compactMap { r in
             r.detail.range(of: "Answer: ", options: .backwards).map { String(r.detail[$0.upperBound...]) }
         }.joined(separator: " ")
+    }
+
+    /// The question before the one being answered, for "export those".
+    private var previousQuestion: String? {
+        messages.dropLast().last { !$0.smallTalk && !$0.pending }?.question
+    }
+
+    /// An answer that made a file says what's in it in the app's own words, so a model can't promise a file that
+    /// isn't there or describe a different one.
+    static func exportAnswer(_ results: [AskResult]) -> String? {
+        var seen = Set<String>()
+        let sentences = results.filter { $0.tool == "exportData" }.map(\.sentence).filter { seen.insert($0).inserted }
+        return sentences.isEmpty ? nil : sentences.joined(separator: "\n")
+    }
+
+    /// The files an answer offers; one of each when a model made the same file twice.
+    static func exports(_ results: [AskResult]) -> [AskExport]? {
+        var out: [AskExport] = []
+        for e in results.compactMap(\.export) {
+            out.removeAll { $0.request == e.request }
+            out.append(e)
+        }
+        return out.isEmpty ? nil : Array(out.suffix(2))
     }
 
     /// "What about Starbucks?", "and gas?": a short question that leans on the one before it.
@@ -255,6 +298,8 @@ final class AskModel {
 
     /// Sources whose figures the answer mentions; all of them (up to 3) when it mentions none.
     static func sources(for answer: String, results: [AskResult]) -> [AskSource] {
+        // An answer about a file says only what's in the file; the card under it is its source.
+        guard !results.contains(where: { $0.tool == "exportData" }) else { return [] }
         var all: [AskSource] = []
         for s in results.compactMap(\.source) where !all.contains(s) { all.append(s) }
         let mentioned = all.filter { s in s.figures.contains { AnswerCheck.mentions(answer, $0) } }
@@ -314,7 +359,7 @@ final class AskModel {
                 startSession(data: data)
             }
             _ = log.drain()
-            log.context = AskContext(question: question, range: range)
+            log.context = AskContext(question: question, range: range, previous: previousQuestion)
             do {
                 let response = try await session!.respond(to: question, options: GenerationOptions(temperature: 0.2))
                 exchangesInSession += 1
@@ -348,7 +393,8 @@ final class AskModel {
         or gas, or a store like Starbucks; pass their own words as what). income for money coming in and what was left over. \
         findTransactions to find or count individual purchases. topMerchants for where their money goes. budgetStatus for \
         their budget. recurring for bills and subscriptions coming up. accounts for balances. netWorth for net worth changes. \
-        showChart when they ask to see, chart, plot or compare something over time.
+        showChart when they ask to see, chart, plot or compare something over time. exportData when they ask for a \
+        file, export, CSV, Excel or spreadsheet; leave its dates empty unless they named some.
         Dates are yyyy-mm-dd. This month is \(today.monthKey.firstDay.iso) to \(today.iso). Last month is \
         \(lastMonth.firstDay.iso) to \(lastMonth.lastDay.iso). The past month or last 30 days is \(today.adding(days: -29).iso) \
         to \(today.iso). This year is \(DayKey(today.year, 1, 1).iso) to \(today.iso). With no dates named, use this month. \
@@ -364,6 +410,7 @@ final class AskModel {
             BudgetStatusTool(data: data, log: log), NetWorthTool(data: data, log: log),
             RecurringTool(data: data, log: log), AccountsTool(data: data, log: log),
             FindTransactionsTool(data: data, log: log), ShowChartTool(data: data, log: log),
+            ExportTool(data: data, log: log),
         ]
         session = LanguageModelSession(tools: tools, instructions: text)
         exchangesInSession = 0
@@ -439,7 +486,7 @@ struct AskView: View {
                                     ollama: app.ollama, history: app.askHistory)
                     // Made-up demo data only: prints each answer for checks run from Terminal.
                     if app.isDemo, let m = model.messages.last {
-                        print("ASK [\(Int(Date().timeIntervalSince(started)))s] \(m.question)\n  by: \(m.answeredBy ?? (m.computedDirectly ? "worked out" : "Apple Intelligence"))\(m.note.map { " · note: \($0)" } ?? "")\n  \(m.answer.replacingOccurrences(of: "\n", with: "\n  "))\n  sources: \(m.sources.map { "\($0.title) \($0.value ?? "")" })", terminator: "\n\n")
+                        print("ASK [\(Int(Date().timeIntervalSince(started)))s] \(m.question)\n  by: \(m.answeredBy ?? (m.computedDirectly ? "worked out" : "Apple Intelligence"))\(m.note.map { " · note: \($0)" } ?? "")\n  \(m.answer.replacingOccurrences(of: "\n", with: "\n  "))\n  sources: \(m.sources.map { "\($0.title) \($0.value ?? "")" })\n  files: \((m.exports ?? []).map { "\($0.title) · \(DataExport(insights: app.insights).summary($0.request).detail)" })", terminator: "\n\n")
                         fflush(stdout)
                     }
                 }
@@ -622,6 +669,7 @@ struct AskView: View {
                     }
                     AskAnswerText(text: m.answer)
                     ForEach(m.charts) { AskChartView(chart: $0) }
+                    ForEach(m.exports ?? []) { AskExportCard(export: $0) }
                     if !m.sources.isEmpty {
                         Divider().overlay(Theme.line)
                         VStack(alignment: .leading, spacing: 8) {

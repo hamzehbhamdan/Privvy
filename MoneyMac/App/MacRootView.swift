@@ -97,6 +97,7 @@ private struct MacWindowContent: View {
             if case .success(let url) = result { router.importFile = ImportFile(url: url) }
         }
         .sheet(item: $router.importFile) { ImportFlowView(url: $0.url).macSheet(width: 640, height: 720) }
+        .sheet(isPresented: $router.exporting) { ExportView().macSheet(width: 520, height: 700) }
         // Drop a statement anywhere on the window to import it.
         .dropDestination(for: URL.self) { urls, _ in
             guard let url = urls.first(where: { ["pdf", "csv", "txt"].contains($0.pathExtension.lowercased()) }) else { return false }

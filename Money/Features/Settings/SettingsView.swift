@@ -8,6 +8,7 @@ struct SettingsView: View {
     @Environment(AppLock.self) private var lock
 
     @State private var showExport = false
+    @State private var showDataExport = false
     @State private var showImporter = false
     @State private var importURL: URL?
     @State private var importPassword = ""
@@ -124,6 +125,15 @@ struct SettingsView: View {
                     .font(Typography.body).tint(Theme.accent)
                     .onChange(of: backfillPrices) { Task { await app.refreshPrices(recomputeAnyway: true) } }
             }
+            Card("Export", info: "Saves your transactions, accounts, holdings, investment activity, net worth or bills as a CSV or Excel file, for a spreadsheet, your accountant or your taxes. Pick the dates, accounts, a merchant, a category or an investment.\n\nThe file isn't encrypted, so anyone you send it to can read it. It never holds full account numbers, only the last 4 digits. You can also ask for one in Ask, like \u{201C}Export my Starbucks transactions from last year to Excel\u{201D}.") {
+                EmptyView()
+            } content: {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(app.isDemo ? "Exports the demo's made-up data." : "Your data as a CSV or Excel file.")
+                        .font(Typography.sub).foregroundStyle(Theme.muted)
+                    Button("Export data") { showDataExport = true }.buttonStyle(.pill)
+                }
+            }
             if app.isDemo {
                 Callout { Text("Backup and Delete everything are off during a demo, so they can't touch your real data.") }
             } else {
@@ -161,6 +171,7 @@ struct SettingsView: View {
             Text("Every linked account downloads up to two years of transactions and investment activity again, and your history is rebuilt. Your categories, notes and rules are kept. This can take a few minutes.")
         }
         .sheet(isPresented: $showExport) { SettingsExportSheet() }
+        .sheet(isPresented: $showDataExport) { ExportView() }
         .sheet(isPresented: $showDelete) { SettingsDeleteSheet() }
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.data]) { result in
             if case .success(let url) = result { importPassword = ""; importURL = url }

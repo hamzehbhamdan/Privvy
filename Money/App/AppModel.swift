@@ -137,6 +137,7 @@ final class AppModel {
     }
 
     private func performLoad() async {
+        ExportFiles.purge()
         if let storeOpenError {
             phase = .failed("Couldn't open your data: \(storeOpenError)\nClose Finances and open it again. Nothing was changed.")
             return

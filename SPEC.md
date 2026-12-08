@@ -322,6 +322,7 @@ Each month's budget is editable and saved with that month.
 - Show the tool results under each answer as small chips, so every number is traceable.
 - Keep a rolling transcript and start a fresh session before the context fills.
 - **History** (iPhone and Mac): every chat is saved on the device, newest first, grouped by day (Today, Yesterday, Previous 7 Days, Previous 30 Days, then by month), searchable by question and answer. Opening one shows its answers, charts and chips as they were, and a follow-up continues it. Swipe or right-click to delete one, or delete all. Kept to the newest 200. Settings › Ask (Intelligence on the Mac) has Keep chat history, on by default; turning it off deletes what's saved. Chats that are only small talk aren't saved. The demo keeps its chats in memory only and can't change the setting.
+- **Export** (`exportData`, Apple Intelligence and Ollama): "export my Starbucks transactions as a CSV", "download my credit card spending over $50 this year to Excel", "can I get that as a spreadsheet?". The question read without a model (`ExportIntent`) decides what it names: tables, format, dates, accounts, amounts, spending or income; "export those" takes what the question before it was about and that answer's dates. A kind of purchase ("coffee") is the places a spending answer would count, and the answer says when that's a guess. No dates named means all dates. The model is told counts and totals only; the answer is the app's own sentence naming the filters, with a card under it: Download (a save dialog that opens in Downloads on the Mac, the share sheet on the iPhone), and Edit to open Export with the same picks. The chat keeps the request, not the file, which is made from the numbers when it's saved. With no model, the same reading makes the file. Siri says to ask in the app, since it can't hand over a file.
 - Acceptance: 20 scripted questions, each answered with numbers that match the calculators exactly.
 
 ### 8.5 Your own model with Ollama (Mac, optional)
@@ -373,6 +374,13 @@ Navigation: tab bar with Home, Spending, Budget (v1.1), Investments, Accounts, p
 - Per account: history check status (verified, drift, not yet checked), largest difference, anchors used, and "Check history" to enter a statement balance.
 - Settings: Plaid keys, environment (Debug only), Face ID lock, export and import, Alpha Vantage key, delete all data.
 
+**Export** (iPhone: Settings › Export; Mac: File › Export Data… ⇧⌘E and Settings › Data; both from Ask)
+
+- Tables: transactions, accounts (with manual assets when no account is picked), holdings, investment activity, net worth by day, bills and income. Counts update as you pick.
+- Filters: dates (all, this month, last month, last 3 months, this year, last year, custom), accounts, merchant or description or note words, category, money in or out (by sign) or spending or income (as the app counts them), ticker or fund name.
+- CSV (UTF-8 with BOM, CRLF), one file per table zipped together when there are several, or one Excel workbook with a sheet per table (written by the app, no library): dates as dates, money as currency, header row frozen with filters. Amounts read like a statement: money out negative, money in positive. Only the last 4 digits of an account number are included.
+- The demo exports its own made-up data, and the file name says "Finances Demo".
+
 **Markets (v2):** index quotes and how today's moves relate to my holdings.
 
 **Acceptance highlights**
@@ -423,6 +431,7 @@ Light theme by default. A dark variant can come later.
 - Network allowlist in code: Plaid production and sandbox hosts, Alpha Vantage. No analytics SDKs.
 - Logging with OSLog, using `privacy: .private` for merchants, amounts, and IDs. Tokens are never logged.
 - **Ask history:** one JSON file in Application Support with complete file protection on iPhone (readable only while unlocked; a Mac app can't use that class, so the Mac uses the store's) and excluded from iCloud, device and Time Machine backups. It isn't synced, isn't in the encrypted export, and is removed by Delete all data. It holds what Ask already showed (questions, answers, the totals in chips and charts), never a transaction list. A file that can't be opened yet (an app started in the background while locked) is never written over.
+- **Data export (CSV and Excel):** not encrypted, which Export and its info say. A file is made only when it's saved or shared, written into the app's tmp/Exports with the store's file protection, and removed at the next launch, or once it is 10 minutes old when another is made. On the Mac, Download moves it out of tmp to where it's saved. Text a spreadsheet could run as a formula (starting with = + - @) is written with a leading apostrophe in CSV and always as text in Excel.
 - **Export:** password-encrypted JSON backup. Derive the key with PBKDF2-HMAC-SHA256 (`CCKeyDerivationPBKDF` from CommonCrypto, at least 600,000 rounds, 16-byte random salt), then encrypt with AES-GCM (CryptoKit). The file stores the format version, salt, round count, nonce, and ciphertext. Import restores everything except Plaid tokens and secrets.
 - Delete all data: removes the store and Keychain items and calls `/item/remove` for each Item, with a warning that Trial slots are not freed.
 - Lost phone: rotate the Plaid secret in the Plaid dashboard (D1).

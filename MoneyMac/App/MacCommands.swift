@@ -13,6 +13,9 @@ struct MacCommands: Commands {
                 .keyboardShortcut("o")
                 // The demo never writes to your data, so importing waits until it ends.
                 .disabled(lock.isLocked || app.isDemo)
+            Button("Export Data\u{2026}") { router.exporting = true }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
+                .disabled(lock.isLocked || app.ledger.accounts.isEmpty)
         }
         CommandGroup(after: .newItem) {
             Button("Sync Now") { Task { await app.refresh() } }

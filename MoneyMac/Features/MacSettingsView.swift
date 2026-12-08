@@ -257,9 +257,22 @@ private struct MacDataSettings: View {
     @State private var restoreURL: URL?
     @State private var restorePassword = ""
     @State private var showDelete = false
+    @State private var exportingData = false
 
     var body: some View {
         Form {
+            Section {
+                LabeledContent {
+                    Button("Export Data\u{2026}") { exportingData = true }
+                        .disabled(app.ledger.accounts.isEmpty)
+                } label: {
+                    Text("Export to CSV or Excel")
+                    Text(app.isDemo ? "Exports the demo's made-up data." : "Transactions, accounts, holdings, investment activity, net worth or bills, for any dates and accounts.")
+                }
+            } footer: {
+                Text("The file isn't encrypted, so anyone you send it to can read it. It never holds full account numbers. Also in File \u{203A} Export Data (\u{21E7}\u{2318}E), or ask for one in Ask.")
+                    .settingsFooter()
+            }
             if app.isDemo {
                 Section {
                     Text("Backup and Delete everything are off during a demo, so they can't touch your real data.")
@@ -329,6 +342,7 @@ private struct MacDataSettings: View {
             Text("Enter the password you used when you exported this backup. It replaces the data on this Mac.")
         }
         .sheet(isPresented: $showDelete) { MacDeleteSheet() }
+        .sheet(isPresented: $exportingData) { ExportView().macSheet(width: 520, height: 700) }
     }
 
     private func export() {

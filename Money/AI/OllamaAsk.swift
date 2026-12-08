@@ -152,7 +152,9 @@ struct OllamaAsk {
         Which tool: spending for how much they spent on anything; categoryBreakdown for where it went by category; \
         monthlyTotals for spending month by month; merchantProfile for one store; cashFlow or income for money in, \
         money left over and saving; budgetStatus for the budget; subscriptions and recurring for bills; accounts, \
-        netWorth and investments for balances; findTransactions to count purchases; showChart to draw a chart.
+        netWorth and investments for balances; findTransactions to count purchases; showChart to draw a chart; \
+        exportData when they ask for a file, an export, a CSV, Excel or a spreadsheet (leave its dates empty unless \
+        they named some, or the question points back at an earlier answer).
 
         How to answer:
         - For anything about their money, call tools first. Call as many as the question needs: for a comparison, one \
@@ -235,6 +237,15 @@ struct OllamaAsk {
               "category": text("Category id or name; empty for all"),
               "merchant": text("Merchant name; empty for all"),
               "title": text("Short title, under 6 words")]),
+        tool("exportData", "Makes a CSV or Excel file of the person's transactions, accounts, holdings, investment activity, net worth or bills, filtered by words, category, account, investment and dates. The app shows the file under the answer for them to save or share; the tool says how many rows it holds and their total.",
+             ["what": text("What to export: transactions, accounts, holdings, investment activity, net worth, bills, or everything"),
+              "format": choice(["csv", "excel"], "File format"),
+              "words": text("Store or purchase words, lowercase; empty for none"),
+              "category": text("Category name; empty for any"),
+              "account": text("Account name, last 4 digits or kind like checking or credit card; empty for all accounts"),
+              "investment": text("Ticker or fund name; empty for none"),
+              "from": text("First day, yyyy-mm-dd; empty unless the person named dates"),
+              "to": text("Last day, yyyy-mm-dd; empty unless the person named dates")]),
         tool("calculate", "Exact arithmetic on figures from tool results: + - * / and parentheses, for example (1240.50 - 980.25) / 3. Use it for every difference, sum, average, percentage or per-month figure.",
              ["expression": text("The arithmetic, using figures tools returned")]),
     ]
@@ -251,6 +262,7 @@ struct OllamaAsk {
         case "recurring", "subscriptions": "Looking at your bills"
         case "accounts", "netWorth", "investments": "Reading your balances"
         case "showChart": "Drawing a chart"
+        case "exportData": "Making your file"
         case "calculate": "Doing the math"
         default: "Working it out"
         }
@@ -282,6 +294,9 @@ struct OllamaAsk {
         case "showChart":
             return await data.chart(subject: s("subject"), by: s("by"), period: AskData.periodHint(ctx.question) ?? s("period"),
                                     category: s("category"), merchant: s("merchant"), title: s("title"))
+        case "exportData":
+            return await data.export(what: s("what"), format: s("format"), words: s("words"), category: s("category"),
+                                     account: s("account"), investment: s("investment"), from: s("from"), to: s("to"), context: ctx)
         case "calculate": return Self.calculate(s("expression"), known: known)
         default: return data.bad(call.function.name, "there's no tool called \(call.function.name)")
         }
