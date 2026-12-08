@@ -228,7 +228,7 @@ final class AppModel {
         aiReview.removeAll { mapped.contains($0.normalizedMerchant) }
         updateWidgets()
         Task { await notify() }
-        // Siri phrases name the person's own categories and stores ("how much did I spend on Starbucks").
+        // Siri phrases name the person's own categories ("how much did I spend on groceries"); never merchants.
         MoneyShortcuts.updateAppShortcutParameters()
         // Describe new merchants now, so "how much did I spend on coffee?" only waits for the quick step.
         let matcher = merchantMatcher, summary = fresh.summary, day = fresh.today

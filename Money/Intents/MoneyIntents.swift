@@ -182,14 +182,15 @@ struct SpendingSubjectQuery: EntityStringQuery {
         await suggested().map { SpendingSubjectEntity(id: $0) }
     }
 
-    /// Everyday things, the person's categories and their most-used stores of the last 90 days.
+    /// Everyday things and the person's categories. Never merchant names: the system reads suggestions outside
+    /// `perform` (the Shortcuts editor's picker, Siri's phrase index) without the app's own Face ID lock, so they
+    /// would show where someone shops to anyone holding the unlocked phone. A store is still asked about by
+    /// saying or typing its name, and is resolved inside `perform`, after authentication.
     @MainActor private func suggested() async -> [String] {
         await app.load()
-        let ins = app.insights
         let categories = app.ledger.categories.filter { $0.kind == .spending && $0.id != .uncategorized }.map(\.name)
-        let stores = ins.summary.topMerchants(range: DayRange(ins.today.adding(days: -89), ins.today), limit: 15).map(\.merchant)
         var seen = Set<String>(), out: [String] = []
-        for s in SpendingSubjectEntity.everyday + categories + stores where seen.insert(s.lowercased()).inserted { out.append(s) }
+        for s in SpendingSubjectEntity.everyday + categories where seen.insert(s.lowercased()).inserted { out.append(s) }
         return out
     }
 }
