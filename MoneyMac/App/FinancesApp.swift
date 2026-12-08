@@ -34,6 +34,9 @@ struct FinancesApp: App {
                     MacLockMonitor.install(lock: lock)
                     MacSync.start(app: app)
                     await app.start()
+                    #if DEBUG
+                    await MacDebug.runOllamaChecks(app: app)
+                    #endif
                 }
         }
         .defaultSize(width: 1320, height: 860)

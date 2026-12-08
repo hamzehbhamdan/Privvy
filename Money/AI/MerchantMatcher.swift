@@ -30,6 +30,9 @@ actor MerchantMatcher {
     /// judged right after the answer).
     static let batchSize = 20
     static let maxPerQuestion = 120
+    /// With the person's Ollama model nothing is left for later (the model is unloaded when the chat closes), so a
+    /// question waits for more of them.
+    static let maxPerOllamaQuestion = 240
 
     init(persistent: Bool) {
         file = persistent ? Self.defaultFile : nil
@@ -48,8 +51,9 @@ actor MerchantMatcher {
     ///   wrote it as a name).
     /// - Anything else ("coffee"): the model's yes or no per merchant, asked about merchants it hasn't judged for this
     ///   phrase (biggest first, at most `maxPerQuestion` while the question waits; the rest right after).
+    /// - With the person's Ollama model (`engine`), a phrase another model judged is judged again by it, once.
     func merchants(for phrase: String, capitalized: Bool = false, among candidates: [MerchantCandidate],
-                   history: [MerchantCandidate] = []) async -> PhraseMatch {
+                   history: [MerchantCandidate] = [], engine: AIEngine = .apple) async -> PhraseMatch {
         loadIfNeeded()
         guard !MerchantMatch.key(phrase).isEmpty else { return PhraseMatch() }
         let ai = AIAvailability.isAvailable
@@ -57,12 +61,25 @@ actor MerchantMatcher {
             // Describe the merchants with the phrase in their name first, so the check can see what kind of place
             // each is ("Coffee" in "Corner Bean Coffee" is a coffee shop's kind, not a name).
             let named = (history + candidates).filter { MerchantMatch.inName(phrase, $0) }
-            if ai, !named.isEmpty { await describe(Array(named.prefix(Self.batchSize * 2))) }
+            if !named.isEmpty, ai || engine.isOllama {
+                await describe(Array(named.prefix(Self.batchSize * 2)), engine: engine.isOllama ? engine : .apple)
+            }
             if MerchantMatch.namesBusiness(phrase, capitalized: capitalized, merchants: history + candidates, kinds: cache.kinds) {
                 return PhraseMatch(counted: Set(candidates.filter { MerchantMatch.inName(phrase, $0) }.map(\.key)), byName: true)
             }
         }
         guard !candidates.isEmpty else { return current(for: phrase, among: candidates) }
+        if engine.isOllama {
+            if cache.hasVerdicts(phrase), cache.judge(of: phrase) != engine.id {
+                cache.clearVerdicts(phrase)
+                save()
+            }
+            // A bigger model knows brands by name, so it judges from what's already known about each merchant
+            // without waiting to describe them first.
+            let todo = cache.unjudged(phrase, candidates)
+            if !todo.isEmpty { await judge(phrase, Array(todo.prefix(Self.maxPerOllamaQuestion)), engine: engine) }
+            return current(for: phrase, among: candidates)
+        }
         let todo = cache.unjudged(phrase, candidates)
         if !todo.isEmpty, ai {
             let now = Array(todo.prefix(Self.maxPerQuestion))
@@ -132,6 +149,27 @@ actor MerchantMatcher {
         await describe(candidates)
     }
 
+    /// Asks the person's own model again about a phrase: every merchant is judged afresh, and the ones it counts
+    /// (and those on the person's list) are described afresh. The person's list itself is left alone.
+    func recheck(_ phrase: String, among candidates: [MerchantCandidate], engine: AIEngine) async -> PhraseMatch {
+        loadIfNeeded()
+        cache.clearVerdicts(phrase)
+        save()
+        await judge(phrase, candidates, engine: engine)
+        let m = current(for: phrase, among: candidates)
+        let shown = candidates.filter { m.counted.contains($0.key) || m.suggested.contains($0.key) }
+        cache.clearKinds(shown.map(\.key))
+        describeTried.subtract(shown.map(\.key))
+        await describe(shown, engine: engine)
+        return current(for: phrase, among: candidates)
+    }
+
+    /// Which model judged a phrase's merchants ("apple", "ollama:gemma4:26b").
+    func judge(of phrase: String) -> AIEngine {
+        loadIfNeeded()
+        return AIEngine(id: cache.judge(of: phrase))
+    }
+
     /// Forgets every answer (Delete all data).
     func removeAll() {
         cache.removeAll()
@@ -145,26 +183,39 @@ actor MerchantMatcher {
     /// Asks what kind of place each merchant without a description is, a batch at a time, saving after each.
     /// Batches are taken from what is still undescribed at that moment, so work done meanwhile (by a question
     /// or the background pass) isn't repeated.
-    private func describe(_ list: [MerchantCandidate]) async {
+    private func describe(_ list: [MerchantCandidate], engine: AIEngine = .apple) async {
+        let size = engine.isOllama ? OllamaSorting.describeBatch : Self.batchSize
         while true {
-            let batch = Array(cache.undescribed(list).filter { !describeTried.contains($0.key) }.prefix(Self.batchSize))
+            let batch = Array(cache.undescribed(list).filter { !describeTried.contains($0.key) }.prefix(size))
             guard !batch.isEmpty else { return }
             describeTried.formUnion(batch.map(\.key))
-            guard let kinds = await Self.describeBatch(batch) else { continue }
-            for (key, kind) in kinds { cache.describe(key, as: kind) }
+            let kinds: [String: String]?
+            switch engine {
+            case .apple: kinds = await Self.describeBatch(batch)
+            case .ollama(let model): kinds = await OllamaSorting.describe(batch, model: model)
+            }
+            guard let kinds else { continue }
+            for (key, kind) in kinds { cache.describe(key, as: kind, by: engine.id) }
             save()
         }
     }
 
     /// Asks for a yes or no per merchant for `phrase`, a batch at a time, saving after each.
-    private func judge(_ phrase: String, _ list: [MerchantCandidate]) async {
+    private func judge(_ phrase: String, _ list: [MerchantCandidate], engine: AIEngine = .apple) async {
+        let size = engine.isOllama ? OllamaSorting.judgeBatch : Self.batchSize
         var tried = Set<String>()
         while true {
-            let batch = Array(cache.unjudged(phrase, list).filter { !tried.contains($0.key) }.prefix(Self.batchSize))
+            let batch = Array(cache.unjudged(phrase, list).filter { !tried.contains($0.key) }.prefix(size))
             guard !batch.isEmpty else { return }
             tried.formUnion(batch.map(\.key))
-            guard let answers = await Self.judgeBatch(phrase, batch, kinds: cache.kinds) else { continue }
-            cache.record(phrase, answers)
+            let answers: [String: Bool]?
+            switch engine {
+            case .apple: answers = await Self.judgeBatch(phrase, batch, kinds: cache.kinds)
+            case .ollama(let model):
+                answers = await OllamaSorting.judge(phrase, batch, kinds: cache.kinds, model: model)
+            }
+            guard let answers else { continue }
+            cache.record(phrase, answers, by: engine.id)
             save()
         }
     }

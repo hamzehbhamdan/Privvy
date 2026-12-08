@@ -62,17 +62,29 @@ enum MerchantCategorizer {
         var confidence: String
     }
 
-    static func categorize(merchants: [String], ledger: Ledger) async -> (apply: [MerchantMapping], review: [MerchantMapping]) {
-        guard AIAvailability.isAvailable else { return ([], []) }
+    /// With `.ollama`, the person's own model sorts every merchant given (no batch limit), and `progress` hears how
+    /// many are done after each batch. The caller loads the model first (`OllamaRuntime.prepare`).
+    static func categorize(merchants: [String], ledger: Ledger, engine: AIEngine = .apple,
+                           progress: @MainActor (Int, Int) -> Void = { _, _ in }) async -> (apply: [MerchantMapping], review: [MerchantMapping]) {
+        guard engine.isOllama || AIAvailability.isAvailable else { return ([], []) }
         let unique = Array(Set(merchants)).sorted()
         // Normalizing every transaction takes a while on a big ledger, so it runs off the main actor.
         let items = await Task.detached(priority: .utility) { buildItems(merchants: unique, ledger: ledger) }.value
-        let batches = stride(from: 0, to: items.count, by: batchSize).prefix(maxBatches).map {
-            Array(items[$0..<min($0 + batchSize, items.count)])
+        let size = engine.isOllama ? OllamaSorting.categorizeBatch : batchSize
+        let batches = stride(from: 0, to: items.count, by: size).prefix(engine.isOllama ? .max : maxBatches).map {
+            Array(items[$0..<min($0 + size, items.count)])
         }
         var apply: [MerchantMapping] = [], review: [MerchantMapping] = []
+        var done = 0
         for batch in batches {
-            guard let answers = await run(batch: batch) else { continue }
+            let answers: [RawAnswer]?
+            switch engine {
+            case .apple: answers = await run(batch: batch)
+            case .ollama(let model): answers = await OllamaSorting.categorize(batch, model: model)
+            }
+            done += batch.count
+            await progress(done, items.count)
+            guard let answers else { continue }
             let (a, r) = interpret(answers: answers, batch: batch, now: Date())
             apply += a
             review += r

@@ -7,6 +7,8 @@ struct AskMessage: Identifiable, Equatable {
     let id = UUID()
     var question: String
     var answer: String = ""
+    /// What a model may be told about this answer in a later question (`AskModel.recap`).
+    var recap: String = ""
     var sources: [AskSource] = []
     var charts: [AskChart] = []
     /// True when the answer was worked out directly from the numbers instead of by the model.
@@ -15,6 +17,10 @@ struct AskMessage: Identifiable, Equatable {
     var smallTalk = false
     /// Questions to tap next (after a greeting or "what can you do").
     var followUps: [String] = []
+    /// The person's own model that answered ("gemma4:26b"); nil for Apple Intelligence or a worked-out answer.
+    var answeredBy: String? = nil
+    /// Why their own model didn't answer, when it was meant to.
+    var note: String? = nil
     var pending = true
 }
 
@@ -22,6 +28,8 @@ struct AskMessage: Identifiable, Equatable {
 final class AskModel {
     private(set) var messages: [AskMessage] = []
     private(set) var thinking = false
+    /// What the person's own model is doing, for the line under the question ("Adding up your spending").
+    private(set) var progress: String?
 
     private var session: LanguageModelSession?
     private var log = AskToolLog()
@@ -43,7 +51,10 @@ final class AskModel {
         "Chart my spending by month",
     ]
 
-    func ask(_ raw: String, insights: Insights, version: Int = 0, matcher: MerchantMatcher? = nil) async {
+    /// `ollama`: the person's own model, when it's turned on (Mac). It answers first; if it can't, Apple
+    /// Intelligence or the worked-out answer does, with a note saying so.
+    func ask(_ raw: String, insights: Insights, version: Int = 0, matcher: MerchantMatcher? = nil,
+             ollama: OllamaRuntime? = nil) async {
         let question = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty, !thinking else { return }
         let message = AskMessage(question: question)
@@ -51,7 +62,7 @@ final class AskModel {
         let before = messages.last
         messages.append(message)
         thinking = true
-        defer { thinking = false }
+        defer { thinking = false; progress = nil }
         let data = AskData(insights: insights, matcher: matcher)
         // A sync or edit since the session began means its tools hold old numbers: start over.
         if session != nil, version != sessionVersion { session = nil; knownFigures = [] }
@@ -75,10 +86,23 @@ final class AskModel {
                 $0.computedDirectly = true
                 if talk.offersSuggestions { $0.followUps = Array(Self.suggestions.filter { !asked.contains($0) }.prefix(3)) }
             }
+        // The person's own model goes first: it has the chart tool too, and reads "per month" questions better than
+        // the plain chart reading, which stays as the fallback.
+        } else if let ollama, ollama.usable, case .answered(let text, let results, let model) = await askOwnModel(question, data: data, ollama: ollama, note: { n in update { $0.note = n } }) {
+            remember(results)
+            update {
+                $0.answer = text
+                $0.recap = Self.recap(text, results: results)
+                $0.sources = Self.sources(for: text, results: results)
+                $0.charts = Array(results.compactMap(\.chart).suffix(2))
+                $0.answeredBy = model
+                $0.note = nil
+            }
         } else if let r = await AskFallback.chart(question, data: data), let chart = r.chart {
             // A plain chart request: draw it and describe it from the same numbers, so the words can't disagree.
             update {
                 $0.answer = r.sentence
+                $0.recap = r.sentence
                 $0.charts = [chart]
                 $0.computedDirectly = true
             }
@@ -87,6 +111,7 @@ final class AskModel {
             remember(r.results)
             update {
                 $0.answer = text
+                $0.recap = Self.recap(text, results: r.results)
                 $0.sources = Self.sources(for: text, results: r.results)
                 $0.charts = Array(r.results.compactMap(\.chart).suffix(2))
             }
@@ -94,6 +119,7 @@ final class AskModel {
             remember(r.results)
             update {
                 $0.answer = r.text
+                $0.recap = Self.recap(r.text, results: r.results)
                 $0.sources = Self.sources(for: r.text, results: r.results)
                 $0.charts = r.results.compactMap(\.chart)
                 $0.computedDirectly = true
@@ -106,6 +132,55 @@ final class AskModel {
             }
         }
         update { $0.pending = false }
+    }
+
+    // MARK: The person's own model (Ollama)
+
+    private enum OwnModelAnswer {
+        case answered(String, [AskResult], model: String)
+        case failed
+    }
+
+    /// Asks the person's Ollama model, loading it first if this is the chat's first question. On failure, `note`
+    /// hears why in a few words, and the caller answers another way.
+    private func askOwnModel(_ question: String, data: AskData, ollama: OllamaRuntime,
+                             note: (String) -> Void) async -> OwnModelAnswer {
+        let name = ollama.engine.name
+        do {
+            let model = try await ollama.prepare(.ask)
+            var data = data
+            data.engine = .ollama(model)
+            let history = messages.dropLast().filter { !$0.recap.isEmpty && !$0.pending && !$0.smallTalk }
+                .map { (question: $0.question, answer: $0.recap) }
+            let asker = OllamaAsk(model: model, think: ollama.thinking(forAnswers: true))
+            // Its own dates: a question that compares two periods needs both, so the question's dates don't win here.
+            let outcome = try await asker.answer(question, history: history, data: data, context: AskContext(question: question),
+                                                 known: knownFigures) { [weak self] in self?.progress = $0 }
+            progress = nil
+            guard !outcome.text.isEmpty else {
+                note("\(name) didn't finish an answer, so this one was worked out another way.")
+                return .failed
+            }
+            guard let text = checked(outcome.text, results: outcome.results, ownModel: true) else {
+                note("\(name)'s answer had figures that didn't come from your data, so it isn't shown.")
+                return .failed
+            }
+            return .answered(text, outcome.results, model: model)
+        } catch {
+            progress = nil
+            note("\(name) couldn't answer: \(error.localizedDescription)")
+            return .failed
+        }
+    }
+
+    /// What a later question may tell a model about an answer: the answer itself, except that the purchases a search
+    /// lists for the person (findTransactions' most recent ones) are left out, and its count-and-total sentence
+    /// stands in. A model never sees single transactions, not even through the chat so far.
+    static func recap(_ text: String, results: [AskResult]) -> String {
+        guard results.contains(where: { $0.tool == "findTransactions" }) else { return text }
+        return results.compactMap { r in
+            r.detail.range(of: "Answer: ", options: .backwards).map { String(r.detail[$0.upperBound...]) }
+        }.joined(separator: " ")
     }
 
     /// "What about Starbucks?", "and gas?": a short question that leans on the one before it.
@@ -122,9 +197,23 @@ final class AskModel {
 
     /// The model's words when every dollar figure in them came from a tool (now or earlier in the chat);
     /// otherwise the tools' own sentences. Nil when there's nothing trustworthy to show.
-    private func checked(_ text: String, results: [AskResult]) -> String? {
+    ///
+    /// `ownModel`: the person's Ollama model, which may combine several tools (and arithmetic) in one answer. When
+    /// such an answer leans on a guess about which places count, it's kept, and a line saying so is added.
+    private func checked(_ text: String, results: [AskResult], ownModel: Bool = false) -> String? {
         // A guess about which places count says so, in the tools' own words: the model doesn't get to drop that.
         let plain = results.filter { $0.chart == nil && $0.source != nil }
+        let combined = results.contains { $0.chart == nil && !$0.verbatim }
+        if ownModel, combined, plain.contains(where: \.verbatim) {
+            let text = Self.repaired(text, results: results)
+            let known = knownFigures + results.flatMap { AnswerCheck.amounts(in: $0.detail) + AnswerCheck.amounts(in: $0.sentence) }
+            if !text.isEmpty, AnswerCheck.unsupported(in: text, known: known).isEmpty {
+                var seen = Set<String>()
+                let guesses = results.compactMap(\.guess).filter { seen.insert($0).inserted }
+                return ([text] + guesses.map { "Which places count as \($0) is my best guess. Review the list below to make it exact." })
+                    .joined(separator: "\n")
+            }
+        }
         if plain.contains(where: \.verbatim) {
             var seen = Set<String>()
             return plain.map(\.sentence).filter { seen.insert($0).inserted }.joined(separator: "\n")
@@ -171,8 +260,10 @@ final class AskModel {
         // The whole answer was about this phrase: it's replaced. Otherwise the new sentence is added.
         if messages[i].sources.count <= 1 {
             messages[i].answer = r.sentence
+            messages[i].recap = r.sentence
         } else if !messages[i].answer.contains(r.sentence) {
             messages[i].answer += "\n" + r.sentence
+            messages[i].recap += "\n" + r.sentence
         }
     }
 
@@ -211,8 +302,8 @@ final class AskModel {
     private func startSession(data: AskData) {
         log = AskToolLog()
         // Carry a short recap of the last two exchanges into the new session.
-        let recap = messages.dropLast().filter { !$0.answer.isEmpty && !$0.smallTalk }.suffix(2)
-            .map { "Q: \($0.question) A: \($0.answer.prefix(160))" }.joined(separator: "\n")
+        let recap = messages.dropLast().filter { !$0.recap.isEmpty && !$0.smallTalk }.suffix(2)
+            .map { "Q: \($0.question) A: \($0.recap.prefix(160))" }.joined(separator: "\n")
         let today = data.today
         let lastMonth = today.monthKey.adding(months: -1)
         var text = """
@@ -270,7 +361,7 @@ struct AskView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
-                        if let reason = AIAvailability.unavailableReason {
+                        if let reason = AIAvailability.unavailableReason, !app.ollama.usable {
                             Callout {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(reason)
@@ -284,7 +375,7 @@ struct AskView: View {
                         if model.thinking {
                             HStack(spacing: 8) {
                                 ProgressView().controlSize(.small)
-                                Text("Looking at your numbers").font(Typography.sub).foregroundStyle(Theme.muted)
+                                Text(progressText).font(Typography.sub).foregroundStyle(Theme.muted)
                             }
                             .id("thinking")
                         }
@@ -309,28 +400,54 @@ struct AskView: View {
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
+        // Closing the chat (or locking) frees the person's own model; it's loaded again on the next question.
+        .onDisappear { app.ollama.release(.ask) }
         #if DEBUG
         .task {
             try? await Task.sleep(for: .seconds(5))
             for n in AskView.debugQuestionIndexes where (1...AskModel.suggestions.count).contains(n) {
                 while model.thinking { try? await Task.sleep(for: .milliseconds(100)) }
-                await model.ask(AskModel.suggestions[n - 1], insights: app.insights, version: app.insightsVersion, matcher: app.merchantMatcher)
+                await model.ask(AskModel.suggestions[n - 1], insights: app.insights, version: app.insightsVersion, matcher: app.merchantMatcher,
+                                ollama: app.ollama)
             }
             // `-askText "question|question"` sends free text, for simulator checks.
             let a = ProcessInfo.processInfo.arguments
             if let i = a.firstIndex(of: "-askText"), i + 1 < a.count {
                 for q in a[i + 1].split(separator: "|") {
                     while model.thinking { try? await Task.sleep(for: .milliseconds(100)) }
-                    await model.ask(String(q), insights: app.insights, version: app.insightsVersion, matcher: app.merchantMatcher)
+                    let started = Date()
+                    await model.ask(String(q), insights: app.insights, version: app.insightsVersion, matcher: app.merchantMatcher,
+                                    ollama: app.ollama)
+                    // Made-up demo data only: prints each answer for checks run from Terminal.
+                    if app.isDemo, let m = model.messages.last {
+                        print("ASK [\(Int(Date().timeIntervalSince(started)))s] \(m.question)\n  by: \(m.answeredBy ?? (m.computedDirectly ? "worked out" : "Apple Intelligence"))\(m.note.map { " · note: \($0)" } ?? "")\n  \(m.answer.replacingOccurrences(of: "\n", with: "\n  "))\n  sources: \(m.sources.map { "\($0.title) \($0.value ?? "")" })", terminator: "\n\n")
+                        fflush(stdout)
+                    }
                 }
             }
         }
         #endif
     }
 
+    /// The line under a question while it's being answered.
+    private var progressText: String {
+        switch app.ollama.status {
+        case .starting: "Starting Ollama"
+        case .loading(let m): "Loading \(m) into memory"
+        default: model.progress ?? "Looking at your numbers"
+        }
+    }
+
     private var header: some View {
-        HStack {
-            Text("Ask").font(Typography.title(Device.isMac ? 24 : 30)).foregroundStyle(Theme.ink)
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Ask").font(Typography.title(Device.isMac ? 24 : 30)).foregroundStyle(Theme.ink)
+                if app.ollama.usable {
+                    Label("\(app.ollama.engine.name) on this Mac", systemImage: "cpu")
+                        .font(Typography.tiny).foregroundStyle(Theme.muted)
+                        .help("Answers come from your own Ollama model. It's loaded when you ask and freed when you close Ask.")
+                }
+            }
             Spacer()
             if !model.messages.isEmpty {
                 Button("New chat") { model.reset() }
@@ -414,6 +531,10 @@ struct AskView: View {
                 .frame(maxWidth: 320, alignment: .trailing)
             if !m.answer.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
+                    if let note = m.note {
+                        Label(note, systemImage: "exclamationmark.circle")
+                            .font(Typography.tiny).foregroundStyle(Theme.muted)
+                    }
                     AskAnswerText(text: m.answer)
                     ForEach(m.charts) { AskChartView(chart: $0) }
                     if !m.sources.isEmpty {
@@ -421,6 +542,9 @@ struct AskView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             ForEach(Array(m.sources.enumerated()), id: \.offset) { _, s in sourceRow(s, message: m.id) }
                         }
+                    }
+                    if let by = m.answeredBy {
+                        Text("Answered by \(by) on this Mac").font(Typography.tiny).foregroundStyle(Theme.muted)
                     }
                     if !m.followUps.isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
@@ -476,8 +600,8 @@ struct AskView: View {
         let q = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty, !model.thinking else { return }
         draft = ""
-        let insights = app.insights, version = app.insightsVersion, matcher = app.merchantMatcher
-        Task { await model.ask(q, insights: insights, version: version, matcher: matcher) }
+        let insights = app.insights, version = app.insightsVersion, matcher = app.merchantMatcher, ollama = app.ollama
+        Task { await model.ask(q, insights: insights, version: version, matcher: matcher, ollama: ollama) }
     }
 }
 

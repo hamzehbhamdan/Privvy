@@ -157,6 +157,13 @@ public struct MerchantMatchCache: Codable, Sendable, Equatable {
     public private(set) var lists: [String: [String: Bool]] = [:]
     /// phrase key -> the phrase as the person wrote it ("Coffee"), for showing their lists.
     public private(set) var titles: [String: String] = [:]
+    /// phrase key -> which model judged it, and merchant key -> which model described it ("apple",
+    /// "ollama:gemma4:26b"). Missing means Apple Intelligence, which was the only model before these were kept.
+    public private(set) var judges: [String: String] = [:]
+    public private(set) var describers: [String: String] = [:]
+
+    /// The model id for answers recorded before models were told apart.
+    public static let appleModel = "apple"
 
     public init() {}
 
@@ -166,9 +173,36 @@ public struct MerchantMatchCache: Codable, Sendable, Equatable {
         verdicts = try c.decodeIfPresent([String: [String: Bool]].self, forKey: .verdicts) ?? [:]
         lists = try c.decodeIfPresent([String: [String: Bool]].self, forKey: .lists) ?? [:]
         titles = try c.decodeIfPresent([String: String].self, forKey: .titles) ?? [:]
+        judges = try c.decodeIfPresent([String: String].self, forKey: .judges) ?? [:]
+        describers = try c.decodeIfPresent([String: String].self, forKey: .describers) ?? [:]
     }
 
     // MARK: The model's answers
+
+    /// Forgets the model's verdicts for a phrase so they can be asked again (by a stronger model, say). The
+    /// person's own list for it stays.
+    public mutating func clearVerdicts(_ phrase: String) {
+        let p = MerchantMatch.key(phrase)
+        verdicts[p] = nil
+        judges[p] = nil
+    }
+
+    /// Forgets what kind of place these merchants are, so they're described again.
+    public mutating func clearKinds(_ keys: [String]) {
+        for k in keys { kinds[k] = nil; describers[k] = nil }
+    }
+
+    /// Which model judged a phrase's merchants.
+    public func judge(of phrase: String) -> String { judges[MerchantMatch.key(phrase)] ?? Self.appleModel }
+
+    /// Which model described a merchant.
+    public func describer(of key: String) -> String { describers[key] ?? Self.appleModel }
+
+    /// True when the model has given verdicts for this phrase.
+    public func hasVerdicts(_ phrase: String) -> Bool { !(verdicts[MerchantMatch.key(phrase)] ?? [:]).isEmpty }
+
+    /// Phrases the model has judged merchants for.
+    public var judgedPhrases: [String] { Array(verdicts.keys) }
 
     /// Candidates with no description yet.
     public func undescribed(_ candidates: [MerchantCandidate]) -> [MerchantCandidate] {
@@ -176,10 +210,11 @@ public struct MerchantMatchCache: Codable, Sendable, Equatable {
     }
 
     /// Records what kind of place a merchant is: a few words, trimmed. Empty answers are ignored.
-    public mutating func describe(_ key: String, as kind: String) {
+    public mutating func describe(_ key: String, as kind: String, by model: String = appleModel) {
         let k = kind.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
         guard !key.isEmpty, !k.isEmpty else { return }
         kinds[key] = String(k.prefix(40)).lowercased()
+        if model == Self.appleModel { describers[key] = nil } else { describers[key] = model }
     }
 
     /// Candidates the model hasn't judged for this phrase yet. A reviewed phrase needs no verdict for merchants on
@@ -192,10 +227,13 @@ public struct MerchantMatchCache: Codable, Sendable, Equatable {
 
     /// Records the model's verdicts for one phrase: merchant key -> matches. Merchants it gave no verdict for
     /// stay unjudged.
-    public mutating func record(_ phrase: String, _ answers: [String: Bool]) {
+    public mutating func record(_ phrase: String, _ answers: [String: Bool], by model: String = appleModel) {
         let p = MerchantMatch.key(phrase)
         guard !p.isEmpty, !answers.isEmpty else { return }
         verdicts[p, default: [:]].merge(answers) { _, new in new }
+        // The phrase keeps the name of the person's own model once it has judged it: Apple Intelligence (Siri, or a
+        // question asked with Ollama off) only fills in merchants that are new since. Switching models judges again.
+        if model != Self.appleModel { judges[p] = model }
     }
 
     // MARK: The person's lists

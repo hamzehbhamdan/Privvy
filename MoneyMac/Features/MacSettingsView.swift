@@ -20,6 +20,7 @@ struct MacSettingsView: View {
                 TabView {
                     SwiftUI.Tab("General", systemImage: "gearshape") { MacGeneralSettings() }
                     SwiftUI.Tab("Notifications", systemImage: "bell.badge") { MacNotificationSettings() }
+                    SwiftUI.Tab("Intelligence", systemImage: "sparkles") { MacIntelligenceSettings() }
                     SwiftUI.Tab("Banks", systemImage: "building.columns") { MacBankSettings() }
                     SwiftUI.Tab("Data", systemImage: "externaldrive") { MacDataSettings() }
                 }
@@ -385,7 +386,7 @@ private struct MacDeleteSheet: View {
     }
 }
 
-private extension Text {
+extension Text {
     func settingsFooter() -> some View {
         font(.system(size: 11.5)).foregroundStyle(.secondary)
     }

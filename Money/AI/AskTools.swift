@@ -49,6 +49,8 @@ struct AskResult: Sendable, Identifiable, Equatable {
     var range: DayRange? = nil
     /// Shown as written, never reworded by the model: what it says about how sure it is matters.
     var verbatim = false
+    /// When which places count is the app's guess (no reviewed list): the phrase as it reads in a sentence ("coffee").
+    var guess: String? = nil
     /// For Siri: the same answer without a bulleted list. Nil means `sentence`.
     var spoken: String? = nil
 }
@@ -91,13 +93,15 @@ struct AskData: Sendable {
     let insights: Insights
     /// Decides which merchants a phrase like "coffee" covers. Nil means plain matching only.
     var matcher: MerchantMatcher? = nil
+    /// Which model judges the places a phrase covers. Questions asked with the person's Ollama model use it too.
+    var engine: AIEngine = .apple
     var today: DayKey { insights.today }
 
-    private func money(_ c: Cents, signed: Bool = false) -> String { MoneyFormat.string(c, signed: signed) }
-    private func short(_ d: DayKey) -> String { d.shortLabel(today: today) }
-    private var categories: [Category] { insights.ledger.categories }
+    func money(_ c: Cents, signed: Bool = false) -> String { MoneyFormat.string(c, signed: signed) }
+    func short(_ d: DayKey) -> String { d.shortLabel(today: today) }
+    var categories: [Category] { insights.ledger.categories }
 
-    private func range(_ from: String, _ to: String) -> DayRange? {
+    func range(_ from: String, _ to: String) -> DayRange? {
         guard let a = DayKey(iso: from.trimmingCharacters(in: .whitespaces)),
               let b = DayKey(iso: to.trimmingCharacters(in: .whitespaces)) else { return nil }
         return DayRange(a, b)
@@ -115,7 +119,7 @@ struct AskData: Sendable {
         return r
     }
 
-    private func bad(_ tool: String, _ why: String) -> AskResult {
+    func bad(_ tool: String, _ why: String) -> AskResult {
         AskResult(tool: tool, source: nil, detail: "Error: \(why)", sentence: "I couldn't read that request (\(why)).")
     }
 
@@ -129,10 +133,10 @@ struct AskData: Sendable {
     }
 
     /// "1 purchase", "30 purchases".
-    private func count(_ n: Int, _ one: String) -> String { "\(n.formatted()) \(n == 1 ? one : one + "s")" }
+    func count(_ n: Int, _ one: String) -> String { "\(n.formatted()) \(n == 1 ? one : one + "s")" }
 
     /// Built-in category names read lowercase in a sentence ("on groceries"); names the user typed stay as typed.
-    private func inSentence(_ id: CategoryID) -> String {
+    func inSentence(_ id: CategoryID) -> String {
         let name = insights.category(id).name
         guard Category.seed.contains(where: { $0.id == id }) else { return name }
         return name.prefix(1).lowercased() + name.dropFirst()
@@ -178,7 +182,7 @@ struct AskData: Sendable {
         let m: PhraseMatch
         if let matcher {
             let history = range == nil ? candidates : insights.summary.merchantCandidates(in: nil)
-            m = await matcher.merchants(for: phrase, capitalized: capitalized, among: candidates, history: history)
+            m = await matcher.merchants(for: phrase, capitalized: capitalized, among: candidates, history: history, engine: engine)
         } else {
             m = PhraseMatch(counted: MerchantMatch.plain(phrase, in: candidates))
         }
@@ -187,7 +191,7 @@ struct AskData: Sendable {
     }
 
     /// "Corner Bean Coffee, Starbucks and 2 more".
-    private func places(_ list: [MerchantCandidate]) -> String? {
+    func places(_ list: [MerchantCandidate]) -> String? {
         let names = list.map(\.name)
         switch names.count {
         case 0: return nil
@@ -246,7 +250,7 @@ struct AskData: Sendable {
 
     /// The phrase as the person wrote it ("Starbucks", not "starbucks"). A capital that only starts the question
     /// doesn't count. Without a question (Siri), the words as said.
-    private func written(_ p: String, what: String, question: String) -> String {
+    func written(_ p: String, what: String, question: String) -> String {
         if !question.isEmpty {
             let q = question
             guard let r = q.range(of: p, options: .caseInsensitive), r.lowerBound != q.startIndex else { return p }
@@ -324,7 +328,7 @@ struct AskData: Sendable {
                               review: review),
             detail: "Spending \(on) \(when) (\(r.start.iso) to \(r.end.iso)): \(total) across \(count(s.count, "purchase"))."
                 + (list.isEmpty ? "" : " Places: \(list.joined(separator: "; ")).") + " Answer: \(sentence)",
-            sentence: sentence, range: r, verbatim: true, spoken: spoken)
+            sentence: sentence, range: r, verbatim: true, guess: m.certain ? nil : name, spoken: spoken)
     }
 
     // MARK: Income

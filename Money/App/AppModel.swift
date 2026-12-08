@@ -40,6 +40,11 @@ final class AppModel {
     /// Merchants already sent to the model this launch, so a low-confidence answer isn't asked again in a loop.
     private var askedModel: Set<String> = []
     private(set) var isCategorizing = false
+    /// Merchants sorted so far and in all, while the person's Ollama model sorts them again.
+    private(set) var sortingProgress: SortingProgress?
+    struct SortingProgress: Equatable { var done: Int; var total: Int }
+    /// The person's own Ollama model, on the Mac (Settings › Intelligence). Off unless they turn it on.
+    let ollama = OllamaRuntime()
     /// Every merchant with its totals, rebuilt on each reload.
     private(set) var merchants: [MerchantSummary] = []
     /// Rule suggestions the user said "Not now" to, by merchant key.
@@ -960,11 +965,65 @@ final class AppModel {
                                                     confidence: .high, updatedAt: Date())])
     }
 
-    /// Asks the model again about every merchant still uncategorized, including ones it was unsure about.
+    /// Asks the model again about every merchant still uncategorized, including ones it was unsure about. With
+    /// Ollama on, the person's own model does it.
     func categorizeRemaining() async {
+        if ollama.usable {
+            await sortWithOllama(needsModelMerchants)
+            return
+        }
         askedModel.subtract(needsModelMerchants)
         await categorizeWithModel()
         if !isCategorizing { show(needsModelMerchants.isEmpty ? "Everything has a category" : "Categories updated") }
+    }
+
+    /// Sorts every merchant a model placed, and every one still waiting, again with the person's Ollama model.
+    /// Rules and the person's own choices aren't touched. Sure answers replace the old ones; unsure ones wait in
+    /// Needs a look and leave the old category as it was.
+    func sortAgainWithOllama() async {
+        let placed = ledger.merchantMap.filter { $0.source == .model }.map(\.normalizedMerchant)
+        await sortWithOllama(placed + needsModelMerchants)
+    }
+
+    private func sortWithOllama(_ merchants: [String]) async {
+        let all = Array(Set(merchants))
+        guard ollama.usable, !isCategorizing else { return }
+        guard !all.isEmpty else { show("Nothing to sort"); return }
+        isCategorizing = true
+        sortingProgress = SortingProgress(done: 0, total: all.count)
+        defer {
+            isCategorizing = false
+            sortingProgress = nil
+            ollama.release(.sorting)
+        }
+        do {
+            try await ollama.prepare(.sorting)
+        } catch {
+            show("Couldn't start \(ollama.engine.name): \(error.localizedDescription)")
+            return
+        }
+        let before = Dictionary(ledger.merchantMap.map { ($0.normalizedMerchant, $0.categoryID) }, uniquingKeysWith: { a, _ in a })
+        let result = await MerchantCategorizer.categorize(merchants: all, ledger: ledger, engine: ollama.engine) { done, total in
+            self.sortingProgress = SortingProgress(done: done, total: total)
+        }
+        // An unsure answer that agrees with the category already there needs no look.
+        let asked = Set(all)
+        aiReview = aiReview.filter { !asked.contains($0.normalizedMerchant) }
+            + result.review.filter { before[$0.normalizedMerchant] != $0.categoryID }
+        let updates = result.apply.filter { before[$0.normalizedMerchant] != $0.categoryID }
+        if !updates.isEmpty { await saveMerchantMappings(updates) }
+        let name = ollama.engine.name
+        let placed = updates.filter { before[$0.normalizedMerchant] == nil }.count
+        let changed = updates.count - placed
+        if result.apply.isEmpty && result.review.isEmpty {
+            show("\(name) didn't answer. Try again, or pick a smaller model.")
+        } else if updates.isEmpty {
+            show("\(name) agreed with every category")
+        } else {
+            let parts = [changed > 0 ? "changed \(changed) of \(all.count - placed) categories" : nil,
+                         placed > 0 ? "sorted \(placed) new merchant\(placed == 1 ? "" : "s")" : nil].compactMap { $0 }
+            show("\(name) " + parts.joined(separator: " and "))
+        }
     }
 
     func deleteRule(_ id: UUID) async {

@@ -323,6 +323,15 @@ Each month's budget is editable and saved with that month.
 - Keep a rolling transcript and start a fresh session before the context fills.
 - Acceptance: 20 scripted questions, each answered with numbers that match the calculators exactly.
 
+### 8.5 Your own model with Ollama (Mac, optional)
+
+- Settings › Intelligence: turn it on, pick a model installed in Ollama (only local models that can use tools), and choose whether a reasoning model thinks first. It shows whether Ollama is running, with Start Ollama or Get Ollama when it isn't.
+- Only http://127.0.0.1:11434. Cloud models are refused before anything is sent.
+- The model is loaded on the first question and unloaded when Ask closes, the app locks or quits. Finances opens Ollama if it isn't running.
+- Ask: the 8.4 tools plus `categoryBreakdown`, `monthlyTotals`, `merchantProfile`, `subscriptions`, `cashFlow`, `investments` and `calculate`, up to 8 rounds of tool calls. Same rules: totals only, every figure from a tool, a guess says so. An answer with a figure no tool gave is sent back for a fix (at most twice), then dropped. On any failure, Apple Intelligence or the worked-out answer replies, with a note.
+- Sorting: Sort Again (Settings, and the AI review page) re-categorizes every model-placed or waiting merchant; Check Again (a place list) re-judges a phrase. Both use JSON-schema output and never touch rules or the person's own choices.
+- Acceptance: on the demo data, multi-step questions (averages, comparisons, what-ifs) come back with figures that match the calculators, and closing Ask leaves no model loaded.
+
 ---
 
 ## 9. Screens

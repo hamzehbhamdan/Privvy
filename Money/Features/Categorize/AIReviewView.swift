@@ -15,7 +15,7 @@ struct AIReviewView: View {
             statusCard
             if !app.aiReview.isEmpty {
                 Card("Needs a look", warning: "\(app.aiReview.count)",
-                     info: "Apple Intelligence wasn't sure about these, so it didn't change them. Accept its guess or pick another category.") {
+                     info: "\(app.ollama.usable ? "The model" : "Apple Intelligence") wasn't sure about these, so it didn't change them. Accept its guess or pick another category.") {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         ForEach(app.aiReview, id: \.normalizedMerchant) { m in
                             reviewRow(m, merchant: byKey[m.normalizedMerchant], ins: ins)
@@ -46,7 +46,9 @@ struct AIReviewView: View {
         return Card("How it works") {
             Text("When your bank leaves a merchant uncategorized or files it under a catch-all, Apple Intelligence picks a category on this \(Device.model). It sees merchant names, your bank's category label and typical amounts, never whole transactions. Your rules and your own changes always win.")
                 .font(Typography.sub).foregroundStyle(Theme.muted)
-            if let reason = AIAvailability.unavailableReason {
+            if app.ollama.usable {
+                ownModelRow
+            } else if let reason = AIAvailability.unavailableReason {
                 Callout { Text(reason) }
             } else {
                 HStack {
@@ -66,6 +68,38 @@ struct AIReviewView: View {
                         .disabled(app.isCategorizing)
                     }
                 }
+            }
+        }
+    }
+
+    /// With Ollama on (Mac): sort everything again with the person's own model, with how far it's got.
+    private var ownModelRow: some View {
+        let name = app.ollama.engine.name
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Sort again with \(name)").font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.ink)
+                    Text("Your own model on this \(Device.model) looks at every merchant a model sorted, and every one still waiting. Sure answers replace the old ones; unsure ones wait here. Your rules and your own changes stay.")
+                        .font(Typography.tiny).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 12)
+                Button {
+                    Task { await app.sortAgainWithOllama() }
+                } label: {
+                    HStack(spacing: 6) {
+                        if app.isCategorizing { ProgressView().controlSize(.small).tint(.white) } else { Image(systemName: "sparkles") }
+                        Text(app.isCategorizing ? "Sorting…" : "Sort Again")
+                    }
+                }
+                .buttonStyle(.pill)
+                .disabled(app.isCategorizing)
+            }
+            if let p = app.sortingProgress {
+                ProgressView(value: Double(p.done), total: Double(max(p.total, 1))) {
+                    Text(p.done == 0 ? "Loading \(name)…" : "\(p.done) of \(p.total) merchants")
+                        .font(Typography.tiny).foregroundStyle(Theme.muted)
+                }
+                .tint(Theme.accent)
             }
         }
     }

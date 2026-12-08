@@ -24,6 +24,7 @@ struct PlaceListView: View {
     @State private var search = ""
     @State private var loaded = false
     @State private var checking = false
+    @State private var rechecking = false
     @State private var saving = false
     @State private var confirmForget = false
 
@@ -73,6 +74,20 @@ struct PlaceListView: View {
                     if !search.trimmingCharacters(in: .whitespaces).isEmpty, found.isEmpty {
                         Text("None of your other merchants from the last year match.")
                             .font(Typography.sub).foregroundStyle(Theme.muted)
+                    }
+                }
+                if app.ollama.usable {
+                    Section {
+                        Button { recheck() } label: {
+                            HStack(spacing: 8) {
+                                if rechecking { ProgressView().controlSize(.small) } else { Image(systemName: "sparkles") }
+                                Text(rechecking ? "Checking with \(app.ollama.engine.name)…" : "Check again with \(app.ollama.engine.name)")
+                            }
+                        }
+                        .disabled(!loaded || checking || rechecking || saving)
+                    } footer: {
+                        Text("Asks your own model, on this Mac, about every merchant from the last year again."
+                             + (review.reviewed ? " Your ticks stay as they are; new places it finds show as Suggested." : ""))
                     }
                 }
                 if review.reviewed {
@@ -135,9 +150,36 @@ struct PlaceListView: View {
         loaded = true
         checking = true
         let capitalized = review.name.first?.isUppercase ?? false
-        show(await matcher.merchants(for: review.phrase, capitalized: capitalized, among: all, history: all), among: all)
+        // With Ollama on, the person's own model checks the merchants it hasn't judged (Apple Intelligence if it
+        // can't start).
+        var ownModel = false
+        if app.ollama.usable { ownModel = (try? await app.ollama.prepare(.sorting)) != nil }
+        show(await matcher.merchants(for: review.phrase, capitalized: capitalized, among: all, history: all,
+                                     engine: ownModel ? app.ollama.engine : .apple), among: all)
+        if app.ollama.usable { app.ollama.release(.sorting) }
         kinds = await matcher.kinds(for: rows.map(\.id))
         checking = false
+    }
+
+    /// Asks the person's own model about every merchant of the last year again. Without a saved list, the rows are
+    /// replaced by its answer; with one, the person's ticks stay and anything new shows as Suggested.
+    private func recheck() {
+        rechecking = true
+        let ollama = app.ollama, matcher = app.merchantMatcher
+        let all = rows.map(\.place) + others
+        Task {
+            defer { rechecking = false; ollama.release(.sorting) }
+            do {
+                try await ollama.prepare(.sorting)
+            } catch {
+                app.show("Couldn't start \(ollama.engine.name): \(error.localizedDescription)")
+                return
+            }
+            let m = await matcher.recheck(review.phrase, among: all, engine: ollama.engine)
+            if !review.reviewed { rows = [] }
+            show(m, among: all)
+            kinds = await matcher.kinds(for: rows.map(\.id))
+        }
     }
 
     /// Adds the places `match` counts or suggests that aren't rows yet. Rows already shown keep the person's ticks.

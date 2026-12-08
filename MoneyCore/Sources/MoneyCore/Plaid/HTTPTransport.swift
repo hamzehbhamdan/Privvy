@@ -35,10 +35,12 @@ public protocol HTTPTransport: Sendable {
 public struct URLSessionTransport: HTTPTransport {
     private let session: URLSession
 
-    public init() {
+    /// `resourceTimeout` caps a whole request. Plaid calls finish well inside a minute; a local model loading
+    /// gigabytes from disk and then writing an answer can take a few.
+    public init(resourceTimeout: TimeInterval = 60) {
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = 20
-        config.timeoutIntervalForResource = 60
+        config.timeoutIntervalForResource = resourceTimeout
         config.urlCache = nil
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
         config.httpCookieStorage = nil

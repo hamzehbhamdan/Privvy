@@ -278,7 +278,6 @@ extension AskData {
         }
     }
 
-    private func money(_ c: Cents, signed: Bool = false) -> String { MoneyFormat.string(c, signed: signed) }
 }
 
 private extension Fmt {
