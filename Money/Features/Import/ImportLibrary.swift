@@ -46,7 +46,7 @@ struct ImportLibrary: Codable, Sendable {
 
     func save() throws {
         guard let url = Self.url else { return }
-        try JSONEncoder().encode(self).write(to: url, options: [.atomic, .completeFileProtection])
+        try JSONEncoder().encode(self).write(to: url, options: .privateFile)
     }
 
     static func delete() {

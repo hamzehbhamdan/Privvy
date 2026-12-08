@@ -1058,7 +1058,7 @@ final class AppModel {
         let data = try await Task.detached { try BackupCodec.encode(payload, password: password) }.value
         let stamp = today.iso
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("Finances-\(stamp).moneybackup")
-        try data.write(to: url, options: [.atomic, .completeFileProtection])
+        try data.write(to: url, options: .privateFile)
         return url
     }
 

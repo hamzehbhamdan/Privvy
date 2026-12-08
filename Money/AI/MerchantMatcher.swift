@@ -230,7 +230,7 @@ actor MerchantMatcher {
 
     private func save() {
         guard let file, let data = try? JSONEncoder().encode(cache) else { return }
-        try? data.write(to: file, options: [.atomic, .completeFileProtection])
+        try? data.write(to: file, options: .privateFile)
     }
 
     // MARK: Model
