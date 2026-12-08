@@ -27,36 +27,41 @@ enum IntentAnswers {
         return app.insights
     }
 
-    /// Answer text for speech: bullet lines become one sentence ("Rent $1,850 on Dec 10; Netflix $15.49 on Dec 12").
+    /// Answer text for speech: each run of bullet lines becomes one sentence where it stands
+    /// ("Rent $1,850 on Dec 10; Netflix $15.49 on Dec 12."), so a line after the list stays after it.
     static func spoken(_ text: String) -> String {
-        var lead: [String] = [], items: [String] = []
+        var parts: [String] = [], items: [String] = []
+        func flush() {
+            guard !items.isEmpty else { return }
+            parts.append(items.joined(separator: "; ") + ".")
+            items = []
+        }
         for raw in text.components(separatedBy: .newlines) {
             let line = raw.trimmingCharacters(in: .whitespaces)
             guard !line.isEmpty else { continue }
             if let marker = ["- ", "• ", "* "].first(where: { line.hasPrefix($0) }) {
                 items.append(String(line.dropFirst(marker.count)))
             } else {
-                lead.append(line)
+                flush()
+                parts.append(line)
             }
         }
-        var out = lead.joined(separator: " ")
-        if !items.isEmpty {
-            if out.hasSuffix(":") || out.isEmpty { out += (out.isEmpty ? "" : " ") + items.joined(separator: "; ") + "." }
-            else { out += " " + items.joined(separator: "; ") + "." }
-        }
-        return out.replacingOccurrences(of: "**", with: "")
+        flush()
+        return parts.joined(separator: " ").replacingOccurrences(of: "**", with: "")
     }
 }
 
 // MARK: - Spending
 
 enum SpendPeriod: String, AppEnum {
-    case today, thisWeek, thisMonth, lastMonth, thisYear
+    case today, thisWeek, pastMonth, thisMonth, lastMonth, thisYear
 
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Period"
     static let caseDisplayRepresentations: [SpendPeriod: DisplayRepresentation] = [
         .today: DisplayRepresentation(title: "Today", synonyms: ["today"]),
         .thisWeek: DisplayRepresentation(title: "This Week", synonyms: ["this week", "the past week", "the last 7 days"]),
+        .pastMonth: DisplayRepresentation(title: "Past Month", synonyms: ["this past month", "the past month", "past month",
+                                                                           "the last 30 days", "last 30 days", "the past 30 days"]),
         .thisMonth: DisplayRepresentation(title: "This Month", synonyms: ["this month"]),
         .lastMonth: DisplayRepresentation(title: "Last Month", synonyms: ["last month"]),
         .thisYear: DisplayRepresentation(title: "This Year", synonyms: ["this year"]),
@@ -67,6 +72,7 @@ enum SpendPeriod: String, AppEnum {
         switch self {
         case .today: DayRange(today, today)
         case .thisWeek: DayRange(today.adding(days: -6), today)
+        case .pastMonth: DayRange(today.adding(days: -29), today)
         case .thisMonth: DayRange(today.monthKey.firstDay, today)
         case .lastMonth: DayRange(today.monthKey.adding(months: -1).firstDay, today.monthKey.adding(months: -1).lastDay)
         case .thisYear: DayRange(DayKey(today.year, 1, 1), today)
@@ -77,6 +83,7 @@ enum SpendPeriod: String, AppEnum {
         switch self {
         case .today: "today"
         case .thisWeek: "in the last 7 days"
+        case .pastMonth: "in the last 30 days"
         case .thisMonth: "this month"
         case .lastMonth: "last month"
         case .thisYear: "this year"
@@ -134,6 +141,79 @@ struct SpendingIntent: AppIntent {
             ?? ins.summary.totalSpending(range: range)
         let text = "You've spent \(Fmt.money(cents))\(category.map { " on \($0.name)" } ?? "") \(period.phrase)."
         return .result(value: Double(cents) / 100, dialog: "\(text)")
+    }
+}
+
+// MARK: - Spending on anything
+
+/// Anything someone might ask about their spending on: a category, a store, or an everyday thing like coffee.
+/// Siri hears the suggested ones in a phrase; typed or spoken answers to "on what?" can be anything.
+struct SpendingSubjectEntity: AppEntity {
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Spending on"
+    static let defaultQuery = SpendingSubjectQuery()
+    /// The words as said: "coffee", "Starbucks", "Groceries".
+    var id: String
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(id)") }
+
+    /// Everyday things people ask about, so Siri recognizes them in a phrase. Which purchases count is decided
+    /// from the person's own merchants when they ask (see `MerchantMatcher`), not from this list.
+    static let everyday = [
+        "coffee", "gas", "fast food", "takeout", "food delivery", "eating out", "restaurants", "groceries", "alcohol",
+        "bars", "rideshares", "Uber", "taxis", "parking", "tolls", "public transit", "flights", "hotels", "streaming",
+        "subscriptions", "pharmacy", "haircuts", "pets", "video games", "clothes", "books", "gifts",
+    ]
+}
+
+struct SpendingSubjectQuery: EntityStringQuery {
+    @Dependency private var app: AppModel
+
+    func entities(for identifiers: [String]) async throws -> [SpendingSubjectEntity] {
+        identifiers.map { SpendingSubjectEntity(id: $0) }
+    }
+
+    @MainActor func entities(matching string: String) async throws -> [SpendingSubjectEntity] {
+        let q = string.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { return [] }
+        let others = await suggested().filter { $0.lowercased() != q.lowercased() && $0.lowercased().contains(q.lowercased()) }
+        return ([q] + others.prefix(5)).map { SpendingSubjectEntity(id: $0) }
+    }
+
+    @MainActor func suggestedEntities() async throws -> [SpendingSubjectEntity] {
+        await suggested().map { SpendingSubjectEntity(id: $0) }
+    }
+
+    /// Everyday things, the person's categories and their most-used stores of the last 90 days.
+    @MainActor private func suggested() async -> [String] {
+        await app.load()
+        let ins = app.insights
+        let categories = app.ledger.categories.filter { $0.kind == .spending && $0.id != .uncategorized }.map(\.name)
+        let stores = ins.summary.topMerchants(range: DayRange(ins.today.adding(days: -89), ins.today), limit: 15).map(\.merchant)
+        var seen = Set<String>(), out: [String] = []
+        for s in SpendingSubjectEntity.everyday + categories + stores where seen.insert(s.lowercased()).inserted { out.append(s) }
+        return out
+    }
+}
+
+struct SpendingOnIntent: AppIntent {
+    static let title: LocalizedStringResource = "Spending On"
+    static let description = IntentDescription("How much you've spent on something: coffee, gas, a category or a store.")
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+
+    @Parameter(title: "On", requestValueDialog: "What do you want to know about?") var subject: SpendingSubjectEntity
+    @Parameter(title: "Period", default: .pastMonth) var period: SpendPeriod
+    @Dependency private var app: AppModel
+
+    static var parameterSummary: some ParameterSummary { Summary("Spending on \(\.$subject) \(\.$period)") }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<Double> & ProvidesDialog {
+        let ins = try await IntentAnswers.insights(app)
+        let range = period.range(today: ins.today)
+        let data = AskData(insights: ins, matcher: app.merchantMatcher)
+        let r = await data.spending(what: subject.id, from: range.start.iso, to: range.end.iso, context: AskContext(range: range))
+        let cents = AnswerCheck.amounts(in: r.source?.value ?? "").first ?? 0
+        let said = r.spoken ?? IntentAnswers.spoken(r.sentence)
+        return .result(value: Double(cents) / 100, dialog: "\(said)")
     }
 }
 
@@ -223,7 +303,7 @@ struct AskMoneyIntent: AppIntent {
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
         let ins = try await IntentAnswers.insights(app)
         let model = AskModel()
-        await model.ask(question, insights: ins)
+        await model.ask(question, insights: ins, matcher: app.merchantMatcher)
         let answer = IntentAnswers.spoken(model.messages.last?.answer ?? "")
         let text = answer.isEmpty ? "I couldn't answer that. Try asking in a different way." : answer
         return .result(value: text, dialog: "\(text)")
@@ -240,6 +320,15 @@ struct MoneyShortcuts: AppShortcutsProvider {
             "\(.applicationName) spending",
             "\(.applicationName) spending \(\.$period)",
         ], shortTitle: "Spending", systemImageName: "creditcard")
+        AppShortcut(intent: SpendingOnIntent(), phrases: [
+            "Ask \(.applicationName) how much money I spent on \(\.$subject) this past month",
+            "Ask \(.applicationName) how much I spent on \(\.$subject) this past month",
+            "Ask \(.applicationName) how much money I spent on \(\.$subject)",
+            "Ask \(.applicationName) how much I spent on \(\.$subject)",
+            "How much did I spend on \(\.$subject) in \(.applicationName)",
+            "How much have I spent on \(\.$subject) in \(.applicationName)",
+            "\(.applicationName) spending on \(\.$subject)",
+        ], shortTitle: "Spending On", systemImageName: "cup.and.saucer")
         AppShortcut(intent: NetWorthIntent(), phrases: [
             "What's my net worth in \(.applicationName)",
             "\(.applicationName) net worth",

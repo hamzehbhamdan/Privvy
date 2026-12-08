@@ -29,6 +29,11 @@ final class AppModel {
     private(set) var isDemo = UserDefaults.standard.bool(forKey: AppModel.demoKey)
     /// Real data always comes from Plaid Production. `.demo` only while a demo is showing.
     var mode: PlaidMode { isDemo ? .demo : .production }
+    /// Which merchants a phrase like "coffee" covers, as the on-device model judged them. Answers about demo
+    /// merchants stay in memory and never reach the file real answers are kept in.
+    private let realMatcher = MerchantMatcher(persistent: true)
+    private let demoMatcher = MerchantMatcher(persistent: false)
+    var merchantMatcher: MerchantMatcher { isDemo ? demoMatcher : realMatcher }
     private(set) var needsModelMerchants: [String] = []
     /// Low-confidence model guesses waiting for a human (spec 8.2). Not applied.
     private(set) var aiReview: [MerchantMapping] = []
@@ -223,6 +228,13 @@ final class AppModel {
         aiReview.removeAll { mapped.contains($0.normalizedMerchant) }
         updateWidgets()
         Task { await notify() }
+        // Siri phrases name the person's own categories and stores ("how much did I spend on Starbucks").
+        MoneyShortcuts.updateAppShortcutParameters()
+        // Describe new merchants now, so "how much did I spend on coffee?" only waits for the quick step.
+        let matcher = merchantMatcher, summary = fresh.summary, day = fresh.today
+        Task.detached(priority: .utility) {
+            await matcher.prepare(summary.merchantCandidates(in: DayRange(day.adding(days: -364), day)))
+        }
     }
 
     // MARK: Notifications
@@ -1018,6 +1030,7 @@ final class AppModel {
         MoneyNotifier.forgetHistory()
         ImportLibrary.delete()
         await PriceHistory.shared.clear()
+        await realMatcher.removeAll()
         let defaults = UserDefaults.standard
         defaults.removeObject(forKey: "rules.dismissed")
         defaults.removeObject(forKey: Self.recomputeVersionKey)

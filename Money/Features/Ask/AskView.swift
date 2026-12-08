@@ -7,7 +7,7 @@ struct AskMessage: Identifiable, Equatable {
     let id = UUID()
     var question: String
     var answer: String = ""
-    var chips: [String] = []
+    var sources: [AskSource] = []
     var charts: [AskChart] = []
     /// True when the answer was worked out directly from the numbers instead of by the model.
     var computedDirectly = false
@@ -28,18 +28,22 @@ final class AskModel {
     private var exchangesInSession = 0
     /// The data version the session's tools were built from.
     private var sessionVersion = 0
+    /// The dates the last answer covered, kept for a follow-up such as "what about Starbucks?".
+    private var lastRange: DayRange?
+    /// Every figure the tools have produced in this chat; an answer may repeat any of them.
+    private var knownFigures: [Cents] = []
     /// Start a fresh session after this many exchanges so the 4,096 token window never fills (spec 8.1, 8.4).
     static let maxExchangesPerSession = 6
 
     static let suggestions = [
-        "How much did I spend on dining this month?",
+        "How much did I spend on coffee last month?",
         "What's due in the next week?",
-        "How has my net worth changed this year?",
         "Am I on track with my budget?",
+        "How has my net worth changed this year?",
         "Chart my spending by month",
     ]
 
-    func ask(_ raw: String, insights: Insights, version: Int = 0) async {
+    func ask(_ raw: String, insights: Insights, version: Int = 0, matcher: MerchantMatcher? = nil) async {
         let question = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty, !thinking else { return }
         let message = AskMessage(question: question)
@@ -48,10 +52,13 @@ final class AskModel {
         messages.append(message)
         thinking = true
         defer { thinking = false }
-        let data = AskData(insights: insights)
+        let data = AskData(insights: insights, matcher: matcher)
         // A sync or edit since the session began means its tools hold old numbers: start over.
-        if session != nil, version != sessionVersion { session = nil }
+        if session != nil, version != sessionVersion { session = nil; knownFigures = [] }
         sessionVersion = version
+        // The dates the question names win over the model's; a follow-up keeps the last answer's dates.
+        let named = QueryParser.period(in: question, today: data.today).flatMap { $0.range(today: data.today) }
+        let range = named ?? (Self.isFollowUp(question) ? lastRange : nil)
 
         // The chat can be cleared while the answer is being worked out; a result for a gone message is dropped.
         func update(_ change: (inout AskMessage) -> Void) {
@@ -68,23 +75,26 @@ final class AskModel {
                 $0.computedDirectly = true
                 if talk.offersSuggestions { $0.followUps = Array(Self.suggestions.filter { !asked.contains($0) }.prefix(3)) }
             }
-        } else if let r = AskFallback.chart(question, data: data), let chart = r.chart {
+        } else if let r = await AskFallback.chart(question, data: data), let chart = r.chart {
             // A plain chart request: draw it and describe it from the same numbers, so the words can't disagree.
             update {
                 $0.answer = r.sentence
                 $0.charts = [chart]
                 $0.computedDirectly = true
             }
-        } else if AIAvailability.isAvailable, let r = await askModel(question, data: data) {
+        } else if AIAvailability.isAvailable, let r = await askModel(question, data: data, range: range),
+                  let text = checked(r.text, results: r.results) {
+            remember(r.results)
             update {
-                $0.answer = Self.repaired(r.text, results: r.results)
-                $0.chips = r.results.filter { $0.chart == nil }.map(\.chip)
+                $0.answer = text
+                $0.sources = Self.sources(for: text, results: r.results)
                 $0.charts = Array(r.results.compactMap(\.chart).suffix(2))
             }
-        } else if let r = AskFallback.answer(question, data: data) {
+        } else if let r = await AskFallback.answer(question, data: data, range: range) {
+            remember(r.results)
             update {
                 $0.answer = r.text
-                $0.chips = r.results.filter { $0.chart == nil }.map(\.chip)
+                $0.sources = Self.sources(for: r.text, results: r.results)
                 $0.charts = r.results.compactMap(\.chart)
                 $0.computedDirectly = true
             }
@@ -96,6 +106,42 @@ final class AskModel {
             }
         }
         update { $0.pending = false }
+    }
+
+    /// "What about Starbucks?", "and gas?": a short question that leans on the one before it.
+    static func isFollowUp(_ question: String) -> Bool {
+        let q = question.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        let starts = ["what about", "how about", "and ", "what of", "same for", "or ", "now ", "ok and", "okay and"]
+        return starts.contains { q.hasPrefix($0) } || q.split(separator: " ").count <= 3
+    }
+
+    private func remember(_ results: [AskResult]) {
+        if let r = results.compactMap(\.range).last { lastRange = r }
+        knownFigures += results.flatMap { AnswerCheck.amounts(in: $0.detail) + AnswerCheck.amounts(in: $0.sentence) }
+    }
+
+    /// The model's words when every dollar figure in them came from a tool (now or earlier in the chat);
+    /// otherwise the tools' own sentences. Nil when there's nothing trustworthy to show.
+    private func checked(_ text: String, results: [AskResult]) -> String? {
+        // A guess about which places count says so, in the tools' own words: the model doesn't get to drop that.
+        let plain = results.filter { $0.chart == nil && $0.source != nil }
+        if plain.contains(where: \.verbatim) {
+            var seen = Set<String>()
+            return plain.map(\.sentence).filter { seen.insert($0).inserted }.joined(separator: "\n")
+        }
+        let text = Self.repaired(text, results: results)
+        let known = knownFigures + results.flatMap { AnswerCheck.amounts(in: $0.detail) + AnswerCheck.amounts(in: $0.sentence) }
+        if AnswerCheck.unsupported(in: text, known: known).isEmpty { return text }
+        let sentences = results.filter { $0.chart == nil && $0.source != nil }.map(\.sentence)
+        return sentences.isEmpty ? nil : sentences.joined(separator: "\n")
+    }
+
+    /// Sources whose figures the answer mentions; all of them (up to 3) when it mentions none.
+    static func sources(for answer: String, results: [AskResult]) -> [AskSource] {
+        var all: [AskSource] = []
+        for s in results.compactMap(\.source) where !all.contains(s) { all.append(s) }
+        let mentioned = all.filter { s in s.figures.contains { AnswerCheck.mentions(answer, $0) } }
+        return Array((mentioned.isEmpty ? all : mentioned).prefix(3))
     }
 
     /// True when that answer ended with a question, so "yes" or "no" is a reply to it.
@@ -112,21 +158,41 @@ final class AskModel {
         return plain[0].sentence
     }
 
+    /// Works an answer out again after its list of places was reviewed, so it shows the new total.
+    func refresh(_ id: UUID, review: AskReview, insights: Insights, matcher: MerchantMatcher?) async {
+        let data = AskData(insights: insights, matcher: matcher)
+        let r = await data.spending(what: review.phrase, from: review.range.start.iso, to: review.range.end.iso,
+                                    context: AskContext(question: review.question, range: review.range))
+        guard let i = messages.firstIndex(where: { $0.id == id }), let source = r.source else { return }
+        remember([r])
+        if let j = messages[i].sources.firstIndex(where: { $0.review?.phrase == review.phrase }) {
+            messages[i].sources[j] = source
+        }
+        // The whole answer was about this phrase: it's replaced. Otherwise the new sentence is added.
+        if messages[i].sources.count <= 1 {
+            messages[i].answer = r.sentence
+        } else if !messages[i].answer.contains(r.sentence) {
+            messages[i].answer += "\n" + r.sentence
+        }
+    }
+
     func reset() {
         messages = []
         session = nil
         exchangesInSession = 0
+        lastRange = nil
+        knownFigures = []
     }
 
     // MARK: Model path
 
-    private func askModel(_ question: String, data: AskData) async -> (text: String, results: [AskResult])? {
+    private func askModel(_ question: String, data: AskData, range: DayRange?) async -> (text: String, results: [AskResult])? {
         for attempt in 0..<2 {
             if session == nil || exchangesInSession >= Self.maxExchangesPerSession || attempt > 0 {
                 startSession(data: data)
             }
             _ = log.drain()
-            log.question = question
+            log.context = AskContext(question: question, range: range)
             do {
                 let response = try await session!.respond(to: question, options: GenerationOptions(temperature: 0.2))
                 exchangesInSession += 1
@@ -148,27 +214,31 @@ final class AskModel {
         let recap = messages.dropLast().filter { !$0.answer.isEmpty && !$0.smallTalk }.suffix(2)
             .map { "Q: \($0.question) A: \($0.answer.prefix(160))" }.joined(separator: "\n")
         let today = data.today
+        let lastMonth = today.monthKey.adding(months: -1)
         var text = """
-        You answer questions about the user's personal finances using tools. Today is \(today.iso).
-        Reply only to the newest message. Never repeat an earlier answer unless the user asks for it again. \
-        If the newest message is small talk or isn't about money, reply in one short friendly sentence without \
-        calling any tool, and say you can help with spending, budgets, bills, balances and net worth. \
-        For questions about money, call a tool to get the numbers. Answer in 1 to 3 full sentences using only \
-        numbers the tools return; a single number always goes in a sentence that says what it is. \
-        When the answer names three or more items (merchants, categories, accounts, bills, transactions), \
-        write one short lead sentence, then put each item on its own line starting with "- ". \
-        Otherwise write a single short paragraph with no line breaks. Don't use bold, headings or tables. \
-        Never add, subtract or estimate numbers yourself. If a question is outside the data, say so. \
-        When the user asks to show, see, chart, plot, break down or compare spending, income, net worth or investments \
-        over time or by category or merchant, call showChart, \
-        then reply with one short sentence and don't repeat the chart's values. \
-        Keep any caveat a tool states (for example, that investments are only tracked from a date). \
-        Dates passed to tools are yyyy-mm-dd; months are yyyy-mm. "This month" means \(today.monthKey.firstDay.iso) to \(today.iso). \
-        Spending categories: \(data.categoryNames).
+        You answer the user's questions about their own money using tools. \
+        Today is \(Fmt.dayNames[today.weekday]), \(Fmt.month(today.monthKey).split(separator: " ")[0]) \(today.day), \(today.year) (\(today.iso)).
+        Answer only the newest message.
+        For any question about their money, call a tool first, then answer in one or two short sentences, talking to \
+        the user as "you", for example "You spent $40.00 on coffee in November." Use only figures a tool returned, \
+        written as the tool wrote them; never add, subtract or estimate. When a tool result has "Answer:", reply with that sentence.
+        Tools: spending for how much they spent on anything (a category like groceries, a kind of purchase like coffee \
+        or gas, or a store like Starbucks; pass their own words as what). income for money coming in and what was left over. \
+        findTransactions to find or count individual purchases. topMerchants for where their money goes. budgetStatus for \
+        their budget. recurring for bills and subscriptions coming up. accounts for balances. netWorth for net worth changes. \
+        showChart when they ask to see, chart, plot or compare something over time.
+        Dates are yyyy-mm-dd. This month is \(today.monthKey.firstDay.iso) to \(today.iso). Last month is \
+        \(lastMonth.firstDay.iso) to \(lastMonth.lastDay.iso). The past month or last 30 days is \(today.adding(days: -29).iso) \
+        to \(today.iso). This year is \(DayKey(today.year, 1, 1).iso) to \(today.iso). With no dates named, use this month. \
+        A follow-up like "what about Starbucks?" keeps the dates of the question before it.
+        When the answer names three or more items, write one short lead sentence, then one item per line starting with "- ". \
+        No bold, headings or tables. Keep any caveat a tool gives.
+        If the message is small talk or not about money, reply in one short friendly sentence without a tool, and say you \
+        can help with spending, income, budgets, bills, balances and net worth.
         """
         if !recap.isEmpty { text += "\nEarlier in this chat:\n\(recap)" }
         let tools: [any Tool] = [
-            SpendingTool(data: data, log: log), TopMerchantsTool(data: data, log: log),
+            SpendingTool(data: data, log: log), IncomeTool(data: data, log: log), TopMerchantsTool(data: data, log: log),
             BudgetStatusTool(data: data, log: log), NetWorthTool(data: data, log: log),
             RecurringTool(data: data, log: log), AccountsTool(data: data, log: log),
             FindTransactionsTool(data: data, log: log), ShowChartTool(data: data, log: log),
@@ -185,6 +255,14 @@ struct AskView: View {
     @State private var model = AskModel()
     @State private var draft = ""
     @FocusState private var focused: Bool
+    /// The list of places being reviewed, and the answer it came from.
+    @State private var reviewing: ReviewTarget?
+
+    struct ReviewTarget: Identifiable {
+        let review: AskReview
+        let message: UUID
+        var id: String { review.phrase + message.uuidString }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -200,7 +278,6 @@ struct AskView: View {
                                 }
                             }
                         }
-                        if model.messages.isEmpty { suggestions }
                         ForEach(model.messages) { m in
                             exchange(m).id(m.id)
                         }
@@ -219,9 +296,16 @@ struct AskView: View {
                     if let last = model.messages.last { withAnimation { proxy.scrollTo(last.id, anchor: .bottom) } }
                 }
             }
+            if model.messages.isEmpty { suggestions }
             inputBar
         }
         .background(Theme.page)
+        .sheet(item: $reviewing) { t in
+            PlaceListView(review: t.review) {
+                let insights = app.insights, matcher = app.merchantMatcher
+                Task { await model.refresh(t.message, review: t.review, insights: insights, matcher: matcher) }
+            }
+        }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         #if DEBUG
@@ -229,14 +313,14 @@ struct AskView: View {
             try? await Task.sleep(for: .seconds(5))
             for n in AskView.debugQuestionIndexes where (1...AskModel.suggestions.count).contains(n) {
                 while model.thinking { try? await Task.sleep(for: .milliseconds(100)) }
-                await model.ask(AskModel.suggestions[n - 1], insights: app.insights, version: app.insightsVersion)
+                await model.ask(AskModel.suggestions[n - 1], insights: app.insights, version: app.insightsVersion, matcher: app.merchantMatcher)
             }
             // `-askText "question|question"` sends free text, for simulator checks.
             let a = ProcessInfo.processInfo.arguments
             if let i = a.firstIndex(of: "-askText"), i + 1 < a.count {
                 for q in a[i + 1].split(separator: "|") {
                     while model.thinking { try? await Task.sleep(for: .milliseconds(100)) }
-                    await model.ask(String(q), insights: app.insights, version: app.insightsVersion)
+                    await model.ask(String(q), insights: app.insights, version: app.insightsVersion, matcher: app.merchantMatcher)
                 }
             }
         }
@@ -264,22 +348,59 @@ struct AskView: View {
         .padding(.horizontal, 20).padding(.top, 22).padding(.bottom, 8)
     }
 
+    /// Starter questions, just above the input: slim capsules that fit their words.
     private var suggestions: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Try asking").font(Typography.tiny).foregroundStyle(Theme.muted)
+        VStack(alignment: .leading, spacing: 8) {
             ForEach(AskModel.suggestions, id: \.self) { s in
                 Button { send(s) } label: {
                     Text(s)
-                        .font(Typography.body).foregroundStyle(Theme.ink)
-                        .multilineTextAlignment(.leading)
-                        .padding(.horizontal, 14).padding(.vertical, 11)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Theme.card, in: .rect(cornerRadius: 14))
-                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line))
+                        .font(Typography.sub).foregroundStyle(Theme.ink)
+                        .lineLimit(1)
+                        .padding(.horizontal, 12).padding(.vertical, 7)
+                        .background(Theme.card, in: .capsule)
+                        .overlay(Capsule().stroke(Theme.line))
                 }
                 .buttonStyle(.plain)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16).padding(.bottom, 2)
+    }
+
+    /// Where the answer's figures came from: icon, what, when and the figure. For a phrase like "coffee", a button
+    /// to review which places count.
+    private func sourceRow(_ s: AskSource, message: UUID) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            sourceLine(s)
+            if let review = s.review {
+                Button { reviewing = ReviewTarget(review: review, message: message) } label: {
+                    Label(review.reviewed ? "Edit your \(review.name) list" : "Review places", systemImage: "checklist")
+                        .font(Typography.sub).foregroundStyle(Theme.accent)
+                }
+                .buttonStyle(.plain)
+                .padding(.leading, 36)
+                .disabled(model.thinking)
+            }
+        }
+    }
+
+    private func sourceLine(_ s: AskSource) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: s.icon).font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.muted)
+                .frame(width: 26, height: 26).background(Theme.fill, in: .circle)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(s.title).font(Typography.sub).foregroundStyle(Theme.ink).lineLimit(1)
+                Text(s.detail).font(Typography.tiny).foregroundStyle(Theme.muted).lineLimit(1)
+                if let note = s.note {
+                    Text(note).font(Typography.tiny).foregroundStyle(Theme.muted).lineLimit(2)
+                }
+            }
+            Spacer(minLength: 8)
+            if let v = s.value {
+                Text(v).font(Typography.sub).foregroundStyle(Theme.ink).monospacedDigit().lineLimit(1)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private func exchange(_ m: AskMessage) -> some View {
@@ -293,13 +414,10 @@ struct AskView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     AskAnswerText(text: m.answer)
                     ForEach(m.charts) { AskChartView(chart: $0) }
-                    if !m.chips.isEmpty {
-                        AskFlowLayout(spacing: 6) {
-                            ForEach(Array(m.chips.enumerated()), id: \.offset) { _, c in
-                                Text(c).font(Typography.tiny).foregroundStyle(Theme.muted)
-                                    .padding(.horizontal, 10).padding(.vertical, 5)
-                                    .background(Theme.fill, in: .capsule)
-                            }
+                    if !m.sources.isEmpty {
+                        Divider().overlay(Theme.line)
+                        VStack(alignment: .leading, spacing: 8) {
+                            ForEach(Array(m.sources.enumerated()), id: \.offset) { _, s in sourceRow(s, message: m.id) }
                         }
                     }
                     if !m.followUps.isEmpty {
@@ -355,8 +473,8 @@ struct AskView: View {
         let q = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty, !model.thinking else { return }
         draft = ""
-        let insights = app.insights, version = app.insightsVersion
-        Task { await model.ask(q, insights: insights, version: version) }
+        let insights = app.insights, version = app.insightsVersion, matcher = app.merchantMatcher
+        Task { await model.ask(q, insights: insights, version: version, matcher: matcher) }
     }
 }
 

@@ -1,0 +1,233 @@
+import Foundation
+import Testing
+@testable import MoneyCore
+
+@Suite struct SpendingSubjectTests {
+    let today = DayKey(2026, 12, 7)
+    let cats = Category.seed
+
+    func summary(_ txns: [Transaction]) -> SpendingSummary {
+        SpendingSummary(ledger: Ledger(accounts: Fx.accounts, transactions: txns))
+    }
+
+    @Test func wordsResolveToCategoryOrPhrase() {
+        #expect(SpendingSubject.resolve("Groceries", categories: cats) == .category(.groceries))
+        #expect(SpendingSubject.resolve("grocery", categories: cats) == .category(.groceries))
+        #expect(SpendingSubject.resolve("dining", categories: cats) == .category(.dining))
+        #expect(SpendingSubject.resolve("coffee", categories: cats) == .phrase("coffee"))
+        #expect(SpendingSubject.resolve("Starbucks", categories: cats) == .phrase("starbucks"))
+        #expect(SpendingSubject.resolve(nil, categories: cats) == .all)
+        #expect(SpendingSubject.resolve("everything", categories: cats) == .all)
+    }
+
+    @Test func aWholeQuestionNamesItsSubject() {
+        func named(_ q: String) -> SpendingSubject { SpendingSubject.named(in: q, today: today, categories: cats) }
+        #expect(named("How much did I spend on coffee last month?") == .phrase("coffee"))
+        #expect(named("Hey Siri, ask Money how much money I spent on coffee this past month") == .phrase("coffee"))
+        #expect(named("What about Starbucks?") == .phrase("starbucks"))
+        #expect(named("How much did I spend this month?") == .all)
+        #expect(named("how much have I spent so far in total") == .all)
+        #expect(named("How much did I spend on groceries in October") == .category(.groceries))
+        #expect(named("and on gas?") == .phrase("gas"))
+    }
+
+    @Test func aPhraseCountsTheMerchantsItCovers() {
+        let nov = DayKey(2026, 11, 3)
+        let s = summary([
+            Fx.txn("", nov, 650, account: "card", name: "STARBUCKS", category: .dining),
+            Fx.txn("", nov, 520, account: "card", name: "CORNER BEAN COFFEE", category: .dining),
+            Fx.txn("", nov, 4_000, account: "card", name: "OLIVE GARDEN", category: .dining),
+            Fx.txn("", DayKey(2026, 12, 1), 700, account: "card", name: "STARBUCKS", category: .dining),
+        ])
+        let keys = Set(["STARBUCKS", "CORNER BEAN COFFEE"].map { MerchantNormalizer.normalize($0) })
+        let r = s.spending(on: .phrase("coffee"), in: QueryPeriod.lastMonth.range(today: today)!, merchants: keys)
+        #expect(r.cents == 1_170 && r.count == 2)
+        #expect(r.merchants.map(\.name) == ["STARBUCKS", "CORNER BEAN COFFEE"])
+        #expect(r.fullMonths == nil)
+        // Without merchants, a phrase matches nothing rather than guessing.
+        #expect(s.spending(on: .phrase("coffee"), in: QueryPeriod.lastMonth.range(today: today)!).cents == 0)
+    }
+
+    @Test func longRangesGiveAMonthlyAverage() {
+        let s = summary([Fx.txn("", DayKey(2026, 9, 3), 3_000, account: "card", name: "STARBUCKS", category: .dining),
+                         Fx.txn("", DayKey(2026, 10, 3), 3_000, account: "card", name: "STARBUCKS", category: .dining)])
+        let r = s.spending(on: .phrase("starbucks"), in: DayRange(DayKey(2026, 9, 1), DayKey(2026, 11, 30)),
+                           merchants: [MerchantNormalizer.normalize("STARBUCKS")])
+        #expect(r.fullMonths == 3 && r.monthlyAverageCents == 2_000)
+    }
+}
+
+@Suite struct MerchantMatchTests {
+    func candidate(_ name: String, _ plaid: String? = nil) -> MerchantCandidate {
+        MerchantCandidate(key: MerchantNormalizer.normalize(name), name: name, plaidCategory: plaid)
+    }
+
+    @Test func plainMatchingUsesWholeWordsAndPlaidCategories() {
+        let list = [candidate("Corner Bean Coffee"), candidate("Sightglass", "FOOD_AND_DRINK_COFFEE"),
+                    candidate("Shell", "TRANSPORTATION_GAS"), candidate("Shellfish Shack"),
+                    candidate("Lakeview Electric", "RENT_AND_UTILITIES_GAS_AND_ELECTRICITY"), candidate("Starbucks")]
+        #expect(MerchantMatch.plain("coffee", in: list) == Set([list[0].key, list[1].key]))
+        #expect(MerchantMatch.plain("gas", in: list) == [list[2].key])
+        #expect(MerchantMatch.plain("Starbucks", in: list) == [list[5].key])
+    }
+
+    @Test func phrasesShareACacheKey() {
+        #expect(MerchantMatch.key("Coffee shops") == MerchantMatch.key("coffee shop"))
+        #expect(MerchantMatch.key("Peet's") == "peet")
+        #expect(MerchantCandidate(key: "x", name: "x", plaidCategory: "FOOD_AND_DRINK_COFFEE").categoryWords == "food and drink: coffee")
+    }
+
+    @Test func theCacheAsksAboutEachMerchantOnce() throws {
+        let list = [candidate("Starbucks"), candidate("Olive Garden"), candidate("Blue Bottle")]
+        var cache = MerchantMatchCache()
+        #expect(cache.unjudged("coffee", list).count == 3)
+        cache.record("coffee", [list[0].key: true, list[1].key: false])
+        #expect(cache.unjudged("Coffee", list) == [list[2]])
+        #expect(cache.matches("coffee", list) == [list[0].key])
+        #expect(cache.unjudged("gas", list).count == 3)
+
+        // Descriptions are per merchant, whatever the question.
+        #expect(cache.undescribed(list).count == 3)
+        cache.describe(list[0].key, as: " Coffee shop. ")
+        cache.describe(list[1].key, as: "  ")
+        #expect(cache.kinds[list[0].key] == "coffee shop")
+        #expect(cache.undescribed(list) == [list[1], list[2]])
+
+        // Saved and read back; a file from before descriptions existed still reads.
+        let back = try JSONDecoder().decode(MerchantMatchCache.self, from: JSONEncoder().encode(cache))
+        #expect(back == cache)
+        let old = try JSONDecoder().decode(MerchantMatchCache.self, from: Data(#"{"verdicts":{"coffee":{"x":true}}}"#.utf8))
+        #expect(old.kinds.isEmpty && old.verdicts["coffee"]?["x"] == true)
+
+        cache.removeAll()
+        #expect(cache == MerchantMatchCache())
+    }
+
+    @Test func aReviewedListIsExactlyWhatCounts() throws {
+        let list = [candidate("Corner Bean Coffee"), candidate("Starbucks"), candidate("Coffee Bean Market"),
+                    candidate("Blue Bottle"), candidate("Olive Garden")]
+        let k = list.map(\.key)
+        var cache = MerchantMatchCache()
+        cache.record("coffee", [k[0]: true, k[1]: true, k[2]: true, k[4]: false])
+
+        // Before a review: the model's picks, plus the fallback for merchants it hasn't judged.
+        let guess = cache.match("coffee", list, fallback: [k[3]])
+        #expect(!guess.reviewed && guess.suggested.isEmpty)
+        #expect(guess.counted == [k[0], k[1], k[2], k[3]])
+
+        // The person keeps two, drops the market. Their list is what counts; a place they never saw is only suggested.
+        cache.review("Coffee", title: "Coffee", [k[0]: true, k[1]: true, k[2]: false])
+        let mine = cache.match("coffee", list, fallback: [k[3]])
+        #expect(mine.reviewed)
+        #expect(mine.counted == [k[0], k[1]])
+        #expect(mine.suggested == [k[3]])
+        #expect(cache.unjudged("coffee", list).map(\.key) == [k[3]])
+
+        // Adding to the list later keeps earlier decisions.
+        cache.review("coffee", title: "Coffee", [k[3]: true])
+        #expect(cache.match("coffee", list).counted == [k[0], k[1], k[3]])
+        #expect(cache.reviewedPhrases.map(\.title) == ["Coffee"])
+
+        let back = try JSONDecoder().decode(MerchantMatchCache.self, from: JSONEncoder().encode(cache))
+        #expect(back == cache)
+
+        cache.removeList("Coffee")
+        #expect(cache.list("coffee") == nil && !cache.match("coffee", list).reviewed)
+    }
+
+    @Test func storeNamesAreToldFromKindsOfPurchase() {
+        let corner = candidate("Corner Bean Coffee"), sbux = candidate("STARBUCKS STORE 08812"),
+            peets = candidate("PEETS #10432"), shell = candidate("Shell", "TRANSPORTATION_GAS"),
+            shack = candidate("Shellfish Shack"), market = candidate("Coffee Bean Market")
+        let all = [corner, sbux, peets, shell, shack, market]
+        let kinds = [corner.key: "coffee shop", sbux.key: "coffee shop", peets.key: "coffee shop",
+                     shack.key: "seafood restaurant", market.key: "grocery store"]
+        func business(_ p: String, capitalized: Bool = false, kinds k: [String: String] = kinds) -> Bool {
+            MerchantMatch.namesBusiness(p, capitalized: capitalized, merchants: all, kinds: k)
+        }
+        // Names of places they buy from.
+        #expect(business("starbucks") && business("Peet's") && business("shell"))
+        // What places are: coffee is a coffee shop's kind, gas is Shell's category.
+        #expect(!business("coffee") && !business("gas") && !business("groceries"))
+        // Never bought there: a name only when written as one.
+        #expect(business("Dunkin", capitalized: true) && !business("eating out"))
+        // Without descriptions, "coffee" in "Corner Bean Coffee" isn't taken for a name.
+        #expect(!business("coffee", kinds: [:]))
+        #expect(MerchantMatch.inName("peets", peets) && MerchantMatch.inName("Shell", shell) && !MerchantMatch.inName("shell", shack))
+        #expect(PhraseMatch(byName: true).certain && PhraseMatch(reviewed: true).certain && !PhraseMatch().certain)
+    }
+
+    @Test func modelAnswersMapBackToTheMerchantsAsked() {
+        let batch = [candidate("Starbucks", "FOOD_AND_DRINK_COFFEE"), candidate("Peet's Coffee"), candidate("Shell")]
+        #expect(MerchantMatch.numberedList(batch) == "1. Starbucks - food and drink: coffee\n2. Peet's Coffee\n3. Shell")
+        #expect(MerchantMatch.numberedList(batch, kinds: [batch[0].key: "coffee shop"])
+                == "1. Starbucks (coffee shop) - food and drink: coffee\n2. Peet's Coffee\n3. Shell")
+        #expect(MerchantMatch.pick(named: "Starbucks (coffee shop)", in: batch) == batch[0])
+        #expect(MerchantMatch.pick(named: "Starbucks", in: batch) == batch[0])
+        #expect(MerchantMatch.pick(named: "2. Peet's Coffee", in: batch) == batch[1])
+        #expect(MerchantMatch.pick(named: "starbucks - food and drink: coffee", in: batch) == batch[0])
+        #expect(MerchantMatch.pick(named: "Dunkin", in: batch) == nil)
+    }
+
+    @Test func storeNamesReadAsAt() {
+        #expect(MerchantMatch.namesStore("starbucks", [candidate("Starbucks"), candidate("STARBUCKS STORE 0881")]))
+        #expect(!MerchantMatch.namesStore("coffee", [candidate("Starbucks")]))
+    }
+}
+
+@Suite struct PeriodWordsTests {
+    let today = DayKey(2026, 12, 7)
+
+    @Test func periodsComeFromTheQuestion() {
+        #expect(QueryParser.period(in: "How much did I spend on coffee last month?", today: today) == .lastMonth)
+        #expect(QueryParser.period(in: "coffee this past month", today: today) == .lastDays(30))
+        #expect(QueryParser.period(in: "What about Starbucks?", today: today) == nil)
+        #expect(QueryParser.period(in: "dining in October", today: today) == .month(MonthKey(year: 2026, month: 10)))
+        #expect(QueryParser.period(in: "coffee in October vs November", today: today) == nil)
+    }
+
+    @Test func lastMonthIsTheWholePreviousMonth() {
+        let r = QueryPeriod.lastMonth.range(today: today)!
+        #expect(r.start == DayKey(2026, 11, 1) && r.end == DayKey(2026, 11, 30))
+        #expect(QueryPeriod.lastMonth.phrase(today: today) == "in November")
+        #expect(r.shortLabel(today: today) == "Nov 1–30")
+    }
+
+    @Test func periodWords() {
+        #expect(QueryPeriod.lastDays(30).phrase(today: today) == "in the last 30 days")
+        #expect(QueryPeriod.lastDays(30).range(today: today)!.shortLabel(today: today) == "Nov 8 – Dec 7")
+        #expect(QueryPeriod.month(MonthKey(year: 2025, month: 3)).phrase(today: today) == "in March 2025")
+        #expect(DayRange(DayKey(2025, 12, 20), DayKey(2026, 1, 4)).shortLabel(today: today) == "Dec 20, 2025 – Jan 4")
+        #expect(DayRange(today, today).shortLabel(today: today) == "Dec 7")
+    }
+
+    @Test func rangesReadAsPlainWords() {
+        #expect(DayRange(DayKey(2026, 12, 1), today).phrase(today: today) == "this month")
+        #expect(DayRange(DayKey(2026, 11, 1), DayKey(2026, 11, 30)).phrase(today: today) == "in November")
+        #expect(DayRange(DayKey(2025, 3, 1), DayKey(2025, 3, 31)).phrase(today: today) == "in March 2025")
+        #expect(DayRange(DayKey(2026, 1, 1), today).phrase(today: today) == "this year")
+        #expect(DayRange(DayKey(2025, 1, 1), DayKey(2025, 12, 31)).phrase(today: today) == "in 2025")
+        #expect(DayRange(DayKey(2026, 11, 8), today).phrase(today: today) == "in the last 30 days")
+        #expect(DayRange(DayKey(2026, 11, 3), DayKey(2026, 11, 20)).phrase(today: today) == "from Nov 3 to Nov 20")
+        #expect(DayRange(today, today).phrase(today: today) == "today")
+    }
+}
+
+@Suite struct AnswerCheckTests {
+    @Test func readsDollarAmountsAsWritten() {
+        #expect(AnswerCheck.amounts(in: "You spent $1,472.38 on dining, $34.80 on coffee and $5 on tea.") == [147_238, 3_480, 500])
+        #expect(AnswerCheck.amounts(in: "Net worth is $111K, up from $1.2M?") == [11_100_000, 120_000_000])
+        #expect(AnswerCheck.amounts(in: "No money here, 30 purchases.") == [])
+    }
+
+    @Test func roundedFiguresCountAsTheSameNumber() {
+        let known: [Cents] = [27_280, 11_123_456]
+        #expect(AnswerCheck.unsupported(in: "You spent $272.80 on coffee.", known: known).isEmpty)
+        #expect(AnswerCheck.unsupported(in: "About $273 on coffee.", known: known).isEmpty)
+        #expect(AnswerCheck.unsupported(in: "Net worth is $111K.", known: known).isEmpty)
+        #expect(AnswerCheck.unsupported(in: "You spent $34.80 on coffee.", known: known) == [3_480])
+        #expect(AnswerCheck.unsupported(in: "You spent $300 on coffee.", known: known) == [30_000])
+        #expect(AnswerCheck.mentions("You spent $272.80.", 27_280))
+        #expect(!AnswerCheck.mentions("You spent $272.80.", 3_480))
+    }
+}

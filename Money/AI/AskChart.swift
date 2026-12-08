@@ -70,7 +70,7 @@ extension AskData {
 
     /// Builds the chart and the short text the model gets back. Never throws: bad input becomes an error result.
     func chart(subject rawSubject: String, by rawSplit: String, period: String, category: String?, merchant: String?,
-               title rawTitle: String) -> AskResult {
+               title rawTitle: String) async -> AskResult {
         guard let subject = ChartSubject(rawValue: rawSubject.lowercased().trimmingCharacters(in: .whitespaces)) else {
             return badChart("unknown subject \(rawSubject)")
         }
@@ -83,8 +83,24 @@ extension AskData {
            [ChartSubject.spending, .income].contains(ChartSubject(rawValue: rawSubject.lowercased().trimmingCharacters(in: .whitespaces))) {
             range = chartRange("6 months")
         }
-        let cat = category.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
-        let mer = merchant.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
+        var cat = category.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
+        var mer = merchant.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
+        // Words that aren't a category ("coffee", "Starbucks") cover the merchants the matcher picks.
+        var phrase: String?
+        if let c = cat, case .phrase(let p) = SpendingSubject.resolve(c, categories: insights.ledger.categories) {
+            phrase = p; cat = nil
+        }
+        if let m = mer {
+            switch SpendingSubject.resolve(m, categories: insights.ledger.categories) {
+            case .category(let id) where cat == nil: cat = id.rawValue
+            case .phrase(let p): phrase = p
+            default: break
+            }
+            mer = nil
+        }
+        let finding = phrase == nil ? nil : await merchants(for: phrase!, in: nil)
+        let covered = finding?.merchants
+        let coveredKeys = covered.map { Set($0.map(\.key)) }
         var catID: CategoryID?
         if let cat {
             guard let id = resolveCategory(cat) else { return badChart("unknown category \(cat)") }
@@ -110,10 +126,10 @@ extension AskData {
             let sign: Cents = flow == .spending ? 1 : -1
             let rows = insights.summary.rows.filter { $0.flow == flow && range.contains($0.txn.day) }
                 .filter { catID == nil || $0.categoryID == catID }
-                .filter { mer == nil || MerchantNormalizer.normalize($0.txn).contains(MerchantNormalizer.normalize(mer!)) }
+                .filter { coveredKeys?.contains(MerchantNormalizer.normalize($0.txn)) ?? true }
             if split == .day, range.days.count > 62 { split = .week }
             if split == .category, catID != nil { split = .merchant }
-            if split == .merchant, mer != nil { split = .month }
+            if split == .merchant, let covered, covered.count <= 1 { split = .month }
             let points: [AskChart.Point]
             switch split {
             case .category:
@@ -135,7 +151,8 @@ extension AskData {
             case .month, .week, .day:
                 points = buckets(rows.map { ($0.txn.day, sign * $0.txn.amountCents) }, range: range, split: split)
             }
-            let what = [catID.map { insights.category($0).name }, mer].compactMap { $0 }.joined(separator: " at ")
+            let what = [phrase.map { $0.prefix(1).uppercased() + $0.dropFirst() }, catID.map { insights.category($0).name }]
+                .compactMap { $0 }.joined(separator: " · ")
             let fallback = (subject == .spending ? "Spending" : "Income") + (what.isEmpty ? "" : ": \(what)")
             let byText = [ChartSplit.category, .merchant].contains(split) ? " by \(split.rawValue)" : ""
             chart = AskChart(title: fallback + byText, subtitle: span,
@@ -145,15 +162,22 @@ extension AskData {
         let title = rawTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         if !title.isEmpty, title.count <= 48 { chart.title = title.prefix(1).uppercased() + title.dropFirst() }
         guard chart.points.contains(where: { $0.cents != 0 }) else {
-            return AskResult(tool: "showChart", chip: "Chart: no data", detail: "No data to chart for \(span). Tell the user there is nothing to show for that period.",
+            return AskResult(tool: "showChart", source: nil, detail: "No data to chart for \(span). Tell the user there is nothing to show for that period.",
                              sentence: "There's nothing to chart for \(span).")
         }
-        return AskResult(tool: "showChart", chip: "Chart: \(chart.title)", detail: chartDetail(chart, split: split),
-                         sentence: chartSentence(chart), chart: chart)
+        var sentence = chartSentence(chart)
+        // Places the app matched by itself are a guess: the chart says which, and that it may have missed some.
+        if let finding, let phrase, !finding.match.certain, !finding.merchants.isEmpty {
+            let names = finding.merchants.map(\.name)
+            let list = names.count <= 3 ? names.joined(separator: ", ") : names.prefix(2).joined(separator: ", ") + " and \(names.count - 2) more"
+            sentence += " I matched these places to \(phrase) by what kind of place they are, so I can't be sure that's all of them: \(list)."
+        }
+        return AskResult(tool: "showChart", source: nil, detail: chartDetail(chart, split: split),
+                         sentence: sentence, chart: chart, range: range)
     }
 
     private func badChart(_ why: String) -> AskResult {
-        AskResult(tool: "showChart", chip: "showChart: \(why)", detail: "Error: \(why)", sentence: "I couldn't draw that chart (\(why)).")
+        AskResult(tool: "showChart", source: nil, detail: "Error: \(why)", sentence: "I couldn't draw that chart (\(why)).")
     }
 
     /// Top 7 plus "Other", largest first; zero and negative totals dropped.
@@ -290,8 +314,8 @@ struct ShowChartTool: Tool {
 
     func call(arguments a: Arguments) async throws -> String {
         let period = AskData.periodHint(log.question) ?? a.period
-        let r = data.chart(subject: a.subject, by: a.by, period: period, category: a.category, merchant: a.merchant,
-                           title: a.title)
+        let r = await data.chart(subject: a.subject, by: a.by, period: period, category: a.category, merchant: a.merchant,
+                                 title: a.title)
         log.record(r)
         return r.detail
     }
