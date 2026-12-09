@@ -106,6 +106,9 @@ public struct DeviceSyncState: Codable, Sendable {
     /// (a slow merge, a late delivery): it's stale and never merged (`DeviceSyncPolicy.isStale`). Nil until a merge, and
     /// after every start-over.
     public var peerBundleAt: Date?
+    /// The undo copy the last merge that saved one wrote (`UndoCopy.id`). A copy that holds the one it replaced belongs
+    /// to a saved merge only if this names it (`DeviceSyncApply.settleUndo`).
+    public var undoCopyID: String?
 
     public init(deviceID: String, role: DeviceRole) {
         self.deviceID = deviceID
@@ -122,6 +125,7 @@ public struct DeviceSyncState: Codable, Sendable {
         self.peerSessionID = nil
         self.receivedFrom = nil
         self.peerBundleAt = nil
+        self.undoCopyID = nil
     }
 
     /// Fresh records, as when sync is turned off, unpaired or undone: a new session and no stamps, binding or first

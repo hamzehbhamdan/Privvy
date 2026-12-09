@@ -284,7 +284,7 @@ public enum DeviceSyncApply {
         if !next.receivedItemIDs.isEmpty { next.receivedFrom = remote.deviceID }
         next.lastSyncAt = now
         let isFirstSync = wasFirst && next.firstSyncAt != nil
-        let merged = DeviceSyncMerged(state: next, report: outcome.report, changed: outcome.changed,
+        var merged = DeviceSyncMerged(state: next, report: outcome.report, changed: outcome.changed,
                                       isFirstSync: isFirstSync, before: payload, after: outcome.payload)
 
         // Just before the first merge, a copy to undo it with, made even when this merge changes nothing here: what
@@ -307,8 +307,16 @@ public enum DeviceSyncApply {
             let earlier = await earlierCopy()
             if earlier.keep { return }
             replaced = earlier.copy
-            try await io.saveUndo(UndoCopy(payload: payload, extras: extras, state: s, savedAt: now))
+            // The copy it replaces rides inside the new one until the merge is saved, so a stop before then (no journal
+            // yet, or none at all when nothing changes here) can't leave a copy from after the earlier first sync.
+            var held = earlier.copy
+            held?.replaced = nil
+            let copy = UndoCopy(payload: payload, extras: extras, state: s, savedAt: now, replaced: held)
+            try await io.saveUndo(copy)
             madeUndo = true
+            // The state this merge saves (and returns) names the copy it wrote (`settleUndo`).
+            next.undoCopyID = copy.id
+            merged.state = next
         }
         /// Takes the new copy back (the merge wasn't saved), putting back the one it replaced.
         func undoTheCopy() async {
@@ -333,10 +341,15 @@ public enum DeviceSyncApply {
 
         try await copyForUndo()
         let beforeItems = Set(payload.items.map(\.id)), afterItems = Set(outcome.payload.items.map(\.id))
-        try await io.saveJournal(DeviceSyncJournal(before: s, after: next, extrasBefore: extras, extrasAfter: outcome.extras,
-                                                   addedItems: afterItems.subtracting(beforeItems).sorted(),
-                                                   removedItems: beforeItems.subtracting(afterItems).sorted(),
-                                                   storeBefore: outcome.storeBefore, storeAfter: outcome.storeAfter))
+        do {
+            try await io.saveJournal(DeviceSyncJournal(before: s, after: next, extrasBefore: extras, extrasAfter: outcome.extras,
+                                                       addedItems: afterItems.subtracting(beforeItems).sorted(),
+                                                       removedItems: beforeItems.subtracting(afterItems).sorted(),
+                                                       storeBefore: outcome.storeBefore, storeAfter: outcome.storeAfter))
+        } catch {
+            await undoTheCopy()
+            throw error
+        }
         let written: Bool
         do {
             written = try await io.writeStore(outcome.payload, mark)
@@ -364,6 +377,23 @@ public enum DeviceSyncApply {
     /// If an apply was cut short, finishes it or takes it back, whichever matches the store, saves the state and deletes
     /// the journal. Without a journal, returns the state as it is. Safe to run again if it's cut short itself.
     public static func recover(_ state: DeviceSyncState, io: DeviceSyncIO) async throws -> DeviceSyncState {
+        let settled = try await settleJournal(state, io: io)
+        try await settleUndo(settled, io: io)
+        return settled
+    }
+
+    /// A copy holding the one it replaced (`UndoCopy.replaced`) was made by a merge that may not have been saved. It
+    /// stays if the state names it (`undoCopyID`: that merge was saved), and otherwise gives way to the copy it replaced,
+    /// the one from before the earlier first sync, so an interrupted rebind never leaves a copy from after the first
+    /// sync. Saving the replacement is the whole step, so it's safe to run again. (A copy the state names keeps the
+    /// one inside it until the copy goes: nothing is written for it.)
+    static func settleUndo(_ state: DeviceSyncState, io: DeviceSyncIO) async throws {
+        guard await io.undoExists(), let copy = await io.loadUndo(), let earlier = copy.replaced?.first,
+              state.undoCopyID != copy.id else { return }
+        try await io.saveUndo(earlier)
+    }
+
+    private static func settleJournal(_ state: DeviceSyncState, io: DeviceSyncIO) async throws -> DeviceSyncState {
         guard let journal = try await io.readJournal() else { return state }
         let (payload, _) = try await io.exportStore()
         let read = try await io.readExtras(), unknown = read.unknownFolders
