@@ -32,15 +32,16 @@ final class OllamaRuntime {
         case failed(String)
     }
 
-    /// Only the Mac runs Ollama; on iPhone this stays off.
-    static var isSupported: Bool { Device.isMac }
+    /// Only the Mac runs Ollama; on iPhone this stays off, and so does the sync test profile (Debug), which reaches
+    /// nothing outside the app.
+    static var isSupported: Bool { Device.isMac && !AppProfile.isSyncTest }
     static let appBundleID = "com.electron.ollama"
     static let downloadURL = URL(string: "https://ollama.com/download")!
     private static let enabledKey = "ollama.enabled", modelKey = "ollama.model", thinkKey = "ollama.think"
 
     var enabled: Bool {
         didSet {
-            UserDefaults.standard.set(enabled, forKey: Self.enabledKey)
+            AppProfile.defaults.set(enabled, forKey: Self.enabledKey)
             if !enabled { holders.removeAll(); Task { await stop() } }
         }
     }
@@ -48,14 +49,14 @@ final class OllamaRuntime {
     /// The chosen model's name ("gemma4:26b").
     var model: String? {
         didSet {
-            UserDefaults.standard.set(model, forKey: Self.modelKey)
+            AppProfile.defaults.set(model, forKey: Self.modelKey)
             // A different model: free the old one now rather than when the chat closes.
             if let old = loadedByUs, old != model { Task { try? await client.unload(old) }; loadedByUs = nil }
         }
     }
 
     /// Let a model that can reason first do so before answering (slower).
-    var think: Bool { didSet { UserDefaults.standard.set(think, forKey: Self.thinkKey) } }
+    var think: Bool { didSet { AppProfile.defaults.set(think, forKey: Self.thinkKey) } }
 
     private(set) var status: Status = .unknown
     /// Every model installed in Ollama, cloud ones included (they're shown as not usable).
@@ -67,7 +68,7 @@ final class OllamaRuntime {
     @ObservationIgnored private var terminateObserver: NSObjectProtocol?
 
     init() {
-        let d = UserDefaults.standard
+        let d = AppProfile.defaults
         enabled = d.bool(forKey: Self.enabledKey)
         model = d.string(forKey: Self.modelKey)
         think = d.bool(forKey: Self.thinkKey)
@@ -189,6 +190,7 @@ final class OllamaRuntime {
 
     /// Starts Ollama for Settings, so its models can be listed.
     func open() async {
+        guard Self.isSupported else { return }
         try? await startServer()
         await refresh()
     }

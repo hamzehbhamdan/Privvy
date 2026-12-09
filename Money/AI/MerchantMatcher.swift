@@ -22,6 +22,15 @@ actor MerchantMatcher {
     private let file: URL?
     private var cache: MerchantMatchCache
     private var loaded = false
+    /// The file was there but couldn't be decoded, so the lists in memory aren't the person's. Noted in a file beside
+    /// it (`damagedFile`) and kept across launches and saves until the person reviews or forgets a list themselves:
+    /// until then sync treats the place lists as unknown here, so it neither sends "no lists" nor takes the other
+    /// device's.
+    private var damaged = false
+    /// The note couldn't be written: the damaged file itself is then what keeps the flag, so it isn't saved over.
+    private var damageUnnoted = false
+    /// Told when the person saves or forgets a list (sync sends it).
+    private var onListsChanged: (@Sendable () -> Void)?
     /// Merchants the model was asked to describe this launch, so one it can't describe isn't asked about again.
     private var describeTried = Set<String>()
     private var preparing = false
@@ -40,8 +49,12 @@ actor MerchantMatcher {
     }
 
     static var defaultFile: URL? {
-        try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-            .appendingPathComponent("merchant-matches.json")
+        AppProfile.supportFile("merchant-matches.json")
+    }
+
+    /// Beside the file: there while the file is known to be damaged.
+    private var damagedFile: URL? {
+        file?.deletingLastPathComponent().appendingPathComponent("merchant-matches.damaged")
     }
 
     /// Which candidates (merchants with spending in the question's dates) `phrase` covers.
@@ -107,17 +120,26 @@ actor MerchantMatcher {
     }
 
     /// Saves the person's decisions for a phrase (merchant key -> counts). From then on answers use exactly their list.
-    func review(_ phrase: String, title: String, _ decisions: [String: Bool]) {
+    /// `notify: false` is for sync's own writes.
+    func review(_ phrase: String, title: String, _ decisions: [String: Bool], notify: Bool = true) {
         loadIfNeeded()
         cache.review(phrase, title: title, decisions)
+        if notify { clearDamaged() }
         save()
+        if notify { onListsChanged?() }
     }
 
     /// Forgets the person's list for a phrase.
-    func removeList(_ phrase: String) {
+    func removeList(_ phrase: String, notify: Bool = true) {
         loadIfNeeded()
         cache.removeList(phrase)
+        if notify { clearDamaged() }
         save()
+        if notify { onListsChanged?() }
+    }
+
+    func setOnListsChanged(_ handler: @escaping @Sendable () -> Void) {
+        onListsChanged = handler
     }
 
     /// The person's list for a phrase (merchant key -> counts), nil when they haven't reviewed it.
@@ -175,7 +197,10 @@ actor MerchantMatcher {
         cache.removeAll()
         describeTried.removeAll()
         loaded = true
+        damaged = false
+        damageUnnoted = false
         if let file { try? FileManager.default.removeItem(at: file) }
+        if let damagedFile { try? FileManager.default.removeItem(at: damagedFile) }
     }
 
     // MARK: Steps
@@ -222,14 +247,65 @@ actor MerchantMatcher {
 
     private func loadIfNeeded() {
         guard !loaded else { return }
+        guard let file else { loaded = true; return }
+        let data: Data
+        do {
+            data = try Data(contentsOf: file)
+        } catch {
+            // No file yet is a fresh cache. Any other failure (a locked iPhone) is tried again next time, so the
+            // person's lists aren't taken to be empty for the rest of the launch.
+            if (error as NSError).domain == NSCocoaErrorDomain, (error as NSError).code == NSFileReadNoSuchFileError {
+                loaded = true
+            }
+            return
+        }
         loaded = true
-        guard let file, let data = try? Data(contentsOf: file),
-              let saved = try? JSONDecoder().decode(MerchantMatchCache.self, from: data) else { return }
-        cache = saved
+        if let saved = try? JSONDecoder().decode(MerchantMatchCache.self, from: data) {
+            cache = saved
+        } else {
+            noteDamaged()
+        }
+        // Noted on an earlier launch: a save since may have written a readable file, but it still isn't the person's.
+        if let damagedFile, FileManager.default.fileExists(atPath: damagedFile.path) { damaged = true }
+    }
+
+    private func noteDamaged() {
+        damaged = true
+        guard let damagedFile else { return }
+        do {
+            try Data().write(to: damagedFile, options: .privateFile)
+        } catch {
+            damageUnnoted = true
+        }
+    }
+
+    /// The person saved or forgot a list: from now on the file holds their lists.
+    private func clearDamaged() {
+        guard damaged else { return }
+        damaged = false
+        damageUnnoted = false
+        if let damagedFile { try? FileManager.default.removeItem(at: damagedFile) }
+    }
+
+    /// Whether sync can read and replace the place lists.
+    enum SyncReadiness: Sendable {
+        /// The saved lists are in memory (or there are none).
+        case ready
+        /// The file couldn't be opened yet (a locked iPhone): try again later.
+        case notYet
+        /// The file was damaged: the lists here aren't the person's until they review or forget one.
+        case damaged
+    }
+
+    func syncReadiness() -> SyncReadiness {
+        loadIfNeeded()
+        if !loaded { return .notYet }
+        return damaged ? .damaged : .ready
     }
 
     private func save() {
-        guard let file, let data = try? JSONEncoder().encode(cache) else { return }
+        // A damaged file that couldn't be noted beside it is the only record of the damage, so it stays.
+        guard let file, !(damaged && damageUnnoted), let data = try? JSONEncoder().encode(cache) else { return }
         try? data.write(to: file, options: .privateFile)
     }
 

@@ -1,0 +1,701 @@
+import Foundation
+import Network
+import os
+import Synchronization
+
+private let log = Logger(subsystem: "com.example.money", category: "devicesync")
+
+/// The first frame each side sends: who it is.
+public struct NearbyHello: Codable, Sendable, Equatable {
+    public static let currentProtocolVersion = 1
+
+    public var deviceID: String
+    public var role: DeviceRole
+    public var protocolVersion = NearbyHello.currentProtocolVersion
+
+    public init(deviceID: String, role: DeviceRole, protocolVersion: Int = NearbyHello.currentProtocolVersion) {
+        self.deviceID = deviceID
+        self.role = role
+        self.protocolVersion = protocolVersion
+    }
+
+    func encoded() throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return try encoder.encode(self)
+    }
+
+    static func decoded(from data: Data) throws -> NearbyHello {
+        guard let hello = try? JSONDecoder().decode(NearbyHello.self, from: data) else { throw DeviceSyncError.malformed }
+        return hello
+    }
+}
+
+/// A frame is a 4-byte big-endian length followed by that many bytes, at most 64 MiB. The length is checked before
+/// anything is read or allocated for the payload.
+enum NearbyFrame {
+    static let headerByteCount = 4
+    static let maxPayloadBytes = 64 * 1024 * 1024
+    static let maxHelloBytes = 64 * 1024
+
+    static func header(for count: Int) throws -> Data {
+        guard count >= 0, count <= maxPayloadBytes else { throw DeviceSyncError.malformed }
+        let length = UInt32(count).bigEndian
+        return withUnsafeBytes(of: length) { Data($0) }
+    }
+
+    static func payloadLength(header: Data, limit: Int = maxPayloadBytes) throws -> Int {
+        guard header.count == headerByteCount else { throw DeviceSyncError.malformed }
+        let length = header.reduce(0) { ($0 << 8) | Int($1) }
+        guard length <= min(limit, maxPayloadBytes) else { throw DeviceSyncError.malformed }
+        return length
+    }
+}
+
+// MARK: - Channel
+
+/// Frames over one `NWConnection`, with async calls that always return: if the task is cancelled or the connection is
+/// closed, a pending call throws instead of waiting on a callback.
+final class NearbyChannel: Sendable {
+    let connection: NWConnection
+    private let queue: DispatchQueue
+    private let gate: StartGate
+
+    init(_ connection: NWConnection) {
+        let queue = DispatchQueue(label: "com.example.money.devicesync.nearby")
+        self.connection = connection
+        self.queue = queue
+        self.gate = StartGate(queue: queue)
+    }
+
+    static let defaultOpenTimeout: Duration = .seconds(20)
+
+    /// Starts the connection and waits, up to `timeout`, until it is ready. A connection that fails or starts waiting
+    /// (a refused port, a failed handshake), or that was closed before it started, throws `.connectionFailed` at once
+    /// rather than retrying; one still not ready at `timeout` is closed and throws `.timedOut`.
+    func open(timeout: Duration = NearbyChannel.defaultOpenTimeout) async throws {
+        try await withDeadline(timeout, onTimeout: { [self] in close() }) { [self] in
+            try await callback { [connection, queue, gate] finish in
+                connection.stateUpdateHandler = { [weak connection] state in
+                    switch state {
+                    case .ready:
+                        finish(.success(()))
+                    case .waiting, .failed:
+                        finish(.failure(DeviceSyncError.connectionFailed))
+                        connection?.cancel()
+                    case .cancelled:
+                        finish(.failure(DeviceSyncError.connectionFailed))
+                    default:
+                        break
+                    }
+                }
+                gate.start({ connection.start(queue: queue) },
+                           instead: { finish(.failure(DeviceSyncError.connectionFailed)) })
+            }
+        }
+    }
+
+    func sendFrame(_ payload: Data) async throws {
+        try await sendRaw(try NearbyFrame.header(for: payload.count))
+        if !payload.isEmpty { try await sendRaw(payload) }
+    }
+
+    func sendRaw(_ data: Data) async throws {
+        try await callback { [connection] finish in
+            connection.send(content: data, completion: .contentProcessed { error in
+                finish(error == nil ? .success(()) : .failure(DeviceSyncError.connectionFailed))
+            })
+        }
+    }
+
+    func receiveFrame(limit: Int = NearbyFrame.maxPayloadBytes) async throws -> Data {
+        let header = try await receive(exactly: NearbyFrame.headerByteCount)
+        let length = try NearbyFrame.payloadLength(header: header, limit: limit)
+        return try await receive(exactly: length)
+    }
+
+    /// Exactly `count` bytes, or an error if the connection ends or fails first.
+    private func receive(exactly count: Int) async throws -> Data {
+        if count == 0 { return Data() }
+        return try await callback { [connection] finish in
+            connection.receive(minimumIncompleteLength: count, maximumLength: count) { content, _, _, error in
+                if error == nil, let content, content.count == count {
+                    finish(.success(content))
+                } else {
+                    finish(.failure(DeviceSyncError.connectionFailed))
+                }
+            }
+        }
+    }
+
+    /// Cancels the connection, on its queue. A channel closed before `open()` is never started.
+    func close() {
+        gate.cancel { [connection] in connection.cancel() }
+    }
+
+    /// Bridges one Network.framework callback to async. Cancelling the task closes the connection and throws at once.
+    private func callback<T: Sendable>(_ start: (_ finish: @escaping @Sendable (Result<T, any Error>) -> Void) -> Void)
+        async throws -> T {
+        let once = ResumeOnce<T>()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                once.arm(continuation)
+                start { once.finish($0) }
+            }
+        } onCancel: { [self] in
+            once.finish(.failure(CancellationError()))
+            close()
+        }
+    }
+}
+
+/// Starts and cancels one `NWConnection` or `NWListener`, always on its serial queue, and never starts one that was
+/// cancelled first. On macOS 27.2, an object cancelled before `start(queue:)` sometimes reports no state at all, ever
+/// (0.3–1.6% of the time in our probes, more under load), so anything waiting on its state would wait forever. Started
+/// first and then cancelled, it reported `.cancelled` every time (no misses in 4,000 listeners and 4,000 connections).
+private final class StartGate: Sendable {
+    private let queue: DispatchQueue
+    /// Only read or written on `queue`; the mutex just makes that checkable.
+    private let cancelled = Mutex(false)
+
+    init(queue: DispatchQueue) {
+        self.queue = queue
+    }
+
+    /// Runs `start` on the queue, or `instead` if `cancel` got there first.
+    func start(_ start: @escaping @Sendable () -> Void, instead: @escaping @Sendable () -> Void) {
+        queue.async { [self] in
+            if cancelled.withLock({ $0 }) { instead() } else { start() }
+        }
+    }
+
+    /// Runs `cancel` on the queue; any `start` after it runs its `instead`.
+    func cancel(_ cancel: @escaping @Sendable () -> Void) {
+        queue.async { [self] in
+            cancelled.withLock { $0 = true }
+            cancel()
+        }
+    }
+}
+
+/// An `NWListener` that is only ever started and cancelled through a `StartGate`.
+final class ListenerHandle: Sendable {
+    let listener: NWListener
+    private let queue: DispatchQueue
+    private let gate: StartGate
+
+    init(_ listener: NWListener, queue: DispatchQueue) {
+        self.listener = listener
+        self.queue = queue
+        self.gate = StartGate(queue: queue)
+    }
+
+    /// Starts the listener on its queue, running `willStart` just before; if `cancel()` came first, runs `instead`.
+    func start(willStart: @escaping @Sendable () -> Void, instead: @escaping @Sendable () -> Void) {
+        gate.start({ [listener, queue] in
+            willStart()
+            listener.start(queue: queue)
+        }, instead: instead)
+    }
+
+    func cancel() {
+        gate.cancel { [listener] in listener.cancel() }
+    }
+}
+
+/// Resumes a continuation exactly once, with whichever result comes first.
+private final class ResumeOnce<T: Sendable>: Sendable {
+    private enum State {
+        case idle
+        case armed(CheckedContinuation<T, any Error>)
+        case early(Result<T, any Error>)
+        case done
+    }
+
+    private let state = Mutex<State>(.idle)
+
+    func arm(_ continuation: CheckedContinuation<T, any Error>) {
+        let early: Result<T, any Error>? = state.withLock { s in
+            if case .early(let result) = s {
+                s = .done
+                return result
+            }
+            s = .armed(continuation)
+            return nil
+        }
+        if let early { continuation.resume(with: early) }
+    }
+
+    func finish(_ result: Result<T, any Error>) {
+        let continuation: CheckedContinuation<T, any Error>? = state.withLock { s in
+            switch s {
+            case .idle:
+                s = .early(result)
+                return nil
+            case .armed(let c):
+                s = .done
+                return c
+            case .early, .done:
+                return nil
+            }
+        }
+        continuation?.resume(with: result)
+    }
+}
+
+/// Runs `work`, giving up after `limit`: then `onTimeout` runs (closing the connection) and `.timedOut` is thrown.
+private func withDeadline<T: Sendable>(_ limit: Duration, onTimeout: @escaping @Sendable () -> Void,
+                                       _ work: @escaping @Sendable () async throws -> T) async throws -> T {
+    try await withThrowingTaskGroup(of: T?.self) { group in
+        group.addTask { try await work() }
+        group.addTask {
+            try await Task.sleep(for: limit)
+            return nil
+        }
+        defer { group.cancelAll() }
+        guard let first = try await group.next(), let value = first else {
+            onTimeout()
+            throw DeviceSyncError.timedOut
+        }
+        return value
+    }
+}
+
+private func milliseconds(since start: ContinuousClock.Instant) -> Int {
+    Int((ContinuousClock.now - start) / .milliseconds(1))
+}
+
+// MARK: - Mac side
+
+/// The Mac's side of Nearby. It advertises the paired Bonjour service and, for each connection:
+/// 1. within `handshakeTimeout` (5 s): completes the ECDHE-PSK handshake, checks the negotiated suite, reads the
+///    peer's hello and refuses it unless it speaks this protocol version, says it's a phone and `acceptPeer` agrees, so
+///    a refused peer gets nothing and `outgoing()` is never called for it;
+/// 2. within `sessionTimeout`: sends the Mac's hello, then the bundle from `outgoing()`, while reading the phone's
+///    bundle;
+/// 3. frees the connection's slot, then hands the phone's hello and bundle to `onReceive`, only once the bundle frame
+///    arrived whole.
+///
+/// At most `maxSessions` connections are open at once. When all are taken, the oldest one that `acceptPeer` hasn't
+/// accepted yet is dropped to make room, so idle connections, or ones that hold the key but aren't the paired phone,
+/// can't lock the paired phone out.
+public final class NearbyListener: @unchecked Sendable {
+    enum SessionOutcome: Sendable, Equatable {
+        case delivered
+        case refused
+        case failed
+    }
+
+    static let maxSessions = 8
+    static let defaultHandshakeTimeout: Duration = .seconds(5)
+    static let defaultReadyTimeout: Duration = .seconds(10)
+
+    /// For tests: `afterSwap` runs once, in the next `start()`, after its listener became current and before it is
+    /// started; `neverStart` leaves new listeners unstarted, as if Network.framework never reported a state for them.
+    struct TestHooks: Sendable {
+        var afterSwap: (@Sendable () async -> Void)?
+        var neverStart = false
+    }
+    let testHooks = Mutex(TestHooks())
+
+    private let pairing: NearbyPairing
+    private let hello: NearbyHello
+    private let acceptPeer: @Sendable (NearbyHello) async -> Bool
+    private let outgoing: @Sendable () async -> Data
+    private let onReceive: @Sendable (NearbyHello, Data) async -> Void
+    private let sessionTimeout: Duration
+    private let handshakeTimeout: Duration
+    private let readyTimeout: Duration
+    private let onSessionEnd: @Sendable (SessionOutcome) -> Void
+    private let onFailure: @Sendable () -> Void
+    private let queue = DispatchQueue(label: "com.example.money.devicesync.listener")
+    private let state = Mutex(Running())
+
+    private struct Session {
+        let channel: NearbyChannel
+        let order: Int
+        /// Set once `acceptPeer` agreed; from then on the session can't be evicted.
+        var accepted = false
+    }
+
+    private struct Running {
+        var listener: ListenerHandle?
+        var sessions: [UUID: Session] = [:]
+        var generation = 0
+        var accepted = 0
+        /// Listeners `start` started that haven't reported `.cancelled` yet.
+        var live = 0
+    }
+
+    /// - Parameters:
+    ///   - acceptPeer: whether this phone may sync. Called after its hello, before anything is sent to it; the app
+    ///     binds the listener to the one paired phone here. It runs within the handshake deadline: if that passes, its
+    ///     task is cancelled, so `acceptPeer` should honour cancellation (like `outgoing`), or the session waits for it
+    ///     to return.
+    ///   - outgoing: builds the Mac's bundle, once per accepted phone. If the session times out or the listener stops,
+    ///     its task is cancelled; `outgoing` should honour cancellation, or the session waits for it to return.
+    ///   - onReceive: gets the phone's hello and bundle once the bundle arrived whole. The connection's slot is already
+    ///     free by then, so a slow merge doesn't hold one.
+    ///   - sessionTimeout: bounds each accepted connection's exchange, so a stalled phone can't hold one open.
+    ///   - onFailure: the running listener failed after it was ready (the network went away, say). It has stopped and
+    ///     advertises nothing; call `start()` again. Called once per failure, on the listener's queue. A failure before
+    ///     it was ready is reported by `start()` throwing instead.
+    public convenience init(pairing: NearbyPairing, hello: NearbyHello,
+                            acceptPeer: @escaping @Sendable (NearbyHello) async -> Bool,
+                            outgoing: @escaping @Sendable () async -> Data,
+                            onReceive: @escaping @Sendable (NearbyHello, Data) async -> Void,
+                            sessionTimeout: Duration = .seconds(60),
+                            onFailure: @escaping @Sendable () -> Void = {}) {
+        self.init(pairing: pairing, hello: hello, acceptPeer: acceptPeer, outgoing: outgoing, onReceive: onReceive,
+                  sessionTimeout: sessionTimeout, handshakeTimeout: Self.defaultHandshakeTimeout, onSessionEnd: { _ in },
+                  onFailure: onFailure)
+    }
+
+    init(pairing: NearbyPairing, hello: NearbyHello, acceptPeer: @escaping @Sendable (NearbyHello) async -> Bool,
+         outgoing: @escaping @Sendable () async -> Data,
+         onReceive: @escaping @Sendable (NearbyHello, Data) async -> Void, sessionTimeout: Duration,
+         handshakeTimeout: Duration, readyTimeout: Duration = NearbyListener.defaultReadyTimeout,
+         onSessionEnd: @escaping @Sendable (SessionOutcome) -> Void, onFailure: @escaping @Sendable () -> Void = {}) {
+        self.pairing = pairing
+        self.hello = hello
+        self.acceptPeer = acceptPeer
+        self.outgoing = outgoing
+        self.onReceive = onReceive
+        self.sessionTimeout = sessionTimeout
+        self.handshakeTimeout = handshakeTimeout
+        self.readyTimeout = readyTimeout
+        self.onSessionEnd = onSessionEnd
+        self.onFailure = onFailure
+    }
+
+    deinit { stop() }
+
+    /// Starts listening and publishes the pairing's Bonjour service on every interface, peer-to-peer Wi-Fi included.
+    /// Returns the port. Calling it again replaces the running listener and drops its connections; if the new listener
+    /// can't be created, the running one is left alone. Overlapping calls are safe: the last one to swap its listener in
+    /// is the one left running. Throws `.connectionFailed`, and never waits forever, if the listener fails, isn't ready
+    /// within 10 s, or is replaced or stopped before it is ready.
+    public func start() async throws -> NWEndpoint.Port {
+        try await start(advertise: true)
+    }
+
+    /// `advertise: false` is for tests only: nothing is published and only the loopback interface is used, so the
+    /// local network is never touched.
+    func start(advertise: Bool) async throws -> NWEndpoint.Port {
+        let parameters = NearbyTLS.parameters(pairing)
+        if !advertise { parameters.requiredInterfaceType = .loopback }
+        let listener: NWListener
+        do { listener = try NWListener(using: parameters) } catch { throw DeviceSyncError.connectionFailed }
+        if advertise { listener.service = NWListener.Service(name: pairing.serviceName, type: NearbyTLS.serviceType) }
+        let handle = ListenerHandle(listener, queue: queue)
+
+        // The new listener goes in and the old one comes out in one step, so no overlap of starts and stops can leave
+        // a listener running (and advertising) that nothing refers to any more.
+        let (generation, previous, dropped) = state.withLock { s in
+            s.generation += 1
+            let previous = s.listener
+            let dropped = s.sessions.values.map(\.channel)
+            s.listener = handle
+            s.sessions = [:]
+            return (s.generation, previous, dropped)
+        }
+        previous?.cancel()
+        dropped.forEach { $0.close() }
+
+        // Every terminal state ends the wait below. A newer `start()` or a `stop()` may cancel this listener at any
+        // point from here on; if that happens before it starts, it is never started and the wait ends at once.
+        let once = ResumeOnce<Void>()
+        let wasReady = Mutex(false)
+        listener.newConnectionHandler = { [weak self] connection in
+            self?.accept(connection, generation: generation)
+        }
+        listener.stateUpdateHandler = { [weak self, weak listener] state in
+            switch state {
+            case .ready:
+                wasReady.withLock { $0 = true }
+                once.finish(.success(()))
+            case .waiting, .failed:
+                once.finish(.failure(DeviceSyncError.connectionFailed))
+                listener?.cancel()
+                if let self, Self.reportsFailure(state, wasReady: wasReady.withLock { $0 }, isCurrent: self.isCurrent(generation)) {
+                    self.listenerFailed(generation: generation)
+                }
+            case .cancelled:
+                once.finish(.failure(DeviceSyncError.connectionFailed))
+                self?.state.withLock { $0.live -= 1 }
+            default:
+                break
+            }
+        }
+        if let hook = testHooks.withLock({ $0.afterSwap.take() }) { await hook() }
+        if !testHooks.withLock({ $0.neverStart }) {
+            handle.start(willStart: { [weak self] in self?.state.withLock { $0.live += 1 } },
+                         instead: { once.finish(.failure(DeviceSyncError.connectionFailed)) })
+        }
+
+        // Bounded too, in case Network.framework never reports a state.
+        do {
+            try await withDeadline(readyTimeout, onTimeout: { handle.cancel() }) {
+                try await withTaskCancellationHandler {
+                    try await withCheckedThrowingContinuation { once.arm($0) }
+                } onCancel: {
+                    once.finish(.failure(CancellationError()))
+                    handle.cancel()
+                }
+            }
+        } catch {
+            abandon(handle)
+            throw DeviceSyncError.connectionFailed
+        }
+        // Replaced or stopped while it was starting: cancel it rather than hand back a listener that isn't current.
+        guard let port = listener.port, isCurrent(generation) else {
+            abandon(handle)
+            throw DeviceSyncError.connectionFailed
+        }
+        return port
+    }
+
+    /// Whether a listener's state is a failure to report through `onFailure`: it failed (or is stuck waiting for a
+    /// network) after it was ready, and it's still the current listener.
+    static func reportsFailure(_ state: NWListener.State, wasReady: Bool, isCurrent: Bool) -> Bool {
+        switch state {
+        case .waiting, .failed: wasReady && isCurrent
+        default: false
+        }
+    }
+
+    /// The current listener failed after it was ready: everything of it goes, then the owner is told.
+    private func listenerFailed(generation: Int) {
+        if tearDown(where: { _, current in current == generation }) { onFailure() }
+    }
+
+    /// For tests: as if the current listener had failed after it was ready.
+    func currentListenerFailedForTests() {
+        listenerFailed(generation: state.withLock { $0.generation })
+    }
+
+    /// Stops advertising and drops every open connection. A session already past its last network step may still
+    /// deliver once, if `stop()` lands just as it hands its bundle to `onReceive`; nothing is delivered after that.
+    public func stop() {
+        tearDown(where: { _, _ in true })
+    }
+
+    /// What a failed `start()` runs for the listener it created: it cancels that listener and, only if it is still the
+    /// current one, everything else too. A newer `start()` that has replaced it keeps running.
+    func abandon(_ listener: ListenerHandle) {
+        listener.cancel()
+        tearDown(where: { current, _ in current === listener })
+    }
+
+    /// Tears down the current listener and its sessions if `isTarget` (given the current listener and generation)
+    /// says so. True if it did.
+    @discardableResult
+    private func tearDown(where isTarget: (ListenerHandle?, Int) -> Bool) -> Bool {
+        let (target, listener, sessions): (Bool, ListenerHandle?, [NearbyChannel]) = state.withLock { s in
+            guard isTarget(s.listener, s.generation) else { return (false, nil, []) }
+            defer {
+                s.listener = nil
+                s.sessions = [:]
+                s.generation += 1
+            }
+            return (true, s.listener, s.sessions.values.map(\.channel))
+        }
+        listener?.cancel()
+        sessions.forEach { $0.close() }
+        return target
+    }
+
+    /// Open sessions, for tests.
+    var sessionCount: Int { state.withLock { $0.sessions.count } }
+
+    /// Listeners started and not yet cancelled, the current one included, for tests.
+    var liveListenerCount: Int { state.withLock { $0.live } }
+
+    /// The current listener's port, for tests.
+    var currentPort: NWEndpoint.Port? { state.withLock { $0.listener?.listener.port } }
+
+    /// Admits a new connection. At the cap, the oldest connection that `acceptPeer` hasn't accepted makes room; if every
+    /// slot holds an accepted session (only the paired phone can get that far), the newcomer is refused.
+    private func accept(_ connection: NWConnection, generation: Int) {
+        let id = UUID()
+        let channel = NearbyChannel(connection)
+        let (admitted, evicted): (Bool, NearbyChannel?) = state.withLock { s in
+            guard s.generation == generation else { return (false, nil) }
+            var evicted: NearbyChannel?
+            if s.sessions.count >= Self.maxSessions {
+                guard let oldest = s.sessions.filter({ !$0.value.accepted })
+                    .min(by: { $0.value.order < $1.value.order }) else { return (false, nil) }
+                s.sessions.removeValue(forKey: oldest.key)
+                evicted = oldest.value.channel
+            }
+            s.accepted += 1
+            s.sessions[id] = Session(channel: channel, order: s.accepted)
+            return (true, evicted)
+        }
+        evicted?.close()
+        guard admitted else {
+            connection.cancel()
+            return
+        }
+        Task {
+            let outcome = await self.serve(channel, id: id, generation: generation)
+            self.state.withLock { _ = $0.sessions.removeValue(forKey: id) }
+            self.onSessionEnd(outcome)
+        }
+    }
+
+    /// Marks a session as accepted by `acceptPeer`, so it can't be evicted; false if it was evicted or the listener
+    /// stopped meanwhile.
+    private func markAccepted(_ id: UUID) -> Bool {
+        state.withLock { s in
+            guard s.sessions[id] != nil else { return false }
+            s.sessions[id]?.accepted = true
+            return true
+        }
+    }
+
+    /// Frees a finished session's slot; true if the listener that admitted it is still the current one.
+    private func release(_ id: UUID, generation: Int) -> Bool {
+        state.withLock { s in
+            s.sessions.removeValue(forKey: id)
+            return s.generation == generation
+        }
+    }
+
+    private func isCurrent(_ generation: Int) -> Bool {
+        state.withLock { $0.generation == generation }
+    }
+
+    private enum Admission: Sendable {
+        case refused
+        case accepted(NearbyHello)
+    }
+
+    private struct Received: Sendable {
+        let bundle: Data
+        /// Nil when the Mac's reply didn't get through.
+        let sentBytes: Int?
+    }
+
+    private func serve(_ channel: NearbyChannel, id: UUID, generation: Int) async -> SessionOutcome {
+        let started = ContinuousClock.now
+        let ownHello = self.hello
+        let acceptPeer = self.acceptPeer
+        let outgoing = self.outgoing
+        let handshakeTimeout = self.handshakeTimeout
+
+        // 1. Handshake, suite check, the phone's hello and `acceptPeer`, all on the short handshake clock. Until
+        //    `acceptPeer` agrees, the session can still be evicted to make room.
+        let admission: Admission
+        do {
+            admission = try await withDeadline(handshakeTimeout, onTimeout: { channel.close() }) {
+                try await channel.open(timeout: handshakeTimeout)
+                try NearbyTLS.requireForwardSecrecy(channel.connection)
+                let peer = try NearbyHello.decoded(from: try await channel.receiveFrame(limit: NearbyFrame.maxHelloBytes))
+                guard peer.protocolVersion == NearbyHello.currentProtocolVersion, peer.role == .phone,
+                      await acceptPeer(peer) else { return .refused }
+                return .accepted(peer)
+            }
+        } catch {
+            channel.close()
+            log.notice("Nearby connection dropped before it was accepted, after \(milliseconds(since: started)) ms")
+            return .failed
+        }
+        guard case .accepted(let peer) = admission else {
+            channel.close()
+            log.notice("Nearby session refused: the peer isn't the paired phone or speaks another version")
+            return .refused
+        }
+        guard markAccepted(id) else {
+            channel.close()
+            return .failed
+        }
+
+        // 2. Both bundles.
+        let received: Received
+        do {
+            received = try await withDeadline(sessionTimeout, onTimeout: { channel.close() }) {
+                try await channel.sendFrame(try ownHello.encoded())
+                async let sent: Int = {
+                    let bundle = await outgoing()
+                    try await channel.sendFrame(bundle)
+                    return bundle.count
+                }()
+                let bundle = try await channel.receiveFrame()
+                // The phone's bundle arrived whole; deliver it even if the reply didn't get through.
+                let sentBytes = try? await sent
+                return Received(bundle: bundle, sentBytes: sentBytes)
+            }
+        } catch {
+            channel.close()
+            log.notice("Nearby session dropped after \(milliseconds(since: started)) ms")
+            return .failed
+        }
+        channel.close()
+
+        // 3. The frames are in hand: free the slot before the merge, however long that takes.
+        guard release(id, generation: generation) else { return .failed }
+        let receivedBytes = received.bundle.count
+        if let sentBytes = received.sentBytes {
+            log.info("Nearby session received \(receivedBytes) bytes, sent \(sentBytes) bytes in \(milliseconds(since: started)) ms")
+        } else {
+            log.notice("Nearby session received \(receivedBytes) bytes; reply failed after \(milliseconds(since: started)) ms")
+        }
+        await onReceive(peer, received.bundle)
+        return .delivered
+    }
+}
+
+// MARK: - Phone side
+
+public enum NearbyClient {
+    /// Connects to the paired Mac and swaps bundles. The phone sends its hello, checks the Mac's hello against the
+    /// pairing (the QR code's device ID, the Mac role, this protocol version), and only then sends its bundle.
+    ///
+    /// Throws:
+    /// - `.malformed` if `outgoing` is over 64 MiB, before any connection is made.
+    /// - `.unsupportedVersion(v)` if the Mac speaks another protocol version.
+    /// - `.timedOut` if the exchange doesn't finish within `timeout`.
+    /// - `.connectionFailed` otherwise: the Mac wasn't reachable, the handshake failed or negotiated anything but the
+    ///   forward-secret suite, the peer isn't the paired Mac, or the connection dropped.
+    public static func exchange(pairing: NearbyPairing, endpoint: NWEndpoint, hello: NearbyHello, outgoing: Data,
+                                timeout: Duration = .seconds(20)) async throws -> (NearbyHello, Data) {
+        let started = ContinuousClock.now
+        guard outgoing.count <= NearbyFrame.maxPayloadBytes, let ownHello = try? hello.encoded() else {
+            throw DeviceSyncError.malformed
+        }
+        let channel = NearbyChannel(NWConnection(to: endpoint, using: NearbyTLS.parameters(pairing)))
+        defer { channel.close() }
+        do {
+            let result = try await withDeadline(timeout, onTimeout: { channel.close() }) {
+                try await channel.open(timeout: timeout)
+                try NearbyTLS.requireForwardSecrecy(channel.connection)
+                try await channel.sendFrame(ownHello)
+                let peer = try NearbyHello.decoded(from: try await channel.receiveFrame(limit: NearbyFrame.maxHelloBytes))
+                guard peer.protocolVersion == NearbyHello.currentProtocolVersion else {
+                    throw DeviceSyncError.unsupportedVersion(peer.protocolVersion)
+                }
+                guard peer.role == .mac, peer.deviceID == pairing.macDeviceID else {
+                    throw DeviceSyncError.connectionFailed
+                }
+                async let sent: Void = channel.sendFrame(outgoing)
+                let bundle = try await channel.receiveFrame()
+                try await sent
+                return (peer, bundle)
+            }
+            let sentBytes = outgoing.count
+            let receivedBytes = result.1.count
+            log.info("Nearby exchange sent \(sentBytes) bytes, received \(receivedBytes) bytes in \(milliseconds(since: started)) ms")
+            return result
+        } catch DeviceSyncError.timedOut {
+            log.notice("Nearby exchange timed out after \(milliseconds(since: started)) ms")
+            throw DeviceSyncError.timedOut
+        } catch DeviceSyncError.unsupportedVersion(let version) {
+            log.notice("Nearby exchange refused: the Mac speaks protocol version \(version)")
+            throw DeviceSyncError.unsupportedVersion(version)
+        } catch {
+            log.notice("Nearby exchange failed after \(milliseconds(since: started)) ms")
+            throw DeviceSyncError.connectionFailed
+        }
+    }
+}

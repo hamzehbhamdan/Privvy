@@ -21,8 +21,7 @@ struct ImportLibrary: Codable, Sendable {
     }
 
     private static var url: URL? {
-        try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-            .appendingPathComponent("import-library.json")
+        AppProfile.supportFile("import-library.json")
     }
 
     /// A missing file is a fresh library. A file that can't be read is moved aside to `import-library.json.bak`
@@ -42,6 +41,20 @@ struct ImportLibrary: Codable, Sendable {
             }
             return ImportLibrary()
         }
+    }
+
+    /// For sync: the library as saved, an empty one when there's no file yet, or nil when the file is there but
+    /// can't be read now (a locked iPhone) or decoded. Never moves the file aside.
+    static func loadForSync() -> ImportLibrary? {
+        guard let url else { return nil }
+        let data: Data
+        do {
+            data = try Data(contentsOf: url)
+        } catch {
+            let e = error as NSError
+            return e.domain == NSCocoaErrorDomain && e.code == NSFileReadNoSuchFileError ? ImportLibrary() : nil
+        }
+        return try? JSONDecoder().decode(ImportLibrary.self, from: data)
     }
 
     func save() throws {

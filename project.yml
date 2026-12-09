@@ -96,6 +96,8 @@ targets:
       configs:
         Debug:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+    # A shared scheme, so `xcodebuild -scheme MoneyMac` works whatever Xcode's per-user scheme settings say.
+    scheme: {}
 
   # Home Screen and Lock Screen widgets (spec 12). Reads the App Group summary the app writes; no network, no store.
   MoneyWidgets:

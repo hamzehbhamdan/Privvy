@@ -76,6 +76,10 @@ struct SettingsView: View {
                     }
                 }
             }
+            #if os(iOS)
+            // Sync between this iPhone and the Mac (the Mac has its own, in Settings › Sync).
+            DeviceSyncSection()
+            #endif
             Card("Siri & Shortcuts", info: "Siri and the Shortcuts app can answer from the same numbers you see here: spending, net worth, bills due and your budget, or any question you'd ask in Ask.\n\nSiri reads amounts out loud, so it answers only while your iPhone is unlocked. Nothing leaves your phone.") {
                 EmptyView()
             } content: {

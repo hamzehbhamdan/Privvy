@@ -44,6 +44,15 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>
+		<string>remote-notification</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Finances uses the camera only to scan the pairing code your Mac shows, so the two can sync.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Finances finds your paired Mac on this network to sync directly with it.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_finsync._tcp</string>
 	</array>
 	<key>UILaunchScreen</key>
 	<dict>

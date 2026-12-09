@@ -12,7 +12,7 @@ actor PriceHistory {
 
     /// Off until the user turns it on (Settings, or the prompt on the Investments chart).
     static var backfillEnabled: Bool {
-        UserDefaults.standard.object(forKey: backfillKey) as? Bool ?? false
+        AppProfile.defaults.object(forKey: backfillKey) as? Bool ?? false
     }
 
     private struct Cached: Codable {
@@ -112,6 +112,8 @@ actor PriceHistory {
     // MARK: Network
 
     private static func fetch(_ ticker: String) async -> [IndexClose]? {
+        // The sync test profile looks nothing up online (cached closes still show).
+        guard !AppProfile.isSyncTest else { return nil }
         var allowed = CharacterSet.alphanumerics
         allowed.insert(charactersIn: ".-")
         guard let symbol = ticker.addingPercentEncoding(withAllowedCharacters: allowed),

@@ -23,7 +23,7 @@ struct AskEnginePicker: View {
             }
             Divider()
             Button("Intelligence Settings…") {
-                UserDefaults.standard.set(MacSettingsView.intelligenceTab, forKey: MacSettingsView.tabKey)
+                AppProfile.defaults.set(MacSettingsView.intelligenceTab, forKey: MacSettingsView.tabKey)
                 openSettings()
             }
         } label: {

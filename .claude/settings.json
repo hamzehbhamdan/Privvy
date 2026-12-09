@@ -1,0 +1,40 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"$CLAUDE_PROJECT_DIR/scripts/sync-guard/check.py\"; [ ! -f \"$f\" ] || python3 \"$f\" hook-post-edit",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"$CLAUDE_PROJECT_DIR/scripts/sync-guard/check.py\"; [ ! -f \"$f\" ] || python3 \"$f\" hook-stop",
+            "timeout": 600,
+            "statusMessage": "Checking the sync anti-goals"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"$CLAUDE_PROJECT_DIR/scripts/sync-guard/check.py\"; [ ! -f \"$f\" ] || python3 \"$f\" hook-stop",
+            "timeout": 600,
+            "statusMessage": "Checking the sync anti-goals"
+          }
+        ]
+      }
+    ]
+  }
+}

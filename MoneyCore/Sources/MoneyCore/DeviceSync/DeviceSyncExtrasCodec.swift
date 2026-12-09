@@ -1,0 +1,144 @@
+import Foundation
+
+/// The values kept outside the store that sync (a few shared settings, dismissed rule suggestions, the person's
+/// reviewed place lists, and saved statement formats), as extras: one key each, canonical JSON bytes.
+///
+/// Byte-exact both ways: `encode(decode(e)) == e` for anything `encode` made, so applying what arrived and collecting
+/// it again gives the same bytes, no stamp moves on its own, and nothing ping-pongs between the devices. The app only
+/// reads and writes its stores; all encoding is here.
+public enum DeviceSyncExtrasCodec {
+    public static let backfillPricesKey = "setting/investments.backfillPrices"
+    public static let compareSP500Key = "setting/investments.compareSP500"
+    public static let monthsBackKey = "setting/compare.monthsBack"
+    public static let dismissedPrefix = "dismissed/"
+    public static let placeListPrefix = "placelist/"
+    public static let templatePrefix = "importformat/template/"
+    public static let layoutPrefix = "importformat/layout/"
+
+    /// Settings that are the same on both devices. Nil means never changed on this device: not sent, so a default
+    /// never overrides a choice made on the other one.
+    public struct SharedSettings: Equatable, Sendable {
+        public var backfillPrices: Bool?
+        public var compareSP500: Bool?
+        public var monthsBack: Int?
+
+        public init(backfillPrices: Bool? = nil, compareSP500: Bool? = nil, monthsBack: Int? = nil) {
+            self.backfillPrices = backfillPrices
+            self.compareSP500 = compareSP500
+            self.monthsBack = monthsBack
+        }
+    }
+
+    /// The person's own list for a phrase: merchant key -> counts.
+    public struct PlaceList: Codable, Equatable, Sendable {
+        public var title: String
+        public var decisions: [String: Bool]
+
+        public init(title: String, decisions: [String: Bool]) {
+            self.title = title
+            self.decisions = decisions
+        }
+    }
+
+    public struct Values: Equatable, Sendable {
+        public var settings: SharedSettings
+        /// Merchants whose "always" suggestion was dismissed.
+        public var dismissed: Set<String>
+        /// Phrase key (`MerchantMatch.key`) -> list.
+        public var placeLists: [String: PlaceList]
+        public var templates: [StatementTemplate]
+        public var layouts: [ValueLayout]
+
+        public init(settings: SharedSettings = SharedSettings(), dismissed: Set<String> = [],
+                    placeLists: [String: PlaceList] = [:], templates: [StatementTemplate] = [], layouts: [ValueLayout] = []) {
+            self.settings = settings
+            self.dismissed = dismissed
+            self.placeLists = placeLists
+            self.templates = templates
+            self.layouts = layouts
+        }
+    }
+
+    // MARK: Encoding
+
+    public static func encode(_ v: Values) -> [String: Data] {
+        var out: [String: Data] = [:]
+        if let b = v.settings.backfillPrices { out[backfillPricesKey] = json(b) }
+        if let b = v.settings.compareSP500 { out[compareSP500Key] = json(b) }
+        if let n = v.settings.monthsBack { out[monthsBackKey] = json(n) }
+        for key in v.dismissed where !key.isEmpty { out[dismissedPrefix + key] = json(true) }
+        for (key, list) in v.placeLists where isPhraseKey(key) {
+            out[placeListPrefix + key] = json(PlaceList(title: title(list.title, key: key), decisions: list.decisions))
+        }
+        for t in v.templates { out[templatePrefix + t.id.uuidString] = json(t) }
+        for l in v.layouts { out[layoutPrefix + l.id.uuidString] = json(l) }
+        return out
+    }
+
+    // MARK: Decoding
+
+    /// Reads what it recognises. Unknown keys, wrongly typed values and broken JSON are left out, never guessed at.
+    public static func decode(_ extras: [String: Data]) -> Values {
+        var v = Values()
+        v.settings.backfillPrices = extras[backfillPricesKey].flatMap(bool)
+        v.settings.compareSP500 = extras[compareSP500Key].flatMap(bool)
+        v.settings.monthsBack = extras[monthsBackKey].flatMap { value(Int.self, $0) }
+        var templates: [StatementTemplate] = []
+        var layouts: [ValueLayout] = []
+        for (key, data) in extras {
+            if let k = rest(key, after: dismissedPrefix), !k.isEmpty, bool(data) == true {
+                v.dismissed.insert(k)
+            } else if let k = rest(key, after: placeListPrefix), isPhraseKey(k), let list = value(PlaceList.self, data) {
+                v.placeLists[k] = PlaceList(title: title(list.title, key: k), decisions: list.decisions)
+            } else if let k = rest(key, after: templatePrefix), let id = UUID(uuidString: k),
+                      let t = value(StatementTemplate.self, data), t.id == id {
+                templates.append(t)
+            } else if let k = rest(key, after: layoutPrefix), let id = UUID(uuidString: k),
+                      let l = value(ValueLayout.self, data), l.id == id {
+                layouts.append(l)
+            }
+        }
+        v.templates = templates.sorted { $0.id.uuidString < $1.id.uuidString }
+        v.layouts = layouts.sorted { $0.id.uuidString < $1.id.uuidString }
+        return v
+    }
+
+    // MARK: Helpers
+
+    /// A phrase key as the matcher stores it: already normalised, so `review` keeps it unchanged.
+    static func isPhraseKey(_ key: String) -> Bool { !key.isEmpty && MerchantMatch.key(key) == key }
+
+    /// The title as the matcher stores it: trimmed, or the phrase itself when empty.
+    static func title(_ raw: String, key: String) -> String {
+        let t = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        return t.isEmpty ? key : t
+    }
+
+    static func rest(_ key: String, after prefix: String) -> String? {
+        key.hasPrefix(prefix) ? String(key.dropFirst(prefix.count)) : nil
+    }
+
+    static func bool(_ data: Data) -> Bool? {
+        switch data {
+        case Data("true".utf8): true
+        case Data("false".utf8): false
+        default: nil
+        }
+    }
+
+    static func encoder() -> JSONEncoder {
+        let e = JSONEncoder()
+        e.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        // Seconds since 2001 as a Double: written and read back without rounding.
+        e.dateEncodingStrategy = .deferredToDate
+        return e
+    }
+
+    static func json<T: Encodable>(_ value: T) -> Data? { try? encoder().encode(value) }
+
+    static func value<T: Decodable>(_ type: T.Type, _ data: Data) -> T? {
+        let d = JSONDecoder()
+        d.dateDecodingStrategy = .deferredToDate
+        return try? d.decode(type, from: data)
+    }
+}

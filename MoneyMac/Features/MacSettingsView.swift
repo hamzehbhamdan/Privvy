@@ -27,6 +27,7 @@ struct MacSettingsView: View {
                     SwiftUI.Tab("Notifications", systemImage: "bell.badge", value: "notifications") { MacNotificationSettings() }
                     SwiftUI.Tab("Intelligence", systemImage: "sparkles", value: Self.intelligenceTab) { MacIntelligenceSettings() }
                     SwiftUI.Tab("Banks", systemImage: "building.columns", value: "banks") { MacBankSettings() }
+                    SwiftUI.Tab("Sync", systemImage: "arrow.triangle.2.circlepath", value: "sync") { MacDeviceSyncSettings() }
                     SwiftUI.Tab("Data", systemImage: "externaldrive", value: "data") { MacDataSettings() }
                 }
                 .frame(width: 560)

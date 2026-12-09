@@ -14,7 +14,10 @@ struct MoneyApp: App {
         _app = State(initialValue: model)
         // Siri and Shortcuts answer from the same model the screens use (real data, or the demo while it's on).
         AppDependencyManager.shared.add(dependency: model)
-        BackgroundSync.register { deadline in await AppModel.backgroundSync(deadline: deadline) }
+        // The sync test profile (Debug, `-syncTestStore`) never refreshes banks in the background.
+        if !AppProfile.isSyncTest {
+            BackgroundSync.register { deadline in await AppModel.backgroundSync(deadline: deadline, app: model) }
+        }
         // Before launch finishes, so a tap on a notification that launched the app isn't missed.
         NotificationRouter.shared.app = model
         UNUserNotificationCenter.current().delegate = NotificationRouter.shared
@@ -37,6 +40,8 @@ struct MoneyApp: App {
             .background(ShieldWindowInstaller(lock: lock))
             .environment(app)
             .environment(lock)
+            // Settings the screens keep (`@AppStorage`) go where the app's others do: the test profile has its own.
+            .defaultAppStorage(AppProfile.defaults)
             .preferredColorScheme(.light)
             .task { await app.start() }
             .onChange(of: phase) { _, new in
@@ -44,7 +49,7 @@ struct MoneyApp: App {
                 switch new {
                 case .background:
                     lock.didEnterBackground()
-                    BackgroundSync.schedule()
+                    if !AppProfile.isSyncTest { BackgroundSync.schedule() }
                 case .active:
                     lock.willEnterForeground()
                     // Left open overnight: "today" moved on, so the numbers are rebuilt for the new day.

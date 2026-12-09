@@ -15,7 +15,7 @@ final class AskHistory {
     /// Saving chats; on unless the person turned it off.
     var enabled: Bool {
         didSet {
-            UserDefaults.standard.set(enabled, forKey: Self.enabledKey)
+            AppProfile.defaults.set(enabled, forKey: Self.enabledKey)
             if !enabled { removeAll() }
         }
     }
@@ -28,7 +28,7 @@ final class AskHistory {
 
     init(persistent: Bool) {
         file = persistent ? Self.defaultFile : nil
-        enabled = UserDefaults.standard.object(forKey: Self.enabledKey) as? Bool ?? true
+        enabled = AppProfile.defaults.object(forKey: Self.enabledKey) as? Bool ?? true
         guard let file else { return }
         // Turned off (perhaps while in the demo): whatever was saved before goes.
         guard enabled else { try? FileManager.default.removeItem(at: file); return }
@@ -51,8 +51,7 @@ final class AskHistory {
     }
 
     static var defaultFile: URL? {
-        try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-            .appendingPathComponent("ask-history.json")
+        AppProfile.supportFile("ask-history.json")
     }
 
     /// Newest first.

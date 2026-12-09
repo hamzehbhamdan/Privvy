@@ -72,5 +72,7 @@ struct RootView: View {
         .onChange(of: app.toast) { _, new in
             if let new { AccessibilityNotification.Announcement(new).post() }
         }
+        // What the first sync with the Mac did, once.
+        .deviceSyncFirstSyncToast()
     }
 }

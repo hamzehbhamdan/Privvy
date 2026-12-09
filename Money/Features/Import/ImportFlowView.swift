@@ -183,7 +183,7 @@ final class ImportFlowModel {
                 template = t
                 rows = await Task.detached { StatementReader.parse(source, with: t, today: today) }.value
                 templateName = t.name
-                if let id = t.accountID, app.ledger.account(id) != nil { accountChoice = id }
+                if let id = t.accountID, app.mayImport(into: id) { accountChoice = id }
             } else if let d = await Task.detached(priority: .userInitiated, operation: { StatementReader.draft(source, today: today) }).value {
                 template = d.template
                 rows = d.rows
@@ -330,7 +330,7 @@ final class ImportFlowModel {
         }
         f.layoutName = valueMatched?.name ?? suggestedName(d.markers, fileName: loaded?.fileName ?? "")
         f.newAccountName = f.layoutName
-        if let id = valueMatched?.accountID, app.ledger.account(id) != nil {
+        if let id = valueMatched?.accountID, app.mayImport(into: id) {
             f.accountChoice = id
         } else if !f.layoutName.isEmpty,
                   let a = app.investmentAccounts.first(where: { $0.name.localizedCaseInsensitiveContains(f.layoutName) }) {
