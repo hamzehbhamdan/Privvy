@@ -18,12 +18,15 @@ struct ICloudInbox: Codable, Sendable {
 
     /// Keeps another device's piece. This device's own records are ignored, and so is a piece of a generation already
     /// delivered (the server's copy of that record is older than what was delivered, so anything held for it goes).
+    /// A record's generation is its version and only grows, so a copy older than the one held (it arrived late, after a
+    /// newer one) never takes its place: that would break a bundle that was whole.
     mutating func receive(_ piece: ICloudPiece, ownDeviceID: String) {
         guard piece.deviceID != ownDeviceID else { return }
         if let done = delivered[piece.deviceID], piece.generation <= done {
             pieces[piece.recordName] = nil
             return
         }
+        if let held = pieces[piece.recordName], held.generation > piece.generation { return }
         pieces[piece.recordName] = piece
     }
 

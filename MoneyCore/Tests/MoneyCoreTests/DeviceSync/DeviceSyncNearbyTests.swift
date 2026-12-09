@@ -7,8 +7,8 @@ import Testing
 
 /// Nearby over loopback only: listeners skip Bonjour (`start(advertise: false)`) and bind to the loopback interface, so
 /// these tests never touch the local network. Every wait is short and bounded, so a failure can't hang the run; the
-/// suite's time limit backs that up, failing any test that still runs after a minute.
-@Suite(.timeLimit(.minutes(1))) struct DeviceSyncNearbyTests {
+/// suite's time limit backs that up, failing any test that still runs after three minutes (a timed test first waits its turn for every simulation slot, which can take a minute).
+@Suite(.timeLimit(.minutes(3))) struct DeviceSyncNearbyTests {
     static let wait: Duration = .seconds(5)
     /// How often the start/cancel races are replayed. Before the fix, a lost state happened in 0.3–1.6% of rounds on
     /// macOS 27.2, so this many rounds all but certainly hit one.
@@ -163,13 +163,21 @@ import Testing
         }
 
         // A peer with no TLS at all, sending well-formed frames in the clear, gets nowhere either.
+        // The TLS listener may drop the plain connection before `open()` or a send finishes (more so under a loaded
+        // machine): that is the refusal this test is after, so a `.connectionFailed` from either counts as one. Anything
+        // other than a refusal is still a failure.
         let plain = NearbyChannel(NWConnection(to: rig.endpoint, using: .tcp))
         defer { plain.close() }
-        try await plain.open()
-        try await plain.sendFrame(try phoneHello.encoded())
-        try await plain.sendFrame(Data("phone bundle".utf8))
+        do {
+            try await plain.open()
+            try await plain.sendFrame(try phoneHello.encoded())
+            try await plain.sendFrame(Data("phone bundle".utf8))
+        } catch DeviceSyncError.connectionFailed {
+            // Refused before the frames went out.
+        }
 
-        let ends = await rig.outcomes.wait(for: 4)
+        // Generous: the wait ends as soon as the four sessions have ended, so only a loaded run uses it.
+        let ends = await rig.outcomes.wait(for: 4, within: .seconds(15))
         #expect(ends.count == 4)
         #expect(ends.allSatisfy { $0 == .failed })
         #expect(rig.inbox.all.isEmpty)
@@ -268,12 +276,12 @@ import Testing
     }
 
     /// Connections that never finish the TLS handshake can't keep the paired phone out: when every slot is taken by one,
-    /// the oldest unauthenticated connection makes room. The client's 3 s timeout is shorter than the 5 s handshake
-    /// deadline, so success can only come from that eviction.
+    /// the oldest unauthenticated connection makes room. The handshake deadline here is 30 s, far longer than the client's
+    /// 15 s timeout, so success can only come from that eviction (a tight margin made it fail on a loaded machine).
     @Test func idleSocketsCannotLockOutThePairedPhone() async throws {
         let pairing = NearbyPairing.generate(macDeviceID: "mac-test")
         let rig = try await Rig.start(pairing, hello: macHello, outgoing: Data("mac bundle".utf8),
-                                      sessionTimeout: .seconds(60))
+                                      sessionTimeout: .seconds(60), handshakeTimeout: .seconds(30))
         defer { rig.listener.stop() }
 
         let idleCount = max(4, NearbyListener.maxSessions)
@@ -284,7 +292,7 @@ import Testing
         #expect(await Self.eventually { rig.listener.sessionCount == idleCount })
 
         let (hello, _) = try await NearbyClient.exchange(pairing: pairing, endpoint: rig.endpoint, hello: phoneHello,
-                                                         outgoing: Data("phone bundle".utf8), timeout: .seconds(3))
+                                                         outgoing: Data("phone bundle".utf8), timeout: .seconds(15))
         #expect(hello == macHello)
         #expect(await Self.eventually { rig.inbox.all.count == 1 })
         #expect(rig.inbox.all.first?.data == Data("phone bundle".utf8))
@@ -297,7 +305,7 @@ import Testing
     @Test func keyedSilentSessionsCannotLockOutThePairedPhone() async throws {
         let pairing = NearbyPairing.generate(macDeviceID: "mac-test")
         let rig = try await Rig.start(pairing, hello: macHello, outgoing: Data("mac bundle".utf8),
-                                      sessionTimeout: .seconds(60))
+                                      sessionTimeout: .seconds(60), handshakeTimeout: .seconds(30))
         defer { rig.listener.stop() }
 
         let silent = (0..<NearbyListener.maxSessions).map { _ in
@@ -310,7 +318,7 @@ import Testing
         try await Task.sleep(for: .milliseconds(200))
 
         let (hello, _) = try await NearbyClient.exchange(pairing: pairing, endpoint: rig.endpoint, hello: phoneHello,
-                                                         outgoing: Data("phone bundle".utf8), timeout: .seconds(3))
+                                                         outgoing: Data("phone bundle".utf8), timeout: .seconds(15))
         #expect(hello == macHello)
         #expect(await Self.eventually { rig.inbox.all.count == 1 })
         #expect(rig.inbox.all.first?.data == Data("phone bundle".utf8))
@@ -595,10 +603,14 @@ import Testing
         let channel = NearbyChannel(NWConnection(to: staller.endpoint, using: NearbyTLS.parameters(pairing)))
         defer { channel.close() }
 
+        // Timed alone: the seeded sync simulations wait while it holds every slot.
+        await SimSlots.shared.enterAll()
         let started = ContinuousClock.now
         let ending = await Self.ending(within: .seconds(3)) { try await channel.open(timeout: .milliseconds(300)) }
+        let took = ContinuousClock.now - started
+        await SimSlots.shared.leaveAll()
         #expect(ending == .threw(.timedOut))
-        #expect(ContinuousClock.now - started < .seconds(2))
+        #expect(took < .seconds(2))
     }
 
     // MARK: Pairing

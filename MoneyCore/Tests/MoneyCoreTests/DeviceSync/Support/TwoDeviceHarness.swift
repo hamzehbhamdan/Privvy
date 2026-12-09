@@ -307,12 +307,27 @@ actor SimSlots {
         if waiting.isEmpty { running -= 1 } else { waiting.removeFirst().resume() }
     }
 
-    /// Every slot, for a run that's timed: no other world runs meanwhile. (Only one test does this.)
+    /// Every slot, for a run that's timed: no other world runs meanwhile. Several tests may time themselves this way:
+    /// they take turns (two taking slots one by one at once would each hold some and wait for the rest, forever).
     func enterAll() async {
+        await lockAll()
         for _ in 0..<limit { await enter() }
     }
 
     func leaveAll() {
         for _ in 0..<limit { leave() }
+        unlockAll()
+    }
+
+    private var allHeld = false
+    private var allWaiting: [CheckedContinuation<Void, Never>] = []
+
+    private func lockAll() async {
+        if !allHeld { allHeld = true; return }
+        await withCheckedContinuation { allWaiting.append($0) }
+    }
+
+    private func unlockAll() {
+        if allWaiting.isEmpty { allHeld = false } else { allWaiting.removeFirst().resume() }
     }
 }
