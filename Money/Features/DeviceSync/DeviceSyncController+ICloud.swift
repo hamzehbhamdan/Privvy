@@ -13,7 +13,7 @@ private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 extension DeviceSyncController {
     /// Uploads this device's bundle if the other device lacks something in it; on an exchange, fetches too. A fetch
     /// isn't a sync: "last synced" moves only when a merge from the bound device is saved.
-    func sendThroughICloud(_ work: Work) async {
+    func sendThroughICloud(_ work: DeviceSyncWork) async {
         guard let transport = ensureTransport(), let (snapshot, seq) = takeSnapshot() else { return }
         guard let built = await build(snapshot, seq: seq) else { return }
         if peerView.needsSend(built.bundle) {

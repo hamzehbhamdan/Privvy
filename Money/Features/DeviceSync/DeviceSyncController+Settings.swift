@@ -69,7 +69,7 @@ extension DeviceSyncController {
         guard let app else { return }
         let received = state?.receivedItemIDs ?? []
         debounce?.cancel()
-        retry?.cancel()
+        cycles.cancelRetry()
         coalesce?.cancel()
         // While the mode still says iCloud, so the transport can be made to remove the records.
         if mode == .iCloud { await leaveICloud() }
@@ -80,8 +80,8 @@ extension DeviceSyncController {
         peerGate.reset()
         dropInbox()
         peerView = DeviceSyncPeerView()
-        failures = 0
-        listenerFailures = 0
+        cycles.resetRetries()
+        listenerPolicy.resetFailures()
         iCloudSignedOut = false
         strayDeviceSeen = false
         if removeSyncedBanks {
@@ -250,8 +250,7 @@ extension DeviceSyncController {
         try savePairing(pairing)
         setPaired(true)
         peerView = DeviceSyncPeerView()
-        failures = 0
-        retry?.cancel()
+        cycles.resetRetries()
         publish()
         if mode == .nearby { request { $0.exchange = true; $0.userStarted = true } }
     }

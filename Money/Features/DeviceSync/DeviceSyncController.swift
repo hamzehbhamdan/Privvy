@@ -14,10 +14,10 @@ private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 /// Connects MoneyCore's sync engine and its two transports to the app. The iPhone owns the banks; the Mac gets them
 /// from it, through iCloud (CloudKit, encrypted fields) or Nearby (the local network, keyed by a QR code).
 ///
-/// One cycle at a time (`gate`): settle an apply that was cut short, export, collect the extras, observe the stamps,
-/// send; then merge what arrived and apply it (`DeviceSyncApply`, in MoneyCore). Requests that arrive while one runs
-/// fold into one follow-up. Nothing runs in a demo, with sync off, or (iPhone) while the phone is locked, since the
-/// files the extras live in can't be read then.
+/// One cycle at a time (`cycles`, through `gate`): settle an apply that was cut short, export, collect the extras,
+/// observe the stamps, send; then merge what arrived and apply it (`DeviceSyncApply`, in MoneyCore). Requests that
+/// arrive while one runs fold into one follow-up (`DeviceSyncCycleQueue`). Nothing runs in a demo, with sync off, or
+/// (iPhone) while the phone is locked, since the files the extras live in can't be read then.
 ///
 /// Split by concern: `+Merge` (merging and deliveries), `+ICloud`, `+Nearby`, `+Settings` (what Settings calls) and
 /// `+State` (sync's records).
@@ -77,35 +77,6 @@ final class DeviceSyncController {
 
     // MARK: Inner state
 
-    struct Work {
-        /// Reach the other device even if nothing changed here (launch, activation, Sync now).
-        var exchange = false
-        var userStarted = false
-        /// The same, for a background refresh: its deadline may cut the cycle short.
-        var backgroundExchange = false
-        /// Send if this device has something the other one lacks (a local change).
-        var send = false
-        /// Merge what arrived.
-        var merge = false
-        var isEmpty: Bool { !anyExchange && !send && !merge }
-        var anyExchange: Bool { exchange || backgroundExchange }
-
-        mutating func add(_ other: Work) {
-            exchange = exchange || other.exchange
-            userStarted = userStarted || other.userStarted
-            backgroundExchange = backgroundExchange || other.backgroundExchange
-            send = send || other.send
-            merge = merge || other.merge
-        }
-
-        /// What still has to run after the background deadline cut a cycle short: all but the background's own reach.
-        var afterDeadline: Work {
-            var w = self
-            w.backgroundExchange = false
-            return w
-        }
-    }
-
     struct Inbound {
         let bundle: DeviceSyncBundle
         /// The delivery waiting for its merge: CloudKit marks a bundle delivered only once it returns.
@@ -124,8 +95,6 @@ final class DeviceSyncController {
     @ObservationIgnored var listsUnreadable = false
     /// Items a merge cut short at launch brought, while its journal waits to be settled.
     @ObservationIgnored var cutShortReceived: Set<String> = []
-    /// A background cycle the deadline reached while it waited for the gate: it doesn't start.
-    @ObservationIgnored var cutBeforeStart: Int?
     @ObservationIgnored var state: DeviceSyncState?
     @ObservationIgnored var stateDamaged = false
     /// This cycle: a build committed or a merge went through (the files could be read).
@@ -138,36 +107,24 @@ final class DeviceSyncController {
     @ObservationIgnored var transport: ICloudTransport?
     @ObservationIgnored var listener: NearbyListener?
     @ObservationIgnored var listenerPairing: NearbyPairing?
-    @ObservationIgnored var listenerRunning = false
-    /// A wake or a network change since the listener started: it's started afresh on the next cycle.
-    @ObservationIgnored var listenerStale = false
-    @ObservationIgnored var listenerStartedAt: Date?
-    @ObservationIgnored var listenerFailures = 0
+    /// Whether the listener is running or stale, its failures and when it last started (`DeviceSyncListenerPolicy`).
+    @ObservationIgnored var listenerPolicy = DeviceSyncListenerPolicy()
     @ObservationIgnored var listenerRetry: Task<Void, Never>?
-    /// A start is under way, and the listener reported a failure during it (counted once, when the start returns).
-    @ObservationIgnored var listenerStarting = false
-    @ObservationIgnored var failedWhileStarting = false
     /// A network change within a minute of the last start waits for the minute to be up.
     @ObservationIgnored var pathRestart: Task<Void, Never>?
-    @ObservationIgnored var lastPath: String?
     @ObservationIgnored var pathMonitor: NWPathMonitor?
     @ObservationIgnored var nearbyTimeout = DeviceSyncController.nearbyTimeout
     @ObservationIgnored let gate = DeviceSyncSerialGate()
     @ObservationIgnored var peerView = DeviceSyncPeerView()
     @ObservationIgnored var peerGate = NearbyPeerGate()
     @ObservationIgnored var inbox: [Inbound] = []
-    @ObservationIgnored var pending = Work()
-    @ObservationIgnored var loop: Task<Void, Never>?
-    /// Cycles numbered as they take their work, and the one running, so a caller can wait for its own cycle and a
-    /// background deadline can stop just that one.
-    @ObservationIgnored var cyclesTaken = 0
-    @ObservationIgnored var cyclesDone = 0
-    @ObservationIgnored var runningCycle: (number: Int, task: Task<Void, Never>)?
-    @ObservationIgnored var cycleWaiters: [(number: Int, done: OneShot)] = []
+    /// The cycles, one at a time through `gate`: what's asked for, their numbers (so Sync now waits for its own and a
+    /// background deadline stops just its own), and the backoff of failed exchanges.
+    @ObservationIgnored lazy var cycles = DeviceSyncCycleQueue(gate: gate,
+                                                               canRun: { [weak self] in self?.canRun ?? false },
+                                                               cycle: { [weak self] work in await self?.cycle(work) })
     @ObservationIgnored var debounce: Task<Void, Never>?
     @ObservationIgnored var coalesce: Task<Void, Never>?
-    @ObservationIgnored var retry: Task<Void, Never>?
-    @ObservationIgnored var failures = 0
     @ObservationIgnored var saveChain: Task<Void, Error>?
     @ObservationIgnored var observers: [NSObjectProtocol] = []
     /// The three shared settings as last seen, so a change to one of them (and nothing else) is sent.
@@ -228,7 +185,7 @@ final class DeviceSyncController {
         guard !paused else { return }
         paused = true
         debounce?.cancel()
-        retry?.cancel()
+        cycles.cancelRetry()
         listenerRetry?.cancel()
         guard await gate.enter() else { return }
         stopListener()
@@ -273,8 +230,7 @@ final class DeviceSyncController {
 
     private func becameActive() {
         guard isOn, !paused, let app, !app.isDemo else { return }
-        failures = 0
-        retry?.cancel()
+        cycles.resetRetries()
         request { $0.exchange = true }
     }
 
@@ -282,8 +238,7 @@ final class DeviceSyncController {
     /// failed exchange) goes now: fetch or reach the Mac, then merge.
     private func unlocked() {
         guard isOn, !paused, let app, !app.isDemo else { return }
-        failures = 0
-        retry?.cancel()
+        cycles.resetRetries()
         request { $0.exchange = true; $0.merge = true }
     }
 
@@ -313,105 +268,26 @@ final class DeviceSyncController {
     /// is running: the iPhone is the one that connects. Returns once the cycle that does it is done.
     func syncNow() async {
         guard isOn, !paused, let app, !app.isDemo else { return }
-        failures = 0
-        retry?.cancel()
-        let number = cyclesTaken + 1
-        request { $0.exchange = true; $0.userStarted = true }
-        await waitForCycle(number, until: .distantFuture)
+        cycles.resetRetries()
+        await cycles.requestAndWait { $0.exchange = true; $0.userStarted = true }
     }
 
     /// iPhone, after a background bank refresh: one cycle in the time left (iCloud: upload and fetch; Nearby: an
     /// exchange with a short timeout). Returns by the deadline, or at once when the background task expires; either way
     /// that cycle stops if it still runs (an exchange it cuts short isn't a failure). Other cycles, and what was asked
-    /// for meanwhile, still run. Never throws, so the refresh's result stands.
+    /// for meanwhile, still run (`DeviceSyncCycleQueue.requestInBackground`). Never throws, so the refresh's result
+    /// stands.
     func backgroundCycle(deadline: Date) async {
         guard isOn, !paused, let app, !app.isDemo else { return }
-        let left = deadline.timeIntervalSinceNow - 1
-        guard left >= 3 else { return }
-        nearbyTimeout = .seconds(min(left - 1, 8))
+        guard let timeout = DeviceSyncCycleQueue.backgroundExchangeTimeout(deadline: deadline, now: Date()) else { return }
+        nearbyTimeout = .seconds(timeout)
         defer { nearbyTimeout = Self.nearbyTimeout }
-        let number = cyclesTaken + 1
-        request { $0.backgroundExchange = true }
-        await waitForCycle(number, until: deadline.addingTimeInterval(-1))
-        if cyclesTaken < number {
-            // Its cycle never took its work: it's no longer wanted.
-            pending.backgroundExchange = false
-        } else if let running = runningCycle, running.number == number {
-            running.task.cancel()
-        } else if cyclesDone < number {
-            // Taken, but still waiting for the gate: it won't start.
-            cutBeforeStart = number
-        }
+        await cycles.requestInBackground(deadline: deadline)
     }
 
-    /// Waits until cycle `number` is done (or none will run), until `end`, or until the caller is cancelled.
-    private func waitForCycle(_ number: Int, until end: Date) async {
-        guard cyclesDone < number, loop != nil else { return }
-        let done = OneShot()
-        cycleWaiters.append((number, done))
-        await withTaskCancellationHandler {
-            await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
-                done.arm(c)
-                guard end != .distantFuture else { return }
-                Task { @MainActor in
-                    try? await Task.sleep(for: .seconds(max(end.timeIntervalSinceNow, 0)))
-                    done.fire()
-                }
-            }
-        } onCancel: {
-            Task { @MainActor in done.fire() }
-        }
-    }
-
-    private func wakeCycleWaiters(all: Bool = false) {
-        let woken = cycleWaiters.filter { all || $0.number <= cyclesDone }
-        cycleWaiters.removeAll { all || $0.number <= cyclesDone }
-        for w in woken { w.done.fire() }
-    }
-
-    func request(_ add: (inout Work) -> Void) {
-        add(&pending)
-        guard loop == nil else { return }
-        loop = Task { [weak self] in await self?.runLoop() }
-    }
-
-    /// Takes the work asked for, one cycle at a time. Each cycle runs as a task of its own: a background deadline
-    /// stops that cycle only, and what else it was doing is asked for again.
-    private func runLoop() async {
-        while !pending.isEmpty, canRun {
-            let work = pending
-            pending = Work()
-            cyclesTaken += 1
-            let number = cyclesTaken
-            guard await gate.enter() else {
-                pending.add(work)
-                break
-            }
-            // The background deadline passed while this one waited for the gate: it doesn't start.
-            var cut = cutBeforeStart == number
-            if cut {
-                cutBeforeStart = nil
-            } else {
-                let task = Task { await self.cycle(work) }
-                runningCycle = (number, task)
-                await task.value
-                runningCycle = nil
-                cut = task.isCancelled
-            }
-            gate.leave()
-            if cut {
-                let rest = work.afterDeadline
-                pending.add(rest)
-                // Whoever waited for this cycle (Sync now) waits for the one that takes its work again.
-                if !rest.isEmpty {
-                    for i in cycleWaiters.indices where cycleWaiters[i].number == number { cycleWaiters[i].number = number + 1 }
-                }
-            }
-            cyclesDone = number
-            wakeCycleWaiters()
-        }
-        loop = nil
-        wakeCycleWaiters(all: true)
+    /// Asks for a cycle (`DeviceSyncCycleQueue.request`).
+    func request(_ add: (inout DeviceSyncWork) -> Void) {
+        cycles.request(add)
     }
 
     var canRun: Bool {
@@ -427,7 +303,7 @@ final class DeviceSyncController {
 
     // MARK: One cycle
 
-    private func cycle(_ work: Work) async {
+    private func cycle(_ work: DeviceSyncWork) async {
         guard canRun, loadState() != nil else { return }
         isSyncing = true
         filesReadThisCycle = false
@@ -571,21 +447,4 @@ final class DeviceSyncController {
     }
 
     nonisolated static func code(_ error: Error) -> Int { (error as NSError).code }
-}
-
-/// Resumes one waiter once, whichever of several events comes first.
-@MainActor
-final class OneShot {
-    private var waiter: CheckedContinuation<Void, Never>?
-    private var fired = false
-
-    func arm(_ c: CheckedContinuation<Void, Never>) {
-        if fired { c.resume() } else { waiter = c }
-    }
-
-    func fire() {
-        fired = true
-        waiter?.resume()
-        waiter = nil
-    }
 }

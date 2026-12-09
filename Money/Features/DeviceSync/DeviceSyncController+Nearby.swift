@@ -14,7 +14,7 @@ extension DeviceSyncController {
 
     /// Connects to the paired Mac and swaps bundles. A local change only connects when the Mac lacks something;
     /// launch, activation and Sync now always do, to fetch the Mac's changes.
-    func exchangeWithMac(_ work: Work) async {
+    func exchangeWithMac(_ work: DeviceSyncWork) async {
         // Nil may mean the Keychain is locked, not unpaired: never make or replace a pairing here.
         guard let pairing = pairings.load() else { return }
         setPaired(true)
@@ -26,43 +26,35 @@ extension DeviceSyncController {
             let (macHello, data) = try await NearbyClient.exchange(pairing: pairing, endpoint: endpoint, hello: hello,
                                                                    outgoing: built.data, timeout: nearbyTimeout)
             peerView.sent(built.bundle)
-            failures = 0
-            retry?.cancel()
+            cycles.resetRetries()
             clearProblem()
             if let bundle = await Self.decode(data), bundle.deviceID == macHello.deviceID, bundle.role == .mac {
                 inbox.append(Inbound(bundle: bundle, waiter: nil))
             }
         } catch {
-            // Stopped by a background deadline: not a failure, and nothing to back off from.
-            if Task.isCancelled {
-                log.notice("nearby exchange stopped at the background deadline")
-                return
-            }
             exchangeFailed(error, userStarted: work.userStarted)
         }
     }
 
+    /// Runs in the cycle that tried: the queue decides whether it counts and when it's tried again
+    /// (`DeviceSyncCycleQueue.exchangeFailed`); this says so in the log and, for Sync now, in words.
     func exchangeFailed(_ error: Error, userStarted: Bool) {
         let code = Self.code(error)
-        if case DeviceSyncError.unsupportedVersion = error {
+        let otherVersion = if case DeviceSyncError.unsupportedVersion = error { true } else { false }
+        switch cycles.exchangeFailed(counts: !otherVersion) {
+        case .cutShort:
+            // Stopped by a background deadline: not a failure, and nothing to back off from.
+            log.notice("nearby exchange stopped at the background deadline")
+        case .permanent:
             log.error("nearby exchange refused: other version")
             setProblem("Update Finances on your iPhone and Mac so they can sync.")
-            return
-        }
-        failures += 1
-        let attempt = failures
-        log.notice("nearby exchange failed, code \(code, privacy: .public), attempt \(attempt, privacy: .public)")
-        // Sync now: say what went wrong (a network failure the Nearby client didn't name is the Mac not answering).
-        if userStarted {
-            setProblem(error is DeviceSyncError ? Self.sentence(for: error, during: .syncing)
-                       : "Your Mac wasn't found. Open Finances on your Mac.")
-        }
-        retry?.cancel()
-        guard let delay = DeviceSyncBackoff.delay(afterFailures: failures) else { return }
-        retry = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(delay))
-            guard !Task.isCancelled else { return }
-            self?.request { $0.exchange = true }
+        case .counted(let attempt, _):
+            log.notice("nearby exchange failed, code \(code, privacy: .public), attempt \(attempt, privacy: .public)")
+            // Sync now: say what went wrong (a network failure the Nearby client didn't name is the Mac not answering).
+            if userStarted {
+                setProblem(error is DeviceSyncError ? Self.sentence(for: error, during: .syncing)
+                           : "Your Mac wasn't found. Open Finances on your Mac.")
+            }
         }
     }
 
@@ -70,51 +62,45 @@ extension DeviceSyncController {
 
     /// Starts the listener if it isn't running, failed, or a wake or network change made it stale. A healthy one is
     /// left alone (restarting drops an exchange under way). Runs inside a cycle, so starts and restarts happen one at
-    /// a time. A failed start is tried again with backoff, never given up on.
+    /// a time. A failed start is tried again with backoff, never given up on. (`DeviceSyncListenerPolicy` decides.)
     func ensureListener() async {
         guard role == .mac, mode == .nearby, canRun, let state else { return }
         guard let pairing = pairings.load() else { return }
         setPaired(true)
-        if listener != nil, listenerPairing == pairing, listenerRunning, !listenerStale { return }
-        if listener == nil || listenerPairing != pairing {
+        switch listenerPolicy.action(hasListener: listener != nil, samePairing: listenerPairing == pairing) {
+        case .keep:
+            return
+        case .replace:
             stopListener()
             listener = makeListener(pairing, deviceID: state.deviceID)
             listenerPairing = pairing
+        case .start:
+            // Started again in place: `start()` replaces the listener running, and drops its connections, itself.
+            break
         }
         guard let current = listener else { return }
-        listenerStale = false
-        listenerRunning = false
-        listenerStarting = true
-        failedWhileStarting = false
+        listenerPolicy.startBegins()
         do {
             _ = try await current.start()
-            listenerStarting = false
-            listenerStartedAt = Date()
-            if failedWhileStarting {
+            switch listenerPolicy.startReturned(now: Date()) {
+            case .running:
+                listenerRetry?.cancel()
+            case .retry(let retry):
                 // It failed again before this start was taken in: one failure, counted here.
-                failedWhileStarting = false
-                listenerFailures += 1
-                let attempt = listenerFailures
+                let attempt = retry.attempt
                 log.notice("nearby listener failed as it started, attempt \(attempt, privacy: .public)")
-                scheduleListenerRetry()
-                return
+                scheduleListenerRetry(after: retry.after)
             }
-            listenerRunning = true
-            listenerFailures = 0
-            listenerRetry?.cancel()
         } catch {
-            listenerStarting = false
-            failedWhileStarting = false
-            listenerFailures += 1
-            let code = Self.code(error), attempt = listenerFailures
+            let retry = listenerPolicy.startThrew()
+            let code = Self.code(error), attempt = retry.attempt
             log.error("nearby listener not started, code \(code, privacy: .public), attempt \(attempt, privacy: .public)")
-            scheduleListenerRetry()
+            scheduleListenerRetry(after: retry.after)
         }
     }
 
-    private func scheduleListenerRetry() {
+    private func scheduleListenerRetry(after delay: TimeInterval) {
         listenerRetry?.cancel()
-        let delay = DeviceSyncBackoff.listenerDelay(afterFailures: listenerFailures)
         listenerRetry = Task { [weak self] in
             try? await Task.sleep(for: .seconds(delay))
             guard !Task.isCancelled else { return }
@@ -125,17 +111,10 @@ extension DeviceSyncController {
     /// The running listener failed after it was ready (it reports this itself): started again, after a short wait.
     /// During a start, the start counts it (once) when it returns.
     private func listenerFailed() {
-        guard listener != nil else { return }
-        if listenerStarting {
-            failedWhileStarting = true
-            return
-        }
-        guard listenerRunning else { return }
-        listenerRunning = false
-        listenerFailures += 1
-        let attempt = listenerFailures
+        guard let retry = listenerPolicy.failedAfterReady(hasListener: listener != nil) else { return }
+        let attempt = retry.attempt
         log.notice("nearby listener failed, attempt \(attempt, privacy: .public)")
-        scheduleListenerRetry()
+        scheduleListenerRetry(after: retry.after)
     }
 
     /// After a wake or a network change the listener may be advertising on an interface that's gone: it's started
@@ -143,8 +122,7 @@ extension DeviceSyncController {
     func listenerNeedsRestart() {
         guard role == .mac, mode == .nearby, !paused, let app, !app.isDemo else { return }
         pathRestart?.cancel()
-        listenerStale = true
-        listenerFailures = 0
+        listenerPolicy.needsRestart()
         listenerRetry?.cancel()
         request { $0.exchange = true }
     }
@@ -159,30 +137,28 @@ extension DeviceSyncController {
         let monitor = NWPathMonitor()
         monitor.pathUpdateHandler = { [weak self] path in
             // Only whether a network the phone could reach is up: VPN tunnels coming and going (utun) aren't a change.
-            let usable = path.status == .satisfied
-                && path.availableInterfaces.contains { $0.type != .loopback && $0.type != .other }
-            let signature = usable ? "usable" : "none"
-            Task { @MainActor in self?.pathChanged(signature) }
+            let usable = DeviceSyncListenerPolicy.isUsable(path.status, interfaces: path.availableInterfaces.map(\.type))
+            Task { @MainActor in self?.pathChanged(usable: usable) }
         }
         monitor.start(queue: DispatchQueue(label: "com.example.money.devicesync.path"))
         pathMonitor = monitor
     }
 
-    private func pathChanged(_ signature: String) {
-        defer { self.lastPath = signature }
-        // The first report is how things are at launch, not a change.
-        guard let lastPath, lastPath != signature else { return }
-        // Restarting drops connections under way, so not more than once a minute: a change sooner waits for it.
-        let since = Date().timeIntervalSince(listenerStartedAt ?? .distantPast)
-        guard since < 60 else {
-            listenerNeedsRestart()
+    /// The first report is how things are at launch, not a change. Restarting drops connections under way, so not
+    /// more than once a minute: a change sooner waits for it.
+    private func pathChanged(usable: Bool) {
+        switch listenerPolicy.pathChanged(usable: usable, now: Date()) {
+        case .ignore:
             return
-        }
-        pathRestart?.cancel()
-        pathRestart = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(60 - since))
-            guard !Task.isCancelled else { return }
-            self?.listenerNeedsRestart()
+        case .restartNow:
+            listenerNeedsRestart()
+        case .restartAfter(let wait):
+            pathRestart?.cancel()
+            pathRestart = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(wait))
+                guard !Task.isCancelled else { return }
+                self?.listenerNeedsRestart()
+            }
         }
     }
     #endif
@@ -201,7 +177,7 @@ extension DeviceSyncController {
         listener?.stop()
         listener = nil
         listenerPairing = nil
-        listenerRunning = false
+        listenerPolicy.stopped()
     }
 
     /// The bound phone only; before binding, one phone at a time (carry 12). The binding is decided here, before the
