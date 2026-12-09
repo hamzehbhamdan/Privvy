@@ -42,7 +42,7 @@ A private iPhone app that shows where my money goes, tracks net worth daily, and
 
 **v1.1 adds** the budget (7.7, Budget screen). **v1.2 adds** on-device AI (section 8).
 
-Out of scope: other users, Android, web, moving money, bill pay, tax advice, App Store release, iCloud sync.
+Out of scope: other users, Android, web, moving money, bill pay, tax advice, App Store release, syncing with more than one other device or with other people, a server of our own, the Mac linking banks itself.
 
 ---
 
@@ -392,7 +392,7 @@ Navigation: tab bar with Home, Spending, Budget (v1.1), Investments, Accounts, p
 
 **Mac**
 
-The same screens in a Mac window (see DECISIONS, "A Mac app"). Sidebar: Home; Spending (Overview, Transactions, Recurring, Reports, Categories); Plan (Budget); Wealth (Investments, Accounts). Pages are two-column dashboards that fall back to one column in a narrow window. Transactions are a table. Ask is an inspector on the right. Settings is the app's Settings window (General, Notifications, Banks, Data). Bank linking is off on the Mac for now; statements import there, by the file picker or by dropping one on the window.
+The same screens in a Mac window (see DECISIONS, "A Mac app"). Sidebar: Home; Spending (Overview, Transactions, Recurring, Reports, Categories); Plan (Budget); Wealth (Investments, Accounts). Pages are two-column dashboards that fall back to one column in a narrow window. Transactions are a table. Ask is an inspector on the right. Settings is the app's Settings window (General, Notifications, Banks, Data). The Mac never links banks. Its bank accounts come from the iPhone through device sync (section 12a): with sync on, Link a bank, Fix login and Remove bank say "Do this on your iPhone", and the Mac's own Plaid refresh is off. With sync off, nothing links there; statements import by the file picker or by dropping one on the window, and an iPhone backup can be restored.
 
 ---
 
@@ -435,6 +435,7 @@ Light theme by default. A dark variant can come later.
 - **Export:** password-encrypted JSON backup. Derive the key with PBKDF2-HMAC-SHA256 (`CCKeyDerivationPBKDF` from CommonCrypto, at least 600,000 rounds, 16-byte random salt), then encrypt with AES-GCM (CryptoKit). The file stores the format version, salt, round count, nonce, and ciphertext. Import restores everything except Plaid tokens and secrets.
 - Delete all data: removes the store and Keychain items and calls `/item/remove` for each Item, with a warning that Trial slots are not freed.
 - Lost phone: rotate the Plaid secret in the Plaid dashboard (D1).
+- **Device sync (section 12a):** bank data travels only between the person's two devices, encrypted: CloudKit end-to-end encrypted fields for iCloud (keys from iCloud Keychain, so Apple can't read it), or a connection keyed by the pairing key for Nearby. A sync bundle never holds Plaid tokens, the client ID, the secret, cursors or the pairing key, and nothing is logged but counts, sizes and status words. Sync files on disk use the store's file protection and are excluded from backups. The Nearby key is in the Keychain, this device only. `scripts/sync-guard/check.py` enforces this on every edit and commit.
 
 ---
 
@@ -444,6 +445,36 @@ Light theme by default. A dark variant can come later.
 - **Light sync only, within a 25-second budget:** `/item/get` and `/accounts/get` for every Item, then one `/transactions/sync` page per Item in order, saving a cursor only on a page with `has_more == false` (5.1). Then update today's `BalanceSnapshot` and `NetWorthDay`. Stop cleanly when the budget runs low.
 - Liabilities, holdings, investment transactions, recurring streams, the history check, and multi-page catch-up all run in the foreground.
 - Widget (v2): net worth and safe to spend per day, read from a small App Group snapshot file written after each sync. The file contains no secrets.
+
+---
+
+## 12a. Syncing the iPhone and the Mac
+
+Design: `docs/superpowers/specs/2026-12-08-device-sync-design.md`. Why it was chosen: DECISIONS, "The iPhone and the Mac sync".
+
+- **Two ways, one at a time, picked in Settings › Sync on each device (the Mac has a Sync tab):** iCloud (the app's private CloudKit database, container `iCloud.com.example.money`, end-to-end encrypted fields) or Nearby (a direct connection, paired once by a QR code the Mac shows and the iPhone scans). Or Off. Both devices must use the same one.
+- **The iPhone is the only device that talks to Plaid.** It links, fixes logins, removes banks and refreshes. Everything it holds syncs to the Mac except tokens, keys and cursors, including each transaction's automatic category, so both devices show the same ones. The receiver never re-sorts rows it doesn't own.
+- **Edits go both ways:** transaction categories and notes, account hidden / counted / name, categories, rules, merchant matches, budgets, manual assets, imported statements (owned by the device that imported them), reviewed Ask place lists, dismissed suggestions, saved import formats, and three shared settings (fund prices, S&P comparison, comparison months). Never synced: Plaid keys, lock, notifications, Ask chats, widgets, Ollama, demo state, caches.
+- **Merging.** Each edit has a stamp; the newest wins and a tie goes to the iPhone. Transactions and accounts are stamped per field. Deletions carry over and stay deleted. Merging is safe to repeat, and both devices end up the same in either order. Net worth and history checks are recomputed on the receiver.
+- **Banks leave only on purpose.** An empty or missing bundle, a fresh install, iCloud signed out or a demo removes nothing. A bank goes from the Mac only when the iPhone removes it (a removal record) or the person turns sync off with "Remove synced bank data".
+- **First sync.** A union of both devices' data. Exact duplicates collapse (same-named categories, same-match rules). Each device keeps a protected copy first and says what changed; **Undo first sync** in Settings › Sync restores it for 7 days and turns sync off. Undo never reverts this device's own bank data or recent bank rows.
+- **Delete all data** deletes that device only and turns sync off. It never wipes the other device, though banks or statements the device owned are removed from the other at the next pairing.
+- **The demo** pauses sync and never syncs.
+- **Background:** iCloud uploads after a change and after each refresh and the other device fetches on a push. Nearby needs the Mac app running; the iPhone looks for it when Finances opens, after a change or refresh, and on Sync now. The iPhone's background refresh runs one sync cycle when sync is on.
+- **Known limits.** The first-sync fold of same-named categories, and of same-match rules in one rare window, can depend on which device's bundle arrives first (DECISIONS, F7 and S4). iCloud can only be fully tried on real devices.
+
+### How sync is tested
+
+All in `MoneyCore/Tests/MoneyCoreTests/DeviceSync/`, synthetic data only, every random test seeded (a failure prints its seed). The default `swift test` stays under about 3 minutes.
+
+- **Core behaviour (suites `DeviceSyncBundleTests`, `DeviceSyncMergeTests`, `DeviceSyncEditsTests`, `DeviceSyncApplyTests`, `DeviceSyncUndoTests`, `DeviceSyncRebindTests`, `DeviceSyncDeleteAllTests`, `DeviceSyncRecomputeTests` and others):** bundle round trip, stamps, deletions, first sync, undo, rebinding, categories kept on received rows. The tests the sync guard requires by name run with every commit.
+- **Two-device simulation (`DeviceSyncSimulationTests`, 10a):** two iPhones and two Macs over a fake iCloud and a Nearby exchange, with random edits, bank changes, statement imports, turning sync off and on, switching transports, new pairings, undo, restore from backup, Delete all data, relaunch, clock skew, late, stale and repeated bundles. After syncing, both sides must be identical, in either delivery order, and no newest edit may be lost.
+- **Crash, fault and corruption (`DeviceSyncFaultTests`, 10b):** a crash or write failure at every step of applying a merge recovers to exactly before or after; damaged or wrong-version sync files are detected; a locked phone stamps no deletions; undo after a random history keeps own banks.
+- **Transports under attack (`DeviceSyncNearbyAdversarialTests`, `DeviceSyncICloudAdversarialTests`, 10c):** malformed, foreign, replayed, slow and flooding Nearby connections, interrupted transfers, a 50,000-transaction bundle, hostile QR codes; every iCloud chunk boundary and broken, duplicate or stray record set.
+- **Cycles and listener (`DeviceSyncCycleQueueTests`, `DeviceSyncListenerPolicyTests`, 10d):** when sync cycles run, retry and background timing, and when the Mac's listener restarts, moved out of the app into MoneyCore so they can be tested.
+- **Security and privacy sweep (`DeviceSyncPrivacyTests`, 10e):** with fake tokens, keys and account numbers planted on the iPhone, every byte that leaves a device (bundles, iCloud records, Nearby frames, files) is scanned for them; logs hold no personal data; every sync file is protected; demo and device-only data never sync; the test profile never touches real paths.
+- **End to end (10f):** 10 scenarios on the Mac's test profile and the iOS Simulator, paired by the debug paste code (first sync, edits both ways, a conflict, relaunch, a stale code, unpair and re-pair, undo, quit mid-sync, Remove synced bank data), plus an iCloud checklist run by hand on real devices.
+- **Longer runs.** `DEVICESYNC_SOAK=1` runs about 20 times the iterations. `DEVICESYNC_SEED=<n>` replays one seed, `DEVICESYNC_SEEDS=<n>` runs the first n, `DEVICESYNC_SEED_FROM=<k>` skips the first k so a soak can run in several processes, and `DEVICESYNC_PARALLEL` caps simultaneous simulated worlds.
 
 ---
 
