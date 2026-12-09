@@ -300,7 +300,10 @@ extension DeviceSyncMergeTests {
         default:  // shared settings and the other extras
             let dismissed = "dismissed/rule-\(rng.int(0...3))"
             let key = rng.pick(["setting/compare.monthsBack", "setting/investments.compareSP500", dismissed, "placelist/coffee"])
-            s.extras[key] = rng.chance(0.25) ? nil : Data("\(rng.int(0...23))".utf8)
+            // A value of the key's own type: a yes or no for the yes/no setting (a number there isn't one, and a bundle never
+            // carries a setting that isn't, see `DeviceSyncBundle.make`).
+            let value = key == "setting/investments.compareSP500" ? "\(rng.chance(0.5))" : "\(rng.int(0...23))"
+            s.extras[key] = rng.chance(0.25) ? nil : Data(value.utf8)
         }
         s.payload = p
     }
