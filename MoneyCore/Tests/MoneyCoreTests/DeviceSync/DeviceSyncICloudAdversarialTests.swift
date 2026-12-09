@@ -346,8 +346,9 @@ import Testing
 
     /// A second iPhone syncing through the same iCloud: its bundle, read through the real chunk and inbox path, is
     /// recognised as not the bound one. The Mac merges nothing of it, binds to nothing, keeps its records exactly as
-    /// they were (the controller shows the problem instead), and goes on syncing with its own iPhone; this holds for
-    /// every bundle the stray sends, however many.
+    /// they were, and goes on syncing with its own iPhone; this holds for every bundle the stray sends, however many.
+    /// "Never rebinds" is checked at the two guards MoneyCore owns: `isFromAnotherDevice` (the receive path) and
+    /// `pickBundle` (the merge path). Showing the problem (`setProblem`) is app-side and isn't tested here.
     @Test func strayDeviceBundleSetsProblemAndNeverRebinds() async throws {
         let now = t0
         let phone1 = FakeDevice(store: Self.statementPayload("phone-1", rows: 2, now: now, bank: "plaid-one"), extras: [:],
@@ -393,6 +394,11 @@ import Testing
             #expect(strays == round, "round \(round): the stray's bundle wasn't recognised")
             #expect(try Self.encoded(await mac.savedState) == stateBound, "round \(round): the stray changed the Mac's records")
             #expect(await mac.store.transactions.map(\.id) == storeBound.transactions.map(\.id), "round \(round): the store changed")
+            // The controller's second guard (`mergeArrived`, DeviceSyncController+Merge.swift): even if the first one let
+            // the bundle through, the bundle picked to merge never comes from a device the Mac isn't bound to. This one
+            // can fail: an unbound Mac does pick the stray (checked below).
+            #expect(DeviceSyncPolicy.pickBundle([try DeviceSyncCodec.decode(sent.data)], state: await mac.savedState,
+                                                newestWhenUnbound: true) == nil, "round \(round): the stray would be merged")
         }
         #expect(merges == 0)
         #expect(await mac.savedState.peerDeviceID == "phone-1")
@@ -416,6 +422,12 @@ import Testing
         #expect(merged.changed)
         #expect(await mac.store.transactions.contains { $0.id == "txn-phone-1-late" })
         #expect(await mac.savedState.peerDeviceID == "phone-1")
+
+        // The control for the "never merged" check above: with no binding, the same stray bundle is picked.
+        var noBinding = await mac.savedState
+        noBinding.peerDeviceID = nil
+        let strayLast = try await DeviceSyncApply.prepare(await stray.savedState, io: stray.io, now: now.addingTimeInterval(900))
+        #expect(DeviceSyncPolicy.pickBundle([try DeviceSyncCodec.decode(strayLast.data)], state: noBinding, newestWhenUnbound: true) != nil)
 
         // Policy edges: a device that is not bound yet binds the first it sees (nothing to be a stray of); a bundle
         // from a device of the same kind is never merged at all.

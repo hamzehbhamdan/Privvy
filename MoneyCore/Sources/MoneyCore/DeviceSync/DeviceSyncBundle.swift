@@ -91,9 +91,16 @@ public struct DeviceSyncBundle: Codable, Sendable {
         let securities = payload.securities.filter { securityIDs.contains($0.id) }
 
         var current = EditKeys.extract(payload)
-        for (key, value) in extras where EditKeys.isAllowedExtra(key) {
+        // The three shared settings go as the extras codec reads them: only with a value of the right type, written as the
+        // codec writes it (`encode(decode(e)) == e` for the app's own), whatever the caller hands over. The folders'
+        // values are the codec's own encodings from the app's `collect`; they pass as given.
+        let settingKeys: Set = [DeviceSyncExtrasCodec.backfillPricesKey, DeviceSyncExtrasCodec.compareSP500Key,
+                                DeviceSyncExtrasCodec.monthsBackKey]
+        for (key, value) in extras where EditKeys.isAllowedExtra(key) && !settingKeys.contains(key) {
             current[key] = value
         }
+        let settings = DeviceSyncExtrasCodec.encode(DeviceSyncExtrasCodec.Values(settings: DeviceSyncExtrasCodec.decode(extras).settings))
+        for (key, value) in settings { current[key] = value }
         var edits: [EditRecord] = []
         for (key, stamp) in state.stamps.stamps.sorted(by: { $0.key < $1.key }) where EditKeys.isSyncable(key) {
             if stamp.deleted {

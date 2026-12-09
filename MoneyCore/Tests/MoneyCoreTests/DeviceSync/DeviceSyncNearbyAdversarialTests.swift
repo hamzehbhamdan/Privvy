@@ -224,12 +224,13 @@ import Testing
         defer { rig.listener.stop() }
         #expect(NearbyListener.defaultHandshakeTimeout == .seconds(5))
 
-        // Three bytes of a TLS record header, then silence.
+        // Three bytes of a TLS record header, then silence. The clock starts before the connection is opened: the
+        // listener's deadline starts at accept, so load in the steps below can only make `held` longer, never shorter.
+        let started = ContinuousClock.now
         let slow = try await NearbyPeers.plainChannel(to: rig.endpoint)
         defer { slow.close() }
         try await slow.sendRaw(Data([0x16, 0x03, 0x01]))
         #expect(await Self.eventually { rig.listener.sessionCount == 1 })
-        let started = ContinuousClock.now
         #expect(await rig.outcomes.wait(for: 1, within: Self.patient) == [.failed])
         let held = ContinuousClock.now - started
         // Not dropped early (that would be a different bug: sessions that die before the deadline), and then freed.
@@ -522,7 +523,7 @@ import Testing
         #expect(try NearbyPairing(qrString: "\n" + valid + "\r\n ") == pairing)
         let extra = try NearbyPairing(qrString: code(json(id + "," + name + "," + keyField + #","version":2,"note":"extra","nested":{"a":[1,2]}"#)))
         #expect(extra == pairing)
-        for macID in [UUID().uuidString, "mac-ünï-☃", "a", String(repeating: "x", count: 1_000)] {
+        for macID in ["6F1C2B7E-3D4A-4E58-9B0C-2A7D5E8F1A34", "mac-ünï-☃", "a", String(repeating: "x", count: 1_000)] {
             let p = NearbyPairing.generate(macDeviceID: macID)
             #expect(try NearbyPairing(qrString: p.qrString) == p, "Mac ID \(macID.prefix(12))")
         }
