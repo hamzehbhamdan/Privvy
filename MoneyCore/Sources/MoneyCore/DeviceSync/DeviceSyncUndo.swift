@@ -9,14 +9,24 @@ public struct UndoCopy: Codable, Sendable {
     /// The state an undo started from, saved before it turns sync off, so an undo that didn't finish can be tried
     /// again with the same idea of what's this device's own. Nil until an undo starts.
     public var stateBeforeUndo: DeviceSyncState?
+    /// The copy this one is replacing while its merge isn't saved yet (a start-over's first sync replaces the one from
+    /// before the earlier first sync), kept inside it so a stop before the merge is saved can put it back
+    /// (`DeviceSyncApply.settleUndo`). Nil once the merge is saved, and always nil for a copy made with nothing to
+    /// replace. An array only so that a copy can hold a copy.
+    public var replaced: [UndoCopy]?
+    /// Names this copy exactly (a date wouldn't survive being saved), so the state saved with its merge can say "this
+    /// is the copy I made" (`DeviceSyncState.undoCopyID`). Nil in a copy from before it was kept.
+    public var id: String?
 
     public init(payload: BackupPayload, extras: [String: Data], state: DeviceSyncState, savedAt: Date,
-                stateBeforeUndo: DeviceSyncState? = nil) {
+                stateBeforeUndo: DeviceSyncState? = nil, replaced: UndoCopy? = nil) {
         self.payload = payload
         self.extras = extras
         self.state = state
         self.savedAt = savedAt
         self.stateBeforeUndo = stateBeforeUndo
+        self.replaced = replaced.map { [$0] }
+        self.id = UUID().uuidString
     }
 }
 
