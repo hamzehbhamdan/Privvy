@@ -14,7 +14,7 @@ import AppKit
 @MainActor @Observable
 final class OllamaRuntime {
     /// What needs the model right now.
-    enum Holder: Hashable { case ask, sorting }
+    enum Holder: Hashable { case ask, sorting, cli }
 
     enum Status: Equatable {
         /// Not checked yet this launch.

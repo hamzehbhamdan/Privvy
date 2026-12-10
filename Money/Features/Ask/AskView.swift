@@ -24,6 +24,8 @@ struct AskMessage: Identifiable, Equatable, Codable, Sendable {
     var answeredBy: String? = nil
     /// Why their own model didn't answer, when it was meant to.
     var note: String? = nil
+    /// True when Apple Intelligence wrote this answer. Optional so chats saved before it was recorded still open.
+    var answeredByApple: Bool? = nil
     var pending = true
 }
 
@@ -61,7 +63,8 @@ final class AskModel {
     /// Intelligence or the worked-out answer does, with a note saying so.
     /// `history`: where the chat is saved after each answer (nil saves nothing).
     func ask(_ raw: String, insights: Insights, version: Int = 0, matcher: MerchantMatcher? = nil,
-             ollama: OllamaRuntime? = nil, history: AskHistory? = nil) async {
+             ollama: OllamaRuntime? = nil, history: AskHistory? = nil,
+             holder: OllamaRuntime.Holder = .ask) async {
         let question = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty, !thinking else { return }
         let message = AskMessage(question: question)
@@ -99,7 +102,7 @@ final class AskModel {
             }
         // The person's own model goes first: it has the chart tool too, and reads "per month" questions better than
         // the plain chart reading, which stays as the fallback.
-        } else if let ollama, ollama.usable, case .answered(let text, let results, let model) = await askOwnModel(question, data: data, named: named, ollama: ollama, note: { n in update { $0.note = n } }),
+        } else if let ollama, ollama.usable, case .answered(let text, let results, let model) = await askOwnModel(question, data: data, named: named, ollama: ollama, holder: holder, note: { n in update { $0.note = n } }),
                   !wantsFile || results.contains(where: { $0.export != nil }) {
             remember(results)
             let text = Self.exportAnswer(results) ?? text
@@ -129,6 +132,7 @@ final class AskModel {
                 $0.sources = Self.sources(for: text, results: r.results)
                 $0.charts = Array(r.results.compactMap(\.chart).suffix(2))
                 $0.exports = Self.exports(r.results)
+                $0.answeredByApple = true
             }
         } else if wantsFile {
             // No model made the file: read the request from the question (and, for "export those", the one before).
@@ -189,10 +193,10 @@ final class AskModel {
     /// Asks the person's Ollama model, loading it first if this is the chat's first question. On failure, `note`
     /// hears why in a few words, and the caller answers another way.
     private func askOwnModel(_ question: String, data: AskData, named: DayRange?, ollama: OllamaRuntime,
-                             note: (String) -> Void) async -> OwnModelAnswer {
+                             holder: OllamaRuntime.Holder, note: (String) -> Void) async -> OwnModelAnswer {
         let name = ollama.engine.name
         do {
-            let model = try await ollama.prepare(.ask)
+            let model = try await ollama.prepare(holder)
             var data = data
             data.engine = .ollama(model)
             let history = messages.dropLast().filter { !$0.recap.isEmpty && !$0.pending && !$0.smallTalk }

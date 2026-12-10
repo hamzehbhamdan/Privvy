@@ -54,7 +54,7 @@ enum SaveFiles {
             if written {
                 writeErr("Saved \(path) (not encrypted).\n")
             } else {
-                writeErr("Didn't save \(name): the file couldn't be written.\n")
+                writeErr("Couldn't finish saving \(path); the file may be incomplete.\n")
                 ok = false
             }
         }

@@ -50,8 +50,8 @@ struct CLIRequestHandler: CLIRequestHandling {
         return response
     }
 
-    /// A connection's chat ends with it. If it used the person's Ollama model, it lets go of it the way the Ask view does
-    /// when it goes away, so the model is unloaded on the app's normal schedule.
+    /// A connection's chat ends with it. If it used the person's Ollama model, it lets go of it (its own holder, not the
+    /// Ask window's), so the model is unloaded on the app's normal schedule.
     func connectionClosed(_ id: CLIConnectionID) async {
         await sessions.close(id, ollama: app.ollama)
     }
@@ -186,7 +186,7 @@ struct CLIRequestHandler: CLIRequestHandling {
             let once = AskOnce(continuation)
             let task = Task { @MainActor in
                 await model.ask(question, insights: app.insights, version: app.insightsVersion,
-                                matcher: app.merchantMatcher, ollama: ollama, history: history)
+                                matcher: app.merchantMatcher, ollama: ollama, history: history, holder: .cli)
                 once.resume(true)
             }
             cancelled.onCancel {
@@ -208,8 +208,8 @@ struct CLIRequestHandler: CLIRequestHandling {
         }
         let answer = CLIAnswer.make(
             question: question, answer: message.answer, ollamaModel: message.answeredBy,
-            // The engine paths that leave no recap (a refusal to answer, the help text) were worked out here too.
-            computedDirectly: message.computedDirectly || message.recap.isEmpty,
+            // Only a message Apple Intelligence wrote says so; anything else was worked out without a model.
+            computedDirectly: message.answeredByApple != true,
             sources: message.sources.map { CLISource(title: $0.title, detail: $0.detail, value: $0.value) },
             followUps: message.followUps,
             exports: exports.map { CLIExportNote(title: $0.title, format: $0.request.format.rawValue) },
@@ -413,10 +413,10 @@ private final class CLIAskSessions {
 
     func usedOllama(_ id: CLIConnectionID) { ollamaUsers.insert(id) }
 
-    /// The last connection to use the person's model lets it go, like the Ask view does when it goes away.
+    /// The last connection to use the person's model lets it go, on the CLI's own holder, never the Ask window's.
     func close(_ id: CLIConnectionID, ollama: OllamaRuntime) {
         models[id] = nil
         guard ollamaUsers.remove(id) != nil, ollamaUsers.isEmpty else { return }
-        ollama.release(.ask)
+        ollama.release(.cli)
     }
 }
