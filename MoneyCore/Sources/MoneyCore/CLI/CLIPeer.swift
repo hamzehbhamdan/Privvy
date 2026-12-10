@@ -28,6 +28,10 @@ public struct CLIPeerCheck: Sendable, CustomStringConvertible {
     /// Whether the peer's entitlements let a debugger attach (`com.apple.security.get-task-allow`). False when it has
     /// no entitlements; nil when they couldn't be read.
     public var getTaskAllow: Bool?
+    /// `com.apple.security.cs.allow-dyld-environment-variables`, read the same way.
+    public var allowsDyldVariables: Bool?
+    /// `com.apple.security.cs.disable-library-validation`, read the same way.
+    public var disablesLibraryValidation: Bool?
 
     /// Whether the peer runs with the hardened runtime, which keeps injected libraries out; nil when unread.
     public var hardenedRuntime: Bool? { codeFlags.map { $0 & CLIPeer.hardenedRuntimeFlag != 0 } }
@@ -36,7 +40,8 @@ public struct CLIPeerCheck: Sendable, CustomStringConvertible {
     public var passed: Bool {
         guard sockoptErrno == 0, guestStatus == errSecSuccess, let validityStatus else { return false }
         return CLIPeer.meetsPolicy(validity: validityStatus, flags: codeFlags, getTaskAllow: getTaskAllow,
-                                   isDebug: CLIPeer.isDebugBuild)
+                                   allowsDyldVariables: allowsDyldVariables,
+                                   disablesLibraryValidation: disablesLibraryValidation, isDebug: CLIPeer.isDebugBuild)
     }
 
     public var description: String {
@@ -45,6 +50,8 @@ public struct CLIPeerCheck: Sendable, CustomStringConvertible {
             "guest=\(guestStatus.map(String.init) ?? "-")", "requirement=\(requirementStatus.map(String.init) ?? "-")",
             "validity=\(validityStatus.map(String.init) ?? "-")", "id=\(identifier ?? "-")", "team=\(team ?? "-")",
             "runtime=\(hardenedRuntime.map(String.init) ?? "-")", "getTaskAllow=\(getTaskAllow.map(String.init) ?? "-")",
+            "dyldVariables=\(allowsDyldVariables.map(String.init) ?? "-")",
+            "noLibraryValidation=\(disablesLibraryValidation.map(String.init) ?? "-")",
             "passed=\(passed)",
         ]
         return parts.joined(separator: " ") + (validityError.map { " error=\($0)" } ?? "")
@@ -64,12 +71,29 @@ public enum CLIPeer {
     }
 
     /// A valid signature isn't enough on its own: code can be injected into a validly signed process that runs without
-    /// the hardened runtime (`DYLD_INSERT_LIBRARIES`), or that allows a debugger to attach (`get-task-allow`). So the
-    /// peer must have the hardened runtime, and outside Debug builds it must not allow attaching. Debug builds keep
-    /// `get-task-allow` so Xcode can attach. Anything unread fails.
-    static func meetsPolicy(validity: OSStatus, flags: UInt32?, getTaskAllow: Bool?, isDebug: Bool) -> Bool {
+    /// the hardened runtime (`DYLD_INSERT_LIBRARIES`), whose entitlements let libraries back in (DYLD variables, no
+    /// library validation), or that allows a debugger to attach (`get-task-allow`). So the peer must have the hardened
+    /// runtime and, in every build, neither injection entitlement. Outside Debug builds it must not allow attaching;
+    /// Debug builds keep `get-task-allow` so Xcode can attach. Anything unread fails.
+    static func meetsPolicy(validity: OSStatus, flags: UInt32?, getTaskAllow: Bool?, allowsDyldVariables: Bool?,
+                            disablesLibraryValidation: Bool?, isDebug: Bool) -> Bool {
         guard validity == errSecSuccess, let flags, flags & hardenedRuntimeFlag != 0 else { return false }
+        guard allowsDyldVariables == false, disablesLibraryValidation == false else { return false }
         return isDebug || getTaskAllow == false
+    }
+
+    /// One boolean entitlement from signing information. False when the code has no entitlements, or not this one;
+    /// true when it's set, or there in a form not understood; nil when the entitlements aren't readable as a
+    /// dictionary. The policy treats nil as the worst case.
+    static func entitlement(_ key: String, in signed: [String: Any]) -> Bool? {
+        guard let entitlements = signed[kSecCodeInfoEntitlementsDict as String] as? [String: Any] else {
+            return signed[kSecCodeInfoEntitlements as String] == nil ? false : nil
+        }
+        switch entitlements[key] {
+        case nil: return false
+        case let value as Bool: return value
+        default: return true
+        }
     }
 
     /// Checks the process at the other end of `socket` against `requirement` (a code requirement string), by the
@@ -119,15 +143,9 @@ public enum CLIPeer {
               let signed = signed as? [String: Any],
               let flags = signed[kSecCodeInfoFlags as String] as? NSNumber else { return result }
         result.codeFlags = flags.uint32Value
-        if let entitlements = signed[kSecCodeInfoEntitlementsDict as String] as? [String: Any] {
-            switch entitlements["com.apple.security.get-task-allow"] {
-            case nil: result.getTaskAllow = false
-            case let allowed as Bool: result.getTaskAllow = allowed
-            default: result.getTaskAllow = true  // there, in a form not understood: assume the worst
-            }
-        } else if signed[kSecCodeInfoEntitlements as String] == nil {
-            result.getTaskAllow = false  // no entitlements at all
-        }  // else: entitlements not in dictionary form, so unknown (nil), which fails outside Debug
+        result.getTaskAllow = entitlement("com.apple.security.get-task-allow", in: signed)
+        result.allowsDyldVariables = entitlement("com.apple.security.cs.allow-dyld-environment-variables", in: signed)
+        result.disablesLibraryValidation = entitlement("com.apple.security.cs.disable-library-validation", in: signed)
         return result
     }
 
