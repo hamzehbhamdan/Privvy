@@ -404,6 +404,55 @@ struct CLITransportTests {
         #expect(handler.began.isEmpty)
     }
 
+    @Test func versionMismatchGetsAppUpdatedReply() async throws {
+        let path = Self.socketPath()
+        let handler = Handler()
+        let server = Self.server(path, handler: handler)
+        try server.start()
+        defer { server.stop() }
+
+        let outcome = try await Self.offPool {
+            let fd = Raw.connect(path)
+            guard fd >= 0 else { throw CLITransportError.refused }
+            defer { Darwin.close(fd) }
+            let body = Data(#"{"args":{},"interactive":false,"op":"status","v":2}"#.utf8)
+            let n = UInt32(body.count)
+            Raw.send(fd, Data([0, 0, UInt8(n >> 8 & 0xFF), UInt8(n & 0xFF)]) + body)
+            let response = try Raw.response(fd)
+            return (response, Raw.drain(fd))
+        }
+        #expect(outcome.0 == CLIResponse(v: CLICodec.version, op: nil, data: nil, error: CLIError(
+            kind: .appUpdated,
+            message: "Finances and the finances command are different versions. Quit Finances and open it again.")))
+        #expect(outcome.0.error?.kind.exitCode == 6)
+        #expect(outcome.1.bytes == 0 && outcome.1.eof, "one reply, then the connection is closed")
+        #expect(await Self.eventually { handler.closed.count == 1 })
+        #expect(handler.began.isEmpty)
+    }
+
+    @Test func tooBigAnswerGetsShortError() async throws {
+        let path = Self.socketPath()
+        let huge = String(repeating: "z", count: CLICodec.maxResponseBytes + 1)
+        let handler = Handler { request, _ in
+            request.op == .transactions ? CLITransportTests.reply(to: request, message: huge)
+                : CLITransportTests.reply(to: request)
+        }
+        let server = Self.server(path, handler: handler)
+        try server.start()
+        defer { server.stop() }
+
+        let responses = try await Self.offPool {
+            let client = try Self.trusted(path)
+            defer { client.close() }
+            return [try client.exchange(Self.request(.transactions), timeout: .seconds(5)),
+                    try client.exchange(Self.request(.status), timeout: .seconds(3))]
+        }
+        #expect(responses[0] == CLIResponse(v: CLICodec.version, op: .transactions, data: nil, error: CLIError(
+            kind: .other, message: "That answer is too big to send. Try a shorter period or fewer rows with -n.")))
+        #expect(responses[0].error?.kind.exitCode == 1)
+        #expect(responses[1].op == .status, "the connection carries on")
+    }
+
     @Test func idleOrHalfSentFrameTimesOut() async throws {
         let path = Self.socketPath()
         let handler = Handler()

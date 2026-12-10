@@ -335,12 +335,23 @@ public final class CLIServerTransport: Sendable {
     private func converse(_ fd: Int32, id: CLIConnectionID) {
         let watchQueue = DispatchQueue(label: "com.example.money.cli.watch")
         while true {
+            let body: Data
+            do throws(CLITransportError) {
+                body = try CLISocket.readFrame(fd, cap: CLICodec.maxRequestBytes, deadline: .now + readTimeout)
+            } catch {
+                return  // closed, idle too long, too large or cut off: the connection ends with no answer
+            }
             let request: CLIRequest
             do {
-                let body = try CLISocket.readFrame(fd, cap: CLICodec.maxRequestBytes, deadline: .now + readTimeout)
                 request = try CLICodec.request(from: body)
+            } catch CLICodecError.unsupportedVersion {
+                // A verified `finances` from another build: tell it why, once, in this side's version, then close.
+                if let frame = Self.versionMismatch {
+                    try? CLISocket.writeAll(fd, frame, deadline: .now + writeTimeout)
+                }
+                return
             } catch {
-                return  // closed, idle too long, too large, malformed or unknown: the connection ends with no answer
+                return  // malformed or unknown: refused, with no answer
             }
             guard let stop = StopPipe() else { return }
             let call = CLICancellation()
@@ -374,9 +385,16 @@ public final class CLIServerTransport: Sendable {
 
     /// Used when the handler's answer can't be framed (over `maxResponseBytes`), so the client isn't left waiting.
     private static func unsendable(_ request: CLIRequest) -> Data? {
-        try? CLICodec.frame(CLIResponse(v: CLICodec.version, op: request.op, data: nil,
-                                        error: CLIError(kind: .other, message: "Finances couldn't send that answer.")))
+        let message = "That answer is too big to send. Try a shorter period or fewer rows with -n."
+        return try? CLICodec.frame(CLIResponse(v: CLICodec.version, op: request.op, data: nil,
+                                               error: CLIError(kind: .other, message: message)))
     }
+
+    /// The one answer to a request in another protocol version (exit 6).
+    private static let versionMismatch = try? CLICodec.frame(CLIResponse(
+        v: CLICodec.version, op: nil, data: nil,
+        error: CLIError(kind: .appUpdated,
+                        message: "Finances and the finances command are different versions. Quit Finances and open it again.")))
 
     /// Watches the connection while its handler runs, and cancels the call when the client hangs up: end of stream,
     /// `POLLHUP` or an error. Bytes of a next request sent early (pipelined) are not a hang-up. Returns once `stop`
