@@ -30,10 +30,40 @@ enum FinancesCLI {
             break
         }
         guard let op = op(for: invocation.command) else { fail(.other, "That command isn't available.", json: json) }
+        // A folder for `--save` that isn't there is found out before anything is asked, and never made.
+        if op == .ask { SaveFiles.requireFolder(invocation.saveDir, json: json) }
 
-        // `lock` never starts the app: with it not running, the command line is already locked.
-        let mayLaunch = invocation.command != .lock
+        let connection = connect(invocation, mayLaunch: invocation.command != .lock)
+        defer { connection.close() }
+
+        let interactive = isatty(0) != 0 && isatty(2) != 0
+        let mayPrompt = op != .status && op != .lock
+        if interactive, mayPrompt { writeErr("Waiting for Touch ID on your Mac…\n") }
+
+        let timeout: Duration = op == .ask ? .seconds(240) : (op == .unlock || op == .settingsSet || interactive ? .seconds(75) : .seconds(15))
+        let request = CLIRequest(v: CLICodec.version, op: op, interactive: interactive, args: invocation.args)
+        let response: CLIResponse
+        do { response = try connection.exchange(request, timeout: timeout) } catch {
+            let failure = transportFailure(error)
+            fail(failure.kind, failure.message, json: json)
+        }
+        if let error = response.error { fail(error.kind, error.message, json: json) }
+        guard let data = response.data else { fail(.other, "Finances sent an empty answer.", json: json) }
+        if case .answer(let answer) = data {
+            writeOut(CLIFormat.render(.answer(SaveFiles.printable(answer)), as: invocation.output))
+            let saved = invocation.saveDir.map { SaveFiles.save(answer, into: $0) } ?? true
+            connection.close()
+            exit(saved ? 0 : CLIErrorKind.other.exitCode)
+        }
+        finish(stdout: CLIFormat.render(data, as: invocation.output))
+    }
+
+    /// Connects to the app (starting it hidden if the command may) and makes it prove who it is before anything is
+    /// sent. Ends the program on any failure.
+    static func connect(_ invocation: CLIInvocation, mayLaunch: Bool) -> CLIClientConnection {
+        let json = invocation.output == .json
         let connection: CLIClientConnection
+        // `lock` never starts the app: with it not running, the command line is already locked.
         switch Launcher.connect(testProfile: invocation.testProfile, mayLaunch: mayLaunch) {
         case .connected(let c):
             connection = c
@@ -44,37 +74,27 @@ enum FinancesCLI {
         case .failed(let error):
             fail(error.kind, error.message, json: json)
         }
-        defer { connection.close() }
-
-        // The app must prove who it is before anything is sent.
         let check = connection.checkServer(identifier: CLINames.appIdentifier)
         guard check.passed else {
+            connection.close()
             if check.guestStatus == Launcher.codeChangedStatus || check.validityStatus == Launcher.codeChangedStatus {
                 fail(.appUpdated, Launcher.updatedMessage, json: json)
             }
             fail(.unavailable, Launcher.unreachableMessage, json: json)
         }
+        return connection
+    }
 
-        let interactive = isatty(0) != 0 && isatty(2) != 0
-        let mayPrompt = op != .status && op != .lock
-        if interactive, mayPrompt { writeErr("Waiting for Touch ID on your Mac…\n") }
-
-        let timeout: Duration = op == .ask ? .seconds(240) : (op == .unlock || op == .settingsSet || interactive ? .seconds(75) : .seconds(15))
-        let request = CLIRequest(v: CLICodec.version, op: op, interactive: interactive, args: invocation.args)
-        let response: CLIResponse
-        do { response = try connection.exchange(request, timeout: timeout) } catch {
-            switch error {
-            case .codec(.unsupportedVersion):
-                fail(.appUpdated, Launcher.updatedMessage, json: json)
-            case .codec, .peerRejected:
-                fail(.other, "Finances sent an answer that couldn't be read.", json: json)
-            default:
-                fail(.unavailable, Launcher.unreachableMessage, json: json)
-            }
+    /// What a failed exchange means to the person.
+    static func transportFailure(_ error: CLITransportError) -> CLIError {
+        switch error {
+        case .codec(.unsupportedVersion):
+            CLIError(kind: .appUpdated, message: Launcher.updatedMessage)
+        case .codec, .peerRejected:
+            CLIError(kind: .other, message: "Finances sent an answer that couldn't be read.")
+        default:
+            CLIError(kind: .unavailable, message: Launcher.unreachableMessage)
         }
-        if let error = response.error { fail(error.kind, error.message, json: json) }
-        guard let data = response.data else { fail(.other, "Finances sent an empty answer.", json: json) }
-        finish(stdout: CLIFormat.render(data, as: invocation.output))
     }
 
     /// The op a command sends, or nil for the commands the tool answers itself.
@@ -105,7 +125,7 @@ enum FinancesCLI {
 /// Writes all of `text` to a descriptor with write(2): handles partial writes and EINTR, and stops silently on any
 /// other error (EPIPE when the reader is gone). Returns false if it stopped early. Never raises.
 @discardableResult
-private func writeAll(_ fd: Int32, _ text: String) -> Bool {
+func writeAll(_ fd: Int32, _ text: String) -> Bool {
     let bytes = Array(text.utf8)
     var offset = 0
     while offset < bytes.count {

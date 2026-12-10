@@ -5,12 +5,15 @@
 import Foundation
 import MoneyCore
 import os
+import Synchronization
 
 private let log = Logger(subsystem: "com.example.money", category: "cli")
 
 struct CLIRequestHandler: CLIRequestHandling {
     let app: AppModel
     let lock: AppLock
+    /// The chat each connection is having, and which connections used Ollama.
+    private let sessions = CLIAskSessions()
 
     /// What the CLI shows, as it is.
     enum Message {
@@ -19,7 +22,8 @@ struct CLIRequestHandler: CLIRequestHandling {
         static let busy = "A Touch ID prompt is already showing on your Mac."
         static let notConfirmed = "Touch ID wasn't confirmed."
         static let unavailable = "Finances couldn't open your data. Open the Finances window to see why."
-        static let askNotYet = "Ask isn't available yet."
+        static let ollamaOff = "Ollama isn't set up in Finances › Settings › Intelligence."
+        static let askFailed = "Finances couldn't answer that."
         /// Never seen: the client hung up before its answer.
         static let cancelled = "Cancelled."
     }
@@ -36,7 +40,7 @@ struct CLIRequestHandler: CLIRequestHandling {
 
     func handle(_ request: CLIRequest, connection: CLIConnectionID, cancelled: CLICancellation) async -> CLIResponse {
         let response: CLIResponse
-        switch await admit(request, cancelled: cancelled) {
+        switch await admit(request, connection: connection, cancelled: cancelled) {
         case .answer(let answer): response = answer
         // Off the main actor: the snapshot is all it reads.
         case .query(let context): response = Self.query(request, in: context)
@@ -46,15 +50,18 @@ struct CLIRequestHandler: CLIRequestHandling {
         return response
     }
 
-    /// Nothing is kept per connection yet.
-    func connectionClosed(_ id: CLIConnectionID) async {}
+    /// A connection's chat ends with it. If it used the person's Ollama model, it lets go of it the way the Ask view does
+    /// when it goes away, so the model is unloaded on the app's normal schedule.
+    func connectionClosed(_ id: CLIConnectionID) async {
+        await sessions.close(id, ollama: app.ollama)
+    }
 
     // MARK: Deciding
 
     /// Asks CLIAccess about this op first; only an op it lets through may open the data. Everything but the data ops is
     /// answered here.
     @MainActor
-    private func admit(_ request: CLIRequest, cancelled: CLICancellation) async -> Step {
+    private func admit(_ request: CLIRequest, connection: CLIConnectionID, cancelled: CLICancellation) async -> Step {
         // The client already hung up: nothing to answer, and nothing used up (a waiting "every command" grant stays for
         // the next command).
         guard !cancelled.isCancelled else { return .answer(Self.failure(request, .other, Message.cancelled)) }
@@ -83,7 +90,7 @@ struct CLIRequestHandler: CLIRequestHandling {
                 return .answer(Self.failure(request, .locked, Message.notConfirmed))
             }
         }
-        return await allowed(request, cancelled: cancelled)
+        return await allowed(request, connection: connection, cancelled: cancelled)
     }
 
     /// A Touch ID the CLI asked for was confirmed: starts the CLI's unlock, then decides `op` again straight away.
@@ -102,10 +109,10 @@ struct CLIRequestHandler: CLIRequestHandling {
         return decision
     }
 
-    /// An op CLIAccess let through. Only `status` and the data ops open the data; `unlock`, `lock`, `settings` and
-    /// `ask` (for now) need nothing from it.
+    /// An op CLIAccess let through. Only `status`, `ask` and the data ops open the data; `unlock`, `lock` and `settings`
+    /// need nothing from it.
     @MainActor
-    private func allowed(_ request: CLIRequest, cancelled: CLICancellation) async -> Step {
+    private func allowed(_ request: CLIRequest, connection: CLIConnectionID, cancelled: CLICancellation) async -> Step {
         let access = CLIAccess.shared
         switch request.op {
         case .unlock:
@@ -131,7 +138,8 @@ struct CLIRequestHandler: CLIRequestHandling {
         case .settingsGet:
             return .answer(Self.success(request, .settings(Self.settings(access.settings))))
         case .ask:
-            return .answer(Self.failure(request, .other, Message.askNotYet))
+            if let refusal = await openData(for: request) { return .answer(refusal) }
+            return .answer(await ask(request, connection: connection, cancelled: cancelled))
         case .settingsSet:
             // Never let through: CLIAccess always sends it to `changeSetting`, for its own Touch ID.
             return .answer(Self.failure(request, .notAllowed, Message.notConfirmed))
@@ -154,6 +162,84 @@ struct CLIRequestHandler: CLIRequestHandling {
             return Self.failure(request, .notAllowed, Message.accessOff)
         }
         return nil
+    }
+
+    /// `finances ask` and each turn of `finances chat`: the Mac's own Ask engine, over the same data as the window. A
+    /// connection keeps one chat; its first question, or one with `newChat`, starts a new one. If the client hangs up
+    /// meanwhile this answers at once and the answer goes nowhere. Nothing here is logged but the op.
+    @MainActor
+    private func ask(_ request: CLIRequest, connection: CLIConnectionID, cancelled: CLICancellation) async -> CLIResponse {
+        let args = request.args
+        let question = (args.question ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !question.isEmpty else { return Self.failure(request, .usage, "`ask` needs a question.") }
+        if args.engine == "ollama", !app.ollama.usable {
+            return Self.failure(request, .unavailable, Message.ollamaOff)
+        }
+        let ollama: OllamaRuntime? = args.engine == "apple" ? nil : app.ollama
+        let model = sessions.model(for: connection, fresh: args.newChat == true)
+        if ollama?.usable == true { sessions.usedOllama(connection) }
+        // Questions are kept in the chat history only if the person turned that on for the command line.
+        let history = CLIAccess.shared.settings.saveQuestions ? app.askHistory : nil
+
+        // The engine is asked in a task of its own, so a hang-up can end the wait without waiting for the engine.
+        let finished: Bool = await withCheckedContinuation { continuation in
+            let once = AskOnce(continuation)
+            let task = Task { @MainActor in
+                await model.ask(question, insights: app.insights, version: app.insightsVersion,
+                                matcher: app.merchantMatcher, ollama: ollama, history: history)
+                once.resume(true)
+            }
+            cancelled.onCancel {
+                task.cancel()
+                once.resume(false)
+            }
+        }
+        guard finished, !cancelled.isCancelled else { return Self.failure(request, .other, Message.cancelled) }
+        // Another question was still being worked out, or the engine produced nothing: there's no answer for this one.
+        guard let message = model.messages.last, message.question == question, !message.pending else {
+            return Self.failure(request, .other, Message.askFailed)
+        }
+
+        let exports = message.exports ?? []
+        var files: [CLIExportFile] = []
+        if args.wantFiles == true, !exports.isEmpty {
+            let insights = app.insights, demo = app.isDemo
+            files = await Task.detached { Self.files(for: exports, insights: insights, demo: demo) }.value
+        }
+        let answer = CLIAnswer.make(
+            question: question, answer: message.answer, ollamaModel: message.answeredBy,
+            // The engine paths that leave no recap (a refusal to answer, the help text) were worked out here too.
+            computedDirectly: message.computedDirectly || message.recap.isEmpty,
+            sources: message.sources.map { CLISource(title: $0.title, detail: $0.detail, value: $0.value) },
+            followUps: message.followUps,
+            exports: exports.map { CLIExportNote(title: $0.title, format: $0.request.format.rawValue) },
+            files: files, note: message.note, demo: app.isDemo)
+        return Self.success(request, .answer(answer))
+    }
+
+    /// The CSV of each export, made with the app's export code: one file per table. Excel is saved as CSV here; the
+    /// tool says so. The tool, not the app, writes them.
+    private static func files(for exports: [AskExport], insights: Insights, demo: Bool) -> [CLIExportFile] {
+        let data = DataExport(insights: insights)
+        var out: [CLIExportFile] = []
+        for export in exports {
+            var request = export.request
+            request.format = .csv
+            let tables = data.tables(request)
+            let base = data.fileName(request, demo: demo)
+            for table in tables {
+                let name: String
+                if tables.count == 1 {
+                    name = base
+                } else {
+                    // A zip of tables is several files: "<name> – <table>.csv".
+                    let stem = base.hasSuffix(".zip") ? String(base.dropLast(4)) : base
+                    name = "\(stem) – \(table.name).csv"
+                }
+                out.append(CLIExportFile(title: export.title, filename: name, csv: CLIAnswer.csv(for: table)))
+            }
+        }
+        return out
     }
 
     /// `finances settings set KEY VALUE`: its own Touch ID every time, naming the change. Approving it changes that one
@@ -294,5 +380,43 @@ struct CLIRequestHandler: CLIRequestHandling {
         guard let last = values.last, values.count > 1 else { return values.first ?? "" }
         let head = values.dropLast().joined(separator: ", ")
         return values.count > 2 ? "one of \(head) or \(last)" : "\(head) or \(last)"
+    }
+}
+
+/// Resumes a continuation once, from whichever of the engine finishing or the client hanging up comes first.
+private final class AskOnce: Sendable {
+    private let continuation: Mutex<CheckedContinuation<Bool, Never>?>
+
+    init(_ continuation: CheckedContinuation<Bool, Never>) { self.continuation = Mutex(continuation) }
+
+    func resume(_ finished: Bool) {
+        let taken = continuation.withLock { c -> CheckedContinuation<Bool, Never>? in
+            defer { c = nil }
+            return c
+        }
+        taken?.resume(returning: finished)
+    }
+}
+
+/// One Ask chat per connection, dropped when the connection closes.
+@MainActor
+private final class CLIAskSessions {
+    private var models: [CLIConnectionID: AskModel] = [:]
+    private var ollamaUsers: Set<CLIConnectionID> = []
+
+    func model(for id: CLIConnectionID, fresh: Bool) -> AskModel {
+        if !fresh, let model = models[id] { return model }
+        let model = AskModel()
+        models[id] = model
+        return model
+    }
+
+    func usedOllama(_ id: CLIConnectionID) { ollamaUsers.insert(id) }
+
+    /// The last connection to use the person's model lets it go, like the Ask view does when it goes away.
+    func close(_ id: CLIConnectionID, ollama: OllamaRuntime) {
+        models[id] = nil
+        guard ollamaUsers.remove(id) != nil, ollamaUsers.isEmpty else { return }
+        ollama.release(.ask)
     }
 }
