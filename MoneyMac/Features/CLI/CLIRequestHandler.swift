@@ -1,6 +1,7 @@
 // Answers the `finances` command-line tool. Each request is decided on the main actor by CLIAccess (the access level,
-// the CLI's own unlock, a Touch ID for each settings change) before anything is read; the numbers come from CLIQueries,
-// over the same Insights the window shows. Logs only the op and an Int result, never what was asked or answered.
+// the CLI's own unlock, a Touch ID for each settings change) before the data is opened or read: a refused request never
+// opens the store. The numbers come from CLIQueries, over the same Insights the window shows. Logs only the op and an
+// Int result, never what was asked or answered.
 import Foundation
 import MoneyCore
 import os
@@ -50,13 +51,12 @@ struct CLIRequestHandler: CLIRequestHandling {
 
     // MARK: Deciding
 
-    /// Loads the data, then asks CLIAccess about this op. Everything but the data ops is answered here.
+    /// Asks CLIAccess about this op first; only an op it lets through may open the data. Everything but the data ops is
+    /// answered here.
     @MainActor
     private func admit(_ request: CLIRequest, cancelled: CLICancellation) async -> Step {
-        await app.load()
-        guard app.phase == .ready else { return .answer(Self.failure(request, .unavailable, Message.unavailable)) }
-        // The client hung up while the data loaded: nothing to answer, and nothing used up (a waiting "every command"
-        // grant stays for the next command).
+        // The client already hung up: nothing to answer, and nothing used up (a waiting "every command" grant stays for
+        // the next command).
         guard !cancelled.isCancelled else { return .answer(Self.failure(request, .other, Message.cancelled)) }
         let access = CLIAccess.shared
         switch access.decide(request.op) {
@@ -102,7 +102,8 @@ struct CLIRequestHandler: CLIRequestHandling {
         return decision
     }
 
-    /// An op CLIAccess let through.
+    /// An op CLIAccess let through. Only `status` and the data ops open the data; `unlock`, `lock`, `settings` and
+    /// `ask` (for now) need nothing from it.
     @MainActor
     private func allowed(_ request: CLIRequest, cancelled: CLICancellation) async -> Step {
         let access = CLIAccess.shared
@@ -125,6 +126,7 @@ struct CLIRequestHandler: CLIRequestHandling {
             access.lockNow()
             return .answer(Self.success(request, .locked(CLILocked())))
         case .status:
+            if let refusal = await openData(for: request) { return .answer(refusal) }
             return .answer(Self.success(request, .status(status())))
         case .settingsGet:
             return .answer(Self.success(request, .settings(Self.settings(access.settings))))
@@ -134,10 +136,24 @@ struct CLIRequestHandler: CLIRequestHandling {
             // Never let through: CLIAccess always sends it to `changeSetting`, for its own Touch ID.
             return .answer(Self.failure(request, .notAllowed, Message.notConfirmed))
         case .summary, .accounts, .transactions, .spending, .budget, .bills, .networth, .cashflow, .investments:
+            if let refusal = await openData(for: request) { return .answer(refusal) }
             // While the demo is on, `insights` is the demo's, and every answer says so.
             return .query(CLIContext(insights: app.insights, today: app.today, demo: app.isDemo,
                                      lastSyncWithIPhone: app.deviceSync.lastSyncedAt))
         }
+    }
+
+    /// Opens the data (or waits for the window's load), only for an op CLIAccess already let through, so a refused
+    /// request never opens the store. Nil once it's ready. Access turned off while it loaded still refuses; nothing is
+    /// decided again, so no second "every command" grant is used.
+    @MainActor
+    private func openData(for request: CLIRequest) async -> CLIResponse? {
+        await app.load()
+        guard app.phase == .ready else { return Self.failure(request, .unavailable, Message.unavailable) }
+        guard CLIAccess.shared.settings.access != .off else {
+            return Self.failure(request, .notAllowed, Message.accessOff)
+        }
+        return nil
     }
 
     /// `finances settings set KEY VALUE`: its own Touch ID every time, naming the change. Approving it changes that one
