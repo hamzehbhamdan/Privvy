@@ -51,12 +51,12 @@ struct CLICodecTests {
                           unlockFor: "each", lockAfter: "never", saveQuestions: true, syncMode: "off",
                           lastSyncWithIPhone: nil, engine: "apple")),
         .summary(CLISummary(demo: false, asOf: "2026-12-09T09:00:00Z", netWorthCents: 12_345_678_901,
-                            monthSpentCents: 123_456, budgetPlanCents: 300_000, budgetLeftCents: -4_200,
+                            monthSpentCents: 123_456, budgetPlanCents: 300_000, freeToSpendCents: -4_200,
                             budgetStatus: "over",
                             upcoming: [CLIUpcoming(day: "2026-12-12", title: "Rent", amountCents: 150_000, kind: "bill")],
                             lastSyncWithIPhone: "2026-12-09T08:30:00Z")),
         .summary(CLISummary(demo: true, asOf: "2026-12-09T09:00:00Z", netWorthCents: 0, monthSpentCents: 0,
-                            budgetPlanCents: nil, budgetLeftCents: nil, budgetStatus: nil, upcoming: [],
+                            budgetPlanCents: nil, freeToSpendCents: nil, budgetStatus: nil, upcoming: [],
                             lastSyncWithIPhone: nil)),
         .accounts(CLIAccounts(
             demo: false,
@@ -66,10 +66,10 @@ struct CLICodecTests {
                                   balanceAsOf: "2026-12-09T08:00:00Z")],
             assetsCents: 100_000, debtsCents: 0, netWorthCents: 100_000)),
         .transactions(CLITransactions(
-            demo: false, from: "2026-11-01", to: "2026-11-30", count: 1, truncated: true, spendingCents: 450,
+            demo: false, from: "2026-11-01", to: "2026-11-30", count: 1, matched: 3, truncated: true, spendingCents: 450,
             incomeCents: 0,
             transactions: [CLITransaction(id: "t1", day: "2026-11-02", account: "Checking", accountID: "a1",
-                                          merchant: "Cafe", name: "CAFE 123", amountCents: 450, category: "Food",
+                                          merchant: "Cafe", name: "CAFE 123", amountCents: -450, category: "Food",
                                           categoryID: "food", pending: false, note: "with Sam")])),
         .spending(CLISpending(demo: false, month: "2026-11", by: "category", totalCents: 1_000, previousTotalCents: 800,
                               rows: [CLISpendingRow(key: "food", name: "Food", cents: 1_000, previousCents: 800,
@@ -263,5 +263,16 @@ struct CLICodecTests {
         #expect(CLIOp.allCases.filter(\.isElevated) == [.settingsSet])
         #expect(CLIOp.allCases.filter { !$0.needsUnlock } == [.status, .unlock, .lock])
         #expect(CLIOp.allCases.count == 15)
+    }
+
+    /// The tool asks again with a Touch ID prompt only after the plain "locked" refusal, never after a lock that came
+    /// while the app was answering, or a Touch ID that wasn't confirmed.
+    @Test func onlyThePlainLockedRefusalMayBeAskedAgain() {
+        #expect(CLIError.lockedMessage == "Finances is locked. Run `finances unlock` and touch the sensor.")
+        #expect(CLIError.lockedWhileAnsweringMessage == "Finances was locked while answering.")
+        #expect(CLIError(kind: .locked, message: CLIError.lockedMessage).mayAskForTouchID)
+        #expect(!CLIError(kind: .locked, message: CLIError.lockedWhileAnsweringMessage).mayAskForTouchID)
+        #expect(!CLIError(kind: .locked, message: "Touch ID wasn't confirmed.").mayAskForTouchID)
+        #expect(!CLIError(kind: .notAllowed, message: CLIError.lockedMessage).mayAskForTouchID)
     }
 }

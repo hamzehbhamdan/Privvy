@@ -7,20 +7,35 @@ public enum CLIHelp {
 
     public static var versionLine: String { "finances \(version)\n" }
 
-    /// Help for one command, or the overview for nil.
-    public static func text(for command: CLICommand?) -> String {
-        guard let command else { return overview }
-        if case .help = command { return pages["help"]! }
-        return text(topic: command.name)
+    /// Help for one command, or the overview for nil. `testProfile`: whether this build of the tool has
+    /// `--test-profile` (only a development build does); help leaves it out otherwise.
+    public static func text(for command: CLICommand?, testProfile: Bool = true) -> String {
+        guard let command else { return overview(testProfile: testProfile) }
+        if case .help = command { return page("help", testProfile: testProfile)! }
+        return text(topic: command.name, testProfile: testProfile)
     }
 
     /// Help for a topic: a command name, `privacy`, `exit-codes` or `json`. Anything else gets the overview.
-    public static func text(topic: String?) -> String {
-        guard let topic, let page = pages[topic] else { return overview }
+    public static func text(topic: String?, testProfile: Bool = true) -> String {
+        guard let topic, let page = page(topic, testProfile: testProfile) else { return overview(testProfile: testProfile) }
         return page
     }
 
-    static let overview = """
+    /// A page; a command's page ends with the options every command takes.
+    private static func page(_ name: String, testProfile: Bool) -> String? {
+        guard let body = pages[name] else { return nil }
+        if ["privacy", "exit-codes", "json"].contains(name) { return body }
+        let global = testProfile ? "--json, --test-profile, -h/--help" : "--json, -h/--help"
+        return body + "\n\nOptions for every command: \(global). See `finances help`."
+    }
+
+    static func overview(testProfile: Bool) -> String {
+        testProfile ? overviewText : overviewText.replacingOccurrences(of: testProfileLine + "\n", with: "")
+    }
+
+    private static let testProfileLine = "  --test-profile  Talk to the test copy of Finances and its synthetic data"
+
+    private static let overviewText = """
     finances \(version): ask the Finances app on this Mac about your money.
 
     Usage: finances [command] [options]
@@ -83,6 +98,8 @@ public enum CLIHelp {
     --json prints one object on one line, with its keys in sorted order, and a newline at the end.
     Every object carries "schema":1 and a "type" naming what it is (for example "transactions").
     Money is whole cents as an integer, in fields whose names end in Cents.
+    In transactions, amountCents is negative for money out and positive for money in.
+    In tx, "count" is the rows returned and "matched" is every match; the totals cover every match.
     Days are yyyy-MM-dd; times are ISO 8601.
     A key that is missing means "no value". Fields without a value are left out, never written as null.
     Errors have the shape {"error":{"code":N,"kind":"...","message":"..."},"schema":1}.
@@ -100,7 +117,7 @@ public enum CLIHelp {
     """
 
     private static let pages: [String: String] = {
-        var pages: [String: String] = [
+        let pages: [String: String] = [
             "privacy": privacy, "exit-codes": exitCodes, "json": json,
             "summary": """
             Usage: finances [summary] [options]
@@ -201,6 +218,8 @@ public enum CLIHelp {
             Usage: finances ask [options] QUESTION...
 
             Asks a question in plain words. Words after the options make up the question, so quotes are optional.
+            If a word in the question starts with a dash, put `--` before the question:
+              finances ask -- why is there a -40.00 refund?
             Figures come from your data; anything that is a guess is labelled as one.
 
             Options:
@@ -210,7 +229,10 @@ public enum CLIHelp {
             "chat": """
             Usage: finances chat [options]
 
-            Ask one question after another. An empty line or `exit` ends it.
+            Ask one question after another, one per line. `exit`, `quit` or the end of input ends it; empty lines are skipped.
+            Each line is the question as typed, dashes and all: no `--` is needed, as it can be with `finances ask`.
+            After 10 minutes with no question, the next one starts a new chat, and finances says so.
+            If a file can't be saved, the chat goes on, and finances exits 1 when it ends.
 
             Options:
               --engine apple|ollama   Which model words the answers
@@ -242,11 +264,6 @@ public enum CLIHelp {
             Prints the version.
             """,
         ]
-        for key in pages.keys {
-            if !["privacy", "exit-codes", "json"].contains(key) {
-                pages[key] = (pages[key]! + "\n\nOptions for every command: --json, --test-profile, -h/--help. See `finances help`.")
-            }
-        }
         return pages
     }()
 }

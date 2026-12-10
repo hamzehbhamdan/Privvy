@@ -1,7 +1,8 @@
 // Answers the `finances` command-line tool. Each request is decided on the main actor by CLIAccess (the access level,
 // the CLI's own unlock, a Touch ID for each settings change) before the data is opened or read: a refused request never
-// opens the store. The numbers come from CLIQueries, over the same Insights the window shows. Logs only the op and an
-// Int result, never what was asked or answered.
+// opens the store. Lock, access Off, or a settings change that ends the unlock, coming while an answer is worked out,
+// stops that answer too (CLIAccess's generation). The numbers come from CLIQueries, over the same Insights the window
+// shows. Logs only the op and an Int result, never what was asked or answered.
 import Foundation
 import MoneyCore
 import os
@@ -17,13 +18,15 @@ struct CLIRequestHandler: CLIRequestHandling {
 
     /// What the CLI shows, as it is.
     enum Message {
-        static let locked = "Finances is locked. Run `finances unlock` and touch the sensor."
+        /// The one refusal after which `finances`, with a person at the terminal, asks again allowing a prompt.
+        static let locked = CLIError.lockedMessage
         static let accessOff = "Command-line access is off. Turn it on in Finances › Settings › General."
         static let busy = "A Touch ID prompt is already showing on your Mac."
         static let notConfirmed = "Touch ID wasn't confirmed."
         static let unavailable = "Finances couldn't open your data. Open the Finances window to see why."
         static let ollamaOff = "Ollama isn't set up in Finances › Settings › Intelligence."
         static let askFailed = "Finances couldn't answer that."
+        static let lockedWhileAnswering = CLIError.lockedWhileAnsweringMessage
         /// Never seen: the client hung up before its answer.
         static let cancelled = "Cancelled."
     }
@@ -90,7 +93,9 @@ struct CLIRequestHandler: CLIRequestHandling {
                 return .answer(Self.failure(request, .locked, Message.notConfirmed))
             }
         }
-        return await allowed(request, connection: connection, cancelled: cancelled)
+        // Noted in the same main-actor turn as the decision that let it through: if Lock, access Off or a change that
+        // ends the unlock comes before the answer is ready, the answer is refused.
+        return await allowed(request, admittedAt: access.generation, connection: connection, cancelled: cancelled)
     }
 
     /// A Touch ID the CLI asked for was confirmed: starts the CLI's unlock, then decides `op` again straight away.
@@ -109,10 +114,11 @@ struct CLIRequestHandler: CLIRequestHandling {
         return decision
     }
 
-    /// An op CLIAccess let through. Only `status`, `ask` and the data ops open the data; `unlock`, `lock` and `settings`
-    /// need nothing from it.
+    /// An op CLIAccess let through, when its generation was `generation`. Only `status`, `ask` and the data ops open
+    /// the data; `unlock`, `lock` and `settings` need nothing from it.
     @MainActor
-    private func allowed(_ request: CLIRequest, connection: CLIConnectionID, cancelled: CLICancellation) async -> Step {
+    private func allowed(_ request: CLIRequest, admittedAt generation: UInt64, connection: CLIConnectionID,
+                         cancelled: CLICancellation) async -> Step {
         let access = CLIAccess.shared
         switch request.op {
         case .unlock:
@@ -133,18 +139,25 @@ struct CLIRequestHandler: CLIRequestHandling {
             access.lockNow()
             return .answer(Self.success(request, .locked(CLILocked())))
         case .status:
-            if let refusal = await openData(for: request) { return .answer(refusal) }
+            if let refusal = await openData(for: request, admittedAt: generation, cancelled: cancelled) {
+                return .answer(refusal)
+            }
             return .answer(Self.success(request, .status(status())))
         case .settingsGet:
             return .answer(Self.success(request, .settings(Self.settings(access.settings))))
         case .ask:
-            if let refusal = await openData(for: request) { return .answer(refusal) }
-            return .answer(await ask(request, connection: connection, cancelled: cancelled))
+            if let refusal = await openData(for: request, admittedAt: generation, cancelled: cancelled) {
+                return .answer(refusal)
+            }
+            return .answer(await ask(request, admittedAt: generation, connection: connection, cancelled: cancelled))
         case .settingsSet:
             // Never let through: CLIAccess always sends it to `changeSetting`, for its own Touch ID.
             return .answer(Self.failure(request, .notAllowed, Message.notConfirmed))
         case .summary, .accounts, .transactions, .spending, .budget, .bills, .networth, .cashflow, .investments:
-            if let refusal = await openData(for: request) { return .answer(refusal) }
+            // Checked last just before the snapshot is taken, in the same main-actor turn: nothing can lock in between.
+            if let refusal = await openData(for: request, admittedAt: generation, cancelled: cancelled) {
+                return .answer(refusal)
+            }
             // While the demo is on, `insights` is the demo's, and every answer says so.
             return .query(CLIContext(insights: app.insights, today: app.today, demo: app.isDemo,
                                      lastSyncWithIPhone: app.deviceSync.lastSyncedAt))
@@ -152,28 +165,44 @@ struct CLIRequestHandler: CLIRequestHandling {
     }
 
     /// Opens the data (or waits for the window's load), only for an op CLIAccess already let through, so a refused
-    /// request never opens the store. Nil once it's ready. Access turned off while it loaded still refuses; nothing is
-    /// decided again, so no second "every command" grant is used.
+    /// request never opens the store. Nil once it's ready and the request may still be answered (`interrupted`).
+    /// Nothing is decided again, so no second "every command" grant is used.
     @MainActor
-    private func openData(for request: CLIRequest) async -> CLIResponse? {
+    private func openData(for request: CLIRequest, admittedAt generation: UInt64,
+                          cancelled: CLICancellation) async -> CLIResponse? {
         await app.load()
         guard app.phase == .ready else { return Self.failure(request, .unavailable, Message.unavailable) }
-        guard CLIAccess.shared.settings.access != .off else {
-            return Self.failure(request, .notAllowed, Message.accessOff)
+        return interrupted(request, admittedAt: generation, cancelled: cancelled)
+    }
+
+    /// Nil while a request let through at `generation` may still be answered. Otherwise the refusal: the client hung
+    /// up; access was turned off (exit 4, as at the door); or, for an op that needs the unlock, Lock or a change that
+    /// ended the unlock came since (exit 3). `status` works while locked, so only access Off stops it.
+    @MainActor
+    private func interrupted(_ request: CLIRequest, admittedAt generation: UInt64,
+                             cancelled: CLICancellation) -> CLIResponse? {
+        if cancelled.isCancelled { return Self.failure(request, .other, Message.cancelled) }
+        let access = CLIAccess.shared
+        if access.settings.access == .off { return Self.failure(request, .notAllowed, Message.accessOff) }
+        if request.op.needsUnlock, access.generation != generation {
+            return Self.failure(request, .locked, Message.lockedWhileAnswering)
         }
         return nil
     }
 
     /// `finances ask` and each turn of `finances chat`: the Mac's own Ask engine, over the same data as the window. A
     /// connection keeps one chat; its first question, or one with `newChat`, starts a new one. If the client hangs up
-    /// meanwhile this answers at once and the answer goes nowhere. Nothing here is logged but the op.
+    /// meanwhile this answers at once and the answer goes nowhere; if Finances is locked meanwhile, the answer is
+    /// refused before any file is made. Nothing here is logged but the op.
     @MainActor
-    private func ask(_ request: CLIRequest, connection: CLIConnectionID, cancelled: CLICancellation) async -> CLIResponse {
+    private func ask(_ request: CLIRequest, admittedAt generation: UInt64, connection: CLIConnectionID,
+                     cancelled: CLICancellation) async -> CLIResponse {
         let args = request.args
         let question = (args.question ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty else { return Self.failure(request, .usage, "`ask` needs a question.") }
+        // A setup the person has to change in Finances, not Finances being unavailable: exit 1, so nothing retries.
         if args.engine == "ollama", !app.ollama.usable {
-            return Self.failure(request, .unavailable, Message.ollamaOff)
+            return Self.failure(request, .other, Message.ollamaOff)
         }
         let ollama: OllamaRuntime? = args.engine == "apple" ? nil : app.ollama
         let model = sessions.model(for: connection, fresh: args.newChat == true)
@@ -200,10 +229,16 @@ struct CLIRequestHandler: CLIRequestHandling {
             }
         }
         guard finished, !cancelled.isCancelled else { return Self.failure(request, .other, Message.cancelled) }
+        // Locked, or access turned off, while the engine worked: nothing more comes out, files included.
+        if let refusal = interrupted(request, admittedAt: generation, cancelled: cancelled) { return refusal }
         // Another question was still being worked out, or the engine produced nothing: there's no answer for this one.
         guard let message = model.messages.last, message.question == question, !message.pending else {
             return Self.failure(request, .other, Message.askFailed)
         }
+        // Nothing could answer. Finances' help text (no Apple Intelligence) goes back labelled "help"; "couldn't answer"
+        // is a failure, not an answer, so nothing reads it as worked out.
+        let helpText = message.unanswered == true && message.answer == AskFallback.help
+        if message.unanswered == true, !helpText { return Self.failure(request, .other, message.answer) }
 
         let exports = message.exports ?? []
         var files: [CLIExportFile] = []
@@ -214,7 +249,7 @@ struct CLIRequestHandler: CLIRequestHandling {
         let answer = CLIAnswer.make(
             question: question, answer: message.answer, ollamaModel: message.answeredBy,
             // Only a message Apple Intelligence wrote says so; anything else was worked out without a model.
-            computedDirectly: message.answeredByApple != true,
+            computedDirectly: message.answeredByApple != true, helpText: helpText,
             sources: message.sources.map { CLISource(title: $0.title, detail: $0.detail, value: $0.value) },
             followUps: message.followUps,
             exports: exports.map { CLIExportNote(title: $0.title, format: $0.request.format.rawValue) },

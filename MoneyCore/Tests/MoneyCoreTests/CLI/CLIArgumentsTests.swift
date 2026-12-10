@@ -218,8 +218,55 @@ struct CLIArgumentsTests {
         let json = CLIHelp.text(topic: "json")
         #expect(json.contains("\"schema\":1") && json.contains("\"type\"") && json.contains("Cents"))
         #expect(json.contains("missing"))
+        #expect(json.contains("In transactions, amountCents is negative for money out and positive for money in."))
+        #expect(json.contains("count") && json.contains("matched"))
         #expect(CLIHelp.text(for: .settingsSet) == CLIHelp.text(for: .settings))
         #expect(CLIHelp.text(topic: "tx").contains("--min"))
         #expect(CLIHelp.versionLine == "finances \(CLIHelp.version)\n")
+    }
+
+    /// The chat help says what really ends a chat, and how to ask about words that start with a dash.
+    @Test func chatHelpSaysHowItEnds() {
+        let chat = CLIHelp.text(topic: "chat")
+        #expect(chat.contains("`exit`, `quit` or the end of input ends it; empty lines are skipped."))
+        #expect(!chat.contains("An empty line"))
+        #expect(chat.contains("no `--` is needed"))
+        #expect(CLIHelp.text(topic: "ask").contains("finances ask -- "))
+    }
+
+    /// A development build of the tool has `--test-profile`; any other build refuses it as a usage error and leaves it
+    /// out of help.
+    @Test func testProfileOnlyWhereItExists() throws {
+        #expect(try CLIArgumentParser.parse(["tx", "--test-profile"], testProfile: true).testProfile)
+        for argv in [["tx", "--test-profile"], ["--test-profile"], ["--json", "--test-profile", "status"],
+                     ["--test-profile", "-h"], ["help", "--test-profile"]] {
+            do {
+                _ = try CLIArgumentParser.parse(argv, testProfile: false)
+                Issue.record("\(argv) should be refused")
+            } catch {
+                #expect(error.message.contains("--test-profile"), "\(argv)")
+            }
+        }
+        #expect(try !CLIArgumentParser.parse(["tx"], testProfile: false).testProfile)
+        // After `--` it's just a word.
+        #expect(try CLIArgumentParser.parse(["ask", "--", "what", "is", "--test-profile"], testProfile: false).args.question
+            == "what is --test-profile")
+
+        let topics = [nil] + CLIArgumentParser.helpTopics
+        for topic in topics {
+            #expect(!CLIHelp.text(topic: topic, testProfile: false).contains("test-profile"), "\(topic ?? "overview")")
+        }
+        #expect(CLIHelp.text(topic: nil, testProfile: true).contains("--test-profile"))
+        #expect(CLIHelp.text(topic: "tx", testProfile: true).contains("--test-profile"))
+        #expect(CLIHelp.text(topic: "tx", testProfile: false).contains("Options for every command: --json, -h/--help."))
+    }
+
+    /// A usage error still honours `--json`: it's read from the words before any `--`, even when the rest didn't parse.
+    @Test func usageErrorsKnowAboutJSON() {
+        #expect(CLIArgumentParser.wantsJSON(["tx", "--bogus", "--json"]))
+        #expect(CLIArgumentParser.wantsJSON(["--json", "frobnicate"]))
+        #expect(!CLIArgumentParser.wantsJSON(["tx", "--bogus"]))
+        #expect(!CLIArgumentParser.wantsJSON(["ask", "--", "--json"]))
+        #expect(!CLIArgumentParser.wantsJSON(["--csv", "tx"]))
     }
 }

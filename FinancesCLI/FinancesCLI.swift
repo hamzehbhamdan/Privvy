@@ -7,19 +7,33 @@ import MoneyCore
 
 @main
 enum FinancesCLI {
+    /// Only a development build has `--test-profile`, as only a Debug app has the test profile.
+    #if DEBUG
+    static let hasTestProfile = true
+    #else
+    static let hasTestProfile = false
+    #endif
+
+    static let touchIDLine = "Waiting for Touch ID on your Mac…\n"
+
+    /// Whether a person is at a terminal (stdin and stderr both are one): only then may the app show a Touch ID prompt
+    /// for a command, and only then does the tool say it's waiting for one.
+    static let atTerminal = isatty(0) != 0 && isatty(2) != 0
+
     static func main() {
         // `finances tx | head` should end quietly; the socket itself already has SO_NOSIGPIPE.
         signal(SIGPIPE, SIG_IGN)
 
+        let argv = Array(CommandLine.arguments.dropFirst())
         let invocation: CLIInvocation
-        do { invocation = try CLIArgumentParser.parse(Array(CommandLine.arguments.dropFirst())) } catch {
-            fail(.usage, "\(error.message) Try `finances help`.", json: false)
+        do { invocation = try CLIArgumentParser.parse(argv, testProfile: hasTestProfile) } catch {
+            fail(.usage, "\(error.message) Try `finances help`.", json: CLIArgumentParser.wantsJSON(argv))
         }
         let json = invocation.output == .json
 
         switch invocation.command {
         case .help(let topic):
-            finish(stdout: CLIHelp.text(topic: topic))
+            finish(stdout: CLIHelp.text(topic: topic, testProfile: hasTestProfile))
         case .version:
             finish(stdout: CLIHelp.versionLine)
         case .install:
@@ -36,26 +50,44 @@ enum FinancesCLI {
         let connection = connect(invocation, mayLaunch: invocation.command != .lock)
         defer { connection.close() }
 
-        let interactive = isatty(0) != 0 && isatty(2) != 0
-        let mayPrompt = op != .status && op != .lock
-        if interactive, mayPrompt { writeErr("Waiting for Touch ID on your Mac…\n") }
-
-        let timeout: Duration = op == .ask ? .seconds(240) : (op == .unlock || op == .settingsSet || interactive ? .seconds(75) : .seconds(15))
-        let request = CLIRequest(v: CLICodec.version, op: op, interactive: interactive, args: invocation.args)
+        let timeout: Duration = op == .ask ? .seconds(240)
+            : (op == .unlock || op == .settingsSet || atTerminal ? .seconds(75) : .seconds(15))
         let response: CLIResponse
-        do { response = try connection.exchange(request, timeout: timeout) } catch {
+        do { response = try send(op, invocation.args, on: connection, timeout: timeout) } catch {
             let failure = transportFailure(error)
             fail(failure.kind, failure.message, json: json)
         }
         if let error = response.error { fail(error.kind, error.message, json: json) }
         guard let data = response.data else { fail(.other, "Finances sent an empty answer.", json: json) }
         if case .answer(let answer) = data {
-            writeOut(CLIFormat.render(.answer(SaveFiles.printable(answer)), as: invocation.output))
+            writeOut(CLIFormat.render(.answer(SaveFiles.printable(answer, saving: invocation.saveDir != nil,
+                                                                  output: invocation.output)),
+                                      as: invocation.output))
             let saved = invocation.saveDir.map { SaveFiles.save(answer, into: $0) } ?? true
             connection.close()
             exit(saved ? 0 : CLIErrorKind.other.exitCode)
         }
         finish(stdout: CLIFormat.render(data, as: invocation.output))
+    }
+
+    /// Sends one request and returns the app's response. `unlock` and `settings set` always show a Touch ID prompt, so
+    /// the tool says it's waiting whenever stderr is a terminal. Any other command is sent first with no prompt
+    /// allowed; only if the app says the command line is locked, and a person is at the terminal, does the tool say
+    /// it's waiting and send it again, this time letting the app ask for Touch ID. A refusal uses up nothing in the app
+    /// (an "every command" grant is spent only on a command it lets through), so the second send costs nothing more.
+    static func send(_ op: CLIOp, _ args: CLIArgs, on connection: CLIClientConnection,
+                     timeout: Duration) throws(CLITransportError) -> CLIResponse {
+        if op == .unlock || op == .settingsSet {
+            if isatty(2) != 0 { writeErr(touchIDLine) }
+            return try connection.exchange(CLIRequest(v: CLICodec.version, op: op, interactive: atTerminal, args: args),
+                                           timeout: timeout)
+        }
+        let quiet = try connection.exchange(CLIRequest(v: CLICodec.version, op: op, interactive: false, args: args),
+                                            timeout: timeout)
+        guard atTerminal, op.needsUnlock, quiet.error?.mayAskForTouchID == true else { return quiet }
+        writeErr(touchIDLine)
+        return try connection.exchange(CLIRequest(v: CLICodec.version, op: op, interactive: true, args: args),
+                                       timeout: timeout)
     }
 
     /// Connects to the app (starting it hidden if the command may) and makes it prove who it is before anything is
@@ -92,6 +124,8 @@ enum FinancesCLI {
             CLIError(kind: .appUpdated, message: Launcher.updatedMessage)
         case .codec, .peerRejected:
             CLIError(kind: .other, message: "Finances sent an answer that couldn't be read.")
+        case .timedOut:
+            CLIError(kind: .unavailable, message: "Finances didn't answer in time.")
         default:
             CLIError(kind: .unavailable, message: Launcher.unreachableMessage)
         }

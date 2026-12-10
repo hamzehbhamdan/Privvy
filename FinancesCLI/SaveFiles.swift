@@ -14,10 +14,13 @@ enum SaveFiles {
         }
     }
 
-    /// The answer as it's printed: the files were saved, not shown, so their text stays out of the output.
-    static func printable(_ answer: CLIAnswer) -> CLIAnswer {
+    /// The answer as it's printed: the files' text never is (with `--save` they're saved instead). Printed as text with
+    /// `--save`, it leaves out the files it offers too, as the "Saved …" lines that follow say what became of them,
+    /// and "run again with --save DIR" would be wrong; JSON keeps the list.
+    static func printable(_ answer: CLIAnswer, saving: Bool, output: CLIOutput) -> CLIAnswer {
         var shown = answer
         shown.files = []
+        if saving, output != .json { shown.exports = [] }
         return shown
     }
 

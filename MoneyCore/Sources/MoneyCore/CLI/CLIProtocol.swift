@@ -95,6 +95,19 @@ public struct CLIError: Codable, Sendable, Equatable {
     }
 }
 
+extension CLIError {
+    /// The app's refusal for a command that needs the unlock while the CLI is locked, when no prompt may be shown.
+    public static let lockedMessage = "Finances is locked. Run `finances unlock` and touch the sensor."
+    /// The app's refusal when Lock, or a change that ended the unlock, came while it worked out an answer it had
+    /// already let through. (Access turned Off meanwhile gets the access-off refusal instead.)
+    public static let lockedWhileAnsweringMessage = "Finances was locked while answering."
+
+    /// True only for the plain "locked" refusal: a tool with a person at the terminal may ask again, this time with a
+    /// Touch ID prompt. A refused request used up nothing, so asking again costs nothing. A lock that came while the
+    /// app was answering, or a Touch ID that wasn't confirmed, is final.
+    public var mayAskForTouchID: Bool { kind == .locked && message == Self.lockedMessage }
+}
+
 public struct CLIResponse: Codable, Sendable, Equatable {
     public var v: Int
     public var op: CLIOp?

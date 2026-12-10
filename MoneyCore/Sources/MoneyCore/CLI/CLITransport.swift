@@ -99,6 +99,13 @@ public struct CLICodeSigningVerifier: CLIPeerVerifier {
 
 /// What the app does with requests. Calls on one connection come one at a time, in order; `connectionClosed` comes
 /// once per verified connection, after its last `handle` returned.
+///
+/// What a handler must do:
+/// - Once `cancelled` fires (the client hung up, or the server is stopping), return promptly. Its answer goes nowhere,
+///   and the connection's queue waits for `handle` to return before it closes.
+/// - A body given to `cancelled.onCancel` runs on whichever thread cancels, which may be the main thread, and maybe
+///   before `onCancel` itself returns. It must be quick, must not block or wait for the main actor, and should hop
+///   (for example with `Task { @MainActor in … }`) to touch main-actor state.
 public protocol CLIRequestHandling: Sendable {
     func handle(_ request: CLIRequest, connection: CLIConnectionID, cancelled: CLICancellation) async -> CLIResponse
     func connectionClosed(_ id: CLIConnectionID) async
@@ -136,10 +143,13 @@ public final class CLIServerTransport: Sendable {
         var live: [CLIConnectionID: Live] = [:]
     }
 
+    /// How long a connection may wait between requests before the app closes it, and its chat with it.
+    public static let idleTimeout: Duration = .seconds(600)
+
     /// `readTimeout` bounds each request frame, including the wait for it (so it's also the idle timeout);
     /// `writeTimeout` bounds each answer frame.
     public init(socketPath: String, verifier: any CLIPeerVerifier, handler: any CLIRequestHandling,
-                readTimeout: Duration = .seconds(600), writeTimeout: Duration = .seconds(5)) {
+                readTimeout: Duration = CLIServerTransport.idleTimeout, writeTimeout: Duration = .seconds(5)) {
         self.socketPath = socketPath
         self.verifier = verifier
         self.handler = handler

@@ -26,6 +26,9 @@ struct AskMessage: Identifiable, Equatable, Codable, Sendable {
     var note: String? = nil
     /// True when Apple Intelligence wrote this answer. Optional so chats saved before it was recorded still open.
     var answeredByApple: Bool? = nil
+    /// True when nothing could answer: the answer is "couldn't answer" or Finances' help text. Optional so chats saved
+    /// before it was recorded still open.
+    var unanswered: Bool? = nil
     var pending = true
 }
 
@@ -158,6 +161,7 @@ final class AskModel {
                 $0.answer = AIAvailability.isAvailable
                     ? "I couldn't answer that just now. Try asking in a different way."
                     : AskFallback.help
+                $0.unanswered = true
             }
         }
         update { $0.pending = false }

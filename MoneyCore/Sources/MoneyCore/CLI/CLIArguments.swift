@@ -96,9 +96,21 @@ public enum CLIArgumentParser {
     }
 
     /// `argv` is what follows the program name.
-    public static func parse(_ argv: [String]) throws(CLIUsageError) -> CLIInvocation {
+    /// Whether `--json` was given, read from the words before any `--`: for printing a usage error the way the rest of
+    /// the output would have been, when the words didn't parse.
+    public static func wantsJSON(_ argv: [String]) -> Bool {
+        (argv.firstIndex(of: "--").map { Array(argv[..<$0]) } ?? argv).contains("--json")
+    }
+
+    /// `argv` is what follows the program name. `testProfile`: whether this build of the tool has `--test-profile`.
+    /// Only a development build does, as only a Debug app has the test profile; anywhere else the flag is a usage error.
+    public static func parse(_ argv: [String], testProfile allowsTestProfile: Bool = true) throws(CLIUsageError)
+        -> CLIInvocation {
         // Words after a lone `--` are plain words, even if they start with a dash.
         let scanned = argv.firstIndex(of: "--").map { Array(argv[..<$0]) } ?? argv
+        if !allowsTestProfile, scanned.contains("--test-profile") {
+            throw CLIUsageError("`--test-profile` works only in a development build of finances.")
+        }
         let wantsHelp = scanned.contains("-h") || scanned.contains("--help")
         let wantsVersion = scanned.contains("--version")
 

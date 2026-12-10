@@ -1,12 +1,19 @@
 // `finances install`: links `<dir>/finances` to this copy, so the command works from any terminal. It never deletes or
-// overwrites anything.
+// overwrites anything. Every path it prints goes through `CLIText.safe`, as a name can hold control characters.
 import Foundation
+import MoneyCore
 
 enum Install {
     static func run(to directory: String?) -> Never {
         let fm = FileManager.default
         guard let executable = Bundle.main.executableURL?.resolvingSymlinksInPath() else {
             installFail("Couldn't find where this copy of finances is.")
+        }
+        // Only the copy inside Finances.app is linked: a loose copy couldn't start the app, and would be left behind
+        // when the app moves or updates.
+        guard Launcher.enclosingApp() != nil else {
+            installFail("This copy of finances isn't inside Finances.app. Run `finances install` from "
+                + "Finances.app/Contents/Helpers/finances.")
         }
         let dir = URL(fileURLWithPath: NSString(string: directory ?? "~/.local/bin").expandingTildeInPath).standardizedFileURL
         let link = dir.appendingPathComponent("finances")
@@ -16,7 +23,7 @@ enum Install {
             if let target = try? fm.destinationOfSymbolicLink(atPath: link.path) {
                 let resolved = URL(fileURLWithPath: target, relativeTo: dir).resolvingSymlinksInPath()
                 if resolved.path == executable.path {
-                    writeOut("Already installed: \(link.path) -> \(executable.path)\n")
+                    writeOut(safe("Already installed: \(link.path) -> \(executable.path)") + "\n")
                     printPathHint(dir)
                     exit(0)
                 }
@@ -31,7 +38,7 @@ enum Install {
         } catch {
             installFail("Couldn't create \(link.path): \(error.localizedDescription)")
         }
-        writeOut("Installed: \(link.path) -> \(executable.path)\n")
+        writeOut(safe("Installed: \(link.path) -> \(executable.path)") + "\n")
         printPathHint(dir)
         exit(0)
     }
@@ -47,12 +54,15 @@ enum Install {
         case "bash": "~/.bash_profile"
         default: "your shell's startup file"
         }
-        writeOut("\(dir.path) isn't on your PATH. Add this line to \(file), then open a new terminal:\n")
-        writeOut("export PATH=\"\(dir.path):$PATH\"\n")
+        writeOut(safe("\(dir.path) isn't on your PATH. Add this line to \(file), then open a new terminal:") + "\n")
+        writeOut(safe("export PATH=\"\(dir.path):$PATH\"") + "\n")
     }
 
+    /// One line of output with no control characters, so a path can't move the cursor or end the line early.
+    private static func safe(_ line: String) -> String { CLIText.safe(line, keep: []) }
+
     private static func installFail(_ message: String) -> Never {
-        writeErr("finances: \(message)\n")
+        writeErr("finances: " + safe(message) + "\n")
         exit(1)
     }
 }

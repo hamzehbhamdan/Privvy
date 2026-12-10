@@ -454,9 +454,11 @@ struct CLITransportTests {
     }
 
     @Test func idleOrHalfSentFrameTimesOut() async throws {
+        // What `finances chat` measures its quiet time against.
+        #expect(CLIServerTransport.idleTimeout == .seconds(600))
         let path = Self.socketPath()
         let handler = Handler()
-        let server = Self.server(path, handler: handler, readTimeout: .milliseconds(300))
+        let server = Self.server(path, handler: handler, readTimeout: .milliseconds(500))
         try server.start()
         defer { server.stop() }
 
@@ -473,7 +475,8 @@ struct CLITransportTests {
         }
         #expect(results.0 == 0 && results.1, "the idle connection is closed")
         #expect(results.2 == 0 && results.3, "the half-sent frame is closed")
-        #expect(results.4 >= .milliseconds(250) && results.4 < .seconds(2))
+        // The server's clock starts as it takes each connection, a little before `start`; the bounds leave room both ways.
+        #expect(results.4 >= .milliseconds(300) && results.4 < .seconds(5))
         #expect(await Self.eventually { handler.closed.count == 2 })
         #expect(handler.began.isEmpty)
     }
