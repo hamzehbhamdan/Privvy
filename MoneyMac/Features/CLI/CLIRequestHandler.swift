@@ -245,6 +245,8 @@ struct CLIRequestHandler: CLIRequestHandling {
         if args.wantFiles == true, !exports.isEmpty {
             let insights = app.insights, demo = app.isDemo
             files = await Task.detached { Self.files(for: exports, insights: insights, demo: demo) }.value
+            // The main actor was free while the files were made: a Lock in that time stops them too.
+            if let refusal = interrupted(request, admittedAt: generation, cancelled: cancelled) { return refusal }
         }
         let answer = CLIAnswer.make(
             question: question, answer: message.answer, ollamaModel: message.answeredBy,
