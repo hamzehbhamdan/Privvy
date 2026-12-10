@@ -36,6 +36,11 @@ public struct CLIAccessPolicy: Sendable {
 
     public private(set) var settings: CLISettingsModel
     private var unlock: Unlock?
+    /// Moves on whenever access is taken away: `lockNow`, access turned off, or a settings change that ends an open
+    /// unlock. Its owner notes it when a request is let through and checks it again before answering, so Lock and
+    /// access Off stop an answer already being worked out. Unlocking, deciding, and an unlock simply running out
+    /// leave it as it is: what was let through while it was open may finish.
+    public private(set) var generation: UInt64 = 0
 
     public init(settings: CLISettingsModel) {
         self.settings = settings
@@ -56,9 +61,11 @@ public struct CLIAccessPolicy: Sendable {
         }
     }
 
-    /// `finances lock`, or Lock Finances in the window.
+    /// `finances lock`, or Lock Finances in the window. Moves the generation on even while locked: under "every
+    /// command" an answer can be in flight with no unlock left.
     public mutating func lockNow() {
         unlock = nil
+        generation &+= 1
     }
 
     /// Takes new settings.
@@ -68,21 +75,34 @@ public struct CLIAccessPolicy: Sendable {
     /// - A new timed duration never extends the current unlock: its end becomes the earlier of the old end and the
     ///   original Touch ID plus the new duration, and if that's at or before `now` the CLI locks. A longer duration
     ///   applies from the next Touch ID.
+    /// - Turning access off, or a change that ends an open unlock, moves the generation on.
     public mutating func update(settings new: CLISettingsModel, now: ContinuousClock.Instant) {
-        defer { settings = new }
-        if new.access == .off || (new.unlockFor == .each) != (settings.unlockFor == .each) {
+        let old = settings
+        let wasUnlocked = isUnlocked(now: now)
+        settings = new
+        if new.access == .off || (new.unlockFor == .each) != (old.unlockFor == .each) {
             unlock = nil
-            return
+        } else if case .window(let start, let end)? = unlock, let seconds = new.unlockFor.seconds {
+            let newEnd = min(end, start.advanced(by: .seconds(seconds)))
+            unlock = newEnd > now ? .window(start: start, end: newEnd) : nil
         }
-        guard case .window(let start, let end)? = unlock, let seconds = new.unlockFor.seconds else { return }
-        let newEnd = min(end, start.advanced(by: .seconds(seconds)))
-        unlock = newEnd > now ? .window(start: start, end: newEnd) : nil
+        if (new.access == .off && old.access != .off) || (wasUnlocked && !isUnlocked(now: now)) {
+            generation &+= 1
+        }
     }
 
     /// When a timed unlock ends, or nil when the CLI is locked or the duration is "every command" (there's no until).
     public func unlockedUntil(now: ContinuousClock.Instant) -> ContinuousClock.Instant? {
         guard settings.access != .off, case .window(_, let end)? = unlock else { return nil }
         return now < end ? end : nil
+    }
+
+    /// When the waiting "every command" grant expires, or nil when none is waiting (used, expired, or the duration
+    /// is timed). Its owner wakes then to say the CLI is locked again.
+    public func grantExpires(now: ContinuousClock.Instant) -> ContinuousClock.Instant? {
+        guard settings.access != .off, settings.unlockFor == .each, case .grant(let expires)? = unlock,
+              now < expires else { return nil }
+        return expires
     }
 
     /// True while a command that needs the unlock would be let through: a timed unlock is open, or an "every command"

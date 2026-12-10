@@ -18,24 +18,27 @@ final class CLIAccess {
     private(set) var isUnlocked = false
     /// When the timed unlock ends; nil while locked, and under "every command".
     private(set) var unlockedUntil: ContinuousClock.Instant?
+    /// Moves on when Lock, access Off or a settings change takes the unlock away (`CLIAccessPolicy.generation`). The
+    /// request handler notes it when it lets a request through and refuses the answer if it has moved by then.
+    var generation: UInt64 { policy.generation }
 
     let touchID = CLITouchID()
 
     @ObservationIgnored private var policy: CLIAccessPolicy
-    @ObservationIgnored private let store: any CLISettingsStore
+    /// The settings' one Keychain item. If it couldn't be read at launch, nothing is written over it.
+    @ObservationIgnored private var stored: CLISettingsPersistence
     /// The window's lock, whose away time follows "Lock after".
     @ObservationIgnored private weak var lock: AppLock?
     /// Refreshes `isUnlocked` once the current unlock runs out, at `at`.
     @ObservationIgnored private var expiry: (at: ContinuousClock.Instant, task: Task<Void, Never>)?
-    /// The last CLI Touch ID, which bounds how long an "every command" grant can wait.
-    @ObservationIgnored private var lastCLIUnlock: ContinuousClock.Instant?
 
     private init() {
         let store = KeychainCLISettingsStore(service: AppProfile.isSyncTest ? "com.example.money.synctest" : "com.example.money")
-        let settings = CLISettingsModel.load(from: store)
-        self.store = store
-        self.settings = settings
-        policy = CLIAccessPolicy(settings: settings)
+        let stored = CLISettingsPersistence(store: store)
+        if !stored.writesBack { log.error("settings.read failed; changes stay in memory code=\(-1, privacy: .public)") }
+        self.stored = stored
+        settings = stored.settings
+        policy = CLIAccessPolicy(settings: stored.settings)
     }
 
     /// Wires the window's lock: its away time follows "Lock after" from now on.
@@ -60,21 +63,20 @@ final class CLIAccess {
 
     /// A Touch ID the CLI asked for succeeded.
     func recordCLIUnlock() {
-        let now = ContinuousClock.now
-        lastCLIUnlock = now
-        policy.recordUnlock(at: now, source: .cli)
+        policy.recordUnlock(at: .now, source: .cli)
         refresh()
     }
 
-    /// `finances lock`, Lock Finances (⌃⌘L), or Settings' Lock Now.
+    /// `finances lock`, Lock Finances (⌃⌘L), or Settings' Lock Now. An answer already being worked out is refused.
     func lockNow() {
         policy.lockNow()
         refresh()
     }
 
     /// Applies one change, from Settings or from `finances settings set`, after whatever confirmation it needed. A new
-    /// unlock duration never extends the current unlock. If the Keychain can't be written, the change still holds
-    /// until Finances quits.
+    /// unlock duration never extends the current unlock. Turning access off, or a change that ends the unlock, refuses
+    /// an answer already being worked out. If the Keychain can't be written, the change still holds until Finances
+    /// quits; so does every change if the item couldn't be read at launch, so the defaults never replace it.
     func apply(_ change: CLISettingChange) {
         let new = change.applied(to: settings)
         guard new != settings else { return }
@@ -82,7 +84,7 @@ final class CLIAccess {
         policy.update(settings: new, now: .now)
         lock?.awayTimeout = .seconds(new.lockAfter.seconds)
         do {
-            try new.save(to: store)
+            try stored.set(new)
         } catch {
             log.error("settings.save failed code=\(Self.code(error), privacy: .public)")
         }
@@ -96,13 +98,13 @@ final class CLIAccess {
         let until = policy.unlockedUntil(now: now)
         if unlocked != isUnlocked { isUnlocked = unlocked }
         if until != unlockedUntil { unlockedUntil = until }
-        scheduleExpiry(unlocked: unlocked, until: until)
+        scheduleExpiry(unlocked: unlocked, until: until ?? policy.grantExpires(now: now))
     }
 
-    /// Wakes once when the unlock should have run out: at its end, or once an "every command" grant can't be waiting
-    /// any more (`CLIAccessPolicy` keeps one 60 s after its CLI Touch ID). Left alone while that time doesn't change.
+    /// Wakes once when the unlock should have run out: at the end of the timed unlock, or when a waiting "every
+    /// command" grant expires, as the policy reports them. Left alone while that time doesn't change.
     private func scheduleExpiry(unlocked: Bool, until: ContinuousClock.Instant?) {
-        let wake = unlocked ? (until ?? lastCLIUnlock?.advanced(by: .seconds(61))) : nil
+        let wake = unlocked ? until : nil
         guard wake != expiry?.at else { return }
         expiry?.task.cancel()
         expiry = wake.map { at in

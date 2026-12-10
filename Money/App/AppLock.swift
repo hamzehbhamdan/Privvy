@@ -104,6 +104,8 @@ final class AppLock {
     func markUnlockedByCLI() {
         guard isEnabled, !skipForDebug else { return }
         isLocked = false
+        // A failed window attempt before it is over: the next lock screen shouldn't show it.
+        lastError = nil
     }
     #endif
 }

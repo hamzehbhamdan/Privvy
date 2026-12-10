@@ -5,8 +5,9 @@ import Synchronization
 
 /// One opaque blob holding the settings. Neither store logs anything.
 public protocol CLISettingsStore: Sendable {
-    /// The stored bytes, or nil when there's no item or it can't be read.
-    func read() -> Data?
+    /// The stored bytes, or nil when there's no item. Throws when there may be one that couldn't be read: the caller
+    /// then mustn't write the defaults over it (`CLISettingsPersistence`).
+    func read() throws -> Data?
     func write(_ data: Data) throws
 }
 
@@ -20,9 +21,10 @@ public final class KeychainCLISettingsStore: CLISettingsStore {
         vault = KeychainVault(service: service)
     }
 
-    /// Nil when the item is missing or the Keychain can't be read, so loading falls back to the defaults.
-    public func read() -> Data? {
-        (try? vault.get(Self.account)).flatMap { $0 }.map { Data($0.utf8) }
+    /// Nil when there's no item. Throws when the Keychain can't be read (locked, refused, unusable) or the item isn't
+    /// text: loading then falls back to the defaults, and nothing is written over the item.
+    public func read() throws -> Data? {
+        try vault.get(Self.account).map { Data($0.utf8) }
     }
 
     /// The settings are always UTF-8 JSON, which `KeychainVault` stores as text.

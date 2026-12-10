@@ -97,8 +97,13 @@ public struct CLISettingsModel: Sendable, Equatable {
     /// - a missing or bad field loads as that field's default
     /// - an access level Settings can't select (`read-write` this round) loads as off
     public static func load(from store: any CLISettingsStore) -> CLISettingsModel {
+        decode((try? store.read()) ?? nil)
+    }
+
+    /// The settings in `data` (nil: no item), by the rules of `load(from:)`.
+    static func decode(_ data: Data?) -> CLISettingsModel {
         let fallback = CLISettingsModel()
-        guard let data = store.read(), let stored = try? JSONDecoder().decode(Stored.self, from: data) else {
+        guard let data, let stored = try? JSONDecoder().decode(Stored.self, from: data) else {
             return fallback
         }
         let access = stored.access.flatMap(CLIAccessLevel.init(rawValue:)) ?? fallback.access
@@ -144,6 +149,36 @@ public struct CLISettingsModel: Sendable, Equatable {
             lockAfter = try? c.decode(String.self, forKey: .lockAfter)
             saveQuestions = try? c.decode(Bool.self, forKey: .saveQuestions)
         }
+    }
+}
+
+/// The settings as Finances holds them: read once from their store, kept in memory, and written back on each change.
+/// After a read that failed with anything but "no item", the defaults loaded instead, and writing them would replace
+/// the stored values (and could silently lengthen the unlock or lock-after); so nothing is ever written back, and
+/// changes hold in memory until Finances quits.
+public struct CLISettingsPersistence: Sendable {
+    public private(set) var settings: CLISettingsModel
+    /// False after a read that failed: changes stay in memory only.
+    public let writesBack: Bool
+    private let store: any CLISettingsStore
+
+    public init(store: any CLISettingsStore) {
+        self.store = store
+        do {
+            settings = CLISettingsModel.decode(try store.read())
+            writesBack = true
+        } catch {
+            settings = CLISettingsModel()
+            writesBack = false
+        }
+    }
+
+    /// Takes `new`, and writes it unless the read failed. Throws only when a write was tried and failed; the change
+    /// holds in memory all the same.
+    public mutating func set(_ new: CLISettingsModel) throws {
+        settings = new
+        guard writesBack else { return }
+        try new.save(to: store)
     }
 }
 
