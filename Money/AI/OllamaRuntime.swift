@@ -14,7 +14,7 @@ import AppKit
 @MainActor @Observable
 final class OllamaRuntime {
     /// What needs the model right now.
-    enum Holder: Hashable { case ask, sorting }
+    enum Holder: Hashable { case ask, sorting, cli }
 
     enum Status: Equatable {
         /// Not checked yet this launch.
@@ -34,7 +34,14 @@ final class OllamaRuntime {
 
     /// Only the Mac runs Ollama; on iPhone this stays off, and so does the sync test profile (Debug), which reaches
     /// nothing outside the app.
-    static var isSupported: Bool { Device.isMac && !AppProfile.isSyncTest }
+    static var isSupported: Bool {
+        #if DEBUG
+        // End-to-end runs of the command-line tool reach a local Ollama with made-up data: only the test profile, and
+        // only when asked for at launch.
+        if Device.isMac, AppProfile.isSyncTest, ProcessInfo.processInfo.arguments.contains("-testOllama") { return true }
+        #endif
+        return Device.isMac && !AppProfile.isSyncTest
+    }
     static let appBundleID = "com.electron.ollama"
     static let downloadURL = URL(string: "https://ollama.com/download")!
     private static let enabledKey = "ollama.enabled", modelKey = "ollama.model", thinkKey = "ollama.think"

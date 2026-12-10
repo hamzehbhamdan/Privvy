@@ -5,9 +5,14 @@ import Foundation
 /// add them up.
 public enum CSVWriter {
     public static func data(_ table: ExportTable) -> Data {
+        Data([0xEF, 0xBB, 0xBF]) + Data(text(table).utf8)
+    }
+
+    /// The same CSV without the byte-order mark, for programs that read it from standard output.
+    public static func text(_ table: ExportTable) -> String {
         var lines = [table.columns.map { field($0.title) }.joined(separator: ",")]
         for row in table.rows { lines.append(row.map(field).joined(separator: ",")) }
-        return Data([0xEF, 0xBB, 0xBF]) + Data((lines.joined(separator: "\r\n") + "\r\n").utf8)
+        return lines.joined(separator: "\r\n") + "\r\n"
     }
 
     static func field(_ cell: ExportCell) -> String {

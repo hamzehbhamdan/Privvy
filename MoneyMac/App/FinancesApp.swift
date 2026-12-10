@@ -6,12 +6,23 @@ import UserNotifications
 @main
 struct FinancesApp: App {
     @State private var app: AppModel
-    @State private var lock = AppLock()
+    @State private var lock: AppLock
     @State private var router = MacRouter()
 
     init() {
+        // One Finances per profile: a second copy quits here, before the store opens or anything starts.
+        guard CLIInstanceLock.take() else { exit(0) }
         let model = AppModel()
         _app = State(initialValue: model)
+        let lock = AppLock()
+        _lock = State(initialValue: lock)
+        // The command-line tool's settings set the window's away time, and a Touch ID in the window starts the CLI's
+        // unlock clock too: one Touch ID, both clocks.
+        CLIAccess.shared.attach(lock: lock)
+        lock.onAuthenticated = { CLIAccess.shared.recordWindowUnlock() }
+        // The `finances` command-line tool's socket, in every build and both profiles; it needs the model and the lock.
+        // It listens even while command-line access is off, and Finances launches whether or not it could start.
+        CLIServer.start(app: model, lock: lock)
         // Siri and Shortcuts answer from the same model the window uses (real data, or the demo while it's on).
         AppDependencyManager.shared.add(dependency: model)
         NotificationRouter.shared.app = model

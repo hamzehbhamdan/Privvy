@@ -11,6 +11,7 @@ DerivedData/
 Exports/
 *.json
 !**/Fixtures/**/*.json
+!MoneyCore/Tests/MoneyCoreTests/CLI/Golden/*.json
 !**/*.xcassets/**/*.json
 
 # Claude Code: worktrees and local settings stay out; the project's hooks (settings.json) are versioned

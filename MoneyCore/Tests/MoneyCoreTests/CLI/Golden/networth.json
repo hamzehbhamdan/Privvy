@@ -1,0 +1,1 @@
+{"cashCents":5000,"change":{"deltaCents":1345600,"endCents":12345600,"range":"3m","startCents":11000000,"startDay":"2026-09-09"},"checkingCents":245067,"demo":false,"history":[{"cents":11000000,"day":"2026-09-09"},{"cents":12345600,"day":"2026-12-09"}],"investmentsCents":11500000,"netWorthCents":12345600,"owedCents":404467,"savingsCents":1000000,"schema":1,"type":"networth"}

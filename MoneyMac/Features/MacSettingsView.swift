@@ -70,13 +70,16 @@ private struct MacGeneralSettings: View {
                         Task { if await lock.confirmIdentity(reason: "turn off the lock") { lock.isEnabled = false } }
                     })) {
                     Text("Lock with Touch ID")
-                    Text("At launch, when your Mac sleeps or locks, and after 5 minutes in another app. Lock any time with ⌃⌘L.")
+                    Text("At launch, when your Mac sleeps or locks, and after \(CLIAccess.shared.settings.lockAfter.label) in another app. Lock any time with ⌃⌘L.")
                 }
+                MacLockAfterRow()
                 Toggle(isOn: $app.widgetsEnabled) {
                     Text("Show amounts in widgets")
                     Text("Desktop and Notification Center widgets show amounts without Touch ID.")
                 }
             }
+
+            MacCommandLineSection()
 
             Section("Siri & Shortcuts") {
                 Text("Ask Siri \u{201C}What's my net worth in Finances\u{201D}, \u{201C}How much did I spend in Finances\u{201D}, \u{201C}What's due in Finances\u{201D} or \u{201C}Ask Finances\u{201D}. The same questions are in the Shortcuts app.")
