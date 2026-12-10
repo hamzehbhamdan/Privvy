@@ -272,6 +272,56 @@ struct CLIFormatTests {
         #expect(out.hasSuffix("\r\n"))
     }
 
+    @Test func csvFormulaTextIsNeutralised() throws {
+        let out = CLIFormat.render(transactions([tx(merchant: "=HYPERLINK(\"x\")", amount: -1_250)]), as: .csv)
+        let rows = Self.readCSV(out)
+        let header = rows[0]
+        #expect(rows[1][header.firstIndex(of: "merchant")!] == "'=HYPERLINK(\"x\")")
+        #expect(rows[1][header.firstIndex(of: "amount")!] == "-12.50")
+        let plus = CLIFormat.render(transactions([tx(merchant: "+1 @home", amount: 5, note: "-x")]), as: .csv)
+        let r = Self.readCSV(plus)
+        #expect(r[1][r[0].firstIndex(of: "merchant")!] == "'+1 @home")
+        #expect(r[1][r[0].firstIndex(of: "note")!] == "'-x")
+    }
+
+    @Test func escapeSequencesNeverReachTheTerminal() {
+        let evil = "\u{1B}]0;pwned\u{07}Shop\u{9B}2J"
+        func clean(_ out: String, _ what: String) {
+            for bad in ["\u{1B}", "\u{07}", "\u{9B}"] { #expect(!out.contains(bad), "\(what)") }
+            #expect(out.contains("Shop"), "\(what)")
+        }
+        let p = transactions([tx(merchant: evil, amount: -1, note: evil)])
+        clean(CLIFormat.render(p, as: .table, locale: Self.en), "table")
+        clean(CLIFormat.render(p, as: .csv), "csv")
+        let json = CLIFormat.render(p, as: .json)
+        clean(json, "json")
+        #expect(json.contains("\\u009b"))   // escaped, not dropped: the data is still exact
+        clean(CLIFormat.renderError(CLIError(kind: .other, message: evil), json: false), "error")
+        clean(CLIFormat.renderError(CLIError(kind: .other, message: evil), json: true), "error json")
+        let answer = CLIAnswer(demo: false, question: evil, answer: evil, answeredBy: evil, sources: [
+            CLISource(title: evil, detail: evil, value: evil)], followUps: [evil], exports: [], files: [], note: evil)
+        clean(CLIFormat.render(.answer(answer), as: .table), "answer")
+        #expect(CLIText.safe("a\u{7F}b\u{85}c\u{80}d\u{9F}e") == "a b c d e")
+    }
+
+    @Test func answerKeepsLineBreaks() {
+        let out = CLIFormat.render(.answer(CLIAnswer(
+            demo: false, question: "q", answer: "one\ntwo\u{1B}[0m\r\nthree", answeredBy: "apple", sources: [],
+            followUps: [], exports: [], files: [], note: "n1\nn2")), as: .table)
+        #expect(out.hasPrefix("one\ntwo [0m \nthree\n"))
+        #expect(out.contains("Note: n1\nn2"))
+    }
+
+    @Test func csvHasNoBOM() {
+        for (type, payload) in CLISamples.payloads where ["accounts", "transactions", "spending", "cashflow"].contains(type) {
+            let bytes = Array(CLIFormat.render(payload, as: .csv).utf8)
+            #expect(Array(bytes.prefix(3)) != [0xEF, 0xBB, 0xBF], "\(type)")
+            #expect(!CLIFormat.render(payload, as: .csv).hasPrefix("\u{FEFF}"))
+        }
+        let table = ExportTable(dataset: .accounts, columns: [.init(title: "a", width: 5)], rows: [[.text("x")]])
+        #expect(CSVWriter.data(table) == Data([0xEF, 0xBB, 0xBF]) + Data(CSVWriter.text(table).utf8))
+    }
+
     @Test func csvHeadersAndMoneyAsDecimalDollars() throws {
         func csv(_ type: String) -> [[String]] {
             Self.readCSV(CLIFormat.render(CLISamples.payloads.first { $0.type == type }!.payload, as: .csv))

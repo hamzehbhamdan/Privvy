@@ -39,29 +39,14 @@ struct CLITable {
         }
     }
 
-    /// A cell on one line: every control character (newline, tab, return, …) becomes one space.
+    /// A cell on one line: every control character (newline, tab, return, escape, …) becomes one space.
     static func clean(_ text: String) -> String {
-        var out = String.UnicodeScalarView()
-        for scalar in text.unicodeScalars {
-            if isBreak(scalar) { out.append(" ") } else { out.append(scalar) }
-        }
-        return String(out)
+        CLIText.safe(text, keep: [])
     }
 
     /// Like `clean`, but keeps newlines, for prose that is meant to span lines.
     static func cleanKeepingNewlines(_ text: String) -> String {
-        var out = String.UnicodeScalarView()
-        for scalar in text.unicodeScalars {
-            if scalar == "\n" || !isBreak(scalar) { out.append(scalar) } else { out.append(" ") }
-        }
-        return String(out)
-    }
-
-    private static func isBreak(_ scalar: Unicode.Scalar) -> Bool {
-        switch scalar.properties.generalCategory {
-        case .control, .lineSeparator, .paragraphSeparator: true
-        default: false
-        }
+        CLIText.safe(text)
     }
 
     private static func trimmed(_ line: String) -> String {

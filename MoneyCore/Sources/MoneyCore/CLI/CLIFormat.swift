@@ -16,10 +16,11 @@ public enum CLIFormat {
     /// An error as JSON (`{"error":{"code":3,"kind":"locked","message":"…"},"schema":1}`), or as `finances: message`
     /// for standard error.
     public static func renderError(_ e: CLIError, json: Bool) -> String {
-        guard json else { return "finances: \(e.message)\n" }
+        let message = CLIText.safe(e.message, keep: [])
+        guard json else { return "finances: \(message)\n" }
         struct Body: Encodable { var code: Int32; var kind: CLIErrorKind; var message: String }
         struct Envelope: Encodable { var error: Body; var schema: Int }
-        return encode(Envelope(error: Body(code: e.kind.exitCode, kind: e.kind, message: e.message), schema: schema))
+        return encode(Envelope(error: Body(code: e.kind.exitCode, kind: e.kind, message: message), schema: schema))
             ?? "{\"error\":{\"code\":1,\"kind\":\"other\",\"message\":\"Couldn't format the error.\"},\"schema\":1}\n"
     }
 
@@ -29,7 +30,16 @@ public enum CLIFormat {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         guard let data = try? encoder.encode(value) else { return nil }
-        return String(decoding: data, as: UTF8.self) + "\n"
+        // JSONEncoder escapes C0 controls but writes DEL and C1 controls (such as U+009B, CSI) as they are. Escape
+        // those too, so the data stays exact and nothing in the output can drive a terminal.
+        var out = ""
+        for scalar in String(decoding: data, as: UTF8.self).unicodeScalars {
+            if (0x7F...0x9F).contains(scalar.value) {
+                let hex = String(scalar.value, radix: 16)
+                out += "\\u" + String(repeating: "0", count: 4 - hex.count) + hex
+            } else { out.unicodeScalars.append(scalar) }
+        }
+        return out + "\n"
     }
 
     /// The payload's own JSON (which already has `"type"`), plus `"schema":1`. Fields without a value are left out.
@@ -50,35 +60,39 @@ public enum CLIFormat {
     // MARK: CSV
 
     private static func csv(_ payload: CLIPayload) -> String? {
-        func d(_ cents: Int64) -> String { CLICSV.dollars(cents) }
-        func d(_ cents: Int64?) -> String { CLICSV.dollars(orBlank: cents) }
-        func yes(_ b: Bool) -> String { b ? "true" : "false" }
+        let m = CLICSV.money, t = CLICSV.text
+        func yes(_ b: Bool) -> ExportCell { .text(b ? "true" : "false") }
         switch payload {
         case .accounts(let p):
             return CLICSV.render(
+                .accounts,
                 header: ["id", "name", "institution", "kind", "subtype", "mask", "balance", "available", "limit",
                          "currency", "includeInNetWorth", "hidden", "balanceAsOf"],
                 rows: p.accounts.map { a in
-                    [a.id, a.name, a.institution, a.kind, a.subtype ?? "", a.mask ?? "", d(a.balanceCents),
-                     d(a.availableCents), d(a.limitCents), a.currency, yes(a.includeInNetWorth), yes(a.hidden),
-                     a.balanceAsOf ?? ""]
+                    [.text(a.id), .text(a.name), .text(a.institution), .text(a.kind), t(a.subtype), t(a.mask),
+                     m(a.balanceCents), m(a.availableCents), m(a.limitCents), .text(a.currency),
+                     yes(a.includeInNetWorth), yes(a.hidden), t(a.balanceAsOf)]
                 })
         case .transactions(let p):
             return CLICSV.render(
+                .transactions,
                 header: ["id", "day", "account", "accountID", "merchant", "name", "amount", "category", "categoryID",
                          "pending", "note"],
-                rows: p.transactions.map { t in
-                    [t.id, t.day, t.account, t.accountID, t.merchant, t.name, d(t.amountCents), t.category,
-                     t.categoryID, yes(t.pending), t.note ?? ""]
+                rows: p.transactions.map { x in
+                    [.text(x.id), .text(x.day), .text(x.account), .text(x.accountID), .text(x.merchant),
+                     .text(x.name), .money(x.amountCents), .text(x.category), .text(x.categoryID), yes(x.pending),
+                     t(x.note)]
                 })
         case .spending(let p):
             return CLICSV.render(
-                header: ["key", "name", "amount", "previousAmount", "change"],
-                rows: p.rows.map { [$0.key, $0.name, d($0.cents), d($0.previousCents), d($0.changeCents)] })
+                .transactions, header: ["key", "name", "amount", "previousAmount", "change"],
+                rows: p.rows.map { [.text($0.key), .text($0.name), .money($0.cents), .money($0.previousCents),
+                                    .money($0.changeCents)] })
         case .cashflow(let p):
             return CLICSV.render(
-                header: ["month", "income", "spending", "net"],
-                rows: p.months.map { [$0.month, d($0.incomeCents), d($0.spendingCents), d($0.netCents)] })
+                .netWorth, header: ["month", "income", "spending", "net"],
+                rows: p.months.map { [.text($0.month), .money($0.incomeCents), .money($0.spendingCents),
+                                      .money($0.netCents)] })
         default:
             return nil
         }
@@ -268,6 +282,7 @@ public enum CLIFormat {
         }
 
         if demo { lines.insert(demoBanner, at: 0) }
-        return lines.joined(separator: "\n") + "\n"
+        // Whatever was built above, nothing but line feeds may reach the terminal as a control character.
+        return CLIText.safe(lines.joined(separator: "\n")) + "\n"
     }
 }
