@@ -258,7 +258,7 @@ struct CLIArgumentsTests {
         }
         #expect(CLIHelp.text(topic: nil, testProfile: true).contains("--test-profile"))
         #expect(CLIHelp.text(topic: "tx", testProfile: true).contains("--test-profile"))
-        #expect(CLIHelp.text(topic: "tx", testProfile: false).contains("Options for every command: --json, -h/--help."))
+        #expect(CLIHelp.text(topic: "tx", testProfile: false).contains("Options for every command: --json, --no-color, -h/--help."))
     }
 
     /// A usage error still honours `--json`: it's read from the words before any `--`, even when the rest didn't parse.
@@ -268,5 +268,13 @@ struct CLIArgumentsTests {
         #expect(!CLIArgumentParser.wantsJSON(["tx", "--bogus"]))
         #expect(!CLIArgumentParser.wantsJSON(["ask", "--", "--json"]))
         #expect(!CLIArgumentParser.wantsJSON(["--csv", "tx"]))
+    }
+
+    /// `--no-color` goes with any command, before or after it, like the other global flags.
+    @Test func noColorFlag() throws {
+        #expect(try parse("tx", "--no-color").noColor)
+        #expect(try parse("--no-color", "budget").noColor)
+        #expect(try parse("--no-color").noColor)
+        #expect(try !parse("tx").noColor)
     }
 }

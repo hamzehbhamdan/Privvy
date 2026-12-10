@@ -5,12 +5,24 @@ public enum CLIFormat {
     public static let schema = 1
     static let demoBanner = "Demo data (Finances is showing its demo)."
 
-    public static func render(_ payload: CLIPayload, as output: CLIOutput, locale: Locale = .current) -> String {
+    /// `payload` as `output`. Tables use the app's words, with days and times on the clock of `timeZone` as of `now`;
+    /// `color` adds terminal colour to them (see `wantsColor`). JSON and CSV keep the codes, and never take colour.
+    public static func render(_ payload: CLIPayload, as output: CLIOutput, locale: Locale = .current,
+                              color: Bool = false, now: Date = Date(), timeZone: TimeZone = .current) -> String {
+        let words = CLIWords(locale: locale, timeZone: timeZone, now: now)
         switch output {
         case .json: return json(payload)
-        case .csv: return csv(payload) ?? table(payload, locale: locale)
-        case .table: return table(payload, locale: locale)
+        case .csv: return csv(payload) ?? table(payload, words: words, color: color)
+        case .table: return table(payload, words: words, color: color)
         }
+    }
+
+    /// Colour only for tables going to a terminal, and not when the person said no: `--no-color`, a `NO_COLOR` that
+    /// isn't empty (no-color.org), or `TERM=dumb`.
+    public static func wantsColor(output: CLIOutput, noColorFlag: Bool, environment: [String: String],
+                                  stdoutIsTerminal: Bool) -> Bool {
+        output == .table && !noColorFlag && stdoutIsTerminal && (environment["NO_COLOR"] ?? "").isEmpty
+            && environment["TERM"] != "dumb"
     }
 
     /// An error as JSON (`{"error":{"code":3,"kind":"locked","message":"…"},"schema":1}`), or as `finances: message`
@@ -100,111 +112,135 @@ public enum CLIFormat {
 
     // MARK: Tables
 
-    private static func table(_ payload: CLIPayload, locale: Locale) -> String {
+    private static func table(_ payload: CLIPayload, words w: CLIWords, color: Bool) -> String {
+        let locale = w.locale
         func m(_ cents: Int64) -> String { MoneyFormat.string(cents, locale: locale) }
         func signed(_ cents: Int64) -> String { MoneyFormat.string(cents, signed: true, locale: locale) }
         func opt(_ cents: Int64?) -> String { cents.map(m) ?? "-" }
-        var lines: [String] = []
+        /// Green for a gain, red for a loss.
+        func gain(_ x: Double) -> CLIStyle? { x > 0 ? .good : x < 0 ? .bad : nil }
+        /// The Budget screen's tones: on track green, close yellow, over pace red.
+        func tone(_ status: String) -> CLIStyle? {
+            switch BudgetStatus(rawValue: status) {
+            case .onTrack: .good
+            case .close: .warn
+            case .overPace: .bad
+            case nil: nil
+            }
+        }
+        var lines: [CLILine] = []
         var demo = false
 
         switch payload {
         case .status(let p):
             demo = p.demo
             lines = CLITable.pairs([
-                ("Profile", p.profile), ("Command line", p.cliLocked ? "locked" : "unlocked"),
-                ("Unlocked until", p.unlockedUntil ?? "-"), ("Access", p.access), ("Unlock lasts", p.unlockFor),
-                ("Lock after", p.lockAfter), ("Save questions", p.saveQuestions ? "on" : "off"),
-                ("iPhone sync", p.syncMode), ("Last iPhone sync", p.lastSyncWithIPhone ?? "-"), ("Engine", p.engine),
-            ])
+                ("Profile", p.profile), ("Command line", p.cliLocked ? "Locked" : "Unlocked"),
+                ("Unlocked until", p.unlockedUntil.map(w.time) ?? "-"), ("Access", w.access(p.access)),
+                ("Unlock lasts", w.unlockFor(p.unlockFor)), ("Lock after", w.lockAfter(p.lockAfter)),
+                ("Save questions", w.onOff(p.saveQuestions)), ("iPhone sync", w.syncMode(p.syncMode)),
+                ("Last iPhone sync", w.ago(p.lastSyncWithIPhone)), ("Engine", w.engine(p.engine)),
+            ], styles: ["Command line": p.cliLocked ? .warn : .good])
         case .summary(let p):
             demo = p.demo
             // "All spending": every category, where Home's budget card counts the budgeted ones only.
-            var items = [("As of", p.asOf), ("Net worth", m(p.netWorthCents)),
+            var items = [("As of", w.day(p.asOf)), ("Net worth", m(p.netWorthCents)),
                          ("All spending this month", m(p.monthSpentCents))]
             if let v = p.budgetPlanCents { items.append(("Budget", m(v))) }
             if let v = p.freeToSpendCents { items.append(("Free to spend", m(v))) }
-            if let v = p.budgetStatus { items.append(("Budget status", v)) }
-            if let v = p.lastSyncWithIPhone { items.append(("Last iPhone sync", v)) }
-            lines = CLITable.pairs(items)
-            lines.append("")
+            if let v = p.budgetStatus { items.append(("Budget status", w.budgetStatus(v))) }
+            if let v = p.lastSyncWithIPhone { items.append(("Last iPhone sync", w.ago(v))) }
+            lines = CLITable.pairs(items, styles: [
+                "Budget status": p.budgetStatus.flatMap(tone),
+                "Free to spend": (p.freeToSpendCents ?? 0) < 0 ? .bad : nil,
+            ])
+            lines.append(.blank)
             if p.upcoming.isEmpty {
-                lines.append("Nothing due in the next 7 days.")
+                lines.append(CLILine("Nothing due in the next 7 days."))
             } else {
                 var t = CLITable([("Due", .left), ("What", .left), ("Kind", .left), ("Amount", .right)])
-                for u in p.upcoming { t.add([u.day, u.title, u.kind, m(u.amountCents)]) }
-                lines.append("Due in the next 7 days")
+                for u in p.upcoming {
+                    t.add([w.soon(u.day), u.title, w.upcomingKind(u.kind), m(u.amountCents)],
+                          styles: [3: u.kind == UpcomingItem.Kind.income.rawValue ? .good : nil])
+                }
+                lines.append(CLILine("Due in the next 7 days", .bold))
                 lines += t.lines()
             }
         case .accounts(let p):
             demo = p.demo
             if p.accounts.isEmpty {
-                lines.append("No accounts.")
+                lines.append(CLILine("No accounts."))
             } else {
                 var t = CLITable([("Name", .left), ("Institution", .left), ("Kind", .left), ("Account", .left),
                                   ("Balance", .right), ("Available", .right)])
                 for a in p.accounts {
-                    t.add([a.name + (a.hidden ? " (hidden)" : ""), a.institution, a.kind,
+                    t.add([a.name + (a.hidden ? " (hidden)" : ""), a.institution, w.accountKind(a.kind),
                            a.mask.map { "•••• \($0)" } ?? "", opt(a.balanceCents), opt(a.availableCents)])
                 }
                 lines += t.lines()
             }
-            lines.append("")
+            lines.append(.blank)
             lines += CLITable.pairs([("Assets", m(p.assetsCents)), ("Debts", m(p.debtsCents)),
                                      ("Net worth", m(p.netWorthCents))])
         case .transactions(let p):
             demo = p.demo
             if p.transactions.isEmpty {
-                lines.append("No transactions from \(p.from) to \(p.to).")
+                lines.append(CLILine("No transactions from \(w.day(p.from)) to \(w.day(p.to))."))
             } else {
                 var t = CLITable([("Date", .left), ("Account", .left), ("Merchant", .left), ("Category", .left),
                                   ("Amount", .right)])
                 for x in p.transactions {
-                    t.add([x.day, x.account, x.merchant + (x.pending ? " (pending)" : ""), x.category, m(x.amountCents)])
+                    t.add([w.day(x.day), x.account, x.merchant + (x.pending ? " (pending)" : ""), x.category,
+                           m(x.amountCents)], styles: [4: x.amountCents > 0 ? .good : nil])
                 }
                 lines += t.lines()
             }
-            lines.append("")
+            lines.append(.blank)
             // The totals are every match's, so the line says how many matched; the rows shown may be fewer.
-            lines.append("\(p.matched) matched from \(p.from) to \(p.to): "
-                         + "spending \(m(p.spendingCents)), income \(m(p.incomeCents)).")
+            lines.append(CLILine("\(p.matched) matched from \(w.day(p.from)) to \(w.day(p.to)): "
+                                 + "spending \(m(p.spendingCents)), income \(m(p.incomeCents))."))
             if p.transactions.count < p.matched {
-                lines.append("Showing the newest \(p.transactions.count) of \(p.matched). Use -n or --all to see more.")
+                lines.append(CLILine("Showing the newest \(p.transactions.count) of \(p.matched). "
+                                     + "Use -n or --all to see more.", .dim))
             }
         case .spending(let p):
             demo = p.demo
-            lines.append("Spending by \(p.by), \(p.month)")
+            lines.append(CLILine("Spending by \(p.by), \(w.month(p.month))", .bold))
             var t = CLITable([(p.by == "merchant" ? "Merchant" : "Category", .left), ("This month", .right),
                               ("Last month", .right), ("Change", .right)])
             for r in p.rows { t.add([r.name, m(r.cents), m(r.previousCents), signed(r.changeCents)]) }
-            t.add(["Total", m(p.totalCents), m(p.previousTotalCents), signed(p.totalCents - p.previousTotalCents)])
+            t.add(["Total", m(p.totalCents), m(p.previousTotalCents), signed(p.totalCents - p.previousTotalCents)],
+                  styles: [0: .bold, 1: .bold, 2: .bold, 3: .bold])
             lines += t.lines()
         case .budget(let p):
             demo = p.demo
             lines = CLITable.pairs([
-                ("Month", p.month), ("Plan", m(p.planCents)), ("Spent", m(p.spentCents)),
+                ("Month", w.month(p.month)), ("Plan", m(p.planCents)), ("Spent", m(p.spentCents)),
                 ("Bills due", m(p.billsDueCents)), ("Free to spend", m(p.freeToSpendCents)),
-                ("Safe per day", m(p.safePerDayCents)), ("Status", p.status), ("Days left", "\(p.daysLeft)"),
-            ])
+                ("Safe per day", m(p.safePerDayCents)), ("Status", w.budgetStatus(p.status)),
+                ("Days left", "\(p.daysLeft)"),
+            ], styles: ["Status": tone(p.status), "Free to spend": p.freeToSpendCents < 0 ? .bad : nil])
             if !p.lines.isEmpty {
-                lines.append("")
+                lines.append(.blank)
                 var t = CLITable([("Category", .left), ("Target", .right), ("Spent", .right), ("Left", .right),
                                   ("Projected", .right), ("Per day", .right), ("Status", .left)])
                 for l in p.lines {
                     t.add([l.category, m(l.targetCents), m(l.spentCents), m(l.leftCents), m(l.projectedCents),
-                           m(l.roomPerDayCents), l.status])
+                           m(l.roomPerDayCents), w.budgetStatus(l.status)],
+                          styles: [3: l.leftCents < 0 ? .bad : nil, 6: tone(l.status)])
                 }
                 lines += t.lines()
             }
         case .bills(let p):
             demo = p.demo
             if p.bills.isEmpty {
-                lines.append("No recurring bills found.")
+                lines.append(CLILine("No recurring bills found."))
             } else {
-                var t = CLITable([("Merchant", .left), ("Category", .left), ("Cadence", .left), ("Next", .left),
+                var t = CLITable([("Merchant", .left), ("Category", .left), ("How often", .left), ("Next", .left),
                                   ("Kind", .left), ("Typical", .right)])
                 for b in p.bills {
-                    t.add([b.merchant, b.category, b.cadence, b.nextDay ?? "-", b.subscription ? "subscription" : "bill",
-                           (b.amountVaries ? "~" : "") + m(b.typicalCents)])
+                    t.add([b.merchant, b.category, w.cadence(b.cadence), b.nextDay.map(w.soon) ?? "-",
+                           b.subscription ? "Subscription" : "Bill", (b.amountVaries ? "~" : "") + m(b.typicalCents)])
                 }
                 lines += t.lines()
             }
@@ -215,83 +251,96 @@ public enum CLIFormat {
                 ("Cash", m(p.cashCents)), ("Investments", m(p.investmentsCents)), ("Owed", m(p.owedCents)),
             ])
             if let c = p.change {
-                lines.append("")
-                lines.append("Over \(c.range), since \(c.startDay): \(signed(c.deltaCents)) (\(m(c.startCents)) to \(m(c.endCents)))")
+                lines.append(.blank)
+                lines.append(CLILine(spans: [
+                    CLISpan("Over \(w.range(c.range)), since \(w.day(c.startDay)): "),
+                    CLISpan(signed(c.deltaCents), gain(Double(c.deltaCents))),
+                    CLISpan(" (\(m(c.startCents)) to \(m(c.endCents)))"),
+                ]))
             }
             if let history = p.history, !history.isEmpty {
-                lines.append("")
+                lines.append(.blank)
                 var t = CLITable([("Day", .left), ("Net worth", .right)])
-                for h in history { t.add([h.day, m(h.cents)]) }
+                for h in history { t.add([w.day(h.day), m(h.cents)]) }
                 lines += t.lines()
             }
         case .cashflow(let p):
             demo = p.demo
             var t = CLITable([("Month", .left), ("In", .right), ("Out", .right), ("Net", .right)])
-            for x in p.months { t.add([x.month, m(x.incomeCents), m(x.spendingCents), signed(x.netCents)]) }
+            for x in p.months {
+                t.add([w.month(x.month), m(x.incomeCents), m(x.spendingCents), signed(x.netCents)],
+                      styles: [3: gain(Double(x.netCents))])
+            }
             lines += t.lines()
         case .investments(let p):
             demo = p.demo
             if p.holdings.isEmpty {
-                lines.append("No holdings.")
+                lines.append(CLILine("No holdings."))
             } else {
                 var t = CLITable([("Account", .left), ("Ticker", .left), ("Name", .left), ("Quantity", .right),
                                   ("Price", .right), ("Value", .right), ("Cost basis", .right), ("Gain", .right)])
                 for h in p.holdings {
                     t.add([h.account, h.ticker ?? "", h.name, h.quantity, opt(h.priceCents), m(h.valueCents),
-                           opt(h.costBasisCents), h.gainCents.map(signed) ?? "-"])
+                           opt(h.costBasisCents), h.gainCents.map(signed) ?? "-"],
+                          styles: [7: h.gainCents.flatMap { gain(Double($0)) }])
                 }
                 lines += t.lines()
             }
-            lines.append("")
+            lines.append(.blank)
             var items = [("Total", m(p.totalCents))]
             if let r = p.returnPercent {
-                items.append(("Return", String(format: "%+.2f%%", r) + (p.returnRange.map { " over \($0)" } ?? "")))
+                items.append(("Return", String(format: "%+.2f%%", r) + (p.returnRange.map { " over \(w.range($0))" } ?? "")))
             }
-            lines += CLITable.pairs(items)
+            lines += CLITable.pairs(items, styles: ["Return": p.returnPercent.flatMap(gain)])
         case .answer(let p):
             demo = p.demo
-            lines.append(CLITable.cleanKeepingNewlines(p.answer))
+            lines.append(CLILine(CLITable.cleanKeepingNewlines(p.answer)))
             if !p.sources.isEmpty {
-                lines.append("")
-                lines.append("Sources")
+                lines.append(.blank)
+                lines.append(CLILine("Sources", .bold))
                 for s in p.sources {
-                    lines.append("  - " + CLITable.clean(s.title) + ": " + CLITable.clean(s.detail)
-                                 + (s.value.map { " (\(CLITable.clean($0)))" } ?? ""))
+                    lines.append(CLILine("  - " + CLITable.clean(s.title) + ": " + CLITable.clean(s.detail)
+                                         + (s.value.map { " (\(CLITable.clean($0)))" } ?? ""), .dim))
                 }
             }
             if !p.followUps.isEmpty {
-                lines.append("")
-                lines.append("You could also ask")
-                for f in p.followUps { lines.append("  - " + CLITable.clean(f)) }
+                lines.append(.blank)
+                lines.append(CLILine("You could also ask", .bold))
+                for f in p.followUps { lines.append(CLILine("  - " + CLITable.clean(f))) }
             }
             if !p.exports.isEmpty {
-                lines.append("")
-                lines.append(p.exports.count == 1
-                             ? "This answer offers a file; run again with --save DIR to save it."
-                             : "This answer offers files; run again with --save DIR to save them.")
-                for e in p.exports { lines.append("  - " + CLITable.clean(e.title) + " (" + CLITable.clean(e.format) + ")") }
+                lines.append(.blank)
+                lines.append(CLILine(p.exports.count == 1
+                                     ? "This answer offers a file; run again with --save DIR to save it."
+                                     : "This answer offers files; run again with --save DIR to save them."))
+                for e in p.exports {
+                    lines.append(CLILine("  - " + CLITable.clean(e.title) + " (" + CLITable.clean(e.format) + ")"))
+                }
             }
             if let note = p.note {
-                lines.append("")
-                lines.append("Note: " + CLITable.cleanKeepingNewlines(note))
+                // What the answer couldn't be sure of: the one thing here worth catching the eye.
+                lines.append(.blank)
+                lines.append(CLILine("Note: " + CLITable.cleanKeepingNewlines(note), .warn))
             }
-            lines.append("")
+            lines.append(.blank)
             switch p.answeredBy {
-            case "computed": lines.append("Answered by computing from your data.")
-            case "help": lines.append("This is Finances' help text; the question wasn't answered.")
-            default: lines.append("Answered by " + CLITable.clean(p.answeredBy) + ".")
+            case "computed": lines.append(CLILine("Answered by computing from your data.", .dim))
+            case "help": lines.append(CLILine("This is Finances' help text; the question wasn't answered.", .dim))
+            default: lines.append(CLILine("Answered by " + CLITable.clean(w.engine(p.answeredBy)) + ".", .dim))
             }
         case .settings(let p):
-            lines = CLITable.pairs([("Access", p.access), ("Unlock lasts", p.unlockFor), ("Lock after", p.lockAfter),
-                                    ("Save questions", p.saveQuestions ? "on" : "off")])
+            lines = CLITable.pairs([("Access", w.access(p.access)), ("Unlock lasts", w.unlockFor(p.unlockFor)),
+                                    ("Lock after", w.lockAfter(p.lockAfter)),
+                                    ("Save questions", w.onOff(p.saveQuestions))])
         case .unlocked(let p):
-            lines.append(p.unlockedUntil.map { "Unlocked until \($0)." } ?? "Unlocked.")
+            lines.append(CLILine(p.unlockedUntil.map { "Unlocked until \(w.time($0))." } ?? "Unlocked."))
         case .locked:
-            lines.append("Locked.")
+            lines.append(CLILine("Locked."))
         }
 
-        if demo { lines.insert(demoBanner, at: 0) }
-        // Whatever was built above, nothing but line feeds may reach the terminal as a control character.
-        return CLIText.safe(lines.joined(separator: "\n")) + "\n"
+        if demo { lines.insert(CLILine(demoBanner, .warn), at: 0) }
+        // Every run is made safe as it's printed: nothing but line feeds (and, with colour, this tool's own codes)
+        // may reach the terminal as a control character.
+        return lines.map { $0.printed(color: color) }.joined(separator: "\n") + "\n"
     }
 }

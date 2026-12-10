@@ -28,17 +28,7 @@ func spendingMonthlyCents(_ s: RecurringStream) -> Cents {
     }
 }
 
-func spendingCadenceLabel(_ c: Cadence) -> String {
-    switch c {
-    case .weekly: "Weekly"
-    case .biweekly: "Every 2 weeks"
-    case .semimonthly: "Twice a month"
-    case .monthly: "Monthly"
-    case .quarterly: "Quarterly"
-    case .yearly: "Yearly"
-    case .unknown: "Recurring"
-    }
-}
+func spendingCadenceLabel(_ c: Cadence) -> String { c.label }
 
 /// Day heading for a list: "Today, Dec 7", or "Friday, Dec 4" (with the year when it isn't this year).
 func spendingDayTitle(_ d: DayKey, today: DayKey) -> String {

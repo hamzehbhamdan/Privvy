@@ -29,13 +29,7 @@ struct DeviceSyncChoice: Identifiable {
 
     static let all = DeviceSyncMode.allCases.map(DeviceSyncChoice.init)
 
-    var title: String {
-        switch mode {
-        case .off: "Off"
-        case .iCloud: "iCloud"
-        case .nearby: "Nearby"
-        }
-    }
+    var title: String { mode.title }
 
     var detail: String? {
         switch mode {

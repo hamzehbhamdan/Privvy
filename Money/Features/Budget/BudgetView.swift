@@ -293,9 +293,7 @@ func budgetDaysLeftText(_ s: BudgetSummary) -> String {
     return "\(n) \(n == 1 ? "day" : "days") left"
 }
 
-func budgetLabel(_ s: BudgetStatus) -> String {
-    switch s { case .onTrack: "On track"; case .close: "Close"; case .overPace: "Over pace" }
-}
+func budgetLabel(_ s: BudgetStatus) -> String { s.label }
 
 func budgetTone(_ s: BudgetStatus) -> StatusTag.Tone {
     switch s { case .onTrack: .good; case .close: .warn; case .overPace: .bad }

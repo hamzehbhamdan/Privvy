@@ -277,6 +277,19 @@ public struct MerchantMapping: Hashable, Codable, Sendable {
 public enum Cadence: String, Codable, Sendable {
     case weekly, biweekly, semimonthly, monthly, quarterly, yearly, unknown
 
+    /// The words the Spending screens and `finances` tables show.
+    public var label: String {
+        switch self {
+        case .weekly: "Weekly"
+        case .biweekly: "Every 2 weeks"
+        case .semimonthly: "Twice a month"
+        case .monthly: "Monthly"
+        case .quarterly: "Quarterly"
+        case .yearly: "Yearly"
+        case .unknown: "Recurring"
+        }
+    }
+
     /// Approximate days between charges, for projection.
     public var approxDays: Int {
         switch self {

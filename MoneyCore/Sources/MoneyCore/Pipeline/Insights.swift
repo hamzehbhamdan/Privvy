@@ -2,7 +2,18 @@ import Foundation
 
 /// One thing due soon: a recurring bill, a card payment, or expected income.
 public struct UpcomingItem: Identifiable, Hashable, Sendable {
-    public enum Kind: String, Sendable { case bill, cardPayment, income }
+    public enum Kind: String, Sendable {
+        case bill, cardPayment, income
+
+        /// The words Home and `finances` tables show.
+        public var label: String {
+            switch self {
+            case .bill: "Bill"
+            case .cardPayment: "Card payment"
+            case .income: "Expected income"
+            }
+        }
+    }
     public var id: String
     public var day: DayKey
     public var title: String

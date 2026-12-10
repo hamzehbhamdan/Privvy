@@ -11,6 +11,15 @@ public enum CLIAccessLevel: String, Sendable, Equatable, CaseIterable {
     /// The levels Settings offers this round.
     public static let selectable: [CLIAccessLevel] = [.off, .read]
 
+    /// The name Settings shows.
+    public var title: String {
+        switch self {
+        case .off: "Off"
+        case .read: "Read only"
+        case .readWrite: "Read and write"
+        }
+    }
+
     /// Higher means more access.
     var rank: Int {
         switch self {
@@ -28,6 +37,9 @@ public enum CLIUnlockDuration: String, Sendable, Equatable, CaseIterable {
     case m5 = "5m", h1 = "1h", h8 = "8h", h24 = "24h", d7 = "7d"
 
     public static let `default`: CLIUnlockDuration = .h24
+
+    /// The name Settings shows: "Every command", or how long ("24 hours").
+    public var title: String { self == .each ? "Every command" : label }
 
     /// Nil for `.each`, which has no window.
     public var seconds: Int64? {

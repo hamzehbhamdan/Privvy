@@ -245,12 +245,14 @@ struct CLIQueriesTests {
         let ins = Self.insights()
         let t = try CLIQueries.transactions(Self.ctx(ins), args: CLIArgs(limit: 2))
         #expect(t.count == 2 && t.matched == 10)
-        let out = CLIFormat.render(.transactions(t), as: .table, locale: CLIFormatTests.en)
-        #expect(out.contains("10 matched from 2026-10-01 to 2026-12-06: spending $200.00, income $9,000.00."))
+        let out = CLIFormat.render(.transactions(t), as: .table, locale: CLIFormatTests.en, now: CLIFormatTests.now,
+                                   timeZone: CLIFormatTests.tz)
+        #expect(out.contains("10 matched from Oct 1 to Dec 6: spending $200.00, income $9,000.00."))
         #expect(out.contains("Showing the newest 2 of 10."))
         let all = try CLIQueries.transactions(Self.ctx(ins), args: CLIArgs(all: true))
-        let whole = CLIFormat.render(.transactions(all), as: .table, locale: CLIFormatTests.en)
-        #expect(whole.contains("10 matched from 2026-10-01 to 2026-12-06"))
+        let whole = CLIFormat.render(.transactions(all), as: .table, locale: CLIFormatTests.en, now: CLIFormatTests.now,
+                                     timeZone: CLIFormatTests.tz)
+        #expect(whole.contains("10 matched from Oct 1 to Dec 6"))
         #expect(!whole.contains("Showing"))
     }
 

@@ -20,6 +20,14 @@ enum FinancesCLI {
     /// for a command, and only then does the tool say it's waiting for one.
     static let atTerminal = isatty(0) != 0 && isatty(2) != 0
 
+    /// `payload` as the invocation asked, with colour when the tables go to a terminal that wants it.
+    static func render(_ payload: CLIPayload, _ invocation: CLIInvocation) -> String {
+        let color = CLIFormat.wantsColor(output: invocation.output, noColorFlag: invocation.noColor,
+                                         environment: ProcessInfo.processInfo.environment,
+                                         stdoutIsTerminal: isatty(1) != 0)
+        return CLIFormat.render(payload, as: invocation.output, color: color)
+    }
+
     static func main() {
         // `finances tx | head` should end quietly; the socket itself already has SO_NOSIGPIPE.
         signal(SIGPIPE, SIG_IGN)
@@ -60,14 +68,13 @@ enum FinancesCLI {
         if let error = response.error { fail(error.kind, error.message, json: json) }
         guard let data = response.data else { fail(.other, "Finances sent an empty answer.", json: json) }
         if case .answer(let answer) = data {
-            writeOut(CLIFormat.render(.answer(SaveFiles.printable(answer, saving: invocation.saveDir != nil,
-                                                                  output: invocation.output)),
-                                      as: invocation.output))
+            writeOut(render(.answer(SaveFiles.printable(answer, saving: invocation.saveDir != nil,
+                                                        output: invocation.output)), invocation))
             let saved = invocation.saveDir.map { SaveFiles.save(answer, into: $0) } ?? true
             connection.close()
             exit(saved ? 0 : CLIErrorKind.other.exitCode)
         }
-        finish(stdout: CLIFormat.render(data, as: invocation.output))
+        finish(stdout: render(data, invocation))
     }
 
     /// Sends one request and returns the app's response. `unlock` and `settings set` always show a Touch ID prompt, so

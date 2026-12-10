@@ -343,13 +343,7 @@ private struct HomeUpcomingCard: View {
         }
     }
 
-    private func label(_ k: UpcomingItem.Kind) -> String {
-        switch k {
-        case .bill: "Bill"
-        case .cardPayment: "Card payment"
-        case .income: "Expected income"
-        }
-    }
+    private func label(_ k: UpcomingItem.Kind) -> String { k.label }
 }
 
 // MARK: Latest

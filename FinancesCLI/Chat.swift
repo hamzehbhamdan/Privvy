@@ -64,9 +64,8 @@ enum Chat {
                 connection.close()
                 fail(.other, "Finances sent an empty answer.", json: json)
             }
-            writeOut(CLIFormat.render(.answer(SaveFiles.printable(answer, saving: invocation.saveDir != nil,
-                                                                  output: invocation.output)),
-                                      as: invocation.output))
+            writeOut(FinancesCLI.render(.answer(SaveFiles.printable(answer, saving: invocation.saveDir != nil,
+                                                                    output: invocation.output)), invocation))
             if let dir = invocation.saveDir, !SaveFiles.save(answer, into: dir) { failedToSave = true }
         }
         connection.close()

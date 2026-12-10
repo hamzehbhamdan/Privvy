@@ -25,7 +25,7 @@ public enum CLIHelp {
     private static func page(_ name: String, testProfile: Bool) -> String? {
         guard let body = pages[name] else { return nil }
         if ["privacy", "exit-codes", "json"].contains(name) { return body }
-        let global = testProfile ? "--json, --test-profile, -h/--help" : "--json, -h/--help"
+        let global = testProfile ? "--json, --no-color, --test-profile, -h/--help" : "--json, --no-color, -h/--help"
         return body + "\n\nOptions for every command: \(global). See `finances help`."
     }
 
@@ -64,6 +64,7 @@ public enum CLIHelp {
     Options for every command:
       --json          Print JSON (one line; see `finances help json`)
       --csv           Print CSV (accounts, tx, spending and cashflow only)
+      --no-color      Print tables without colour (so does setting NO_COLOR)
       --test-profile  Talk to the test copy of Finances and its synthetic data
       -h, --help      Show help for the command
       --version       Show the version
@@ -101,6 +102,9 @@ public enum CLIHelp {
     In transactions, amountCents is negative for money out and positive for money in.
     In tx, "count" is the rows returned and "matched" is every match; the totals cover every match.
     Days are yyyy-MM-dd; times are ISO 8601.
+    Values are codes, the same in every version: "onTrack", "icloud", "24h", "apple", "ollama:<model>".
+    Tables show the same values in words ("On track", "iCloud", "24 hours", "Apple Intelligence"),
+    with days and times on your Mac's clock, so read --json, not a table, from a program.
     A key that is missing means "no value". Fields without a value are left out, never written as null.
     Errors have the shape {"error":{"code":N,"kind":"...","message":"..."},"schema":1}.
     """
@@ -243,7 +247,12 @@ public enum CLIHelp {
                    finances settings set KEY VALUE
 
             Shows the command-line settings, or changes one. A change needs Touch ID each time.
-            The app decides which keys and values are accepted.
+            The app decides which keys and values are accepted:
+
+              cli.unlock-for      \(CLIUnlockDuration.allCases.map(\.rawValue).joined(separator: ", "))
+              app.lock-after      \(AppLockAfter.allCases.map(\.rawValue).joined(separator: ", "))
+              cli.save-questions  on, off
+              cli.access          off (only Finances › Settings can turn it on)
             """,
             "install": """
             Usage: finances install [options]

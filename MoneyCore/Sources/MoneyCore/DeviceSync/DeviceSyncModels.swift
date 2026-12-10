@@ -2,7 +2,27 @@ import Foundation
 
 public enum DeviceRole: String, Codable, Sendable { case phone, mac }
 
-public enum DeviceSyncMode: String, Codable, Sendable, CaseIterable { case off, iCloud, nearby }
+public enum DeviceSyncMode: String, Codable, Sendable, CaseIterable {
+    case off, iCloud, nearby
+
+    /// The name Settings shows.
+    public var title: String {
+        switch self {
+        case .off: "Off"
+        case .iCloud: "iCloud"
+        case .nearby: "Nearby"
+        }
+    }
+
+    /// The code `finances --json` uses ("off", "icloud", "nearby").
+    public var cliCode: String {
+        switch self {
+        case .off: "off"
+        case .iCloud: "icloud"
+        case .nearby: "nearby"
+        }
+    }
+}
 
 /// When and where one synced field was last edited. `valueHash` is the SHA-256 (hex) of the field's value, so a
 /// device can tell its own edit from a value it merely received.

@@ -95,6 +95,8 @@ enum CLISamples {
 @Suite("CLI format")
 struct CLIFormatTests {
     static let en = Locale(identifier: "en_US")
+    static let now = CLITableWordsTests.now
+    static let tz = CLITableWordsTests.chicago
 
     static func golden(_ name: String) throws -> String {
         let url = try #require(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Golden"))
@@ -162,10 +164,10 @@ struct CLIFormatTests {
         let out = CLIFormat.render(transactions([
             tx(merchant: "Line one\nline two\ttabbed\r\nend", amount: -1_250),
             tx(merchant: "Short", amount: -123_456),
-        ]), as: .table, locale: Self.en)
+        ]), as: .table, locale: Self.en, now: Self.now, timeZone: Self.tz)
         let lines = out.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
         #expect(!out.contains("\t") && !out.contains("\r"))
-        let rows = lines.filter { $0.contains("2026-12-08") }
+        let rows = lines.filter { $0.hasPrefix("Dec 8") }
         #expect(rows.count == 2)
         #expect(rows[0].contains("Line one line two tabbed  end"))
         // Amounts are right-aligned: both rows end at the same column with the money flush right.
@@ -180,8 +182,8 @@ struct CLIFormatTests {
         let out = CLIFormat.render(transactions([
             tx(merchant: "Joe's Café ☕", amount: -500), tx(merchant: "Plain", amount: -500),
             tx(merchant: "👨‍👩‍👧 Family", amount: -500),
-        ]), as: .table, locale: Self.en)
-        let rows = out.split(separator: "\n").filter { $0.contains("2026-12-08") }.map(String.init)
+        ]), as: .table, locale: Self.en, now: Self.now, timeZone: Self.tz)
+        let rows = out.split(separator: "\n").filter { $0.hasPrefix("Dec 8") }.map(String.init)
         #expect(rows.count == 3)
         // The category column starts at the same Character offset in every row.
         let offsets = rows.map { row in row.range(of: "Dining").map { row.distance(from: row.startIndex, to: $0.lowerBound) } }
@@ -220,7 +222,8 @@ struct CLIFormatTests {
 
     @Test func tableContent() {
         func table(_ type: String) -> String {
-            CLIFormat.render(CLISamples.payloads.first { $0.type == type }!.payload, as: .table, locale: Self.en)
+            CLIFormat.render(CLISamples.payloads.first { $0.type == type }!.payload, as: .table, locale: Self.en,
+                             now: Self.now, timeZone: Self.tz)
         }
         #expect(table("summary").contains("$123,456.00"))
         #expect(table("summary").contains("Rent"))
@@ -229,14 +232,14 @@ struct CLIFormatTests {
         #expect(table("networth").contains("+$13,456.00"))
         #expect(table("cashflow").contains("-$200.00"))
         #expect(table("investments").contains("VTI"))
-        #expect(table("settings").contains("Save questions  on"))
+        #expect(table("settings").contains("Save questions  On"))
         let answer = table("answer")
         #expect(answer.hasPrefix("You spent $900.00 on Dining in November.\nThat is up.\n"))
         #expect(answer.contains("What about October?"))
         #expect(answer.contains("Spending"))
         #expect(answer.contains("One figure is a guess."))
         let tx = table("transactions")
-        #expect(tx.contains("12 matched from 2026-12-01 to 2026-12-09: spending $980.00, income $3,000.00."))
+        #expect(tx.contains("12 matched from Dec 1 to Dec 9: spending $980.00, income $3,000.00."))
         #expect(tx.contains("Showing the newest 2 of 12. Use -n or --all to see more."))
         #expect(!tx.contains("12 transactions"))
         let summary = table("summary")

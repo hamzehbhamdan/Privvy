@@ -363,13 +363,7 @@ struct CLIRequestHandler: CLIRequestHandling {
                     saveQuestions: s.saveQuestions)
     }
 
-    private static func syncMode(_ mode: DeviceSyncMode) -> String {
-        switch mode {
-        case .off: "off"
-        case .iCloud: "icloud"
-        case .nearby: "nearby"
-        }
-    }
+    private static func syncMode(_ mode: DeviceSyncMode) -> String { mode.cliCode }
 
     private static func iso(_ date: Date) -> String { ISO8601DateFormatter().string(from: date) }
 

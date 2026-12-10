@@ -79,6 +79,15 @@ public struct BuiltPlan: Hashable, Sendable {
 /// Pace status of one line.
 public enum BudgetStatus: String, Sendable {
     case onTrack, close, overPace
+
+    /// The words the Budget screen and `finances` tables show.
+    public var label: String {
+        switch self {
+        case .onTrack: "On track"
+        case .close: "Close"
+        case .overPace: "Over pace"
+        }
+    }
 }
 
 /// One category's month so far and projection.

@@ -1,41 +1,108 @@
 // Plain-text tables for the terminal: columns split by two spaces, numbers flush right, widths counted by Character.
+// Lines are runs of text with an optional style; colour, when on, wraps a run's text once it has been made safe.
 import Foundation
+
+/// How a run of text looks on a colour terminal. These codes are the only control characters a table ever prints,
+/// and only around text that has already been made safe.
+enum CLIStyle: Sendable {
+    case bold, dim, good, warn, bad
+
+    var code: String {
+        switch self {
+        case .bold: "\u{1B}[1m"
+        case .dim: "\u{1B}[2m"
+        case .good: "\u{1B}[32m"
+        case .warn: "\u{1B}[33m"
+        case .bad: "\u{1B}[31m"
+        }
+    }
+
+    static let reset = "\u{1B}[0m"
+}
+
+/// A run of text on a line, and how it looks.
+struct CLISpan {
+    var text: String
+    var style: CLIStyle?
+
+    init(_ text: String, _ style: CLIStyle? = nil) {
+        self.text = text
+        self.style = style
+    }
+}
+
+/// One printed line (or, for prose, one run that may hold newlines).
+struct CLILine {
+    var spans: [CLISpan]
+
+    init(_ text: String, _ style: CLIStyle? = nil) { spans = [CLISpan(text, style)] }
+    init(spans: [CLISpan]) { self.spans = spans }
+
+    static let blank = CLILine("")
+
+    /// Every run made safe for the terminal (newlines kept, for prose); with colour, its style's code around it.
+    func printed(color: Bool) -> String {
+        spans.map { span in
+            let text = CLIText.safe(span.text)
+            guard color, let style = span.style, !text.isEmpty else { return text }
+            return style.code + text + CLIStyle.reset
+        }.joined()
+    }
+
+    /// Without the spaces at its end.
+    func trimmed() -> CLILine {
+        var spans = spans
+        while let last = spans.last {
+            let kept = String(last.text.reversed().drop { $0 == " " }.reversed())
+            if kept.isEmpty { spans.removeLast(); continue }
+            spans[spans.count - 1].text = kept
+            break
+        }
+        return CLILine(spans: spans)
+    }
+}
 
 struct CLITable {
     enum Align { case left, right }
 
     var columns: [(title: String, align: Align)]
-    var rows: [[String]] = []
+    var rows: [(cells: [String], styles: [Int: CLIStyle])] = []
 
     init(_ columns: [(String, Align)]) {
         self.columns = columns.map { (title: $0.0, align: $0.1) }
     }
 
-    mutating func add(_ cells: [String]) {
-        rows.append(cells)
+    /// One row; `styles` picks a look for some of its cells, by column.
+    mutating func add(_ cells: [String], styles: [Int: CLIStyle?] = [:]) {
+        rows.append((cells: cells, styles: styles.compactMapValues { $0 }))
     }
 
-    /// One line per row, header first; no line ends in spaces.
-    func lines() -> [String] {
+    /// One line per row, header first (bold); no line ends in spaces.
+    func lines() -> [CLILine] {
         let header = columns.map { Self.clean($0.title) }
-        let body = rows.map { row in columns.indices.map { $0 < row.count ? Self.clean(row[$0]) : "" } }
+        let body = rows.map { row in columns.indices.map { $0 < row.cells.count ? Self.clean(row.cells[$0]) : "" } }
         let widths = columns.indices.map { c in ([header[c]] + body.map { $0[c] }).map(\.count).max() ?? 0 }
-        func line(_ cells: [String]) -> String {
-            let padded = columns.indices.map { c -> String in
-                let gap = String(repeating: " ", count: widths[c] - cells[c].count)
-                return columns[c].align == .right ? gap + cells[c] : cells[c] + gap
+        func line(_ cells: [String], style: (Int) -> CLIStyle?) -> CLILine {
+            var spans: [CLISpan] = []
+            for c in columns.indices {
+                if c > 0 { spans.append(CLISpan("  ")) }
+                let gap = CLISpan(String(repeating: " ", count: widths[c] - cells[c].count))
+                if columns[c].align == .right { spans.append(gap) }
+                spans.append(CLISpan(cells[c], style(c)))
+                if columns[c].align == .left { spans.append(gap) }
             }
-            return Self.trimmed(padded.joined(separator: "  "))
+            return CLILine(spans: spans).trimmed()
         }
-        return [line(header)] + body.map(line)
+        return [line(header) { _ in .bold }] + zip(body, rows).map { cells, row in line(cells) { row.styles[$0] } }
     }
 
-    /// `label  value` lines, with the labels padded to one width.
-    static func pairs(_ items: [(String, String)]) -> [String] {
+    /// `label  value` lines, with the labels padded to one width; `styles` picks a look for some values, by label.
+    static func pairs(_ items: [(String, String)], styles: [String: CLIStyle?] = [:]) -> [CLILine] {
         let width = items.map { clean($0.0).count }.max() ?? 0
         return items.map { label, value in
             let l = clean(label)
-            return trimmed(l + String(repeating: " ", count: width - l.count) + "  " + clean(value))
+            return CLILine(spans: [CLISpan(l + String(repeating: " ", count: width - l.count) + "  "),
+                                   CLISpan(clean(value), styles[label] ?? nil)]).trimmed()
         }
     }
 
@@ -47,11 +114,5 @@ struct CLITable {
     /// Like `clean`, but keeps newlines, for prose that is meant to span lines.
     static func cleanKeepingNewlines(_ text: String) -> String {
         CLIText.safe(text)
-    }
-
-    private static func trimmed(_ line: String) -> String {
-        var s = Substring(line)
-        while s.last == " " { s.removeLast() }
-        return String(s)
     }
 }

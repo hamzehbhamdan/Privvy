@@ -52,11 +52,13 @@ public struct CLIInvocation: Equatable, Sendable {
     /// The folder given to `--save`. It stays with the tool and never goes to the app.
     public var saveDir: String?
     public var installTo: String?
+    /// `--no-color`: tables in plain text even on a colour terminal.
+    public var noColor: Bool
 
     public init(command: CLICommand, args: CLIArgs = CLIArgs(), output: CLIOutput = .table, testProfile: Bool = false,
-                saveDir: String? = nil, installTo: String? = nil) {
+                saveDir: String? = nil, installTo: String? = nil, noColor: Bool = false) {
         self.command = command; self.args = args; self.output = output; self.testProfile = testProfile
-        self.saveDir = saveDir; self.installTo = installTo
+        self.saveDir = saveDir; self.installTo = installTo; self.noColor = noColor
     }
 }
 
@@ -75,7 +77,8 @@ public enum CLIArgumentParser {
 
     private enum Kind { case flag, value }
 
-    private static let globalFlags: [String: Kind] = ["--json": .flag, "--csv": .flag, "--test-profile": .flag]
+    private static let globalFlags: [String: Kind] = ["--json": .flag, "--csv": .flag, "--test-profile": .flag,
+                                                      "--no-color": .flag]
 
     /// The options each command takes, besides the global ones.
     private static func options(for name: String) -> [String: Kind] {
@@ -176,7 +179,8 @@ public enum CLIArgumentParser {
         }
         let output: CLIOutput = flags.contains("--json") ? .json : flags.contains("--csv") ? .csv : .table
 
-        var inv = CLIInvocation(command: command ?? .summary, output: output, testProfile: flags.contains("--test-profile"))
+        var inv = CLIInvocation(command: command ?? .summary, output: output, testProfile: flags.contains("--test-profile"),
+                                noColor: flags.contains("--no-color"))
         var args = CLIArgs()
         try fill(&args, name: name, flags: flags, values: values)
 

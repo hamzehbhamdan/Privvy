@@ -189,3 +189,35 @@ public struct DayRange: Hashable, Sendable, Codable {
         (0..<dayCount).map { start.adding(days: $0) }
     }
 }
+
+// MARK: Days and months as the app shows them
+
+extension DayKey {
+    static let monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+    /// "Dec 4"
+    public var shortTitle: String { "\(Self.monthNames[month - 1]) \(day)" }
+
+    /// "Dec 9", with the year when it isn't `today`'s year ("Dec 9, 2024").
+    public func title(today: DayKey) -> String {
+        year == today.year ? shortTitle : "\(shortTitle), \(year)"
+    }
+
+    /// "Today", "Yesterday", "Tomorrow", or as `title(today:)`.
+    public func relativeTitle(today: DayKey) -> String {
+        switch days(since: today) {
+        case 0: "Today"
+        case -1: "Yesterday"
+        case 1: "Tomorrow"
+        default: title(today: today)
+        }
+    }
+}
+
+extension MonthKey {
+    static let fullNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
+                            "October", "November", "December"]
+
+    /// "December 2026"
+    public var title: String { "\(Self.fullNames[month - 1]) \(year)" }
+}

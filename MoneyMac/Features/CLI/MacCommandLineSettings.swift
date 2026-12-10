@@ -122,17 +122,9 @@ struct MacCommandLineSection: View {
         }
     }
 
-    private static func label(_ level: CLIAccessLevel) -> String {
-        switch level {
-        case .off: "Off"
-        case .read: "Read only"
-        case .readWrite: "Read and write"
-        }
-    }
+    private static func label(_ level: CLIAccessLevel) -> String { level.title }
 
-    private static func label(_ duration: CLIUnlockDuration) -> String {
-        duration == .each ? "Every command" : duration.label
-    }
+    private static func label(_ duration: CLIUnlockDuration) -> String { duration.title }
 
     /// "CLI unlocked until 9:41 PM", with the day when it isn't today; under "every command", for the one command.
     private static func unlockedLine(until: ContinuousClock.Instant?) -> String {
