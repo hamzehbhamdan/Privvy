@@ -11,7 +11,7 @@ struct InvestmentsView: View {
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
     /// The accounts the headline, the change and the chart count: investment accounts included in net worth.
-    private var counted: [Account] { ledger.accounts.filter { $0.kind == .investment && $0.includeInNetWorth } }
+    private var counted: [Account] { InvestmentSummary.countedAccounts(ledger) }
     private var securities: [String: Security] { Dictionary(ledger.securities.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }) }
 
     private func holdings(_ a: Account) -> [Holding] {
@@ -19,16 +19,7 @@ struct InvestmentsView: View {
     }
     /// Reported balance, falling back to the sum of holdings.
     private func total(_ a: Account) -> Cents {
-        a.currentCents ?? holdings(a).reduce(0) { $0 + $1.valueCents }
-    }
-
-    /// The last day with a read or rebuilt value, when the newest values have only been carried forward for more
-    /// than a week (an imported statement, or syncs that stopped). Nil when the values are current.
-    static func latestValueDay(_ days: [NetWorthDay]) -> DayKey? {
-        guard let latest = days.last(where: { $0.investmentsCents != nil }),
-              let known = days.last(where: { $0.investmentsCents != nil && $0.investmentsSource != .carried }),
-              latest.day.days(since: known.day) > 7 else { return nil }
-        return known.day
+        InvestmentSummary.total(a, in: ledger)
     }
 
     var body: some View {
@@ -71,14 +62,14 @@ struct InvestmentsView: View {
 
     private var totalCard: some View {
         let counted = counted
-        let sum = counted.reduce(Cents(0)) { $0 + total($1) }
+        let sum = InvestmentSummary.totalCents(ledger)
         let ids = Set(counted.map(\.id))
         let holdingCount = ledger.holdings.filter { ids.contains($0.accountID) }.count
         let change = changeSince()
         return Card("Total invested",
                     info: "Reported balances across your investment accounts that count toward net worth. The change compares with the earliest reading in the last 30 days and includes any money you added or withdrew, not only market moves.") {
             Text(Fmt.money(sum, cents: false)).font(Typography.big).foregroundStyle(Theme.ink)
-            if let asOf = Self.latestValueDay(app.insights.netWorthDays) {
+            if let asOf = InvestmentSummary.latestValueDay(app.insights.netWorthDays) {
                 Text("Latest value on file is from \(Fmt.short(asOf)).")
                     .font(Typography.sub).foregroundStyle(Theme.muted)
             } else if let change {
@@ -347,10 +338,10 @@ private struct InvestmentValueCard: View {
             if pts.count > 1 {
                 if compare, let closes, !closes.isEmpty {
                     // A value carried forward from an old statement isn't a return: the portfolio line stops there.
-                    let asOf = InvestmentsView.latestValueDay(app.insights.netWorthDays)
+                    let asOf = InvestmentSummary.latestValueDay(app.insights.netWorthDays)
                     let sp = IndexSeries.percentChange(IndexSeries.align(closes, to: pts.map(\.day)))
                     // Time-weighted: deposits and withdrawals don't move the line.
-                    let mine = InvestmentReturns.returns(pts.map { p in asOf.map { p.day > $0 } == true ? nil : p.growth })
+                    let mine = InvestmentSummary.returns(days: pts.map(\.day), growth: pts.map(\.growth), asOf: asOf)
                     PercentCompareChart(days: pts.map { $0.day.utcDate }, portfolio: mine, index: sp)
                     HStack(spacing: 14) {
                         legendDot("Portfolio", Theme.accent, mine.last { $0 != nil } ?? nil)

@@ -177,8 +177,23 @@ struct CLIQueriesTests {
         let limited = try CLIQueries.transactions(Self.ctx(ins), args: CLIArgs(limit: 5))
         #expect(limited.count == 5 && limited.truncated)
         #expect(limited.transactions.map(\.id) == Array(t.transactions.prefix(5)).map(\.id))
-        let sum = limited.transactions.reduce(Int64(0)) { $0 + $1.amountCents }
-        #expect(limited.spendingCents == sum)
+    }
+
+    @Test func txTotalsCoverAllMatchesNotJustThePage() throws {
+        var rows: [Transaction] = []
+        for i in 0..<120 {
+            rows.append(Self.txn(String(format: "m%03d", i), DayKey(2026, 11, 1).adding(days: i % 30), 100 + Int64(i),
+                                 merchant: "Corner Cafe", category: .dining))
+        }
+        rows.append(Self.txn("other", DayKey(2026, 11, 5), 7_777, merchant: "Elsewhere", category: .groceries))
+        let ins = Self.insights(transactions: rows)
+        let t = try CLIQueries.transactions(Self.ctx(ins), args: CLIArgs(merchant: "corner"))
+        let direct = TransactionSearch.run(TransactionQuery(), rows: ins.countedRows.filter { $0.txn.name == "Corner Cafe" },
+                                           today: Self.today, categoryName: { ins.category($0).name })
+        #expect(t.count == 50 && t.truncated)
+        #expect(t.spendingCents == direct.spendingCents)
+        #expect(t.spendingCents == (0..<120).reduce(Int64(0)) { $0 + 100 + Int64($1) })   // 18,840: all 120, not the 50 shown
+        #expect(t.incomeCents == 0)
     }
 
     @Test func txRowsAreCountedRowsOnly() throws {
@@ -400,6 +415,39 @@ struct CLIQueriesTests {
         let sixReturn = try #require(six.returnPercent)
         let expected: Double = (1.05 / 1.02 - 1.0) * 100.0
         #expect(abs(sixReturn - expected) < 1e-9)
+    }
+
+    @Test func investmentsTotalMatchesScreenMath() throws {
+        let ins = Self.insights()
+        let i = try CLIQueries.investments(Self.ctx(ins), args: CLIArgs())
+        #expect(i.totalCents == InvestmentSummary.totalCents(ins.ledger))
+        // The screen's headline: counted investment accounts, reported balance or else the sum of holdings.
+        var accounts = Self.accounts
+        accounts.append(Account(id: "inv2", itemID: "i2", name: "Retirement", kind: .investment, currentCents: nil))
+        let more = Ledger(items: Self.items, accounts: accounts, securities: Self.securities,
+                          holdings: Self.holdings + [Holding(accountID: "inv2", securityID: "vti", quantity: 2, price: 250,
+                                                             valueCents: 50_000)])
+        let two = try CLIQueries.investments(Self.ctx(Insights(ledger: more, netWorthDays: [], today: Self.today)), args: CLIArgs())
+        #expect(two.totalCents == 3_000_000 + 50_000)
+    }
+
+    @Test func investmentsReturnStopsWhereValuesWereOnlyCarriedForward() throws {
+        func day(_ d: DayKey, _ source: InvestmentsSource, _ growth: Double) -> NetWorthDay {
+            NetWorthDay(day: d, totalCents: 1_000_000, cashCents: 100_000, investmentsCents: 900_000,
+                        investmentsSource: source, investmentsGrowth: growth)
+        }
+        // Real readings through 11-10 (+3%); then 26 days carried at +9% that must not count.
+        let days = [day(DayKey(2026, 11, 1), .reading, 1.0), day(DayKey(2026, 11, 10), .reading, 1.03),
+                    day(DayKey(2026, 12, 6), .carried, 1.09)]
+        #expect(InvestmentSummary.latestValueDay(days) == DayKey(2026, 11, 10))
+        let ledger = Ledger(items: Self.items, accounts: Self.accounts, securities: Self.securities, holdings: Self.holdings)
+        let ins = Insights(ledger: ledger, netWorthDays: days, today: Self.today)
+        let i = try CLIQueries.investments(Self.ctx(ins), args: CLIArgs())
+        #expect(abs(try #require(i.returnPercent) - 3.0) < 1e-9)
+        // Current values (carried for under a week) keep the cut-off off.
+        let fresh = [day(DayKey(2026, 12, 1), .reading, 1.0), day(DayKey(2026, 12, 6), .carried, 1.02)]
+        #expect(InvestmentSummary.latestValueDay(fresh) == nil)
+        #expect(abs(try #require(InvestmentSummary.returnOverRange(fresh, range: .oneYear, today: Self.today)) - 0.02) < 1e-9)
     }
 
     @Test func investmentsWithoutGrowthDataHaveNoReturn() throws {

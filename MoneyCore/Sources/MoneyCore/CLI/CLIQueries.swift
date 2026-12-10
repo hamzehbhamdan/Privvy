@@ -87,9 +87,6 @@ public enum CLIQueries {
 
         let cap = args.all == true ? maxTransactions : min(max(args.limit ?? defaultTransactions, 1), maxTransactions)
         let returned = Array(hits.rows.prefix(cap))
-        // The totals are for the rows handed back (the same calculator, over exactly those rows).
-        let totals = TransactionSearch.run(TransactionQuery(), rows: returned, today: c.today,
-                                           categoryName: { ins.category($0).name })
         let accountNames = Dictionary(ins.ledger.accounts.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
         let out = returned.map { r in
             CLITransaction(id: r.txn.id, day: r.txn.day.iso, account: accountNames[r.txn.accountID] ?? "Account",
@@ -99,8 +96,8 @@ public enum CLIQueries {
         }
         let from = window?.range.start ?? hits.rows.last?.txn.day ?? c.today
         return CLITransactions(demo: c.demo, from: from.iso, to: (window?.range.end ?? c.today).iso, count: out.count,
-                               truncated: hits.rows.count > returned.count, spendingCents: totals.spendingCents,
-                               incomeCents: totals.incomeCents, transactions: out)
+                               truncated: hits.rows.count > returned.count, spendingCents: hits.spendingCents,
+                               incomeCents: hits.incomeCents, transactions: out)
     }
 
     // MARK: Spending
@@ -211,16 +208,11 @@ public enum CLIQueries {
         let name = args.history ?? "1y"
         let range = try netWorthRange(name)
         let securities = Dictionary(ledger.securities.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        // The Investments screen: holdings of its visible investment accounts, the total of those that count.
+        // The Investments screen: holdings of its visible investment accounts, the total and return from its own math.
         let shown = ledger.accounts.filter { $0.kind == .investment && !$0.isHidden }
-        let counted = ledger.accounts.filter { $0.kind == .investment && $0.includeInNetWorth }
-        func holdings(_ a: Account) -> [Holding] { ledger.holdings.filter { $0.accountID == a.id } }
-        let total = counted.reduce(Cents(0)) { sum, a in
-            sum + (a.currentCents ?? holdings(a).reduce(0) { $0 + $1.valueCents })
-        }
         var rows: [CLIHolding] = []
         for a in shown {
-            for h in holdings(a) {
+            for h in ledger.holdings where h.accountID == a.id {
                 let sec = securities[h.securityID]
                 rows.append(CLIHolding(account: a.name, ticker: sec?.ticker, name: sec?.name ?? sec?.ticker ?? "Unknown",
                                        quantity: "\(h.quantity)", priceCents: cents(of: h.price), valueCents: h.valueCents,
@@ -228,18 +220,9 @@ public enum CLIQueries {
             }
         }
         rows.sort { ($1.valueCents, $0.name, $0.account) < ($0.valueCents, $1.name, $1.account) }
-
-        // Time-weighted growth over the range, as the Value over time card draws it.
-        let start = range.startDay(today: c.today)
-        let growth = ins.netWorthDays.filter { d in
-            d.investmentsCents != nil && d.day <= c.today && (start.map { d.day >= $0 } ?? true)
-        }.map(\.investmentsGrowth)
-        var percent: Double?
-        if growth.compactMap({ $0 }).count >= 2, let last = InvestmentReturns.returns(growth).last(where: { $0 != nil }) ?? nil {
-            percent = last * 100
-        }
-        return CLIInvestments(demo: c.demo, totalCents: total, holdings: rows, returnPercent: percent,
-                              returnRange: percent == nil ? nil : name)
+        let fraction = InvestmentSummary.returnOverRange(ins.netWorthDays, range: range, today: c.today)
+        return CLIInvestments(demo: c.demo, totalCents: InvestmentSummary.totalCents(ledger), holdings: rows,
+                              returnPercent: fraction.map { $0 * 100 }, returnRange: fraction == nil ? nil : name)
     }
 
     // MARK: Arguments

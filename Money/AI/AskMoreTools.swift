@@ -350,7 +350,7 @@ extension AskData {
         var changeSentence = ""
         var figures: [Cents] = [total]
         let days = insights.netWorthDays
-        if let asOf = InvestmentsView.latestValueDay(days) {
+        if let asOf = InvestmentSummary.latestValueDay(days) {
             changeText = " The latest value on file is from \(Fmt.short(asOf)), so there's no recent change to report."
             changeSentence = changeText
         } else if let latest = days.last(where: { $0.investmentsCents != nil }), let nowValue = latest.investmentsCents {
