@@ -87,6 +87,7 @@ struct CLIArgumentsTests {
         #expect(inv.args.month == "2026-11")
         #expect(inv.args.from == "2026-11-01")
         #expect(inv.args.to == "2026-11-30")
+        #expect(inv.installTo == nil)
         #expect(inv.args.all == nil)
         #expect(try parse("tx", "--all").args.all == true)
         #expect(try parse("tx", "--min", "-5").args.minCents == -500)
@@ -102,6 +103,7 @@ struct CLIArgumentsTests {
         let install = try parse("install", "--to", "/tmp/bin dir")
         #expect(install.installTo == "/tmp/bin dir")
         #expect(install.args == CLIArgs())
+        #expect(install.args.to == nil)
     }
 
     @Test func askJoinsWordsAndKeepsSaveDirOutOfArgs() throws {

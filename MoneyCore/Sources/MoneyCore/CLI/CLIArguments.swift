@@ -203,7 +203,7 @@ public enum CLIArgumentParser {
 
         inv.args = args
         inv.saveDir = values["--save"]
-        inv.installTo = values["--to"]
+        inv.installTo = name == "install" ? values["--to"] : nil
         return inv
     }
 
