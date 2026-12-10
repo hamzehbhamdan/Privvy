@@ -6,12 +6,18 @@ import UserNotifications
 @main
 struct FinancesApp: App {
     @State private var app: AppModel
-    @State private var lock = AppLock()
+    @State private var lock: AppLock
     @State private var router = MacRouter()
 
     init() {
         let model = AppModel()
         _app = State(initialValue: model)
+        let lock = AppLock()
+        _lock = State(initialValue: lock)
+        #if DEBUG
+        // SPIKE (cli-spike): the CLI spike's socket server, sync test profile only.
+        CLISpikeServer.startIfTestProfile(lock: lock)
+        #endif
         // Siri and Shortcuts answer from the same model the window uses (real data, or the demo while it's on).
         AppDependencyManager.shared.add(dependency: model)
         NotificationRouter.shared.app = model

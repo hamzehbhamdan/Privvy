@@ -79,6 +79,24 @@ targets:
     dependencies:
       - package: MoneyCore
       - target: MoneyMacWidgets
+      # SPIKE (cli-spike): built first so Debug builds can carry it (below); never linked or embedded otherwise.
+      - target: FinancesCLISpike
+        link: false
+        embed: false
+    postBuildScripts:
+      # SPIKE (cli-spike): Debug only. Puts the spike CLI in Contents/Helpers, where the sandboxed app may read it:
+      # checking a peer's signature reads its executable, and the sandbox can't read one in the build folder.
+      - name: "Embed CLI spike (Debug)"
+        script: |
+          if [ "$CONFIGURATION" = "Debug" ]; then
+            mkdir -p "$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/Helpers"
+            # cp, not ditto: ditto writes a temporary file beside the output, which script sandboxing refuses.
+            cp "$BUILT_PRODUCTS_DIR/finances-spike" "$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/Helpers/finances-spike"
+          fi
+        inputFiles:
+          - $(BUILT_PRODUCTS_DIR)/finances-spike
+        outputFiles:
+          - $(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Helpers/finances-spike
     settings:
       base:
         PRODUCT_NAME: Finances
@@ -154,3 +172,34 @@ targets:
       configs:
         Debug:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+
+  # SPIKE (cli-spike): a throwaway command-line tool for the CLI spike (docs/cli-scope.md, "Spike result"). It talks
+  # only to the Debug app's spike server in the sync test profile. Signed with the team's Apple Development identity and
+  # no provisioning profile (a bare tool can't carry one).
+  FinancesCLISpike:
+    type: tool
+    platform: macOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: FinancesCLISpike
+        excludes:
+          - "*.entitlements"
+    dependencies:
+      - package: MoneyCore
+    settings:
+      base:
+        PRODUCT_NAME: finances-spike
+        PRODUCT_MODULE_NAME: FinancesCLISpike
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.money.cli-spike
+        CODE_SIGN_ENTITLEMENTS: FinancesCLISpike/FinancesCLISpike.entitlements
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: Apple Development
+        PROVISIONING_PROFILE_SPECIFIER: ""
+        ENABLE_HARDENED_RUNTIME: YES
+        GENERATE_INFOPLIST_FILE: YES
+        CREATE_INFOPLIST_SECTION_IN_BINARY: YES
+        SKIP_INSTALL: YES
+      configs:
+        Debug:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+    scheme: {}
