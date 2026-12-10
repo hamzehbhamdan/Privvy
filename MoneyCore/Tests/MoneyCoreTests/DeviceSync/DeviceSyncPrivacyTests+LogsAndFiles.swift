@@ -92,6 +92,12 @@ extension DeviceSyncPrivacyTests {
         "opening.engineState.code", "opening.engineState.kind", "opening.inbox.code", "opening.inbox.kind",
         "opening.ledger.code", "opening.ledger.kind", "phase.rawValue", "planned.chunkCount", "planned.leftoverCount",
         "receivedBytes", "receivedCount", "sentBytes", "version", "writtenCount", "(error as NSError).code", "Int(status)",
+        // An Int: how many extras folders a locked iPhone couldn't open (their names aren't logged).
+        "read.lockedFolders.count",
+        // An Int: the code of the DeviceSyncError a failed Nearby exchange throws (`NearbyClient.code`).
+        "failureCode",
+        // An Int: how many bundles merged while the iPhone was locked wait for the unlock.
+        "heldCount",
     ]
 
     // MARK: Logs

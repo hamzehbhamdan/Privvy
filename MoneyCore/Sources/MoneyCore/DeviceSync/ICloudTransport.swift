@@ -11,9 +11,11 @@ private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 /// - `upload(_:)` puts this device's latest bundle up as chunk records and a manifest (`ICloudChunks`), every byte in
 ///   `encryptedValues`, so it's end-to-end encrypted with keys from the person's iCloud Keychain.
 /// - When the other device's manifest and every chunk of its generation are in and the SHA-256 matches, the bundle is
-///   handed to `onRemoteBundle`, once per new generation, and never before the running engine finished a fetch (so
-///   after it checked the iCloud account). That runs on its own task, never inside a CKSyncEngine callback, so it may
-///   call back into this transport.
+///   handed to `onRemoteBundle`, once per new generation in a run, and never before the running engine finished a
+///   fetch (so after it checked the iCloud account). That runs on its own task, never inside a CKSyncEngine callback,
+///   so it may call back into this transport. It counts as delivered only once the app calls `acknowledge(_:)` with
+///   its `Handover` (merged, or replaced by a newer one): until then its pieces stay on disk, and a relaunch hands it
+///   over again (at-least-once).
 ///
 /// Files, all next to `stateURL`, with the store's protection class (`completeFileProtectionUntilFirstUserAuthentication`)
 /// and excluded from backup: the CKSyncEngine state, the upload ledger (`-upload.bin`: last uploaded SHA-256, its chunk
@@ -36,7 +38,7 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
     private let inboxURL: URL
     private let zoneID = ICloudChunks.zoneID()
     private let onAccountChange: @Sendable (AccountChange) -> Void
-    private let onRemoteBundle: @Sendable (Data) async -> Void
+    private let onRemoteBundle: @Sendable (Data, Handover) async -> Void
     private let state = Mutex(Running())
     /// Held while an upload or removal changes the engine's pending records, so two of them can't interleave.
     private let scheduling = Mutex(())
@@ -77,6 +79,14 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
         }
     }
 
+    /// Names a bundle handed to `onRemoteBundle`, for `acknowledge(_:)`. One from before local state was wiped (an
+    /// account switch, removed records) acknowledges nothing.
+    public struct Handover: Sendable, Hashable {
+        let deviceID: String
+        let generation: Int
+        let epoch: Int
+    }
+
     private struct StoredEngineState: Codable {
         var serialization: CKSyncEngine.State.Serialization
     }
@@ -87,10 +97,11 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
     ///   - onAccountChange: called on an iCloud sign-in, sign-out or account switch, after this transport reacted to it
     ///     (on a sign-out or a switch it has already forgotten its state and caches). Given here, so no event at launch
     ///     can come before it.
-    ///   - onRemoteBundle: gets each new whole bundle from the other device.
+    ///   - onRemoteBundle: gets each new whole bundle from the other device, with the handover to acknowledge once the
+    ///     app is done with it. Not acknowledged, it isn't handed over again in this run, but is after a relaunch.
     public init(deviceID: String, role: DeviceRole, stateURL: URL,
                 onAccountChange: @escaping @Sendable (AccountChange) -> Void = { _ in },
-                onRemoteBundle: @escaping @Sendable (Data) async -> Void) {
+                onRemoteBundle: @escaping @Sendable (Data, Handover) async -> Void) {
         self.deviceID = deviceID
         self.role = role
         self.stateURL = stateURL
@@ -186,6 +197,16 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
         }
         reset(restartEngine: false)
         log.info("icloud records removed: \(ids.count) records")
+    }
+
+    /// The app is done with a bundle it was handed (merged it, or a newer one replaced it): it's delivered from now on,
+    /// on disk too, and its pieces go. Safe to call more than once; one from before a wipe does nothing.
+    public func acknowledge(_ handover: Handover) {
+        state.withLock { s in
+            guard s.epoch == handover.epoch else { return }
+            s.books.acknowledge(deviceID: handover.deviceID, generation: handover.generation)
+            persistInbox(&s)
+        }
     }
 
     // MARK: CKSyncEngineDelegate
@@ -571,9 +592,9 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
     }
 
     /// Starts handing whole bundles to `onRemoteBundle` unless that's already running or the delivery gate is still
-    /// closed. Deliveries run one at a time on their own task, outside any CKSyncEngine callback. A generation is marked
-    /// delivered (and its pieces dropped) only after `onRemoteBundle` returns, so a quit in the middle delivers it again
-    /// after relaunch.
+    /// closed. Deliveries run one at a time on their own task, outside any CKSyncEngine callback. A generation handed
+    /// over isn't handed over again in this run; it's marked delivered (and its pieces dropped) only when the app
+    /// acknowledges it, so a quit before the app merged it delivers it again after relaunch.
     private func scheduleDelivery() {
         let start = state.withLock { s in
             guard !s.delivering, s.books.deliveryOpen else { return false }
@@ -593,16 +614,17 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
             }
             guard let next else { return }
             let started = ContinuousClock.now
-            await onRemoteBundle(next.delivery.data)
+            let handover = Handover(deviceID: next.delivery.deviceID, generation: next.delivery.generation,
+                                    epoch: next.epoch)
+            await onRemoteBundle(next.delivery.data, handover)
             let elapsedMs = Int((ContinuousClock.now - started) / .milliseconds(1))
             state.withLock { s in
-                // Local state was wiped meanwhile (account change, records removed): don't mark the new inbox.
+                // Local state was wiped meanwhile (account change, records removed): don't mark the new books.
                 guard s.epoch == next.epoch else { return }
-                s.books.inbox.markDelivered(deviceID: next.delivery.deviceID, generation: next.delivery.generation)
-                persistInbox(&s)
+                s.books.handedOver(deviceID: next.delivery.deviceID, generation: next.delivery.generation)
             }
             let byteCount = next.delivery.data.count
-            log.info("icloud bundle delivered: \(byteCount) bytes, handled in \(elapsedMs) ms")
+            log.info("icloud bundle handed over: \(byteCount) bytes, handled in \(elapsedMs) ms")
         }
     }
 

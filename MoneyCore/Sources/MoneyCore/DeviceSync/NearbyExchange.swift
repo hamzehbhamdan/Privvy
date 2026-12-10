@@ -60,6 +60,8 @@ final class NearbyChannel: Sendable {
     let connection: NWConnection
     private let queue: DispatchQueue
     private let gate: StartGate
+    private let answered = Mutex(false)
+    private let ending = Mutex<NWError?>(nil)
 
     init(_ connection: NWConnection) {
         let queue = DispatchQueue(label: "com.example.money.devicesync.nearby")
@@ -70,17 +72,36 @@ final class NearbyChannel: Sendable {
 
     static let defaultOpenTimeout: Duration = .seconds(20)
 
+    /// The other end answered at all: the handshake finished, or it failed in a way only a peer that's there causes
+    /// (it refused the TLS handshake, or reset the connection). A refused or unreachable port, or silence, isn't an
+    /// answer. Tells a stale pairing code (the Mac is there, and refuses the old key) from a Mac that isn't there.
+    var peerAnswered: Bool { answered.withLock { $0 } }
+    /// The error the connection ended with while opening, if it did: for tests to say what happened.
+    var openError: NWError? { ending.withLock { $0 } }
+
+    /// Whether a connection that ended in `error` reached a peer that answered.
+    static func isAnswer(_ error: NWError) -> Bool {
+        switch error {
+        case .tls: true
+        case .posix(let code): [.ECONNRESET, .ECONNABORTED, .EPIPE].contains(code)
+        default: false
+        }
+    }
+
     /// Starts the connection and waits, up to `timeout`, until it is ready. A connection that fails or starts waiting
     /// (a refused port, a failed handshake), or that was closed before it started, throws `.connectionFailed` at once
     /// rather than retrying; one still not ready at `timeout` is closed and throws `.timedOut`.
     func open(timeout: Duration = NearbyChannel.defaultOpenTimeout) async throws {
         try await withDeadline(timeout, onTimeout: { [self] in close() }) { [self] in
             try await callback { [connection, queue, gate] finish in
-                connection.stateUpdateHandler = { [weak connection] state in
+                connection.stateUpdateHandler = { [weak connection, weak self] state in
                     switch state {
                     case .ready:
+                        self?.answered.withLock { $0 = true }
                         finish(.success(()))
-                    case .waiting, .failed:
+                    case .waiting(let error), .failed(let error):
+                        self?.ending.withLock { $0 = error }
+                        if Self.isAnswer(error) { self?.answered.withLock { $0 = true } }
                         finish(.failure(DeviceSyncError.connectionFailed))
                         connection?.cancel()
                     case .cancelled:
@@ -655,9 +676,11 @@ public enum NearbyClient {
     /// Throws:
     /// - `.malformed` if `outgoing` is over 64 MiB, before any connection is made.
     /// - `.unsupportedVersion(v)` if the Mac speaks another protocol version.
-    /// - `.timedOut` if the exchange doesn't finish within `timeout`.
-    /// - `.connectionFailed` otherwise: the Mac wasn't reachable, the handshake failed or negotiated anything but the
-    ///   forward-secret suite, the peer isn't the paired Mac, or the connection dropped.
+    /// - `.noAnswer` if the Mac was there (its Bonjour service was seen while this ran, or it answered the handshake)
+    ///   but no session finished: the handshake was refused (a pairing code the Mac has replaced) or stalled, it
+    ///   negotiated anything but the forward-secret suite, the peer isn't the paired Mac, or the connection dropped.
+    /// - `.timedOut` if the exchange doesn't finish within `timeout` and the Mac was never seen.
+    /// - `.connectionFailed` otherwise: the Mac wasn't there (nothing listening, or unreachable).
     public static func exchange(pairing: NearbyPairing, endpoint: NWEndpoint, hello: NearbyHello, outgoing: Data,
                                 timeout: Duration = .seconds(20)) async throws -> (NearbyHello, Data) {
         let started = ContinuousClock.now
@@ -666,6 +689,11 @@ public enum NearbyClient {
         }
         let channel = NearbyChannel(NWConnection(to: endpoint, using: NearbyTLS.parameters(pairing)))
         defer { channel.close() }
+        // Looks for the Mac's Bonjour service while this runs, to tell a Mac that's there and doesn't answer from one
+        // that isn't (a connection to a service that does resolve can still stall, as with a stale pairing code).
+        let sighting = NearbySighting(endpoint, parameters: NearbyTLS.parameters(pairing))
+        defer { sighting?.stop() }
+        func macSeen() -> Bool { channel.peerAnswered || sighting?.seen == true }
         do {
             let result = try await withDeadline(timeout, onTimeout: { channel.close() }) {
                 try await channel.open(timeout: timeout)
@@ -688,14 +716,52 @@ public enum NearbyClient {
             log.info("Nearby exchange sent \(sentBytes) bytes, received \(receivedBytes) bytes in \(milliseconds(since: started)) ms")
             return result
         } catch DeviceSyncError.timedOut {
-            log.notice("Nearby exchange timed out after \(milliseconds(since: started)) ms")
-            throw DeviceSyncError.timedOut
+            let failureCode = Self.code(Self.failure(.timedOut, macSeen: macSeen()))
+            log.notice("Nearby exchange timed out after \(milliseconds(since: started)) ms, code \(failureCode)")
+            throw Self.failure(.timedOut, macSeen: macSeen())
         } catch DeviceSyncError.unsupportedVersion(let version) {
             log.notice("Nearby exchange refused: the Mac speaks protocol version \(version)")
             throw DeviceSyncError.unsupportedVersion(version)
         } catch {
-            log.notice("Nearby exchange failed after \(milliseconds(since: started)) ms")
-            throw DeviceSyncError.connectionFailed
+            let failureCode = Self.code(Self.failure(.connectionFailed, macSeen: macSeen()))
+            log.notice("Nearby exchange failed after \(milliseconds(since: started)) ms, code \(failureCode)")
+            throw Self.failure(.connectionFailed, macSeen: macSeen())
         }
     }
+
+    /// What a failed exchange throws: once the Mac was seen (its service, or its answer to the handshake), a failure or
+    /// a stall is `.noAnswer` ("pair again"); unseen, it stays "not found". Anything else passes through.
+    static func failure(_ error: DeviceSyncError, macSeen: Bool) -> DeviceSyncError {
+        switch error {
+        case .connectionFailed, .timedOut: macSeen ? .noAnswer : error
+        default: error
+        }
+    }
+
+    /// The error's number, for the log.
+    private static func code(_ error: DeviceSyncError) -> Int { (error as NSError).code }
+}
+
+/// Watches, while an exchange runs, for the paired Mac's Bonjour service (by the name in the QR code). Only for a
+/// service endpoint: one given by address has nothing to browse for. Nothing is connected to and nothing is logged.
+final class NearbySighting: Sendable {
+    private let browser: NWBrowser
+    private let saw = Mutex(false)
+
+    init?(_ endpoint: NWEndpoint, parameters: NWParameters) {
+        guard case let .service(name, type, domain, _) = endpoint else { return nil }
+        browser = NWBrowser(for: .bonjour(type: type, domain: domain), using: parameters)
+        browser.browseResultsChangedHandler = { [weak self] results, _ in
+            let found = results.contains { result in
+                if case let .service(found, _, _, _) = result.endpoint { found == name } else { false }
+            }
+            if found { self?.saw.withLock { $0 = true } }
+        }
+        browser.start(queue: DispatchQueue(label: "com.example.money.devicesync.sighting"))
+    }
+
+    /// The service was seen since this started.
+    var seen: Bool { saw.withLock { $0 } }
+
+    func stop() { browser.cancel() }
 }

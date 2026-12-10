@@ -179,7 +179,10 @@ struct DeviceSyncSection: View {
     var body: some View {
         let sync = app.deviceSync
         Card("Sync with Mac", info: Self.info) {
-            if sync.isOn { StatusTag(text: "On", tone: .good) }
+            // "On" only once there's a Mac to sync with: Nearby without a pairing says "Not paired".
+            if let pill = DeviceSyncWording.headerPill(mode: sync.mode, isPaired: sync.isPaired) {
+                StatusTag(text: pill, tone: pill == "On" ? .good : .neutral)
+            }
         } content: {
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 12) {

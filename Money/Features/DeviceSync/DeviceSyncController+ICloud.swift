@@ -40,7 +40,9 @@ extension DeviceSyncController {
                                 onAccountChange: { [weak self] change in
                                     Task { @MainActor in await self?.accountChanged(change) }
                                 },
-                                onRemoteBundle: { [weak self] data in await self?.receiveFromICloud(data) })
+                                onRemoteBundle: { [weak self] data, handover in
+                                    await self?.receiveFromICloud(data, handover: handover)
+                                })
         transport = t
         return t
     }

@@ -23,7 +23,11 @@ public enum DeviceSyncWording {
             case .unsupportedVersion:
                 return "Update Finances on your iPhone and Mac so they can sync."
             case .connectionFailed, .timedOut:
-                return "Your \(otherDevice) wasn't found. Open Finances on your \(otherDevice)."
+                // Only the iPhone reaches out (Nearby), and the Mac listens only with Nearby on there.
+                guard otherDevice == "Mac" else { return "Your \(otherDevice) wasn't found. Open Finances on your \(otherDevice)." }
+                return "Your Mac wasn't found. Open Finances on your Mac and check that Nearby is on in Settings \u{203A} Sync."
+            case .noAnswer:
+                return "Your \(otherDevice) didn't answer. If it shows a new pairing code, pair again."
             case .filesUnavailable:
                 return "Unlock your \(thisDevice), then try again."
             }
@@ -34,12 +38,46 @@ public enum DeviceSyncWording {
         return fallback
     }
 
-    /// The status line's first part: "Synced 2 minutes ago", "Synced just now" or "Not synced yet".
     /// A statement for an account the other device added (`DeviceSyncPolicy.isPeersCopy`): it's imported there.
     public static func importRefusal(otherDevice: String) -> String {
         "Added on your \(otherDevice). Import its statements there."
     }
 
+    /// A merge of what the other device sent that keeps failing (the store couldn't be written, or edits kept landing):
+    /// said from the second failure in a row. Nil before then.
+    public static func mergeProblem(afterFailures failures: Int, otherDevice: String) -> String? {
+        failures >= 2 ? "Couldn't save what your \(otherDevice) sent. Sync will try again." : nil
+    }
+
+    /// The pill beside Sync's title: nil while off, "On" once there's something to sync with, "Not paired" while
+    /// Nearby waits for a pairing.
+    public static func headerPill(mode: DeviceSyncMode, isPaired: Bool) -> String? {
+        switch mode {
+        case .off: nil
+        case .nearby where !isPaired: "Not paired"
+        case .nearby, .iCloud: "On"
+        }
+    }
+
+    /// Delete all data stopped part way, after it turned sync off first: the message says so, so finding sync off (and
+    /// with Nearby, the pairing gone) is no surprise.
+    public static func deleteAllStopped(_ message: String, turnedSyncOff: Bool, otherDevice: String) -> String {
+        guard turnedSyncOff else { return message }
+        let ended = message.hasSuffix(".") || message.hasSuffix("!") || message.hasSuffix("?") ? message : message + "."
+        return ended + " Sync with your \(otherDevice) was turned off."
+    }
+
+    /// Delete all data's sheet, once sync has been set up here: what the other device does with this device's data the
+    /// next time they sync. The iPhone's banks leave the Mac with them; the Mac's own statements leave the iPhone, and
+    /// the iPhone keeps its banks.
+    public static func deleteAllNote(thisDevice: String, syncWasSetUp: Bool) -> String? {
+        guard syncWasSetUp else { return nil }
+        return thisDevice == "Mac"
+            ? "Your iPhone keeps its banks. It removes the statements imported here the next time they sync."
+            : "Your Mac removes these banks too the next time they sync."
+    }
+
+    /// The status line's first part: "Synced 2 minutes ago", "Synced just now" or "Not synced yet".
     public static func lastSynced(_ date: Date?, now: Date, locale: Locale = .current) -> String {
         guard let date else { return "Not synced yet" }
         if now.timeIntervalSince(date) < 60 { return "Synced just now" }

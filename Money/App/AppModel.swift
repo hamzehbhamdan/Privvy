@@ -109,6 +109,21 @@ final class AppModel {
     var syncedMerchantMatcher: MerchantMatcher { realMatcher }
     /// On the Mac with sync on, banks belong to the iPhone: linking, fixing, refreshing and removing them happen there.
     var banksLiveOnPhone: Bool { Device.isMac && !DeviceSyncPolicy.macMayUsePlaid(mode: deviceSync.mode) }
+    /// The store a background bank refresh writes to: the app's own, never a second actor on the same file, whose save
+    /// could land between sync's check of the store and its write. Nil when the store didn't open.
+    var backgroundRefreshStore: StoreActor? { storeOpenError == nil ? realStore : nil }
+
+    /// This device holds the bank's Plaid sign-in: it was linked here. A bank without one is a copy from the iPhone (on
+    /// a Mac whose sync was turned off or undone): it's removed from the store only, with no Plaid call. A Keychain read
+    /// that fails counts as signed in, so Plaid is never skipped by mistake.
+    func hasPlaidSignIn(_ itemID: String) -> Bool {
+        do { return try vault.accessToken(itemID: itemID) != nil } catch { return true }
+    }
+
+    /// Some bank here was linked on this device (Delete all data then disconnects it at Plaid).
+    var hasBanksLinkedHere: Bool {
+        !banksLiveOnPhone && ledger.items.contains { !$0.isImported && hasPlaidSignIn($0.id) }
+    }
 
     init() {
         var openError: String?
@@ -609,9 +624,9 @@ final class AppModel {
     nonisolated static func backgroundSync(deadline: Date, app: AppModel) async -> Bool {
         // Never in the sync test profile (it doesn't schedule this either): it doesn't talk to Plaid.
         guard !AppProfile.isSyncTest else { return false }
-        // Always the real store, even while a demo is showing in the app.
-        guard let container = try? MoneyContainer.make() else { return false }
-        let store = StoreActor(modelContainer: container)
+        // Always the real store, even while a demo is showing in the app, and the app's own actor for it, so every
+        // save goes through the one counter sync checks before it writes.
+        guard let store = await app.backgroundRefreshStore else { return false }
         let vault: any SecretVault = KeychainVault()
         guard let engine = try? PlaidClientFactory.make(mode: .production, store: store, vault: vault) else { return false }
         let report = await engine.syncAll(mode: .light, deadline: deadline)
@@ -733,8 +748,9 @@ final class AppModel {
             return
         }
         do {
-            // The sync test profile's made-up bank isn't at Plaid: it's only removed from the test store.
-            if isDemo || id.hasPrefix(Item.importPrefix) || AppProfile.isSyncTest {
+            // The sync test profile's made-up bank isn't at Plaid: it's only removed from the test store. Nor is a bank
+            // with no sign-in here (the iPhone's, on a Mac whose sync is off or was undone): a local copy.
+            if isDemo || id.hasPrefix(Item.importPrefix) || AppProfile.isSyncTest || !hasPlaidSignIn(id) {
                 try await store.deleteItem(id: id)
             } else {
                 guard let engine else {
@@ -1179,21 +1195,28 @@ final class AppModel {
         show("Backup restored. Sign in to each bank again to resume syncing.")
     }
 
-    /// Removes every linked bank at Plaid first (slots are not freed). If any can't be disconnected, nothing is
+    /// Removes every bank linked here at Plaid first (slots are not freed). If any can't be disconnected, nothing is
     /// deleted, so no Plaid Item is left without its token. Then the store, the Keychain and the saved settings.
     func deleteAllData() async {
         guard !isDemo else { show("End the demo first."); return }
         guard !isSyncing, !isLinking else { show("Wait for the sync to finish, then try again."); return }
         // Sync stops first. On the Mac with sync on, the banks are the iPhone's: Plaid is left to it.
         let banksAreThePhones = banksLiveOnPhone
+        let syncWasOn = deviceSync.isOn
         await deviceSync.turnOff(removeSyncedBanks: false)
         isSyncing = true
         defer { isSyncing = false }
-        // The sync test profile's banks are made up: nothing at Plaid to disconnect.
-        let linked = banksAreThePhones || AppProfile.isSyncTest ? [] : ledger.items.filter { !$0.isImported }
+        // Stopped part way: sync is off by now (with Nearby, the pairing is gone), so the message says so.
+        let stopped: (String) -> String = { [deviceSync] message in
+            DeviceSyncWording.deleteAllStopped(message, turnedSyncOff: syncWasOn, otherDevice: deviceSync.otherDevice)
+        }
+        // The sync test profile's banks are made up: nothing at Plaid to disconnect. A bank with no sign-in here is a
+        // copy of the iPhone's (a Mac whose sync was off or undone): deleted with the rest, no Plaid keys needed.
+        let linked = banksAreThePhones || AppProfile.isSyncTest
+            ? [] : DeviceSyncDeleteAll.banksToDisconnect(ledger.items, linkedHere: { hasPlaidSignIn($0) })
         let engine = self.engine
         if !linked.isEmpty && engine == nil {
-            show(PlaidClientError.missingCredentials(mode.environment ?? .production).localizedDescription)
+            show(stopped(PlaidClientError.missingCredentials(mode.environment ?? .production).localizedDescription))
             return
         }
         do {
@@ -1207,19 +1230,19 @@ final class AppModel {
                 // Banks removed before the failure are already gone, so show what is left.
                 try? await reload()
                 let names = outcome.failed.map(\.institutionName)
-                show("Couldn't disconnect \(names.joined(separator: ", ")). Nothing was deleted. Try again when you're online.")
+                show(stopped("Couldn't disconnect \(names.joined(separator: ", ")). Nothing was deleted. Try again when you're online."))
                 return
             }
             if let problem = outcome.storeError {
                 try? await reload()
-                show("Couldn't delete everything: \(problem)")
+                show(stopped("Couldn't delete everything: \(problem)"))
                 return
             }
             try await store.bootstrap()
             try vault.removeAll()
         } catch {
             try? await reload()
-            show("Couldn't delete everything: \(error.localizedDescription)")
+            show(stopped("Couldn't delete everything: \(error.localizedDescription)"))
             return
         }
         MoneyNotifier.clear()

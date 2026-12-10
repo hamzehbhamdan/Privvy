@@ -40,12 +40,13 @@ import Testing
             let run: @Sendable () async -> Void
         }
 
+        /// The Mac is there and turns each away (its handshake, or its session after the handshake): `.noAnswer`.
         func exchange(as impostor: NearbyPairing, hello: NearbyHello) -> @Sendable () async -> Void {
             { let error = await DeviceSyncNearbyTests.exchangeError {
                 _ = try await NearbyClient.exchange(pairing: impostor, endpoint: endpoint, hello: hello,
                                                     outgoing: Data("impostor bundle".utf8), timeout: wait)
             }
-            #expect(error == .connectionFailed) }
+            #expect(error == .noAnswer) }
         }
         /// A keyed session that sends `wire` and goes away.
         func keyed(sending wire: [Data], then close: Bool = true) -> @Sendable () async -> Void {
@@ -211,7 +212,8 @@ import Testing
             _ = try await NearbyClient.exchange(pairing: pairing, endpoint: fakeMac.endpoint, hello: phoneHello,
                                                 outgoing: Data("phone bundle 2".utf8), timeout: .seconds(4))
         }
-        #expect(error == .connectionFailed || error == .timedOut, "the replayed Mac was believed: \(String(describing: error))")
+        #expect(error == .connectionFailed || error == .timedOut || error == .noAnswer,
+                "the replayed Mac was believed: \(String(describing: error))")
     }
 
     // MARK: Slow and flooding clients
@@ -318,7 +320,7 @@ import Testing
             _ = try await NearbyClient.exchange(pairing: pairing, endpoint: rig.endpoint, hello: phoneHello,
                                                 outgoing: Data("ninth".utf8), timeout: .seconds(2))
         }
-        #expect(error == .connectionFailed || error == .timedOut)
+        #expect(error == .connectionFailed || error == .timedOut || error == .noAnswer)
         #expect(rig.inbox.all.isEmpty)
         #expect(rig.listener.sessionCount == NearbyListener.maxSessions, "an accepted session was evicted")
 

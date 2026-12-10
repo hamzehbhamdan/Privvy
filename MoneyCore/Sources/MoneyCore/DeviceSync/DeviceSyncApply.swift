@@ -57,12 +57,17 @@ public struct DeviceSyncIO: Sendable {
 /// never stamps anything in it as deleted.
 public struct SyncExtras: Equatable, Sendable {
     public var values: [String: Data]
-    /// Folders such as "placelist/", as in `EditKeys.extraFolders`.
+    /// Folders such as "placelist/", as in `EditKeys.extraFolders`. Includes every locked folder.
     public var unknownFolders: Set<String>
+    /// Unknown folders whose files can't be opened just now: an iPhone that's locked. Unlike a damaged file, what they
+    /// hold is known to sync, and the phone will read it again once unlocked, so their stamps are kept as they are
+    /// (`DeviceSyncApply.observe`) and a first sync waits for the unlock.
+    public var lockedFolders: Set<String>
 
-    public init(_ values: [String: Data] = [:], unknownFolders: Set<String> = []) {
+    public init(_ values: [String: Data] = [:], unknownFolders: Set<String> = [], lockedFolders: Set<String> = []) {
         self.values = values
-        self.unknownFolders = unknownFolders
+        self.unknownFolders = unknownFolders.union(lockedFolders)
+        self.lockedFolders = lockedFolders
     }
 }
 
@@ -84,6 +89,9 @@ public struct DeviceSyncMerged: Sendable {
     public var isFirstSync: Bool
     public var before: BackupPayload
     public var after: BackupPayload
+    /// Folders that were locked during this merge, so nothing of them was taken: merge the same bundle again once
+    /// they can be read, or a newer edit of the other device's waiting in it is missed.
+    public var lockedFolders: Set<String> = []
 }
 
 public enum DeviceSyncApplyResult: Sendable {
@@ -181,14 +189,29 @@ public enum DeviceSyncApply {
     /// A folder in `unknownFolders` can't be read here just now, so what's missing from it says nothing: its stamps are
     /// forgotten rather than marked deleted, and nothing in it is stamped. Once it reads again its values are stamped
     /// as new and the other device's values this device lacks come back, since there's no stamp here to say they went.
+    ///
+    /// A folder in `lockedFolders` (a locked iPhone) isn't read either, but its stamps are kept as they are: once it's
+    /// unlocked, a value still as it was isn't taken for a new edit, so a newer edit on the other device still wins.
     public static func observe(_ state: inout DeviceSyncState, payload: BackupPayload, extras: [String: Data],
-                               unknownFolders: Set<String> = [], now: Date) {
+                               unknownFolders: Set<String> = [], lockedFolders: Set<String> = [], now: Date) {
         state.claimNewImports(payload.items, now: now)
         state.dropRemovalsOfWhatItHolds(payload.items)
         let baseline = state.firstSyncAt == nil && state.stamps.stamps.isEmpty
-        forget(unknownFolders, in: &state.stamps)
-        state.stamps.observe(current(payload, extras, unknownFolders: unknownFolders), parents: EditKeys.parents(payload),
+        let kept = state.stamps.stamps.filter { isIn(lockedFolders, $0.key) }
+        let unread = unknownFolders.union(lockedFolders)
+        forget(unread, in: &state.stamps)
+        state.stamps.observe(current(payload, extras, unknownFolders: unread), parents: EditKeys.parents(payload),
                              deviceID: state.deviceID, now: now, baseline: baseline)
+        state.stamps.stamps.merge(kept) { _, kept in kept }
+    }
+
+    /// A first sync needs every folder: one made while some are locked would make its undo copy, and its first
+    /// stamps, without them.
+    private static func requireUnlockedForFirstSync(_ s: DeviceSyncState, _ read: SyncExtras) throws {
+        guard read.lockedFolders.isEmpty || s.firstSyncAt != nil else {
+            log.notice("first sync waits for an unlock, locked count \(read.lockedFolders.count)")
+            throw DeviceSyncError.filesUnavailable
+        }
     }
 
     /// The synced values: the store's fields and the extras that may travel, less any folder that can't be read.
@@ -215,7 +238,9 @@ public enum DeviceSyncApply {
         var s = try await recover(state, io: io)
         let (payload, _) = try await io.exportStore()
         let read = try await io.readExtras(), extras = read.values
-        observe(&s, payload: payload, extras: extras, unknownFolders: read.unknownFolders, now: now)
+        try requireUnlockedForFirstSync(s, read)
+        observe(&s, payload: payload, extras: extras, unknownFolders: read.unknownFolders, lockedFolders: read.lockedFolders,
+                now: now)
         // Each bundle of a session is made later than the one before, even if the clock went back meanwhile, so the
         // other device can tell one that arrives late (`DeviceSyncPolicy.isStale`).
         let madeAt = max(now, s.stamps.maxSeen.addingTimeInterval(0.001))
@@ -269,7 +294,10 @@ public enum DeviceSyncApply {
         if following { log.notice("Sync starts over: the other device started over") }
         let (payload, mark) = try await io.exportStore()
         let read = try await io.readExtras(), extras = read.values
-        observe(&s, payload: payload, extras: extras, unknownFolders: read.unknownFolders, now: now)
+        // Locked (an iPhone): a first sync, or the first after a start-over, waits for the unlock, with no undo copy.
+        try requireUnlockedForFirstSync(s, read)
+        observe(&s, payload: payload, extras: extras, unknownFolders: read.unknownFolders, lockedFolders: read.lockedFolders,
+                now: now)
         let wasFirst = s.firstSyncAt == nil
 
         let local = SyncSide(payload: payload, state: s, extras: extras, unknownFolders: read.unknownFolders)
@@ -285,7 +313,8 @@ public enum DeviceSyncApply {
         next.lastSyncAt = now
         let isFirstSync = wasFirst && next.firstSyncAt != nil
         var merged = DeviceSyncMerged(state: next, report: outcome.report, changed: outcome.changed,
-                                      isFirstSync: isFirstSync, before: payload, after: outcome.payload)
+                                      isFirstSync: isFirstSync, before: payload, after: outcome.payload,
+                                      lockedFolders: read.lockedFolders)
 
         // Just before the first merge, a copy to undo it with, made even when this merge changes nothing here: what
         // arrives in the merges after it is the first sync too (on a start-over, what the other device kept). One
@@ -366,7 +395,8 @@ public enum DeviceSyncApply {
         }
         try await io.saveState(next)
         if outcome.extras != extras {
-            try await io.writeExtras(SyncExtras(outcome.extras, unknownFolders: read.unknownFolders))
+            try await io.writeExtras(SyncExtras(outcome.extras, unknownFolders: read.unknownFolders,
+                                                lockedFolders: read.lockedFolders))
         }
         try await io.deleteJournal()
         return .merged(merged)
@@ -397,6 +427,12 @@ public enum DeviceSyncApply {
         guard let journal = try await io.readJournal() else { return state }
         let (payload, _) = try await io.exportStore()
         let read = try await io.readExtras(), unknown = read.unknownFolders
+        // Locked (an iPhone): what the merge wrote to those folders can't be checked, and their stamps would describe
+        // nothing. It waits for the unlock, as the whole cycle did before.
+        guard read.lockedFolders.isEmpty else {
+            log.notice("apply cut short waits for an unlock, locked count \(read.lockedFolders.count)")
+            throw DeviceSyncError.filesUnavailable
+        }
         var extras = read.values
 
         let written = storeWasWritten(journal, payload: payload)

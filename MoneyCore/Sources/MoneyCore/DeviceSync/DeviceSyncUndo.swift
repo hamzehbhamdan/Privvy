@@ -59,6 +59,20 @@ public enum DeviceSyncUndo {
         try? FileManager.default.removeItem(at: url)
     }
 
+    /// Writes what Undo first sync puts back (`restoredPayload`) with the store's checked write: worked out from an
+    /// export and written only if nothing was saved since (a bank refresh landing meanwhile, whose rows would otherwise
+    /// be overwritten). Refused, it's worked out again from a fresh export, up to `tries` times. False: saves kept
+    /// landing and nothing was written; trying again later is safe.
+    public static func restore(_ copy: UndoCopy, state: DeviceSyncState, tries: Int = 5,
+                               export: @Sendable () async throws -> (BackupPayload, UInt64),
+                               write: @Sendable (BackupPayload, UInt64) async throws -> Bool) async throws -> Bool {
+        for _ in 0..<max(1, tries) {
+            let (current, mark) = try await export()
+            if try await write(restoredPayload(copy, current: current, state: state), mark) { return true }
+        }
+        return false
+    }
+
     /// What Undo first sync writes: the copy, except that this device's own bank data is never taken back. Every bank
     /// or statement it owns now keeps its item exactly as it is (so its next refresh starts where the last one ended),
     /// its accounts and all their rows, rows that arrived since included; a bank it took away since stays away. On
@@ -157,5 +171,64 @@ public enum DeviceSyncUndo {
         let d = JSONDecoder()
         d.dateDecodingStrategy = .secondsSince1970
         return d
+    }
+}
+
+/// How long the first sync's undo copy has been kept, by the time that really went by: within one boot by the count
+/// the system keeps since it started (sleep included), which setting the clock doesn't move; across a restart by the
+/// clock's gap, never less than nothing. So a clock set forward doesn't end the 7 days early, and one set back doesn't
+/// keep the copy past them. (A clock set forward across a restart can still shorten them: nothing else is known then.)
+public struct DeviceSyncUndoClock: Codable, Equatable, Sendable {
+    /// The first sync this counts for.
+    public private(set) var since: Date
+    /// Seconds counted since then.
+    public private(set) var age: TimeInterval
+    /// The clock, the system's count and the boot when last counted.
+    private var wall: Date
+    private var uptime: TimeInterval
+    private var boot: String
+
+    /// Starts counting at `now`, from the clock's own time since `since` (none if the clock is behind it).
+    public init(since: Date, now: Date, uptime: TimeInterval, boot: String) {
+        self.since = since
+        self.age = max(0, now.timeIntervalSince(since))
+        self.wall = now
+        self.uptime = uptime
+        self.boot = boot
+    }
+
+    public var isExpired: Bool { age >= DeviceSyncUndo.keepFor }
+
+    /// Counts the time since it last counted.
+    public mutating func advance(now: Date, uptime newUptime: TimeInterval, boot newBoot: String) {
+        let sameBoot = newBoot == boot && newUptime >= uptime
+        age += sameBoot ? newUptime - uptime : max(0, now.timeIntervalSince(wall))
+        wall = now
+        uptime = newUptime
+        boot = newBoot
+    }
+
+    /// The clock for the first sync at `since`: `saved` counted on if it's that one's, otherwise a new one.
+    public static func current(_ saved: DeviceSyncUndoClock?, since: Date, now: Date, uptime: TimeInterval,
+                               boot: String) -> DeviceSyncUndoClock {
+        guard var clock = saved, clock.since == since else {
+            return DeviceSyncUndoClock(since: since, now: now, uptime: uptime, boot: boot)
+        }
+        clock.advance(now: now, uptime: uptime, boot: boot)
+        return clock
+    }
+
+    /// Seconds since the system started, sleep included; setting the clock doesn't change it.
+    public static func systemUptime() -> TimeInterval {
+        TimeInterval(clock_gettime_nsec_np(CLOCK_MONOTONIC)) / 1_000_000_000
+    }
+
+    /// Names this boot of the system, or "" where that can't be read (a drop in `systemUptime` still shows a restart).
+    public static func systemBoot() -> String {
+        var size = 0
+        guard sysctlbyname("kern.bootsessionuuid", nil, &size, nil, 0) == 0, size > 0 else { return "" }
+        var bytes = [CChar](repeating: 0, count: size)
+        guard sysctlbyname("kern.bootsessionuuid", &bytes, &size, nil, 0) == 0 else { return "" }
+        return String(decoding: bytes.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
     }
 }

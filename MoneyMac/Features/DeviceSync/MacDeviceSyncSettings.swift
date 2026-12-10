@@ -12,6 +12,8 @@ struct MacDeviceSyncSettings: View {
     @State private var confirmUndo = false
     @State private var code: PairingCode?
     @State private var error: String?
+    /// The pane's height: the Settings window fits it, so the pairing sheet is never made taller than this.
+    @State private var paneHeight: CGFloat = MacPairingCodeSheet.idealHeight
 
     var body: some View {
         let sync = app.deviceSync
@@ -60,6 +62,7 @@ struct MacDeviceSyncSettings: View {
         }
         .formStyle(.grouped)
         .fixedSize(horizontal: false, vertical: true)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { paneHeight = $0 }
         .overlay(alignment: .top) { MacToast() }
         .task { await sync.checkICloud() }
         .onChange(of: sync.mode) { error = nil }
@@ -83,7 +86,9 @@ struct MacDeviceSyncSettings: View {
         } message: {
             Text("Puts back what this Mac had before the first sync and turns sync off. Statements you imported here keep their newest rows.")
         }
-        .sheet(item: $code) { MacPairingCodeSheet(code: $0).macSheet(width: 420, height: 560) }
+        // Never taller than the window it's shown over (508 pt with Nearby chosen and not paired): what doesn't fit
+        // scrolls, and the buttons stay pinned below (F3).
+        .sheet(item: $code) { MacPairingCodeSheet(code: $0).frame(width: 420, height: MacPairingCodeSheet.height(fitting: paneHeight)) }
     }
 
     /// Turning sync off (or unpairing) on the Mac asks what happens to the banks that came from the iPhone.
@@ -154,6 +159,10 @@ struct PairingCode: Identifiable {
 }
 
 /// The QR code for the iPhone to scan. Closes by itself once the iPhone has connected.
+///
+/// Fits any Settings window: its height is the pane's (`height(fitting:)`), at most `idealHeight`; the title, the
+/// instructions, the code and the note scroll in what's left, and the buttons sit below the scroll area, so Done and
+/// (Debug) Copy pairing code are always on screen.
 private struct MacPairingCodeSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
@@ -162,8 +171,34 @@ private struct MacPairingCodeSheet: View {
     @State private var copied = false
     #endif
 
+    /// Tall enough for everything without scrolling.
+    static let idealHeight: CGFloat = 560
+    /// The least it's ever made: the buttons and a little of the code.
+    static let leastHeight: CGFloat = 200
+
+    /// The sheet's height over a pane `pane` points tall: as tall as needed, never taller than the pane.
+    static func height(fitting pane: CGFloat) -> CGFloat {
+        max(leastHeight, min(idealHeight, pane))
+    }
+
     var body: some View {
         let sync = app.deviceSync
+        VStack(spacing: 0) {
+            ScrollView {
+                details
+                    .padding(24)
+                    .frame(maxWidth: .infinity)
+            }
+            Divider()
+            buttons
+                .padding(.horizontal, 24)
+                .padding(.vertical, 14)
+        }
+        .onChange(of: sync.peerName) { _, peer in if peer != nil { dismiss() } }
+        .onChange(of: sync.isPaired) { _, paired in if !paired { dismiss() } }
+    }
+
+    private var details: some View {
         VStack(spacing: 16) {
             Text("Pair iPhone").font(.system(size: 17, weight: .semibold))
             Text("On your iPhone, open Settings in Finances, choose Nearby under Sync with Mac, then tap Pair with Mac. Point it at this code.")
@@ -185,23 +220,22 @@ private struct MacPairingCodeSheet: View {
                 .font(.system(size: 11.5)).foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-            HStack {
-                #if DEBUG
-                // Debug only: the code as text, for the Simulator (no camera).
-                Button(copied ? "Copied" : "Copy pairing code") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(code.text, forType: .string)
-                    copied = true
-                }
-                .accessibilityIdentifier(DeviceSyncID.copyCode)
-                #endif
-                Spacer()
-                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
-            }
         }
-        .padding(24)
-        .onChange(of: sync.peerName) { _, peer in if peer != nil { dismiss() } }
-        .onChange(of: sync.isPaired) { _, paired in if !paired { dismiss() } }
+    }
+
+    private var buttons: some View {
+        HStack {
+            #if DEBUG
+            // Debug only: the code as text, for the Simulator (no camera).
+            Button(copied ? "Copied" : "Copy pairing code") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(code.text, forType: .string)
+                copied = true
+            }
+            .accessibilityIdentifier(DeviceSyncID.copyCode)
+            #endif
+            Spacer()
+            Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+        }
     }
 }

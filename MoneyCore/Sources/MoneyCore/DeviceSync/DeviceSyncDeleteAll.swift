@@ -20,6 +20,14 @@ public struct DeviceSyncDeleteAll: Sendable {
     /// Every bank removed and the store emptied.
     public var deletedEverything: Bool { failed.isEmpty && storeError == nil }
 
+    /// The banks Delete all data removes at their provider first: those linked on this device (`linkedHere`: it holds
+    /// their sign-in). Any other bank is a copy from the other device (a Mac whose sync was turned off or undone): it's
+    /// deleted from the store with the rest, so no provider call, and no provider keys, are needed for it. Imported
+    /// statements never are.
+    public static func banksToDisconnect(_ items: [Item], linkedHere: (String) -> Bool) -> [Item] {
+        items.filter { !$0.isImported && linkedHere($0.id) }
+    }
+
     /// Reads what the store holds, removes `banks` one by one, then (if all went) deletes everything in the store.
     /// Throws only when the store can't be read, before anything was removed.
     public static func run(store: StoreActor, banks: [Item],

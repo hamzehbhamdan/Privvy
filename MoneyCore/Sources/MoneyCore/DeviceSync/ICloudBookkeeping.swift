@@ -40,13 +40,15 @@ struct ICloudInbox: Codable, Sendable {
         }
     }
 
-    /// The first other device whose bundle is whole and newer than the one last delivered for it.
-    func nextReady(ownDeviceID: String) -> ICloudDelivery? {
+    /// The first other device whose bundle is whole and newer than the one last delivered for it, and than the one
+    /// last handed over for it in this run (`handedOver`, by device).
+    func nextReady(ownDeviceID: String, handedOver: [String: Int] = [:]) -> ICloudDelivery? {
         let devices = Set(pieces.values.map(\.deviceID)).subtracting([ownDeviceID]).sorted()
         for device in devices {
             let theirs = pieces.values.filter { $0.deviceID == device }
             guard let whole = ICloudChunks.assemble(pieces: theirs, deviceID: device) else { continue }
             if let done = delivered[device], whole.generation <= done { continue }
+            if let handed = handedOver[device], whole.generation <= handed { continue }
             return ICloudDelivery(deviceID: device, generation: whole.generation, data: whole.data)
         }
         return nil
@@ -127,6 +129,10 @@ struct ICloudBooks: Sendable {
     private(set) var deliveryOpen = false
     /// False while the inbox in memory holds pieces its file doesn't, because a write failed.
     private(set) var inboxOnDisk = true
+    /// The generation last handed to the app in this run, by device, not yet acknowledged: it isn't handed over again
+    /// in this run. Never on disk, so a relaunch hands it over again (at-least-once): until the app acknowledges a
+    /// bundle (merged, or replaced by a newer one), it may hold it only in memory.
+    private(set) var handedOver: [String: Int] = [:]
 
     /// How to start from the three files (ledger, inbox, CKSyncEngine state):
     /// - Any file there but not readable yet (an iPhone not unlocked since it started): wait, and let the next call try
@@ -151,9 +157,20 @@ struct ICloudBooks: Sendable {
     mutating func engineStarted() { deliveryOpen = false }
     mutating func fetchFinished() { deliveryOpen = true }
 
-    /// The next whole bundle to hand over, once the delivery gate is open.
+    /// The next whole bundle to hand over, once the delivery gate is open: one not handed over yet in this run.
     func nextDelivery(ownDeviceID: String) -> ICloudDelivery? {
-        deliveryOpen ? inbox.nextReady(ownDeviceID: ownDeviceID) : nil
+        deliveryOpen ? inbox.nextReady(ownDeviceID: ownDeviceID, handedOver: handedOver) : nil
+    }
+
+    /// The app has this generation now, maybe only in memory: not handed over again in this run.
+    mutating func handedOver(deviceID: String, generation: Int) {
+        handedOver[deviceID] = max(handedOver[deviceID] ?? generation, generation)
+    }
+
+    /// The app is done with this generation (merged, or replaced by a newer one): it's delivered, and its pieces go.
+    /// Older generations of that device count as delivered too.
+    mutating func acknowledge(deviceID: String, generation: Int) {
+        inbox.markDelivered(deviceID: deviceID, generation: generation)
     }
 
     mutating func inboxWritten(_ succeeded: Bool) { inboxOnDisk = succeeded }

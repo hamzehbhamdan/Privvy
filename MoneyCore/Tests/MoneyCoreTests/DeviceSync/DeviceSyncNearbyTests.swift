@@ -120,8 +120,8 @@ import Testing
         #expect(rig.outgoingCalls.value == 0)
 
         // A "Mac" offering only plain PSK is refused by the phone at once, before anything is sent. The same server
-        // offering the ECDHE suite completes the handshake (then says nothing, so the client times out), which shows the
-        // refusal comes from the suite alone.
+        // offering the ECDHE suite completes the handshake (then says nothing, so the client gives up at its timeout), which
+        // shows the refusal comes from the suite alone. Both answered, so both read "didn't answer", not "not found".
         let plainServer = try await StallingServer.start(parameters: Self.pskParameters(
             psk: Self.derivedKey(pairing), identity: pairing.macDeviceID, suite: Self.plainPSKSuite))
         defer { plainServer.stop() }
@@ -129,7 +129,8 @@ import Testing
             _ = try await NearbyClient.exchange(pairing: pairing, endpoint: plainServer.endpoint, hello: phoneHello,
                                                 outgoing: Data("phone".utf8), timeout: .seconds(1))
         }
-        #expect(refused == .connectionFailed)
+        // Something answered (a handshake finished), so this is "didn't answer, pair again", not "not found".
+        #expect(refused == .noAnswer)
 
         let ecdheServer = try await StallingServer.start(parameters: Self.pskParameters(
             psk: Self.derivedKey(pairing), identity: pairing.macDeviceID, suite: Self.ecdhePSKSuite))
@@ -138,7 +139,7 @@ import Testing
             _ = try await NearbyClient.exchange(pairing: pairing, endpoint: ecdheServer.endpoint, hello: phoneHello,
                                                 outgoing: Data("phone".utf8), timeout: .seconds(1))
         }
-        #expect(silent == .timedOut)
+        #expect(silent == .noAnswer)
     }
 
     // MARK: Refusals
@@ -159,7 +160,8 @@ import Testing
                 _ = try await NearbyClient.exchange(pairing: impostor, endpoint: rig.endpoint, hello: phoneHello,
                                                     outgoing: Data("phone bundle".utf8), timeout: Self.wait)
             }
-            #expect(error == .connectionFailed)
+            // The Mac answered and refused the handshake: "didn't answer, pair again", not "not found" (F1).
+            #expect(error == .noAnswer)
         }
 
         // A peer with no TLS at all, sending well-formed frames in the clear, gets nowhere either.
@@ -194,7 +196,8 @@ import Testing
                                                 hello: NearbyHello(deviceID: "other-mac", role: .mac),
                                                 outgoing: Data("other bundle".utf8), timeout: Self.wait)
         }
-        #expect(error == .connectionFailed)
+        // The Mac answered and turned it away: "didn't answer, pair again", never "not found" (F1).
+        #expect(error == .noAnswer)
         #expect(await rig.outcomes.wait(for: 1) == [.refused])
         #expect(rig.inbox.all.isEmpty)
         #expect(rig.outgoingCalls.value == 0)
@@ -213,7 +216,7 @@ import Testing
                                                 hello: NearbyHello(deviceID: "phone-2", role: .phone),
                                                 outgoing: Data("phone-2 bundle".utf8), timeout: Self.wait)
         }
-        #expect(error == .connectionFailed)
+        #expect(error == .noAnswer)
         #expect(await rig.outcomes.wait(for: 1) == [.refused])
         #expect(rig.inbox.all.isEmpty)
         #expect(rig.outgoingCalls.value == 0)
@@ -240,7 +243,7 @@ import Testing
                 _ = try await NearbyClient.exchange(pairing: pairing, endpoint: rig.endpoint, hello: phoneHello,
                                                     outgoing: Data("phone bundle".utf8), timeout: Self.wait)
             }
-            #expect(error == .connectionFailed)
+            #expect(error == .noAnswer)
             #expect(await rig.outcomes.wait(for: 1) == [.failed])
             #expect(rig.inbox.all.isEmpty)
         }
@@ -257,7 +260,7 @@ import Testing
                                                 hello: NearbyHello(deviceID: "phone-test", role: .phone, protocolVersion: 2),
                                                 outgoing: Data("phone bundle".utf8), timeout: Self.wait)
         }
-        #expect(error == .connectionFailed)
+        #expect(error == .noAnswer)
         #expect(await rig.outcomes.wait(for: 1) == [.refused])
         #expect(rig.inbox.all.isEmpty)
         #expect(rig.outgoingCalls.value == 0)
@@ -416,9 +419,11 @@ import Testing
     @Test func exchangeFailsPromptlyWithoutAPeer() async throws {
         let pairing = NearbyPairing.generate(macDeviceID: "mac-test")
 
-        // Nobody listening on the port: fails, without waiting out the timeout.
+        // Nobody listening on the port: fails, without waiting out the timeout. (Once the stopped listener is gone: a
+        // connection racing its stop would reach it and be reset, which is an answer.)
         let gone = try await Rig.start(pairing, hello: macHello, outgoing: Data())
         gone.listener.stop()
+        #expect(await Self.eventually { gone.listener.liveListenerCount == 0 })
         let started = ContinuousClock.now
         let refused = await Self.exchangeError {
             _ = try await NearbyClient.exchange(pairing: pairing, endpoint: gone.endpoint, hello: phoneHello,
@@ -437,6 +442,51 @@ import Testing
         }
         #expect(stalled == .timedOut)
         #expect(ContinuousClock.now - stallStart < .seconds(4))
+    }
+
+    /// What a failed exchange says (final fix F1, F2): the paired Mac wasn't there at all (nothing listening, or its
+    /// service never seen) is `.connectionFailed` or `.timedOut`, "not found"; a Mac that was there but finished no
+    /// session (it refused the handshake, or its service was seen and the handshake stalled, as a stale pairing code
+    /// does on a real network) is `.noAnswer`, "pair again".
+    @Test func aFailedExchangeSaysWhetherTheMacWasThere() async throws {
+        let pairing = NearbyPairing.generate(macDeviceID: "mac-test")
+
+        // No listener at all on the port (once the stopped one is gone).
+        let gone = try await Rig.start(pairing, hello: macHello, outgoing: Data())
+        gone.listener.stop()
+        #expect(await Self.eventually { gone.listener.liveListenerCount == 0 })
+        let absent = await Self.exchangeError {
+            _ = try await NearbyClient.exchange(pairing: pairing, endpoint: gone.endpoint, hello: phoneHello,
+                                                outgoing: Data("x".utf8), timeout: Self.wait)
+        }
+        #expect(absent == .connectionFailed)
+        // What each ending looks like to the channel: nothing listening isn't an answer; a refused key is.
+        let refusedChannel = NearbyChannel(NWConnection(to: gone.endpoint, using: NearbyTLS.parameters(pairing)))
+        defer { refusedChannel.close() }
+        await #expect(throws: DeviceSyncError.self) { try await refusedChannel.open(timeout: Self.wait) }
+        #expect(!refusedChannel.peerAnswered, "nothing listening ended with \(String(describing: refusedChannel.openError))")
+
+        // A listener with another key: it answers, and refuses.
+        let other = try await Rig.start(NearbyPairing.generate(macDeviceID: "mac-test"), hello: macHello, outgoing: Data())
+        defer { other.listener.stop() }
+        let stale = await Self.exchangeError {
+            _ = try await NearbyClient.exchange(pairing: pairing, endpoint: other.endpoint, hello: phoneHello,
+                                                outgoing: Data("x".utf8), timeout: Self.wait)
+        }
+        #expect(stale == .noAnswer)
+        let staleChannel = NearbyChannel(NWConnection(to: other.endpoint, using: NearbyTLS.parameters(pairing)))
+        defer { staleChannel.close() }
+        await #expect(throws: DeviceSyncError.self) { try await staleChannel.open(timeout: Self.wait) }
+        #expect(staleChannel.peerAnswered, "a refused key ended with \(String(describing: staleChannel.openError))")
+
+        // The rule itself: once the Mac was seen (its Bonjour service, or its answer to the handshake), a failure or a
+        // stall is "didn't answer"; unseen, it stays what the connection gave. Other errors pass through.
+        #expect(NearbyClient.failure(.timedOut, macSeen: true) == .noAnswer)
+        #expect(NearbyClient.failure(.connectionFailed, macSeen: true) == .noAnswer)
+        #expect(NearbyClient.failure(.timedOut, macSeen: false) == .timedOut)
+        #expect(NearbyClient.failure(.connectionFailed, macSeen: false) == .connectionFailed)
+        #expect(NearbyClient.failure(.unsupportedVersion(2), macSeen: true) == .unsupportedVersion(2))
+        #expect(NearbyClient.failure(.malformed, macSeen: false) == .malformed)
     }
 
     // MARK: Listener lifecycle
@@ -690,7 +740,8 @@ import Testing
             _ = try await NearbyClient.exchange(pairing: a, endpoint: second.endpoint, hello: phoneHello,
                                                 outgoing: Data("phone A again".utf8), timeout: Self.wait)
         }
-        #expect(error == .connectionFailed)
+        // A stale pairing: the Mac is there but refuses the old key, so the phone says to pair again (F1).
+        #expect(error == .noAnswer)
         let (hello, _) = try await NearbyClient.exchange(pairing: b, endpoint: second.endpoint, hello: phoneHello,
                                                          outgoing: Data("phone B".utf8), timeout: Self.wait)
         #expect(hello == macHello)

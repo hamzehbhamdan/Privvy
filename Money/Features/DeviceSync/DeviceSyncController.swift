@@ -16,8 +16,9 @@ private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 ///
 /// One cycle at a time (`cycles`, through `gate`): settle an apply that was cut short, export, collect the extras,
 /// observe the stamps, send; then merge what arrived and apply it (`DeviceSyncApply`, in MoneyCore). Requests that
-/// arrive while one runs fold into one follow-up (`DeviceSyncCycleQueue`). Nothing runs in a demo, with sync off, or
-/// (iPhone) while the phone is locked, since the files the extras live in can't be read then.
+/// arrive while one runs fold into one follow-up (`DeviceSyncCycleQueue`). Nothing runs in a demo or with sync off.
+/// While an iPhone is locked, cycles run with the place lists and statement formats locked (their files can't be
+/// opened then): nothing in them is read, sent or taken, and a first sync waits for the unlock.
 ///
 /// Split by concern: `+Merge` (merging and deliveries), `+ICloud`, `+Nearby`, `+Settings` (what Settings calls) and
 /// `+State` (sync's records).
@@ -28,6 +29,8 @@ final class DeviceSyncController {
     /// Set while an Undo first sync is under way (the first sync's date, for its 7 days): it can be tried again with
     /// sync off until it finishes.
     static let undoStartedKey = "deviceSync.undoStartedFor"
+    /// How long the first sync's undo copy has been kept (`DeviceSyncUndoClock`), so changing the clock doesn't move it.
+    static let undoClockKey = "deviceSync.undoClock"
     static let serviceType = "_finsync._tcp"
     static let nearbyTimeout: Duration = .seconds(20)
 
@@ -79,8 +82,11 @@ final class DeviceSyncController {
 
     struct Inbound {
         let bundle: DeviceSyncBundle
-        /// The delivery waiting for its merge: CloudKit marks a bundle delivered only once it returns.
-        let waiter: CheckedContinuation<Void, Never>?
+        /// The delivery waiting for its merge (iCloud, bound; the Mac's Nearby session), resumed once it's merged.
+        var waiter: CheckedContinuation<Void, Never>?
+        /// iCloud: acknowledged once the bundle is done with (`ICloudTransport.acknowledge`); until then a relaunch
+        /// delivers it again.
+        var handover: ICloudTransport.Handover? = nil
     }
 
     @ObservationIgnored weak var app: AppModel?
@@ -118,6 +124,8 @@ final class DeviceSyncController {
     @ObservationIgnored var peerView = DeviceSyncPeerView()
     @ObservationIgnored var peerGate = NearbyPeerGate()
     @ObservationIgnored var inbox: [Inbound] = []
+    /// Bundles merged while the phone was locked, to merge again once it's unlocked (`holdForUnlock`).
+    @ObservationIgnored var heldForUnlock: [Inbound] = []
     /// The cycles, one at a time through `gate`: what's asked for, their numbers (so Sync now waits for its own and a
     /// background deadline stops just its own), and the backoff of failed exchanges.
     @ObservationIgnored lazy var cycles = DeviceSyncCycleQueue(gate: gate,
@@ -294,10 +302,8 @@ final class DeviceSyncController {
         guard let app, app.phase == .ready, !app.isDemo, !paused, !stateDamaged,
               DeviceSyncPolicy.mayExchange(isDemo: app.isDemo, mode: mode) else { return false }
         if mode == .iCloud && iCloudSignedOut { return false }
-        #if os(iOS)
-        // The extras' files (place lists, statement formats) can't be read while the phone is locked.
-        guard UIApplication.shared.isProtectedDataAvailable else { return false }
-        #endif
+        // A locked iPhone runs too: the place lists and statement formats are locked folders then
+        // (`DeviceSyncExtras.collect`). Sync's own files open once it's been unlocked since it started.
         return true
     }
 
@@ -316,6 +322,11 @@ final class DeviceSyncController {
         }
         // An apply cut short (the app quit mid-merge) is settled before anything reads the stamps.
         guard await settle() else { return }
+        // Unlocked now: what was merged while locked is merged again, so the folders it couldn't take come in.
+        if !heldForUnlock.isEmpty, !DeviceSyncExtras.filesLocked {
+            inbox.insert(contentsOf: heldForUnlock, at: 0)
+            heldForUnlock = []
+        }
         if work.anyExchange || work.send {
             switch (mode, role) {
             case (.iCloud, _): await sendThroughICloud(work)
@@ -411,22 +422,42 @@ final class DeviceSyncController {
     }
 
     /// Undo is offered for 7 days after the first sync while the copy is kept, and, with sync off, while an undo that
-    /// didn't finish can be tried again.
+    /// didn't finish can be tried again. The 7 days are counted by `undoClock`, not the clock's date.
     func refreshUndo() {
         guard let files else { canUndoFirstSync = false; return }
         let exists = FileManager.default.fileExists(atPath: files.undo.path)
         let undoStarted = AppProfile.defaults.object(forKey: Self.undoStartedKey) as? Date
         let since = undoStarted ?? (isOn ? state?.firstSyncAt : nil)
-        if exists, let since, Date().timeIntervalSince(since) < DeviceSyncUndo.keepFor {
+        let clock = exists ? since.map(undoClock) : nil
+        if let clock, !clock.isExpired {
             canUndoFirstSync = true
             return
         }
         canUndoFirstSync = false
         // Past the 7 days: the copy goes. (Before the first sync finished, a copy may be waiting for it: kept.)
-        if exists, let since = undoStarted ?? state?.firstSyncAt, Date().timeIntervalSince(since) >= DeviceSyncUndo.keepFor {
+        guard exists, let goneSince = undoStarted ?? state?.firstSyncAt else { return }
+        if (clock?.since == goneSince ? clock : undoClock(since: goneSince))?.isExpired == true {
             DeviceSyncUndo.delete(at: files.undo)
             AppProfile.defaults.removeObject(forKey: Self.undoStartedKey)
+            AppProfile.defaults.removeObject(forKey: Self.undoClockKey)
         }
+    }
+
+    /// How long the copy for the first sync at `since` has been kept, counted on from the clock saved for it (a new one
+    /// for another first sync), and saved again.
+    func undoClock(since: Date) -> DeviceSyncUndoClock {
+        let d = AppProfile.defaults
+        let saved = d.data(forKey: Self.undoClockKey).flatMap { try? JSONDecoder().decode(DeviceSyncUndoClock.self, from: $0) }
+        let clock = DeviceSyncUndoClock.current(saved, since: since, now: Date(), uptime: DeviceSyncUndoClock.systemUptime(),
+                                                boot: DeviceSyncUndoClock.systemBoot())
+        if clock != saved, let data = try? JSONEncoder().encode(clock) { d.set(data, forKey: Self.undoClockKey) }
+        return clock
+    }
+
+    /// Sync has been set up on this device at some point (it's on, or its records are kept while off): Delete all data
+    /// then says what the other device does with this one's data.
+    var syncWasSetUp: Bool {
+        isOn || files.map { FileManager.default.fileExists(atPath: $0.state.path) } ?? false
     }
 
     /// Looks whether iCloud can be chosen here (`iCloudAvailable`): Settings calls it as it shows, and choosing iCloud

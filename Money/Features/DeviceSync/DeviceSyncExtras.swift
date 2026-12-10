@@ -1,5 +1,8 @@
 import Foundation
 import MoneyCore
+#if os(iOS)
+import UIKit
+#endif
 
 /// Reads and writes the synced values kept outside the store: three shared settings, dismissed rule suggestions, the
 /// person's reviewed place lists and saved statement formats. All encoding is `DeviceSyncExtrasCodec`'s (tested in
@@ -8,10 +11,23 @@ import MoneyCore
 enum DeviceSyncExtras {
     /// The place lists' folder, as sync names it.
     static let placeLists = DeviceSyncExtrasCodec.placeListPrefix
+    /// The saved statement formats' folder (templates and layouts), as sync names it.
+    static let importFormats = "importformat/"
 
-    /// The values now, as extras. Throws `filesUnavailable` when a file can't be read yet (a locked iPhone), so a cycle
-    /// stops rather than send "none" and delete them on the other device. A damaged place-list file makes that folder
-    /// unknown instead: the rest still syncs, and nothing in it is sent, taken or deleted.
+    /// iPhone: the files the place lists and statement formats are kept in (complete protection) can't be opened, or
+    /// saved, while the phone is locked. Never on the Mac.
+    static var filesLocked: Bool {
+        #if os(iOS)
+        !UIApplication.shared.isProtectedDataAvailable
+        #else
+        false
+        #endif
+    }
+
+    /// The values now, as extras. A folder whose file can't be opened yet (a locked iPhone) is locked: the rest still
+    /// syncs, nothing in it is sent, taken or stamped, and its stamps stay as they were (`SyncExtras.lockedFolders`),
+    /// so it never reads as "none" and deletes the lists on the other device. A damaged place-list file makes that
+    /// folder unknown instead.
     static func collect(app: AppModel) async throws -> SyncExtras {
         let d = AppProfile.defaults
         var v = DeviceSyncExtrasCodec.Values()
@@ -20,11 +36,13 @@ enum DeviceSyncExtras {
         v.settings.monthsBack = d.object(forKey: Compare.storageKey) as? Int
         v.dismissed = Set(d.stringArray(forKey: AppModel.dismissedSuggestionsKey) ?? [])
 
-        var unknown = Set<String>()
+        var unknown = Set<String>(), locked = Set<String>()
+        let fileLock = filesLocked
         let matcher = app.syncedMerchantMatcher
-        switch await matcher.syncReadiness() {
+        // Even lists already in memory count as locked: a merge's write to them couldn't be saved until the unlock.
+        switch fileLock ? MerchantMatcher.SyncReadiness.notYet : await matcher.syncReadiness() {
         case .notYet:
-            throw DeviceSyncError.filesUnavailable
+            locked.insert(placeLists)
         case .damaged:
             unknown.insert(placeLists)
         case .ready:
@@ -33,15 +51,20 @@ enum DeviceSyncExtras {
             }
         }
 
-        guard let library = ImportLibrary.loadForSync() else { throw DeviceSyncError.filesUnavailable }
-        v.templates = library.templates
-        v.layouts = library.valueLayouts
-        return SyncExtras(DeviceSyncExtrasCodec.encode(v), unknownFolders: unknown)
+        // Unreadable while unlocked (damaged) counts as locked too, as it stopped the whole cycle before.
+        if !fileLock, let library = ImportLibrary.loadForSync() {
+            v.templates = library.templates
+            v.layouts = library.valueLayouts
+        } else {
+            locked.insert(importFormats)
+        }
+        return SyncExtras(DeviceSyncExtrasCodec.encode(v), unknownFolders: unknown, lockedFolders: locked)
     }
 
     /// Makes the stores hold exactly these values. A key that's missing is removed here too, except in a folder named
-    /// unknown (it couldn't be read when these values were worked out) or one that can't be read now: that's left as
-    /// it is, so a list the person reviewed meanwhile stays.
+    /// unknown or locked (it couldn't be read when these values were worked out): that's left as it is, so a list the
+    /// person reviewed meanwhile stays. A folder that was read then and can't be written now (the phone locked since)
+    /// throws `filesUnavailable`, so the apply's journal settles it after the unlock.
     static func apply(_ extras: SyncExtras, app: AppModel) async throws {
         let v = DeviceSyncExtrasCodec.decode(extras.values)
         let d = AppProfile.defaults
@@ -51,14 +74,16 @@ enum DeviceSyncExtras {
         app.replaceDismissedSuggestions(v.dismissed)
 
         let matcher = app.syncedMerchantMatcher
-        switch await matcher.syncReadiness() {
-        case .notYet: throw DeviceSyncError.filesUnavailable
-        case .damaged: break
-        case .ready where !extras.unknownFolders.contains(placeLists): await applyPlaceLists(v.placeLists, to: matcher)
-        case .ready: break
+        if !extras.unknownFolders.contains(placeLists) {
+            switch filesLocked ? MerchantMatcher.SyncReadiness.notYet : await matcher.syncReadiness() {
+            case .notYet: throw DeviceSyncError.filesUnavailable
+            case .damaged: break
+            case .ready: await applyPlaceLists(v.placeLists, to: matcher)
+            }
         }
 
-        guard var library = ImportLibrary.loadForSync() else { throw DeviceSyncError.filesUnavailable }
+        guard !extras.unknownFolders.contains(importFormats) else { return }
+        guard !filesLocked, var library = ImportLibrary.loadForSync() else { throw DeviceSyncError.filesUnavailable }
         let byName: (String, String) -> Bool = { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
         let templates = v.templates.sorted { byName($0.name, $1.name) }
         let layouts = v.layouts.sorted { byName($0.name, $1.name) }

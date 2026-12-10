@@ -50,7 +50,8 @@ public struct DeviceSyncWork: Equatable, Sendable {
 /// else a stopped cycle was doing is asked for again, and whoever waited for it waits for the cycle that takes that.
 ///
 /// It also keeps the backoff of failed exchanges with the other device: each is asked for again after
-/// `DeviceSyncBackoff`'s wait, and an exchange the deadline cut short isn't a failure.
+/// `DeviceSyncBackoff`'s wait, and an exchange the deadline cut short isn't a failure. Failed merges of what arrived
+/// keep a backoff of their own, on the same steps.
 @MainActor
 public final class DeviceSyncCycleQueue {
     /// Waits the given seconds. Tests pass their own, to say when a deadline or a retry's wait is up.
@@ -85,12 +86,15 @@ public final class DeviceSyncCycleQueue {
     private(set) var cyclesDone = 0
     /// Failed exchanges in a row, for the backoff.
     private(set) var failures = 0
+    /// Failed merges in a row (the store write threw, or edits kept landing), for the merge's own backoff.
+    public private(set) var mergeFailures = 0
     private var loop: Task<Void, Never>?
     private var running: (number: Int, task: Task<Void, Never>)?
     private var waiters: [(number: Int, done: Waiter)] = []
     /// A background cycle the deadline reached while it waited for the gate: it doesn't start.
     private var cutBeforeStart: Int?
     private var retry: Task<Void, Never>?
+    private var mergeRetry: Task<Void, Never>?
 
     /// - Parameters:
     ///   - gate: held by each cycle while it runs (and by every other sync step that mustn't overlap one).
@@ -189,9 +193,36 @@ public final class DeviceSyncCycleQueue {
         retry?.cancel()
     }
 
-    /// A retry waiting is dropped; the count stays (the demo started, sync is turning off).
+    /// A retry waiting is dropped; the count stays (the demo started, sync is turning off). A merge's retry too.
     public func cancelRetry() {
         retry?.cancel()
+        mergeRetry?.cancel()
+    }
+
+    /// A merge of what arrived failed: the store couldn't be written (a full disk), or edits kept landing and it was
+    /// put off. Counted, and the merge is asked for again after `DeviceSyncBackoff`'s wait, until the backoff runs out.
+    /// Returns the failures in a row, for `DeviceSyncWording.mergeProblem`. Not for a failure only an unlock fixes.
+    /// An exchange going through doesn't start this over (`resetRetries`); only a merge that went through does.
+    @discardableResult
+    public func mergeFailed() -> Int {
+        mergeFailures += 1
+        mergeRetry?.cancel()
+        mergeRetry = nil
+        guard let delay = DeviceSyncBackoff.delay(afterFailures: mergeFailures) else { return mergeFailures }
+        let sleep = self.sleep
+        mergeRetry = Task { [weak self] in
+            await sleep(delay)
+            guard !Task.isCancelled else { return }
+            self?.request { $0.merge = true }
+        }
+        return mergeFailures
+    }
+
+    /// A merge went through, or there's nothing left to merge (sync off): the merge's backoff starts over.
+    public func mergeWentThrough() {
+        mergeFailures = 0
+        mergeRetry?.cancel()
+        mergeRetry = nil
     }
 
     // MARK: The loop

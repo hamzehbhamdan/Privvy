@@ -52,4 +52,29 @@ import Testing
         #expect(after.removals["bank-a"]?.isByOwner == true)
         #expect(after.sessionID == state.sessionID)
     }
+
+    /// A bank this device has no sign-in for (final review I2): the iPhone's banks on a Mac whose sync was turned off,
+    /// or on one that was undone. They're local copies: deleted from the store with the rest, never removed at Plaid,
+    /// so Delete all data works with no Plaid keys on the Mac. A bank linked here is still removed at Plaid first.
+    @Test func banksWithoutASignInHereAreLocalCopiesDeletedWithTheRest() async throws {
+        let store = StoreActor(modelContainer: try MoneyContainer.make(inMemory: true))
+        try await store.bootstrap()
+        for (id, name) in [("bank-a", "Test Bank"), ("bank-b", "Test Credit Union"), ("bank-mine", "Test Savings")] {
+            try await store.upsertItem(Item(id: id, institutionID: "ins_\(id)", institutionName: name, status: .ok))
+        }
+        try await store.upsertItem(Item(id: "import:mac-1", institutionID: "", institutionName: "Test Statement", status: .ok))
+        let items = try await store.loadItems()
+
+        // A Mac with sync off and no Plaid keys: the iPhone's copies have no sign-in here.
+        #expect(DeviceSyncDeleteAll.banksToDisconnect(items, linkedHere: { _ in false }).isEmpty)
+        let none = try await DeviceSyncDeleteAll.run(store: store, banks: []) { _ in
+            Issue.record("nothing should be removed at Plaid")
+        }
+        #expect(none.deletedEverything)
+        #expect(try await store.loadItems().isEmpty)
+
+        // One linked here: only that one is removed at Plaid; imports never are.
+        let linked = DeviceSyncDeleteAll.banksToDisconnect(items, linkedHere: { $0 == "bank-mine" })
+        #expect(linked.map(\.id) == ["bank-mine"])
+    }
 }

@@ -28,7 +28,7 @@ extension DeviceSyncController {
             peerView.sent(built.bundle)
             cycles.resetRetries()
             clearProblem()
-            if let bundle = await Self.decode(data), bundle.deviceID == macHello.deviceID, bundle.role == .mac {
+            if case .bundle(let bundle) = await decode(data), bundle.deviceID == macHello.deviceID, bundle.role == .mac {
                 inbox.append(Inbound(bundle: bundle, waiter: nil))
             }
         } catch {
@@ -50,10 +50,11 @@ extension DeviceSyncController {
             setProblem("Update Finances on your iPhone and Mac so they can sync.")
         case .counted(let attempt, _):
             log.notice("nearby exchange failed, code \(code, privacy: .public), attempt \(attempt, privacy: .public)")
-            // Sync now: say what went wrong (a network failure the Nearby client didn't name is the Mac not answering).
+            // Sync now: say what went wrong: the Mac wasn't found, or it was there and didn't answer (a pairing code it
+            // has since replaced). A network failure the Nearby client didn't name is the Mac not found.
             if userStarted {
-                setProblem(error is DeviceSyncError ? Self.sentence(for: error, during: .syncing)
-                           : "Your Mac wasn't found. Open Finances on your Mac.")
+                setProblem(Self.sentence(for: error is DeviceSyncError ? error : DeviceSyncError.connectionFailed,
+                                         during: .syncing))
             }
         }
     }

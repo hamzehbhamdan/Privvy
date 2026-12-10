@@ -410,6 +410,8 @@ actor FakeDevice {
     private var saveBeforeNextWrite = false
     private var failNextWrite = false
     private var unknownFolders: Set<String> = []
+    /// Folders whose files can't be opened just now (a locked iPhone): their values aren't read at all.
+    private var lockedFolders: Set<String> = []
 
     init(store: BackupPayload, extras: [String: Data], state: DeviceSyncState) {
         self.store = store
@@ -449,11 +451,13 @@ actor FakeDevice {
 
     func readExtras() throws -> SyncExtras {
         try alive()
-        return SyncExtras(extras, unknownFolders: unknownFolders)
+        let readable = extras.filter { !DeviceSyncApply.isIn(lockedFolders, $0.key) }
+        return SyncExtras(readable, unknownFolders: unknownFolders, lockedFolders: lockedFolders)
     }
 
     func setStore(_ p: BackupPayload) { store = p; saves += 1 }
     func setUnknownFolders(_ f: Set<String>) { unknownFolders = f }
+    func setLockedFolders(_ f: Set<String>) { lockedFolders = f }
 
     func writeExtras(_ written: SyncExtras) throws {
         try alive()

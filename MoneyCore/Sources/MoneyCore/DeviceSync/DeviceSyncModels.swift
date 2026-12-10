@@ -72,6 +72,11 @@ public enum DeviceSyncError: Error, Equatable, Sendable {
     /// This device's sync files are there but can't be read yet: an iPhone not unlocked since it started. Nothing was
     /// started; trying again later (after an unlock) works.
     case filesUnavailable
+    /// Nearby: the paired Mac was there (its service was seen, or it answered the handshake) but no session finished:
+    /// the handshake failed or stalled, as with a pairing code the Mac has since replaced. `.connectionFailed` and
+    /// `.timedOut` mean it wasn't found at all.
+    /// Last, so the codes the log carries for the others stay as they were.
+    case noAnswer
 }
 
 /// Everything this device remembers between syncs. Holds no secrets.

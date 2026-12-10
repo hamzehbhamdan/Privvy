@@ -325,6 +325,10 @@ private struct SettingsDeleteSheet: View {
                     Text("This permanently deletes every account, transaction, budget and manual asset on this phone, and removes your Plaid keys and bank sign-ins from the Keychain. It cannot be undone.")
                     Text("Each linked bank is disconnected at Plaid. That does not free the slot: Plaid Trial allows 10 Items in total and a removed one still counts.")
                         .foregroundStyle(Theme.rust)
+                    // Sync has been on: the Mac lets the iPhone's banks go too.
+                    if let note = DeviceSyncWording.deleteAllNote(thisDevice: "iPhone", syncWasSetUp: app.deviceSync.syncWasSetUp) {
+                        Text(note)
+                    }
                 }
                 Section("Type DELETE to confirm") {
                     TextField("DELETE", text: $typed).autocaps(.characters).autocorrectionDisabled()

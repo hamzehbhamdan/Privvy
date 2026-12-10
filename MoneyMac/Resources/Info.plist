@@ -38,7 +38,7 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Finances finds your paired Mac on this network to sync directly with it.</string>
+	<string>Finances lets your paired iPhone find this Mac on this network to sync directly with it.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_finsync._tcp</string>
