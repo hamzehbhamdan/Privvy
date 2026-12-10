@@ -838,6 +838,24 @@ struct CLITransportTests {
 
     // MARK: The client
 
+    /// macOS can answer a send to a peer that just dropped the connection with ENOTCONN, not EPIPE. A socket that was
+    /// never connected gives ENOTCONN every time, on both send and recv, so it drives the real read and write paths.
+    @Test func enotconnIsClosed() throws {
+        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+        try #require(fd >= 0)
+        defer { Darwin.close(fd) }
+        #expect(CLISocket.setNoSigPipe(fd) && CLISocket.setNonBlocking(fd))
+        let deadline = ContinuousClock.now + .seconds(1)
+        #expect(throws: CLITransportError.closed) { try CLISocket.writeAll(fd, Data([0, 0, 0, 1, 0]), deadline: deadline) }
+        #expect(throws: CLITransportError.closed) { try CLISocket.readExactly(fd, 4, deadline: deadline) }
+        #expect(throws: CLITransportError.closed) { try CLISocket.readFrame(fd, cap: 16, deadline: deadline) }
+    }
+
+    @Test func peerGoneErrnosAreClosed() {
+        for error in [EPIPE, ECONNRESET, ENOTCONN] { #expect(CLISocket.failure(error) == .closed) }
+        for error in [EBADF, EIO, ENOBUFS] { #expect(CLISocket.failure(error) == .system(error)) }
+    }
+
     @Test func clientConnectErrorsAndClose() async throws {
         #expect(throws: CLITransportError.notFound) { try CLIClientConnection.connect(path: Self.socketPath()) }
 

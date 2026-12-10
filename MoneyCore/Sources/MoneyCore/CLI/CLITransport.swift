@@ -651,12 +651,21 @@ enum CLISocket {
                     }
                     continue
                 }
-                failure = error == ECONNRESET ? .closed : .system(error)
+                failure = Self.failure(error)
                 return
             }
         }
         if let failure { throw failure }
         return out
+    }
+
+    /// What a failed `recv` or `send` means. The peer having gone shows up as EPIPE, ECONNRESET, or (when the
+    /// connection is dropped mid-send) ENOTCONN; all of them are `closed`.
+    static func failure(_ error: Int32) -> CLITransportError {
+        switch error {
+        case EPIPE, ECONNRESET, ENOTCONN: .closed
+        default: .system(error)
+        }
     }
 
     /// One frame's body. The length is checked against `cap` before the body is allocated or read.
@@ -691,7 +700,7 @@ enum CLISocket {
                     }
                     continue
                 }
-                failure = error == EPIPE || error == ECONNRESET ? .closed : .system(error)
+                failure = Self.failure(error)
                 return
             }
         }
