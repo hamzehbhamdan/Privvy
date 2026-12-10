@@ -79,24 +79,22 @@ targets:
     dependencies:
       - package: MoneyCore
       - target: MoneyMacWidgets
-      # SPIKE (cli-spike): built first so Debug builds can carry it (below); never linked or embedded otherwise.
-      - target: FinancesCLISpike
+      # Built first so the app can carry it (below); never linked or embedded otherwise.
+      - target: FinancesCLI
         link: false
         embed: false
     postBuildScripts:
-      # SPIKE (cli-spike): Debug only. Puts the spike CLI in Contents/Helpers, where the sandboxed app may read it:
-      # checking a peer's signature reads its executable, and the sandbox can't read one in the build folder.
-      - name: "Embed CLI spike (Debug)"
+      # Every configuration: puts the `finances` tool in Contents/Helpers, its one home, where the sandboxed app may
+      # read it: checking a peer's signature reads its executable, and the sandbox can't read one in the build folder.
+      - name: "Embed finances"
         script: |
-          if [ "$CONFIGURATION" = "Debug" ]; then
-            mkdir -p "$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/Helpers"
-            # cp, not ditto: ditto writes a temporary file beside the output, which script sandboxing refuses.
-            cp "$BUILT_PRODUCTS_DIR/finances-spike" "$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/Helpers/finances-spike"
-          fi
+          mkdir -p "$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/Helpers"
+          # cp, not ditto: ditto writes a temporary file beside the output, which script sandboxing refuses.
+          cp "$BUILT_PRODUCTS_DIR/finances" "$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/Helpers/finances"
         inputFiles:
-          - $(BUILT_PRODUCTS_DIR)/finances-spike
+          - $(BUILT_PRODUCTS_DIR)/finances
         outputFiles:
-          - $(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Helpers/finances-spike
+          - $(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Helpers/finances
     settings:
       base:
         PRODUCT_NAME: Finances
@@ -114,6 +112,10 @@ targets:
       configs:
         Debug:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+        # Xcode's base entitlements on the Mac are only `get-task-allow`, which it would add to a Release build signed
+        # with a development identity too. Outside Debug the app and `finances` each refuse a peer that has it.
+        Release:
+          CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
     # A shared scheme, so `xcodebuild -scheme MoneyMac` works whatever Xcode's per-user scheme settings say.
     scheme: {}
 
@@ -173,25 +175,26 @@ targets:
         Debug:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
 
-  # SPIKE (cli-spike): a throwaway command-line tool for the CLI spike (docs/cli-scope.md, "Spike result"). It talks
-  # only to the Debug app's spike server in the sync test profile. Signed with the team's Apple Development identity and
-  # no provisioning profile (a bare tool can't carry one).
-  FinancesCLISpike:
+  # The `finances` command-line tool (SPEC section 12b). It runs from
+  # Finances.app/Contents/Helpers and talks only to the running app, over the socket in the App Group container.
+  # Signed with the team's Apple Development identity and no provisioning profile (a bare tool can't carry one), as the
+  # spike proved. The hardened runtime is on in every configuration: the app's peer check refuses a tool without it.
+  FinancesCLI:
     type: tool
     platform: macOS
     deploymentTarget: "26.0"
     sources:
-      - path: FinancesCLISpike
+      - path: FinancesCLI
         excludes:
           - "*.entitlements"
     dependencies:
       - package: MoneyCore
     settings:
       base:
-        PRODUCT_NAME: finances-spike
-        PRODUCT_MODULE_NAME: FinancesCLISpike
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.money.cli-spike
-        CODE_SIGN_ENTITLEMENTS: FinancesCLISpike/FinancesCLISpike.entitlements
+        PRODUCT_NAME: finances
+        PRODUCT_MODULE_NAME: FinancesCLI
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.money.cli
+        CODE_SIGN_ENTITLEMENTS: FinancesCLI/FinancesCLI.entitlements
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: Apple Development
         PROVISIONING_PROFILE_SPECIFIER: ""
@@ -202,4 +205,7 @@ targets:
       configs:
         Debug:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+        # No `get-task-allow` outside Debug, as for the app (above).
+        Release:
+          CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
     scheme: {}

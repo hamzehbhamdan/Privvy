@@ -18,10 +18,9 @@ struct FinancesApp: App {
         // unlock clock too: one Touch ID, both clocks.
         CLIAccess.shared.attach(lock: lock)
         lock.onAuthenticated = { CLIAccess.shared.recordWindowUnlock() }
-        #if DEBUG
-        // SPIKE (cli-spike): the CLI spike's socket server, sync test profile only.
-        CLISpikeServer.startIfTestProfile(lock: lock)
-        #endif
+        // The `finances` command-line tool's socket, in every build and both profiles; it needs the model and the lock.
+        // It listens even while command-line access is off, and Finances launches whether or not it could start.
+        CLIServer.start(app: model, lock: lock)
         // Siri and Shortcuts answer from the same model the window uses (real data, or the demo while it's on).
         AppDependencyManager.shared.add(dependency: model)
         NotificationRouter.shared.app = model
