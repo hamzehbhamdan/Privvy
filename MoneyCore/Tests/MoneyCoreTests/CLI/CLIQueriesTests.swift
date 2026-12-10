@@ -400,7 +400,7 @@ struct CLIQueriesTests {
         #expect(b.freeToSpendCents == m.summary.freeToSpendCents)
         #expect(b.safePerDayCents == m.summary.safePerDayCents)
         #expect(b.status == m.summary.status.rawValue)
-        #expect(b.daysLeft == m.summary.daysLeft)
+        #expect(b.daysLeft == m.summary.daysLeftShown(isCurrentMonth: true))
         #expect(b.lines.count == m.lines.count)
         #expect(b.lines.contains { $0.category == "Drinks & dining" && $0.targetCents == 20_000 })
         for (line, src) in zip(b.lines, m.lines) {
@@ -413,6 +413,18 @@ struct CLIQueriesTests {
         let nov = try CLIQueries.budget(Self.ctx(ins), args: CLIArgs(month: "2026-11"))
         #expect(nov.month == "2026-11")
         #expect(nov.planCents == ins.budget(month: MonthKey(year: 2026, month: 11)).summary.planTotalCents)
+    }
+
+    /// Days left as the Budget screen shows them: today counts in the current month (Dec 6 of 31 → 26), so
+    /// "Safe per day × days left ≈ Free to spend" holds; a past month has none left.
+    @Test func budgetDaysLeftCountsTodayLikeTheBudgetScreen() throws {
+        let ins = Self.insights()
+        let dec = try CLIQueries.budget(Self.ctx(ins), args: CLIArgs())
+        #expect(dec.daysLeft == 26)
+        let free = ins.budget(month: ins.currentMonth).summary.freeToSpendCents
+        if free > 0 { #expect(abs(free - dec.safePerDayCents * Int64(dec.daysLeft)) < Int64(dec.daysLeft)) }
+        let nov = try CLIQueries.budget(Self.ctx(ins), args: CLIArgs(month: "2026-11"))
+        #expect(nov.daysLeft == 0)
     }
 
     // MARK: bills

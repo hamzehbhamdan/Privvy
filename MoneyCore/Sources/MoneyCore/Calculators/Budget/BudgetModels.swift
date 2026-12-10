@@ -110,6 +110,13 @@ public struct BudgetSummary: Hashable, Sendable {
     public var daysInMonth: Int
 }
 
+extension BudgetSummary {
+    /// Days left as the budget screens show them. `daysLeft` counts only the days after today (0 on the last day),
+    /// but Safe per day divides by those days plus today, so in the current month today counts:
+    /// "Safe per day × days left ≈ Free to spend" stays true. Another month shows `daysLeft` as it is.
+    public func daysLeftShown(isCurrentMonth: Bool) -> Int { isCurrentMonth ? daysLeft + 1 : daysLeft }
+}
+
 /// Lines plus summary for a month.
 public struct BudgetMonth: Sendable {
     public var lines: [BudgetLine]

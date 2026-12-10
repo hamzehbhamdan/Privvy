@@ -160,7 +160,8 @@ public enum CLIQueries {
         let s = m.summary
         return CLIBudget(demo: c.demo, month: month.string, planCents: s.planTotalCents, spentCents: s.spentCents,
                          billsDueCents: s.billsDueCents, freeToSpendCents: s.freeToSpendCents,
-                         safePerDayCents: s.safePerDayCents, status: s.status.rawValue, daysLeft: s.daysLeft, lines: lines)
+                         safePerDayCents: s.safePerDayCents, status: s.status.rawValue,
+                         daysLeft: s.daysLeftShown(isCurrentMonth: month == ins.currentMonth), lines: lines)
     }
 
     // MARK: Bills

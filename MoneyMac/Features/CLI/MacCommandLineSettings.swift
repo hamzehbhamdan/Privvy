@@ -45,7 +45,7 @@ struct MacLockAfterRow: View {
             Text("Lock after")
             Text("How long Finances can be in another app before it locks.")
         }
-        .id(revision)
+        .id("lockAfter-\(revision)")
     }
 }
 
@@ -71,7 +71,8 @@ struct MacCommandLineSection: View {
                 Text("Command-line access")
                 Text("Lets `finances` in Terminal read your finances after Touch ID. It can't change them.")
             }
-            .id(revision)
+            // Each row needs its own identity: rows sharing one `.id` in a Form all draw as the first.
+            .id("access-\(revision)")
             // Keeps the unlocked line below current, only while these rows are on screen.
             .task {
                 while !Task.isCancelled {
@@ -85,12 +86,12 @@ struct MacCommandLineSection: View {
                 Text("CLI unlock lasts")
                 Text("Within this time, anything running as you can read your finances through `finances`.")
             }
-            .id(revision)
+            .id("unlockFor-\(revision)")
             Toggle(isOn: changer.binding(\.saveQuestions, CLISettingChange.saveQuestions)) {
                 Text("Save CLI questions to Ask history")
                 Text("Questions asked with `finances ask` show in Ask, like your own.")
             }
-            .id(revision)
+            .id("saveQuestions-\(revision)")
             if access.isUnlocked {
                 LabeledContent {
                     Button("Lock Now") { access.lockNow() }
