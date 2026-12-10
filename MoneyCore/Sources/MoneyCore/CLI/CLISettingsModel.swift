@@ -30,37 +30,45 @@ public enum CLIAccessLevel: String, Sendable, Equatable, CaseIterable {
     }
 }
 
-/// How long one Touch ID keeps the CLI unlocked.
+/// How long one Touch ID keeps the CLI unlocked, or `off`: no Touch ID for reads at all.
 public enum CLIUnlockDuration: String, Sendable, Equatable, CaseIterable {
-    /// A Touch ID for every command.
-    case each
-    case m5 = "5m", h1 = "1h", h8 = "8h", h24 = "24h", d7 = "7d"
+    case m5 = "5m", h1 = "1h", h8 = "8h", h24 = "24h", d7 = "7d", d14 = "14d"
+    /// Reads need no Touch ID. Changing a setting still does.
+    case off
 
     public static let `default`: CLIUnlockDuration = .h24
 
-    /// The name Settings shows: "Every command", or how long ("24 hours").
-    public var title: String { self == .each ? "Every command" : label }
+    /// The name Settings shows: "Off", or how long ("24 hours").
+    public var title: String {
+        switch self {
+        case .d14: "14 days"
+        case .off: "Off"
+        default: label
+        }
+    }
 
-    /// Nil for `.each`, which has no window.
+    /// Nil for `.off`, which has no window.
     public var seconds: Int64? {
         switch self {
-        case .each: nil
         case .m5: 300
         case .h1: 3_600
         case .h8: 28_800
         case .h24: 86_400
         case .d7: 604_800
+        case .d14: 1_209_600
+        case .off: nil
         }
     }
 
     public var label: String {
         switch self {
-        case .each: "every command"
         case .m5: "5 minutes"
         case .h1: "1 hour"
         case .h8: "8 hours"
         case .h24: "24 hours"
         case .d7: "7 days"
+        case .d14: "14 days"
+        case .off: "off"
         }
     }
 }
@@ -119,9 +127,12 @@ public struct CLISettingsModel: Sendable, Equatable {
             return fallback
         }
         let access = stored.access.flatMap(CLIAccessLevel.init(rawValue:)) ?? fallback.access
+        // "each" (a Touch ID for every command) is gone; 5 minutes is the closest strict choice, never the default.
+        let unlock = stored.unlockFor.flatMap { $0 == "each" ? CLIUnlockDuration.m5 : CLIUnlockDuration(rawValue: $0) }
+            ?? fallback.unlockFor
         return CLISettingsModel(
             access: CLIAccessLevel.selectable.contains(access) ? access : .off,
-            unlockFor: stored.unlockFor.flatMap(CLIUnlockDuration.init(rawValue:)) ?? fallback.unlockFor,
+            unlockFor: unlock,
             lockAfter: stored.lockAfter.flatMap(AppLockAfter.init(rawValue:)) ?? fallback.lockAfter,
             saveQuestions: stored.saveQuestions ?? fallback.saveQuestions)
     }
@@ -250,7 +261,7 @@ public enum CLISettingChange: Sendable, Equatable {
     /// current state, taken so callers always pass what the change is made from.
     public func reason(from settings: CLISettingsModel) -> String {
         switch self {
-        case .unlockFor(.each): "require Touch ID for every CLI command"
+        case .unlockFor(.off): "turn off Touch ID for the command line"
         case .unlockFor(let duration): "change how long the CLI stays unlocked to \(duration.label)"
         case .lockAfter(let after): "change how long Finances waits before locking to \(after.label)"
         case .saveQuestions(true): "save CLI questions to Ask history"
@@ -261,11 +272,11 @@ public enum CLISettingChange: Sendable, Equatable {
         }
     }
 
-    /// True when the change loosens nothing: a shorter (or the same) unlock, with "every command" the strictest; a
+    /// True when the change loosens nothing: a shorter (or the same) unlock, with Off the loosest; a
     /// shorter (or the same) lock-after; saving off, or unchanged; a lower (or the same) access level.
     public func isStricter(than settings: CLISettingsModel) -> Bool {
         switch self {
-        case .unlockFor(let duration): (duration.seconds ?? 0) <= (settings.unlockFor.seconds ?? 0)
+        case .unlockFor(let duration): (duration.seconds ?? .max) <= (settings.unlockFor.seconds ?? .max)
         case .lockAfter(let after): after.seconds <= settings.lockAfter.seconds
         case .saveQuestions(let save): !save || settings.saveQuestions
         case .access(let level): level.rank <= settings.access.rank

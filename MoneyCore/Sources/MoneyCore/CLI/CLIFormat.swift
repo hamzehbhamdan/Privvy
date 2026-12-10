@@ -134,13 +134,14 @@ public enum CLIFormat {
         switch payload {
         case .status(let p):
             demo = p.demo
+            let touchIDOff = p.unlockFor == CLIUnlockDuration.off.rawValue
             lines = CLITable.pairs([
-                ("Profile", p.profile), ("Command line", p.cliLocked ? "Locked" : "Unlocked"),
+                ("Profile", p.profile), ("Command line", touchIDOff ? "Touch ID off" : p.cliLocked ? "Locked" : "Unlocked"),
                 ("Unlocked until", p.unlockedUntil.map(w.time) ?? "-"), ("Access", w.access(p.access)),
                 ("Unlock lasts", w.unlockFor(p.unlockFor)), ("Lock after", w.lockAfter(p.lockAfter)),
                 ("Save questions", w.onOff(p.saveQuestions)), ("iPhone sync", w.syncMode(p.syncMode)),
                 ("Last iPhone sync", w.ago(p.lastSyncWithIPhone)), ("Engine", w.engine(p.engine)),
-            ], styles: ["Command line": p.cliLocked ? .warn : .good])
+            ], styles: ["Command line": p.cliLocked && !touchIDOff ? .warn : .good])
         case .summary(let p):
             demo = p.demo
             // "All spending": every category, where Home's budget card counts the budgeted ones only.
@@ -333,9 +334,17 @@ public enum CLIFormat {
                                     ("Lock after", w.lockAfter(p.lockAfter)),
                                     ("Save questions", w.onOff(p.saveQuestions))])
         case .unlocked(let p):
-            lines.append(CLILine(p.unlockedUntil.map { "Unlocked until \(w.time($0))." } ?? "Unlocked."))
-        case .locked:
-            lines.append(CLILine("Locked."))
+            if p.touchIDOff == true {
+                lines.append(CLILine("Touch ID is off for the command line; nothing to unlock."))
+            } else {
+                lines.append(CLILine(p.unlockedUntil.map { "Unlocked until \(w.time($0))." } ?? "Unlocked."))
+            }
+        case .locked(let p):
+            if p.touchIDOff == true {
+                lines.append(CLILine("Touch ID is off for the command line, so it stays open. Turn it on in Settings to lock it."))
+            } else {
+                lines.append(CLILine("Locked."))
+            }
         }
 
         if demo { lines.insert(CLILine(demoBanner, .warn), at: 0) }

@@ -13,10 +13,10 @@ final class CLIAccess {
 
     /// The CLI and lock settings, read once from the Keychain at launch and kept here.
     private(set) var settings: CLISettingsModel
-    /// Whether a command that needs the unlock would be let through now: a timed unlock is open, or an "every
-    /// command" grant is waiting. Refreshed whenever the policy changes, when the unlock runs out, and by `refresh()`.
+    /// Whether a command that needs the unlock would be let through now: a timed unlock is open, or Touch ID is Off
+    /// and access is on. Refreshed whenever the policy changes, when the unlock runs out, and by `refresh()`.
     private(set) var isUnlocked = false
-    /// When the timed unlock ends; nil while locked, and under "every command".
+    /// When the timed unlock ends; nil while locked, and under Off.
     private(set) var unlockedUntil: ContinuousClock.Instant?
     /// Moves on when Lock, access Off or a settings change takes the unlock away (`CLIAccessPolicy.generation`). The
     /// request handler notes it when it lets a request through and refuses the answer if it has moved by then.
@@ -47,6 +47,9 @@ final class CLIAccess {
         lock.awayTimeout = .seconds(settings.lockAfter.seconds)
     }
 
+    /// True when Touch ID is Off for the command line: reads need none. Settings changes still do.
+    var touchIDOff: Bool { settings.unlockFor == .off }
+
     /// What to do with one request, now.
     func decide(_ op: CLIOp) -> CLIDecision {
         let decision = policy.decide(op, now: .now)
@@ -54,8 +57,7 @@ final class CLIAccess {
         return decision
     }
 
-    /// The window's Touch ID succeeded (`AppLock.onAuthenticated`). Starts a timed CLI unlock; never an "every command"
-    /// grant.
+    /// The window's Touch ID succeeded (`AppLock.onAuthenticated`). Starts a timed CLI unlock; under Off there is none.
     func recordWindowUnlock() {
         policy.recordUnlock(at: .now, source: .window)
         refresh()
@@ -98,11 +100,11 @@ final class CLIAccess {
         let until = policy.unlockedUntil(now: now)
         if unlocked != isUnlocked { isUnlocked = unlocked }
         if until != unlockedUntil { unlockedUntil = until }
-        scheduleExpiry(unlocked: unlocked, until: until ?? policy.grantExpires(now: now))
+        scheduleExpiry(unlocked: unlocked, until: until)
     }
 
-    /// Wakes once when the unlock should have run out: at the end of the timed unlock, or when a waiting "every
-    /// command" grant expires, as the policy reports them. Left alone while that time doesn't change.
+    /// Wakes once when the timed unlock should have run out, as the policy reports it. Left alone while that time
+    /// doesn't change.
     private func scheduleExpiry(unlocked: Bool, until: ContinuousClock.Instant?) {
         let wake = unlocked ? until : nil
         guard wake != expiry?.at else { return }

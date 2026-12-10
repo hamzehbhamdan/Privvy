@@ -65,8 +65,7 @@ struct CLIRequestHandler: CLIRequestHandling {
     /// answered here.
     @MainActor
     private func admit(_ request: CLIRequest, connection: CLIConnectionID, cancelled: CLICancellation) async -> Step {
-        // The client already hung up: nothing to answer, and nothing used up (a waiting "every command" grant stays for
-        // the next command).
+        // The client already hung up: nothing to answer.
         guard !cancelled.isCancelled else { return .answer(Self.failure(request, .other, Message.cancelled)) }
         let access = CLIAccess.shared
         switch access.decide(request.op) {
@@ -99,8 +98,7 @@ struct CLIRequestHandler: CLIRequestHandling {
     }
 
     /// A Touch ID the CLI asked for was confirmed: starts the CLI's unlock, then decides `op` again straight away.
-    /// Synchronous, so nothing runs between the two: under "every command" the one grant this Touch ID made goes to
-    /// this request, and no other connection can take it first. The window unlocks too (one Touch ID, both clocks),
+    /// Synchronous, so nothing runs between the two. The window unlocks too (one Touch ID, both clocks),
     /// unless command-line access was turned off while the prompt was up.
     @MainActor
     private func recordTouchID(for op: CLIOp) -> CLIDecision {
@@ -122,6 +120,10 @@ struct CLIRequestHandler: CLIRequestHandling {
         let access = CLIAccess.shared
         switch request.op {
         case .unlock:
+            // Under Off there's nothing to unlock: answers at once, with no prompt.
+            if access.touchIDOff {
+                return .answer(Self.success(request, .unlocked(CLIUnlocked(unlockedUntil: nil, touchIDOff: true))))
+            }
             // Always asks, from a terminal or not, and even while unlocked, so the clock starts again.
             switch await access.touchID.authenticate(reason: Self.readReason, cancellation: cancelled) {
             case .confirmed:
@@ -137,7 +139,8 @@ struct CLIRequestHandler: CLIRequestHandling {
             }
         case .lock:
             access.lockNow()
-            return .answer(Self.success(request, .locked(CLILocked())))
+            // Under Off it stops an answer being worked out, but later reads still need nothing.
+            return .answer(Self.success(request, .locked(CLILocked(touchIDOff: access.touchIDOff ? true : nil))))
         case .status:
             if let refusal = await openData(for: request, admittedAt: generation, cancelled: cancelled) {
                 return .answer(refusal)
@@ -166,7 +169,7 @@ struct CLIRequestHandler: CLIRequestHandling {
 
     /// Opens the data (or waits for the window's load), only for an op CLIAccess already let through, so a refused
     /// request never opens the store. Nil once it's ready and the request may still be answered (`interrupted`).
-    /// Nothing is decided again, so no second "every command" grant is used.
+    /// Nothing is decided again.
     @MainActor
     private func openData(for request: CLIRequest, admittedAt generation: UInt64,
                           cancelled: CLICancellation) async -> CLIResponse? {

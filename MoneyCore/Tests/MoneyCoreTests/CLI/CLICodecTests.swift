@@ -48,7 +48,7 @@ struct CLICodecTests {
                           access: "read", unlockFor: "24h", lockAfter: "5m", saveQuestions: false, syncMode: "nearby",
                           lastSyncWithIPhone: "2026-12-09T08:30:00Z", engine: "ollama:llama3")),
         .status(CLIStatus(profile: "real", demo: true, cliLocked: true, unlockedUntil: nil, access: "off",
-                          unlockFor: "each", lockAfter: "never", saveQuestions: true, syncMode: "off",
+                          unlockFor: "off", lockAfter: "never", saveQuestions: true, syncMode: "off",
                           lastSyncWithIPhone: nil, engine: "apple")),
         .summary(CLISummary(demo: false, asOf: "2026-12-09T09:00:00Z", netWorthCents: 12_345_678_901,
                             monthSpentCents: 123_456, budgetPlanCents: 300_000, freeToSpendCents: -4_200,

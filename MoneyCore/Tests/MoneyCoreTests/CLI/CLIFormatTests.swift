@@ -120,6 +120,17 @@ struct CLIFormatTests {
         }
     }
 
+    @Test func unlockAndLockUnderOff() {
+        let unlocked = CLIFormat.render(.unlocked(CLIUnlocked(unlockedUntil: nil, touchIDOff: true)), as: .table)
+        #expect(unlocked == "Touch ID is off for the command line; nothing to unlock.\n")
+        let locked = CLIFormat.render(.locked(CLILocked(touchIDOff: true)), as: .table)
+        #expect(locked == "Touch ID is off for the command line, so it stays open. Turn it on in Settings to lock it.\n")
+        #expect(CLIFormat.render(.locked(CLILocked()), as: .table) == "Locked.\n")
+        #expect(CLIFormat.render(.locked(CLILocked(touchIDOff: true)), as: .json)
+            == "{\"schema\":1,\"touchIDOff\":true,\"type\":\"locked\"}\n")
+        #expect(CLIFormat.render(.locked(CLILocked()), as: .json) == "{\"schema\":1,\"type\":\"locked\"}\n")
+    }
+
     @Test func jsonOmitsNilsAndKeepsSlashes() throws {
         let out = CLIFormat.render(.unlocked(CLIUnlocked(unlockedUntil: nil)), as: .json)
         #expect(out == "{\"schema\":1,\"type\":\"unlocked\"}\n")

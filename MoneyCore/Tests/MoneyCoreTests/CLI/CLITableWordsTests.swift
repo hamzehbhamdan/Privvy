@@ -48,14 +48,20 @@ struct CLITableWordsTests {
         #expect(value(out, "Engine") == "Apple Intelligence")
     }
 
+    @Test func statusUnderOffShowsTouchIDOff() {
+        let out = table(status(unlockedUntil: nil, unlockFor: "off"))
+        #expect(value(out, "Command line") == "Touch ID off")
+        #expect(value(out, "Unlock lasts") == "Off")
+    }
+
     @Test func statusOtherValues() throws {
-        let out = table(status(unlockedUntil: "2026-12-10T21:41:00Z", unlockFor: "each", syncMode: "nearby",
+        let out = table(status(unlockedUntil: "2026-12-10T21:41:00Z", unlockFor: "14d", syncMode: "nearby",
                                lastSync: nil, engine: "ollama:llama3.1:8b", cliLocked: true))
         #expect(value(out, "Command line") == "Locked")
         // Later today: the time alone, as the Settings window shows it.
         let until = try #require(value(out, "Unlocked until"))
         #expect(until.contains("3:41") && until.contains("PM") && !until.contains("Dec"))
-        #expect(value(out, "Unlock lasts") == "Every command")
+        #expect(value(out, "Unlock lasts") == "14 days")
         #expect(value(out, "iPhone sync") == "Nearby")
         #expect(value(out, "Last iPhone sync") == "Never")
         #expect(value(out, "Engine") == "Ollama (llama3.1:8b)")
@@ -194,7 +200,7 @@ struct CLITableWordsTests {
     /// The settings table shows words, so the settings help lists the codes `settings set` takes.
     @Test func settingsHelpListsTheCodes() {
         let help = CLIHelp.text(topic: "settings")
-        #expect(help.contains("cli.unlock-for      each, 5m, 1h, 8h, 24h, 7d"))
+        #expect(help.contains("cli.unlock-for      5m, 1h, 8h, 24h, 7d, 14d, off"))
         #expect(help.contains("app.lock-after      1m, 5m, 15m, 30m, 1h"))
         #expect(help.contains("cli.save-questions  on, off"))
         #expect(help.contains("--no-color"))
