@@ -14,6 +14,10 @@ struct FinancesApp: App {
         _app = State(initialValue: model)
         let lock = AppLock()
         _lock = State(initialValue: lock)
+        // The command-line tool's settings set the window's away time, and a Touch ID in the window starts the CLI's
+        // unlock clock too: one Touch ID, both clocks.
+        CLIAccess.shared.attach(lock: lock)
+        lock.onAuthenticated = { CLIAccess.shared.recordWindowUnlock() }
         #if DEBUG
         // SPIKE (cli-spike): the CLI spike's socket server, sync test profile only.
         CLISpikeServer.startIfTestProfile(lock: lock)

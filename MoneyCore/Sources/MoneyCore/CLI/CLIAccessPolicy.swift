@@ -85,6 +85,16 @@ public struct CLIAccessPolicy: Sendable {
         return now < end ? end : nil
     }
 
+    /// True while a command that needs the unlock would be let through: a timed unlock is open, or an "every command"
+    /// grant is waiting and hasn't expired. Only reports; it uses nothing up.
+    public func isUnlocked(now: ContinuousClock.Instant) -> Bool {
+        guard settings.access != .off, let unlock else { return false }
+        switch unlock {
+        case .window(_, let end): return now < end
+        case .grant(let expires): return settings.unlockFor == .each && now < expires
+        }
+    }
+
     /// In order: access off refuses every op; an elevated op always needs its own Touch ID, even while unlocked; an op
     /// that needs the unlock is locked unless the window is open (or, under "every command", it takes the one waiting
     /// command, which a stale grant can't give); anything else is allowed.

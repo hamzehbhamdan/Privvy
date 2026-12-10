@@ -20,8 +20,16 @@ final class AppLock {
 
     /// Monotonic (keeps counting while the phone sleeps; ignores wall-clock changes).
     private var backgroundedAt: ContinuousClock.Instant?
-    /// How long the app can be away before it locks.
-    let timeout: Duration = .seconds(300)
+    /// How long the app can be away before it locks. Five minutes on the iPhone; the Mac's "Lock after" setting
+    /// (`CLIAccess`) sets it there.
+    @ObservationIgnored var awayTimeout: Duration = .seconds(300)
+
+    #if os(macOS)
+    /// Called after `unlock()`'s Touch ID succeeds, and only then: never when the lock is off, the Mac has no password,
+    /// or the lock is skipped for debugging, so turning the lock off doesn't unlock the CLI for free. Not called by
+    /// `confirmIdentity` (a Settings confirmation isn't an unlock).
+    @ObservationIgnored var onAuthenticated: (@MainActor () -> Void)?
+    #endif
 
     init() {
         isEnabled = AppProfile.defaults.object(forKey: "lock.enabled") as? Bool ?? true
@@ -47,7 +55,7 @@ final class AppLock {
     func willEnterForeground() {
         guard isEnabled, !skipForDebug, let backgroundedAt else { return }
         let elapsed = ContinuousClock.now - backgroundedAt
-        if elapsed >= timeout || elapsed < .zero { isLocked = true }
+        if elapsed >= awayTimeout || elapsed < .zero { isLocked = true }
         self.backgroundedAt = nil
     }
 
@@ -82,10 +90,22 @@ final class AppLock {
                                                       localizedReason: "Unlock your financial data")
             isLocked = !ok
             lastError = nil
+            #if os(macOS)
+            if ok { onAuthenticated?() }
+            #endif
         } catch {
             lastError = "Couldn't unlock. Try again."
         }
     }
+
+    #if os(macOS)
+    /// The CLI's own Touch ID succeeded: the window unlocks too (one Touch ID, both clocks). Not while the lock is off
+    /// or skipped for debugging.
+    func markUnlockedByCLI() {
+        guard isEnabled, !skipForDebug else { return }
+        isLocked = false
+    }
+    #endif
 }
 
 /// Covers the app while locked, and blurs it in the app switcher.

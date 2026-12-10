@@ -35,9 +35,14 @@ struct MacCommands: Commands {
                 .disabled(lock.isLocked)
         }
         CommandGroup(after: .appSettings) {
-            Button("Lock Finances") { lock.lockNow() }
-                .keyboardShortcut("l", modifiers: [.command, .control])
-                .disabled(lock.isLocked || !lock.isEnabled)
+            // Locks the window and ends the command-line tool's unlock. Still there with the window's lock off, while
+            // the CLI is unlocked.
+            Button("Lock Finances") {
+                lock.lockNow()
+                CLIAccess.shared.lockNow()
+            }
+            .keyboardShortcut("l", modifiers: [.command, .control])
+            .disabled((lock.isLocked || !lock.isEnabled) && !CLIAccess.shared.isUnlocked)
         }
     }
 }

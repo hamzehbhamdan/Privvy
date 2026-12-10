@@ -342,4 +342,38 @@ struct CLIAccessPolicyTests {
         each.update(settings: CLISettingsModel(access: .read, unlockFor: .each, lockAfter: .m1), now: t0)
         #expect(each.decide(.summary, now: t0) == .allow)
     }
+
+    @Test func isUnlockedFollowsTheTimedWindow() {
+        let t0 = ContinuousClock.now
+        var policy = Self.policy(.m5)
+        #expect(!policy.isUnlocked(now: t0))
+        policy.recordUnlock(at: t0, source: .window)
+        #expect(policy.isUnlocked(now: t0.advanced(by: .seconds(299))))
+        #expect(!policy.isUnlocked(now: t0.advanced(by: .seconds(300))))
+        policy.lockNow()
+        #expect(!policy.isUnlocked(now: t0))
+
+        policy.recordUnlock(at: t0, source: .cli)
+        policy.update(settings: CLISettingsModel(access: .off, unlockFor: .m5), now: t0)
+        #expect(!policy.isUnlocked(now: t0))
+    }
+
+    @Test func isUnlockedSeesAWaitingGrantWithoutUsingIt() {
+        let t0 = ContinuousClock.now
+        var policy = Self.policy(.each)
+        policy.recordUnlock(at: t0, source: .window)
+        #expect(!policy.isUnlocked(now: t0))
+
+        policy.recordUnlock(at: t0, source: .cli)
+        #expect(policy.isUnlocked(now: t0.advanced(by: .seconds(59))))
+        #expect(!policy.isUnlocked(now: t0.advanced(by: .seconds(60))))
+        // Asking didn't use it up.
+        #expect(policy.isUnlocked(now: t0))
+        #expect(policy.decide(.summary, now: t0) == .allow)
+        #expect(!policy.isUnlocked(now: t0))
+
+        policy.recordUnlock(at: t0, source: .cli)
+        policy.lockNow()
+        #expect(!policy.isUnlocked(now: t0))
+    }
 }
