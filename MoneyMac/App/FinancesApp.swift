@@ -10,6 +10,8 @@ struct FinancesApp: App {
     @State private var router = MacRouter()
 
     init() {
+        // One Finances per profile: a second copy quits here, before the store opens or anything starts.
+        guard CLIInstanceLock.take() else { exit(0) }
         let model = AppModel()
         _app = State(initialValue: model)
         let lock = AppLock()

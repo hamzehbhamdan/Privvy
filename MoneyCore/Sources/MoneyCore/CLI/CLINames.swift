@@ -26,4 +26,20 @@ public enum CLINames {
         let path = container.appendingPathComponent(socketName(testProfile: testProfile)).path
         return path.utf8.count <= maxSocketPathBytes ? path : nil
     }
+
+    /// `finances` holds this lock while it connects, starts Finances and waits for it, so two runs at once start
+    /// Finances only once.
+    public static func launchLockName(testProfile: Bool) -> String {
+        testProfile ? "finances-test.launch.lock" : "finances.launch.lock"
+    }
+
+    /// Finances holds this lock for as long as it runs, so a second copy on the same profile quits at launch.
+    public static func instanceLockName(testProfile: Bool) -> String {
+        testProfile ? "finances-test.instance.lock" : "finances.instance.lock"
+    }
+
+    /// A lock file's path: beside the socket, in the group container.
+    public static func lockPath(container: URL, name: String) -> String {
+        container.appendingPathComponent(name).path
+    }
 }
