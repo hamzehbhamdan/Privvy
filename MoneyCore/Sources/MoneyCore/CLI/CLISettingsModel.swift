@@ -86,33 +86,64 @@ public struct CLISettingsModel: Sendable, Equatable {
     public var lockAfter: AppLockAfter
     public var saveQuestions: Bool
 
-    static let accessKey = "cli.access"
-    static let unlockForKey = "cli.unlockFor"
-    static let lockAfterKey = "lock.after"
-    static let saveQuestionsKey = "cli.saveQuestions"
-
     /// The defaults: access off, a 24-hour unlock, lock after 5 minutes away, CLI questions not saved.
     public init(access: CLIAccessLevel = .off, unlockFor: CLIUnlockDuration = .default,
                 lockAfter: AppLockAfter = .default, saveQuestions: Bool = false) {
         self.access = access; self.unlockFor = unlockFor; self.lockAfter = lockAfter; self.saveQuestions = saveQuestions
     }
 
-    /// A missing or unknown stored value loads as its default.
-    public static func load(_ d: UserDefaults) -> CLISettingsModel {
+    /// Fails closed:
+    /// - a missing item, unreadable data, or anything but a JSON object loads as all defaults
+    /// - a missing or bad field loads as that field's default
+    /// - an access level Settings can't select (`read-write` this round) loads as off
+    public static func load(from store: any CLISettingsStore) -> CLISettingsModel {
         let fallback = CLISettingsModel()
+        guard let data = store.read(), let stored = try? JSONDecoder().decode(Stored.self, from: data) else {
+            return fallback
+        }
+        let access = stored.access.flatMap(CLIAccessLevel.init(rawValue:)) ?? fallback.access
         return CLISettingsModel(
-            access: d.string(forKey: accessKey).flatMap(CLIAccessLevel.init(rawValue:)) ?? fallback.access,
-            unlockFor: d.string(forKey: unlockForKey).flatMap(CLIUnlockDuration.init(rawValue:)) ?? fallback.unlockFor,
-            lockAfter: d.string(forKey: lockAfterKey).flatMap(AppLockAfter.init(rawValue:)) ?? fallback.lockAfter,
-            // Only a stored Bool counts: `bool(forKey:)` would also read strings such as "yes" as true.
-            saveQuestions: d.object(forKey: saveQuestionsKey) as? Bool ?? fallback.saveQuestions)
+            access: CLIAccessLevel.selectable.contains(access) ? access : .off,
+            unlockFor: stored.unlockFor.flatMap(CLIUnlockDuration.init(rawValue:)) ?? fallback.unlockFor,
+            lockAfter: stored.lockAfter.flatMap(AppLockAfter.init(rawValue:)) ?? fallback.lockAfter,
+            saveQuestions: stored.saveQuestions ?? fallback.saveQuestions)
     }
 
-    public func save(_ d: UserDefaults) {
-        d.set(access.rawValue, forKey: Self.accessKey)
-        d.set(unlockFor.rawValue, forKey: Self.unlockForKey)
-        d.set(lockAfter.rawValue, forKey: Self.lockAfterKey)
-        d.set(saveQuestions, forKey: Self.saveQuestionsKey)
+    /// Compact JSON with sorted keys, for example
+    /// `{"cli.access":"read","cli.saveQuestions":false,"cli.unlockFor":"24h","lock.after":"5m"}`.
+    public func save(to store: any CLISettingsStore) throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        try store.write(try encoder.encode(Stored(self)))
+    }
+
+    /// The stored form: the four raw values. Each field decodes on its own, so one bad field doesn't spoil the rest,
+    /// and a value of the wrong JSON type (such as `1` for the Bool) counts as bad.
+    private struct Stored: Codable {
+        var access: String?
+        var unlockFor: String?
+        var lockAfter: String?
+        var saveQuestions: Bool?
+
+        enum CodingKeys: String, CodingKey {
+            case access = "cli.access", unlockFor = "cli.unlockFor", lockAfter = "lock.after"
+            case saveQuestions = "cli.saveQuestions"
+        }
+
+        init(_ model: CLISettingsModel) {
+            access = model.access.rawValue
+            unlockFor = model.unlockFor.rawValue
+            lockAfter = model.lockAfter.rawValue
+            saveQuestions = model.saveQuestions
+        }
+
+        init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            access = try? c.decode(String.self, forKey: .access)
+            unlockFor = try? c.decode(String.self, forKey: .unlockFor)
+            lockAfter = try? c.decode(String.self, forKey: .lockAfter)
+            saveQuestions = try? c.decode(Bool.self, forKey: .saveQuestions)
+        }
     }
 }
 
@@ -172,6 +203,7 @@ public enum CLISettingChange: Sendable, Equatable {
     /// current state, taken so callers always pass what the change is made from.
     public func reason(from settings: CLISettingsModel) -> String {
         switch self {
+        case .unlockFor(.each): "require Touch ID for every CLI command"
         case .unlockFor(let duration): "change how long the CLI stays unlocked to \(duration.label)"
         case .lockAfter(let after): "change how long Finances waits before locking to \(after.label)"
         case .saveQuestions(true): "save CLI questions to Ask history"

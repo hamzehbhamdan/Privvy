@@ -33,6 +33,27 @@ struct CLIAccessPolicyTests {
         #expect(policy.unlockedUntil(now: t0) == nil)
     }
 
+    /// Loading never produces `.readWrite`, but given it directly the policy treats it exactly like `.read`.
+    @Test(arguments: [CLIUnlockDuration.each, .m5, .h24])
+    func readWriteDecidesLikeRead(_ duration: CLIUnlockDuration) {
+        let t0 = ContinuousClock.now
+        var read = CLIAccessPolicy(settings: CLISettingsModel(access: .read, unlockFor: duration))
+        var readWrite = CLIAccessPolicy(settings: CLISettingsModel(access: .readWrite, unlockFor: duration))
+        for op in CLIOp.allCases {
+            #expect(readWrite.decide(op, now: t0) == read.decide(op, now: t0), "locked \(op)")
+        }
+        for source in Self.sources {
+            read.recordUnlock(at: t0, source: source)
+            readWrite.recordUnlock(at: t0, source: source)
+            #expect(readWrite.unlockedUntil(now: t0) == read.unlockedUntil(now: t0))
+            for op in CLIOp.allCases {
+                #expect(readWrite.decide(op, now: t0) == read.decide(op, now: t0), "\(source) \(op)")
+            }
+        }
+        // Read-write is still a level whose ops can be refused: it locks like read.
+        #expect(readWrite.decide(.summary, now: t0.advanced(by: .seconds(604_800))) == .locked)
+    }
+
     @Test func lockedUntilFirstUnlock() {
         let t0 = ContinuousClock.now
         var policy = Self.policy()

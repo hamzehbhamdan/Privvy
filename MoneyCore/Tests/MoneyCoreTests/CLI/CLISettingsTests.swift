@@ -1,59 +1,137 @@
-// The CLI's settings: defaults, storage in UserDefaults, the `finances settings set` keys, the Touch ID reason, strictness.
+// The CLI's settings: defaults, storage (fail closed), the `finances settings set` keys, the Touch ID reason, strictness.
 import Foundation
 import Testing
 @testable import MoneyCore
 
-/// Serialized: the storage tests share one UserDefaults suite.
-@Suite("CLI settings", .serialized)
+@Suite("CLI settings")
 struct CLISettingsTests {
-    static let suiteName = "com.example.money.tests.cli-settings"
-    static let keys = ["cli.access", "cli.unlockFor", "lock.after", "cli.saveQuestions"]
+    static let keys: Set<String> = ["cli.access", "cli.unlockFor", "lock.after", "cli.saveQuestions"]
 
-    /// The shared test suite with every key this model stores cleared.
-    static func freshDefaults() throws -> UserDefaults {
-        let d = try #require(UserDefaults(suiteName: suiteName))
-        for key in keys { d.removeObject(forKey: key) }
-        return d
+    static func store(holding json: String) throws -> InMemoryCLISettingsStore {
+        let store = InMemoryCLISettingsStore()
+        try store.write(Data(json.utf8))
+        return store
     }
 
-    @Test func defaults() throws {
+    @Test func defaults() {
         let expected = CLISettingsModel(access: .off, unlockFor: .h24, lockAfter: .m5, saveQuestions: false)
         #expect(CLISettingsModel() == expected)
         #expect(CLIUnlockDuration.default == .h24)
         #expect(AppLockAfter.default == .m5)
-        #expect(CLISettingsModel.load(try Self.freshDefaults()) == expected)
     }
 
-    @Test func roundTripThroughUserDefaults() throws {
-        let d = try Self.freshDefaults()
+    @Test func roundTripThroughStore() throws {
+        let store = InMemoryCLISettingsStore()
         let model = CLISettingsModel(access: .read, unlockFor: .d7, lockAfter: .m15, saveQuestions: true)
-        model.save(d)
-        #expect(CLISettingsModel.load(d) == model)
-        #expect(d.string(forKey: "cli.access") == "read")
-        #expect(d.string(forKey: "cli.unlockFor") == "7d")
-        #expect(d.string(forKey: "lock.after") == "15m")
-        #expect(d.object(forKey: "cli.saveQuestions") as? Bool == true)
+        try model.save(to: store)
+        #expect(CLISettingsModel.load(from: store) == model)
 
         let back = CLISettingsModel(access: .off, unlockFor: .each, lockAfter: .h1, saveQuestions: false)
-        back.save(d)
-        #expect(CLISettingsModel.load(d) == back)
-        #expect(d.string(forKey: "cli.unlockFor") == "each")
-        #expect(d.object(forKey: "cli.saveQuestions") as? Bool == false)
+        try back.save(to: store)
+        #expect(CLISettingsModel.load(from: store) == back)
     }
 
-    @Test func unknownStoredValueFallsBack() throws {
-        let d = try Self.freshDefaults()
-        d.set("admin", forKey: "cli.access")
-        d.set("forever", forKey: "cli.unlockFor")
-        d.set(42, forKey: "lock.after")
-        d.set("yes", forKey: "cli.saveQuestions")
-        #expect(CLISettingsModel.load(d) == CLISettingsModel())
+    @Test func missingItemLoadsDefaults() {
+        let store = InMemoryCLISettingsStore()
+        #expect(store.read() == nil)
+        #expect(CLISettingsModel.load(from: store) == CLISettingsModel())
+    }
 
-        d.set("READ", forKey: "cli.access")
-        d.set("24H", forKey: "cli.unlockFor")
-        d.set("5 minutes", forKey: "lock.after")
-        d.set("true", forKey: "cli.saveQuestions")
-        #expect(CLISettingsModel.load(d) == CLISettingsModel())
+    @Test func garbageLoadsDefaults() throws {
+        let garbage = ["", "garbage", "null", "[]", "\"read\"", "42", "true", #"{"cli.access":"read""#,
+                       #"[{"cli.access":"read"}]"#, "{}"]
+        for text in garbage {
+            #expect(CLISettingsModel.load(from: try Self.store(holding: text)) == CLISettingsModel(), "\(text)")
+        }
+        let store = InMemoryCLISettingsStore()
+        try store.write(Data([0xFF, 0xFE, 0x7B, 0x00]))
+        #expect(CLISettingsModel.load(from: store) == CLISettingsModel())
+    }
+
+    @Test func badFieldFallsBackPerField() throws {
+        let good = CLISettingsModel(access: .read, unlockFor: .h1, lockAfter: .m15, saveQuestions: true)
+        let fields: [String: String] = [
+            "cli.access": #""read""#, "cli.unlockFor": #""1h""#, "lock.after": #""15m""#, "cli.saveQuestions": "true",
+        ]
+        func json(_ fields: [String: String]) -> String {
+            "{" + fields.sorted { $0.key < $1.key }.map { "\"\($0.key)\":\($0.value)" }.joined(separator: ",") + "}"
+        }
+        #expect(CLISettingsModel.load(from: try Self.store(holding: json(fields))) == good)
+
+        let bad: [(key: String, values: [String], fallback: CLISettingsModel)] = [
+            ("cli.access", [#""admin""#, #""READ""#, #""""#, "1", "true", "null", #"["read"]"#],
+             CLISettingsModel(access: .off, unlockFor: .h1, lockAfter: .m15, saveQuestions: true)),
+            ("cli.unlockFor", [#""forever""#, #""24H""#, #"" 1h""#, "86400", "null", #"{"h":1}"#],
+             CLISettingsModel(access: .read, unlockFor: .h24, lockAfter: .m15, saveQuestions: true)),
+            ("lock.after", [#""never""#, #""5 minutes""#, "42", "false"],
+             CLISettingsModel(access: .read, unlockFor: .h1, lockAfter: .m5, saveQuestions: true)),
+            // Only a JSON boolean counts: not 1, nor a string that reads as true.
+            ("cli.saveQuestions", ["1", #""true""#, #""yes""#, #""on""#, "null"],
+             CLISettingsModel(access: .read, unlockFor: .h1, lockAfter: .m15, saveQuestions: false)),
+        ]
+        for (key, values, fallback) in bad {
+            for value in values {
+                var stored = fields
+                stored[key] = value
+                #expect(CLISettingsModel.load(from: try Self.store(holding: json(stored))) == fallback, "\(key)=\(value)")
+            }
+            var missing = fields
+            missing[key] = nil
+            #expect(CLISettingsModel.load(from: try Self.store(holding: json(missing))) == fallback, "no \(key)")
+        }
+
+        // An unknown extra key changes nothing.
+        var extra = fields
+        extra["cli.admin"] = "true"
+        #expect(CLISettingsModel.load(from: try Self.store(holding: json(extra))) == good)
+    }
+
+    @Test func storedReadWriteLoadsAsOff() throws {
+        let json = #"{"cli.access":"read-write","cli.saveQuestions":true,"cli.unlockFor":"7d","lock.after":"30m"}"#
+        #expect(CLISettingsModel.load(from: try Self.store(holding: json))
+            == CLISettingsModel(access: .off, unlockFor: .d7, lockAfter: .m30, saveQuestions: true))
+
+        let store = InMemoryCLISettingsStore()
+        try CLISettingsModel(access: .readWrite, unlockFor: .h8).save(to: store)
+        #expect(CLISettingsModel.load(from: store) == CLISettingsModel(access: .off, unlockFor: .h8))
+        #expect(CLIAccessLevel.allCases.filter { !CLIAccessLevel.selectable.contains($0) } == [.readWrite])
+    }
+
+    @Test func wireFormatIsCompactJSONWithTheFourKeys() throws {
+        let store = InMemoryCLISettingsStore()
+        try CLISettingsModel(access: .read, unlockFor: .d7, lockAfter: .m15, saveQuestions: true).save(to: store)
+        let data = try #require(store.read())
+        #expect(String(decoding: data, as: UTF8.self)
+            == #"{"cli.access":"read","cli.saveQuestions":true,"cli.unlockFor":"7d","lock.after":"15m"}"#)
+        let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(Set(object.keys) == Self.keys)
+
+        try CLISettingsModel().save(to: store)
+        #expect(String(decoding: try #require(store.read()), as: UTF8.self)
+            == #"{"cli.access":"off","cli.saveQuestions":false,"cli.unlockFor":"24h","lock.after":"5m"}"#)
+    }
+
+    /// Leaves its one small item in place afterwards: nothing is deleted.
+    @Test(.enabled(if: KeychainVault.isUsable(), "The data-protection keychain needs an entitled process"))
+    func keychainStoreRoundTrip() throws {
+        let store = KeychainCLISettingsStore(service: "com.example.money.tests.cli-settings")
+        let model = CLISettingsModel(access: .read, unlockFor: .h8, lockAfter: .m30, saveQuestions: true)
+        try model.save(to: store)
+        #expect(CLISettingsModel.load(from: store) == model)
+        // A second save updates the same item.
+        let back = CLISettingsModel(access: .off, unlockFor: .each, lockAfter: .m1, saveQuestions: false)
+        try back.save(to: store)
+        #expect(CLISettingsModel.load(from: store) == back)
+    }
+
+    /// Unsigned test runners can't use the data-protection keychain: the store then reads nothing, so loading gives
+    /// the defaults (access off), and saving throws.
+    @Test(.enabled(if: !KeychainVault.isUsable(), "Only when the data-protection keychain isn't usable"))
+    func keychainStoreFailsClosedWhenUnusable() {
+        let store = KeychainCLISettingsStore(service: "com.example.money.tests.cli-settings")
+        #expect(store.read() == nil)
+        #expect(CLISettingsModel.load(from: store) == CLISettingsModel())
+        #expect(throws: (any Error).self) { try CLISettingsModel(access: .read).save(to: store) }
     }
 
     @Test func rawValuesAndLabels() {
@@ -130,8 +208,9 @@ struct CLISettingsTests {
         let s = CLISettingsModel(access: .read)
         #expect(try CLISettingChange.parse(key: "cli.unlock-for", value: "7d").reason(from: s)
             == "change how long the CLI stays unlocked to 7 days")
-        #expect(CLISettingChange.unlockFor(.each).reason(from: s)
-            == "change how long the CLI stays unlocked to every command")
+        #expect(CLISettingChange.unlockFor(.each).reason(from: s) == "require Touch ID for every CLI command")
+        #expect(try CLISettingChange.parse(key: "cli.unlock-for", value: "each").reason(from: s)
+            == "require Touch ID for every CLI command")
         #expect(CLISettingChange.unlockFor(.m5).reason(from: s)
             == "change how long the CLI stays unlocked to 5 minutes")
         #expect(CLISettingChange.lockAfter(.m15).reason(from: s)
