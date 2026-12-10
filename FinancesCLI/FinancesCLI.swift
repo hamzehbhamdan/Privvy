@@ -77,13 +77,31 @@ enum FinancesCLI {
         finish(stdout: render(data, invocation))
     }
 
-    /// Sends one request and returns the app's response. `unlock` and `settings set` always show a Touch ID prompt, so
-    /// the tool says it's waiting whenever stderr is a terminal. Any other command is sent first with no prompt
-    /// allowed; only if the app says the command line is locked, and a person is at the terminal, does the tool say
-    /// it's waiting and send it again, this time letting the app ask for Touch ID. A refusal uses up nothing in the app
-    /// (an "every command" grant is spent only on a command it lets through), so the second send costs nothing more.
+    /// Sends one request and returns the app's response. `settings set` always shows a Touch ID prompt, so the tool
+    /// says it's waiting whenever stderr is a terminal. `unlock` does too, except under Off, where the app answers at
+    /// once with no prompt: its wait text is left open (no newline) and erased if that answer comes. Any other
+    /// command is sent first with no prompt allowed; only if the app says the command line is locked, and a person is
+    /// at the terminal, does the tool say it's waiting and send it again, this time letting the app ask for Touch ID.
+    /// A refusal changes nothing in the app, so the second send costs nothing more.
     static func send(_ op: CLIOp, _ args: CLIArgs, on connection: CLIClientConnection,
                      timeout: Duration) throws(CLITransportError) -> CLIResponse {
+        if op == .unlock, isatty(2) != 0 {
+            writeErr(String(touchIDLine.dropLast()))
+            let response: CLIResponse
+            do {
+                response = try connection.exchange(CLIRequest(v: CLICodec.version, op: op, interactive: atTerminal,
+                                                              args: args), timeout: timeout)
+            } catch {
+                writeErr("\n")
+                throw error
+            }
+            if case .unlocked(let unlocked)? = response.data, unlocked.touchIDOff == true {
+                writeErr("\r\u{1B}[2K")
+            } else {
+                writeErr("\n")
+            }
+            return response
+        }
         if op == .unlock || op == .settingsSet {
             if isatty(2) != 0 { writeErr(touchIDLine) }
             return try connection.exchange(CLIRequest(v: CLICodec.version, op: op, interactive: atTerminal, args: args),

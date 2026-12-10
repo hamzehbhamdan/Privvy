@@ -310,7 +310,7 @@ struct CLIAccessPolicyTests {
         shorter.update(settings: Self.read(.m5), now: t0.advanced(by: .seconds(600)))
         #expect(!shorter.isUnlocked(now: t0.advanced(by: .seconds(600))))
         #expect(shorter.generation != s0)
-        // Switched to Touch ID off, and back: the way back locks, which takes the open state away.
+        // Off back to a length locks, which takes the open state away.
         var off = Self.policy(.off)
         let o0 = off.generation
         off.update(settings: Self.read(.h24), now: t0)
@@ -396,5 +396,20 @@ struct CLIAccessPolicyTests {
         policy.update(settings: Self.read(.off), now: now)
         #expect(policy.decide(.summary, now: now) == .allow)
         #expect(policy.generation == g0)
+    }
+
+    /// A window opened before Off must not come back when the length returns.
+    @Test func switchingToOffClearsAnOpenWindow() {
+        var policy = Self.policy(.h24)
+        let now = ContinuousClock.now
+        policy.recordUnlock(at: now, source: .cli)
+        #expect(policy.decide(.summary, now: now) == .allow)
+        let g0 = policy.generation
+        policy.update(settings: Self.read(.off), now: now)
+        #expect(policy.decide(.summary, now: now) == .allow)
+        #expect(policy.generation == g0)
+        policy.update(settings: Self.read(.h24), now: now)
+        #expect(policy.decide(.summary, now: now) == .locked)
+        #expect(policy.unlockedUntil(now: now) == nil)
     }
 }

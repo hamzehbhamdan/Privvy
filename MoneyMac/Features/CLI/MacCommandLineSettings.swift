@@ -97,7 +97,7 @@ struct MacCommandLineSection: View {
                 Text("Questions asked with `finances ask` show in Ask, like your own.")
             }
             .id("saveQuestions-\(revision)")
-            if access.isUnlocked && !access.touchIDOff {
+            if access.isUnlocked {
                 LabeledContent {
                     Button("Lock Now") { access.lockNow() }
                 } label: {
