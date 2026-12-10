@@ -7,9 +7,15 @@ import Testing
 @Suite("CLI privacy")
 struct CLIPrivacyTests {
     typealias Planted = DeviceSyncPrivacyTests.Planted
+    typealias Needle = DeviceSyncPrivacyTests.Needle
+
+    /// The person's own note on a transaction: shown in `tx` on purpose, and nowhere else.
+    static let note = Needle("note", Planted.note)
 
     /// A ledger whose free-text fields carry the planted values. The account's `officialName` holds the full account
-    /// number and the routing number: no payload may ever carry it.
+    /// number and the routing number: no payload may ever carry it. A recurring bill, due within the week so the
+    /// summary lists it too, carries them in its id, its raw bank description and its transaction ids, and the sync
+    /// cursor in its merchant name.
     static func plantedInsights() -> Insights {
         let items = [Item(id: "i1", institutionName: Planted.clientID)]
         let accounts = [
@@ -24,7 +30,13 @@ struct CLIPrivacyTests {
         tx.pending = false
         let prior = CLIQueriesTests.txn("p0", DayKey(2026, 11, 3), 1_000, name: "Card \(Planted.accessToken)",
                                         merchant: "Corner \(Planted.cursor)", category: .groceries)
-        let ledger = Ledger(items: items, accounts: accounts, transactions: [tx, prior],
+        let bill = RecurringStream(
+            id: "stream-\(Planted.accessToken)", accountID: "chk", merchant: "Streamly \(Planted.cursor)",
+            cadence: .monthly, typicalCents: 1_599, lastDay: DayKey(2026, 11, 9), nextDay: DayKey(2026, 12, 9),
+            categoryID: .entertainment, isSubscription: true, source: .plaid,
+            transactionIDs: [Planted.accessToken, Planted.clientID],
+            detail: "ACH \(Planted.fullAccountNumber) routing \(Planted.routingNumber) \(Planted.plaidSecret)")
+        let ledger = Ledger(items: items, accounts: accounts, transactions: [tx, prior], recurring: [bill],
                             securities: [Security(id: "s1", ticker: "VTI", name: "Total Market Fund")],
                             holdings: [Holding(accountID: "inv", securityID: "s1", quantity: 3, price: 300, valueCents: 90_000,
                                                costBasisCents: 80_000)],
@@ -44,23 +56,26 @@ struct CLIPrivacyTests {
     /// - institution name (`client ID`): only in `accounts`, where the bank's name is a column.
     /// - account name (`Plaid secret`): in `accounts` (name), `transactions` (account) and `investments` (account).
     /// - transaction raw name (`access token`): in `transactions` (name).
-    /// - merchant name (`sync cursor`): in `transactions` and in the merchant view of `spending`.
-    /// The full account number and the routing number sit only in `officialName` and are never allowed.
+    /// - merchant name (`sync cursor`): in `transactions`, in the merchant view of `spending`, and as a bill's name in
+    ///   `bills` and the summary's upcoming list.
+    /// - the person's note (`note`): in `transactions` only.
+    /// The full account number and the routing number sit only in `officialName` and a bill's raw description, and
+    /// are never allowed.
     static func frames() throws -> [(label: String, allowing: Set<String>, frame: Data)] {
         let c = CLIContext(insights: plantedInsights(), today: CLIQueriesTests.today, demo: false, lastSyncWithIPhone: nil)
         func frame(_ op: CLIOp, _ p: CLIPayload) throws -> Data {
             try CLICodec.frame(CLIResponse(v: CLICodec.version, op: op, data: p, error: nil))
         }
         return [
-            ("summary", [], try frame(.summary, .summary(CLIQueries.summary(c)))),
+            ("summary", ["sync cursor"], try frame(.summary, .summary(CLIQueries.summary(c)))),
             ("accounts", ["client ID", "Plaid secret"], try frame(.accounts, .accounts(CLIQueries.accounts(c, includeHidden: true)))),
-            ("transactions", ["Plaid secret", "access token", "sync cursor"],
+            ("transactions", ["Plaid secret", "access token", "sync cursor", "note"],
              try frame(.transactions, .transactions(try CLIQueries.transactions(c, args: CLIArgs(all: true))))),
             ("spending/category", [], try frame(.spending, .spending(try CLIQueries.spending(c, args: CLIArgs())))),
             ("spending/merchant", ["sync cursor"],
              try frame(.spending, .spending(try CLIQueries.spending(c, args: CLIArgs(by: "merchant"))))),
             ("budget", [], try frame(.budget, .budget(try CLIQueries.budget(c, args: CLIArgs())))),
-            ("bills", [], try frame(.bills, .bills(CLIQueries.bills(c)))),
+            ("bills", ["sync cursor"], try frame(.bills, .bills(CLIQueries.bills(c)))),
             ("networth", [], try frame(.networth, .networth(try CLIQueries.netWorth(c, args: CLIArgs(history: "all"))))),
             ("cashflow", [], try frame(.cashflow, .cashflow(try CLIQueries.cashFlow(c, args: CLIArgs())))),
             ("investments", ["Plaid secret"], try frame(.investments, .investments(try CLIQueries.investments(c, args: CLIArgs())))),
@@ -71,8 +86,8 @@ struct CLIPrivacyTests {
         let all = try Self.frames()
         #expect(all.count == 10)
         for (label, allowing, frame) in all {
-            #expect(DeviceSyncPrivacyTests.leaks(in: frame, label: label, allowing: allowing).isEmpty,
-                    "\(label): \(DeviceSyncPrivacyTests.leaks(in: frame, label: label, allowing: allowing))")
+            let leaks = DeviceSyncPrivacyTests.leaks(in: frame, label: label, allowing: allowing, extra: [Self.note])
+            #expect(leaks.isEmpty, "\(label): \(leaks)")
         }
     }
 
@@ -83,6 +98,8 @@ struct CLIPrivacyTests {
         #expect(all["transactions"]!.contains(Planted.accessToken) && all["transactions"]!.contains(Planted.cursor))
         #expect(all["spending/merchant"]!.contains(Planted.cursor))
         #expect(all["investments"]!.contains(Planted.plaidSecret))
+        #expect(all["transactions"]!.contains(Planted.note))
+        #expect(all["bills"]!.contains(Planted.cursor) && all["summary"]!.contains(Planted.cursor))
         // Where an allowance isn't given the text is absent.
         #expect(!all["summary"]!.contains(Planted.clientID))
         #expect(!all["transactions"]!.contains(Planted.clientID))

@@ -2,12 +2,16 @@
 import Foundation
 
 extension CLIAnswer {
-    /// `ollamaModel` is the person's own model, when it answered; `computedDirectly` is an answer worked out from the
-    /// numbers without a model. Anything else came from Apple Intelligence. `files` is empty unless the request asked.
+    /// Who answered, in `answeredBy`:
+    /// - `helpText`: nothing could answer, and the answer is Finances' help text: "help", whatever else is set.
+    /// - `ollamaModel`, the person's own model, when it answered: "ollama:<model>".
+    /// - `computedDirectly`, an answer worked out from the numbers without a model: "computed".
+    /// - anything else came from Apple Intelligence: "apple".
+    /// `files` is empty unless the request asked.
     public static func make(question: String, answer: String, ollamaModel: String?, computedDirectly: Bool,
-                            sources: [CLISource], followUps: [String], exports: [CLIExportNote],
-                            files: [CLIExportFile], note: String?, demo: Bool) -> CLIAnswer {
-        let by = ollamaModel.map { "ollama:" + $0 } ?? (computedDirectly ? "computed" : "apple")
+                            helpText: Bool = false, sources: [CLISource], followUps: [String],
+                            exports: [CLIExportNote], files: [CLIExportFile], note: String?, demo: Bool) -> CLIAnswer {
+        let by = helpText ? "help" : ollamaModel.map { "ollama:" + $0 } ?? (computedDirectly ? "computed" : "apple")
         return CLIAnswer(demo: demo, question: question, answer: answer, answeredBy: by, sources: sources,
                          followUps: followUps, exports: exports, files: files, note: note)
     }

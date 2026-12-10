@@ -44,18 +44,20 @@ public struct CLISummary: Codable, Sendable, Equatable {
     public var demo: Bool
     public var asOf: String
     public var netWorthCents: Int64
+    /// All spending this month so far, every category (not only the budgeted ones).
     public var monthSpentCents: Int64
     public var budgetPlanCents: Int64?
-    public var budgetLeftCents: Int64?
+    /// The budget's Free to spend: the plan, less what's spent and the bills still due.
+    public var freeToSpendCents: Int64?
     public var budgetStatus: String?
     /// The next 7 days.
     public var upcoming: [CLIUpcoming]
     public var lastSyncWithIPhone: String?
 
     public init(demo: Bool, asOf: String, netWorthCents: Int64, monthSpentCents: Int64, budgetPlanCents: Int64?,
-                budgetLeftCents: Int64?, budgetStatus: String?, upcoming: [CLIUpcoming], lastSyncWithIPhone: String?) {
+                freeToSpendCents: Int64?, budgetStatus: String?, upcoming: [CLIUpcoming], lastSyncWithIPhone: String?) {
         self.demo = demo; self.asOf = asOf; self.netWorthCents = netWorthCents; self.monthSpentCents = monthSpentCents
-        self.budgetPlanCents = budgetPlanCents; self.budgetLeftCents = budgetLeftCents
+        self.budgetPlanCents = budgetPlanCents; self.freeToSpendCents = freeToSpendCents
         self.budgetStatus = budgetStatus; self.upcoming = upcoming; self.lastSyncWithIPhone = lastSyncWithIPhone
     }
 }
@@ -106,6 +108,7 @@ public struct CLITransaction: Codable, Sendable, Equatable {
     public var accountID: String
     public var merchant: String
     public var name: String
+    /// Negative for money out, positive for money in, as in the app's export.
     public var amountCents: Int64
     public var category: String
     public var categoryID: String
@@ -122,18 +125,25 @@ public struct CLITransaction: Codable, Sendable, Equatable {
 
 public struct CLITransactions: Codable, Sendable, Equatable {
     public var demo: Bool
+    /// The first and last day the matches cover: the period asked for, else the oldest match to today.
     public var from: String
     public var to: String
+    /// The rows returned in `transactions`.
     public var count: Int
+    /// Every transaction that matched, of which `count` are returned (the newest first).
+    public var matched: Int
+    /// True when fewer rows are returned than matched.
     public var truncated: Bool
+    /// The totals of every match, not just the rows returned.
     public var spendingCents: Int64
     public var incomeCents: Int64
     public var transactions: [CLITransaction]
 
-    public init(demo: Bool, from: String, to: String, count: Int, truncated: Bool, spendingCents: Int64,
+    public init(demo: Bool, from: String, to: String, count: Int, matched: Int, truncated: Bool, spendingCents: Int64,
                 incomeCents: Int64, transactions: [CLITransaction]) {
-        self.demo = demo; self.from = from; self.to = to; self.count = count; self.truncated = truncated
-        self.spendingCents = spendingCents; self.incomeCents = incomeCents; self.transactions = transactions
+        self.demo = demo; self.from = from; self.to = to; self.count = count; self.matched = matched
+        self.truncated = truncated; self.spendingCents = spendingCents; self.incomeCents = incomeCents
+        self.transactions = transactions
     }
 }
 
@@ -355,7 +365,8 @@ public struct CLIAnswer: Codable, Sendable, Equatable {
     public var demo: Bool
     public var question: String
     public var answer: String
-    /// "apple", "ollama:<model>" or "computed".
+    /// Who answered: "apple" (Apple Intelligence), "ollama:<model>" (the person's own model), "computed" (worked out
+    /// from the numbers without a model) or "help" (Finances' help text: nothing could answer the question).
     public var answeredBy: String
     public var sources: [CLISource]
     public var followUps: [String]

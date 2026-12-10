@@ -6,10 +6,8 @@ struct InvestmentsView: View {
     @Environment(AppModel.self) private var app
 
     private var ledger: Ledger { app.ledger }
-    private var accounts: [Account] {
-        ledger.accounts.filter { $0.kind == .investment && !$0.isHidden }
-            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-    }
+    /// The accounts listed, the same ones `finances investments` lists.
+    private var accounts: [Account] { InvestmentSummary.shownAccounts(ledger) }
     /// The accounts the headline, the change and the chart count: investment accounts included in net worth.
     private var counted: [Account] { InvestmentSummary.countedAccounts(ledger) }
     private var securities: [String: Security] { Dictionary(ledger.securities.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }) }

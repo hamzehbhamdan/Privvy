@@ -100,7 +100,7 @@ struct CLIQueriesTests {
         let b = ins.budget(month: ins.currentMonth).summary
         #expect(s.budgetPlanCents == 70_000)
         #expect(s.budgetPlanCents == b.planTotalCents)
-        #expect(s.budgetLeftCents == b.freeToSpendCents)
+        #expect(s.freeToSpendCents == b.freeToSpendCents)
         #expect(s.budgetStatus == b.status.rawValue)
         #expect(s.upcoming == ins.upcoming(days: 7).map {
             CLIUpcoming(day: $0.day.iso, title: $0.title, amountCents: $0.cents, kind: $0.kind.rawValue)
@@ -116,7 +116,7 @@ struct CLIQueriesTests {
         let plan = ins.budget(month: ins.currentMonth).summary.planTotalCents
         let s = CLIQueries.summary(Self.ctx(ins))
         if plan == 0 {
-            #expect(s.budgetPlanCents == nil && s.budgetLeftCents == nil && s.budgetStatus == nil)
+            #expect(s.budgetPlanCents == nil && s.freeToSpendCents == nil && s.budgetStatus == nil)
         } else {
             #expect(s.budgetPlanCents == plan)   // the builder drafted one from history
         }
@@ -205,10 +205,96 @@ struct CLIQueriesTests {
         #expect(!t.transactions.contains { $0.accountID == "hid" || $0.accountID == "off" })
         let d3 = t.transactions.first { $0.id == "d3" }
         #expect(d3 == CLITransaction(id: "d3", day: "2026-12-05", account: "Checking", accountID: "chk",
-                                     merchant: "Trader Joe's", name: "Trader Joe's", amountCents: 1_500,
+                                     merchant: "Trader Joe's", name: "Trader Joe's", amountCents: -1_500,
                                      category: "Groceries", categoryID: "groceries", pending: false,
                                      note: "for the party"))
         #expect(t.spendingCents == 20_000 && t.incomeCents == 900_000)
+    }
+
+    /// `count` is the rows returned, `matched` every match, and the totals are the matched rows', whatever the page.
+    @Test func txCountMatchedAndTotalsAgree() throws {
+        var rows: [Transaction] = []
+        for i in 0..<60 {
+            rows.append(Self.txn(String(format: "t%02d", i), DayKey(2026, 11, 1).adding(days: i % 30), 100 + Int64(i)))
+        }
+        let ins = Self.insights(transactions: rows)
+        let allSpending = (0..<60).reduce(Int64(0)) { $0 + 100 + Int64($1) }
+
+        let page = try CLIQueries.transactions(Self.ctx(ins), args: CLIArgs(limit: 10))
+        #expect(page.count == 10 && page.transactions.count == 10)
+        #expect(page.matched == 60)
+        #expect(page.truncated)
+        #expect(page.spendingCents == allSpending && page.incomeCents == 0)
+        #expect(page.from == "2026-11-01" && page.to == "2026-12-06")   // the oldest match to today
+
+        let defaults = try CLIQueries.transactions(Self.ctx(ins), args: CLIArgs())
+        #expect(defaults.count == 50 && defaults.matched == 60 && defaults.truncated)
+        #expect(defaults.spendingCents == allSpending)
+
+        let all = try CLIQueries.transactions(Self.ctx(ins), args: CLIArgs(all: true))
+        #expect(all.count == 60 && all.matched == 60 && !all.truncated)
+        #expect(all.spendingCents == allSpending)
+
+        let none = try CLIQueries.transactions(Self.ctx(ins), args: CLIArgs(search: "nothing like this"))
+        #expect(none.count == 0 && none.matched == 0 && !none.truncated)
+        #expect(none.spendingCents == 0 && none.incomeCents == 0)
+    }
+
+    /// What a person reads is what the query found: rows shown, rows matched, and whose totals they are.
+    @Test func txTableSaysHowManyMatchedAndHowManyAreShown() throws {
+        let ins = Self.insights()
+        let t = try CLIQueries.transactions(Self.ctx(ins), args: CLIArgs(limit: 2))
+        #expect(t.count == 2 && t.matched == 10)
+        let out = CLIFormat.render(.transactions(t), as: .table, locale: CLIFormatTests.en)
+        #expect(out.contains("10 matched from 2026-10-01 to 2026-12-06: spending $200.00, income $9,000.00."))
+        #expect(out.contains("Showing the newest 2 of 10."))
+        let all = try CLIQueries.transactions(Self.ctx(ins), args: CLIArgs(all: true))
+        let whole = CLIFormat.render(.transactions(all), as: .table, locale: CLIFormatTests.en)
+        #expect(whole.contains("10 matched from 2026-10-01 to 2026-12-06"))
+        #expect(!whole.contains("Showing"))
+    }
+
+    /// As in the app's export: money out is negative and money in positive. `--min` and `--max` compare sizes.
+    @Test func txAmountIsNegativeForMoneyOutAndPositiveForMoneyIn() throws {
+        let ins = Self.insights()
+        let t = try CLIQueries.transactions(Self.ctx(ins), args: CLIArgs(all: true))
+        let purchase = try #require(t.transactions.first { $0.id == "d1" })     // Whole Foods, $40.00 out
+        let paycheck = try #require(t.transactions.first { $0.id == "inc-dec" })   // Acme Payroll, $3,000.00 in
+        #expect(purchase.amountCents == -4_000)
+        #expect(paycheck.amountCents == 300_000)
+
+        let export = try #require(DataExport(insights: ins).tables(ExportRequest()).first)
+        func exported(_ day: DayKey, _ name: String) -> Cents? {
+            for row in export.rows {
+                guard case .day(let d) = row[0], d == day, case .text(let n) = row[2], n == name,
+                      case .money(let cents) = row[5] else { continue }
+                return cents
+            }
+            return nil
+        }
+        #expect(exported(DayKey(2026, 12, 2), "Whole Foods") == purchase.amountCents)
+        #expect(exported(DayKey(2026, 12, 1), "Acme Payroll") == paycheck.amountCents)
+
+        let mid = try CLIQueries.transactions(Self.ctx(ins), args: CLIArgs(minCents: 3_000, maxCents: 6_000))
+        #expect(Set(mid.transactions.map(\.id)) == ["d1", "n1", "n2"])
+        #expect(mid.transactions.allSatisfy { $0.amountCents < 0 })
+        let pay = try CLIQueries.transactions(Self.ctx(ins), args: CLIArgs(minCents: 299_999))
+        #expect(Set(pay.transactions.map(\.id)) == ["inc-dec", "inc-nov", "inc-oct"])
+        #expect(pay.transactions.allSatisfy { $0.amountCents == 300_000 })
+        #expect(try CLIQueries.transactions(Self.ctx(ins), args: CLIArgs(maxCents: 1_000)).transactions.map(\.id) == ["n3"])
+    }
+
+    /// `--to` alone reports from the oldest match, as with no period at all, never from 1970.
+    @Test func txToAloneStartsAtTheOldestMatch() throws {
+        let ins = Self.insights()
+        let upTo = try CLIQueries.transactions(Self.ctx(ins), args: CLIArgs(to: "2026-11-15"))
+        #expect(upTo.from == "2026-10-01" && upTo.to == "2026-11-15")
+        #expect(Set(upTo.transactions.map(\.id)) == ["inc-oct", "o1", "inc-nov", "n1", "n2"])
+        let before = try CLIQueries.transactions(Self.ctx(ins), args: CLIArgs(to: "2026-01-31"))
+        #expect(before.matched == 0)
+        #expect(before.from == "2026-01-31" && before.to == "2026-01-31")
+        let from = try CLIQueries.transactions(Self.ctx(ins), args: CLIArgs(from: "2026-11-15"))
+        #expect(from.from == "2026-11-15" && from.to == "2026-12-06")
     }
 
     @Test func txFiltersByCategoryMerchantAccountAmountSearch() throws {
@@ -429,6 +515,24 @@ struct CLIQueriesTests {
                                                              valueCents: 50_000)])
         let two = try CLIQueries.investments(Self.ctx(Insights(ledger: more, netWorthDays: [], today: Self.today)), args: CLIArgs())
         #expect(two.totalCents == 3_000_000 + 50_000)
+    }
+
+    /// The holdings listed are the Investments screen's own accounts, from the one place both read them: visible
+    /// investment accounts (a hidden one is left out, even if it still counts in the total), by name.
+    @Test func investmentsListTheScreensAccounts() throws {
+        var accounts = Self.accounts
+        accounts.append(Account(id: "inv-b", itemID: "i2", name: "Another Brokerage", kind: .investment, currentCents: 10_000))
+        accounts.append(Account(id: "inv-h", itemID: "i2", name: "Hidden IRA", kind: .investment, currentCents: 70_000,
+                                isHidden: true))
+        let ledger = Ledger(items: Self.items, accounts: accounts, securities: Self.securities, holdings: Self.holdings + [
+            Holding(accountID: "inv-b", securityID: "vti", quantity: 1, price: 100, valueCents: 10_000),
+            Holding(accountID: "inv-h", securityID: "aapl", quantity: 1, price: 700, valueCents: 70_000),
+        ])
+        #expect(InvestmentSummary.shownAccounts(ledger).map(\.id) == ["inv-b", "inv"])
+        let i = try CLIQueries.investments(Self.ctx(Insights(ledger: ledger, netWorthDays: [], today: Self.today)),
+                                           args: CLIArgs())
+        #expect(Set(i.holdings.map(\.account)) == ["Brokerage", "Another Brokerage"])
+        #expect(!i.holdings.contains { $0.account == "Hidden IRA" })
     }
 
     @Test func investmentsReturnStopsWhereValuesWereOnlyCarriedForward() throws {

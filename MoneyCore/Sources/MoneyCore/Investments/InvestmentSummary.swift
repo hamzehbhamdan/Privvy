@@ -2,6 +2,12 @@ import Foundation
 
 /// The Investments screen's totals and return, in one place so the screen and the `finances` CLI show the same numbers.
 public enum InvestmentSummary {
+    /// The accounts the screen lists, with their holdings: visible investment accounts, by name.
+    public static func shownAccounts(_ ledger: Ledger) -> [Account] {
+        ledger.accounts.filter { $0.kind == .investment && !$0.isHidden }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
     /// The accounts the headline, the change and the chart count: investment accounts included in net worth.
     public static func countedAccounts(_ ledger: Ledger) -> [Account] {
         ledger.accounts.filter { $0.kind == .investment && $0.includeInNetWorth }

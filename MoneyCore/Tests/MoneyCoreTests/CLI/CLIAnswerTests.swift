@@ -7,9 +7,10 @@ import Testing
 struct CLIAnswerTests {
     static let file = CLIExportFile(title: "Dining", filename: "dining.csv", csv: "a,b\r\n1,2\r\n")
 
-    private func make(ollama: String? = nil, computed: Bool = false, files: [CLIExportFile] = []) -> CLIAnswer {
+    private func make(ollama: String? = nil, computed: Bool = false, help: Bool = false,
+                      files: [CLIExportFile] = []) -> CLIAnswer {
         CLIAnswer.make(question: "How much on food?", answer: "You spent $900.00 on Dining in November.\nThat is up.",
-                       ollamaModel: ollama, computedDirectly: computed,
+                       ollamaModel: ollama, computedDirectly: computed, helpText: help,
                        sources: [CLISource(title: "Spending", detail: "November by category", value: "$900.00"),
                                  CLISource(title: "Budget", detail: "Dining target", value: nil)],
                        followUps: ["What about October?"], exports: [CLIExportNote(title: "Dining", format: "csv")],
@@ -28,6 +29,13 @@ struct CLIAnswerTests {
 
     @Test func answeredByApple() {
         #expect(make().answeredBy == "apple")
+    }
+
+    /// Finances' help text, shown when nothing could answer, never reads as an answer that was worked out.
+    @Test func answeredByHelp() {
+        #expect(make(help: true).answeredBy == "help")
+        #expect(make(computed: true, help: true).answeredBy == "help")
+        #expect(make(computed: true).answeredBy == "computed")
     }
 
     @Test func noteIsPassedThroughUnchanged() {

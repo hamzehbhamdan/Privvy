@@ -33,13 +33,14 @@ enum CLISamples {
             lastSyncWithIPhone: "2026-12-09T07:00:00Z", engine: "ollama:llama3"))),
         ("summary", .summary(CLISummary(
             demo: false, asOf: "2026-12-09", netWorthCents: 12_345_600, monthSpentCents: 182_345,
-            budgetPlanCents: 400_000, budgetLeftCents: 217_655, budgetStatus: "on-track", upcoming: upcoming,
+            budgetPlanCents: 400_000, freeToSpendCents: 217_655, budgetStatus: "on-track", upcoming: upcoming,
             lastSyncWithIPhone: nil))),
         ("accounts", .accounts(CLIAccounts(
             demo: false, accounts: [checking, card], assetsCents: 245_067, debtsCents: 48_210,
             netWorthCents: 196_857))),
         ("transactions", .transactions(CLITransactions(
-            demo: false, from: "2026-12-01", to: "2026-12-09", count: 12, truncated: true, spendingCents: 98_000,
+            demo: false, from: "2026-12-01", to: "2026-12-09", count: 2, matched: 12, truncated: true,
+            spendingCents: 98_000,
             incomeCents: 300_000, transactions: [tx1, tx2]))),
         ("spending", .spending(CLISpending(
             demo: false, month: "2026-11", by: "category", totalCents: 250_000, previousTotalCents: 200_000,
@@ -147,7 +148,8 @@ struct CLIFormatTests {
 
     private func transactions(_ txs: [CLITransaction], demo: Bool = false) -> CLIPayload {
         .transactions(CLITransactions(demo: demo, from: "2026-12-01", to: "2026-12-09", count: txs.count,
-                                      truncated: false, spendingCents: 0, incomeCents: 0, transactions: txs))
+                                      matched: txs.count, truncated: false, spendingCents: 0, incomeCents: 0,
+                                      transactions: txs))
     }
 
     private func tx(merchant: String, amount: Int64, note: String? = nil) -> CLITransaction {
@@ -233,7 +235,38 @@ struct CLIFormatTests {
         #expect(answer.contains("What about October?"))
         #expect(answer.contains("Spending"))
         #expect(answer.contains("One figure is a guess."))
-        #expect(table("transactions").contains("Showing 2 of 12"))
+        let tx = table("transactions")
+        #expect(tx.contains("12 matched from 2026-12-01 to 2026-12-09: spending $980.00, income $3,000.00."))
+        #expect(tx.contains("Showing the newest 2 of 12. Use -n or --all to see more."))
+        #expect(!tx.contains("12 transactions"))
+        let summary = table("summary")
+        #expect(summary.contains("Free to spend") && summary.contains("$2,176.55"))
+        #expect(summary.contains("All spending this month") && summary.contains("$1,823.45"))
+        #expect(!summary.contains("Budget left") && !summary.contains("Spent this month"))
+    }
+
+    /// An answer that offers a file says how to save it; with the files saved, the table doesn't say it again.
+    @Test func answerOffersFilesWithSave() {
+        let one = CLIFormat.render(CLISamples.payloads.first { $0.type == "answer" }!.payload, as: .table, locale: Self.en)
+        #expect(one.contains("This answer offers a file; run again with --save DIR to save it.\n  - Dining (csv)"))
+        #expect(!one.contains("Exports available in Finances"))
+        let two = CLIFormat.render(.answer(CLIAnswer(
+            demo: false, question: "q", answer: "a", answeredBy: "computed", sources: [], followUps: [],
+            exports: [CLIExportNote(title: "Dining", format: "csv"), CLIExportNote(title: "Groceries", format: "excel")],
+            files: [], note: nil)), as: .table, locale: Self.en)
+        #expect(two.contains("This answer offers files; run again with --save DIR to save them."))
+        let none = CLIFormat.render(.answer(CLIAnswer(
+            demo: false, question: "q", answer: "a", answeredBy: "computed", sources: [], followUps: [], exports: [],
+            files: [], note: nil)), as: .table, locale: Self.en)
+        #expect(!none.contains("--save"))
+    }
+
+    @Test func helpAnswerSaysSo() {
+        let out = CLIFormat.render(.answer(CLIAnswer(
+            demo: false, question: "q", answer: "Ask about your spending.", answeredBy: "help", sources: [],
+            followUps: [], exports: [], files: [], note: nil)), as: .table, locale: Self.en)
+        #expect(out.hasSuffix("\nThis is Finances' help text; the question wasn't answered.\n"))
+        #expect(!out.contains("Answered by"))
     }
 
     // MARK: CSV

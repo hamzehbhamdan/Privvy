@@ -118,9 +118,11 @@ public enum CLIFormat {
             ])
         case .summary(let p):
             demo = p.demo
-            var items = [("As of", p.asOf), ("Net worth", m(p.netWorthCents)), ("Spent this month", m(p.monthSpentCents))]
+            // "All spending": every category, where Home's budget card counts the budgeted ones only.
+            var items = [("As of", p.asOf), ("Net worth", m(p.netWorthCents)),
+                         ("All spending this month", m(p.monthSpentCents))]
             if let v = p.budgetPlanCents { items.append(("Budget", m(v))) }
-            if let v = p.budgetLeftCents { items.append(("Budget left", m(v))) }
+            if let v = p.freeToSpendCents { items.append(("Free to spend", m(v))) }
             if let v = p.budgetStatus { items.append(("Budget status", v)) }
             if let v = p.lastSyncWithIPhone { items.append(("Last iPhone sync", v)) }
             lines = CLITable.pairs(items)
@@ -162,10 +164,11 @@ public enum CLIFormat {
                 lines += t.lines()
             }
             lines.append("")
-            lines.append("\(p.count) transaction\(p.count == 1 ? "" : "s") from \(p.from) to \(p.to): "
+            // The totals are every match's, so the line says how many matched; the rows shown may be fewer.
+            lines.append("\(p.matched) matched from \(p.from) to \(p.to): "
                          + "spending \(m(p.spendingCents)), income \(m(p.incomeCents)).")
-            if p.truncated {
-                lines.append("Showing \(p.transactions.count) of \(p.count). Use -n or --all to see more.")
+            if p.transactions.count < p.matched {
+                lines.append("Showing the newest \(p.transactions.count) of \(p.matched). Use -n or --all to see more.")
             }
         case .spending(let p):
             demo = p.demo
@@ -263,7 +266,9 @@ public enum CLIFormat {
             }
             if !p.exports.isEmpty {
                 lines.append("")
-                lines.append("Exports available in Finances")
+                lines.append(p.exports.count == 1
+                             ? "This answer offers a file; run again with --save DIR to save it."
+                             : "This answer offers files; run again with --save DIR to save them.")
                 for e in p.exports { lines.append("  - " + CLITable.clean(e.title) + " (" + CLITable.clean(e.format) + ")") }
             }
             if let note = p.note {
@@ -271,7 +276,11 @@ public enum CLIFormat {
                 lines.append("Note: " + CLITable.cleanKeepingNewlines(note))
             }
             lines.append("")
-            lines.append("Answered by " + (p.answeredBy == "computed" ? "computing from your data" : CLITable.clean(p.answeredBy)) + ".")
+            switch p.answeredBy {
+            case "computed": lines.append("Answered by computing from your data.")
+            case "help": lines.append("This is Finances' help text; the question wasn't answered.")
+            default: lines.append("Answered by " + CLITable.clean(p.answeredBy) + ".")
+            }
         case .settings(let p):
             lines = CLITable.pairs([("Access", p.access), ("Unlock lasts", p.unlockFor), ("Lock after", p.lockAfter),
                                     ("Save questions", p.saveQuestions ? "on" : "off")])

@@ -41,7 +41,7 @@ public enum CLIQueries {
             demo: c.demo, asOf: c.today.iso, netWorthCents: ins.netWorthCents,
             monthSpentCents: ins.summary.totalSpending(range: ins.monthToDate),
             budgetPlanCents: hasPlan ? plan.planTotalCents : nil,
-            budgetLeftCents: hasPlan ? plan.freeToSpendCents : nil,
+            freeToSpendCents: hasPlan ? plan.freeToSpendCents : nil,
             budgetStatus: hasPlan ? plan.status.rawValue : nil,
             upcoming: ins.upcoming(days: 7).map {
                 CLIUpcoming(day: $0.day.iso, title: $0.title, amountCents: $0.cents, kind: $0.kind.rawValue)
@@ -88,15 +88,26 @@ public enum CLIQueries {
         let cap = args.all == true ? maxTransactions : min(max(args.limit ?? defaultTransactions, 1), maxTransactions)
         let returned = Array(hits.rows.prefix(cap))
         let accountNames = Dictionary(ins.ledger.accounts.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
+        // The bank's sign is positive for money out; the CLI uses the app's export's: money out negative, money in
+        // positive. `--min` and `--max` compare sizes, so they don't care.
         let out = returned.map { r in
             CLITransaction(id: r.txn.id, day: r.txn.day.iso, account: accountNames[r.txn.accountID] ?? "Account",
                            accountID: r.txn.accountID, merchant: r.txn.displayMerchant, name: r.txn.name,
-                           amountCents: r.txn.amountCents, category: ins.category(r.categoryID).name,
+                           amountCents: -r.txn.amountCents, category: ins.category(r.categoryID).name,
                            categoryID: r.categoryID.rawValue, pending: r.txn.pending, note: r.txn.note)
         }
-        let from = window?.range.start ?? hits.rows.last?.txn.day ?? c.today
-        return CLITransactions(demo: c.demo, from: from.iso, to: (window?.range.end ?? c.today).iso, count: out.count,
-                               truncated: hits.rows.count > returned.count, spendingCents: hits.spendingCents,
+        // The days the matches cover: the period asked for, or (with no start given) from the oldest match. Rows
+        // come newest first, so that's the last one; with no match at all, the range is just its end.
+        let to = window?.range.end ?? c.today
+        let from: DayKey
+        if let window, args.month != nil || args.from != nil {
+            from = window.range.start
+        } else {
+            from = hits.rows.last?.txn.day ?? to
+        }
+        return CLITransactions(demo: c.demo, from: from.iso, to: to.iso, count: out.count,
+                               matched: hits.rows.count, truncated: hits.rows.count > returned.count,
+                               spendingCents: hits.spendingCents,
                                incomeCents: hits.incomeCents, transactions: out)
     }
 
@@ -208,10 +219,9 @@ public enum CLIQueries {
         let name = args.history ?? "1y"
         let range = try netWorthRange(name)
         let securities = Dictionary(ledger.securities.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        // The Investments screen: holdings of its visible investment accounts, the total and return from its own math.
-        let shown = ledger.accounts.filter { $0.kind == .investment && !$0.isHidden }
+        // The Investments screen: holdings of its accounts, the total and return from its own math.
         var rows: [CLIHolding] = []
-        for a in shown {
+        for a in InvestmentSummary.shownAccounts(ledger) {
             for h in ledger.holdings where h.accountID == a.id {
                 let sec = securities[h.securityID]
                 rows.append(CLIHolding(account: a.name, ticker: sec?.ticker, name: sec?.name ?? sec?.ticker ?? "Unknown",
