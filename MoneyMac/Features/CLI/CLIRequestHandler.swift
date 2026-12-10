@@ -177,16 +177,21 @@ struct CLIRequestHandler: CLIRequestHandling {
         }
         let ollama: OllamaRuntime? = args.engine == "apple" ? nil : app.ollama
         let model = sessions.model(for: connection, fresh: args.newChat == true)
-        if ollama?.usable == true { sessions.usedOllama(connection) }
         // Questions are kept in the chat history only if the person turned that on for the command line.
         let history = CLIAccess.shared.settings.saveQuestions ? app.askHistory : nil
 
         // The engine is asked in a task of its own, so a hang-up can end the wait without waiting for the engine.
+        // Claimed before the task starts and given back when it ends, not when this wait does: a hang-up can't release
+        // the model while the task is still about to use it.
+        guard sessions.claims.began(connection) else { return Self.failure(request, .other, Message.cancelled) }
+        if ollama?.usable == true { sessions.claims.usedEngine(connection) }
+        let runtime = app.ollama
         let finished: Bool = await withCheckedContinuation { continuation in
             let once = AskOnce(continuation)
             let task = Task { @MainActor in
                 await model.ask(question, insights: app.insights, version: app.insightsVersion,
                                 matcher: app.merchantMatcher, ollama: ollama, history: history, holder: .cli)
+                if sessions.claims.finished(connection) { runtime.release(.cli) }
                 once.resume(true)
             }
             cancelled.onCancel {
@@ -402,7 +407,8 @@ private final class AskOnce: Sendable {
 @MainActor
 private final class CLIAskSessions {
     private var models: [CLIConnectionID: AskModel] = [:]
-    private var ollamaUsers: Set<CLIConnectionID> = []
+    /// Which connections hold the person's Ollama model, and when it may be let go.
+    var claims = CLIEngineClaims<CLIConnectionID>()
 
     func model(for id: CLIConnectionID, fresh: Bool) -> AskModel {
         if !fresh, let model = models[id] { return model }
@@ -411,12 +417,10 @@ private final class CLIAskSessions {
         return model
     }
 
-    func usedOllama(_ id: CLIConnectionID) { ollamaUsers.insert(id) }
-
-    /// The last connection to use the person's model lets it go, on the CLI's own holder, never the Ask window's.
+    /// The last connection to use the person's model, once closed and with no ask still running, lets it go (on the
+    /// CLI's own holder, never the Ask window's).
     func close(_ id: CLIConnectionID, ollama: OllamaRuntime) {
         models[id] = nil
-        guard ollamaUsers.remove(id) != nil, ollamaUsers.isEmpty else { return }
-        ollama.release(.cli)
+        if claims.closed(id) { ollama.release(.cli) }
     }
 }
