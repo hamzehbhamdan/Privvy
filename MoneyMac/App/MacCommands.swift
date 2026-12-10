@@ -20,7 +20,8 @@ struct MacCommands: Commands {
         CommandGroup(after: .newItem) {
             Button("Sync Now") { Task { await app.refresh() } }
                 .keyboardShortcut("r")
-                .disabled(lock.isLocked || app.isSyncing || !app.hasLinkedItems)
+                // With device sync on, Sync Now reaches the iPhone, even before its banks have arrived.
+                .disabled(lock.isLocked || app.isSyncing || !(app.hasLinkedItems || app.banksLiveOnPhone))
         }
         CommandMenu("Go") {
             ForEach(MacSection.allCases) { s in

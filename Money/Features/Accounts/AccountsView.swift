@@ -89,20 +89,23 @@ struct AccountsView: View {
 
     private var summaryRow: some View {
         HStack(spacing: 10) {
-            Button {
-                Task { await app.linkNewInstitution() }
-            } label: {
-                Label("Link a bank", systemImage: "plus").lineLimit(1).fixedSize()
+            if !app.banksLiveOnPhone {
+                Button {
+                    Task { await app.linkNewInstitution() }
+                } label: {
+                    Label("Link a bank", systemImage: "plus").lineLimit(1).fixedSize()
+                }
+                .buttonStyle(.pill)
+                .disabled(app.isDemo || app.isLinking)
             }
-            .buttonStyle(.pill)
-            .disabled(app.isDemo || app.isLinking)
             Button {
                 Task { await app.refresh() }
             } label: {
                 Label("Sync", systemImage: "arrow.triangle.2.circlepath").lineLimit(1).fixedSize()
             }
             .buttonStyle(.pillGhost)
-            .disabled(app.isSyncing || !app.hasLinkedItems)
+            // On the Mac with sync on, Sync reaches the iPhone, even before its banks have arrived.
+            .disabled(app.isSyncing || !(app.hasLinkedItems || app.banksLiveOnPhone))
             Spacer()
             if app.isSyncing {
                 ProgressView().controlSize(.small)
@@ -135,7 +138,9 @@ private struct AccountsInstitutionCard: View {
                     WarningBox(text: item.status == .loginRequired
                                ? "Sign in again to keep these accounts syncing."
                                : "Access to this bank expires soon. Reconnect to avoid a gap.")
-                    if Device.isMac {
+                    if app.banksLiveOnPhone {
+                        Text(Self.onIPhone).font(Typography.tiny).foregroundStyle(Theme.muted)
+                    } else if Device.isMac {
                         // Plaid Link runs on the iPhone only for now.
                         Text("Sign in again from Finances on your iPhone.").font(Typography.tiny).foregroundStyle(Theme.muted)
                     } else {
@@ -153,13 +158,20 @@ private struct AccountsInstitutionCard: View {
                         if a.id != accounts.last?.id { Divider().overlay(Theme.line) }
                     }
                 }
-                Button(item.isImported ? "Remove account" : "Remove institution", role: .destructive, action: remove)
-                    .font(Typography.sub)
-                    .foregroundStyle(Theme.rust)
-                    .padding(.top, 4)
+                if !item.isImported && app.banksLiveOnPhone {
+                    Text(Self.onIPhone).font(Typography.tiny).foregroundStyle(Theme.muted).padding(.top, 4)
+                } else {
+                    Button(item.isImported ? "Remove account" : "Remove institution", role: .destructive, action: remove)
+                        .font(Typography.sub)
+                        .foregroundStyle(Theme.rust)
+                        .padding(.top, 4)
+                }
             }
         }
     }
+
+    /// On the Mac with sync on, banks belong to the iPhone.
+    static let onIPhone = "Linking, fixing and removing banks happens on your iPhone."
 }
 
 struct AccountsItemTag: View {
@@ -389,6 +401,7 @@ private struct AccountsStatementsCard: View {
         lib.valueLayouts.removeAll { $0.id == v.id }
         try? lib.save()
         valueLayouts = lib.valueLayouts
+        app.deviceSync.noteLocalChange()
     }
 
     private func forget(_ t: StatementTemplate) {
@@ -396,5 +409,6 @@ private struct AccountsStatementsCard: View {
         lib.templates.removeAll { $0.id == t.id }
         try? lib.save()
         templates = lib.templates
+        app.deviceSync.noteLocalChange()
     }
 }

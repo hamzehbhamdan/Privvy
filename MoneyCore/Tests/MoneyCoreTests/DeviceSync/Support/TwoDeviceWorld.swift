@@ -1,0 +1,633 @@
+import Foundation
+@testable import MoneyCore
+
+/// An iPhone and a Mac (with a second of each to switch to), one transport between them, and the person using them.
+/// Every step the controller takes is mirrored here (Money/Features/DeviceSync/DeviceSyncController*.swift); the work
+/// itself is the real `DeviceSyncApply` over each device's in-memory store. Deterministic for a seed.
+final class SimWorld {
+    /// How often things go wrong while operations run. Quiescence runs without faults.
+    struct Faults {
+        /// A Nearby exchange fails part way (before the hello, after the Mac's reply was built).
+        var dropExchange = 0.08
+        /// One side never merges what it got (the app quit before the merge).
+        var loseDelivery = 0.08
+        /// An iCloud upload reaches the server later (CloudKit retries it), possibly after a newer one.
+        var delayUpload = 0.3
+        /// An edit lands while a merge is worked out (the store write is refused and the merge redone).
+        var editDuringMerge = 0.05
+
+        static let none = Faults(dropExchange: 0, loseDelivery: 0, delayUpload: 0, editDuringMerge: 0)
+    }
+
+    let seed: UInt64
+    var rng: SplitMix64
+    var faults: Faults
+    /// The true time. Each device reads it with its own skew.
+    var clock = Date(timeIntervalSince1970: 1_800_000_000)
+    var skews: [String: TimeInterval] = [:]
+    let phones: [SimDevice]
+    let macs: [SimDevice]
+    var phone: SimDevice
+    var mac: SimDevice
+    var cloud = SimCloud()
+    var log: [String] = []
+    var step = 0
+    var seq = 0
+    var codeNumber = 0
+
+    /// The newest stamp seen for each synced key since the records last started over on either device.
+    var oracle: [String: SyncStamp] = [:]
+    private var epochMarks: [String: Int] = [:]
+    /// First syncs and session changes of each device when the person last did something that starts sync over.
+    private var eventMarks: [String: (firstSyncs: Int, sessions: Int)] = [:]
+    /// Every bundle each device built, encoded, by device ID: for duplicate and stale deliveries.
+    var built: [String: [Data]] = [:]
+    /// The last bundle each device merged, by label: for applying it twice.
+    var lastMerged: [String: DeviceSyncBundle] = [:]
+    /// Stray bundles seen (another device of the same kind syncing through iCloud).
+    var strays = 0
+    var roundTripsToSettle = 0
+    /// The merges of the current step, in order.
+    var mergesThisStep: [DeviceSyncMerged] = []
+    /// The order things happen in once faults stop: which side merges first after a Nearby exchange (nil: either),
+    /// and on iCloud whether the Mac's cycle comes first.
+    var macMergesFirst: Bool?
+    var iCloudMacFirst = false
+    /// A screen to add, rename and delete custom categories, which the app doesn't have (its categories come from the
+    /// starting list and from backups). Only for pinning F7: see `firstSyncFoldDependsOnOrderWhenCategoriesCanBeRenamed`.
+    var categoryEditor = false
+    /// Runs in every round of quiescence, after the round trip (a test of quiescence itself).
+    var duringQuiescence: (() async throws -> Void)?
+
+    init(seed: UInt64, faults: Faults = Faults()) async throws {
+        self.seed = seed
+        self.rng = SplitMix64(seed: seed)
+        self.faults = faults
+        phones = [try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a"),
+                  try SimDevice(label: "iPhone B", role: .phone, deviceID: "sim-iphone-b")]
+        macs = [try SimDevice(label: "Mac A", role: .mac, deviceID: "sim-mac-a"),
+                try SimDevice(label: "Mac B", role: .mac, deviceID: "sim-mac-b")]
+        phone = phones[0]
+        mac = macs[0]
+        for d in phones + macs { try await d.bootstrap() }
+        await markEvent()
+    }
+
+    /// The same world at this moment, with every device copied: to run what's left in another order.
+    init(forkOf w: SimWorld) async throws {
+        seed = w.seed
+        rng = w.rng
+        faults = w.faults
+        clock = w.clock
+        skews = w.skews
+        var copies: [String: SimDevice] = [:]
+        for d in w.phones + w.macs { copies[d.label] = try await d.copy(label: d.label) }
+        phones = w.phones.map { copies[$0.label]! }
+        macs = w.macs.map { copies[$0.label]! }
+        phone = copies[w.phone.label]!
+        mac = copies[w.mac.label]!
+        cloud = w.cloud
+        log = w.log
+        step = w.step
+        seq = w.seq
+        codeNumber = w.codeNumber
+        oracle = w.oracle
+        epochMarks = w.epochMarks
+        eventMarks = w.eventMarks
+        built = w.built
+        lastMerged = w.lastMerged
+        macMergesFirst = w.macMergesFirst
+        iCloudMacFirst = w.iCloudMacFirst
+        categoryEditor = w.categoryEditor
+    }
+
+    // MARK: Time and the log
+
+    func now(_ d: SimDevice) -> Date { clock.addingTimeInterval(skews[d.label] ?? 0) }
+
+    func advance(_ seconds: TimeInterval) { clock = clock.addingTimeInterval(seconds) }
+
+    func note(_ line: String) {
+        log.append("\(step): \(line)")
+    }
+
+    func fail(_ what: String) -> SimViolation {
+        // `DEVICESYNC_LOG=n` prints the last n operations instead of 60 (to replay a failure).
+        let lines = ProcessInfo.processInfo.environment["DEVICESYNC_LOG"].flatMap(Int.init) ?? 60
+        let tail = log.suffix(lines).joined(separator: "\n")
+        return SimViolation(description: "seed \(seed), step \(step): \(what)\nlast operations:\n\(tail)")
+    }
+
+    func other(_ d: SimDevice) -> SimDevice { d.role == .phone ? mac : phone }
+
+    // MARK: Events (the person starts sync over)
+
+    /// The person did something that may start sync over (turning it off, unpairing, undoing, deleting all data, a
+    /// new code, pairing another device): from here, each device may start over at most once.
+    func markEvent() async {
+        for d in phones + macs { eventMarks[d.label] = (await d.firstSyncs, await d.sessionChanges) }
+    }
+
+    func checkStartOvers() async throws {
+        for d in [phone, mac] {
+            guard let mark = eventMarks[d.label] else { continue }
+            let firsts = await d.firstSyncs - mark.firstSyncs, sessions = await d.sessionChanges - mark.sessions
+            if firsts > 1 || sessions > 1 {
+                throw fail("\(d.label) started over more than once for one reset: \(firsts) first syncs, \(sessions) new sessions")
+            }
+        }
+    }
+
+    // MARK: The controller: modes and pairing
+
+    /// `setMode`: turning on (or switching transport) keeps the state; turning on deletes an undo copy left over.
+    func turnOn(_ d: SimDevice, _ m: DeviceSyncMode) async throws {
+        let current = await d.mode
+        guard m != current else { return }
+        if m == .off { try await turnOff(d, removeSyncedBanks: false); return }
+        note("\(d.label) sync on, \(m.rawValue)")
+        if current == .iCloud { await leaveICloud(d) }
+        _ = await d.loadState()
+        if current == .off { await d.setUndo(nil) }
+        await d.setMode(m)
+        await d.resetPeerView()
+    }
+
+    /// `turnOffHoldingGate`.
+    func turnOff(_ d: SimDevice, removeSyncedBanks: Bool, keepUndo: Bool = false) async throws {
+        note("\(d.label) sync off\(removeSyncedBanks ? ", removing the other device's data" : "")")
+        let received = await d.saved?.receivedItemIDs ?? []
+        if await d.mode == .iCloud { await leaveICloud(d) }
+        await d.setMode(.off)
+        await d.setPairing(nil)
+        await d.setCode(nil)
+        await d.resetGate()
+        await d.dropInbox()
+        await d.resetPeerView()
+        if removeSyncedBanks {
+            for id in received.sorted() { try await d.store.deleteItem(id: id) }
+        }
+        await resetState(d)
+        if !keepUndo { await d.setUndo(nil) }
+    }
+
+    /// `resetState`: the journal goes, and the state starts over (if there is one).
+    func resetState(_ d: SimDevice) async {
+        await d.setJournal(nil)
+        guard let s = await d.saved else { return }
+        await d.saveState(s.startingOver())
+    }
+
+    /// `leaveICloud`: this device's records come down; the transport forgets what it delivered.
+    func leaveICloud(_ d: SimDevice) async {
+        cloud.remove(d.deviceID)
+        for x in phones + macs { await x.setDelivered(d.deviceID, nil) }
+        await d.forgetDeliveries()
+    }
+
+    /// Mac, `makePairing`: a new code lets the bound iPhone go, remembering it.
+    func newCode(_ m: SimDevice) async {
+        note("\(m.label) shows a new code")
+        var s = await m.loadState()
+        codeNumber += 1
+        await m.setCode(SimPairing(macDeviceID: m.deviceID, codeNumber: codeNumber))
+        await m.resetGate()
+        s.letPeerGo()
+        await m.saveState(s)
+    }
+
+    /// iPhone, Settings › Nearby then `pair(qrString:)` with the Mac's code.
+    func scan(_ p: SimDevice, _ m: SimDevice) async throws {
+        guard let code = await m.code else { return }
+        note("\(p.label) scans \(m.label)'s code")
+        if await p.mode != .nearby { try await turnOn(p, .nearby) }
+        let state = await p.loadState()
+        if DeviceSyncPolicy.startsOverBeforePairing(state, with: code.macDeviceID) {
+            try await turnOff(p, removeSyncedBanks: false)
+            try await turnOn(p, .nearby)
+        }
+        // What came from another Mac is this iPhone's own before its first bundle to this one.
+        var s = await p.loadState()
+        if s.releaseCopies(notFrom: code.macDeviceID) { await p.saveState(s) }
+        await p.setPairing(code)
+        await p.resetPeerView()
+    }
+
+    /// `undoFirstSync`, offered while sync is on after a first sync and the copy is kept.
+    func undoFirstSync(_ d: SimDevice) async throws {
+        guard var copy = await d.undo, await d.mode != .off, await d.saved?.firstSyncAt != nil else { return }
+        note("\(d.label) undoes the first sync")
+        let saved = await d.saved
+        let before = copy.stateBeforeUndo ?? saved ?? copy.state
+        if copy.stateBeforeUndo == nil {
+            copy.stateBeforeUndo = before
+            await d.setUndo(copy)
+        }
+        let current = try await d.export()
+        let restored = DeviceSyncUndo.restoredPayload(copy, current: current, state: before)
+        try await turnOff(d, removeSyncedBanks: false, keepUndo: true)
+        try await d.store.applySyncedPayload(restored)
+        await d.writeExtras(SyncExtras(copy.extras))
+        await d.setUndo(nil)
+    }
+
+    /// `recordRemoval`: on, any removal; off, only of what this device owns, and only if sync was ever set up.
+    func recordRemoval(_ d: SimDevice, _ itemID: String) async {
+        let t = now(d)
+        if await d.mode != .off {
+            var s = await d.loadState()
+            s.recordRemoval(itemID: itemID, now: t)
+            await d.saveState(s)
+        } else if var s = await d.saved {
+            s.recordRemovalWhileOff(itemID: itemID, now: t)
+            await d.saveState(s)
+        }
+    }
+
+    /// `AppModel.deleteAllData` as far as sync and the store go: sync off, the store emptied and seeded, the dismissed
+    /// suggestions and place lists gone; then the controller's `deletedAllData`: the records keep only the device's
+    /// owner removals of what it held (`DeviceSyncState.afterDeletingAllData`).
+    func deleteAllData(_ d: SimDevice) async throws {
+        note("\(d.label) deletes all data")
+        let mode = await d.mode
+        let banksAreThePhones = d.role == .mac && !DeviceSyncPolicy.macMayUsePlaid(mode: mode)
+        try await turnOff(d, removeSyncedBanks: false)
+        // As the app (`AppModel.deleteAllData`), through the same code: each bank removed at Plaid first, which
+        // deletes it from the store too, then the rest.
+        let banks = banksAreThePhones ? [] : try await d.export().items.filter { !$0.isImported }
+        let store = d.store
+        let outcome = try await DeviceSyncDeleteAll.run(store: store, banks: banks) { try await store.deleteItem(id: $0) }
+        guard outcome.deletedEverything else { throw fail("\(d.label) couldn't delete all data") }
+        try await d.store.bootstrap()
+        await d.editExtras { $0.dismissed = []; $0.placeLists = [:] }
+        if let s = await d.saved { await d.saveState(outcome.syncState(from: s, now: now(d))) }
+    }
+
+    /// `AppModel.importBackup`: the store becomes the backup (Plaid items need a relink); sync's records stay, plus the
+    /// owner's removals of what it no longer holds.
+    func restoreBackup(_ d: SimDevice) async throws {
+        guard let b = await d.backup else { return }
+        note("\(d.label) restores a backup")
+        let before = try await d.export().items
+        try await d.store.importPayload(b)
+        // The controller's `restoredBackup`: what this device owned and no longer holds gets its owner's removal.
+        if var s = await d.saved {
+            s.recordRemovalsOfOwnedItemsGone(before: before, after: try await d.export().items, now: now(d))
+            await d.saveState(s)
+        }
+    }
+
+    // MARK: The controller: cycles
+
+    /// `build`: settle, observe, make the bundle; the state is saved.
+    func build(_ d: SimDevice) async throws -> DeviceSyncPrepared {
+        let state = await d.loadState()
+        let prepared = try await DeviceSyncApply.prepare(state, io: d.io, now: now(d))
+        await d.saveState(prepared.state)
+        await d.wentOut(session: prepared.state.sessionID)
+        try checkBundle(prepared.data, from: d)
+        built[d.deviceID, default: []].append(prepared.data)
+        return prepared
+    }
+
+    /// `deliver`: only the other kind of device, and once bound only that device.
+    func deliver(_ b: DeviceSyncBundle, to d: SimDevice) async {
+        guard await d.mode != .off, b.role != d.role, b.deviceID != d.deviceID else { return }
+        if let peer = await d.saved?.peerDeviceID, b.deviceID != peer { return }
+        await d.enqueue(b)
+    }
+
+    /// `mergeArrived`: the bundle that counts, merged and applied, retried if an edit landed meanwhile.
+    @discardableResult
+    func mergeArrived(_ d: SimDevice) async throws -> DeviceSyncMerged? {
+        for _ in 1...5 {
+            guard await d.mode != .off else { return nil }
+            let snapshot = await d.loadState()
+            let inbox = await d.inbox
+            guard let remote = DeviceSyncPolicy.pickBundle(inbox, state: snapshot,
+                                                          newestWhenUnbound: await d.mode == .iCloud) else {
+                await d.finishInbox(upTo: inbox.count)
+                return nil
+            }
+            if rng.chance(faults.editDuringMerge) { await armEditDuringMerge(d) }
+            let before = try await d.export()
+            let result = try await DeviceSyncApply.mergeAndApply(remote, state: snapshot, io: d.io, now: now(d))
+            await d.disarmEdit()
+            guard case .merged(let merged) = result else {
+                note("\(d.label) merge redone: an edit landed")
+                continue
+            }
+            await d.received(remote)
+            if merged.isFirstSync { await d.firstSyncMerged() }
+            await d.finishInbox(upTo: inbox.count)
+            lastMerged[d.label] = remote
+            mergesThisStep.append(merged)
+            note("\(d.label) merged \(remote.deviceID) (\(merged.changed ? "changed" : "no change")\(merged.isFirstSync ? ", first sync" : ""))")
+            try await checkMerge(on: d, remote: remote, before: before, state: snapshot)
+            return merged
+        }
+        return nil
+    }
+
+    func armEditDuringMerge(_ d: SimDevice) async {
+        guard let t = try? await d.export().transactions.sorted(by: { $0.id < $1.id }).first else { return }
+        let text = "Test note \(rng.int(0...9))"
+        note("\(d.label) edits \(t.id) while a merge is worked out")
+        await d.landEditBeforeNextWrite { store in try await store.setTransactionNote(id: t.id, note: text) }
+    }
+
+    // MARK: Nearby
+
+    /// The Mac's `admitPhone`. `duringWait` runs while it waits its turn behind a running cycle (another phone's whole
+    /// exchange, say).
+    func admitPhone(_ m: SimDevice, phoneID: String, duringWait: (() async throws -> Void)? = nil) async throws -> Bool {
+        guard await m.mode == .nearby else { return false }
+        switch await m.admission(phoneID, state: m.loadState(), now: now(m)) {
+        case .refuse: return false
+        case .letIn: return true
+        case .decide: break
+        }
+        // Waits its turn behind a running cycle, then decides again from the records as they are.
+        try await duringWait?()
+        guard await m.mode == .nearby else { return false }
+        let snapshot = await m.loadState()
+        switch await m.admission(phoneID, state: snapshot, now: now(m)) {
+        case .refuse: return false
+        case .letIn: return true
+        case .decide: break
+        }
+        _ = try await DeviceSyncApply.admit(phoneID, state: snapshot, io: m.io)
+        return true
+    }
+
+    /// The iPhone's `exchangeWithMac`, the Mac's listener on the other end, then both merges (in either order).
+    /// False when the exchange didn't go through.
+    @discardableResult
+    func nearbyExchange(_ p: SimDevice, _ m: SimDevice, duringWait: (() async throws -> Void)? = nil) async throws -> Bool {
+        guard await p.mode == .nearby, let pairing = await p.pairing else { return false }
+        let mine = try await build(p)
+        let reachable = await m.mode == .nearby
+        let codeMatches = await m.code == pairing
+        guard pairing.macDeviceID == m.deviceID, reachable, codeMatches else {
+            note("\(p.label) couldn't reach \(m.label)")
+            return false
+        }
+        if rng.chance(faults.dropExchange / 2) { note("exchange dropped before the hello"); return false }
+        guard try await admitPhone(m, phoneID: p.deviceID, duringWait: duringWait) else {
+            note("\(m.label) refused \(p.label)")
+            return false
+        }
+        let reply = try await build(m)
+        if rng.chance(faults.dropExchange / 2) { note("exchange dropped after the reply was made"); return false }
+        note("\(p.label) and \(m.label) swapped bundles")
+
+        let phoneMerges = !rng.chance(faults.loseDelivery / 2)
+        let macMerges = !rng.chance(faults.loseDelivery / 2)
+        await p.sent(mine.bundle)
+        if let b = try? DeviceSyncCodec.decode(reply.data), b.deviceID == m.deviceID, b.role == .mac { await p.enqueue(b) }
+        if let b = try? DeviceSyncCodec.decode(mine.data), b.deviceID == p.deviceID, b.role == .phone { await deliver(b, to: m) }
+        let macFirst = macMergesFirst ?? rng.chance(0.5)
+        if macFirst, macMerges { try await mergeArrived(m) }
+        if phoneMerges { try await mergeArrived(p) } else { await p.dropInbox(); note("\(p.label) quit before merging") }
+        if !macFirst, macMerges { try await mergeArrived(m) }
+        if !macMerges { await m.dropInbox(); note("\(m.label) quit before merging") }
+        return true
+    }
+
+    // MARK: iCloud
+
+    /// `sendThroughICloud` (upload if the other device lacks something), then a fetch: each record newer than the
+    /// last delivered from its device goes through `receiveFromICloud`, then the merge.
+    func iCloudCycle(_ d: SimDevice, fetch: Bool = true) async throws {
+        guard await d.mode == .iCloud else { return }
+        let mine = try await build(d)
+        if await d.needsSend(mine.bundle) {
+            let delayed = rng.chance(faults.delayUpload)
+            cloud.upload(mine.data, from: d.deviceID, delayed: delayed)
+            await d.sent(mine.bundle)
+            note("\(d.label) uploads\(delayed ? " (late)" : "")")
+        }
+        guard fetch else { return }
+        for record in cloud.records.values.sorted(by: { $0.sender < $1.sender }) where record.sender != d.deviceID {
+            let seen = await d.delivered[record.sender] ?? 0
+            guard record.generation > seen else { continue }
+            await receiveFromICloud(d, record.data)
+            await d.setDelivered(record.sender, record.generation)
+        }
+        try await mergeArrived(d)
+    }
+
+    func receiveFromICloud(_ d: SimDevice, _ data: Data) async {
+        guard await d.mode == .iCloud, let b = try? DeviceSyncCodec.decode(data) else { return }
+        if let s = await d.saved, DeviceSyncPolicy.isFromAnotherDevice(b, state: s) {
+            strays += 1
+            note("\(d.label) ignores a bundle from \(b.deviceID)")
+            return
+        }
+        await deliver(b, to: d)
+    }
+
+    func flushCloud() {
+        let reversed = rng.chance(0.5)
+        note("iCloud uploads land\(reversed ? ", out of order" : "")")
+        cloud.flush(reversed: reversed)
+    }
+
+    // MARK: Scripted runs
+
+    /// Both devices on `mode`, paired.
+    func pairBoth(_ mode: DeviceSyncMode) async throws {
+        try await turnOn(phone, mode)
+        try await turnOn(mac, mode)
+        try await pairUp()
+    }
+
+    /// One fault-free round trip on the transport both are on. Returns the merges, iPhone's first.
+    @discardableResult
+    func roundTrip() async throws -> [DeviceSyncMerged] {
+        step += 1
+        mergesThisStep = []
+        if await phone.mode == .nearby {
+            try await nearbyExchange(phone, mac)
+        } else {
+            try await iCloudCycle(phone)
+            try await iCloudCycle(mac)
+            try await iCloudCycle(phone)
+        }
+        try await afterStep()
+        return mergesThisStep
+    }
+
+    // MARK: Replays
+
+    /// One of `from`'s bundles made before the last one `to` merged from it, in the same session, delivered to `to`
+    /// after it: a stale delivery. It must change nothing. (A bundle of an earlier session isn't replayed: neither
+    /// transport hands one over after a newer session's, see the report.)
+    func deliverStale(from: SimDevice, to: SimDevice) async throws {
+        guard let last = lastMerged[to.label], last.deviceID == from.deviceID else { return }
+        // Only while `to`'s records still hold that merge (a start-over since forgets it, and anything is new again).
+        guard let s = await to.saved, s.peerBundleAt != nil, s.peerSessionID == last.sessionID else { return }
+        let all = (built[from.deviceID] ?? []).compactMap { try? DeviceSyncCodec.decode($0) }
+        let older = all.filter { $0.sessionID == last.sessionID && $0.createdAt < last.createdAt }
+        guard !older.isEmpty else { return }
+        let stale = rng.pick(older)
+        note("\(to.label) gets a stale bundle from \(from.label) (made \(Int(stale.createdAt.timeIntervalSince1970)))")
+        let before = try await to.export()
+        await deliver(stale, to: to)
+        let merged = try await mergeArrived(to)
+        let after = try await to.export()
+        if let merged, merged.changed || DeviceSyncMerge.digest(before) != DeviceSyncMerge.digest(after) {
+            throw fail("\(to.label): a stale bundle changed the data")
+        }
+        lastMerged[to.label] = last
+    }
+
+    /// The bundle this device merged last, delivered again, twice: once as the realistic duplicate (after whatever
+    /// this device did since), once more.
+    ///
+    /// The first may bring back one thing only: the sender's own items (and their rows) as the bundle has them, where
+    /// this device dropped or changed them without the owner's removal (a backup restored here). Any bundle from their
+    /// owner does that ("absence never deletes"; the owner's rows are the truth). Everything else stays as it was:
+    /// every other table, and every synced value whose row was held before, the sender's rows included. The second
+    /// changes nothing at all.
+    ///
+    /// The stamps after each are what the merge's own look at the store gives (this device's edits since, stamped),
+    /// apart from the other device's stamps on fields of a row not held before the delivery: every merge takes those
+    /// again and the next look forgets them, or they came back with their row.
+    func applyTwice(_ d: SimDevice) async throws {
+        guard let b = lastMerged[d.label], await d.inbox.isEmpty, await d.mode != .off else { return }
+        guard let peer = await d.saved?.peerDeviceID, peer == b.deviceID else { return }
+        note("\(d.label) gets its last bundle twice more")
+        // An edit landing during these merges would change the data by itself.
+        let kept = faults
+        faults.editDuringMerge = 0
+        defer { faults = kept }
+        for (n, delivery) in ["again", "a third time"].enumerated() {
+            let before = try await d.export()
+            var expected = await d.loadState()
+            DeviceSyncApply.observe(&expected, payload: before, extras: await d.extras, now: now(d))
+            await deliver(b, to: d)
+            guard let merged = try await mergeArrived(d) else { throw fail("\(d.label): the same bundle \(delivery) wasn't merged") }
+            let after = try await d.export()
+            let parents = EditKeys.parents(before), accounts = Set(before.accounts.map(\.id))
+            let held = { (p: BackupPayload) in EditKeys.extract(p).filter { Self.parentHeld($0.key, parents: parents, accounts: accounts) } }
+            let owners = n == 0 ? Set(b.owned.keys) : []
+            let ownersAccounts = Set((before.accounts + after.accounts).filter { owners.contains($0.itemID) }.map(\.id))
+            let a = comparable(before, dropping: owners, accounts: ownersAccounts)
+            let z = comparable(after, dropping: owners, accounts: ownersAccounts)
+            if (n > 0 && (merged.changed || DeviceSyncMerge.digest(before) != DeviceSyncMerge.digest(after)))
+                || a != z || held(before) != held(after) {
+                let what = Set(a.keys).union(z.keys).sorted().filter { a[$0] != z[$0] }.map { table in
+                    "\(table): before only \(Array((a[table] ?? []).filter { !(z[table] ?? []).contains($0) }.prefix(2))), after only \(Array((z[table] ?? []).filter { !(a[table] ?? []).contains($0) }.prefix(2)))"
+                }
+                let hb = held(before), ha = held(after)
+                let values = Set(hb.keys).union(ha.keys).filter { hb[$0] != ha[$0] }.sorted().prefix(5)
+                throw fail("\(d.label): applying the same bundle \(delivery) changed the data. \(what.joined(separator: "; ")) values: \(Array(values))")
+            }
+            let stamps = await d.saved?.stamps.stamps ?? [:]
+            let moved = Set(expected.stamps.stamps.keys).union(stamps.keys)
+                .filter { expected.stamps.stamps[$0] != stamps[$0] && Self.parentHeld($0, parents: parents, accounts: accounts) }
+            if !moved.isEmpty {
+                throw fail("\(d.label): applying the same bundle \(delivery) moved stamps: \(moved.sorted().prefix(5))")
+            }
+        }
+    }
+
+    // MARK: Invariants after every step
+
+    /// No bundle holds a secret.
+    func checkBundle(_ data: Data, from d: SimDevice) throws {
+        if SimSecrets.contains(SimSecrets.bundleJSON(data)) { throw fail("\(d.label)'s bundle holds a Plaid cursor") }
+    }
+
+    /// No device's sync files hold a secret, and the Mac's store never holds the iPhone's.
+    func checkSecrets() async throws {
+        for d in [phone, mac] {
+            if let s = await d.saved, SimSecrets.contains(SimSecrets.json(s)) { throw fail("\(d.label)'s state holds a secret") }
+            if let j = await d.journal, SimSecrets.contains(SimSecrets.json(j)) { throw fail("\(d.label)'s journal holds a secret") }
+        }
+        for m in macs {
+            let items = try await m.export().items
+            if items.contains(where: { ($0.transactionsCursor ?? "").contains(SimSecrets.cursorMarker) }) {
+                throw fail("\(m.label)'s store holds the iPhone's Plaid cursor")
+            }
+            if let u = await m.undo, SimSecrets.contains(SimSecrets.json(u)) { throw fail("\(m.label)'s undo copy holds a secret") }
+        }
+    }
+
+    /// A merge on the Mac never takes a Plaid item as its own, never brings one the iPhone didn't send, and removes
+    /// one only through the iPhone's removal. A merge on the iPhone never removes a bank.
+    func checkMerge(on d: SimDevice, remote: DeviceSyncBundle, before: BackupPayload, state: DeviceSyncState) async throws {
+        let after = try await d.export()
+        let s = await d.loadState()
+        let beforeBanks = Set(before.items.filter { !$0.isImported }.map(\.id))
+        let afterBanks = Set(after.items.filter { !$0.isImported }.map(\.id))
+        let gone = beforeBanks.subtracting(afterBanks)
+        if d.role == .mac {
+            if let owned = DeviceSyncBundle.owned(items: after.items, state: s).keys.first(where: { !$0.hasPrefix(Item.importPrefix) }) {
+                throw fail("\(d.label) owns Plaid item \(owned) after a merge")
+            }
+            let sent = Set(remote.owned.keys)
+            if let made = afterBanks.subtracting(beforeBanks).first(where: { !sent.contains($0) }) {
+                throw fail("\(d.label)'s merge made Plaid item \(made) the iPhone didn't send")
+            }
+            let removals = Set(remote.removals.filter { $0.deviceID == remote.deviceID }.map(\.itemID))
+                .union(state.removals.values.filter { $0.isByOwner && $0.deviceID != d.deviceID }.map(\.itemID))
+            if let lost = gone.first(where: { !removals.contains($0) }) {
+                throw fail("\(d.label) lost bank \(lost) without the iPhone's removal")
+            }
+        } else if let lost = gone.first {
+            throw fail("\(d.label) lost its bank \(lost) in a merge")
+        }
+    }
+
+    /// Records the newest stamps since the last start-over on either device (see `checkNoEditLost`).
+    func updateOracle() async throws {
+        var startedOver = false
+        for d in [phone, mac] {
+            let e = await d.epochs
+            if epochMarks[d.label] != e { startedOver = true; epochMarks[d.label] = e }
+        }
+        if startedOver { oracle = [:] }
+        for d in [phone, mac] {
+            guard await d.mode != .off, let s = await d.saved else { continue }
+            for (key, stamp) in s.stamps.stamps where !stamp.isBaseline && EditKeys.isSyncable(key) {
+                if let held = oracle[key], !beats(stamp, held) { continue }
+                oracle[key] = stamp
+            }
+        }
+        // A field of a transaction or account that's gone from both devices went with it.
+        let p = try await phone.export(), m = try await mac.export()
+        let parents = EditKeys.parents(p).union(EditKeys.parents(m))
+        let accounts = Set(p.accounts.map(\.id)).union(m.accounts.map(\.id))
+        oracle = oracle.filter { key, _ in Self.parentHeld(key, parents: parents, accounts: accounts) }
+    }
+
+    static func parentHeld(_ key: String, parents: Set<String>, accounts: Set<String>) -> Bool {
+        let parts = key.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+        if (parts.first == "txn" || parts.first == "account"), parts.count >= 3 {
+            return parents.contains(parts[0] + "/" + parts[1...(parts.count - 2)].joined(separator: "/"))
+        }
+        if parts.first == "snapshot", parts.count >= 3 {
+            let account = parts[1...(parts.count - 2)].joined(separator: "/")
+            return account.hasPrefix("manual:") || accounts.contains(account)
+        }
+        return true
+    }
+
+    /// The rule the brief states: the newer stamp wins; an exact tie goes to the iPhone.
+    func beats(_ a: SyncStamp, _ b: SyncStamp) -> Bool {
+        if a.editedAt != b.editedAt { return a.editedAt > b.editedAt }
+        let aPhone = a.deviceID == phone.deviceID, bPhone = b.deviceID == phone.deviceID
+        if aPhone != bPhone { return aPhone }
+        if a.deviceID != b.deviceID { return a.deviceID > b.deviceID }
+        return a.valueHash > b.valueHash && !(a.deleted && b.deleted)
+    }
+
+    /// Everything checked after each operation.
+    func afterStep() async throws {
+        try await checkSecrets()
+        try await checkStartOvers()
+        try await updateOracle()
+    }
+}

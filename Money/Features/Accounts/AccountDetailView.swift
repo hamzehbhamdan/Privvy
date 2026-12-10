@@ -98,7 +98,7 @@ struct AccountDetailView: View {
                             Text(abs(c.diffCents) <= 100 ? "Match" : "Off by \(Fmt.money(abs(c.diffCents)))")
                                 .foregroundStyle(abs(c.diffCents) <= 100 ? Theme.accent : Theme.rust)
                                 .monospacedDigit()
-                            if c.anchorSource == .statement {
+                            if c.anchorSource == .statement, app.receivedImportOwner(accountID: c.accountID) == nil {
                                 Button {
                                     Task { await app.removeStatementBalance(accountID: c.accountID, day: c.day) }
                                 } label: {
@@ -114,9 +114,16 @@ struct AccountDetailView: View {
                         Text("and \(checks.count - 6) older").font(Typography.tiny).foregroundStyle(Theme.muted)
                     }
                 }
-                Button("Check history") { showCheck = true }
-                    .buttonStyle(.pillGhost)
-                    .padding(.top, 4)
+                if let device = app.receivedImportOwner(accountID: a.id) {
+                    // An import from the other device: its statement balances are added there.
+                    Text("Added on your \(device). Add statement balances there.")
+                        .font(Typography.tiny).foregroundStyle(Theme.muted)
+                        .padding(.top, 4)
+                } else {
+                    Button("Check history") { showCheck = true }
+                        .buttonStyle(.pillGhost)
+                        .padding(.top, 4)
+                }
             }
         }
     }

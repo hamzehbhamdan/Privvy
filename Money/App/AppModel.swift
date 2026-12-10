@@ -26,7 +26,7 @@ final class AppModel {
     /// Short-lived message for the toast.
     var toast: String?
     /// Demo shows made-up banks from a separate in-memory store; your real data and keys stay untouched.
-    private(set) var isDemo = UserDefaults.standard.bool(forKey: AppModel.demoKey)
+    private(set) var isDemo = AppProfile.defaults.bool(forKey: AppModel.demoKey)
     /// Real data always comes from Plaid Production. `.demo` only while a demo is showing.
     var mode: PlaidMode { isDemo ? .demo : .production }
     /// Which merchants a phrase like "coffee" covers, as the on-device model judged them. Answers about demo
@@ -68,7 +68,7 @@ final class AppModel {
     /// Every merchant with its totals, rebuilt on each reload.
     private(set) var merchants: [MerchantSummary] = []
     /// Rule suggestions the user said "Not now" to, by merchant key.
-    private(set) var dismissedSuggestions: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "rules.dismissed") ?? [])
+    private(set) var dismissedSuggestions: Set<String> = Set(AppProfile.defaults.stringArray(forKey: AppModel.dismissedSuggestionsKey) ?? [])
     /// Weekly recap and alert switches (Settings → Notifications).
     private(set) var notificationPrefs = NotificationPrefs.load()
     /// Set when iOS has notifications for Money turned off, so Settings can say where to turn them on.
@@ -99,11 +99,37 @@ final class AppModel {
     /// Old builds kept a Demo/Sandbox/Production choice here; only Production remains.
     nonisolated static let legacyModeKey = "plaid.mode"
     nonisolated static let demoKey = "demo.active"
+    /// Merchants whose "always" suggestion was dismissed. Synced between devices, one by one.
+    static let dismissedSuggestionsKey = "rules.dismissed"
+
+    /// Sync with the other device (iCloud or Nearby). Never runs in a demo.
+    let deviceSync = DeviceSyncController()
+    /// What sync reads and writes: always the real store and matcher, never the demo's.
+    var syncedStore: StoreActor { realStore }
+    var syncedMerchantMatcher: MerchantMatcher { realMatcher }
+    /// On the Mac with sync on, banks belong to the iPhone: linking, fixing, refreshing and removing them happen there.
+    var banksLiveOnPhone: Bool { Device.isMac && !DeviceSyncPolicy.macMayUsePlaid(mode: deviceSync.mode) }
+    /// The store a background bank refresh writes to: the app's own, never a second actor on the same file, whose save
+    /// could land between sync's check of the store and its write. Nil when the store didn't open.
+    var backgroundRefreshStore: StoreActor? { storeOpenError == nil ? realStore : nil }
+
+    /// This device holds the bank's Plaid sign-in: it was linked here. A bank without one is a copy from the iPhone (on
+    /// a Mac whose sync was turned off or undone): it's removed from the store only, with no Plaid call. A Keychain read
+    /// that fails counts as signed in, so Plaid is never skipped by mistake.
+    func hasPlaidSignIn(_ itemID: String) -> Bool {
+        do { return try vault.accessToken(itemID: itemID) != nil } catch { return true }
+    }
+
+    /// Some bank here was linked on this device (Delete all data then disconnects it at Plaid).
+    var hasBanksLinkedHere: Bool {
+        !banksLiveOnPhone && ledger.items.contains { !$0.isImported && hasPlaidSignIn($0.id) }
+    }
 
     init() {
         var openError: String?
         do {
-            container = try MoneyContainer.make()
+            // The sync test profile (Debug, `-syncTestStore`) opens its own store; see `AppProfile`.
+            container = try MoneyContainer.make(url: AppProfile.storeURL())
         } catch {
             // Nothing is saved to this stand-in store, so `performLoad` refuses to open instead of letting you link into it.
             log.error("Store failed to open")
@@ -113,8 +139,9 @@ final class AppModel {
         storeOpenError = openError
         realStore = StoreActor(modelContainer: container)
         store = realStore
-        keychainUsable = KeychainVault.isUsable()
-        vault = keychainUsable ? KeychainVault() : InMemoryVault()
+        // The sync test profile never reads or writes the person's Plaid keys and bank sign-ins.
+        keychainUsable = AppProfile.isSyncTest || KeychainVault.isUsable()
+        vault = keychainUsable && !AppProfile.isSyncTest ? KeychainVault() : InMemoryVault()
         insights = Insights(ledger: Ledger(), netWorthDays: [], today: DayKey.today())
     }
 
@@ -137,7 +164,8 @@ final class AppModel {
     }
 
     private func performLoad() async {
-        ExportFiles.purge()
+        // The sync test profile shares the app's temporary folder with the real one: it leaves the real exports alone.
+        if !AppProfile.isSyncTest { ExportFiles.purge() }
         if let storeOpenError {
             phase = .failed("Couldn't open your data: \(storeOpenError)\nClose Finances and open it again. Nothing was changed.")
             return
@@ -145,6 +173,10 @@ final class AppModel {
         do {
             try await realStore.bootstrap()
             try await dropLegacyNonProductionData()
+            // Debug, `-syncTestStore -syncTestSeed`: an empty test store on the iPhone gets a small made-up bank (never a
+            // real store, never the Mac, which gets its banks from the iPhone).
+            _ = try await DeviceSyncTestSeed.seed(realStore, profile: AppProfile.syncTest, role: deviceSync.role, today: today,
+                                                  now: Date())
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("-demo") { isDemo = true }
             #endif
@@ -168,6 +200,11 @@ final class AppModel {
 
     func start() async {
         await load()
+        if phase == .ready {
+            // A merge the app stopped in the middle of is settled before anything below recomputes.
+            await deviceSync.settleAtLaunch(app: self)
+            deviceSync.start(app: self)
+        }
         #if DEBUG
         if !started, phase == .ready, ProcessInfo.processInfo.arguments.contains("-notifyNow") {
             await MoneyNotifier.debugFire(insights: insights, prefs: notificationPrefs)
@@ -206,13 +243,14 @@ final class AppModel {
     }
 
     private func rebuildEngine() {
-        guard !isDemo else { return }
+        // The sync test profile never talks to Plaid.
+        guard !isDemo, !AppProfile.isSyncTest else { return }
         engine = try? PlaidClientFactory.make(mode: .production, store: realStore, vault: vault)
     }
 
     /// Data saved under the old Demo or Sandbox choice isn't real, so it's cleared once. Production data is kept.
     private func dropLegacyNonProductionData() async throws {
-        let defaults = UserDefaults.standard
+        let defaults = AppProfile.defaults
         let raw = defaults.string(forKey: Self.legacyModeKey)
         defaults.removeObject(forKey: Self.legacyModeKey)
         let items = try await realStore.loadItems()
@@ -254,20 +292,25 @@ final class AppModel {
         aiReview.removeAll { mapped.contains($0.normalizedMerchant) }
         updateWidgets()
         Task { await notify() }
-        // Siri phrases name the person's own categories ("how much did I spend on groceries"); never merchants.
-        MoneyShortcuts.updateAppShortcutParameters()
+        // Siri phrases name the person's own categories ("how much did I spend on groceries"); never merchants. Not
+        // the sync test profile's made-up ones.
+        if !AppProfile.isSyncTest { MoneyShortcuts.updateAppShortcutParameters() }
         // Describe new merchants now, so "how much did I spend on coffee?" only waits for the quick step.
         let matcher = merchantMatcher, summary = fresh.summary, day = fresh.today
         Task.detached(priority: .utility) {
             await matcher.prepare(summary.merchantCandidates(in: DayRange(day.adding(days: -364), day)))
         }
+        // Something may have changed: sync sends it if the other device lacks it (ignored in a demo, and during a
+        // merge's own reload).
+        deviceSync.noteLocalChange()
     }
 
     // MARK: Notifications
 
-    /// Reschedules the weekly recap and shows new alerts from the current numbers. Never for demo data.
+    /// Reschedules the weekly recap and shows new alerts from the current numbers. Never for demo data, nor in the
+    /// sync test profile.
     func notify() async {
-        guard !isDemo, phase == .ready, !ledger.accounts.isEmpty else { return }
+        guard !isDemo, !AppProfile.isSyncTest, phase == .ready, !ledger.accounts.isEmpty else { return }
         await MoneyNotifier.update(insights: insights, prefs: notificationPrefs)
     }
 
@@ -351,15 +394,17 @@ final class AppModel {
     nonisolated static let widgetsKey = "widgets.enabled"
 
     /// Whether widgets may show amounts. Off removes the snapshot file, so widgets show nothing private.
-    var widgetsEnabled: Bool = UserDefaults.standard.object(forKey: AppModel.widgetsKey) as? Bool ?? true {
+    var widgetsEnabled: Bool = AppProfile.defaults.object(forKey: AppModel.widgetsKey) as? Bool ?? true {
         didSet {
-            UserDefaults.standard.set(widgetsEnabled, forKey: Self.widgetsKey)
+            AppProfile.defaults.set(widgetsEnabled, forKey: Self.widgetsKey)
             updateWidgets()
         }
     }
 
-    /// Writes the widget snapshot (aggregates only) to the App Group and asks WidgetKit to reload.
+    /// Writes the widget snapshot (aggregates only) to the App Group and asks WidgetKit to reload. The sync test
+    /// profile leaves the widgets (and the snapshot they read) as the real profile left them.
     func updateWidgets() {
+        guard !AppProfile.isSyncTest else { return }
         let insights = insights, isDemo = mode == .demo, enabled = widgetsEnabled
         // Built and written off the main actor, one after another so an older snapshot never lands last.
         let previous = widgetTask
@@ -391,7 +436,7 @@ final class AppModel {
     /// and there's something to compute.
     private var needsRecomputeOnLaunch: Bool {
         guard !isDemo, !ledger.accounts.isEmpty else { return false }
-        let d = UserDefaults.standard
+        let d = AppProfile.defaults
         return d.integer(forKey: Self.recomputeVersionKey) != Recompute.version
             || d.string(forKey: Self.recomputeDayKey) != today.description
     }
@@ -421,10 +466,13 @@ final class AppModel {
     private func recomputeOnce() async {
         do {
             let prices = await Self.marketPrices(ledger: insights.ledger, isDemo: isDemo)
-            let (ledger, summary) = try await Recompute.run(store: store, today: today, now: Date(), prices: prices)
+            // Rows the other device owns keep the categories they came with.
+            let received: Set<String> = isDemo ? [] : deviceSync.receivedItemIDs
+            let (ledger, summary) = try await Recompute.run(store: store, today: today, now: Date(), prices: prices,
+                                                            keepCategoriesForItems: received)
             if !isDemo {
-                UserDefaults.standard.set(Recompute.version, forKey: Self.recomputeVersionKey)
-                UserDefaults.standard.set(today.description, forKey: Self.recomputeDayKey)
+                AppProfile.defaults.set(Recompute.version, forKey: Self.recomputeVersionKey)
+                AppProfile.defaults.set(today.description, forKey: Self.recomputeDayKey)
             }
             needsModelMerchants = summary.needsModel
             try await reload(loaded: ledger)
@@ -471,6 +519,14 @@ final class AppModel {
     func refresh() async {
         guard !isSyncing else { return }
         if isDemo { show("Demo data doesn't sync."); return }
+        if banksLiveOnPhone || AppProfile.isSyncTest {
+            // The Mac's banks come from the iPhone: sync with it instead of Plaid. The sync test profile never talks
+            // to Plaid on either device, so its Sync is the other device's.
+            isSyncing = true
+            defer { isSyncing = false }
+            await deviceSync.syncNow()
+            return
+        }
         guard let engine else {
             show(PlaidClientError.missingCredentials(mode.environment ?? .production).localizedDescription)
             return
@@ -485,12 +541,14 @@ final class AppModel {
         } else if report.newTransactions > 0 {
             show("\(report.newTransactions) new transactions")
         }
+        deviceSync.noteLocalChange()
     }
 
     /// Settings: download every linked account's full history again and rebuild from it. Slow, so it only runs on request.
     func resyncAllHistory() async {
         guard !isSyncing else { return }
         if isDemo { show("Demo data doesn't sync."); return }
+        if banksLiveOnPhone { show("Do this on your iPhone."); return }
         guard let engine else {
             show(PlaidClientError.missingCredentials(mode.environment ?? .production).localizedDescription)
             return
@@ -532,6 +590,7 @@ final class AppModel {
     func resetAccount(_ account: Account) async {
         guard !isSyncing else { return }
         if isDemo { show("Demo data doesn't sync."); return }
+        if banksLiveOnPhone { show("Do this on your iPhone."); return }
         guard let engine else {
             show(PlaidClientError.missingCredentials(mode.environment ?? .production).localizedDescription)
             return
@@ -561,21 +620,28 @@ final class AppModel {
     }
 
     /// Light background sync (BGAppRefreshTask). Runs without the UI.
-    nonisolated static func backgroundSync(deadline: Date) async -> Bool {
-        // Always the real store, even while a demo is showing in the app.
-        guard let container = try? MoneyContainer.make() else { return false }
-        let store = StoreActor(modelContainer: container)
+    /// `app` is the running model: with sync on, one sync cycle follows a refresh that went through.
+    nonisolated static func backgroundSync(deadline: Date, app: AppModel) async -> Bool {
+        // Never in the sync test profile (it doesn't schedule this either): it doesn't talk to Plaid.
+        guard !AppProfile.isSyncTest else { return false }
+        // Always the real store, even while a demo is showing in the app, and the app's own actor for it, so every
+        // save goes through the one counter sync checks before it writes.
+        guard let store = await app.backgroundRefreshStore else { return false }
         let vault: any SecretVault = KeychainVault()
         guard let engine = try? PlaidClientFactory.make(mode: .production, store: store, vault: vault) else { return false }
         let report = await engine.syncAll(mode: .light, deadline: deadline)
         // During a demo the widgets keep the demo numbers; real totals return when the demo ends.
-        let demoShowing = UserDefaults.standard.bool(forKey: demoKey)
+        let demoShowing = AppProfile.defaults.bool(forKey: demoKey)
         if !demoShowing, Date() < deadline.addingTimeInterval(-3) {
             let today = DayKey.today()
-            let prices = await marketPrices(ledger: (try? await store.loadLedger()) ?? Ledger(), isDemo: false)
-            if let (ledger, _) = try? await Recompute.run(store: store, today: today, now: Date(), prices: prices),
+            let current = (try? await store.loadLedger()) ?? Ledger()
+            let prices = await marketPrices(ledger: current, isDemo: false)
+            // Rows the Mac owns (its imports) keep the categories they came with.
+            let received = DeviceSyncController.receivedItemsInBackground()
+            if let (ledger, _) = try? await Recompute.run(store: store, today: today, now: Date(), prices: prices,
+                                                         keepCategoriesForItems: received),
                let days = try? await store.loadNetWorthDays() {
-                let enabled = UserDefaults.standard.object(forKey: widgetsKey) as? Bool ?? true
+                let enabled = AppProfile.defaults.object(forKey: widgetsKey) as? Bool ?? true
                 let insights = Insights(ledger: ledger, netWorthDays: days, today: today)
                 writeWidgetSnapshot(insights: insights, isDemo: false, enabled: enabled)
                 if !ledger.accounts.isEmpty {
@@ -583,7 +649,23 @@ final class AppModel {
                 }
             }
         }
-        return report.storeError == nil
+        let ok = report.storeError == nil
+        // Sync after the refresh, in the time left (spec: upload and fetch, or a Nearby try). Its outcome never changes
+        // the refresh's.
+        if ok, !demoShowing, DeviceSyncController.savedMode() != .off {
+            await app.syncAfterBackgroundRefresh(deadline: deadline)
+        }
+        return ok
+    }
+
+    /// After a background bank refresh, with sync on: one sync cycle before `deadline`, cancelled if the background
+    /// task expires first. A launch in the background hasn't loaded anything yet, so the store is loaded first.
+    func syncAfterBackgroundRefresh(deadline: Date) async {
+        guard !isDemo, deviceSync.isOn else { return }
+        if phase == .starting { await load() }
+        guard phase == .ready, !isDemo else { return }
+        deviceSync.start(app: self, inBackground: true)
+        await deviceSync.backgroundCycle(deadline: deadline)
     }
 
     /// Sends merchants the rules couldn't place to the on-device model, then applies high and medium answers.
@@ -613,6 +695,10 @@ final class AppModel {
         guard !isLinking else { return }
         if isDemo || isBuildingDemo {
             show("End the demo in Settings to link a real bank.")
+            return
+        }
+        if banksLiveOnPhone {
+            show("Do this on your iPhone.")
             return
         }
         guard keychainUsable else {
@@ -657,8 +743,14 @@ final class AppModel {
             show("Wait for the sync to finish, then try again.")
             return
         }
+        if !isDemo, !id.hasPrefix(Item.importPrefix), banksLiveOnPhone {
+            show("Do this on your iPhone.")
+            return
+        }
         do {
-            if isDemo || id.hasPrefix(Item.importPrefix) {
+            // The sync test profile's made-up bank isn't at Plaid: it's only removed from the test store. Nor is a bank
+            // with no sign-in here (the iPhone's, on a Mac whose sync is off or was undone): a local copy.
+            if isDemo || id.hasPrefix(Item.importPrefix) || AppProfile.isSyncTest || !hasPlaidSignIn(id) {
                 try await store.deleteItem(id: id)
             } else {
                 guard let engine else {
@@ -667,6 +759,8 @@ final class AppModel {
                 }
                 try await engine.removeItem(id: id)
             }
+            // The other device removes it too (never for the demo's banks).
+            if !isDemo { deviceSync.recordRemoval(itemID: id) }
             await recompute()
         } catch {
             show(error.localizedDescription)
@@ -681,6 +775,8 @@ final class AppModel {
     /// The real numbers leave the screen first; demo mode starts only once the demo is built.
     func startDemo() async {
         guard !isDemo, !isBuildingDemo, !isSyncing else { return }
+        // Sync stops first (a cycle under way finishes): the demo's data never syncs.
+        await deviceSync.pause()
         await recomputeTask?.value
         clearShownState()
         if await enterDemo() {
@@ -688,6 +784,7 @@ final class AppModel {
         } else {
             // It didn't build: the real data comes back as it was.
             try? await reload()
+            deviceSync.resume()
         }
     }
 
@@ -697,6 +794,8 @@ final class AppModel {
         clearShownState()
         rebuildEngine()
         try? await reload()
+        deviceSync.start(app: self)
+        deviceSync.resume()
         show("Demo off.")
         await runDueChecks()
     }
@@ -704,7 +803,7 @@ final class AppModel {
     /// Back to the real store and the saved "demo off" choice.
     private func leaveDemoState() {
         isDemo = false
-        UserDefaults.standard.set(false, forKey: Self.demoKey)
+        AppProfile.defaults.set(false, forKey: Self.demoKey)
         reloadGeneration += 1
         store = realStore
         demoContainer = nil
@@ -743,7 +842,7 @@ final class AppModel {
             store = demoStore
             engine = nil
             isDemo = true
-            UserDefaults.standard.set(true, forKey: Self.demoKey)
+            AppProfile.defaults.set(true, forKey: Self.demoKey)
             reloadGeneration += 1
             resetDerivedState()
             await recompute()
@@ -867,6 +966,10 @@ final class AppModel {
 
     /// Enter a statement balance to check an account's rebuilt history (spec 7.6c).
     func addStatementBalance(accountID: String, day: DayKey, cents: Cents) async {
+        if let device = receivedImportOwner(accountID: accountID) {
+            show("Added on your \(device). Add statement balances there.")
+            return
+        }
         do {
             try await store.upsertSnapshots([BalanceSnapshot(accountID: accountID, day: day, balanceCents: cents, source: .statement)])
             await recompute()
@@ -877,6 +980,10 @@ final class AppModel {
 
     /// Removes a statement balance entered by mistake; the account is checked again without it.
     func removeStatementBalance(accountID: String, day: DayKey) async {
+        if let device = receivedImportOwner(accountID: accountID) {
+            show("Added on your \(device). Remove statement balances there.")
+            return
+        }
         do {
             try await store.deleteStatementSnapshot(accountID: accountID, day: day)
             await recompute()
@@ -976,7 +1083,19 @@ final class AppModel {
 
     func dismissSuggestion(_ merchant: String) {
         dismissedSuggestions.insert(merchant)
-        UserDefaults.standard.set(Array(dismissedSuggestions), forKey: "rules.dismissed")
+        AppProfile.defaults.set(Array(dismissedSuggestions), forKey: Self.dismissedSuggestionsKey)
+        deviceSync.noteLocalChange()
+    }
+
+    /// Sync: the dismissed suggestions as the other device has them too.
+    func replaceDismissedSuggestions(_ merchants: Set<String>) {
+        guard merchants != Set(AppProfile.defaults.stringArray(forKey: Self.dismissedSuggestionsKey) ?? []) else { return }
+        dismissedSuggestions = merchants
+        if merchants.isEmpty {
+            AppProfile.defaults.removeObject(forKey: Self.dismissedSuggestionsKey)
+        } else {
+            AppProfile.defaults.set(merchants.sorted(), forKey: Self.dismissedSuggestionsKey)
+        }
     }
 
     /// Confirms or corrects an Apple Intelligence category. Saved as your own mapping, so the model won't change it.
@@ -1068,52 +1187,73 @@ final class AppModel {
         defer { if access { url.stopAccessingSecurityScopedResource() } }
         let data = try Data(contentsOf: url)
         let payload = try await Task.detached { try BackupCodec.decode(data, password: password) }.value
+        let before = isDemo ? [] : try await store.loadItems()
         try await store.importPayload(payload)
+        // What this device owned and the backup doesn't hold: the other device lets its copy go.
+        if !isDemo { deviceSync.restoredBackup(before: before, after: try await store.loadItems()) }
         try await reload()
         show("Backup restored. Sign in to each bank again to resume syncing.")
     }
 
-    /// Removes every linked bank at Plaid first (slots are not freed). If any can't be disconnected, nothing is
+    /// Removes every bank linked here at Plaid first (slots are not freed). If any can't be disconnected, nothing is
     /// deleted, so no Plaid Item is left without its token. Then the store, the Keychain and the saved settings.
     func deleteAllData() async {
         guard !isDemo else { show("End the demo first."); return }
         guard !isSyncing, !isLinking else { show("Wait for the sync to finish, then try again."); return }
+        // Sync stops first. On the Mac with sync on, the banks are the iPhone's: Plaid is left to it.
+        let banksAreThePhones = banksLiveOnPhone
+        let syncWasOn = deviceSync.isOn
+        await deviceSync.turnOff(removeSyncedBanks: false)
         isSyncing = true
         defer { isSyncing = false }
-        let linked = ledger.items.filter { !$0.isImported }
-        if !linked.isEmpty {
-            guard let engine else {
-                show(PlaidClientError.missingCredentials(mode.environment ?? .production).localizedDescription)
-                return
-            }
-            var failed: [String] = []
-            for item in linked {
-                do { try await engine.removeItem(id: item.id) } catch { failed.append(item.institutionName) }
-            }
-            if !failed.isEmpty {
-                // Banks removed before the failure are already gone, so show what is left.
-                try? await reload()
-                show("Couldn't disconnect \(failed.joined(separator: ", ")). Nothing was deleted. Try again when you're online.")
-                return
-            }
+        // Stopped part way: sync is off by now (with Nearby, the pairing is gone), so the message says so.
+        let stopped: (String) -> String = { [deviceSync] message in
+            DeviceSyncWording.deleteAllStopped(message, turnedSyncOff: syncWasOn, otherDevice: deviceSync.otherDevice)
+        }
+        // The sync test profile's banks are made up: nothing at Plaid to disconnect. A bank with no sign-in here is a
+        // copy of the iPhone's (a Mac whose sync was off or undone): deleted with the rest, no Plaid keys needed.
+        let linked = banksAreThePhones || AppProfile.isSyncTest
+            ? [] : DeviceSyncDeleteAll.banksToDisconnect(ledger.items, linkedHere: { hasPlaidSignIn($0) })
+        let engine = self.engine
+        if !linked.isEmpty && engine == nil {
+            show(stopped(PlaidClientError.missingCredentials(mode.environment ?? .production).localizedDescription))
+            return
         }
         do {
-            try await store.deleteAll()
+            // What the store held is read before any bank goes (removing one at Plaid deletes it from the store), so
+            // sync's records get an owner's removal of each: the other device lets its copies go.
+            let outcome = try await DeviceSyncDeleteAll.run(store: store, banks: linked) { id in
+                try await engine?.removeItem(id: id)
+            }
+            deviceSync.deletedAllData(outcome)
+            if !outcome.failed.isEmpty {
+                // Banks removed before the failure are already gone, so show what is left.
+                try? await reload()
+                let names = outcome.failed.map(\.institutionName)
+                show(stopped("Couldn't disconnect \(names.joined(separator: ", ")). Nothing was deleted. Try again when you're online."))
+                return
+            }
+            if let problem = outcome.storeError {
+                try? await reload()
+                show(stopped("Couldn't delete everything: \(problem)"))
+                return
+            }
             try await store.bootstrap()
             try vault.removeAll()
         } catch {
             try? await reload()
-            show("Couldn't delete everything: \(error.localizedDescription)")
+            show(stopped("Couldn't delete everything: \(error.localizedDescription)"))
             return
         }
         MoneyNotifier.clear()
         MoneyNotifier.forgetHistory()
         ImportLibrary.delete()
-        await PriceHistory.shared.clear()
+        // The price cache is shared with the real profile (public closes only): the sync test profile leaves it.
+        if !AppProfile.isSyncTest { await PriceHistory.shared.clear() }
         await realMatcher.removeAll()
         realAskHistory.removeAll()
-        let defaults = UserDefaults.standard
-        defaults.removeObject(forKey: "rules.dismissed")
+        let defaults = AppProfile.defaults
+        defaults.removeObject(forKey: Self.dismissedSuggestionsKey)
         defaults.removeObject(forKey: Self.recomputeVersionKey)
         defaults.removeObject(forKey: Self.recomputeDayKey)
         dismissedSuggestions = []

@@ -110,6 +110,10 @@ private struct MacWindowContent: View {
         } isTargeted: { dropping = $0 }
         .overlay { if dropping { MacDropHint() } }
         .overlay(alignment: .top) { MacToast() }
+        // Debug, `-syncTestStore`: says the window shows the sync test profile's made-up data.
+        .overlay(alignment: .bottomTrailing) { DeviceSyncTestProfileBanner().padding(12).allowsHitTesting(false) }
+        // What the first sync with the iPhone did, once.
+        .deviceSyncFirstSyncToast()
     }
 
     @ViewBuilder private var syncButton: some View {
@@ -121,8 +125,9 @@ private struct MacWindowContent: View {
             } label: {
                 Label("Sync", systemImage: "arrow.triangle.2.circlepath")
             }
-            .disabled(!app.hasLinkedItems)
-            .help(app.hasLinkedItems ? "Sync your banks (⌘R)" : "No linked banks to sync")
+            .disabled(!(app.hasLinkedItems || app.banksLiveOnPhone))
+            .help(app.banksLiveOnPhone ? "Sync with your iPhone (⌘R)"
+                  : app.hasLinkedItems ? "Sync your banks (⌘R)" : "No linked banks to sync")
         }
     }
 }
@@ -206,7 +211,7 @@ private struct MacDropHint: View {
     }
 }
 
-private struct MacToast: View {
+struct MacToast: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {

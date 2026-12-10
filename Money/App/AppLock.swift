@@ -15,7 +15,7 @@ final class AppLock {
     /// Whether anything must sit above the app right now.
     var needsShield: Bool { isLocked || isCovered }
     var isEnabled: Bool {
-        didSet { UserDefaults.standard.set(isEnabled, forKey: "lock.enabled") }
+        didSet { AppProfile.defaults.set(isEnabled, forKey: "lock.enabled") }
     }
 
     /// Monotonic (keeps counting while the phone sleeps; ignores wall-clock changes).
@@ -24,7 +24,7 @@ final class AppLock {
     let timeout: Duration = .seconds(300)
 
     init() {
-        isEnabled = UserDefaults.standard.object(forKey: "lock.enabled") as? Bool ?? true
+        isEnabled = AppProfile.defaults.object(forKey: "lock.enabled") as? Bool ?? true
         isLocked = isEnabled
         #if DEBUG
         // Debug builds only: lets simulator screenshots skip the passcode sheet.

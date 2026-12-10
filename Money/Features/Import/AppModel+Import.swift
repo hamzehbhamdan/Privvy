@@ -9,10 +9,25 @@ enum ImportTarget: Hashable {
 
 extension AppModel {
     /// Accounts created by earlier imports (Plaid accounts never take imported rows).
+    /// Only this device's own: statements for an account the other device added are imported there (sync on or off).
     var importedAccounts: [Account] {
         let ids = Set(ledger.items.filter(\.isImported).map(\.id))
-        return ledger.accounts.filter { ids.contains($0.itemID) }
+        return ledger.accounts.filter { ids.contains($0.itemID) && receivedImportOwner(accountID: $0.id) == nil }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    /// "iPhone" or "Mac" when this imported account came from that device and is still its copy, with sync on or off,
+    /// else nil. Its statements and statement balances are added there, where the import lives: added here, the other
+    /// device's next sync would replace them without a word.
+    func receivedImportOwner(accountID: String) -> String? {
+        guard !isDemo, let a = ledger.account(accountID), a.itemID.hasPrefix(Item.importPrefix),
+              deviceSync.isPeersCopy(a.itemID) else { return nil }
+        return Device.isMac ? "iPhone" : "Mac"
+    }
+
+    /// Whether a statement may go into this account here: it exists and isn't an import from the other device.
+    func mayImport(into accountID: String) -> Bool {
+        ledger.account(accountID) != nil && receivedImportOwner(accountID: accountID) == nil
     }
 
     /// Saves imported rows to an imported account, records the statement's closing balance as a checked balance
@@ -26,6 +41,10 @@ extension AppModel {
             switch target {
             case .existing(let id):
                 guard let a = ledger.account(id) else { show("That account is gone."); return false }
+                if let device = receivedImportOwner(accountID: id) {
+                    show(DeviceSyncWording.importRefusal(otherDevice: device))
+                    return false
+                }
                 account = a
             case .new(let name, let kind):
                 let key = UUID().uuidString.lowercased()
@@ -78,7 +97,7 @@ extension AppModel {
 
     /// Investment accounts a statement's value can go to: linked or imported.
     var investmentAccounts: [Account] {
-        ledger.accounts.filter { $0.kind == .investment && !$0.isHidden }
+        ledger.accounts.filter { $0.kind == .investment && !$0.isHidden && receivedImportOwner(accountID: $0.id) == nil }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
@@ -93,6 +112,10 @@ extension AppModel {
             switch target {
             case .existing(let id):
                 guard let a = ledger.account(id) else { show("That account is gone."); return false }
+                if let device = receivedImportOwner(accountID: id) {
+                    show(DeviceSyncWording.importRefusal(otherDevice: device))
+                    return false
+                }
                 account = a
             case .new(let name, _):
                 let key = UUID().uuidString.lowercased()

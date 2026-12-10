@@ -20,7 +20,7 @@ struct NotificationPrefs: Equatable, Sendable {
     static let largeKey = "notify.largeCents"
     static let hideKey = "notify.hideDetails"
 
-    static func load(_ d: UserDefaults = .standard) -> NotificationPrefs {
+    static func load(_ d: UserDefaults = AppProfile.defaults) -> NotificationPrefs {
         let kinds = (d.stringArray(forKey: kindsKey) ?? MoneyAlert.Kind.allCases.map(\.rawValue))
             .compactMap(MoneyAlert.Kind.init(rawValue:))
         let large = d.object(forKey: largeKey) as? Int
@@ -29,7 +29,7 @@ struct NotificationPrefs: Equatable, Sendable {
                                  hideDetails: d.bool(forKey: hideKey))
     }
 
-    func save(_ d: UserDefaults = .standard) {
+    func save(_ d: UserDefaults = AppProfile.defaults) {
         d.set(recap, forKey: Self.recapKey)
         d.set(alerts, forKey: Self.alertsKey)
         d.set(MoneyAlert.Kind.allCases.filter { kinds.contains($0) }.map(\.rawValue), forKey: Self.kindsKey)
@@ -72,8 +72,10 @@ enum MoneyNotifier {
         ])
     }
 
-    /// Asks for permission when it hasn't been asked yet. True when notifications can be shown.
+    /// Asks for permission when it hasn't been asked yet. True when notifications can be shown. The sync test profile
+    /// never asks (the answer would be the real profile's too).
     static func requestPermission() async -> Bool {
+        guard !AppProfile.isSyncTest else { return await isAuthorized() }
         let center = UNUserNotificationCenter.current()
         switch await center.notificationSettings().authorizationStatus {
         case .authorized, .provisional, .ephemeral: return true
@@ -93,7 +95,7 @@ enum MoneyNotifier {
 
     /// Starts alerts from today: everything detected now counts as already seen.
     static func startAlerts(insights: Insights, prefs: NotificationPrefs) {
-        let d = UserDefaults.standard
+        let d = AppProfile.defaults
         d.set(insights.today.iso, forKey: sinceKey)
         var sent = sentIDs()
         for a in MoneyAlerts.detect(insights, settings: prefs.alertSettings, since: insights.today.adding(days: -14)) {
@@ -102,8 +104,10 @@ enum MoneyNotifier {
         saveSent(sent)
     }
 
-    /// Removes the scheduled recap and any shown notifications (turning everything off, Delete all data).
+    /// Removes the scheduled recap and any shown notifications (turning everything off, Delete all data). The sync test
+    /// profile leaves them: they're the real profile's.
     static func clear(recap: Bool = true, alerts: Bool = true) {
+        guard !AppProfile.isSyncTest else { return }
         let center = UNUserNotificationCenter.current()
         if recap {
             center.removePendingNotificationRequests(withIdentifiers: [recapID])
@@ -118,15 +122,16 @@ enum MoneyNotifier {
     }
 
     static func forgetHistory() {
-        UserDefaults.standard.removeObject(forKey: sentKey)
-        UserDefaults.standard.removeObject(forKey: sinceKey)
+        AppProfile.defaults.removeObject(forKey: sentKey)
+        AppProfile.defaults.removeObject(forKey: sinceKey)
     }
 
     // MARK: After each sync
 
     /// Reschedules the recap and shows new alerts. Called after the app reloads its numbers and after background syncs.
+    /// Never in the sync test profile: its numbers are made up.
     static func update(insights: Insights, prefs: NotificationPrefs, now: Date = Date()) async {
-        guard prefs.recap || prefs.alerts else { return }
+        guard prefs.recap || prefs.alerts, !AppProfile.isSyncTest else { return }
         guard await isAuthorized() else { return }
         if prefs.recap { await scheduleRecap(insights: insights, prefs: prefs, now: now) }
         if prefs.alerts { await deliverAlerts(insights: insights, prefs: prefs) }
@@ -180,7 +185,7 @@ enum MoneyNotifier {
     }
 
     private static func deliverAlerts(insights: Insights, prefs: NotificationPrefs) async {
-        let d = UserDefaults.standard
+        let d = AppProfile.defaults
         let since: DayKey
         if let iso = d.string(forKey: sinceKey), let day = DayKey(iso: iso) {
             // Never older than a week, so a phone that slept for a month doesn't dig up old charges.
@@ -209,19 +214,19 @@ enum MoneyNotifier {
     // MARK: Seen ids
 
     private static func sentIDs() -> [String: String] {
-        UserDefaults.standard.dictionary(forKey: sentKey) as? [String: String] ?? [:]
+        AppProfile.defaults.dictionary(forKey: sentKey) as? [String: String] ?? [:]
     }
 
     private static func saveSent(_ sent: [String: String]) {
         let cutoff = DayKey.today().adding(days: -120).iso
-        UserDefaults.standard.set(sent.filter { $0.value >= cutoff }, forKey: sentKey)
+        AppProfile.defaults.set(sent.filter { $0.value >= cutoff }, forKey: sentKey)
     }
 
     #if DEBUG
     /// Simulator testing: `-notifyNow` shows the recap and up to three alerts from the last 30 days (large charges
     /// from $100) a few seconds after launch, demo data included, ignoring what was already shown.
     static func debugFire(insights: Insights, prefs: NotificationPrefs) async {
-        guard await requestPermission() else { return }
+        guard !AppProfile.isSyncTest, await requestPermission() else { return }
         let center = UNUserNotificationCenter.current()
         let trigger = { UNTimeIntervalNotificationTrigger(timeInterval: 3, repeats: false) }
         let lastSunday = insights.today.adding(days: -insights.today.weekday)

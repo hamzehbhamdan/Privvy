@@ -25,6 +25,9 @@ public actor StoreActor: SyncStore {
             let result = try body()
             try beforeSaveHook?()
             if modelContext.hasChanges { try modelContext.save() }
+            // Counted even with nothing left to save: a batch delete (`delete(model:where:)`) has already removed its
+            // rows and leaves no changes behind, and a merge worked out before it must not write over it.
+            noteSaved()
             return result
         } catch {
             modelContext.rollback()

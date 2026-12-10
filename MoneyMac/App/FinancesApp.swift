@@ -26,13 +26,16 @@ struct FinancesApp: App {
                 .environment(app)
                 .environment(lock)
                 .environment(router)
+                // Settings the screens keep (`@AppStorage`) go where the app's others do: the test profile has its own.
+                .defaultAppStorage(AppProfile.defaults)
                 .preferredColorScheme(.light)
                 .task {
                     #if DEBUG
                     MacDebug.applyWindowSize()
                     #endif
                     MacLockMonitor.install(lock: lock)
-                    MacSync.start(app: app)
+                    // The sync test profile (Debug, `-syncTestStore`) never refreshes on a schedule.
+                    if !AppProfile.isSyncTest { MacSync.start(app: app) }
                     await app.start()
                     #if DEBUG
                     await MacDebug.runOllamaChecks(app: app)
@@ -47,6 +50,7 @@ struct FinancesApp: App {
             MacSettingsView()
                 .environment(app)
                 .environment(lock)
+                .defaultAppStorage(AppProfile.defaults)
                 .preferredColorScheme(.light)
         }
     }

@@ -22,13 +22,19 @@ public enum Recompute {
         public var needsModel: [String] = []
     }
 
+    /// `keepCategoriesForItems`: items (banks, imported statements) another device owns (sync). Their rows keep the
+    /// category they came with, and their merchants aren't offered to the model; transfers, duplicates and net worth
+    /// still cover them. Their accounts are found in the ledger loaded here, so an account a merge just wrote counts.
     public static func run(store: some LedgerStore & SyncStore, today: DayKey, now: Date,
-                           prices: MarketPrices = MarketPrices()) async throws -> (Ledger, Summary) {
+                           prices: MarketPrices = MarketPrices(),
+                           keepCategoriesForItems receivedItems: Set<String> = []) async throws -> (Ledger, Summary) {
         var ledger = try await store.loadLedger()
         var summary = Summary()
 
         // 1. Categorize (user overrides are kept by the store).
-        let result = Categorizer.categorize(ledger.transactions, rules: ledger.rules, merchantMap: ledger.merchantMap,
+        let keptAccounts: Set<String> = receivedItems.isEmpty ? [] : Set(ledger.accounts.filter { receivedItems.contains($0.itemID) }.map(\.id))
+        let own = keptAccounts.isEmpty ? ledger.transactions : ledger.transactions.filter { !keptAccounts.contains($0.accountID) }
+        let result = Categorizer.categorize(own, rules: ledger.rules, merchantMap: ledger.merchantMap,
                                           liabilityAccountIDs: Set(ledger.accounts.filter { $0.kind.isLiability }.map(\.id)))
         let byID = Dictionary(ledger.transactions.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let changed = result.assignments.filter { id, value in

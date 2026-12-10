@@ -277,6 +277,10 @@ struct StoreActorTests {
         for chunk in stride(from: 0, to: rows.count, by: 2_000) {
             try await s.applyTransactionSync(itemID: "item1", added: Array(rows[chunk..<chunk + 2_000]), modified: [], removedIDs: [], nextCursor: "c\(chunk)")
         }
+        // Timed alone: the seeded sync simulations wait while it holds every slot, as in the DeviceSync budget test.
+        await SimSlots.shared.enterAll()
+        // Released even if the load throws: the simulations have no time limit and would wait for the slots forever.
+        defer { Task { await SimSlots.shared.leaveAll() } }
         let start = ContinuousClock.now
         let l = try await s.loadLedger()
         let elapsed = ContinuousClock.now - start

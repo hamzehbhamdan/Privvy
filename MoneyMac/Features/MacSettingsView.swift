@@ -27,6 +27,7 @@ struct MacSettingsView: View {
                     SwiftUI.Tab("Notifications", systemImage: "bell.badge", value: "notifications") { MacNotificationSettings() }
                     SwiftUI.Tab("Intelligence", systemImage: "sparkles", value: Self.intelligenceTab) { MacIntelligenceSettings() }
                     SwiftUI.Tab("Banks", systemImage: "building.columns", value: "banks") { MacBankSettings() }
+                    SwiftUI.Tab("Sync", systemImage: "arrow.triangle.2.circlepath", value: "sync") { MacDeviceSyncSettings() }
                     SwiftUI.Tab("Data", systemImage: "externaldrive", value: "data") { MacDataSettings() }
                 }
                 .frame(width: 560)
@@ -381,13 +382,20 @@ private struct MacDeleteSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @State private var typed = ""
+    /// Some bank was linked on this Mac (read once, as the sheet opens): only then is anything disconnected at Plaid.
+    /// The iPhone's banks are its own.
+    @State private var linkedHere = false
+    @State private var syncNote: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Delete all data?").font(.system(size: 15, weight: .semibold))
             Text("This permanently deletes every account, transaction, budget and manual asset on this Mac, and removes your Plaid keys and bank sign-ins from the Keychain. It can't be undone.")
-            Text("Each linked bank is disconnected at Plaid. That doesn't free the slot: Plaid Trial allows 10 Items in total and a removed one still counts.")
-                .foregroundStyle(Theme.rust)
+            if linkedHere {
+                Text("Each bank linked on this Mac is disconnected at Plaid. That doesn't free the slot: Plaid Trial allows 10 Items in total and a removed one still counts.")
+                    .foregroundStyle(Theme.rust)
+            }
+            if let syncNote { Text(syncNote) }
             TextField("Type DELETE to confirm", text: $typed)
             HStack {
                 Spacer()
@@ -402,6 +410,10 @@ private struct MacDeleteSheet: View {
         .font(.system(size: 13))
         .padding(20)
         .frame(width: 440)
+        .onAppear {
+            linkedHere = app.hasBanksLinkedHere
+            syncNote = DeviceSyncWording.deleteAllNote(thisDevice: "Mac", syncWasSetUp: app.deviceSync.syncWasSetUp)
+        }
     }
 }
 

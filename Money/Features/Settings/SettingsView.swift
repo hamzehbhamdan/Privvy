@@ -76,6 +76,10 @@ struct SettingsView: View {
                     }
                 }
             }
+            #if os(iOS)
+            // Sync between this iPhone and the Mac (the Mac has its own, in Settings › Sync).
+            DeviceSyncSection()
+            #endif
             Card("Siri & Shortcuts", info: "Siri and the Shortcuts app can answer from the same numbers you see here: spending, net worth, bills due and your budget, or any question you'd ask in Ask.\n\nSiri reads amounts out loud, so it answers only while your iPhone is unlocked. Nothing leaves your phone.") {
                 EmptyView()
             } content: {
@@ -321,6 +325,10 @@ private struct SettingsDeleteSheet: View {
                     Text("This permanently deletes every account, transaction, budget and manual asset on this phone, and removes your Plaid keys and bank sign-ins from the Keychain. It cannot be undone.")
                     Text("Each linked bank is disconnected at Plaid. That does not free the slot: Plaid Trial allows 10 Items in total and a removed one still counts.")
                         .foregroundStyle(Theme.rust)
+                    // Sync has been on: the Mac lets the iPhone's banks go too.
+                    if let note = DeviceSyncWording.deleteAllNote(thisDevice: "iPhone", syncWasSetUp: app.deviceSync.syncWasSetUp) {
+                        Text(note)
+                    }
                 }
                 Section("Type DELETE to confirm") {
                     TextField("DELETE", text: $typed).autocaps(.characters).autocorrectionDisabled()
