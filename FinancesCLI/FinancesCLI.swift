@@ -102,8 +102,25 @@ enum FinancesCLI {
 
 // MARK: - Output
 
-func writeOut(_ text: String) { FileHandle.standardOutput.write(Data(text.utf8)) }
-func writeErr(_ text: String) { FileHandle.standardError.write(Data(text.utf8)) }
+/// Writes all of `text` to a descriptor with write(2): handles partial writes and EINTR, and stops silently on any
+/// other error (EPIPE when the reader is gone). Returns false if it stopped early. Never raises.
+@discardableResult
+private func writeAll(_ fd: Int32, _ text: String) -> Bool {
+    let bytes = Array(text.utf8)
+    var offset = 0
+    while offset < bytes.count {
+        let n = bytes[offset...].withUnsafeBytes { Darwin.write(fd, $0.baseAddress, $0.count) }
+        if n < 0 {
+            if errno == EINTR { continue }
+            return false
+        }
+        offset += n
+    }
+    return true
+}
+
+func writeOut(_ text: String) { writeAll(STDOUT_FILENO, text) }
+func writeErr(_ text: String) { writeAll(STDERR_FILENO, text) }
 
 /// Prints the answer and exits 0.
 func finish(stdout text: String) -> Never {
