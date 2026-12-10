@@ -1,0 +1,1 @@
+{"demo":false,"holdings":[{"account":"Brokerage","costBasisCents":250000,"gainCents":33500,"name":"Total Market ETF","priceCents":27000,"quantity":"10.5","ticker":"VTI","valueCents":283500},{"account":"Brokerage","name":"Money Market","quantity":"100","valueCents":10000}],"returnPercent":4.25,"returnRange":"3m","schema":1,"totalCents":11500000,"type":"investments"}

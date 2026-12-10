@@ -1,0 +1,1 @@
+{"bills":[{"amountVaries":false,"cadence":"monthly","category":"Entertainment","merchant":"Netflix","nextDay":"2026-12-12","subscription":true,"typicalCents":1599},{"amountVaries":true,"cadence":"monthly","category":"Utilities","merchant":"City Power","subscription":false,"typicalCents":8000}],"demo":false,"schema":1,"type":"bills"}
