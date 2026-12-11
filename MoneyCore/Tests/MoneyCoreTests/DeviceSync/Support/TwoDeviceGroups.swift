@@ -72,21 +72,14 @@ extension SimWorld {
 
     // MARK: Turning on
 
-    /// **Turning on:** a device that may lead and has no group creates one (`SyncGroup.create`), as its only member
-    /// and main. Any other waits to be added.
+    /// **Turning on:** the coordinator's `createGroupIfLeading`: a device that may lead and has no group creates one,
+    /// as its only member and main. Any other waits to be added. Before the update (`oldWay`) there are no groups.
     func createGroupIfLeading(_ d: SimDevice) async throws {
-        guard !oldWay, await d.mayLead() else { return }
-        var k = await keyring(d)
-        guard k.group == nil else { return }
-        let signer = SimKeys.signer("\(d.label)#\(await d.nextSigner())")
-        let me = SyncMember(deviceID: k.identity.deviceID, engineID: d.deviceID, name: d.label, role: d.role,
-                            publicKey: k.identity.publicKey, joinedAt: now(d))
-        let (g, record) = try SyncGroup.create(me: me, signer: signer, now: now(d))
-        k.signer = signer
-        k.recoveryMAC = nil
-        k.group = g
-        k.lastRecord = record.encoded()
-        try await save(k, on: d)
+        guard !oldWay else { return }
+        let before = group(d)?.groupID
+        try await d.createGroupIfLeading()
+        guard let g = group(d), g.groupID != before else { return }
+        secrets.add(g.syncKey.withUnsafeBytes { Data($0) }, kind: "a sync key")
         note("\(d.label) starts a group")
     }
 
@@ -710,8 +703,8 @@ extension SimWorld {
         guard let mainBundle else { throw fail("no bundle from the old main to restore") }
 
         let letters = ["A", "B", "C", "D", "E", "F"]
-        let device = try SimDevice(label: "iPhone \(letters[min(phones.count, letters.count - 1)])", role: .phone,
-                                   deviceID: mainBundle.deviceID)
+        let device = try await SimDevice(label: "iPhone \(letters[min(phones.count, letters.count - 1)])", role: .phone,
+                                         deviceID: mainBundle.deviceID, time: time)
         try await device.bootstrap()
         phones.append(device)
         phone = device

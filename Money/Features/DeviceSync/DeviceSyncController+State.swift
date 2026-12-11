@@ -4,34 +4,33 @@ import os
 
 private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 
-/// Sync's records on this device: the state file, its saves, and what Settings shows from it.
-extension DeviceSyncController {
-    /// Reads the state file once. Missing: a fresh state with a new random ID. Locked: nil, tried again later, never
-    /// replaced. Damaged: sync stops until it's turned off and on.
+/// Sync's records on this device: the state file, its saves, and what Settings shows from it. The state itself is
+/// read and kept by `core` (`DeviceSyncCoordinator.loadState`).
+extension DeviceSyncController: DeviceSyncDevice {
+    /// The state, read once (`DeviceSyncCoordinator.loadState`).
     @discardableResult
-    func loadState() -> DeviceSyncState? {
-        if let state { return state }
-        guard let app, !app.isDemo, let files else { return nil }
-        switch DeviceSyncState.read(from: files.state) {
-        case .loaded(let s) where s.role == role:
-            state = s
-            stateDamaged = false
-        case .loaded, .damaged:
-            stateDamaged = true
-            setProblem(Self.damagedMessage)
-            log.error("sync state damaged")
-            return nil
-        case .missing:
-            state = DeviceSyncState(deviceID: UUID().uuidString, role: role)
-            saveState()
-        case .unavailable:
-            return nil
-        }
-        // The upgrade: with the state read, whether this device is still on today's pairing
-        // (`DeviceSyncUpgrade.isLegacy`, with the real `hasGroup`) and so where it stands.
+    func loadState() -> DeviceSyncState? { core.loadState() }
+
+    func readStateFile() -> DeviceSyncStateRead? {
+        files.map { DeviceSyncState.read(from: $0.state) }
+    }
+
+    @discardableResult
+    func saveStateFile(_ state: DeviceSyncState) -> Task<Void, Error> { enqueueSave(state) }
+
+    func stateWasLoaded() {
         refreshGroup()
         publish()
-        return state
+    }
+
+    func stateFileIsDamaged() {
+        setProblem(Self.damagedMessage)
+        log.error("sync state damaged")
+    }
+
+    func keyringWasSaved() {
+        refreshGroup()
+        restartListener()
     }
 
     /// With sync off: the state as saved, read without making one (sync was never on here) and without calling a

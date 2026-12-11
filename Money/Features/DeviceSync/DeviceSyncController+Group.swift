@@ -5,15 +5,16 @@ import os
 
 private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 
-/// The group, as Task 13's simulation runs it (`TwoDeviceGroups.swift`): the keyring, where this device stands, the
-/// epochs the main makes (each saved before it's sent), Remove, Leave and Off's group step.
+/// The group: the keyring, where this device stands, the epochs the main makes (each saved before it's sent), Remove,
+/// Leave and Off's group step. The keyring as last read or written, and the group a device that may lead starts, are
+/// `core`'s (`DeviceSyncCoordinator+Group.swift`).
 extension DeviceSyncController {
     // MARK: The keyring
 
     /// Reads the keyring and the old pairing again, and works out where this device stands. A keyring that can't be read
     /// now (an iPhone not unlocked since it started) is `.unavailable`, never "no group".
     func reloadGroup() {
-        keyringRead = Result { try keyrings.load().map(checked) }
+        core.reloadKeyring()
         hasLegacyPairing = legacyPairings.load() != nil
         refreshGroup()
         restartListener()
@@ -25,85 +26,24 @@ extension DeviceSyncController {
     func readKeyringIfNeeded() {
         if case .success? = keyringRead { return }
         guard let app, !app.isDemo else { return }
-        keyringRead = Result { try keyrings.load().map(checked) }
+        core.reloadKeyring()
         refreshGroup()
     }
 
-    /// The keyring as last read or written; read now if it wasn't, or couldn't be. Throws `.filesUnavailable` while it
-    /// can't be read.
-    func currentKeyring() throws -> SyncKeyring? {
-        if case .success(let k)? = keyringRead { return k }
-        let read = Result { try keyrings.load().map(checked) }
-        keyringRead = read
-        return try read.get()
-    }
+    /// The keyring as last read or written; read now if it wasn't, or couldn't be
+    /// (`DeviceSyncCoordinator.currentKeyring`).
+    func currentKeyring() throws -> SyncKeyring? { try core.currentKeyring() }
 
-    /// The keyring, made with a new identity the first time one is needed.
-    func keyringMakingIdentity() throws -> SyncKeyring {
-        if let k = try currentKeyring() { return k }
-        let k = SyncKeyring(identity: try DeviceIdentity.make())
-        try saveKeyring(k)
-        return k
-    }
+    func keyringMakingIdentity() throws -> SyncKeyring { try core.keyringMakingIdentity() }
 
-    /// Saves the keyring in one write: the group, the main's last record and the recovery MAC key always go together.
-    /// Then the Nearby listener moves to the group's keys of now (a listener keeps the keys and roster it started with,
-    /// so every save replaces it, and a removed device is out at once).
-    func saveKeyring(_ k: SyncKeyring) throws {
-        do {
-            try keyrings.save(k)
-        } catch {
-            let code = Self.code(error)
-            log.error("sync keyring not saved, code \(code, privacy: .public)")
-            throw error
-        }
-        keyringRead = .success(k)
-        refreshGroup()
-        restartListener()
-    }
+    /// Saves the keyring (`DeviceSyncCoordinator.saveKeyring`); the listener moves to the group's keys of now.
+    func saveKeyring(_ k: SyncKeyring) throws { try core.saveKeyring(k) }
 
-    /// The recovery MAC key is the main's, and only while its group has a recovery key: a keyring with one and not the
-    /// other is put right (a stale MAC key makes seals that never open). Whether the MAC key matches the recovery key
-    /// itself can't be told from the public key and the MAC key alone; the two are only ever written together
-    /// (`rekey(recovery:)`). A main whose group has a recovery key and no MAC key can't seal: logged, for Task 16.
-    private func checked(_ k: SyncKeyring) -> SyncKeyring {
-        // A group whose last record is its own close is over: Off closed it and then couldn't delete the keyring. It's
-        // never resumed, so the republish rule can't put a close up for a live group (carry 20).
-        if SyncGroupRules.endsInItsClose(k) {
-            let fresh = SyncKeyring(identity: k.identity)
-            log.error("sync keyring held a closed group; it was let go")
-            try? keyrings.save(fresh)
-            return fresh
-        }
-        let holdsMAC = k.recoveryMAC != nil
-        let mayHoldMAC = k.signer != nil && k.group?.recoveryKey != nil
-        if mayHoldMAC, !holdsMAC, k.group?.mainID == k.identity.deviceID {
-            log.error("sync keyring has a recovery key and no MAC key")
-        }
-        guard holdsMAC && !mayHoldMAC else { return k }
-        var fixed = k
-        fixed.recoveryMAC = nil
-        log.error("sync keyring held a recovery MAC key without its group's recovery key")
-        try? keyrings.save(fixed)
-        return fixed
-    }
+    var keyringIsRead: Bool { core.keyringIsRead }
 
-    /// The keyring was read (or written) and the read went through: there's one, or there's none.
-    var keyringIsRead: Bool {
-        if case .success? = keyringRead { return true }
-        return false
-    }
+    var keyring: SyncKeyring? { core.keyring }
 
-    /// The keyring as last read, nil if there's none or it can't be read now.
-    var keyring: SyncKeyring? {
-        guard case .success(let k)? = keyringRead else { return nil }
-        return k
-    }
-
-    /// This device may lead a join: the main of its group, or no group and it can hold the bank links.
-    func mayLead(_ k: SyncKeyring?) -> Bool {
-        SyncGroupRules.mayLead(canHoldBankLinks: canHoldBankLinks, keyring: k)
-    }
+    func mayLead(_ k: SyncKeyring?) -> Bool { core.mayLead(k) }
 
     // MARK: Where this device stands
 
@@ -161,26 +101,12 @@ extension DeviceSyncController {
 
     // MARK: Epochs the main makes
 
-    /// **Turning on, and joining:** a device that may lead and has no group creates one, as its only member and main
-    /// (epoch 1, a new signer, no recovery key). Any other waits to be added.
-    func createGroupIfLeading() throws {
-        guard let state = loadState(), mayLead(try currentKeyring()) else { return }
-        var k = try keyringMakingIdentity()
-        guard k.group == nil else { return }
-        let signer = try MainSigner.make()
-        let (g, record) = try SyncGroup.create(me: member(k, engineID: state.deviceID, joinedAt: Date()), signer: signer,
-                                               now: Date())
-        k.signer = signer
-        k.recoveryMAC = nil
-        k.group = g
-        k.lastRecord = record.encoded()
-        try saveKeyring(k)
-    }
+    /// **Turning on, and joining:** a device that may lead and has no group creates one
+    /// (`DeviceSyncCoordinator.createGroupIfLeading`).
+    func createGroupIfLeading() throws { try core.createGroupIfLeading() }
 
-    /// This device as a member: its identity, its engine (the state's device ID), its kind's name and role.
     func member(_ k: SyncKeyring, engineID: String, joinedAt: Date) -> SyncMember {
-        SyncMember(deviceID: k.identity.deviceID, engineID: engineID, name: Device.model, role: role,
-                   publicKey: k.identity.publicKey, joinedAt: joinedAt)
+        core.member(k, engineID: engineID, joinedAt: joinedAt)
     }
 
     /// What a rekey does with the recovery key (Task 16 calls `rekey(recovery:)`).

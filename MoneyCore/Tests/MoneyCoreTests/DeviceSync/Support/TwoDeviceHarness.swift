@@ -2,9 +2,10 @@ import Foundation
 import Synchronization
 @testable import MoneyCore
 
-// The two-device simulation (Task 10a): devices, the shared transport, and what the invariants read. The controller's
-// steps are mirrored in `SimWorld` (TwoDeviceWorld.swift); every build and merge goes through the real
-// `DeviceSyncApply`, `DeviceSyncCodec` and `DeviceSyncExtrasCodec` over a real in-memory store.
+// The two-device simulation: devices, the shared transport, and what the invariants read. Each device runs the real
+// `DeviceSyncCoordinator` (the steps that moved there from the controller); the controller's other steps are mirrored
+// in `SimWorld` (TwoDeviceWorld.swift). Every build and merge goes through the real `DeviceSyncApply`,
+// `DeviceSyncCodec` and `DeviceSyncExtrasCodec` over a real in-memory store.
 
 /// Something the simulation found wrong. The description names the seed, the step and the operations so far.
 struct SimViolation: Error, CustomStringConvertible {
@@ -40,10 +41,50 @@ enum SimSecrets {
     }
 }
 
+/// The true time of a world and each device's skew from it, read by the devices' coordinators as their clocks.
+final class SimTime: Sendable {
+    private let held = Mutex<(clock: Date, skews: [String: TimeInterval])>((Date(timeIntervalSince1970: 1_800_000_000), [:]))
+
+    var clock: Date {
+        get { held.withLock { $0.clock } }
+        set { held.withLock { $0.clock = newValue } }
+    }
+
+    var skews: [String: TimeInterval] {
+        get { held.withLock { $0.skews } }
+        set { held.withLock { $0.skews = newValue } }
+    }
+
+    /// The clock of the device labeled `label`.
+    func now(_ label: String) -> Date {
+        held.withLock { $0.clock.addingTimeInterval($0.skews[label] ?? 0) }
+    }
+}
+
+/// How many identities and signers a device made: each new one is the next of `SimKeys`, by the device's label.
+final class SimKeyCount: Sendable {
+    private let held = Mutex<(identities: Int, signers: Int)>((0, 0))
+
+    var identities: Int {
+        get { held.withLock { $0.identities } }
+        set { held.withLock { $0.identities = newValue } }
+    }
+
+    var signers: Int {
+        get { held.withLock { $0.signers } }
+        set { held.withLock { $0.signers = newValue } }
+    }
+
+    func nextIdentity() -> Int { held.withLock { $0.identities += 1; return $0.identities } }
+    func nextSigner() -> Int { held.withLock { $0.signers += 1; return $0.signers } }
+}
+
 /// One device as the app runs it for sync: its store (in memory), its extras, sync's files (state, undo copy, journal),
-/// its Keychain (the keyring, and on an iPhone its banks' tokens) and what the controller keeps in memory (mode, the
-/// code it shows, inbox, peer view, the Nearby gate and listener).
-actor SimDevice {
+/// its Keychain (the keyring, and on an iPhone its banks' tokens), its coordinator, and what the controller keeps in
+/// memory (mode, the code it shows, inbox, peer view, the Nearby gate and listener). The coordinator's host and
+/// device: it reads and writes this device's files and keyring.
+@MainActor
+final class SimDevice: DeviceSyncHost, DeviceSyncDevice {
     let label: String
     let role: DeviceRole
     /// The engine ID (`DeviceSyncState.deviceID`): a group member's `engineID`.
@@ -79,8 +120,11 @@ actor SimDevice {
     // MARK: The group
 
     /// Whether this device can hold the bank links: then it may lead (be the main of) a group it isn't in yet. The
-    /// iPhone, unless a run swaps it (`swapLeads`).
-    var canHoldBankLinks: Bool
+    /// iPhone, unless a run swaps it (`swapLeads`). The coordinator's.
+    var canHoldBankLinks: Bool {
+        get { core.canHoldBankLinks }
+        set { core.canHoldBankLinks = newValue }
+    }
     /// The code this device shows, from the moment it's made until it's spent or runs out (memory only).
     private(set) var offer: JoinOffer?
     /// That code as the screen shows it, for a scanner (a second scan finds it spent).
@@ -105,24 +149,66 @@ actor SimDevice {
     /// was deleted, not that the record was never published.
     var epochPublishedIn: String?
     /// How many identities and signers this device made (each a new one from `SimKeys`).
-    private(set) var identities = 0
-    private(set) var signers = 0
+    nonisolated let keyCount: SimKeyCount
+    var identities: Int { keyCount.identities }
+    var signers: Int { keyCount.signers }
+    /// Sync's steps on this device, as the app runs them (`DeviceSyncCoordinator`).
+    let core: DeviceSyncCoordinator
     /// Each of sync's files counts its writes, so the secrets check reads only what changed.
     private(set) var versions: [SimFile: Int] = [:]
 
     /// An edit that lands just before the next store write of a merge (so the write is refused and redone).
     private var editBeforeWrite: (@Sendable (StoreActor) async throws -> Void)?
 
-    init(label: String, role: DeviceRole, deviceID: String, keyring: MemorySyncKeyringStore = MemorySyncKeyringStore(),
-         vault: InMemoryVault = InMemoryVault()) throws {
+    /// A device of the world whose time is `time`. Its coordinator reads that time (with this device's skew), makes
+    /// identities and signers from `SimKeys`, gives a fresh state this device's engine ID and lists it by its label.
+    init(label: String, role: DeviceRole, deviceID: String, time: SimTime,
+         keyring: MemorySyncKeyringStore = MemorySyncKeyringStore(), vault: InMemoryVault = InMemoryVault()) throws {
         self.label = label
         self.role = role
         self.deviceID = deviceID
         self.store = StoreActor(modelContainer: try MoneyContainer.make(inMemory: true))
         self.keyring = keyring
         self.vault = vault
-        canHoldBankLinks = role == .phone
+        let keyCount = SimKeyCount()
+        self.keyCount = keyCount
+        let environment = DeviceSyncEnvironment(
+            now: { time.now(label) },
+            newEngineID: { deviceID },
+            makeIdentity: { SimKeys.identity("\(label)#\(keyCount.nextIdentity())") },
+            makeSigner: { SimKeys.signer("\(label)#\(keyCount.nextSigner())") },
+            deviceName: label)
+        core = DeviceSyncCoordinator(role: role, canHoldBankLinks: role == .phone, keyrings: keyring,
+                                     environment: environment)
+        core.host = self
+        core.device = self
     }
+
+    /// The coordinator, about to run a step. The harness still writes the state file and the keyring itself in the
+    /// steps not moved into the coordinator, so what the coordinator keeps in memory is read again from them first (in
+    /// the app every write goes through that memory, so it always holds what was last written).
+    func coordinator() -> DeviceSyncCoordinator {
+        core.state = nil
+        core.keyringRead = nil
+        return core
+    }
+
+    // MARK: The coordinator's host and device
+
+    var isDemo: Bool { false }
+
+    func readStateFile() -> DeviceSyncStateRead? { saved.map { .loaded($0) } ?? .missing }
+
+    func saveStateFile(_ state: DeviceSyncState) -> Task<Void, Error> {
+        saveState(state)
+        return Task {}
+    }
+
+    func stateWasLoaded() {}
+
+    func stateFileIsDamaged() {}
+
+    func keyringWasSaved() { restartListener() }
 
     func bootstrap() async throws { try await store.bootstrap() }
 
@@ -153,11 +239,9 @@ actor SimDevice {
 
     private var lastSentSession: String?
 
-    /// The controller's `loadState`: a missing state file gets a fresh state with this device's ID.
+    /// The coordinator's `loadState`: a missing state file gets a fresh state with this device's engine ID.
     func loadState() -> DeviceSyncState {
-        if let saved { return saved }
-        let s = DeviceSyncState(deviceID: deviceID, role: role)
-        saveState(s)
+        guard let s = coordinator().loadState() else { preconditionFailure("\(label) can't load its state") }
         return s
     }
 
@@ -203,6 +287,8 @@ actor SimDevice {
     /// The app quits and opens again: memory goes, files stay (read back through their codecs).
     /// The code shown is gone with the memory; the listener starts again from the keyring.
     func relaunch() throws {
+        core.state = nil
+        core.keyringRead = nil
         peerView = DeviceSyncPeerView()
         inbox = []
         gate = NearbyPeerGate()
@@ -264,8 +350,8 @@ actor SimDevice {
 
     /// Everything a copy of this device needs (for running the same history in another order). A code shown is
     /// shown again on the copy, with a secret of its own (an offer can't be copied).
-    func copy(label: String, now: Date, uptime: Duration) async throws -> SimDevice {
-        let twin = try SimDevice(label: label, role: role, deviceID: deviceID,
+    func copy(label: String, time: SimTime, now: Date, uptime: Duration) async throws -> SimDevice {
+        let twin = try SimDevice(label: label, role: role, deviceID: deviceID, time: time,
                                  keyring: MemorySyncKeyringStore(try keyring.load()), vault: vault)
         try await twin.store.applySyncedPayload(try await export())
         await twin.restore(extras: extras, saved: saved, undo: undo, journal: journal, mode: mode, gate: gate,
@@ -306,8 +392,8 @@ actor SimDevice {
         self.problem = problem
         self.uploadedIn = uploadedIn
         self.epochPublishedIn = epochPublishedIn
-        self.identities = identities
-        self.signers = signers
+        keyCount.identities = identities
+        keyCount.signers = signers
     }
 
     // MARK: Controller memory
@@ -329,6 +415,9 @@ actor SimDevice {
 
     // MARK: The group's memory and files
 
+    /// The coordinator's `createGroupIfLeading`.
+    func createGroupIfLeading() throws { try coordinator().createGroupIfLeading() }
+
     /// Whether this device may lead: the main of its group, or no group and it can hold the bank links.
     func mayLead() -> Bool {
         SyncGroupRules.mayLead(canHoldBankLinks: canHoldBankLinks, keyring: try? keyring.load())
@@ -345,8 +434,8 @@ actor SimDevice {
     }
 
     /// The next identity and signer, numbered on this device.
-    func nextIdentity() -> Int { identities += 1; return identities }
-    func nextSigner() -> Int { signers += 1; return signers }
+    func nextIdentity() -> Int { keyCount.nextIdentity() }
+    func nextSigner() -> Int { keyCount.nextSigner() }
 
     /// The listener answers to the group's keys of now: none while off, without a group, or once the group said this
     /// device was removed or sync was turned off (it stops).

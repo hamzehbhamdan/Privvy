@@ -2,8 +2,9 @@ import Foundation
 @testable import MoneyCore
 
 /// An iPhone and a Mac (with a second of each to switch to), one transport between them, and the person using them.
-/// Every step the controller takes is mirrored here (Money/Features/DeviceSync/DeviceSyncController*.swift); the work
-/// itself is the real `DeviceSyncApply` over each device's in-memory store. Deterministic for a seed.
+/// Each device runs the real `DeviceSyncCoordinator`; the controller's steps that haven't moved into it are mirrored
+/// here (Money/Features/DeviceSync/DeviceSyncController*.swift). The work itself is the real `DeviceSyncApply` over
+/// each device's in-memory store. Deterministic for a seed.
 final class SimWorld {
     /// How often things go wrong while operations run. Quiescence runs without faults.
     struct Faults {
@@ -22,9 +23,16 @@ final class SimWorld {
     let seed: UInt64
     var rng: SplitMix64
     var faults: Faults
-    /// The true time. Each device reads it with its own skew.
-    var clock = Date(timeIntervalSince1970: 1_800_000_000)
-    var skews: [String: TimeInterval] = [:]
+    /// The true time, and each device's skew from it (each device's coordinator reads its own clock from here).
+    let time: SimTime
+    var clock: Date {
+        get { time.clock }
+        set { time.clock = newValue }
+    }
+    var skews: [String: TimeInterval] {
+        get { time.skews }
+        set { time.skews = newValue }
+    }
     /// The iPhones (a restore with the recovery key adds one) and the Macs.
     var phones: [SimDevice]
     let macs: [SimDevice]
@@ -72,10 +80,12 @@ final class SimWorld {
         self.seed = seed
         self.rng = SplitMix64(seed: seed)
         self.faults = faults
-        phones = [try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a"),
-                  try SimDevice(label: "iPhone B", role: .phone, deviceID: "sim-iphone-b")]
-        macs = [try SimDevice(label: "Mac A", role: .mac, deviceID: "sim-mac-a"),
-                try SimDevice(label: "Mac B", role: .mac, deviceID: "sim-mac-b")]
+        let time = SimTime()
+        self.time = time
+        phones = try await [SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: time),
+                            SimDevice(label: "iPhone B", role: .phone, deviceID: "sim-iphone-b", time: time)]
+        macs = try await [SimDevice(label: "Mac A", role: .mac, deviceID: "sim-mac-a", time: time),
+                          SimDevice(label: "Mac B", role: .mac, deviceID: "sim-mac-b", time: time)]
         phone = phones[0]
         mac = macs[0]
         for d in phones + macs { try await d.bootstrap() }
@@ -87,10 +97,14 @@ final class SimWorld {
         seed = w.seed
         rng = w.rng
         faults = w.faults
-        clock = w.clock
-        skews = w.skews
+        let time = SimTime()
+        time.clock = w.clock
+        time.skews = w.skews
+        self.time = time
         var copies: [String: SimDevice] = [:]
-        for d in w.phones + w.macs { copies[d.label] = try await d.copy(label: d.label, now: w.now(d), uptime: w.uptime) }
+        for d in w.phones + w.macs {
+            copies[d.label] = try await d.copy(label: d.label, time: time, now: w.now(d), uptime: w.uptime)
+        }
         phones = w.phones.map { copies[$0.label]! }
         macs = w.macs.map { copies[$0.label]! }
         phone = copies[w.phone.label]!
@@ -118,7 +132,7 @@ final class SimWorld {
 
     // MARK: Time and the log
 
-    func now(_ d: SimDevice) -> Date { clock.addingTimeInterval(skews[d.label] ?? 0) }
+    func now(_ d: SimDevice) -> Date { time.now(d.label) }
 
     func advance(_ seconds: TimeInterval) { clock = clock.addingTimeInterval(seconds) }
 

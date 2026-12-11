@@ -23,7 +23,8 @@ private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 /// opened then): nothing in them is read, sent or taken, and a first sync waits for the unlock.
 ///
 /// Split by concern: `+Merge` (merging and deliveries), `+ICloud`, `+Nearby`, `+Settings` (what Settings calls),
-/// `+State` (sync's records), `+Group` (the keyring, membership and Off's group step) and `+Join` (join codes).
+/// `+State` (sync's records), `+Group` (the keyring, membership and Off's group step) and `+Join` (join codes). The
+/// steps that moved to MoneyCore run in `core` (`DeviceSyncCoordinator`), which the two-device simulation runs too.
 @MainActor @Observable
 final class DeviceSyncController {
     nonisolated static let modeKey = "deviceSync.mode"
@@ -91,7 +92,7 @@ final class DeviceSyncController {
     /// says "not saved to iCloud yet" until it has. Only the main seals; another device can't tell, so it's true there.
     var recoverySaved = true
     /// This device can hold the bank links (not a Mac), so it leads a group: it's the main of any group it makes.
-    let canHoldBankLinks: Bool
+    var canHoldBankLinks: Bool { core.canHoldBankLinks }
     /// The join code this device shows, and its seconds left. Nil once it's taken (`joinWaiting`), once it ran out
     /// (`joinProblem` says "Code expired · Show a new code"), or when none is shown.
     var joinCode: (text: String, secondsLeft: Int)?
@@ -134,7 +135,9 @@ final class DeviceSyncController {
     /// they'll keep being tried (`ICloudOwedDeletes.line`). Nil otherwise.
     var iCloudCleanupLine: String?
 
-    @ObservationIgnored weak var app: AppModel?
+    @ObservationIgnored weak var app: AppModel? {
+        didSet { core.host = app }
+    }
     @ObservationIgnored var started = false
     @ObservationIgnored var paused = false
     /// True while a merge is written and the app reloads: its own `noteLocalChange` calls are ignored.
@@ -148,8 +151,14 @@ final class DeviceSyncController {
     @ObservationIgnored var layoutsUnreadable = false
     /// Items a merge cut short at launch brought, while its journal waits to be settled.
     @ObservationIgnored var cutShortReceived: Set<String> = []
-    @ObservationIgnored var state: DeviceSyncState?
-    @ObservationIgnored var stateDamaged = false
+    var state: DeviceSyncState? {
+        get { core.state }
+        set { core.state = newValue }
+    }
+    var stateDamaged: Bool {
+        get { core.stateDamaged }
+        set { core.stateDamaged = newValue }
+    }
     /// This cycle: a build committed or a merge went through (the files could be read).
     @ObservationIgnored var filesReadThisCycle = false
     /// This cycle: something couldn't be read until an unlock.
@@ -158,10 +167,13 @@ final class DeviceSyncController {
     @ObservationIgnored lazy var files: DeviceSyncFiles? = try? AppProfile.deviceSyncFiles()
     /// The pairing from before the update: read to tell a device paired the old way, deleted once it has joined.
     @ObservationIgnored let legacyPairings: any PairingStore = AppProfile.pairingStore()
-    @ObservationIgnored let keyrings: any SyncKeyringStore = AppProfile.keyringStore()
+    var keyrings: any SyncKeyringStore { core.keyrings }
     /// The keyring as last read or written (nil before the first read, or after a read failed: read again).
     /// Observed: Settings' restore row waits on it (an iPhone's first unlock).
-    var keyringRead: Result<SyncKeyring?, Error>?
+    var keyringRead: Result<SyncKeyring?, Error>? {
+        get { core.keyringRead }
+        set { core.keyringRead = newValue }
+    }
     /// The old pairing is still in the Keychain, as last looked.
     @ObservationIgnored var hasLegacyPairing = false
     /// An old Mac's service was seen while joined or needing a new scan: the line says to update it.
@@ -245,8 +257,13 @@ final class DeviceSyncController {
     var role: DeviceRole { Device.isMac ? .mac : .phone }
     var otherDevice: String { Device.isMac ? "iPhone" : "Mac" }
 
+    /// Sync's steps, run on this device's state, keyring and files.
+    @ObservationIgnored let core: DeviceSyncCoordinator
+
     init(canHoldBankLinks: Bool) {
-        self.canHoldBankLinks = canHoldBankLinks
+        core = DeviceSyncCoordinator(role: Device.isMac ? .mac : .phone, canHoldBankLinks: canHoldBankLinks,
+                                     keyrings: AppProfile.keyringStore(), environment: .live(deviceName: Device.model))
+        core.device = self
     }
 
     nonisolated static func savedMode() -> DeviceSyncMode {
