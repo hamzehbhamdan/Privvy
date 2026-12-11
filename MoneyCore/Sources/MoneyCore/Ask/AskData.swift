@@ -165,7 +165,7 @@ public struct AskData: Sendable {
         case .category, .phrase: break
         }
         return AskResult(
-            tool: "spending",
+            tool: AskToolName.spending,
             source: AskSource(icon: icon, title: title,
                               detail: "\(r.shortLabel(today: today)) · \(count(s.count, "purchase"))",
                               value: money(s.cents),
@@ -245,7 +245,7 @@ public struct AskData: Sendable {
         let review = AskReview(phrase: p, title: title, name: name, range: r, question: ctx.question, reviewed: m.reviewed)
         let list = places.prefix(6).map { "\($0.name) \(money($0.cents))" }
         return AskResult(
-            tool: "spending",
+            tool: AskToolName.spending,
             source: AskSource(icon: store ? "storefront" : "tag", title: title,
                               detail: "\(r.shortLabel(today: today)) · \(count(s.count, "purchase"))",
                               value: total, note: note,
@@ -277,7 +277,7 @@ public struct AskData: Sendable {
         let byType = lines.prefix(5).map { "\(insights.category($0.categoryID).name) \(money($0.cents))" }
         let types = byType.isEmpty ? "" : " By type: \(byType.joined(separator: "; "))."
         return AskResult(
-            tool: "income",
+            tool: AskToolName.income,
             source: AskSource(icon: "arrow.down.circle", title: "Income",
                               detail: "\(r.shortLabel(today: today)) · \(count(deposits, "deposit"))",
                               value: money(flow.income), figures: [flow.income, flow.spending, flow.net] + lines.map(\.cents)),
@@ -317,12 +317,12 @@ public struct AskData: Sendable {
                                figures: [total])
         guard result.count > 0 else {
             let sentence = "I found no \(about) transactions \(when)."
-            return AskResult(tool: "findTransactions", source: source, detail: "No transactions match \(about) \(when). Answer: \(sentence)",
+            return AskResult(tool: AskToolName.findTransactions, source: source, detail: "No transactions match \(about) \(when). Answer: \(sentence)",
                              sentence: sentence, range: range)
         }
         let list = result.rows.prefix(3).map { "- \(short($0.txn.day)) \($0.txn.displayMerchant) \(money($0.txn.amountCents))" }
         let sentence = "I found \(count(result.count, noun)) for \(about) \(when), \(money(total)) in all. The most recent:\n" + list.joined(separator: "\n")
-        return AskResult(tool: "findTransactions", source: source,
+        return AskResult(tool: AskToolName.findTransactions, source: source,
                          // Counts and totals only: the model never sees individual transactions. The rows are for the person.
                          detail: "\(count(result.count, noun)) match \(about) \(when) (\(range.map { "\($0.start.iso) to \($0.end.iso)" } ?? "all dates")), \(money(total)) in all. Answer: I found \(count(result.count, noun)) for \(about) \(when), \(money(total)) in all.",
                          sentence: sentence, range: range)
@@ -342,7 +342,7 @@ public struct AskData: Sendable {
             q.period = .between(r)
         } else if !from.isEmpty || !to.isEmpty {
             guard range(from.isEmpty ? "2000-01-01" : from, to.isEmpty ? today.iso : to) != nil else {
-                return bad("findTransactions", "dates must be yyyy-mm-dd")
+                return bad(AskToolName.findTransactions, "dates must be yyyy-mm-dd")
             }
             q.period = .between(dates(from.isEmpty ? "2000-01-01" : from, to.isEmpty ? today.iso : to, ctx))
         }
@@ -369,11 +369,11 @@ public struct AskData: Sendable {
         let top = insights.summary.topMerchants(range: r, limit: min(max(limit, 1), 10))
         guard !top.isEmpty else {
             let sentence = "You didn't spend anything \(when)."
-            return AskResult(tool: "topMerchants", source: nil, detail: "No spending \(when). Answer: \(sentence)",
+            return AskResult(tool: AskToolName.topMerchants, source: nil, detail: "No spending \(when). Answer: \(sentence)",
                              sentence: sentence, range: r)
         }
         let list = top.map { "\($0.merchant) \(money($0.cents)) (\(count($0.count, "purchase")))" }.joined(separator: "; ")
-        return AskResult(tool: "topMerchants",
+        return AskResult(tool: AskToolName.topMerchants,
                          source: AskSource(icon: "list.number", title: "Top merchants",
                                            detail: "\(r.shortLabel(today: today)) · \(top[0].merchant) first",
                                            value: nil, figures: top.map(\.cents)),
@@ -389,7 +389,7 @@ public struct AskData: Sendable {
         // A question about one month ("last month", "in October") decides the month.
         let named = ctx.range.flatMap { r in r.start.monthKey == r.end.monthKey ? r.start.monthKey : nil }
         guard let m = named ?? MonthKey(string: month.trimmingCharacters(in: .whitespaces)) else {
-            return bad("budgetStatus", "month must be yyyy-mm")
+            return bad(AskToolName.budgetStatus, "month must be yyyy-mm")
         }
         let b = insights.budget(month: m)
         func status(_ s: BudgetStatus) -> String {
@@ -405,7 +405,7 @@ public struct AskData: Sendable {
         if !over.isEmpty { sentence += " Over pace: \(over.joined(separator: ", "))." }
         let figures = [s.spentCents, s.planTotalCents, s.projectedTotalCents, s.freeToSpendCents]
             + b.lines.flatMap { [$0.targetCents, $0.spentCents, $0.projectedCents] }
-        return AskResult(tool: "budgetStatus",
+        return AskResult(tool: AskToolName.budgetStatus,
                          source: AskSource(icon: "chart.bar", title: "Budget", detail: "\(m.title) · \(status(s.status))",
                                            value: "\(money(s.spentCents)) of \(money(s.planTotalCents))", figures: figures),
                          detail: "Budget for \(m.title). \(head)\n" + lines.joined(separator: "\n"), sentence: sentence)
@@ -422,18 +422,18 @@ public struct AskData: Sendable {
         default: (.oneYear, "the past year")
         }
         guard let c = NetWorthSeries.change(insights.netWorthDays, over: range, today: today) else {
-            return bad("netWorth", "no net worth history yet")
+            return bad(AskToolName.netWorth, "no net worth history yet")
         }
         let dir = c.deltaCents >= 0 ? "up" : "down"
         let span = DayRange(c.startDay, c.endDay).shortLabel(today: today)
         let source = AskSource(icon: "chart.line.uptrend.xyaxis", title: "Net worth", detail: span, value: money(c.endCents),
                                figures: [c.startCents, c.endCents, c.deltaCents, c.minCents, c.maxCents])
         if c.cashOnly, let since = c.investmentsSince {
-            return AskResult(tool: "netWorth", source: source,
+            return AskResult(tool: AskToolName.netWorth, source: source,
                              detail: "Net worth over \(label) (\(c.startDay.iso) to \(c.endDay.iso)): investments have readings only from \(since.iso), so this is not a full net worth change. When answering, say investments are tracked only from \(since.iso) and that the change covers cash and debts only: \(money(c.deltaCents, signed: true)). Net worth today \(money(c.endCents)). Lowest \(money(c.minCents)), highest \(money(c.maxCents)).",
                              sentence: "Investments are tracked only from \(since.shortTitle), so comparing like for like, your cash and debts went \(dir) \(money(abs(c.deltaCents))) over \(label). Net worth today is \(money(c.endCents)).")
         }
-        return AskResult(tool: "netWorth", source: source,
+        return AskResult(tool: AskToolName.netWorth, source: source,
                          detail: "Net worth over \(label) (\(c.startDay.iso) to \(c.endDay.iso)): start \(money(c.startCents)), end \(money(c.endCents)), change \(money(c.deltaCents, signed: true)), lowest \(money(c.minCents)), highest \(money(c.maxCents)).",
                          sentence: "Over \(label) your net worth went from \(money(c.startCents)) to \(money(c.endCents)), \(dir) \(money(abs(c.deltaCents))). The low was \(money(c.minCents)) and the high \(money(c.maxCents)).")
     }
@@ -445,7 +445,7 @@ public struct AskData: Sendable {
         let span = "next \(days) day\(days == 1 ? "" : "s")"
         let out = items.filter { $0.kind != .income }
         guard !items.isEmpty else {
-            return AskResult(tool: "recurring", source: nil, detail: "Nothing is due or expected in the \(span).",
+            return AskResult(tool: AskToolName.recurring, source: nil, detail: "Nothing is due or expected in the \(span).",
                              sentence: "Nothing is due in the \(span).")
         }
         func line(_ i: UpcomingItem) -> String {
@@ -455,7 +455,7 @@ public struct AskData: Sendable {
         let list = items.prefix(12).map(line).joined(separator: "; ")
         var sentence = "In the \(span) (through \(short(end))), \(out.count) payment\(out.count == 1 ? " is" : "s are") due, totaling \(money(totalOut))"
         sentence += out.isEmpty ? "." : ":\n" + out.prefix(5).map { "- \($0.title) \(money($0.cents)) on \(short($0.day))" }.joined(separator: "\n")
-        return AskResult(tool: "recurring",
+        return AskResult(tool: AskToolName.recurring,
                          source: AskSource(icon: "calendar", title: "Coming up",
                                            detail: "Next \(days) day\(days == 1 ? "" : "s") · \(count(out.count, "payment"))",
                                            value: money(totalOut), figures: [totalOut] + items.map(\.cents)),
@@ -467,7 +467,7 @@ public struct AskData: Sendable {
         let shown = insights.ledger.accounts.filter { !$0.isHidden }
         let accts = shown.prefix(14).map { "\($0.name) (\($0.kind.rawValue)) \(money($0.currentCents ?? 0))" }
         let nw = insights.netWorthCents
-        return AskResult(tool: "accounts",
+        return AskResult(tool: AskToolName.accounts,
                          source: AskSource(icon: "building.columns", title: "Balances", detail: count(shown.count, "account"),
                                            value: money(nw),
                                            figures: [nw, b.checking, b.savings, b.cash, b.investments, b.owed] + shown.map { $0.currentCents ?? 0 }),

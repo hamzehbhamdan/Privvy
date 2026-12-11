@@ -1,43 +1,7 @@
 import Charts
 import Foundation
-import FoundationModels
 import MoneyCore
 import SwiftUI
-
-// MARK: - Tool
-
-struct ShowChartTool: Tool {
-    let data: AskData
-    let log: AskToolLog
-    let name = "showChart"
-    let description = "Shows the user a chart of spending, income, net worth or investments. Use when they ask to see, chart, compare or track something."
-
-    @Generable
-    struct Arguments {
-        @Guide(description: "What to chart", .anyOf(["spending", "income", "net worth", "investments"]))
-        var subject: String
-        @Guide(description: "Split by", .anyOf(["month", "week", "day", "category", "merchant"]))
-        var by: String
-        @Guide(description: "Period", .anyOf(AskData.chartPeriods))
-        var period: String
-        @Guide(description: "Category id or name; empty for all")
-        var category: String
-        @Guide(description: "Merchant name; empty for all")
-        var merchant: String
-        @Guide(description: "Short title, under 6 words")
-        var title: String
-    }
-
-    func call(arguments a: Arguments) async throws -> String {
-        let period = AskData.periodHint(log.question) ?? a.period
-        let r = await data.chart(subject: a.subject, by: a.by, period: period, category: a.category, merchant: a.merchant,
-                                 title: a.title)
-        log.record(r)
-        return r.detail
-    }
-}
-
-// MARK: - View
 
 /// The chart card under an answer. Touch and drag (bars, line) to read a value.
 struct AskChartView: View {

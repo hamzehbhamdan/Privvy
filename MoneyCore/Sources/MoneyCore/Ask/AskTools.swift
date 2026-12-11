@@ -1,0 +1,261 @@
+import Foundation
+
+/// The names Ask's tools are called by, in a model's calls and in each result (`AskResult.tool`).
+public enum AskToolName {
+    public static let spending = "spending"
+    public static let income = "income"
+    public static let categoryBreakdown = "categoryBreakdown"
+    public static let monthlyTotals = "monthlyTotals"
+    public static let topMerchants = "topMerchants"
+    public static let merchantProfile = "merchantProfile"
+    public static let findTransactions = "findTransactions"
+    public static let budgetStatus = "budgetStatus"
+    public static let cashFlow = "cashFlow"
+    public static let recurring = "recurring"
+    public static let subscriptions = "subscriptions"
+    public static let accounts = "accounts"
+    public static let netWorth = "netWorth"
+    public static let investments = "investments"
+    public static let showChart = "showChart"
+    public static let exportData = "exportData"
+    public static let calculate = "calculate"
+}
+
+/// One of Ask's tools: its name, what a model is told about it and its arguments, and what it runs. `AskTool.all` is
+/// the one list: the person's own model gets every tool (`OllamaAsk`), Apple Intelligence the `onDevice` ones (the
+/// app's `AppleAskModel` turns each into a FoundationModels tool). Every tool returns totals, never single
+/// transactions, and every figure it states is one its source stands behind.
+public struct AskTool: Sendable {
+    public struct Parameter: Sendable {
+        public enum Kind: Sendable, Equatable {
+            case text
+            /// One of these words.
+            case choice([String])
+            /// A whole number. Apple Intelligence is held to the range; the person's model reads it in the description,
+            /// and a number outside it is brought into it.
+            case integer(ClosedRange<Int>)
+            /// Dollars.
+            case number
+        }
+
+        public let name: String
+        public let description: String
+        public let kind: Kind
+        /// May be left out.
+        public let optional: Bool
+
+        init(_ name: String, _ kind: Kind, _ description: String, optional: Bool = false) {
+            self.name = name; self.kind = kind; self.description = description; self.optional = optional
+        }
+    }
+
+    /// A call's arguments as a model wrote them: missing text reads as empty, a missing number as the default.
+    struct Arguments: Sendable {
+        let json: JSONValue
+        func text(_ key: String) -> String { json[key]?.string?.trimmingCharacters(in: .whitespaces) ?? "" }
+        func whole(_ key: String, _ fallback: Int, _ range: ClosedRange<Int>) -> Int {
+            min(max(json[key]?.int ?? fallback, range.lowerBound), range.upperBound)
+        }
+        func number(_ key: String) -> Double? { json[key]?.number }
+    }
+
+    public let name: String
+    public let description: String
+    public let parameters: [Parameter]
+    /// Apple Intelligence gets it too. Its 4,096-token window holds only these.
+    public let onDevice: Bool
+    /// Words for the line under the question while it runs.
+    public let progress: String
+    let run: @Sendable (_ arguments: Arguments, _ data: AskData, _ context: AskContext, _ known: [Cents]) async -> AskResult
+
+    /// Runs the tool a model called. An unknown name is refused. `known`: every figure the chat's tools have produced,
+    /// which `calculate` may use.
+    public static func run(_ name: String, arguments: JSONValue, data: AskData, context: AskContext,
+                           known: [Cents] = []) async -> AskResult {
+        guard let tool = named[name] else { return data.bad(name, "there's no tool called \(name)") }
+        return await tool.run(Arguments(json: arguments), data, context, known)
+    }
+
+    static let named = Dictionary(uniqueKeysWithValues: all.map { ($0.name, $0) })
+
+    /// The tools Apple Intelligence gets.
+    public static var onDeviceTools: [AskTool] { all.filter(\.onDevice) }
+
+    /// The tool as Ollama's chat API takes it: a JSON schema whose required arguments are the ones that may not be
+    /// left out.
+    public var ollama: OllamaTool {
+        var properties: [String: JSONValue] = [:]
+        for p in parameters {
+            switch p.kind {
+            case .text, .integer, .number:
+                let type = p.kind == .text ? "string" : p.kind == .number ? "number" : "integer"
+                properties[p.name] = ["type": .string(type), "description": .string(p.description)]
+            case .choice(let values):
+                properties[p.name] = ["type": "string", "enum": .array(values.map { .string($0) }), "description": .string(p.description)]
+            }
+        }
+        return OllamaTool(name: name, description: description, parameters: [
+            "type": "object",
+            "properties": .object(properties),
+            "required": .array(parameters.filter { !$0.optional }.map(\.name).sorted().map { .string($0) }),
+        ])
+    }
+}
+
+// MARK: - The tools
+
+extension AskTool {
+    private static let first = Parameter("from", .text, "First day, yyyy-mm-dd")
+    private static let last = Parameter("to", .text, "Last day, yyyy-mm-dd")
+
+    public static let all: [AskTool] = [
+        AskTool(name: AskToolName.spending,
+                description: "How much the person spent over a date range, in total or on one thing: a category (groceries), a kind of purchase (coffee, gas) or a store (Starbucks). Gives the total, the number of purchases and, for a kind of purchase, the places it counted.",
+                parameters: [Parameter("what", .text, "What it was spent on, in the person's own words: groceries, coffee, gas, Starbucks. Empty for all spending."),
+                             first, last],
+                onDevice: true, progress: "Adding up your spending") { a, data, ctx, _ in
+            await data.spending(what: a.text("what"), from: a.text("from"), to: a.text("to"), context: ctx)
+        },
+        AskTool(name: AskToolName.income,
+                description: "Money that came in over a date range (pay, interest, other deposits), with spending and what was left over.",
+                parameters: [first, last], onDevice: true, progress: "Looking at money in and out") { a, data, ctx, _ in
+            data.income(from: a.text("from"), to: a.text("to"), context: ctx)
+        },
+        AskTool(name: AskToolName.categoryBreakdown,
+                description: "Spending by category over a date range, biggest first, with each category's share of the total.",
+                parameters: [first, last], onDevice: false, progress: "Adding up your spending") { a, data, ctx, _ in
+            data.categoryBreakdown(from: a.text("from"), to: a.text("to"), context: ctx)
+        },
+        AskTool(name: AskToolName.monthlyTotals,
+                description: "Spending per month for the last N months (the current month so far), on everything, a category or a kind of purchase, with the average, highest and lowest full month.",
+                parameters: [Parameter("what", .text, "What it was spent on, in the person's words; empty for all spending"),
+                             Parameter("months", .integer(1...24), "How many months, 1 to 24")],
+                onDevice: false, progress: "Adding up your spending") { a, data, ctx, _ in
+            await data.monthlyTotals(what: a.text("what"), months: a.whole("months", 6, 1...24), context: ctx)
+        },
+        AskTool(name: AskToolName.topMerchants,
+                description: "The stores and merchants the person spent the most at over a date range.",
+                parameters: [first, last, Parameter("limit", .integer(1...10), "How many merchants, 1 to 10")],
+                onDevice: true, progress: "Adding up your spending") { a, data, ctx, _ in
+            data.topMerchants(from: a.text("from"), to: a.text("to"), limit: a.whole("limit", 5, 1...10), context: ctx)
+        },
+        AskTool(name: AskToolName.merchantProfile,
+                description: "Everything about the person's spending at one store or merchant: total, purchases, average purchase, first and most recent purchase, this month and last month, and its category.",
+                parameters: [Parameter("name", .text, "The store or merchant's name")],
+                onDevice: false, progress: "Adding up your spending") { a, data, _, _ in
+            data.merchantProfile(name: a.text("name"))
+        },
+        AskTool(name: AskToolName.findTransactions,
+                description: "Finds and counts individual transactions by store or purchase words, category, amount and dates. Gives the count and the total.",
+                parameters: [Parameter("words", .text, "Store or purchase words, lowercase; empty for none"),
+                             Parameter("category", .text, "Category name; empty for any"),
+                             Parameter("minDollars", .number, "Smallest amount in dollars; omit for none", optional: true),
+                             Parameter("maxDollars", .number, "Largest amount in dollars; omit for none", optional: true),
+                             Parameter("from", .text, "First day, yyyy-mm-dd; empty for no limit"),
+                             Parameter("to", .text, "Last day, yyyy-mm-dd; empty for today")],
+                onDevice: true, progress: "Adding up your spending") { a, data, ctx, _ in
+            await data.findTransactions(words: a.text("words"), category: a.text("category"), minDollars: a.number("minDollars"),
+                                        maxDollars: a.number("maxDollars"), from: a.text("from"), to: a.text("to"), context: ctx)
+        },
+        AskTool(name: AskToolName.budgetStatus,
+                description: "The person's budget for a month: plan, spent, projected, free to spend and each category's status.",
+                parameters: [Parameter("month", .text, "Month as yyyy-mm")],
+                onDevice: true, progress: "Checking your budget") { a, data, ctx, _ in
+            data.budgetStatus(month: a.text("month"), context: ctx)
+        },
+        AskTool(name: AskToolName.cashFlow,
+                description: "Income, spending and what was left over for each of the last N months (the current month so far), and in total.",
+                parameters: [Parameter("months", .integer(1...12), "How many months, 1 to 12")],
+                onDevice: false, progress: "Looking at money in and out") { a, data, ctx, _ in
+            data.cashFlow(months: a.whole("months", 6, 1...12), context: ctx)
+        },
+        AskTool(name: AskToolName.recurring,
+                description: "Bills, subscriptions, card payments and expected paychecks coming up in the next N days.",
+                parameters: [Parameter("upcomingDays", .integer(1...60), "Days ahead, 1 to 60")],
+                onDevice: true, progress: "Looking at your bills") { a, data, _, _ in
+            data.recurring(upcomingDays: a.whole("upcomingDays", 30, 1...60))
+        },
+        AskTool(name: AskToolName.subscriptions,
+                description: "Every subscription and recurring bill the app tracks, with each one's usual amount, how often it comes, and what they come to per month.",
+                parameters: [], onDevice: false, progress: "Looking at your bills") { _, data, _, _ in
+            data.subscriptions()
+        },
+        AskTool(name: AskToolName.accounts, description: "Current balances by account type and total net worth.",
+                parameters: [], onDevice: true, progress: "Reading your balances") { _, data, _, _ in
+            data.accounts()
+        },
+        AskTool(name: AskToolName.netWorth,
+                description: "Net worth at the start and end of a range, the change, and the lowest and highest values.",
+                parameters: [Parameter("range", .choice(["1W", "1M", "3M", "6M", "1Y", "all"]), "Range")],
+                onDevice: true, progress: "Reading your balances") { a, data, _, _ in
+            data.netWorth(range: a.text("range").isEmpty ? "1M" : a.text("range"))
+        },
+        AskTool(name: AskToolName.investments,
+                description: "The investment accounts: total value, change over the last 30 days, allocation by type and the biggest holdings.",
+                parameters: [], onDevice: false, progress: "Reading your balances") { _, data, _, _ in
+            data.investments()
+        },
+        AskTool(name: AskToolName.showChart,
+                description: "Shows the person a chart of spending, income, net worth or investments. Use when they ask to see, chart, plot, compare or track something over time.",
+                parameters: [Parameter("subject", .choice(["spending", "income", "net worth", "investments"]), "What to chart"),
+                             Parameter("by", .choice(["month", "week", "day", "category", "merchant"]), "Split by"),
+                             Parameter("period", .choice(AskData.chartPeriods), "Period"),
+                             Parameter("category", .text, "Category id or name; empty for all"),
+                             Parameter("merchant", .text, "Merchant name; empty for all"),
+                             Parameter("title", .text, "Short title, under 6 words")],
+                onDevice: true, progress: "Drawing a chart") { a, data, ctx, _ in
+            // The period the question names wins over the model's.
+            await data.chart(subject: a.text("subject"), by: a.text("by"), period: AskData.periodHint(ctx.question) ?? a.text("period"),
+                             category: a.text("category"), merchant: a.text("merchant"), title: a.text("title"))
+        },
+        AskTool(name: AskToolName.exportData,
+                description: "Makes a CSV or Excel file of the person's transactions, accounts, holdings, investment activity, net worth or bills, filtered by words, category, account, investment and dates. The app shows the file under the answer for them to save or share; the tool says how many rows it holds and their total.",
+                parameters: [Parameter("what", .text, "What to export: transactions, accounts, holdings, investment activity, net worth, bills, or everything"),
+                             Parameter("format", .choice(["csv", "excel"]), "File format"),
+                             Parameter("words", .text, "Store or purchase words, lowercase; empty for none"),
+                             Parameter("category", .text, "Category name; empty for any"),
+                             Parameter("account", .text, "Account name, last 4 digits or kind like checking or credit card; empty for all accounts"),
+                             Parameter("investment", .text, "Ticker or fund name; empty for none"),
+                             Parameter("from", .text, "First day, yyyy-mm-dd; empty unless the person named dates"),
+                             Parameter("to", .text, "Last day, yyyy-mm-dd; empty unless the person named dates")],
+                onDevice: true, progress: "Making your file") { a, data, ctx, _ in
+            await data.export(what: a.text("what"), format: a.text("format"), words: a.text("words"), category: a.text("category"),
+                              account: a.text("account"), investment: a.text("investment"), from: a.text("from"), to: a.text("to"),
+                              context: ctx)
+        },
+        AskTool(name: AskToolName.calculate,
+                description: "Exact arithmetic on figures from tool results: + - * / and parentheses, for example (1240.50 - 980.25) / 3. Use it for every difference, sum, average, percentage or per-month figure.",
+                parameters: [Parameter("expression", .text, "The arithmetic, using figures tools returned")],
+                onDevice: false, progress: "Doing the math") { a, _, _, known in
+            calculate(a.text("expression"), known: known)
+        },
+    ]
+
+    /// Works out arithmetic exactly. Every number in it must be a figure a tool returned (to the dollar), or a small
+    /// whole number such as a count of months or 100 for a percentage; otherwise it's refused, so a made-up figure
+    /// can't become a "known" one by passing through here.
+    static func calculate(_ expression: String, known: [Cents]) -> AskResult {
+        func refuse(_ why: String) -> AskResult {
+            AskResult(tool: AskToolName.calculate, source: nil, detail: "Error: \(why)", sentence: "")
+        }
+        guard let value = Arithmetic.evaluate(expression), let cents = Arithmetic.cents(expression) else {
+            return refuse("write it with numbers, + - * / and parentheses only")
+        }
+        if let number = Arithmetic.unknownNumber(in: expression, known: known) {
+            return refuse("\(number) isn't a figure any tool returned. First call the tool that gives the figure you need "
+                          + "(for example cashFlow for money left over each month, monthlyTotals for spending by month), "
+                          + "then calculate with the exact figures it returns.")
+        }
+        let plain = (value.rounded(2) as NSDecimalNumber).stringValue
+        let detail = "\(expression) = \(plain) (as money, \(MoneyFormat.string(cents)))"
+        return AskResult(tool: AskToolName.calculate, source: nil, detail: detail, sentence: detail)
+    }
+}
+
+private extension Decimal {
+    func rounded(_ places: Int) -> Decimal {
+        var source = self, out = Decimal()
+        NSDecimalRound(&out, &source, places, .plain)
+        return out
+    }
+}

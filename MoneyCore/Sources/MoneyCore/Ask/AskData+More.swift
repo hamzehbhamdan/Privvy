@@ -36,7 +36,7 @@ extension AskData {
             .sorted { ($0.value, $1.key.rawValue) > ($1.value, $0.key.rawValue) }
         guard total > 0, !rows.isEmpty else {
             let sentence = "You didn't spend anything \(when)."
-            return AskResult(tool: "categoryBreakdown", source: nil,
+            return AskResult(tool: AskToolName.categoryBreakdown, source: nil,
                              detail: "No spending \(when). Answer: \(sentence)", sentence: sentence, range: r)
         }
         let shown = Array(rows.prefix(8))
@@ -50,7 +50,7 @@ extension AskData {
         let sentence = "You spent \(money(total)) \(when). The biggest category was \(topName) at \(money(top.value)), \(wholePercent(top.value, of: total)) of it."
         let lines = parts.map { "- \($0)" }.joined(separator: "\n")
         return AskResult(
-            tool: "categoryBreakdown",
+            tool: AskToolName.categoryBreakdown,
             source: AskSource(icon: "chart.pie", title: "Spending by category",
                               detail: "\(r.shortLabel(today: today)) · \(categories(rows.count))",
                               value: money(total),
@@ -68,13 +68,13 @@ extension AskData {
         let current = today.monthKey
         guard let firstData = insights.summary.rows.map(\.txn.day).min()?.monthKey else {
             let sentence = "There's no spending recorded yet."
-            return AskResult(tool: "monthlyTotals", source: nil, detail: "No transactions yet. Answer: \(sentence)", sentence: sentence)
+            return AskResult(tool: AskToolName.monthlyTotals, source: nil, detail: "No transactions yet. Answer: \(sentence)", sentence: sentence)
         }
         // Months before the first transaction aren't months of $0, they're months with no data.
         let keys = (0..<n).reversed().map { current.adding(months: -$0) }.filter { $0 >= firstData }
         guard let firstKey = keys.first else {
             let sentence = "There's no spending recorded in that stretch."
-            return AskResult(tool: "monthlyTotals", source: nil, detail: "No data. Answer: \(sentence)", sentence: sentence)
+            return AskResult(tool: AskToolName.monthlyTotals, source: nil, detail: "No data. Answer: \(sentence)", sentence: sentence)
         }
         let whole = DayRange(firstKey.firstDay, today)
         let subject = resolveSubject(what: what, question: ctx.question)
@@ -128,7 +128,7 @@ extension AskData {
             } else {
                 sentence = "You didn't spend anything\(on) \(span)."
             }
-            return AskResult(tool: "monthlyTotals", source: source(nil, []),
+            return AskResult(tool: AskToolName.monthlyTotals, source: source(nil, []),
                              detail: "No spending\(on) \(span). Answer: \(sentence)", sentence: sentence, range: whole,
                              verbatim: phrase != nil, guess: phrase != nil && !certain ? name : nil)
         }
@@ -165,7 +165,7 @@ extension AskData {
         }
         let monthly = values.map { "\(monthLabel($0.month)) \(money($0.cents))" }.joined(separator: "; ")
         let value = complete.isEmpty ? total : figures[0]
-        return AskResult(tool: "monthlyTotals", source: source(value, figures + [total]),
+        return AskResult(tool: AskToolName.monthlyTotals, source: source(value, figures + [total]),
                          detail: "Spending\(on) by month, \(span) (\(whole.start.iso) to \(whole.end.iso)): \(monthly). \(facts)\(detailPlaces) Answer: \(answer)",
                          sentence: sentence, range: whole, verbatim: phrase != nil, guess: phrase != nil && !certain ? name : nil)
     }
@@ -176,7 +176,7 @@ extension AskData {
     /// normalized by `MerchantNormalizer`, then `MerchantDirectory.search`). The biggest spender wins a tie.
     func merchantProfile(name: String) -> AskResult {
         let typed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !typed.isEmpty else { return bad("merchantProfile", "name is empty") }
+        guard !typed.isEmpty else { return bad(AskToolName.merchantProfile, "name is empty") }
         let rows = insights.countedRows
         let all = MerchantDirectory.build(rows: rows)
         let key = MerchantNormalizer.normalize(typed)
@@ -193,7 +193,7 @@ extension AskData {
             .map(\.element)
         guard let m = ranked.first else {
             let sentence = "I couldn't find a merchant called \(typed)."
-            return AskResult(tool: "merchantProfile", source: nil, detail: "No merchant matches \"\(typed)\". Answer: \(sentence)", sentence: sentence)
+            return AskResult(tool: AskToolName.merchantProfile, source: nil, detail: "No merchant matches \"\(typed)\". Answer: \(sentence)", sentence: sentence)
         }
         let others = ranked.dropFirst().prefix(3).map(\.name)
         let alsoMatched = others.isEmpty ? "" : " Other merchants also matched: \(others.joined(separator: ", "))."
@@ -204,7 +204,7 @@ extension AskData {
             let sentence = m.incomeCents > 0
                 ? "I found \(m.name), but you haven't made any purchases there. It's a source of income, \(money(m.incomeCents)) in all.\(alsoMatched)"
                 : "I found \(m.name), but there are no purchases there.\(alsoMatched)"
-            return AskResult(tool: "merchantProfile",
+            return AskResult(tool: AskToolName.merchantProfile,
                              source: AskSource(icon: "storefront", title: m.name, detail: "All time", value: nil, figures: [m.incomeCents]),
                              detail: "\(m.name): no purchases. Answer: \(sentence)", sentence: sentence)
         }
@@ -223,7 +223,7 @@ extension AskData {
             + "This month so far it's \(money(now.spendingCents)), and last month \(money(last.spendingCents)). "
             + "Your purchases there are \(span). It's filed under \(category).\(alsoMatched)"
         let detail = "\(m.name) (category \(category)), all time: \(money(m.spendingCents)) spent across \(purchases); average purchase \(money(average)); first purchase \(firstMonth.title); most recent purchase \(lastMonth.title); this month so far \(money(now.spendingCents)) (\(count(now.count, "purchase"))); last month \(money(last.spendingCents)) (\(count(last.count, "purchase"))).\(alsoMatched) Answer: You've spent \(money(m.spendingCents)) at \(m.name) in all, across \(purchases), \(money(average)) on average; \(money(now.spendingCents)) this month so far and \(money(last.spendingCents)) last month."
-        return AskResult(tool: "merchantProfile",
+        return AskResult(tool: AskToolName.merchantProfile,
                          source: AskSource(icon: "storefront", title: m.name, detail: "All time · \(purchases)",
                                            value: money(m.spendingCents),
                                            figures: [m.spendingCents, average, now.spendingCents, last.spendingCents]),
@@ -238,7 +238,7 @@ extension AskData {
         let active = insights.bills.filter { $0.isActive && $0.direction == .outflow }
         guard !active.isEmpty else {
             let sentence = "I haven't found any subscriptions or recurring bills yet."
-            return AskResult(tool: "subscriptions", source: nil, detail: "No recurring charges found. Answer: \(sentence)", sentence: sentence)
+            return AskResult(tool: AskToolName.subscriptions, source: nil, detail: "No recurring charges found. Answer: \(sentence)", sentence: sentence)
         }
         func monthly(_ s: RecurringStream) -> Cents { s.cadence.monthlyCents(s.typicalCents) }
         func row(_ s: RecurringStream) -> String {
@@ -271,7 +271,7 @@ extension AskData {
                 + bills.prefix(8).map { "- \(row($0))" }.joined(separator: "\n")
         }
         sentence += "\nIn all that's about \(money(all)) a month."
-        return AskResult(tool: "subscriptions",
+        return AskResult(tool: AskToolName.subscriptions,
                          source: AskSource(icon: "repeat", title: "Subscriptions and bills",
                                            detail: "\(count(subs.count, "subscription")) · \(count(bills.count, "bill"))",
                                            value: money(all),
@@ -291,7 +291,7 @@ extension AskData {
         let keys = (0..<n).reversed().map { current.adding(months: -$0) }.filter { m in firstData.map { m >= $0 } ?? false }
         guard let firstKey = keys.first else {
             let sentence = "There's no income or spending recorded yet."
-            return AskResult(tool: "cashFlow", source: nil, detail: "No transactions yet. Answer: \(sentence)", sentence: sentence)
+            return AskResult(tool: AskToolName.cashFlow, source: nil, detail: "No transactions yet. Answer: \(sentence)", sentence: sentence)
         }
         let whole = DayRange(firstKey.firstDay, today)
         let flows = keys.map { (month: $0, flow: insights.summary.cashFlow(range: daysSoFar($0))) }
@@ -315,7 +315,7 @@ extension AskData {
             : "\(span.prefix(1).uppercased() + span.dropFirst()) you took in \(money(income)) and spent \(money(spending)), \(money(-net)) more than came in.")
             + perMonth
         let sentence = "Money in and out \(span):\n" + flows.map { "- \(line($0))" }.joined(separator: "\n") + "\n" + answer
-        return AskResult(tool: "cashFlow",
+        return AskResult(tool: AskToolName.cashFlow,
                          source: AskSource(icon: "arrow.left.arrow.right", title: "Cash flow",
                                            detail: "\(whole.shortLabel(today: today)) · \(count(keys.count, "month"))",
                                            value: money(net, signed: true),
@@ -334,7 +334,7 @@ extension AskData {
         let counted = ledger.accounts.filter { $0.kind == .investment && $0.includeInNetWorth }
         guard !counted.isEmpty else {
             let sentence = "You don't have any investment accounts linked yet."
-            return AskResult(tool: "investments", source: nil, detail: "No investment accounts. Answer: \(sentence)", sentence: sentence)
+            return AskResult(tool: AskToolName.investments, source: nil, detail: "No investment accounts. Answer: \(sentence)", sentence: sentence)
         }
         let ids = Set(counted.map(\.id))
         let held = ledger.holdings.filter { ids.contains($0.accountID) }
@@ -366,7 +366,7 @@ extension AskData {
 
         guard !held.isEmpty else {
             let sentence = "Your \(accountsText) hold \(money(total)). No individual holdings are reported.\(changeSentence)"
-            return AskResult(tool: "investments",
+            return AskResult(tool: AskToolName.investments,
                              source: AskSource(icon: "chart.line.uptrend.xyaxis", title: "Investments", detail: accountsText,
                                                value: money(total), figures: figures),
                              detail: "Investments: \(money(total)) across \(accountsText); no holdings reported.\(changeText) Answer: \(sentence)",
@@ -396,7 +396,7 @@ extension AskData {
         var sentence = "Your \(accountsText) hold \(money(total)).\(changeSentence)"
         sentence += "\nBy type: \(allocation)."
         sentence += "\nBiggest holdings:\n" + top.map { "- \($0.0) \(money($0.1))" }.joined(separator: "\n")
-        return AskResult(tool: "investments",
+        return AskResult(tool: AskToolName.investments,
                          source: AskSource(icon: "chart.line.uptrend.xyaxis", title: "Investments",
                                            detail: "\(accountsText) · \(count(held.count, "holding"))", value: money(total), figures: figures),
                          detail: "Investments: \(money(total)) across \(accountsText), \(count(held.count, "holding")).\(changeText) Allocation of the holdings by type: \(allocation). Top holdings: \(topText.joined(separator: "; ")). Answer: \(answer)",

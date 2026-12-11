@@ -84,8 +84,7 @@ struct AskToolsTests {
     ]
 
     static func run(_ call: Call, data: AskData = data(), known: [Cents] = [4_000, 2_500]) async -> AskResult {
-        await OllamaAsk(model: "test", think: nil)
-            .run(OllamaToolCall(name: call.name, arguments: .object(call.args)), data: data, context: AskContext(), known: known)
+        await AskTool.run(call.name, arguments: .object(call.args), data: data, context: AskContext(), known: known)
     }
 
     @Test func everyToolAnswersFromTheNumbers() async {
@@ -101,6 +100,44 @@ struct AskToolsTests {
         let r = await Self.run(Call("nope", [:], detail: "", sentence: ""))
         #expect(r.detail == "Error: there's no tool called nope")
         #expect(r.source == nil)
+    }
+
+    // MARK: One list of tools
+
+    /// Every tool a model can call is answered by name, and pinned above.
+    @Test func everyToolIsRunByName() async {
+        #expect(Set(AskTool.all.map(\.name)) == Set(Self.calls.map(\.name)))
+        for tool in AskTool.all {
+            let r = await AskTool.run(tool.name, arguments: [:], data: Self.data(), context: AskContext())
+            #expect(r.tool == tool.name)
+            #expect(!r.detail.contains("there's no tool called"), "\(tool.name)")
+        }
+    }
+
+    /// The person's own model gets every tool; Apple Intelligence the ten that fit its window.
+    @Test func everyToolIsInBothLists() {
+        #expect(OllamaAsk.tools.map(\.name) == AskTool.all.map(\.name))
+        #expect(OllamaAsk.toolNames.count == AskTool.all.count)
+        #expect(AskTool.onDeviceTools.map(\.name) == [
+            "spending", "income", "topMerchants", "findTransactions", "budgetStatus", "recurring", "accounts", "netWorth",
+            "showChart", "exportData",
+        ])
+    }
+
+    /// The Ollama schema names each argument, and requires all but the ones that may be left out.
+    @Test func ollamaSchemasFollowTheParameters() throws {
+        for tool in AskTool.all {
+            let schema = tool.ollama.parameters
+            guard case .object(let properties)? = schema["properties"] else { Issue.record("\(tool.name)"); continue }
+            #expect(Set(properties.keys) == Set(tool.parameters.map(\.name)), "\(tool.name)")
+            #expect(schema["required"] == .array(tool.parameters.filter { !$0.optional }.map(\.name).sorted().map { .string($0) }))
+        }
+        let find = try #require(AskTool.named["findTransactions"]).ollama.parameters
+        #expect(find["required"] == ["category", "from", "to", "words"])
+        #expect(find["properties"]?["minDollars"] == ["type": "number", "description": "Smallest amount in dollars; omit for none"])
+        let netWorth = try #require(AskTool.named["netWorth"]).ollama.parameters
+        #expect(netWorth["properties"]?["range"]
+            == ["type": "string", "enum": ["1W", "1M", "3M", "6M", "1Y", "all"], "description": "Range"])
     }
 
     // MARK: Without a model

@@ -37,7 +37,8 @@ struct AskEngineTests {
                     throw CancellationError()
                 }
                 return try await reply(prompt) { call in
-                    let r = await OllamaAsk(model: "apple", think: nil).run(call, data: self.data, context: self.log.context, known: [])
+                    let r = await AskTool.run(call.function.name, arguments: call.function.arguments, data: self.data,
+                                              context: self.log.context)
                     self.log.record(r)
                 }
             }

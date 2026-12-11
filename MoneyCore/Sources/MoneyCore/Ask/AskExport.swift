@@ -108,7 +108,7 @@ extension AskData {
         guard s.rowCount > 0 else {
             let none = r.datasets.count == 1 ? "any \(noun(2))" : "anything to export"
             let sentence = "I didn't find \(none)\(filtered)\(when), so there's no file."
-            return AskResult(tool: "exportData", source: nil, detail: "Nothing matched, so no file was made. Answer: \(sentence)",
+            return AskResult(tool: AskToolName.exportData, source: nil, detail: "Nothing matched, so no file was made. Answer: \(sentence)",
                              sentence: sentence, range: r.range)
         }
         let what = r.datasets.count == 1
@@ -127,7 +127,7 @@ extension AskData {
         let sentence = "Here's \(format) of \(what)\(filtered)\(when).\(totals)" + (guess.map { " " + $0 } ?? "")
             + " Download it below."
         return AskResult(
-            tool: "exportData", source: nil,
+            tool: AskToolName.exportData, source: nil,
             detail: "Made \(format): \(list(tables))\(r.range.map { " (\($0.start.iso) to \($0.end.iso))" } ?? "").\(totals) "
                 + "The person saves or shares it from the answer. Answer: \(sentence)",
             sentence: sentence, range: r.range, export: AskExport(request: r, title: s.title))

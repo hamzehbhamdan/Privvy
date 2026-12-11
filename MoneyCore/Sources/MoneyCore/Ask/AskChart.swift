@@ -166,7 +166,7 @@ extension AskData {
         let title = rawTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         if !title.isEmpty, title.count <= 48 { chart.title = title.prefix(1).uppercased() + title.dropFirst() }
         guard chart.points.contains(where: { $0.cents != 0 }) else {
-            return AskResult(tool: "showChart", source: nil, detail: "No data to chart for \(span). Tell the user there is nothing to show for that period.",
+            return AskResult(tool: AskToolName.showChart, source: nil, detail: "No data to chart for \(span). Tell the user there is nothing to show for that period.",
                              sentence: "There's nothing to chart for \(span).")
         }
         var sentence = chartSentence(chart)
@@ -176,12 +176,12 @@ extension AskData {
             let list = names.count <= 3 ? names.joined(separator: ", ") : names.prefix(2).joined(separator: ", ") + " and \(names.count - 2) more"
             sentence += " I matched these places to \(phrase) by what kind of place they are, so I can't be sure that's all of them: \(list)."
         }
-        return AskResult(tool: "showChart", source: nil, detail: chartDetail(chart, split: split),
+        return AskResult(tool: AskToolName.showChart, source: nil, detail: chartDetail(chart, split: split),
                          sentence: sentence, chart: chart, range: range)
     }
 
     private func badChart(_ why: String) -> AskResult {
-        AskResult(tool: "showChart", source: nil, detail: "Error: \(why)", sentence: "I couldn't draw that chart (\(why)).")
+        AskResult(tool: AskToolName.showChart, source: nil, detail: "Error: \(why)", sentence: "I couldn't draw that chart (\(why)).")
     }
 
     /// Top 7 plus "Other", largest first; zero and negative totals dropped.

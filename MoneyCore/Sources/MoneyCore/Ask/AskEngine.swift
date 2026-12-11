@@ -232,7 +232,7 @@ public final class AskEngine {
     /// lists for the person (findTransactions' most recent ones) are left out, and its count-and-total sentence
     /// stands in. A model never sees single transactions, not even through the chat so far.
     static func recap(_ text: String, results: [AskResult]) -> String {
-        guard results.contains(where: { $0.tool == "findTransactions" }) else { return text }
+        guard results.contains(where: { $0.tool == AskToolName.findTransactions }) else { return text }
         return results.compactMap { r in
             r.detail.range(of: "Answer: ", options: .backwards).map { String(r.detail[$0.upperBound...]) }
         }.joined(separator: " ")
@@ -247,7 +247,7 @@ public final class AskEngine {
     /// isn't there or describe a different one.
     static func exportAnswer(_ results: [AskResult]) -> String? {
         var seen = Set<String>()
-        let sentences = results.filter { $0.tool == "exportData" }.map(\.sentence).filter { seen.insert($0).inserted }
+        let sentences = results.filter { $0.tool == AskToolName.exportData }.map(\.sentence).filter { seen.insert($0).inserted }
         return sentences.isEmpty ? nil : sentences.joined(separator: "\n")
     }
 
@@ -306,7 +306,7 @@ public final class AskEngine {
     /// Sources whose figures the answer mentions; all of them (up to 3) when it mentions none.
     static func sources(for answer: String, results: [AskResult]) -> [AskSource] {
         // An answer about a file says only what's in the file; the card under it is its source.
-        guard !results.contains(where: { $0.tool == "exportData" }) else { return [] }
+        guard !results.contains(where: { $0.tool == AskToolName.exportData }) else { return [] }
         var all: [AskSource] = []
         for s in results.compactMap(\.source) where !all.contains(s) { all.append(s) }
         let mentioned = all.filter { s in s.figures.contains { AnswerCheck.mentions(answer, $0) } }
