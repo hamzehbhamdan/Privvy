@@ -303,7 +303,7 @@ struct AskMoneyIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
         let ins = try await IntentAnswers.insights(app)
-        let model = AskModel()
+        let model = AskEngine(apple: AppleAskModel())
         await model.ask(question, insights: ins, matcher: app.merchantMatcher)
         // Siri can't hand over a file, and "save it below" would point at nothing.
         if model.messages.last?.exports?.isEmpty == false {

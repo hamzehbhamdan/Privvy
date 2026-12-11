@@ -5,16 +5,17 @@ import Foundation
 /// exact arithmetic), and may call as many as it needs, one after another, before it answers.
 ///
 /// The same rules hold: tools return totals, never single transactions; every dollar figure in the answer must
-/// have come from a tool (`AskModel.checked`), and `calculate` only works with figures tools returned.
+/// have come from a tool (`AskEngine.checked`), and `calculate` only works with figures tools returned.
 public struct OllamaAsk {
     let model: String
     /// For a model that can reason first: whether it should. Nil for models that can't.
     let think: Bool?
-    var client = OllamaClient()
+    let client: any OllamaChatting
 
-    public init(model: String, think: Bool?) {
+    public init(model: String, think: Bool?, client: any OllamaChatting = OllamaClient()) {
         self.model = model
         self.think = think
+        self.client = client
     }
 
     /// Tool rounds before the model must answer with what it has.
@@ -48,7 +49,7 @@ public struct OllamaAsk {
             // The last round gets no tools, so the model answers with what it has.
             let tools = round < Self.maxRounds ? Self.tools : []
             Self.trace("round \(round): asking")
-            let reply = try await client.chat(model: model, messages: messages, tools: tools, options: options)
+            let reply = try await client.reply(model: model, messages: messages, tools: tools, options: options)
             Self.trace("round \(round): \(reply.toolCalls?.map(\.function.name).joined(separator: ", ") ?? "answer")")
             var calls = reply.toolCalls ?? []
             if calls.isEmpty, !tools.isEmpty, let written = OllamaToolCall.writtenAsText(reply.content, tools: Self.toolNames) { calls = [written] }
@@ -335,7 +336,16 @@ private extension Decimal {
     }
 }
 
-extension DayKey {
-    /// By `weekday`: "Sunday" is 0.
-    static let weekdayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+/// Where the Ollama loop's replies come from: `OllamaClient` on this Mac, or a script in tests.
+public protocol OllamaChatting: Sendable {
+    /// One turn: the model either answers (`content`) or asks for tools (`toolCalls`).
+    func reply(model: String, messages: [OllamaMessage], tools: [OllamaTool], options: OllamaClient.ChatOptions) async throws
+        -> OllamaMessage
+}
+
+extension OllamaClient: OllamaChatting {
+    public func reply(model: String, messages: [OllamaMessage], tools: [OllamaTool], options: ChatOptions) async throws
+        -> OllamaMessage {
+        try await chat(model: model, messages: messages, tools: tools, options: options)
+    }
 }

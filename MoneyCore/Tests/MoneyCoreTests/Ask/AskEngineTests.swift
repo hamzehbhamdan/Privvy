@@ -1,0 +1,226 @@
+import Foundation
+import Testing
+@testable import MoneyCore
+
+/// Who answers a question, and that a model's figures are shown only when the tools gave them. The models are
+/// scripts: Apple Intelligence and the person's own model call the real tools on the CLI fixture.
+@Suite("Ask engine")
+@MainActor
+struct AskEngineTests {
+    let insights = CLIQueriesTests.insights()
+
+    // MARK: Scripted models
+
+    /// Apple Intelligence as a script: `reply` may call tools (each call is recorded as the real tools do), then
+    /// answers. A nil `reply` means the model must not be asked.
+    struct Apple: AskAppleModel {
+        var isAvailable = true
+        var reply: (@MainActor (_ prompt: String, _ call: (OllamaToolCall) async -> Void) async throws -> String)?
+
+        func session(instructions: String, data: AskData, log: AskToolLog) -> any AskAppleSession {
+            Session(data: data, log: log, reply: reply)
+        }
+
+        final class Session: AskAppleSession {
+            let data: AskData
+            let log: AskToolLog
+            let reply: (@MainActor (String, (OllamaToolCall) async -> Void) async throws -> String)?
+
+            init(data: AskData, log: AskToolLog,
+                 reply: (@MainActor (String, (OllamaToolCall) async -> Void) async throws -> String)?) {
+                self.data = data; self.log = log; self.reply = reply
+            }
+
+            func respond(to prompt: String) async throws -> String {
+                guard let reply else {
+                    Issue.record("Apple Intelligence was asked \"\(prompt)\"")
+                    throw CancellationError()
+                }
+                return try await reply(prompt) { call in
+                    let r = await OllamaAsk(model: "apple", think: nil).run(call, data: self.data, context: self.log.context, known: [])
+                    self.log.record(r)
+                }
+            }
+        }
+    }
+
+    static let noModel = Apple(isAvailable: false)
+
+    /// The person's own model: `prepare` fails with `down`, else the client's script answers.
+    struct Local: AskLocalModel {
+        var usable = true
+        var name = "Gemma"
+        var down: String? = nil
+        var client: any OllamaChatting
+        var think: Bool? { nil }
+
+        func prepare() async throws -> String {
+            if let down { throw Down(reason: down) }
+            return "gemma4:26b"
+        }
+
+        struct Down: LocalizedError { var reason: String; var errorDescription: String? { reason } }
+    }
+
+    /// Asks for `call` on the question's first turn, then answers `answer`.
+    struct Script: OllamaChatting {
+        var call: OllamaToolCall?
+        var answer: String
+
+        func reply(model: String, messages: [OllamaMessage], tools: [OllamaTool], options: OllamaClient.ChatOptions) async throws
+            -> OllamaMessage {
+            if let call, !messages.contains(where: { $0.role == .tool }) {
+                return OllamaMessage(role: .assistant, content: "", toolCalls: [call])
+            }
+            return OllamaMessage(role: .assistant, content: answer)
+        }
+    }
+
+    static let lastMonthsIncome = OllamaToolCall(name: "income", arguments: ["from": "2026-11-01", "to": "2026-11-30"])
+    static let incomeSentence = "You took in $3,000.00 in November, in one deposit, and $2,900.00 was left after spending $100.00."
+
+    // MARK: Who answers
+
+    @Test func smallTalkIsAnsweredWithoutAModel() async throws {
+        let engine = AskEngine(apple: Apple())
+        let a = try #require(await engine.ask("hi", insights: insights))
+        #expect(a.provenance == .smallTalk)
+        #expect(a.text == SmallTalk.greeting.reply)
+        #expect(a.followUps == Array(AskEngine.suggestions.prefix(3)))
+        #expect(engine.messages.last?.smallTalk == true)
+        #expect(engine.messages.last?.pending == false)
+    }
+
+    @Test func aPlainChartRequestIsDrawnFromTheNumbers() async throws {
+        let engine = AskEngine(apple: Apple())
+        let a = try #require(await engine.ask("Chart my spending by month", insights: insights))
+        #expect(a.provenance == .computed)
+        #expect(a.text == "$200.00 in total. The largest was Nov at $100.00.")
+        #expect(a.charts.count == 1)
+        #expect(engine.messages.last?.computedDirectly == true)
+    }
+
+    @Test func aFileTheModelDidntMakeIsReadFromTheQuestion() async throws {
+        let engine = AskEngine(apple: Apple { _, _ in "Sure, here's your file." })
+        let a = try #require(await engine.ask("export my groceries as csv", insights: insights))
+        #expect(a.provenance == .computed)
+        #expect(a.text == "Here's a CSV file of 6 transactions in Groceries from all your history. They come to $322.00. Download it below.")
+        #expect(a.exports.map(\.request.format) == [.csv])
+        #expect(engine.messages.last?.exports?.count == 1)
+    }
+
+    @Test func appleIntelligenceAnswersFromItsTools() async throws {
+        let engine = AskEngine(apple: Apple { _, call in
+            await call(Self.lastMonthsIncome)
+            return "You took in $3,000.00 in November."
+        })
+        let a = try #require(await engine.ask("How much did I earn last month?", insights: insights))
+        #expect(a.provenance == .appleModel)
+        #expect(a.text == "You took in $3,000.00 in November.")
+        #expect(a.sources.count == 1)
+        #expect(engine.messages.last?.answeredByApple == true)
+        #expect(engine.messages.last?.computedDirectly == false)
+    }
+
+    @Test func aFullConversationStartsAgain() async throws {
+        var sessions = 0
+        let engine = AskEngine(apple: Apple { _, call in
+            sessions += 1
+            if sessions == 1 { throw AskModelError.contextFull }
+            await call(Self.lastMonthsIncome)
+            return "You took in $3,000.00 in November."
+        })
+        let a = try #require(await engine.ask("How much did I earn last month?", insights: insights))
+        #expect(sessions == 2)
+        #expect(a.provenance == .appleModel)
+    }
+
+    @Test func withoutAModelTheKeywordReadingAnswers() async throws {
+        let engine = AskEngine(apple: Self.noModel)
+        let a = try #require(await engine.ask("How much did I spend last month?", insights: insights))
+        #expect(a.provenance == .fallback)
+        #expect(a.text == "You spent $100.00 in November, across 3 purchases.")
+        #expect(engine.messages.last?.computedDirectly == true)
+    }
+
+    @Test func withoutAModelAnUnreadableQuestionGetsTheHelpText() async throws {
+        let engine = AskEngine(apple: Self.noModel)
+        let a = try #require(await engine.ask("Tell me a joke", insights: insights))
+        #expect(a.provenance == .unanswered(help: true))
+        #expect(a.text == AskFallback.help)
+        #expect(engine.messages.last?.unanswered == true)
+    }
+
+    @Test func aModelThatFailsLeavesTheQuestionUnanswered() async throws {
+        let engine = AskEngine(apple: Apple { _, _ in throw CancellationError() })
+        let a = try #require(await engine.ask("Tell me a joke", insights: insights))
+        #expect(a.provenance == .unanswered(help: false))
+        #expect(a.text == "I couldn't answer that just now. Try asking in a different way.")
+    }
+
+    @Test func thePersonsOwnModelAnswersFirst() async throws {
+        let engine = AskEngine(apple: Apple())
+        let local = Local(client: Script(call: Self.lastMonthsIncome, answer: "You took in $3,000.00 in November."))
+        let a = try #require(await engine.ask("How much did I earn last month?", insights: insights, local: local))
+        #expect(a.provenance == .localModel("gemma4:26b"))
+        #expect(a.text == "You took in $3,000.00 in November.")
+        #expect(a.note == nil)
+        #expect(engine.messages.last?.answeredBy == "gemma4:26b")
+    }
+
+    @Test func whenTheirModelCantAnswerTheNoteSaysWhy() async throws {
+        let engine = AskEngine(apple: Self.noModel)
+        let local = Local(down: "Ollama isn't running", client: Script(answer: ""))
+        let a = try #require(await engine.ask("How much did I spend last month?", insights: insights, local: local))
+        #expect(a.provenance == .fallback)
+        #expect(a.note == "Gemma couldn't answer: Ollama isn't running")
+        #expect(engine.messages.last?.note == a.note)
+    }
+
+    @Test func aModelThatAnswersWithoutWordsGetsTheToolsSentence() async throws {
+        let engine = AskEngine(apple: Self.noModel)
+        let local = Local(client: Script(call: Self.lastMonthsIncome, answer: "- $3,000.00"))
+        let a = try #require(await engine.ask("How much did I earn last month?", insights: insights, local: local))
+        #expect(a.provenance == .localModel("gemma4:26b"))
+        #expect(a.text == Self.incomeSentence)
+    }
+
+    // MARK: Figures must come from the tools
+
+    @Test func checkedKeepsAnAnswerWhoseFiguresCameFromTheTools() {
+        let engine = AskEngine(apple: Self.noModel)
+        let income = AskToolsTests.data().income(from: "2026-11-01", to: "2026-11-30")
+        #expect(engine.checked("You took in $3,000.00 in November and kept $2,900.00.", results: [income])
+            == "You took in $3,000.00 in November and kept $2,900.00.")
+    }
+
+    @Test func checkedRefusesAFigureNoToolGave() {
+        let engine = AskEngine(apple: Self.noModel)
+        let income = AskToolsTests.data().income(from: "2026-11-01", to: "2026-11-30")
+        // The tool's own sentence stands in for the model's words.
+        #expect(engine.checked("You took in $3,500.00 in November.", results: [income]) == Self.incomeSentence)
+        // With no tool to stand in, nothing is shown.
+        #expect(engine.checked("You took in $3,500.00 in November.", results: []) == nil)
+    }
+
+    @Test func appleIntelligenceCantShowAFigureNoToolGave() async throws {
+        let engine = AskEngine(apple: Apple { _, call in
+            await call(Self.lastMonthsIncome)
+            return "You took in $3,500.00 in November."
+        })
+        let a = try #require(await engine.ask("How much did I earn last month?", insights: insights))
+        #expect(a.provenance == .appleModel)
+        #expect(a.text == Self.incomeSentence)
+    }
+
+    @Test func aFigureFromEarlierInTheChatMayBeRepeated() async throws {
+        let engine = AskEngine(apple: Apple { _, call in
+            await call(Self.lastMonthsIncome)
+            return "You took in $3,000.00 in November."
+        })
+        _ = await engine.ask("How much did I earn last month?", insights: insights)
+        #expect(engine.checked("That's the $2,900.00 left over.", results: []) == "That's the $2,900.00 left over.")
+        engine.reset()
+        #expect(engine.checked("That's the $2,900.00 left over.", results: []) == nil)
+    }
+}

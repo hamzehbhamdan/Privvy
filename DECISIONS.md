@@ -328,7 +328,7 @@ After the final review (2026-12-10):
 
 ### Known limitations
 - **Excel exports are saved as CSV.** `--save` writes the CSV of each export, and says so.
-- **The app-side request handler, Ask chat and file writing have no unit tests.** They depend on the app, so they're covered end to end on the test profile only.
+- **The app-side request handler and file writing have no unit tests.** They depend on the app, so they're covered end to end on the test profile only. The Ask chat itself (`AskEngine`, MoneyCore) is tested with scripted models.
 - **While access is Off, the first call starts Finances hidden** and it keeps running. With the instance lock, that hidden copy also makes a later open of Finances on the same profile quit until it's quit.
 - **The long unlock is a real trade.** For 24 hours (the default), anything running as that user can read through the genuine `finances`. Lowering "CLI unlock lasts" or `finances lock` shortens it.
 - **Frame errors read as "too big".** Any failure to frame an answer (a NaN return, say) shows the "That answer is too big to send" text. Minor, left for later.

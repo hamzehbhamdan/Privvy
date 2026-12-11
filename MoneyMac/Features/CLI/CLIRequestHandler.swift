@@ -219,7 +219,7 @@ struct CLIRequestHandler: CLIRequestHandling {
             let once = AskOnce(continuation)
             let task = Task { @MainActor in
                 await model.ask(question, insights: app.insights, version: app.insightsVersion,
-                                matcher: app.merchantMatcher, ollama: ollama, history: history, holder: .cli)
+                                matcher: app.merchantMatcher, local: ollama?.asker(.cli), history: history)
                 if sessions.claims.finished(connection) { runtime.release(.cli) }
                 once.resume(true)
             }
@@ -437,13 +437,13 @@ private final class AskOnce: Sendable {
 /// One Ask chat per connection, dropped when the connection closes.
 @MainActor
 private final class CLIAskSessions {
-    private var models: [CLIConnectionID: AskModel] = [:]
+    private var models: [CLIConnectionID: AskEngine] = [:]
     /// Which connections hold the person's Ollama model, and when it may be let go.
     var claims = CLIEngineClaims<CLIConnectionID>()
 
-    func model(for id: CLIConnectionID, fresh: Bool) -> AskModel {
+    func model(for id: CLIConnectionID, fresh: Bool) -> AskEngine {
         if !fresh, let model = models[id] { return model }
-        let model = AskModel()
+        let model = AskEngine(apple: AppleAskModel())
         models[id] = model
         return model
     }

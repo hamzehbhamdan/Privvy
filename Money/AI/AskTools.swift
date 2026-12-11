@@ -2,6 +2,38 @@ import Foundation
 import FoundationModels
 import MoneyCore
 
+/// Apple Intelligence for Ask (`AskEngine`): a `LanguageModelSession` with Ask's tools.
+struct AppleAskModel: AskAppleModel {
+    var isAvailable: Bool { AIAvailability.isAvailable }
+
+    func session(instructions: String, data: AskData, log: AskToolLog) -> any AskAppleSession {
+        let tools: [any Tool] = [
+            SpendingTool(data: data, log: log), IncomeTool(data: data, log: log), TopMerchantsTool(data: data, log: log),
+            BudgetStatusTool(data: data, log: log), NetWorthTool(data: data, log: log),
+            RecurringTool(data: data, log: log), AccountsTool(data: data, log: log),
+            FindTransactionsTool(data: data, log: log), ShowChartTool(data: data, log: log),
+            ExportTool(data: data, log: log),
+        ]
+        return AppleAskSession(LanguageModelSession(tools: tools, instructions: instructions))
+    }
+}
+
+@MainActor
+final class AppleAskSession: AskAppleSession {
+    private let session: LanguageModelSession
+
+    init(_ session: LanguageModelSession) { self.session = session }
+
+    func respond(to prompt: String) async throws -> String {
+        do {
+            return try await session.respond(to: prompt, options: GenerationOptions(temperature: 0.2)).content
+        } catch let error as LanguageModelSession.GenerationError {
+            if case .exceededContextWindowSize = error { throw AskModelError.contextFull }
+            throw error
+        }
+    }
+}
+
 // MARK: - Tools
 
 struct SpendingTool: Tool {

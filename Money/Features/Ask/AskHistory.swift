@@ -6,7 +6,7 @@ import Observation
 /// while it's unlocked, and never synced, put in a backup (the app's own or the device's) or sent anywhere. The demo
 /// keeps its chats in memory only. Off in Settings means nothing is saved and what was saved is deleted.
 @MainActor @Observable
-final class AskHistory {
+final class AskHistory: AskChatSaving {
     typealias Chat = SavedChat<AskMessage>
     typealias Archive = ChatArchive<AskMessage>
 
