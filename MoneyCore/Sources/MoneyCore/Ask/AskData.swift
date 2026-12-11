@@ -463,15 +463,25 @@ public struct AskData: Sendable {
     }
 
     public func accounts() -> AskResult {
-        let b = insights.netWorthBreakdown()
+        // Grouped as Home groups them, so Ask and Home never disagree about what's checking or other assets.
+        let parts = NetWorthParts.build(insights)
         let shown = insights.ledger.accounts.filter { !$0.isHidden }
         let accts = shown.prefix(14).map { "\($0.name) (\($0.kind.rawValue)) \(money($0.currentCents ?? 0))" }
         let nw = insights.netWorthCents
+        func named(_ g: NetWorthParts.Group) -> String { "\(g.title.lowercased()) \(money(g.cents))" }
+        let assets = parts.assets.map(named)
+        let owed = parts.debts.enumerated().map { i, g in "\(money(g.cents)) \(i == 0 ? "owed on" : "on") \(g.title.lowercased())" }
+        let held = parts.assets.isEmpty ? "No assets." : "Assets \(money(parts.assetsCents)): \(assets.joined(separator: ", "))."
+        let debts = parts.debts.isEmpty ? "Nothing owed." : "Owed \(money(parts.debtsCents)): \(parts.debts.map(named).joined(separator: ", "))."
+        var sentence = "Your net worth is \(money(nw))"
+        if !assets.isEmpty { sentence += ": " + list(assets) }
+        if !owed.isEmpty { sentence += ", with " + owed.joined(separator: " and ") }
         return AskResult(tool: AskToolName.accounts,
                          source: AskSource(icon: "building.columns", title: "Balances", detail: count(shown.count, "account"),
                                            value: money(nw),
-                                           figures: [nw, b.checking, b.savings, b.cash, b.investments, b.owed] + shown.map { $0.currentCents ?? 0 }),
-                         detail: "Checking \(money(b.checking)), savings \(money(b.savings)), cash \(money(b.cash)), investments \(money(b.investments)), owed on cards and loans \(money(b.owed)), net worth \(money(nw)). Accounts: \(accts.joined(separator: "; ")).",
-                         sentence: "Your net worth is \(money(nw)): checking \(money(b.checking)), savings \(money(b.savings)), investments \(money(b.investments)), cash \(money(b.cash)), with \(money(b.owed)) owed on cards and loans.")
+                                           figures: [nw, parts.assetsCents, parts.debtsCents] + (parts.assets + parts.debts).map(\.cents)
+                                               + shown.map { $0.currentCents ?? 0 }),
+                         detail: "\(held) \(debts) Net worth \(money(nw)). Accounts: \(accts.joined(separator: "; ")).",
+                         sentence: sentence + ".")
     }
 }

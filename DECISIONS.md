@@ -229,6 +229,7 @@ A full review of the existing features (no new ones) turned up these rules. Each
 - **The subject comes from the question too.** If the model widens "coffee" to a category the question never named, or keeps the old subject for "what about Starbucks?", the question's own words win.
 - **Figures are checked.** Every dollar amount in an answer must be one a tool returned in this chat (rounded the way people round is fine). If one isn't, the answer is replaced by the tools' own sentences. Tool results end with "Answer: ..." written from the numbers, which the model is told it can use.
 - **Sources, not tokens.** Under an answer, each source is a row: icon, what it is ("Coffee"), dates and count ("Nov 1–30 · 23 purchases"), the figure, and for a phrase "Your coffee list" when the person has reviewed it, plus the Review button (the places themselves are in the answer). Only sources whose figure the answer mentions are shown (all of them, up to 3, when it mentions none). Tool errors are never shown.
+- **Balances are grouped as Home groups them** (`NetWorthParts`): checking, savings, investments and other assets (an account of another kind, or one you added yourself), then what's owed on credit cards and on loans. Ask and Home never disagree about which group holds what.
 - **More questions.** An income tool answers money in and what was left over. The recurring tool covers subscriptions. Instructions talk to the user as "you".
 - **Starter questions** sit just above the input as slim capsules that fit their words.
 

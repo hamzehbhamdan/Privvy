@@ -134,7 +134,7 @@ extension AskData {
     }
 
     /// "12 transactions, 3 accounts and 2 holdings".
-    private func list(_ items: [String]) -> String {
+    func list(_ items: [String]) -> String {
         guard items.count > 1 else { return items.first ?? "" }
         return items.dropLast().joined(separator: ", ") + " and " + items.last!
     }

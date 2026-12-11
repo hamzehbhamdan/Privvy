@@ -63,8 +63,8 @@ struct AskToolsTests {
              detail: "Recurring charges, per month: subscriptions $15.99 (1 subscription), other bills $1,000.00 (1 bill), together $1,015.99. Subscriptions: Streamly $15.99 monthly. Bills: Landlord $1,000.00 monthly. Answer: Your 1 subscription come to about $15.99 a month, and your 1 other bill about $1,000.00, $1,015.99 in all.",
              sentence: "Your subscriptions come to about $15.99 a month:\n- Streamly $15.99 monthly\nOther recurring bills come to about $1,000.00 a month:\n- Landlord $1,000.00 monthly\nIn all that's about $1,015.99 a month."),
         Call("accounts", [:],
-             detail: "Checking $5,777.00, savings $10,000.00, cash $0.00, investments $30,000.00, owed on cards and loans $200.00, net worth $45,577.00. Accounts: Checking (depository) $5,000.00; Savings (depository) $10,000.00; Rewards Card (credit) $200.00; Brokerage (investment) $30,000.00; Not Counted (depository) $111.00.",
-             sentence: "Your net worth is $45,577.00: checking $5,777.00, savings $10,000.00, investments $30,000.00, cash $0.00, with $200.00 owed on cards and loans."),
+             detail: "Assets $45,777.00: checking $5,777.00, savings $10,000.00, investments $30,000.00. Owed $200.00: credit cards $200.00. Net worth $45,577.00. Accounts: Checking (depository) $5,000.00; Savings (depository) $10,000.00; Rewards Card (credit) $200.00; Brokerage (investment) $30,000.00; Not Counted (depository) $111.00.",
+             sentence: "Your net worth is $45,577.00: checking $5,777.00, savings $10,000.00 and investments $30,000.00, with $200.00 owed on credit cards."),
         Call("netWorth", ["range": "1Y"],
              detail: "Net worth over the past year (2025-12-06 to 2026-12-06): start $40,000.00, end $45,577.00, change +$5,577.00, lowest $40,000.00, highest $45,577.00.",
              sentence: "Over the past year your net worth went from $40,000.00 to $45,577.00, up $5,577.00. The low was $40,000.00 and the high $45,577.00."),
@@ -140,6 +140,28 @@ struct AskToolsTests {
             == ["type": "string", "enum": ["1W", "1M", "3M", "6M", "1Y", "all"], "description": "Range"])
     }
 
+    // MARK: Balances
+
+    /// Balances are grouped as Home groups them (`NetWorthParts`): an account of another kind and a manual asset are
+    /// other assets, and cards and loans are owed separately.
+    @Test func balancesAreGroupedAsHomeGroupsThem() {
+        var ledger = CLIQueriesTests.insights().ledger
+        ledger.accounts += [Account(id: "loan", itemID: "i1", name: "Car Loan", kind: .loan, currentCents: 500_000),
+                            Account(id: "hsa", itemID: "i1", name: "Health Savings", kind: .other, currentCents: 40_000)]
+        ledger.manualAssets = [ManualAsset(name: "Cash at home", valueCents: 30_000, updatedAt: Date(timeIntervalSince1970: 0))]
+        let insights = Insights(ledger: ledger, netWorthDays: [], today: DayKey(2026, 12, 6))
+        let r = AskData(insights: insights).accounts()
+        #expect(insights.netWorthCents == 4_127_700)
+        #expect(r.sentence == "Your net worth is $41,277.00: checking $5,777.00, savings $10,000.00, investments $30,000.00 "
+            + "and other assets $700.00, with $200.00 owed on credit cards and $5,000.00 on loans.")
+        #expect(r.detail.hasPrefix("Assets $46,477.00: checking $5,777.00, savings $10,000.00, investments $30,000.00, "
+            + "other assets $700.00. Owed $5,200.00: credit cards $200.00, loans $5,000.00. Net worth $41,277.00. Accounts: "))
+        #expect(r.source?.value == "$41,277.00")
+        for amount in AnswerCheck.amounts(in: r.sentence) {
+            #expect(r.source?.figures.contains(amount) == true, "\(amount)")
+        }
+    }
+
     // MARK: Without a model
 
     static let keywordAnswers: [(question: String, tool: String, text: String)] = [
@@ -148,7 +170,7 @@ struct AskToolsTests {
         ("Am I on track with my budget?", "budgetStatus", "For December 2026 you've spent $80.00 of your $700.00 plan and are over pace. Over pace: Household, Entertainment."),
         ("Show transactions at whole foods", "findTransactions", "I found 3 transactions for whole foods in all your history, $120.00 in all. The most recent:\n- Dec 2 Whole Foods $40.00\n- Nov 10 Whole Foods $60.00\n- Oct 12 Whole Foods $20.00"),
         ("Where do I spend the most?", "topMerchants", "Where your money went this month:\n- Whole Foods $40.00\n- Blue Bottle $25.00\n- Trader Joe's $15.00"),
-        ("What are my balances?", "accounts", "Your net worth is $45,577.00: checking $5,777.00, savings $10,000.00, investments $30,000.00, cash $0.00, with $200.00 owed on cards and loans."),
+        ("What are my balances?", "accounts", "Your net worth is $45,577.00: checking $5,777.00, savings $10,000.00 and investments $30,000.00, with $200.00 owed on credit cards."),
         ("How much did I earn last month?", "income", "You took in $3,000.00 in November, in one deposit, and $2,900.00 was left after spending $100.00."),
         ("How much did I spend last month?", "spending", "You spent $100.00 in November, across 3 purchases."),
         ("Chart my spending by month", "showChart", "$200.00 in total. The largest was Nov at $100.00."),
