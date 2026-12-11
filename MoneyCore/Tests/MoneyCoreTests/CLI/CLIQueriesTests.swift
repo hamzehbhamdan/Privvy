@@ -299,6 +299,16 @@ struct CLIQueriesTests {
         #expect(from.from == "2026-11-15" && from.to == "2026-12-06")
     }
 
+    /// Just after midnight on Dec 1, before the app recomputes, the numbers are still Nov 30's. `--month` is the month
+    /// on the clock, and it covers the rows already synced into it.
+    @Test func txEndsPeriodsOnTheDayItWasAskedOn() throws {
+        let nov30 = Insights(ledger: Self.insights().ledger, netWorthDays: [], today: DayKey(2026, 11, 30))
+        let ctx = CLIContext(insights: nov30, today: DayKey(2026, 12, 1), demo: false, lastSyncWithIPhone: nil)
+        let dec = try CLIQueries.transactions(ctx, args: CLIArgs(month: "2026-12"))
+        #expect(dec.transactions.map(\.id) == ["inc-dec"])
+        #expect(dec.from == "2026-12-01")
+    }
+
     @Test func txFiltersByCategoryMerchantAccountAmountSearch() throws {
         let ins = Self.insights()
         func run(_ a: CLIArgs) throws -> CLITransactions { try CLIQueries.transactions(Self.ctx(ins), args: a) }
