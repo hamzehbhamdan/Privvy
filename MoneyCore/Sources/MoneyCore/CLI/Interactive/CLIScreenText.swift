@@ -61,4 +61,15 @@ public enum CLIScreenText {
         let clipped = clip(s, to: width)
         return clipped + String(repeating: " ", count: max(0, width - Self.width(clipped)))
     }
+
+    /// A Character that holds a control scalar (C0, C1) or a bidi formatting scalar is drawn as "·", so what the
+    /// person typed can't carry a terminal code or reorder the line. One Character in, one out: the cursor holds.
+    public static func drawable(_ c: Character) -> Character {
+        let bidi: Set<UInt32> = [0x061C, 0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E,
+                                 0x2066, 0x2067, 0x2068, 0x2069]
+        let bad = c.unicodeScalars.contains {
+            $0.properties.generalCategory == .control || bidi.contains($0.value)
+        }
+        return bad ? "·" : c
+    }
 }
