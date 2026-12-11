@@ -16,12 +16,6 @@ public struct AskSource: Sendable, Hashable, Codable {
     public var figures: [Cents] = []
     /// For a phrase like "coffee": the list the person can review, so answers use exactly the places they choose.
     public var review: AskReview? = nil
-
-    public init(icon: String, title: String, detail: String, value: String?, note: String? = nil, figures: [Cents] = [],
-                review: AskReview? = nil) {
-        self.icon = icon; self.title = title; self.detail = detail; self.value = value; self.note = note
-        self.figures = figures; self.review = review
-    }
 }
 
 /// A phrase's list of places, as an answer offers it for review.
@@ -37,11 +31,6 @@ public struct AskReview: Sendable, Hashable, Identifiable, Codable {
     /// True when the person already has a list for this phrase.
     public var reviewed: Bool
     public var id: String { phrase }
-
-    public init(phrase: String, title: String, name: String, range: DayRange, question: String, reviewed: Bool) {
-        self.phrase = phrase; self.title = title; self.name = name; self.range = range; self.question = question
-        self.reviewed = reviewed
-    }
 }
 
 /// A file Ask offers under an answer. Only the request is kept, in the chat and its history: the file itself is
@@ -51,11 +40,6 @@ public struct AskExport: Sendable, Hashable, Codable, Identifiable {
     public var request: ExportRequest
     /// "Starbucks transactions".
     public var title: String
-
-    public init(request: ExportRequest, title: String) {
-        self.request = request
-        self.title = title
-    }
 }
 
 /// One tool result: `detail` goes to the model, `source` is shown under the answer, `sentence` is the answer
@@ -78,13 +62,6 @@ public struct AskResult: Sendable, Identifiable, Equatable {
     public var spoken: String? = nil
     /// A file to offer under the answer (exportData only).
     public var export: AskExport? = nil
-
-    public init(tool: String, source: AskSource?, detail: String, sentence: String, chart: AskChart? = nil,
-                range: DayRange? = nil, verbatim: Bool = false, guess: String? = nil, spoken: String? = nil,
-                export: AskExport? = nil) {
-        self.tool = tool; self.source = source; self.detail = detail; self.sentence = sentence; self.chart = chart
-        self.range = range; self.verbatim = verbatim; self.guess = guess; self.spoken = spoken; self.export = export
-    }
 }
 
 /// What the tools know about the question beyond the model's arguments.
@@ -108,8 +85,6 @@ public final class AskToolLog: @unchecked Sendable {
     private let lock = NSLock()
     private var items: [AskResult] = []
     private var current = AskContext()
-
-    public init() {}
 
     /// The question being answered and the dates it names.
     public var context: AskContext {

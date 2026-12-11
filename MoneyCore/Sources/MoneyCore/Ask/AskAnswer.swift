@@ -30,12 +30,6 @@ public struct AskAnswer: Sendable, Equatable {
     public var followUps: [String] = []
     /// Why the person's own model didn't answer, when it was meant to.
     public var note: String? = nil
-
-    public init(text: String, provenance: Provenance, recap: String = "", sources: [AskSource] = [],
-                charts: [AskChart] = [], exports: [AskExport] = [], followUps: [String] = [], note: String? = nil) {
-        self.text = text; self.provenance = provenance; self.recap = recap; self.sources = sources
-        self.charts = charts; self.exports = exports; self.followUps = followUps; self.note = note
-    }
 }
 
 // MARK: - Siri
@@ -105,10 +99,6 @@ public struct AskMessage: Identifiable, Equatable, Codable, Sendable {
     /// before it was recorded still open.
     public var unanswered: Bool? = nil
     public var pending = true
-
-    public init(question: String) {
-        self.question = question
-    }
 
     /// The saved fields for an answer. The flags above are how saved chats record its provenance.
     mutating func apply(_ a: AskAnswer) {

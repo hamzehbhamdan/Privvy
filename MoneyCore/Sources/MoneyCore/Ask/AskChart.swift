@@ -19,10 +19,6 @@ public struct AskChart: Sendable, Equatable, Identifiable, Codable {
         public var cents: Cents
         /// Investment values before the first real reading are estimates; drawn dashed.
         public var estimated = false
-
-        public init(label: String, day: DayKey? = nil, cents: Cents, estimated: Bool = false) {
-            self.label = label; self.day = day; self.cents = cents; self.estimated = estimated
-        }
     }
 
     public var id = UUID()
@@ -31,10 +27,6 @@ public struct AskChart: Sendable, Equatable, Identifiable, Codable {
     public var style: Style
     public var points: [Point]
     public var note: String?
-
-    public init(title: String, subtitle: String, style: Style, points: [Point], note: String? = nil) {
-        self.title = title; self.subtitle = subtitle; self.style = style; self.points = points; self.note = note
-    }
 }
 
 // MARK: - Building
