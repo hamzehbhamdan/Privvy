@@ -104,26 +104,12 @@ struct InvestmentsView: View {
         let color: Color
     }
 
-    static func assetClass(_ type: String?) -> String {
-        switch type?.lowercased() {
-        case "etf": "ETFs"
-        case "equity": "Stocks"
-        case "mutual fund": "Mutual funds"
-        case "fixed income": "Bonds"
-        case "cash": "Cash"
-        case "cryptocurrency": "Crypto"
-        case "derivative": "Options"
-        case .some(let t) where !t.isEmpty && t != "other": t.capitalized
-        default: "Other"
-        }
-    }
-
     private func slices(_ shown: [Account]) -> [Slice] {
         var byClass: [String: Cents] = [:]
         let ids = Set(shown.map(\.id))
         let securities = securities
         for h in ledger.holdings where ids.contains(h.accountID) {
-            byClass[Self.assetClass(securities[h.securityID]?.type), default: 0] += h.valueCents
+            byClass[AssetClass.name(securities[h.securityID]?.type), default: 0] += h.valueCents
         }
         return byClass.filter { $0.value > 0 }.sorted { $0.value > $1.value }.enumerated().map {
             Slice(id: $1.key, value: $1.value, color: Theme.palette[$0 % Theme.palette.count])
@@ -194,7 +180,7 @@ struct InvestmentsView: View {
         return VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .firstTextBaseline) {
                 Text(sec?.ticker ?? sec?.name ?? "Unknown").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
-                Text(Self.assetClass(sec?.type)).font(Typography.tiny).foregroundStyle(Theme.muted)
+                Text(AssetClass.name(sec?.type)).font(Typography.tiny).foregroundStyle(Theme.muted)
                 Spacer()
                 Text(Fmt.money(h.valueCents)).font(Typography.amount).foregroundStyle(Theme.ink)
             }

@@ -1,7 +1,6 @@
 import Foundation
-import MoneyCore
 
-/// More data functions for Ask. Same rules as `AskTools.swift`: every figure comes from MoneyCore, the model only
+/// More data functions for Ask. Same rules as `AskData.swift`: every figure comes from MoneyCore, the model only
 /// ever sees totals (per category, month, merchant or holding, never single transactions), and every cents amount
 /// in `detail` or `sentence` is also in the source's `figures`.
 extension AskData {
@@ -22,7 +21,7 @@ extension AskData {
 
     /// "November 2026", with " (so far)" for the month in progress.
     private func monthLabel(_ m: MonthKey) -> String {
-        m == today.monthKey ? "\(Fmt.month(m)) (so far)" : Fmt.month(m)
+        m == today.monthKey ? "\(m.title) (so far)" : m.title
     }
 
     // MARK: Categories
@@ -147,10 +146,10 @@ extension AskData {
             let lo = complete.reduce(complete[0]) { $1.cents < $0.cents ? $1 : $0 }
             figures = [avg, hi.cents, lo.cents]
             let k = complete.count
-            facts = "Average of the \(k == 1 ? "complete month" : "\(k) complete months"): \(money(avg)). Highest: \(Fmt.month(hi.month)) \(money(hi.cents)). Lowest: \(Fmt.month(lo.month)) \(money(lo.cents))."
+            facts = "Average of the \(k == 1 ? "complete month" : "\(k) complete months"): \(money(avg)). Highest: \(hi.month.title) \(money(hi.cents)). Lowest: \(lo.month.title) \(money(lo.cents))."
             answer = k == 1
-                ? "Spending\(on) came to \(money(avg)) in the one complete month, \(Fmt.month(hi.month))."
-                : "Spending\(on) averaged \(money(avg)) a month over the \(k) complete months, highest in \(Fmt.month(hi.month)) (\(money(hi.cents))) and lowest in \(Fmt.month(lo.month)) (\(money(lo.cents)))."
+                ? "Spending\(on) came to \(money(avg)) in the one complete month, \(hi.month.title)."
+                : "Spending\(on) averaged \(money(avg)) a month over the \(k) complete months, highest in \(hi.month.title) (\(money(hi.cents))) and lowest in \(lo.month.title) (\(money(lo.cents)))."
         }
         var sentence: String
         var detailPlaces = ""
@@ -218,12 +217,12 @@ extension AskData {
         let last = recent[0], now = recent[1]
         let category = insights.category(m.categoryID).name
         let purchases = count(charges.count, "purchase")
-        let span = firstMonth == lastMonth ? "all in \(Fmt.month(firstMonth))"
-            : "first in \(Fmt.month(firstMonth)), most recent in \(Fmt.month(lastMonth))"
+        let span = firstMonth == lastMonth ? "all in \(firstMonth.title)"
+            : "first in \(firstMonth.title), most recent in \(lastMonth.title)"
         let sentence = "You've spent \(money(m.spendingCents)) at \(m.name) in all, across \(purchases), \(money(average)) on average. "
             + "This month so far it's \(money(now.spendingCents)), and last month \(money(last.spendingCents)). "
             + "Your purchases there are \(span). It's filed under \(category).\(alsoMatched)"
-        let detail = "\(m.name) (category \(category)), all time: \(money(m.spendingCents)) spent across \(purchases); average purchase \(money(average)); first purchase \(Fmt.month(firstMonth)); most recent purchase \(Fmt.month(lastMonth)); this month so far \(money(now.spendingCents)) (\(count(now.count, "purchase"))); last month \(money(last.spendingCents)) (\(count(last.count, "purchase"))).\(alsoMatched) Answer: You've spent \(money(m.spendingCents)) at \(m.name) in all, across \(purchases), \(money(average)) on average; \(money(now.spendingCents)) this month so far and \(money(last.spendingCents)) last month."
+        let detail = "\(m.name) (category \(category)), all time: \(money(m.spendingCents)) spent across \(purchases); average purchase \(money(average)); first purchase \(firstMonth.title); most recent purchase \(lastMonth.title); this month so far \(money(now.spendingCents)) (\(count(now.count, "purchase"))); last month \(money(last.spendingCents)) (\(count(last.count, "purchase"))).\(alsoMatched) Answer: You've spent \(money(m.spendingCents)) at \(m.name) in all, across \(purchases), \(money(average)) on average; \(money(now.spendingCents)) this month so far and \(money(last.spendingCents)) last month."
         return AskResult(tool: "merchantProfile",
                          source: AskSource(icon: "storefront", title: m.name, detail: "All time · \(purchases)",
                                            value: money(m.spendingCents),
@@ -243,7 +242,7 @@ extension AskData {
         }
         func monthly(_ s: RecurringStream) -> Cents { s.cadence.monthlyCents(s.typicalCents) }
         func row(_ s: RecurringStream) -> String {
-            let often = spendingCadenceLabel(s.cadence).lowercased()
+            let often = s.cadence.label.lowercased()
             let usual = "\(s.amountVaries ? "usually " : "")\(money(s.typicalCents))"
             switch s.cadence {
             case .monthly, .unknown: return "\(s.merchant) \(usual) \(s.cadence == .monthly ? "monthly" : "(how often is unclear)")"
@@ -351,7 +350,7 @@ extension AskData {
         var figures: [Cents] = [total]
         let days = insights.netWorthDays
         if let asOf = InvestmentSummary.latestValueDay(days) {
-            changeText = " The latest value on file is from \(Fmt.short(asOf)), so there's no recent change to report."
+            changeText = " The latest value on file is from \(asOf.shortTitle), so there's no recent change to report."
             changeSentence = changeText
         } else if let latest = days.last(where: { $0.investmentsCents != nil }), let nowValue = latest.investmentsCents {
             let cutoff = latest.day.adding(days: -30)
@@ -360,8 +359,8 @@ extension AskData {
                 let delta = nowValue - was
                 figures.append(delta)
                 let dir = delta >= 0 ? "up" : "down"
-                changeText = " Since \(Fmt.short(base.day)) the value is \(dir) \(money(abs(delta))); that includes money you added or withdrew, not only market moves."
-                changeSentence = " It's \(dir) \(money(abs(delta))) since \(Fmt.short(base.day)), which includes any money you added or withdrew."
+                changeText = " Since \(base.day.shortTitle) the value is \(dir) \(money(abs(delta))); that includes money you added or withdrew, not only market moves."
+                changeSentence = " It's \(dir) \(money(abs(delta))) since \(base.day.shortTitle), which includes any money you added or withdrew."
             }
         }
 
@@ -379,7 +378,7 @@ extension AskData {
         var byClass: [String: Cents] = [:]
         var bySecurity: [String: Cents] = [:]
         for h in held {
-            byClass[InvestmentsView.assetClass(securities[h.securityID]?.type), default: 0] += h.valueCents
+            byClass[AssetClass.name(securities[h.securityID]?.type), default: 0] += h.valueCents
             bySecurity[h.securityID, default: 0] += h.valueCents
         }
         let heldTotal = held.reduce(Cents(0)) { $0 + $1.valueCents }

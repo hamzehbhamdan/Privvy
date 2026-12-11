@@ -1,3 +1,4 @@
+import MoneyCore
 import SwiftUI
 
 /// The top of a new chat in Ask, on the Mac: which model answers, Apple Intelligence or one of the person's Ollama

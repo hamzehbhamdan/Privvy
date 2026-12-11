@@ -1,5 +1,4 @@
 import Foundation
-import MoneyCore
 
 /// Answers a question with the person's own Ollama model. It gets every tool Apple Intelligence has, plus more
 /// (spending by category and by month, a merchant's history, subscriptions, cash flow by month, investments, and
@@ -7,11 +6,16 @@ import MoneyCore
 ///
 /// The same rules hold: tools return totals, never single transactions; every dollar figure in the answer must
 /// have come from a tool (`AskModel.checked`), and `calculate` only works with figures tools returned.
-struct OllamaAsk {
+public struct OllamaAsk {
     let model: String
     /// For a model that can reason first: whether it should. Nil for models that can't.
     let think: Bool?
     var client = OllamaClient()
+
+    public init(model: String, think: Bool?) {
+        self.model = model
+        self.think = think
+    }
 
     /// Tool rounds before the model must answer with what it has.
     static let maxRounds = 8
@@ -20,15 +24,15 @@ struct OllamaAsk {
     /// Times the model is asked to fix an answer whose figures didn't come from a tool, before giving up on it.
     static let maxCorrections = 2
 
-    struct Outcome {
-        var text: String
-        var results: [AskResult]
+    public struct Outcome {
+        public var text: String
+        public var results: [AskResult]
     }
 
     /// `known` is every figure the chat's tools have produced so far, so `calculate` can tell a real figure from a
     /// made-up one. `progress` hears what's happening, for the line under the question.
-    func answer(_ question: String, history: [(question: String, answer: String)], data: AskData, context: AskContext,
-                known: [Cents], progress: @escaping @MainActor (String) -> Void) async throws -> Outcome {
+    public func answer(_ question: String, history: [(question: String, answer: String)], data: AskData, context: AskContext,
+                       known: [Cents], progress: @escaping @MainActor (String) -> Void) async throws -> Outcome {
         var messages: [OllamaMessage] = [.init(role: .system, content: Self.instructions(today: data.today))]
         for h in history.suffix(Self.historyLimit) {
             messages.append(.init(role: .user, content: h.question))
@@ -101,7 +105,7 @@ struct OllamaAsk {
     }
 
     /// Debug builds: what the loop is doing (tool names and timings, never data), for checks run from Terminal.
-    static func trace(_ what: @autoclosure () -> String) {
+    public static func trace(_ what: @autoclosure () -> String) {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains(where: { $0 == "-askText" || $0.hasPrefix("-ollamaS") || $0.hasPrefix("-ollamaR") }) {
             print("  [ollama \(Date().formatted(.dateTime.hour().minute().second()))] \(what())")
@@ -113,11 +117,11 @@ struct OllamaAsk {
     static func traced(_ what: String) -> Bool { trace(what); return true }
 
     /// Reasoning some models write into the answer itself, removed.
-    static func withoutThinking(_ text: String) -> String { OllamaClient.withoutThinking(text) }
+    public static func withoutThinking(_ text: String) -> String { OllamaClient.withoutThinking(text) }
 
     /// True when a question weighs periods against each other ("compare", "than last month", "month to month"), so
     /// the one period it names mustn't override the model's dates for every tool.
-    static func comparesPeriods(_ question: String) -> Bool {
+    public static func comparesPeriods(_ question: String) -> Bool {
         let q = " " + question.lowercased() + " "
         return [" compar", " vs", "versus", " than ", "differ", "change", "trend", "month to month", "each month",
                 "per month", "by month", "every month", " average", " both ", " and last ", " and this "].contains { q.contains($0) }
@@ -143,7 +147,7 @@ struct OllamaAsk {
         return """
         You are the assistant in Finances, a private money app. You answer the person's questions about their own \
         money with tools that read their data on this Mac.
-        Today is \(Fmt.dayNames[today.weekday]), \(Fmt.month(today.monthKey).split(separator: " ")[0]) \(today.day), \(today.year) (\(today.iso)). \
+        Today is \(DayKey.weekdayNames[today.weekday]), \(MonthKey.fullNames[today.month - 1]) \(today.day), \(today.year) (\(today.iso)). \
         This month is \(today.monthKey.firstDay.iso) to \(today.iso). Last month is \(lastMonth.firstDay.iso) to \(lastMonth.lastDay.iso). \
         The last 30 days are \(today.adding(days: -29).iso) to \(today.iso). This year is \(DayKey(today.year, 1, 1).iso) to \(today.iso). \
         Dates are yyyy-mm-dd. With no dates named, use this month. A follow-up like "what about Starbucks?" keeps the \
@@ -329,4 +333,9 @@ private extension Decimal {
         NSDecimalRound(&out, &source, places, .plain)
         return out
     }
+}
+
+extension DayKey {
+    /// By `weekday`: "Sunday" is 0.
+    static let weekdayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 }

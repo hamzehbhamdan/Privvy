@@ -1,0 +1,157 @@
+import Foundation
+import Testing
+@testable import MoneyCore
+
+/// Ask's tools over the CLI fixture: what each one tells a model (`detail`) and the answer it writes straight from the
+/// numbers (`sentence`). Moving the tools, or changing how a model's call reaches them, can't change an answer unnoticed.
+@Suite("Ask tools")
+struct AskToolsTests {
+    struct Call: Sendable {
+        var name: String
+        var args: [String: JSONValue]
+        var detail: String
+        var sentence: String
+
+        init(_ name: String, _ args: [String: JSONValue], detail: String, sentence: String) {
+            self.name = name; self.args = args; self.detail = detail; self.sentence = sentence
+        }
+    }
+
+    static func data(matcher: (any MerchantMatching)? = nil) -> AskData {
+        AskData(insights: CLIQueriesTests.insights(), matcher: matcher)
+    }
+
+    /// One call per tool, as a model would make it, for a question whose own words name nothing.
+    static let calls: [Call] = [
+        Call("spending", ["what": "", "from": "2026-12-01", "to": "2026-12-06"],
+             detail: "Spending this month (2026-12-01 to 2026-12-06): $80.00 across 3 purchases. By category: Groceries $55.00; Drinks & dining $25.00. Answer: You spent $80.00 this month, across 3 purchases.",
+             sentence: "You spent $80.00 this month, across 3 purchases."),
+        Call("spending", ["what": "groceries", "from": "2026-11-01", "to": "2026-11-30"],
+             detail: "Spending on groceries in November (2026-11-01 to 2026-11-30): $60.00 across 1 purchase. Answer: You spent $60.00 on groceries in November, in one purchase.",
+             sentence: "You spent $60.00 on groceries in November, in one purchase."),
+        Call("spending", ["what": "Blue Bottle", "from": "2026-10-01", "to": "2026-12-06"],
+             detail: "Spending on Blue Bottle in the last 67 days (2026-10-01 to 2026-12-06): $55.00 across 2 purchases. Places: Blue Bottle $55.00. Answer: I can't be sure I found every Blue Bottle purchase. Here's what you spent in the last 67 days at the place I matched to Blue Bottle:\n- Blue Bottle: $55.00\nReview the list to make it exact.",
+             sentence: "I can't be sure I found every Blue Bottle purchase. Here's what you spent in the last 67 days at the place I matched to Blue Bottle:\n- Blue Bottle: $55.00\nReview the list to make it exact."),
+        Call("income", ["from": "2026-11-01", "to": "2026-11-30"],
+             detail: "Income in November (2026-11-01 to 2026-11-30): $3,000.00 across 1 deposit; spending $100.00; left over +$2,900.00. By type: Salary $3,000.00. Answer: You took in $3,000.00 in November, in one deposit, and $2,900.00 was left after spending $100.00.",
+             sentence: "You took in $3,000.00 in November, in one deposit, and $2,900.00 was left after spending $100.00."),
+        Call("categoryBreakdown", ["from": "2026-11-01", "to": "2026-11-30"],
+             detail: "Spending by category in November (2026-11-01 to 2026-11-30): Groceries $60.00 (60%); Drinks & dining $30.00 (30%); Household $10.00 (10%). Total $100.00. Answer: You spent $100.00 in November. The biggest category was Groceries at $60.00, 60% of it.",
+             sentence: "Where your spending went in November, $100.00 in all:\n- Groceries $60.00 (60%)\n- Drinks & dining $30.00 (30%)\n- Household $10.00 (10%)"),
+        Call("monthlyTotals", ["what": "", "months": 3],
+             detail: "Spending by month, over the last 3 months (2026-10-01 to 2026-12-06): October 2026 $20.00; November 2026 $100.00; December 2026 (so far) $80.00. Average of the 2 complete months: $60.00. Highest: November 2026 $100.00. Lowest: October 2026 $20.00. Answer: Spending averaged $60.00 a month over the 2 complete months, highest in November 2026 ($100.00) and lowest in October 2026 ($20.00).",
+             sentence: "Your spending by month, over the last 3 months:\n- October 2026: $20.00\n- November 2026: $100.00\n- December 2026 (so far): $80.00\nAverage of the 2 complete months: $60.00. Highest: November 2026 $100.00. Lowest: October 2026 $20.00."),
+        Call("topMerchants", ["from": "2026-10-01", "to": "2026-12-06", "limit": 3],
+             detail: "Top merchants in the last 67 days (2026-10-01 to 2026-12-06): Whole Foods $120.00 (3 purchases); Blue Bottle $55.00 (2 purchases); Trader Joe's $15.00 (1 purchase).",
+             sentence: "Where your money went in the last 67 days:\n- Whole Foods $120.00\n- Blue Bottle $55.00\n- Trader Joe's $15.00"),
+        Call("merchantProfile", ["name": "Whole Foods"],
+             detail: "Whole Foods (category Groceries), all time: $120.00 spent across 3 purchases; average purchase $40.00; first purchase October 2026; most recent purchase December 2026; this month so far $40.00 (1 purchase); last month $60.00 (1 purchase). Answer: You've spent $120.00 at Whole Foods in all, across 3 purchases, $40.00 on average; $40.00 this month so far and $60.00 last month.",
+             sentence: "You've spent $120.00 at Whole Foods in all, across 3 purchases, $40.00 on average. This month so far it's $40.00, and last month $60.00. Your purchases there are first in October 2026, most recent in December 2026. It's filed under Groceries."),
+        Call("findTransactions", ["words": "whole foods", "category": "", "from": "", "to": "", "minDollars": 30],
+             detail: "2 transactions match whole foods over $30.00 in all your history (all dates), $100.00 in all. Answer: I found 2 transactions for whole foods over $30.00 in all your history, $100.00 in all.",
+             sentence: "I found 2 transactions for whole foods over $30.00 in all your history, $100.00 in all. The most recent:\n- Dec 2 Whole Foods $40.00\n- Nov 10 Whole Foods $60.00"),
+        Call("budgetStatus", ["month": "2026-12"],
+             detail: "Budget for December 2026. Plan $700.00, spent $80.00, projected $1,196.28, over pace, free to spend -$395.99.\nDrinks & dining: target $200.00, spent $25.00, projected $54.92, on track\nGroceries: target $500.00, spent $55.00, projected $125.37, on track",
+             sentence: "For December 2026 you've spent $80.00 of your $700.00 plan and are over pace. Over pace: Household, Entertainment."),
+        Call("cashFlow", ["months": 3],
+             detail: "Cash flow over the last 3 months (2026-10-01 to 2026-12-06): October 2026: in $3,000.00, spent $20.00, $2,980.00 left; November 2026: in $3,000.00, spent $100.00, $2,900.00 left; December 2026 (so far): in $3,000.00, spent $80.00, $2,920.00 left. Total in $9,000.00, spent $200.00, left over $8,800.00; per month on average left over $2,933.33. Answer: Over the last 3 months you took in $9,000.00 and spent $200.00, leaving $8,800.00. That's $2,933.33 a month left over on average.",
+             sentence: "Money in and out over the last 3 months:\n- October 2026: in $3,000.00, spent $20.00, $2,980.00 left\n- November 2026: in $3,000.00, spent $100.00, $2,900.00 left\n- December 2026 (so far): in $3,000.00, spent $80.00, $2,920.00 left\nOver the last 3 months you took in $9,000.00 and spent $200.00, leaving $8,800.00. That's $2,933.33 a month left over on average."),
+        Call("recurring", ["upcomingDays": 30],
+             detail: "Upcoming through 2027-01-04: Dec 9 Streamly $15.99 (bill); Dec 20 Landlord $1,000.00 (bill); Jan 1, 2027 Paycheck $3,000.00 (expected income). Payments total $1,015.99.",
+             sentence: "In the next 30 days (through Jan 4, 2027), 2 payments are due, totaling $1,015.99:\n- Streamly $15.99 on Dec 9\n- Landlord $1,000.00 on Dec 20"),
+        Call("subscriptions", [:],
+             detail: "Recurring charges, per month: subscriptions $15.99 (1 subscription), other bills $1,000.00 (1 bill), together $1,015.99. Subscriptions: Streamly $15.99 monthly. Bills: Landlord $1,000.00 monthly. Answer: Your 1 subscription come to about $15.99 a month, and your 1 other bill about $1,000.00, $1,015.99 in all.",
+             sentence: "Your subscriptions come to about $15.99 a month:\n- Streamly $15.99 monthly\nOther recurring bills come to about $1,000.00 a month:\n- Landlord $1,000.00 monthly\nIn all that's about $1,015.99 a month."),
+        Call("accounts", [:],
+             detail: "Checking $5,777.00, savings $10,000.00, cash $0.00, investments $30,000.00, owed on cards and loans $200.00, net worth $45,577.00. Accounts: Checking (depository) $5,000.00; Savings (depository) $10,000.00; Rewards Card (credit) $200.00; Brokerage (investment) $30,000.00; Not Counted (depository) $111.00.",
+             sentence: "Your net worth is $45,577.00: checking $5,777.00, savings $10,000.00, investments $30,000.00, cash $0.00, with $200.00 owed on cards and loans."),
+        Call("netWorth", ["range": "1Y"],
+             detail: "Net worth over the past year (2025-12-06 to 2026-12-06): start $40,000.00, end $45,577.00, change +$5,577.00, lowest $40,000.00, highest $45,577.00.",
+             sentence: "Over the past year your net worth went from $40,000.00 to $45,577.00, up $5,577.00. The low was $40,000.00 and the high $45,577.00."),
+        Call("investments", [:],
+             detail: "Investments: $30,000.00 across 1 account, 2 holdings. Since Nov 20 the value is up $500.00; that includes money you added or withdrew, not only market moves. Allocation of the holdings by type: Stocks 60%, ETFs 40%. Top holdings: Apple Inc. (AAPL) $4,005.00 (60%); Total Market Fund (VTI) $2,625.00 (40%). Answer: Your 1 account hold $30,000.00. It's up $500.00 since Nov 20, which includes any money you added or withdrew. Your biggest holding is Apple Inc. (AAPL) at $4,005.00.",
+             sentence: "Your 1 account hold $30,000.00. It's up $500.00 since Nov 20, which includes any money you added or withdrew.\nBy type: Stocks 60%, ETFs 40%.\nBiggest holdings:\n- Apple Inc. (AAPL) $4,005.00\n- Total Market Fund (VTI) $2,625.00"),
+        Call("showChart", ["subject": "spending", "by": "month", "period": "3 months", "category": "", "merchant": "", "title": ""],
+             detail: "Chart shown to the user: Spending, Oct 1–Dec 6. Total $200.00. Largest: Nov $100.00. Smallest: Oct $20.00. The last bar (Dec) runs only to today. Reply with one short sentence giving the main takeaway (for example the largest or the trend). Don't say that a chart is shown and don't list its values.",
+             sentence: "$200.00 in total. The largest was Nov at $100.00."),
+        Call("exportData", ["what": "transactions", "format": "csv", "words": "", "category": "groceries", "account": "", "investment": "",
+                         "from": "", "to": ""],
+             detail: "Made a CSV file: 12 transactions. They come to $387.00 out and $9,000.00 in. The person saves or shares it from the answer. Answer: Here's a CSV file of 12 transactions from all your history. They come to $387.00 out and $9,000.00 in. Download it below.",
+             sentence: "Here's a CSV file of 12 transactions from all your history. They come to $387.00 out and $9,000.00 in. Download it below."),
+        Call("calculate", ["expression": "40 + 25"],
+             detail: "40 + 25 = 65 (as money, $65.00)",
+             sentence: "40 + 25 = 65 (as money, $65.00)"),
+    ]
+
+    static func run(_ call: Call, data: AskData = data(), known: [Cents] = [4_000, 2_500]) async -> AskResult {
+        await OllamaAsk(model: "test", think: nil)
+            .run(OllamaToolCall(name: call.name, arguments: .object(call.args)), data: data, context: AskContext(), known: known)
+    }
+
+    @Test func everyToolAnswersFromTheNumbers() async {
+        for call in Self.calls {
+            let r = await Self.run(call)
+            #expect(r.tool == call.name)
+            #expect(r.detail == call.detail, "\(call.name)")
+            #expect(r.sentence == call.sentence, "\(call.name)")
+        }
+    }
+
+    @Test func anUnknownToolIsRefused() async {
+        let r = await Self.run(Call("nope", [:], detail: "", sentence: ""))
+        #expect(r.detail == "Error: there's no tool called nope")
+        #expect(r.source == nil)
+    }
+
+    // MARK: Without a model
+
+    static let keywordAnswers: [(question: String, tool: String, text: String)] = [
+        ("What's my net worth?", "netWorth", "Over the past year your net worth went from $40,000.00 to $45,577.00, up $5,577.00. The low was $40,000.00 and the high $45,577.00."),
+        ("What's due this week?", "recurring", "In the next 7 days (through Dec 12), 1 payment is due, totaling $15.99:\n- Streamly $15.99 on Dec 9"),
+        ("Am I on track with my budget?", "budgetStatus", "For December 2026 you've spent $80.00 of your $700.00 plan and are over pace. Over pace: Household, Entertainment."),
+        ("Show transactions at whole foods", "findTransactions", "I found 3 transactions for whole foods in all your history, $120.00 in all. The most recent:\n- Dec 2 Whole Foods $40.00\n- Nov 10 Whole Foods $60.00\n- Oct 12 Whole Foods $20.00"),
+        ("Where do I spend the most?", "topMerchants", "Where your money went this month:\n- Whole Foods $40.00\n- Blue Bottle $25.00\n- Trader Joe's $15.00"),
+        ("What are my balances?", "accounts", "Your net worth is $45,577.00: checking $5,777.00, savings $10,000.00, investments $30,000.00, cash $0.00, with $200.00 owed on cards and loans."),
+        ("How much did I earn last month?", "income", "You took in $3,000.00 in November, in one deposit, and $2,900.00 was left after spending $100.00."),
+        ("How much did I spend last month?", "spending", "You spent $100.00 in November, across 3 purchases."),
+        ("Chart my spending by month", "showChart", "$200.00 in total. The largest was Nov at $100.00."),
+    ]
+
+    @Test func keywordAnswersPickTheTool() async {
+        for (question, tool, text) in Self.keywordAnswers {
+            let r = await AskFallback.answer(question, data: Self.data())
+            #expect(r?.results.map(\.tool) == [tool], "\(question)")
+            #expect(r?.text == text, "\(question)")
+        }
+        #expect(await AskFallback.answer("Tell me a joke", data: Self.data()) == nil)
+        // A request for a file is never answered with words: the export reading makes the file.
+        #expect(await AskFallback.answer("export my groceries as csv", data: Self.data()) == nil)
+    }
+
+    @Test func exportReadsTheQuestion() async {
+        let r = await AskFallback.export("export my groceries as csv", data: Self.data(), range: nil, previous: nil)
+        #expect(r.sentence == "Here's a CSV file of 6 transactions in Groceries from all your history. They come to $322.00. Download it below.")
+        #expect(r.detail == "Made a CSV file: 6 transactions. They come to $322.00. The person saves or shares it from the answer. Answer: Here's a CSV file of 6 transactions in Groceries from all your history. They come to $322.00. Download it below.")
+        #expect(r.export?.request.format == .csv)
+        #expect(r.export?.request.categoryIDs == [.groceries])
+    }
+
+    // MARK: Which places count
+
+    /// Stands in for the app's merchant matcher: the person reviewed "coffee" and it holds Blue Bottle.
+    struct ReviewedCoffee: MerchantMatching {
+        func merchants(for phrase: String, capitalized: Bool, among candidates: [MerchantCandidate],
+                       history: [MerchantCandidate], engine: AIEngine) async -> PhraseMatch {
+            PhraseMatch(counted: Set(candidates.filter { $0.name == "Blue Bottle" }.map(\.key)), reviewed: true)
+        }
+    }
+
+    @Test func aReviewedListIsStatedPlainly() async {
+        let r = await Self.data(matcher: ReviewedCoffee()).spending(what: "coffee", from: "2026-10-01", to: "2026-12-06")
+        #expect(r.sentence == "You spent $55.00 on coffee in the last 67 days, across 2 purchases. That's about $27.50 a month over 2 months.")
+        #expect(r.guess == nil)
+        #expect(r.verbatim)
+        #expect(r.source?.note == "Your coffee list")
+        #expect(r.source?.review?.reviewed == true)
+    }
+}
