@@ -50,6 +50,12 @@ public struct DeviceSyncTestProfile: Equatable, Sendable {
         isActive ? KeychainPairingStore(service: Self.pairingService) : KeychainPairingStore()
     }
 
+    /// Where sync's keyring is kept: its own Keychain item in the test profile, under the same test service as the
+    /// pairing.
+    public func keyringStore() -> KeychainSyncKeyringStore {
+        isActive ? KeychainSyncKeyringStore(service: Self.pairingService) : KeychainSyncKeyringStore()
+    }
+
     /// The settings suite to use instead of the standard one, nil for the standard one.
     public var defaultsSuiteName: String? {
         isActive ? Self.defaultsSuite : nil

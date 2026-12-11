@@ -86,6 +86,20 @@ import Testing
         #expect(test.defaultsSuiteName == "com.example.money.synctest")
     }
 
+    @Test func testProfileKeepsItsOwnKeyring() {
+        let test = DeviceSyncTestProfile(arguments: ["-syncTestStore"], debugBuild: true)
+        let real = DeviceSyncTestProfile.real
+        #expect(test.keyringStore().service == "com.example.money.devicesync.synctest")
+        #expect(real.keyringStore().service == "com.example.money.devicesync")
+        #expect(real.keyringStore().service == KeychainSyncKeyringStore().service)
+        #expect(test.keyringStore().service != real.keyringStore().service)
+        // The same account in both: the service keeps them apart.
+        #expect(test.keyringStore().account == "sync.keyring" && real.keyringStore().account == "sync.keyring")
+        // A release build launched with the argument keeps the real keyring.
+        let release = DeviceSyncTestProfile(arguments: ["-syncTestStore"], debugBuild: false)
+        #expect(release.keyringStore().service == real.keyringStore().service)
+    }
+
     // MARK: The made-up bank
 
     @Test func seedIsATinyObviouslyFakeBank() throws {
