@@ -491,13 +491,8 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         listenerKeys = NearbySessionKeys(group: g)
     }
 
-    /// The notice is saved in the state, and sync stops: the listener goes.
-    func saveNotice(_ n: GroupNotice) {
-        var s = saved ?? DeviceSyncState(deviceID: deviceID, role: role)
-        s.groupNotice = n
-        saveState(s)
-        listenerKeys = nil
-    }
+    /// The coordinator's `saveNotice`: the notice is saved in the state, and sync stops (the listener goes).
+    func saveNotice(_ n: GroupNotice) { core.saveNotice(n) }
 
     /// After a join (the controller's `joinSucceeded`): a notice goes, through the coordinator's `changeOutside`.
     func clearNotice() {

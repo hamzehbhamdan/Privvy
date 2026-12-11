@@ -3,7 +3,8 @@ import os
 
 private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 
-/// The group: the keyring as last read or written, the group a device that may lead starts, and the main's rekey.
+/// The group: the keyring as last read or written, the group a device that may lead starts, the main's rekey, and
+/// what the group says to this device.
 extension DeviceSyncCoordinator {
     // MARK: The keyring
 
@@ -137,6 +138,17 @@ extension DeviceSyncCoordinator {
         k.lastRecord = next.1.encoded()
         try saveKeyring(k)
         return next.1
+    }
+
+    // MARK: What the group says
+
+    /// The group said this device was removed, or that sync was turned off on the main: the notice is saved in the
+    /// state, and sync stops (where this device stands is worked out again, and the listener goes). The keyring stays,
+    /// to name who closed the group. Nothing is saved while the state isn't loaded.
+    public func saveNotice(_ notice: GroupNotice) {
+        changeOutside { $0.groupNotice = notice }
+        screen?.groupWasChanged()
+        transports?.restartListener()
     }
 
     /// This device as a member: its identity, its engine (the state's device ID), its kind's name and role.

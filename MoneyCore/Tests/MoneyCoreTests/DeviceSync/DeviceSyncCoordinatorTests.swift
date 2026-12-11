@@ -210,4 +210,26 @@ struct DeviceSyncCoordinatorTests {
         #expect(committed.groupNotice == .closed)
         phone.core.gate.leave()
     }
+
+    /// The group's notice is saved in the state, and the listener stops; the keyring stays, to name who closed the
+    /// group. With no state loaded nothing is saved, and the listener keeps the group's keys.
+    @Test func saveNoticeSavesItAndStopsTheListener() throws {
+        let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
+        try phone.createGroupIfLeading()
+        let g = try #require(phone.core.keyring?.group)
+        phone.setMode(.nearby)
+        phone.restartListener()
+        #expect(phone.listenerKeys != nil)
+
+        phone.saveNotice(.closed)
+        #expect(phone.saved?.groupNotice == .closed && phone.core.state?.groupNotice == .closed)
+        #expect(phone.listenerKeys == nil)
+        #expect(try phone.keyring.load()?.group?.groupID == g.groupID)
+
+        try phone.relaunch()
+        #expect(phone.listenerKeys == nil)
+        phone.core.state = nil
+        phone.saveNotice(.removed)
+        #expect(phone.saved?.groupNotice == .closed && phone.core.state == nil)
+    }
 }

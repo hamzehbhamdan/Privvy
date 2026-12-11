@@ -6,8 +6,8 @@ import os
 private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 
 /// The group: the keyring, where this device stands, the epochs the main makes (each saved before it's sent), Remove,
-/// Leave and Off's group step. The keyring as last read or written, the group a device that may lead starts and the
-/// main's rekey are `core`'s (`DeviceSyncCoordinator+Group.swift`).
+/// Leave and Off's group step. The keyring as last read or written, the group a device that may lead starts, the
+/// main's rekey and the group's notice are `core`'s (`DeviceSyncCoordinator+Group.swift`).
 extension DeviceSyncController {
     // MARK: The keyring
 
@@ -138,12 +138,8 @@ extension DeviceSyncController {
         return outcome
     }
 
-    /// The notice is saved in the state, and sync stops: the listener goes.
-    func saveNotice(_ notice: GroupNotice) {
-        changeOutside { $0.groupNotice = notice }
-        refreshGroup()
-        restartListener()
-    }
+    /// The notice is saved in the state, and sync stops: the listener goes (`DeviceSyncCoordinator.saveNotice`).
+    func saveNotice(_ notice: GroupNotice) { core.saveNotice(notice) }
 
     // MARK: Remove and Leave
 
