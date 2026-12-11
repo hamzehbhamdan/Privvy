@@ -40,8 +40,10 @@ public protocol LedgerStore: Sendable {
     func setTransactionCategory(id: String, categoryID: CategoryID?, note: String?) async throws
     /// Sets or clears ("") only the note; the category and its source are left as they are.
     func setTransactionNote(id: String, note: String) async throws
-    /// Bulk-apply pipeline results (categoryID + source) for transactions without a user category.
-    func applyCategorization(_ results: [String: (CategoryID, CategorySource)]) async throws
+    /// Writes pipeline results (category and source). `handSet` holds the hand-set categories the results were worked
+    /// out from (a row not in it had none): a row whose hand-set category is different now was edited meanwhile, and
+    /// is left for the edit's own recompute. Nil writes every row.
+    func applyCategorization(_ results: [String: (CategoryID, CategorySource)], ifHandSetIs handSet: [String: CategoryID]?) async throws
     func setTransferPairs(_ pairs: [String: String]) async throws
     func setPossibleDuplicates(_ ids: Set<String>) async throws
 

@@ -41,7 +41,10 @@ public enum Recompute {
             guard let t = byID[id] else { return false }
             return t.categoryID != value.0 || t.categorySource != value.1
         }
-        if !changed.isEmpty { try await store.applyCategorization(changed) }
+        if !changed.isEmpty {
+            let handSet = changed.keys.reduce(into: [String: CategoryID]()) { $0[$1] = byID[$1]?.userCategoryID }
+            try await store.applyCategorization(changed, ifHandSetIs: handSet)
+        }
         summary.categorized = changed.count
         summary.needsModel = result.needsModel
         for i in ledger.transactions.indices {

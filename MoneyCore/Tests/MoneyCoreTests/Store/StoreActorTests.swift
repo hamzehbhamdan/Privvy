@@ -103,6 +103,25 @@ struct StoreActorTests {
         #expect(t.categoryID == .dining && t.categorySource == .rule && t.userCategoryID == nil)
     }
 
+    /// A row whose hand-set category changed after the results were worked out keeps the edit; the others are written,
+    /// a hand-set one included when it's still the one read.
+    @Test func categorizationSkipsRowsEditedSinceTheRead() async throws {
+        let s = try await StoreFx.seeded()
+        let rows = ["new", "set", "cleared", "same"].map { StoreFx.txn($0) }
+        try await s.applyTransactionSync(itemID: "item1", added: rows, modified: [], removedIDs: [], nextCursor: "c")
+        for id in ["cleared", "same"] { try await s.setTransactionCategory(id: id, categoryID: .gifts, note: nil) }
+        let read = ["cleared": CategoryID.gifts, "same": .gifts]   // what a recompute read, before the edits below
+        try await s.setTransactionCategory(id: "set", categoryID: .groceries, note: nil)
+        try await s.setTransactionCategory(id: "cleared", categoryID: nil, note: nil)
+        try await s.applyCategorization(["new": (.dining, .rule), "set": (.dining, .rule), "cleared": (.gifts, .user),
+                                         "same": (.travel, .rule)], ifHandSetIs: read)
+        let byID = Dictionary(uniqueKeysWithValues: try await s.loadLedger().transactions.map { ($0.id, $0) })
+        #expect(byID["new"]?.categoryID == .dining && byID["new"]?.categorySource == .rule)
+        #expect(byID["set"]?.categoryID == .groceries && byID["set"]?.categorySource == .user)
+        #expect(byID["cleared"]?.categoryID == nil && byID["cleared"]?.userCategoryID == nil)
+        #expect(byID["same"]?.categoryID == .travel && byID["same"]?.userCategoryID == .gifts)
+    }
+
     @Test func noteEditKeepsCategoryAndCanClear() async throws {
         let s = try await StoreFx.seeded()
         try await s.applyTransactionSync(itemID: "item1", added: [StoreFx.txn("n")], modified: [], removedIDs: [], nextCursor: "c")

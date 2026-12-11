@@ -1,5 +1,5 @@
-// The answers today's code gives for the money rules that more than one place computes, on the synthetic bank.
-// Merging two copies of a rule into one must leave these numbers alone unless the merge means to change them.
+// The answers the money rules that more than one place reads give on the synthetic bank. Moving a rule to a new owner
+// must leave these numbers alone unless the move means to change them.
 import Foundation
 import Testing
 @testable import MoneyCore
@@ -102,18 +102,34 @@ struct MoneyRulesGoldenTests {
         try await store.upsertRule(rule)
         let (after, summary) = try await Recompute.run(store: store, today: today, now: Self.noon(today))
         #expect(summary.categorized == 230)
-        let byID = Dictionary(uniqueKeysWithValues: after.transactions.map { ($0.id, $0) })
-        for t in pinned {
-            let row = try #require(byID[t.id])
-            #expect(row.userCategoryID == .groceries && row.categoryID == .groceries && row.categorySource == .user)
+        // What Recompute returns and what the store holds (what the next launch reads) agree.
+        for ledger in [after, try await store.loadLedger()] {
+            let byID = Dictionary(uniqueKeysWithValues: ledger.transactions.map { ($0.id, $0) })
+            for t in pinned {
+                let row = try #require(byID[t.id])
+                #expect(row.userCategoryID == .groceries && row.categoryID == .groceries && row.categorySource == .user)
+            }
+            for t in coffee.dropFirst(2) {
+                let row = try #require(byID[t.id])
+                #expect(row.categoryID == .entertainment && row.categorySource == .rule)
+            }
+            let recategorized = ledger.transactions.filter { before[$0.id] != $0.categoryID }
+            #expect(recategorized.count == 230)
+            #expect(impact.changed == recategorized.count)
         }
-        for t in coffee.dropFirst(2) {
-            let row = try #require(byID[t.id])
-            #expect(row.categoryID == .entertainment && row.categorySource == .rule)
+
+        // A stored category that disagrees with the hand-set one (Undo first sync leaves such rows) settles at the next
+        // recompute: the hand-set category, or the automatic one when none is set.
+        let mismatched = pinned[0].id, userWithoutHandSet = coffee[2].id
+        try await store.applyCategorization([mismatched: (.entertainment, .rule)], ifHandSetIs: [mismatched: .groceries])
+        try await store.applyCategorization([userWithoutHandSet: (.gifts, .user)], ifHandSetIs: [:])
+        let (settled, settledSummary) = try await Recompute.run(store: store, today: today, now: Self.noon(today))
+        #expect(settledSummary.categorized == 2)
+        for ledger in [settled, try await store.loadLedger()] {
+            let byID = Dictionary(uniqueKeysWithValues: ledger.transactions.map { ($0.id, $0) })
+            #expect(byID[mismatched]?.categoryID == .groceries && byID[mismatched]?.categorySource == .user)
+            #expect(byID[userWithoutHandSet]?.categoryID == .entertainment && byID[userWithoutHandSet]?.categorySource == .rule)
         }
-        let recategorized = after.transactions.filter { before[$0.id] != $0.categoryID }
-        #expect(recategorized.count == 230)
-        #expect(impact.changed == recategorized.count)
     }
 
     // MARK: Budget days left

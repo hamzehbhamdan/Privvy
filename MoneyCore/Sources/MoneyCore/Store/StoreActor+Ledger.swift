@@ -57,12 +57,14 @@ extension StoreActor: LedgerStore {
         }
     }
 
-    /// Writes pipeline results as given. Which rows keep a category the user set is `Categorizer`'s decision.
-    public func applyCategorization(_ results: [String: (CategoryID, CategorySource)]) throws {
+    /// `Categorizer` decides which rows keep a hand-set category; this only refuses stale writes (`LedgerStore`).
+    public func applyCategorization(_ results: [String: (CategoryID, CategorySource)],
+                                    ifHandSetIs handSet: [String: CategoryID]? = nil) throws {
         try write {
             let rows = try txnsByID(Array(results.keys))
             for (id, value) in results {
                 guard let row = rows[id] else { continue }
+                if let handSet, row.userCategoryID != handSet[id]?.rawValue { continue }
                 row.categoryID = value.0.rawValue
                 row.categorySourceRaw = value.1.rawValue
             }
