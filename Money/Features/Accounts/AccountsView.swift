@@ -201,7 +201,7 @@ private struct AccountsAccountRow: View {
                 Text(account.currentCents == nil ? "–" : Fmt.money(account.netWorthCents))
                     .font(Typography.amount)
                     .foregroundStyle(account.kind.isLiability ? Theme.rust : Theme.ink)
-                if !account.includeInNetWorth || account.isHidden {
+                if !account.isCounted {
                     Text(account.isHidden ? "Hidden" : "Not counted").font(Typography.tiny).foregroundStyle(Theme.muted)
                 }
             }

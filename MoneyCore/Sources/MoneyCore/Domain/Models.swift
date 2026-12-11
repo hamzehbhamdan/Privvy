@@ -111,6 +111,9 @@ public struct Account: Identifiable, Hashable, Codable, Sendable {
         self.historyReliableFrom = historyReliableFrom
     }
 
+    /// Whether the account counts: in net worth and not hidden. Its rows show in lists, search and spending only then.
+    public var isCounted: Bool { includeInNetWorth && !isHidden }
+
     /// Signed contribution to net worth today: banks/investments add, cards/loans subtract.
     public var netWorthCents: Cents {
         let c = currentCents ?? 0

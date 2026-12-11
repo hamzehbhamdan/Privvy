@@ -51,10 +51,9 @@ public struct SpendingClassifier: Sendable {
         t.categoryID ?? t.userCategoryID ?? .uncategorized
     }
 
-    /// Whether the account counts: linked, in net worth and not hidden. Unknown accounts count.
+    /// Whether the account counts (`Account.isCounted`). Unknown accounts count.
     public func isCounted(accountID: String) -> Bool {
-        guard let a = accounts[accountID] else { return true }
-        return a.includeInNetWorth && !a.isHidden
+        accounts[accountID]?.isCounted ?? true
     }
 
     /// Classifies one transaction.

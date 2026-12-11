@@ -1,9 +1,9 @@
 import Foundation
 
 extension Insights {
-    /// Accounts whose transactions stay out of every list and total: hidden ones and ones turned off in Accounts.
+    /// Accounts whose transactions stay out of every list and total (`Account.isCounted`).
     public var uncountedAccountIDs: Set<String> {
-        Set(ledger.accounts.filter { $0.isHidden || !$0.includeInNetWorth }.map(\.id))
+        Set(ledger.accounts.filter { !$0.isCounted }.map(\.id))
     }
 
     /// `rows` without those from hidden or uncounted accounts. Lists, search and totals use this so they agree
