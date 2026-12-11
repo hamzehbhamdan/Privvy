@@ -86,6 +86,7 @@ extension DeviceSyncController {
     /// How a shown code's join ended (its listener reports once).
     private func joinEnded(_ result: Result<JoinResult, Error>, token: UUID) async {
         guard joinToken == token else { return }
+        keepAnsweringUsed()
         endJoin()
         switch result {
         case .success(let joined):
@@ -106,6 +107,26 @@ extension DeviceSyncController {
             let code = Self.code(error)
             log.notice("join ended, code \(code, privacy: .public)")
         }
+    }
+
+    /// The code shown was spent and its join ended (added, declined or failed): its listener keeps answering anyone
+    /// else who scans it with "already used" (`refused(.used)`, nothing else), until the code's expiry, when it stops
+    /// itself (`JoinListener`). So a second scanner hears what design §4 says, not "wasn't found". A code never spent
+    /// (the sheet closed first, or it expired) stops at once with `endJoin`, as before.
+    private func keepAnsweringUsed() {
+        let now = Self.uptime()
+        spentJoins.removeAll { $0.offer.secondsLeft(uptime: now) <= 0 }
+        guard let listener = joinListener, let offer = joinOffer, offer.code == nil,
+              offer.secondsLeft(uptime: now) > 0 else { return }
+        spentJoins.append((listener, offer))
+        joinListener = nil
+    }
+
+    /// Stops every spent code's listener now (sync turned off).
+    func stopSpentJoins() {
+        let spent = spentJoins
+        spentJoins = []
+        for join in spent { join.listener.stop() }
     }
 
     // MARK: Scanning a code

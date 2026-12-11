@@ -202,6 +202,9 @@ final class DeviceSyncController {
     @ObservationIgnored var joinListener: JoinListener?
     @ObservationIgnored var joinTicker: Task<Void, Never>?
     @ObservationIgnored var joinToken: UUID?
+    /// Listeners of codes that were spent (their join ended), kept answering "already used" until each code's expiry,
+    /// when they stop themselves (`keepAnsweringUsed`, final review, I6). Held here: a listener let go stops.
+    @ObservationIgnored var spentJoins: [(listener: JoinListener, offer: JoinOffer)] = []
     /// The main's "Add?" waiting for `answerAdd`, and which ask it is.
     @ObservationIgnored var addAnswer: CheckedContinuation<Bool, Never>?
     @ObservationIgnored var addAsk: UUID?

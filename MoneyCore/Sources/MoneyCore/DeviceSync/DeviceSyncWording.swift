@@ -42,8 +42,10 @@ public enum DeviceSyncWording {
                 return version > Int(SyncCrypto.formatVersion) ? Keys.newerVersionCode(thisDevice: thisDevice)
                     : Keys.olderVersionCode
             case .connectionFailed, .timedOut:
-                // Only the iPhone reaches out (Nearby), and the Mac listens only with Nearby on there.
+                // Only the iPhone reaches out (Nearby), and the Mac listens only with Nearby on there. A pairing reaches
+                // the Mac while it shows the code, in either mode: no Nearby advice then (final review, I6).
                 guard otherDevice == "Mac" else { return "Your \(otherDevice) wasn't found. Open Finances on your \(otherDevice)." }
+                if moment == .pairing { return "Your Mac wasn't found. Check that it still shows the code, then scan again." }
                 return "Your Mac wasn't found. Open Finances on your Mac and check that Nearby is on in Settings \u{203A} Sync."
             case .noAnswer:
                 return "Your \(otherDevice) didn't answer. If it shows a new pairing code, pair again."

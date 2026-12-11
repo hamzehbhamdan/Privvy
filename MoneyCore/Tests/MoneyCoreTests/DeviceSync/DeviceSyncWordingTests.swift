@@ -40,6 +40,12 @@ import Testing
         let notFound = "Your Mac wasn't found. Open Finances on your Mac and check that Nearby is on in Settings \u{203A} Sync."
         #expect(phone(DeviceSyncError.connectionFailed) == notFound)
         #expect(phone(DeviceSyncError.timedOut) == notFound)
+        // Pairing (final review, I6): the Mac listens for a code it shows whatever the mode, so no Nearby advice (in
+        // iCloud mode there's no Nearby to turn on): what to check is that it still shows the code.
+        let codeNotFound = "Your Mac wasn't found. Check that it still shows the code, then scan again."
+        #expect(phone(DeviceSyncError.connectionFailed, .pairing) == codeNotFound)
+        #expect(phone(DeviceSyncError.timedOut, .pairing) == codeNotFound)
+        #expect(!codeNotFound.contains("Nearby") && isPlainSentence(codeNotFound))
         // It was found but no session finished (F1): a stale pairing code is the likely cause.
         #expect(phone(DeviceSyncError.noAnswer) == "Your Mac didn't answer. If it shows a new pairing code, pair again.")
         // A newer bundle from the other device can't say which one is older, so the sentence names both.

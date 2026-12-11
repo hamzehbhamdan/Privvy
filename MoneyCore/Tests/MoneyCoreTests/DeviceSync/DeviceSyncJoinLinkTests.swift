@@ -102,6 +102,34 @@ import Testing
         #expect(shown.reports.all.count == 1)
     }
 
+    /// Final review, I6: a code spent by a join that didn't go through (Cancel at "Add?") is spent all the same. The
+    /// listener answers the next scanner "already used" until the code expires, and only that: nobody is asked about
+    /// it, nothing more is reported, and the group stays as it was. The controller keeps such a listener running when
+    /// the join ends (`DeviceSyncController.keepAnsweringUsed`).
+    @Test func secondScannerAfterADeclinedJoinGetsCodeUsed() async throws {
+        let mac = try Device("Jordan's MacBook Pro", .mac, leads: true, answer: false)
+        let phone = try Device("Jordan's iPhone", .phone, leads: false)
+        let other = try Device("Someone's iPhone", .phone, leads: false)
+        let offer = Self.offer(for: mac)
+        let code = try DeviceSyncJoinTests.scanned(offer)
+        let shown = try await Shown.start(mac.side, offer: offer)
+        defer { shown.listener.stop() }
+        #expect(await Self.scan(code, at: shown.endpoint, as: phone.side) == .failure(.cancelled))
+        let reports = await shown.reports.wait(for: 1)
+        #expect(reports.count == 1 && Self.error(reports.first) == .cancelled)
+
+        #expect(shown.listener.isListening)
+        #expect(await Self.scan(code, at: shown.endpoint, as: other.side) == .failure(.codeUsed))
+        #expect(await shown.settled())
+        #expect(mac.asked.count == 1 && other.asked.isEmpty)
+        #expect(shown.reports.all.count == 1)
+        #expect(mac.group?.members.count == 1)
+
+        shown.uptime.advance(by: .seconds(120))
+        #expect(await Self.eventually { !shown.listener.isListening })
+        #expect(shown.reports.all.count == 1)
+    }
+
     @Test func scannerDuringAJoinWaitsItsTurnThenHearsUsed() async throws {
         // The Mac is main and shows; it's asking "Add?" about the first scanner when a second one connects.
         let mac = try Device("Jordan's MacBook Pro", .mac, leads: true)

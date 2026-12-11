@@ -97,6 +97,7 @@ extension DeviceSyncController {
         saveMode(.off)
         stopListener()
         endJoin()
+        stopSpentJoins()
         joinProblem = nil
         peerGate.reset()
         dropInbox()
