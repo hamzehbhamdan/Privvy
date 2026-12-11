@@ -154,6 +154,7 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
         let planned: (chunkCount: Int, leftoverCount: Int) = scheduling.withLock { _ in
             let plan: (saves: [CKRecord.ID], deletes: [CKRecord.ID], dropped: [CKRecord.ID], needsZone: Bool) =
                 state.withLock { s in
+                    s.books.uploading()
                     let dropped = (s.outgoing?.unsaved.keys).map(Array.init) ?? []
                     var unsaved: [String: CKRecord] = [:]
                     for item in fresh {
@@ -302,6 +303,48 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
         state.withLock { $0.books.ledger.serverNames.contains(ICloudRecords2.epochPrefix + ICloudRecords2.hex(groupID)) }
     }
 
+    /// Whether a fetch, a confirmed save or a look-up reported `groupID`'s epoch record (there, or deleted) since the
+    /// last fetch began or this device's last upload (`ICloudBooks.epochHeard`).
+    public func epochRecordHeard(groupID: Data) -> Bool {
+        state.withLock { $0.books.epochHeard.contains(ICloudRecords2.hex(groupID)) }
+    }
+
+    /// Asks the server for `groupID`'s epoch record by its ID, with no fields (nothing of it is read): true if it's
+    /// there. Not there (`unknownItem`), or the whole zone gone (`zoneNotFound`), is false, and the record counts as
+    /// deleted from then on. Any other error is thrown and changes nothing.
+    public func lookUpEpochRecord(groupID: Data) async throws -> Bool {
+        guard engine() != nil else { throw DeviceSyncError.filesUnavailable }
+        let name = ICloudRecords2.epochPrefix + ICloudRecords2.hex(groupID)
+        let id = recordID(name)
+        let found: Bool
+        do {
+            let database = CKContainer(identifier: ICloudChunks.containerID).privateCloudDatabase
+            switch try await database.records(for: [id], desiredKeys: []).first(where: { $0.key == id })?.value {
+            case .success?: found = true
+            case .failure(let error)?: throw error
+            case nil: throw DeviceSyncError.connectionFailed
+            }
+        } catch let error where Self.isGone(error) {
+            found = false
+        }
+        state.withLock { s in
+            if found {
+                s.books.saw(name)
+            } else {
+                s.books.gone(name)
+                persistInbox(&s)
+            }
+            _ = persistLedger(s.books.ledger)
+        }
+        return found
+    }
+
+    /// A look-up's answer that the record, or its whole zone, isn't on the server.
+    static func isGone(_ error: Error) -> Bool {
+        guard let error = error as? CKError else { return false }
+        return error.code == .unknownItem || error.code == .zoneNotFound
+    }
+
     /// The groups (hex) that hold at least one manifest or chunk in the zone, as last fetched.
     public func groupsWithBundles() -> Set<String> {
         state.withLock { s in
@@ -429,7 +472,9 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
             handleSent(sent, engine: syncEngine)
         case .didSendChanges:
             requeueDroppedSaves(syncEngine)
-        case .willFetchChanges, .willFetchRecordZoneChanges, .didFetchRecordZoneChanges, .willSendChanges:
+        case .willFetchChanges:
+            state.withLock { $0.books.fetchStarting() }
+        case .willFetchRecordZoneChanges, .didFetchRecordZoneChanges, .willSendChanges:
             break
         @unknown default:
             break

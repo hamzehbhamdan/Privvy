@@ -302,7 +302,8 @@ extension SimWorld {
             let record = try g.closing(signer: signer, now: now(d))
             note("\(d.label) closes the group")
             switch await d.mode {
-            case .iCloud: cloud.publish(epoch: record.encoded(), group: g.groupID)
+            // Never into a group already stopped, nor one deleted from iCloud (it would put its record back).
+            case .iCloud: if await groupStillInICloud(d) { cloud.publish(epoch: record.encoded(), group: g.groupID) }
             case .nearby: try await deliverClosing(record, from: d)
             case .off: break
             }
@@ -416,8 +417,10 @@ extension SimWorld {
     func publishEpoch(_ d: SimDevice) async throws {
         guard await d.mode == .iCloud, await d.saved?.groupNotice == nil, let k = try? d.keyring.load(), let g = k.group,
               k.signer != nil, g.mainID == k.identity.deviceID, let last = k.lastRecord else { return }
+        guard await groupStillInICloud(d) else { return }
         cloud.publish(epoch: last, group: g.groupID)
         let hex = ICloudRecords2.hex(g.groupID)
+        await d.heardEpoch(of: hex)
         await d.setEpochPublishedIn(hex)
         guard let mac = k.recoveryMAC, let key = g.recoveryKey else { return }
         cloud.put(.recovery(group: hex, payload: try SyncRecoverySeal.seal(g, macKey: mac)))
@@ -439,6 +442,8 @@ extension SimWorld {
         let epoch = "\(ICloudRecords2.hex(g.groupID))-\(g.epoch)"
         let moved = await d.uploadedIn != epoch
         guard await d.needsSend(mine.bundle) || moved else { return }
+        guard await groupStillInICloud(d) else { return }
+        await d.uploading()
         let delayed = rng.chance(faults.delayUpload)
         let chunk = mine.data.count <= 64 * Self.simChunkBytes ? Self.simChunkBytes : BundleSeal.chunkBytes
         let sealed = try BundleSeal.seal(mine.data, group: g, me: k.identity.deviceID, role: d.role,
@@ -448,6 +453,37 @@ extension SimWorld {
         await d.setUploadedIn(epoch)
         note("\(d.label) uploads\(delayed ? " (late)" : "") at epoch \(g.epoch)")
         if cloud.legacy.removeValue(forKey: d.deviceID) != nil { note("\(d.label)'s record from before the update goes") }
+    }
+
+    /// **Before anything goes into the group in iCloud** (`groupStillInICloud`, Task 16's pre-review fix): an epoch
+    /// record this device published, or holds from a fetch, that no fetch, publish or look-up reported since the last
+    /// fetch began or its last upload is looked up by ID. CKSyncEngine refetches from the start on its own when its
+    /// change token expires, reporting no deletions, so a group deleted meanwhile would go unreported. Gone closes it.
+    func groupStillInICloud(_ d: SimDevice) async -> Bool {
+        guard await d.saved?.groupNotice == nil, let g = group(d) else { return false }
+        let hex = ICloudRecords2.hex(g.groupID)
+        let published = await d.epochPublishedIn == hex
+        let held = await d.inbox2.pieces["\(ICloudRecords2.epochPrefix)\(hex)"] != nil
+        let heard = await d.epochHeard.contains(hex)
+        switch SyncGroupRules.beforeWriting(heard: heard, inICloud: published || held, seenIn: nil, groupHex: hex) {
+        case .write:
+            return true
+        case .lookUp where cloud.epochRecord(of: g.groupID) != nil:
+            await d.heardEpoch(of: hex)
+            return true
+        case .lookUp, .closed:
+            await d.saveNotice(.closed)
+            note("\(d.label) looks its group up: gone from iCloud")
+            return false
+        }
+    }
+
+    /// CKSyncEngine's own refetch after its change token expired: the zone's records from the start and no deletions,
+    /// in what the device takes for an ordinary fetch (it can't tell).
+    func refetchFromScratchUnnoticed(_ d: SimDevice) async {
+        let ch = cloud.changes(since: 0)
+        await d.receive(ch.pieces, deleted: [], token: ch.token)
+        note("\(d.label)'s change token expired: iCloud refetched from the start, reporting no deletions")
     }
 
     /// The bundle is this device's own (its group device ID): skipped, never opened or consumed.

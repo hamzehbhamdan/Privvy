@@ -346,6 +346,55 @@ extension DeviceSyncSimulationTests {
     /// back): a full fetch shows no deletions, only that its group's epoch record isn't there. It published that record
     /// before, so the group is closed. It puts nothing back: iCloud holds the new group's recovery seal only, and a
     /// later restore finds exactly one.
+    /// The same, when CKSyncEngine refetched from the start on its own (the old iPhone's change token expired while it
+    /// was away): its fetch reports the zone's records and no deletion, and it can't tell that fetch from any other.
+    /// Before it puts anything in its group it looks the epoch record up by ID: gone, so the group is closed, and the
+    /// old copy's records never come back. Its keyring and state (and so its memory) are as it left them.
+    @Test func oldPhoneTurnsUpAfterRestoreWithAnExpiredChangeToken() async throws {
+        let world = try await Self.groupWorld(.iCloud)
+        let key = try await world.turnOnRecovery()
+        try await world.roundTrip()
+        let lost = world.phone
+        let oldGroup = try #require(world.group(lost)).groupID
+        await world.markEvent()
+        _ = try await world.restoreOnNewPhone(typed: key.displayText)
+        #expect(try await world.pairUp())
+        try await world.quiesce()
+        world.deleteOldCopy(oldGroup)
+        try await world.quiesce()
+        try await world.checkConverged()
+
+        let names = world.cloud.names
+        try await lost.relaunch()
+        await world.refetchFromScratchUnnoticed(lost)
+        try await world.editNote(lost)
+        try await world.iCloudCycle(lost)
+        #expect(await lost.saved?.groupNotice == .closed)
+        #expect(await world.status(lost) == .closed)
+        #expect(world.cloud.names == names, "the old iPhone put records back")
+        try await world.editNote(lost)
+        for _ in 0..<2 { try await world.iCloudCycle(lost) }
+        #expect(world.cloud.names == names, "the old iPhone wrote to iCloud")
+    }
+
+    /// The look-up never closes a group that's still there: after the same unnoticed refetch, a device whose epoch
+    /// record is in iCloud finds it, and syncs on.
+    @Test func anUnnoticedRefetchWithTheGroupStillThereSyncsOn() async throws {
+        let world = try await Self.groupWorld(.iCloud)
+        try await world.roundTrip()
+        for d in [world.phone, world.mac] {
+            try await d.relaunch()
+            await world.refetchFromScratchUnnoticed(d)
+        }
+        try await world.editNote(world.phone)
+        try await world.editNote(world.mac)
+        try await world.roundTrip()
+        try await world.quiesce()
+        #expect(await world.phone.saved?.groupNotice == nil)
+        #expect(await world.mac.saved?.groupNotice == nil)
+        try await world.checkConverged()
+    }
+
     @Test(arguments: [false, true])
     func oldPhoneTurnsUpAfterRestoreOnAFullFetch(viaNearby: Bool) async throws {
         let world = try await Self.groupWorld(.iCloud)

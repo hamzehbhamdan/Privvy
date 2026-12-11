@@ -242,6 +242,22 @@ import Testing
         #expect(!republishes(.deleted, held: 2))
     }
 
+    /// Task 16's pre-review fix: before writing into its group, a device looks up an epoch record it knows of but hasn't
+    /// heard of since the last fetch began or its last upload; one known gone closes the group; one never there nor
+    /// seen is written to (the main publishes it, a member waits).
+    @Test func beforeWritingALostRecordIsLookedUp() {
+        func check(heard: Bool, there: Bool, seen: String?) -> SyncGroupRules.BeforeWriting {
+            SyncGroupRules.beforeWriting(heard: heard, inICloud: there, seenIn: seen, groupHex: "aa")
+        }
+        #expect(check(heard: true, there: true, seen: "aa") == .write)
+        #expect(check(heard: false, there: true, seen: "aa") == .lookUp)
+        #expect(check(heard: false, there: true, seen: nil) == .lookUp)
+        #expect(check(heard: false, there: false, seen: "aa") == .closed)
+        #expect(check(heard: true, there: false, seen: "aa") == .closed)
+        #expect(check(heard: false, there: false, seen: nil) == .write)
+        #expect(check(heard: false, there: false, seen: "bb") == .write)
+    }
+
     /// Carry 20: a keyring whose last record is its group's close (Off couldn't delete it) is never resumed; the
     /// group's own members record, or a close of another group, isn't one.
     @Test func aKeyringEndingInItsOwnCloseIsOver() throws {

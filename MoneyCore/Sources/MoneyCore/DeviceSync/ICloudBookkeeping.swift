@@ -89,6 +89,12 @@ struct ICloudBooks: Sendable {
     private(set) var fullFetchDone = false
     /// The names a pending full fetch saw so far.
     private(set) var seen: Set<String> = []
+    /// The groups (hex) whose epoch record a fetch, a confirmed save or a look-up reported, there or deleted, since the
+    /// last fetch began or this device's last upload. In memory only: a launch starts with none. When its change token
+    /// expires, CKSyncEngine fetches the zone again from the start on its own, and that fetch reports no deletions: a
+    /// record deleted meanwhile is only not reported. So before anything goes into a group not heard of, its epoch
+    /// record is looked up by ID (`ICloudTransport.lookUpEpochRecord`).
+    private(set) var epochHeard: Set<String> = []
 
     /// Decides from the files read whether the transport may start. Any file there but unreadable now (an iPhone not
     /// unlocked since it started) means wait: nothing starts and nothing is deleted. A file that doesn't decode (damaged,
@@ -122,6 +128,7 @@ struct ICloudBooks: Sendable {
     mutating func saw(_ name: String) {
         ledger.serverNames.insert(name)
         if fullFetchPending { seen.insert(name) }
+        heard(name)
     }
 
     /// A record of the zone was deleted.
@@ -130,7 +137,18 @@ struct ICloudBooks: Sendable {
         ledger.systemFields[name] = nil
         seen.remove(name)
         inbox.remove(recordName: name)
+        heard(name)
     }
+
+    private mutating func heard(_ name: String) {
+        if case .epoch(let group)? = ICloudRecords2.parse(name: name) { epochHeard.insert(group) }
+    }
+
+    /// A fetch begins: what the epoch records are is heard again from it.
+    mutating func fetchStarting() { epochHeard = [] }
+
+    /// This device uploads a bundle: the next thing it puts in a group checks the group's epoch record again.
+    mutating func uploading() { epochHeard = [] }
 
     /// The engine finished a fetch. After a full one, every name it didn't see (nor this device saved meanwhile) is
     /// gone from the zone: dropped from the names and the inbox.

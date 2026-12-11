@@ -126,6 +126,28 @@ public enum SyncGroupRules {
         }
     }
 
+    /// What to do before anything goes into the group in iCloud (an epoch record, the recovery seals, a bundle).
+    public enum BeforeWriting: Equatable, Sendable {
+        /// Go ahead.
+        case write
+        /// Look its epoch record up by ID first: the last fetches didn't report it, and CKSyncEngine's own refetch after
+        /// an expired change token reports no deletions. Gone means the group was deleted.
+        case lookUp
+        /// The record is gone though this device put it there or saw it: the group was deleted. Nothing goes in.
+        case closed
+    }
+
+    /// A record known to be there and not heard of since the last fetch began or the last upload is looked up; one
+    /// never put there nor seen has nothing to have been deleted (the main publishes it, a member waits); one known to
+    /// be gone closes the group.
+    public static func beforeWriting(heard: Bool, inICloud: Bool, seenIn: String?, groupHex: String) -> BeforeWriting {
+        switch epochPresence(inICloud: inICloud, seenIn: seenIn, groupHex: groupHex) {
+        case .deleted: .closed
+        case .neverSeen: .write
+        case .present: heard ? .write : .lookUp
+        }
+    }
+
     /// This device is the main of its group, or has no group and can hold the bank links.
     public static func mayLead(canHoldBankLinks: Bool, keyring: SyncKeyring?) -> Bool {
         if let group = keyring?.group { return group.mainID == keyring?.identity.deviceID }

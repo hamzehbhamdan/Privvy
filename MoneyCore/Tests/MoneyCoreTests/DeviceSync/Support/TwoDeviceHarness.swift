@@ -90,6 +90,9 @@ actor SimDevice {
     /// The iCloud inbox (`ICloudInbox2`, a file) and the change token it was fetched to.
     private(set) var inbox2 = ICloudInbox2()
     private(set) var changeToken = 0
+    /// The groups (hex) whose epoch record a fetch, this device's publish or a look-up reported since the last fetch
+    /// began or its last upload (`ICloudBooks.epochHeard`). Memory: a relaunch starts with none.
+    private(set) var epochHeard: Set<String> = []
     /// The keys the Nearby listener answers to, from the group as it was when the listener (re)started.
     private(set) var listenerKeys: NearbySessionKeys?
     /// The last thing that went wrong while syncing, as the problem line says it.
@@ -204,6 +207,7 @@ actor SimDevice {
         gate = NearbyPeerGate()
         offer = nil
         shownCode = nil
+        epochHeard = []
         let d = JSONDecoder()
         d.dateDecodingStrategy = .secondsSince1970
         if let s = saved { saved = try d.decode(DeviceSyncState.self, from: SimSecrets.json(s)) }
@@ -372,7 +376,13 @@ actor SimDevice {
         for name in deleted { inbox2.remove(recordName: name) }
         for p in pieces { inbox2.receive(p) }
         changeToken = token
+        epochHeard = []
+        for name in deleted + pieces.map(\.recordName) {
+            if case .epoch(let group)? = ICloudRecords2.parse(name: name) { epochHeard.insert(group) }
+        }
     }
+    func heardEpoch(of group: String) { epochHeard.insert(group) }
+    func uploading() { epochHeard = [] }
     func prune(keeping group: Data, members: Set<SyncDeviceID>) { inbox2.prune(keeping: group, members: members) }
     func consume(_ names: [String]) { for n in names { inbox2.remove(recordName: n) } }
     func accept(_ h: BundleHeader) { inbox2.accept(h) }

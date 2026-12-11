@@ -188,6 +188,31 @@ import Testing
         #expect(firstTake && !secondTake)
     }
 
+    /// Task 16's pre-review fix: a group's epoch record counts as heard only when a fetch, a confirmed save or a look-up
+    /// reported it (there, or deleted) since the last fetch began or the last upload, and never after a launch. A fetch
+    /// that doesn't mention it (CKSyncEngine's own refetch after an expired token reports no deletions) leaves it
+    /// unheard, so the next write looks it up.
+    @Test func anEpochRecordIsHeardOnlySinceTheLastFetchBeganOrUpload() {
+        let epoch = ICloudRecords2.epochPrefix + Self.group
+        var books = ICloudBooks()
+        books.ledger.serverNames = [epoch]
+        #expect(books.epochHeard.isEmpty, "a launch starts with nothing heard")
+        books.saw(ICloudRecords2.manifestName(group: Self.group, device: Self.group))
+        #expect(books.epochHeard.isEmpty, "a bundle record isn't the epoch record")
+        books.saw(epoch)
+        #expect(books.epochHeard == [Self.group])
+        books.fetchStarting()
+        #expect(books.epochHeard.isEmpty, "a new fetch hears it again or not at all")
+        #expect(books.ledger.serverNames.contains(epoch), "not heard isn't gone")
+        books.saw(epoch)
+        books.uploading()
+        #expect(books.epochHeard.isEmpty, "an upload asks again before the next write")
+        books.gone(ICloudRecords2.epochPrefix + Self.other)
+        #expect(books.epochHeard == [Self.other], "a deletion is heard too")
+        books.forgetAll()
+        #expect(books.epochHeard.isEmpty)
+    }
+
     @Test func anIncrementalFetchKeepsWhatItDidNotSeeAndATombstoneDrops() {
         let epoch = ICloudRecords2.epochPrefix + Self.group
         var books = ICloudBooks()
