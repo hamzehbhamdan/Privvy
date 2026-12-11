@@ -189,21 +189,9 @@ extension DeviceSyncController {
         await app.recompute()
     }
 
-    /// A bank or imported statement was removed here: the other device removes it too. With sync off, only what this
-    /// device owns (its banks on the iPhone, the statements it imported), delivered once sync is on again: only the
-    /// owner can say an item is gone. Its removal of the other device's data isn't kept while off: each keeps what it
-    /// has. Nothing is recorded where sync was never on.
-    func recordRemoval(itemID: String) {
-        guard let app, !app.isDemo else { return }
-        let now = Date()
-        if isOn {
-            guard state != nil else { return }
-            changeOutside { $0.recordRemoval(itemID: itemID, now: now) }
-        } else {
-            guard savedStateWhileOff() != nil else { return }
-            changeOutside { $0.recordRemovalWhileOff(itemID: itemID, now: now) }
-        }
-    }
+    /// A bank or imported statement was removed here: the other device removes it too; with sync off only what this
+    /// device owns (`DeviceSyncCoordinator.recordRemoval`). Nothing is recorded where sync was never on.
+    func recordRemoval(itemID: String) { core.recordRemoval(itemID: itemID, isOn: isOn) }
 
     /// Delete all data ran (sync was turned off first; `DeviceSyncDeleteAll`). Done: the records keep only this
     /// device's ID and an owner's removal of each item it held and owned, so the other device lets its copies go once

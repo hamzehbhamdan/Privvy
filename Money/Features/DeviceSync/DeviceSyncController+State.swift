@@ -36,16 +36,9 @@ extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
 
     func stateWasChanged() { publish() }
 
-    /// With sync off: the state as saved, read without making one (sync was never on here) and without calling a
-    /// damaged one out (that's for when sync runs). Nil if there's none to use.
-    func savedStateWhileOff() -> DeviceSyncState? {
-        if let state { return state }
-        guard let app, !app.isDemo, let files, let s = DeviceSyncState.read(from: files.state).state, s.role == role else {
-            return nil
-        }
-        state = s
-        return s
-    }
+    /// With sync off: the state as saved, without making one or calling a damaged one out
+    /// (`DeviceSyncCoordinator.savedStateWhileOff`).
+    func savedStateWhileOff() -> DeviceSyncState? { core.savedStateWhileOff() }
 
     /// Back to a fresh state, the journal gone with the old one (`DeviceSyncCoordinator.resetState`).
     func resetState() { core.resetState() }

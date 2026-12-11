@@ -55,6 +55,33 @@ extension DeviceSyncCoordinator {
         saveState()
     }
 
+    /// With sync off: the state as saved, read without making one (sync was never on here) and without calling a
+    /// damaged one out (that's for when sync runs). Nil if there's none to use.
+    public func savedStateWhileOff() -> DeviceSyncState? {
+        if let state { return state }
+        guard let host, !host.isDemo, let s = storage?.readStateFile()?.state, s.role == role else { return nil }
+        state = s
+        return s
+    }
+
+    // MARK: Removals made here
+
+    /// A bank or imported statement was removed here: the other device removes it too. With sync off (`isOn` false),
+    /// only what this device owns (its banks on the iPhone, the statements it imported), delivered once sync is on
+    /// again: only the owner can say an item is gone. Its removal of the other device's data isn't kept while off: each
+    /// keeps what it has. Nothing is recorded where sync was never on, nor with sync on before the state is loaded.
+    public func recordRemoval(itemID: String, isOn: Bool) {
+        guard let host, !host.isDemo else { return }
+        let now = environment.now()
+        if isOn {
+            guard state != nil else { return }
+            changeOutside { $0.recordRemoval(itemID: itemID, now: now) }
+        } else {
+            guard savedStateWhileOff() != nil else { return }
+            changeOutside { $0.recordRemovalWhileOff(itemID: itemID, now: now) }
+        }
+    }
+
     /// A change to the state made outside a cycle (a removal, the group's notice, a new pairing): made on the state in
     /// memory and saved now. While a cycle holds the gate it's also kept, so it goes back on top of the state that
     /// cycle commits (worked out from a snapshot taken before it). Nothing while the state isn't loaded.

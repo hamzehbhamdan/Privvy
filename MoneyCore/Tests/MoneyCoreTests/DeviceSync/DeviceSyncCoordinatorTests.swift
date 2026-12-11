@@ -277,4 +277,33 @@ struct DeviceSyncCoordinatorTests {
         #expect(mac.saved?.groupNotice == .closed)
         #expect(try mac.keyring.load()?.group == next)
     }
+
+    /// A removal made here. Sync never on: nothing is recorded, on or off. On: recorded, an item received from the
+    /// other device as not the owner's. Off: read from the saved state without making one, and only an item this
+    /// device owns; a saved state of another role is left alone.
+    @Test func recordRemovalRecordsOnlyWhereSyncWasOn() throws {
+        let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
+        phone.core.recordRemoval(itemID: "item-1", isOn: false)
+        phone.core.recordRemoval(itemID: "item-1", isOn: true)
+        #expect(phone.saved == nil && phone.core.state == nil)
+
+        var s = phone.loadState()
+        s.receivedItemIDs = ["item-2"]
+        phone.saveState(s)
+        phone.core.recordRemoval(itemID: "item-1", isOn: true)
+        phone.core.recordRemoval(itemID: "item-2", isOn: true)
+        #expect(phone.saved?.removals["item-1"]?.byOwner == true && phone.saved?.removals["item-2"]?.byOwner == false)
+
+        try phone.relaunch()
+        #expect(phone.core.state == nil)
+        phone.core.recordRemoval(itemID: "item-3", isOn: false)
+        phone.core.recordRemoval(itemID: "item-2", isOn: false)
+        #expect(phone.saved?.removals["item-3"]?.byOwner == true && phone.core.state?.removals["item-3"] != nil)
+        #expect(phone.saved?.removals.count == 3)
+
+        phone.saveState(DeviceSyncState(deviceID: "sim-mac-a", role: .mac))
+        try phone.relaunch()
+        phone.core.recordRemoval(itemID: "item-4", isOn: false)
+        #expect(phone.saved?.role == .mac && phone.saved?.removals.isEmpty == true && phone.core.state == nil)
+    }
 }

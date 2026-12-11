@@ -279,17 +279,10 @@ final class SimWorld {
         await d.setUndo(nil)
     }
 
-    /// `recordRemoval`: on, any removal; off, only of what this device owns, and only if sync was ever set up.
+    /// The coordinator's `recordRemoval`: on, any removal; off, only of what this device owns, and only if sync was
+    /// ever set up.
     func recordRemoval(_ d: SimDevice, _ itemID: String) async {
-        let t = now(d)
-        if await d.mode != .off {
-            var s = await d.loadState()
-            s.recordRemoval(itemID: itemID, now: t)
-            await d.saveState(s)
-        } else if var s = await d.saved {
-            s.recordRemovalWhileOff(itemID: itemID, now: t)
-            await d.saveState(s)
-        }
+        await d.core.recordRemoval(itemID: itemID, isOn: d.mode != .off)
     }
 
     /// `AppModel.deleteAllData` as far as sync and the store go: sync off, the store emptied and seeded, the dismissed
