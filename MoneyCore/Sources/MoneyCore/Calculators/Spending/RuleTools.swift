@@ -18,11 +18,13 @@ public enum RulePriority {
 public struct RuleImpact: Hashable, Sendable {
     /// Rows the rule's condition matches.
     public var matched: Int
-    /// Matched rows whose category would change: not already in the rule's category, not won by a stronger rule,
-    /// and not categorized by hand (`Categorizer.pinnedCategory`).
+    /// Matched rows whose category would change: not set by hand, not won by a stronger rule, and not already in
+    /// the rule's category.
     public var changed: Int
     /// Matched rows that a stronger existing rule keeps.
     public var shadowed: Int
+    /// Matched rows the person categorized by hand, which keep that category (`Categorizer.pinnedCategory`).
+    public var handSet: Int
     /// Up to five matched rows, newest first.
     public var samples: [Transaction]
 }
@@ -31,21 +33,23 @@ public enum RulePreview {
     /// `existing` are the saved rules; a rule with the same id as `rule` is ignored (editing).
     public static func impact(of rule: Rule, rows: [ClassifiedTransaction], existing: [Rule]) -> RuleImpact {
         let others = existing.filter { $0.id != rule.id && $0.priority <= rule.priority }
-        var matched = 0, changed = 0, shadowed = 0
+        var matched = 0, changed = 0, shadowed = 0, handSet = 0
         var samples: [ClassifiedTransaction] = []
         for r in rows {
             let merchant = MerchantNormalizer.normalize(r.txn)
             guard Categorizer.matches(rule, r.txn, merchant: merchant) else { continue }
             matched += 1
             samples.append(r)
-            if others.contains(where: { Categorizer.matches($0, r.txn, merchant: merchant) }) {
+            if Categorizer.pinnedCategory(r.txn) != nil {
+                handSet += 1
+            } else if others.contains(where: { Categorizer.matches($0, r.txn, merchant: merchant) }) {
                 shadowed += 1
-            } else if r.categoryID != rule.categoryID, Categorizer.pinnedCategory(r.txn) == nil {
+            } else if r.categoryID != rule.categoryID {
                 changed += 1
             }
         }
         let newest = samples.sorted { ($0.txn.day, $0.txn.id) > ($1.txn.day, $1.txn.id) }.prefix(5).map(\.txn)
-        return RuleImpact(matched: matched, changed: changed, shadowed: shadowed, samples: Array(newest))
+        return RuleImpact(matched: matched, changed: changed, shadowed: shadowed, handSet: handSet, samples: Array(newest))
     }
 }
 

@@ -258,6 +258,7 @@ private struct RuleRequestField: View {
 func impactText(_ i: RuleImpact) -> String {
     if i.matched == 0 { return "Matches no transactions yet" }
     var s = "Matches \(i.matched) · changes \(i.changed)"
+    if i.handSet > 0 { s += " · \(i.handSet) set by hand" }
     if i.shadowed > 0 { s += " · \(i.shadowed) kept by a stronger rule" }
     return s
 }

@@ -157,12 +157,16 @@ private func parse(_ s: String) -> TransactionQuery { QueryParser.parse(s, today
         #expect(shadowed.shadowed == 1 && shadowed.changed == 0)
     }
 
-    /// A row categorized by hand keeps its category, so it matches but doesn't count as changed.
-    @Test func previewLeavesHandSetRowsOut() {
-        let rule = Rule(matchKind: .merchantContains, matchValue: "blue bottle", categoryID: .groceries)
+    /// A row categorized by hand keeps its category, so it matches but counts as set by hand, not as changed, even
+    /// when a stronger rule also matches it.
+    @Test func previewCountsHandSetRowsApart() {
+        let rule = Rule(matchKind: .merchantContains, matchValue: "blue bottle", categoryID: .groceries, priority: 60)
         let handSet = rows.map { r in r.txn.id == "1" ? row("1", r.txn.day, r.txn.amountCents, "Blue Bottle", .gifts, user: .gifts, source: .user) : r }
         let impact = RulePreview.impact(of: rule, rows: handSet, existing: [])
-        #expect(impact.matched == 2 && impact.changed == 1 && impact.shadowed == 0)
+        #expect(impact.matched == 2 && impact.changed == 1 && impact.handSet == 1 && impact.shadowed == 0)
+        let stronger = Rule(matchKind: .merchantContains, matchValue: "bottle", categoryID: .dining, priority: 50)
+        let both = RulePreview.impact(of: rule, rows: handSet, existing: [stronger])
+        #expect(both.matched == 2 && both.changed == 0 && both.handSet == 1 && both.shadowed == 1)
     }
 
     @Test func describesConditions() {

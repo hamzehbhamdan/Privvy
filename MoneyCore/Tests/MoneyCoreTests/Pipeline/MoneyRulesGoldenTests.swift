@@ -97,6 +97,7 @@ struct MoneyRulesGoldenTests {
         let impact = RulePreview.impact(of: rule, rows: rows, existing: handSet.rules)
         #expect(impact.matched == 232)
         #expect(impact.changed == 230)   // the two rows set by hand keep their category
+        #expect(impact.handSet == 2)
         #expect(impact.shadowed == 0)
 
         try await store.upsertRule(rule)
