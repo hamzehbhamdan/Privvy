@@ -255,26 +255,14 @@ extension SimWorld {
         try await rekey(d, recovery: .keep, publish: publish)
     }
 
-    enum RecoveryChange {
-        case keep, on(RecoveryKey), off
-    }
+    typealias RecoveryChange = DeviceSyncCoordinator.RecoveryChange
 
+    /// The coordinator's `rekey(recovery:)` on the main, then what the main does next: with the recovery key turned
+    /// off its seals are owed for deletion, and the new epoch is published unless `publish` is false.
     func rekey(_ d: SimDevice, recovery: RecoveryChange, publish: Bool) async throws {
-        guard var k = try d.keyring.load(), let g = k.group, let signer = k.signer else { throw fail("\(d.label) isn't a main") }
-        let key: Data?
-        switch recovery {
-        case .keep: key = g.recoveryKey
-        case .on(let r):
-            key = try r.publicKey()
-            k.recoveryMAC = r.macKey()
-        case .off:
-            key = nil
-            k.recoveryMAC = nil
-        }
-        let (next, record) = try g.rekeyed(recoveryKey: key, signer: signer, now: now(d))
-        k.group = next
-        k.lastRecord = record.encoded()
-        try await save(k, on: d)
+        try await d.rekey(recovery: recovery)
+        guard let next = group(d) else { throw fail("\(d.label) rekeyed and has no group") }
+        secrets.add(next.syncKey.withUnsafeBytes { Data($0) }, kind: "a sync key")
         note("\(d.label) rekeys the group to epoch \(next.epoch)")
         if case .off = recovery {
             let hex = ICloudRecords2.hex(next.groupID)

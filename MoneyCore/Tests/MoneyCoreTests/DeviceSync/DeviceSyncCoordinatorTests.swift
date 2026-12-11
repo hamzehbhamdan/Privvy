@@ -64,4 +64,35 @@ struct DeviceSyncCoordinatorTests {
         #expect(phone.journal == nil && phone.version(.journal) == journalWrites + 1)
         #expect(phone.core.state?.sessionID == fresh.sessionID && phone.core.outside.isEmpty)
     }
+
+    /// The main rekeys: the next epoch, the same members and a new sync key, its record saved as the last one. A new
+    /// recovery key goes in with its MAC key, and turning it off takes both out. A device that isn't a main can't.
+    @Test func rekeyMovesTheMainToTheNextEpoch() throws {
+        let time = SimTime()
+        let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: time)
+        try phone.createGroupIfLeading()
+        let first = try #require(try phone.keyring.load()?.group)
+
+        try phone.rekey(recovery: .keep)
+        let k = try #require(try phone.keyring.load())
+        let g = try #require(k.group)
+        #expect(g.groupID == first.groupID && g.epoch == first.epoch + 1)
+        #expect(g.members.map(\.deviceID) == first.members.map(\.deviceID))
+        #expect(g.syncKey.withUnsafeBytes { Data($0) } != first.syncKey.withUnsafeBytes { Data($0) })
+        #expect(try k.lastRecord.map { try EpochRecord(decoding: $0).epoch } == g.epoch)
+        #expect(k.recoveryMAC == nil && g.recoveryKey == nil)
+
+        let key = try RecoveryKey.make()
+        try phone.rekey(recovery: .on(key))
+        let on = try #require(try phone.keyring.load())
+        #expect(on.group?.recoveryKey == (try key.publicKey()))
+        #expect(on.recoveryMAC.map { $0.withUnsafeBytes { Data($0) } } == key.macKey().withUnsafeBytes { Data($0) })
+
+        try phone.rekey(recovery: .off)
+        let off = try #require(try phone.keyring.load())
+        #expect(off.group?.recoveryKey == nil && off.recoveryMAC == nil && off.group?.epoch == first.epoch + 3)
+
+        let mac = try SimDevice(label: "Mac A", role: .mac, deviceID: "sim-mac-a", time: time)
+        #expect(throws: DeviceSyncError.notInGroup) { try mac.rekey(recovery: .keep) }
+    }
 }

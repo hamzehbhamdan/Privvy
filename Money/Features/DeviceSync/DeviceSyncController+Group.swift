@@ -109,36 +109,11 @@ extension DeviceSyncController {
         core.member(k, engineID: engineID, joinedAt: joinedAt)
     }
 
-    /// What a rekey does with the recovery key (Task 16 calls `rekey(recovery:)`).
-    enum RecoveryChange {
-        case keep
-        /// A new recovery key: its public key goes in the group and its MAC key in the keyring, in the same write.
-        case on(RecoveryKey)
-        case off
-    }
+    typealias RecoveryChange = DeviceSyncCoordinator.RecoveryChange
 
-    /// A full rekey on the main (same members), saved before anything is published. The recovery MAC key is only ever
-    /// the derivation's (`RecoveryKey.macKey()`), written with its public key, and goes with it.
+    /// A full rekey on the main, saved before anything is published (`DeviceSyncCoordinator.rekey`).
     @discardableResult
-    func rekey(recovery: RecoveryChange) throws -> EpochRecord {
-        guard var k = try currentKeyring(), let g = k.group, let signer = k.signer, g.mainID == k.identity.deviceID
-        else { throw DeviceSyncError.notInGroup }
-        let next: (SyncGroup, EpochRecord)
-        switch recovery {
-        case .keep:
-            next = try g.rekeyed(recoveryKey: g.recoveryKey, signer: signer, now: Date())
-        case .on(let r):
-            next = try g.rekeyed(recoveryKey: try r.publicKey(), signer: signer, now: Date())
-            k.recoveryMAC = r.macKey()
-        case .off:
-            next = try g.rekeyed(recoveryKey: nil, signer: signer, now: Date())
-            k.recoveryMAC = nil
-        }
-        k.group = next.0
-        k.lastRecord = next.1.encoded()
-        try saveKeyring(k)
-        return next.1
-    }
+    func rekey(recovery: RecoveryChange) throws -> EpochRecord { try core.rekey(recovery: recovery) }
 
     /// One epoch record from the main, through `SyncGroup.accept`: a newer epoch is saved; a close or a removal is saved
     /// as the notice and sync stops (the listener goes; the keyring stays, to name who closed it); a forgery is dropped.

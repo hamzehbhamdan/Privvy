@@ -107,6 +107,37 @@ extension DeviceSyncCoordinator {
         try saveKeyring(k)
     }
 
+    /// What a rekey does with the recovery key.
+    public enum RecoveryChange: Sendable {
+        case keep
+        /// A new recovery key: its public key goes in the group and its MAC key in the keyring, in the same write.
+        case on(RecoveryKey)
+        case off
+    }
+
+    /// A full rekey on the main (same members), saved before anything is published. The recovery MAC key is only ever
+    /// the derivation's (`RecoveryKey.macKey()`), written with its public key, and goes with it.
+    @discardableResult
+    public func rekey(recovery: RecoveryChange) throws -> EpochRecord {
+        guard var k = try currentKeyring(), let g = k.group, let signer = k.signer, g.mainID == k.identity.deviceID
+        else { throw DeviceSyncError.notInGroup }
+        let next: (SyncGroup, EpochRecord)
+        switch recovery {
+        case .keep:
+            next = try g.rekeyed(recoveryKey: g.recoveryKey, signer: signer, now: environment.now())
+        case .on(let r):
+            next = try g.rekeyed(recoveryKey: try r.publicKey(), signer: signer, now: environment.now())
+            k.recoveryMAC = r.macKey()
+        case .off:
+            next = try g.rekeyed(recoveryKey: nil, signer: signer, now: environment.now())
+            k.recoveryMAC = nil
+        }
+        k.group = next.0
+        k.lastRecord = next.1.encoded()
+        try saveKeyring(k)
+        return next.1
+    }
+
     /// This device as a member: its identity, its engine (the state's device ID), its kind's name and role.
     public func member(_ k: SyncKeyring, engineID: String, joinedAt: Date) -> SyncMember {
         SyncMember(deviceID: k.identity.deviceID, engineID: engineID, name: environment.deviceName, role: role,

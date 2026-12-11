@@ -423,6 +423,9 @@ final class SimDevice: DeviceSyncHost, DeviceSyncDevice {
     /// The coordinator's `resetState`.
     func resetState() { coordinator().resetState() }
 
+    /// The coordinator's `rekey(recovery:)`.
+    func rekey(recovery: DeviceSyncCoordinator.RecoveryChange) throws { try coordinator().rekey(recovery: recovery) }
+
     /// Whether this device may lead: the main of its group, or no group and it can hold the bank links.
     func mayLead() -> Bool {
         SyncGroupRules.mayLead(canHoldBankLinks: canHoldBankLinks, keyring: try? keyring.load())
