@@ -41,8 +41,9 @@ struct DeviceSyncCoordinatorTests {
     }
 
     /// A device never set up has nothing to reset: nothing is written. One with records starts them over: the same
-    /// engine ID, another session, no binding or first sync, the copies it received still the other device's, and the
-    /// journal of an apply cut short gone with the old records.
+    /// engine ID, another session, no binding or first sync, the copies it received still the other device's; the
+    /// journal of an apply cut short and the changes kept for a running cycle go with the old records. A file holding
+    /// another role's records keeps only its engine ID and the iCloud deletes still owed.
     @Test func resetStateStartsTheRecordsOverAndDropsTheJournal() throws {
         let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
         phone.resetState()
@@ -54,15 +55,28 @@ struct DeviceSyncCoordinatorTests {
         s.firstSyncAt = Date(timeIntervalSince1970: 1_800_000_000)
         s.receivedItemIDs = ["item-1"]
         phone.saveState(s)
+        phone.setJournal(DeviceSyncJournal(before: s, after: s, extrasBefore: [:], extrasAfter: [:], addedItems: [],
+                                           removedItems: []))
+        phone.core.outside = [(seq: 1, change: { $0.groupNotice = .removed })]
         let journalWrites = phone.version(.journal)
         phone.resetState()
         let fresh = try #require(phone.saved)
         #expect(fresh.deviceID == "sim-iphone-a" && fresh.role == .phone)
         #expect(fresh.sessionID != "session-1")
-        #expect(fresh.peerDeviceID == nil && fresh.firstSyncAt == nil)
+        #expect(fresh.peerDeviceID == nil && fresh.firstSyncAt == nil && fresh.groupNotice == nil)
         #expect(fresh.receivedItemIDs == ["item-1"] && fresh.receivedFrom == "sim-mac-a")
         #expect(phone.journal == nil && phone.version(.journal) == journalWrites + 1)
         #expect(phone.core.state?.sessionID == fresh.sessionID && phone.core.outside.isEmpty)
+
+        var other = DeviceSyncState(deviceID: "sim-mac-a", role: .mac)
+        other.sessionID = "session-2"
+        other.iCloudOwed.owe(.legacyRecords, "sim-mac-a", in: "an account")
+        phone.saveState(other)
+        try phone.relaunch()
+        phone.resetState()
+        let mine = try #require(phone.saved)
+        #expect(mine.role == .phone && mine.deviceID == "sim-mac-a" && mine.sessionID != "session-2")
+        #expect(mine.iCloudOwed.legacyEngines == ["sim-mac-a"] && !phone.core.stateDamaged)
     }
 
     /// The main rekeys: the next epoch, the same members and a new sync key, its record saved as the last one. A new
@@ -92,8 +106,62 @@ struct DeviceSyncCoordinatorTests {
         let off = try #require(try phone.keyring.load())
         #expect(off.group?.recoveryKey == nil && off.recoveryMAC == nil && off.group?.epoch == first.epoch + 3)
 
+        // A member that holds the group, and even a signer of its own, isn't the main: it can't rekey.
         let mac = try SimDevice(label: "Mac A", role: .mac, deviceID: "sim-mac-a", time: time)
+        _ = mac.loadState()
+        var mk = try mac.keyringMakingIdentity()
+        let main = try #require(phone.core.keyring)
+        let (withMac, _) = try #require(main.group).adding(mac.core.member(mk, engineID: "sim-mac-a", joinedAt: time.clock),
+                                                          signer: try #require(main.signer), now: time.clock)
+        mk.group = withMac
+        mk.signer = SimKeys.signer("Mac A#not the main")
+        try mac.saveKeyring(mk)
         #expect(throws: DeviceSyncError.notInGroup) { try mac.rekey(recovery: .keep) }
+        #expect(mac.core.keyring?.group?.epoch == withMac.epoch)
+        #expect(try mac.keyring.load()?.group?.epoch == withMac.epoch)
+    }
+
+    /// The state is read once and then kept. Missing: a fresh state with this device's engine ID, saved. Another
+    /// role's: nothing is loaded, and sync stops until it's turned off and on.
+    @Test func loadStateReadsOnceMakesAMissingOneAndStopsOnAnotherRoles() throws {
+        let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
+        let s = try #require(phone.core.loadState())
+        #expect(s.deviceID == "sim-iphone-a" && s.role == .phone && phone.saved?.sessionID == s.sessionID)
+        let writes = phone.version(.state)
+        #expect(phone.core.loadState()?.sessionID == s.sessionID && phone.version(.state) == writes)
+
+        phone.saveState(DeviceSyncState(deviceID: "sim-mac-a", role: .mac))
+        try phone.relaunch()
+        #expect(phone.core.loadState() == nil && phone.core.stateDamaged && phone.core.state == nil)
+        #expect(phone.saved?.role == .mac)
+    }
+
+    /// The keyring is read once and kept. One that can't be read now (an iPhone not unlocked since it started) is a
+    /// failure, never "no group": no group is started and no identity is made over it. A read puts right a keyring
+    /// holding a recovery MAC key without its group's recovery key (dropped), or a group that ended in its own close
+    /// (let go, keeping the identity).
+    @Test func keyringReadsFailWithoutMakingOneAndPutRightWhatTheyRead() throws {
+        let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
+        phone.keyring.failLoads = true
+        #expect(throws: DeviceSyncError.filesUnavailable) { try phone.createGroupIfLeading() }
+        #expect(phone.identities == 0 && !phone.core.keyringIsRead)
+        phone.keyring.failLoads = false
+        try phone.createGroupIfLeading()
+        var k = try #require(phone.core.keyring)
+        let g = try #require(k.group)
+
+        k.recoveryMAC = try RecoveryKey.make().macKey()
+        try phone.keyring.save(k)
+        try phone.relaunch()
+        #expect(phone.core.keyring?.recoveryMAC == nil && phone.core.keyring?.group?.groupID == g.groupID)
+        #expect(try phone.keyring.load()?.recoveryMAC == nil)
+
+        k.recoveryMAC = nil
+        k.lastRecord = try g.closing(signer: try #require(k.signer), now: Date(timeIntervalSince1970: 1_800_000_100)).encoded()
+        try phone.keyring.save(k)
+        try phone.relaunch()
+        #expect(phone.core.keyring?.group == nil && phone.core.keyring?.identity.deviceID == k.identity.deviceID)
+        #expect(try phone.keyring.load()?.group == nil && phone.core.keyring?.lastRecord == nil)
     }
 
     /// After the first read the steps run on memory, as the app's do. With the keyring unreadable now (an iPhone
