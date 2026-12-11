@@ -1,0 +1,64 @@
+// Text measuring for the session's screen. Width is counted in Characters, as CLITable counts it; the only
+// zero-width things are the `ESC [ … m` style codes the CLI adds itself. This is the one place that logic lives.
+import Foundation
+
+public struct CLIFrame: Equatable, Sendable {
+    public var lines: [String]
+    /// Zero-based, within `lines`; nil hides the cursor.
+    public var cursorRow: Int?
+    public var cursorColumn: Int?
+
+    public init(lines: [String], cursorRow: Int? = nil, cursorColumn: Int? = nil) {
+        self.lines = lines; self.cursorRow = cursorRow; self.cursorColumn = cursorColumn
+    }
+}
+
+public enum CLIScreenText {
+    private static let esc: Character = "\u{1B}"
+    private static let reset = "\u{1B}[0m"
+
+    /// The length of the style code starting at `i`, or nil when there isn't one there.
+    private static func styleCode(_ chars: [Character], at i: Int) -> Int? {
+        guard chars[i] == esc, i + 1 < chars.count, chars[i + 1] == "[" else { return nil }
+        var j = i + 2
+        while j < chars.count, chars[j].isASCII, chars[j].isNumber || chars[j] == ";" { j += 1 }
+        guard j < chars.count, chars[j] == "m" else { return nil }
+        return j - i + 1
+    }
+
+    public static func width(_ s: String) -> Int {
+        let chars = Array(s)
+        var n = 0, i = 0
+        while i < chars.count {
+            if let len = styleCode(chars, at: i) { i += len } else { n += 1; i += 1 }
+        }
+        return n
+    }
+
+    /// At most `width` columns: longer text is cut and ends in "…"; a style left open is closed.
+    public static func clip(_ s: String, to width: Int) -> String {
+        guard width > 0 else { return "" }
+        guard Self.width(s) > width else { return s }
+        let chars = Array(s)
+        var out = "", open = false, shown = 0, i = 0
+        while i < chars.count, shown < width - 1 {
+            if let len = styleCode(chars, at: i) {
+                let code = String(chars[i ..< i + len])
+                out += code
+                open = code != reset && code != "\u{1B}[m"
+                i += len
+            } else {
+                out.append(chars[i]); shown += 1; i += 1
+            }
+        }
+        out += "…"
+        if open { out += reset }
+        return out
+    }
+
+    /// Clipped, then filled with spaces to exactly `width` columns.
+    public static func pad(_ s: String, to width: Int) -> String {
+        let clipped = clip(s, to: width)
+        return clipped + String(repeating: " ", count: max(0, width - Self.width(clipped)))
+    }
+}
