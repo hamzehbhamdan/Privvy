@@ -307,7 +307,13 @@ public enum DeviceSyncApply {
             next.peerDeviceID = remote.deviceID
             next.lastPeerDeviceID = nil
         }
-        if let session = remote.sessionID { next.peerSessionID = session }
+        // The newest bundle merged counts within one session (`DeviceSyncPolicy.isStale`). The first with a session
+        // after bundles without one (a Mac a new code let go, then started over as it bound this device) starts the
+        // count again: those were dated by its last session, its new one by its clock again, which may be earlier.
+        if let session = remote.sessionID {
+            if session != next.peerSessionID { next.peerBundleAt = nil }
+            next.peerSessionID = session
+        }
         next.peerBundleAt = max(next.peerBundleAt ?? remote.createdAt, remote.createdAt)
         if !next.receivedItemIDs.isEmpty { next.receivedFrom = remote.deviceID }
         next.lastSyncAt = now

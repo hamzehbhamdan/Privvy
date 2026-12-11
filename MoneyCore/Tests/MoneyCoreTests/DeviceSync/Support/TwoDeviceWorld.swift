@@ -25,7 +25,8 @@ final class SimWorld {
     /// The true time. Each device reads it with its own skew.
     var clock = Date(timeIntervalSince1970: 1_800_000_000)
     var skews: [String: TimeInterval] = [:]
-    let phones: [SimDevice]
+    /// The iPhones (a restore with the recovery key adds one) and the Macs.
+    var phones: [SimDevice]
     let macs: [SimDevice]
     var phone: SimDevice
     var mac: SimDevice
@@ -33,7 +34,15 @@ final class SimWorld {
     var log: [String] = []
     var step = 0
     var seq = 0
-    var codeNumber = 0
+    /// Before the update: today's pairing and format-1 records, no groups (for `upgradeKeepsEngineID`).
+    var oldWay = false
+    /// Every sync key, join secret and recovery seed made so far, and what the secrets check has read: each device's
+    /// files by version, and iCloud's records by change number.
+    var secrets = SimSecretBook()
+    var scanned: [String: (version: Int, secrets: Int)] = [:]
+    var cloudScanned = (seq: 0, secrets: 0)
+    /// Epoch records, bundles and hellos that didn't check out: counted, never applied.
+    var forged = 0
 
     /// The newest stamp seen for each synced key since the records last started over on either device.
     var oracle: [String: SyncStamp] = [:]
@@ -81,7 +90,7 @@ final class SimWorld {
         clock = w.clock
         skews = w.skews
         var copies: [String: SimDevice] = [:]
-        for d in w.phones + w.macs { copies[d.label] = try await d.copy(label: d.label) }
+        for d in w.phones + w.macs { copies[d.label] = try await d.copy(label: d.label, now: w.now(d), uptime: w.uptime) }
         phones = w.phones.map { copies[$0.label]! }
         macs = w.macs.map { copies[$0.label]! }
         phone = copies[w.phone.label]!
@@ -90,13 +99,19 @@ final class SimWorld {
         log = w.log
         step = w.step
         seq = w.seq
-        codeNumber = w.codeNumber
+        oldWay = w.oldWay
+        secrets = w.secrets
+        forged = w.forged
         oracle = w.oracle
         epochMarks = w.epochMarks
         eventMarks = w.eventMarks
         built = w.built
         lastMerged = w.lastMerged
         macMergesFirst = w.macMergesFirst
+        // A code the original showed is shown again on the copy, with its own secret.
+        for d in phones + macs {
+            if let code = await d.shownCode { secrets.add(code.secret.withUnsafeBytes { Data($0) }, kind: "a join secret") }
+        }
         iCloudMacFirst = w.iCloudMacFirst
         categoryEditor = w.categoryEditor
     }
@@ -106,6 +121,9 @@ final class SimWorld {
     func now(_ d: SimDevice) -> Date { clock.addingTimeInterval(skews[d.label] ?? 0) }
 
     func advance(_ seconds: TimeInterval) { clock = clock.addingTimeInterval(seconds) }
+
+    /// The monotonic clock a code's lifetime runs on: the true time since the run began, never skewed.
+    var uptime: Duration { .milliseconds(Int64((clock.timeIntervalSince1970 - 1_800_000_000) * 1000)) }
 
     func note(_ line: String) {
         log.append("\(step): \(line)")
@@ -141,6 +159,8 @@ final class SimWorld {
     // MARK: The controller: modes and pairing
 
     /// `setMode`: turning on (or switching transport) keeps the state; turning on deletes an undo copy left over.
+    /// Turning on with `mayLead` and no group creates one (`SyncGroup.create`); without it, the device waits to be
+    /// added. The group is the same on either transport, so switching needs no new join.
     func turnOn(_ d: SimDevice, _ m: DeviceSyncMode) async throws {
         let current = await d.mode
         guard m != current else { return }
@@ -151,16 +171,23 @@ final class SimWorld {
         if current == .off { await d.setUndo(nil) }
         await d.setMode(m)
         await d.resetPeerView()
+        if current == .off { try await createGroupIfLeading(d) }
+        await d.restartListener()
+        if m == .iCloud { try await publishEpoch(d) }
     }
 
+    /// Off: this device's own records come down first (`leaveICloud` finds them by the keyring's identity), then the
+    /// group (`leaveGroup`: on the main it closes, on a member it's Leave; the keyring goes either way), then
     /// `turnOffHoldingGate`.
     func turnOff(_ d: SimDevice, removeSyncedBanks: Bool, keepUndo: Bool = false) async throws {
         note("\(d.label) sync off\(removeSyncedBanks ? ", removing the other device's data" : "")")
         let received = await d.saved?.receivedItemIDs ?? []
         if await d.mode == .iCloud { await leaveICloud(d) }
+        try await leaveGroup(d)
         await d.setMode(.off)
-        await d.setPairing(nil)
-        await d.setCode(nil)
+        await d.setLegacyPairing(false)
+        await d.show(nil)
+        await d.restartListener()
         await d.resetGate()
         await d.dropInbox()
         await d.resetPeerView()
@@ -178,39 +205,45 @@ final class SimWorld {
         await d.saveState(s.startingOver())
     }
 
-    /// `leaveICloud`: this device's records come down; the transport forgets what it delivered.
+    /// `leaveICloud`: this device's records come down (its sealed bundles in every group, and today's record under
+    /// its engine ID). The inbox forgets its pieces and change token, so coming back fetches everything again; the
+    /// marks stay, so nothing older than what was taken is taken again.
     func leaveICloud(_ d: SimDevice) async {
-        cloud.remove(d.deviceID)
-        for x in phones + macs { await x.setDelivered(d.deviceID, nil) }
-        await d.forgetDeliveries()
+        if let id = (try? d.keyring.load())?.identity.deviceID { cloud.removeBundles(of: id) }
+        cloud.legacy[d.deviceID] = nil
+        await d.forgetPieces()
+        await d.setUploadedIn(nil)
     }
 
-    /// Mac, `makePairing`: a new code lets the bound iPhone go, remembering it.
+    /// Mac, "Add a device": a new code (a `JoinOffer` from this device's identity), shown until it's spent or runs
+    /// out. It lets nothing go: the join does that (`SyncGroupRules.afterJoin`). Before the update, today's
+    /// `makePairing`: a new code lets the bound iPhone go, remembering it.
     func newCode(_ m: SimDevice) async {
         note("\(m.label) shows a new code")
         var s = await m.loadState()
-        codeNumber += 1
-        await m.setCode(SimPairing(macDeviceID: m.deviceID, codeNumber: codeNumber))
         await m.resetGate()
-        s.letPeerGo()
-        await m.saveState(s)
+        if oldWay {
+            s.letPeerGo()
+            await m.saveState(s)
+            await m.setLegacyPairing(false)
+            return
+        }
+        let k = await keyring(m)
+        let offer = JoinOffer(deviceID: k.identity.deviceID, now: now(m), uptime: uptime)
+        if let code = offer.code { secrets.add(code.secret.withUnsafeBytes { Data($0) }, kind: "a join secret") }
+        await m.show(offer)
     }
 
-    /// iPhone, Settings › Nearby then `pair(qrString:)` with the Mac's code.
-    func scan(_ p: SimDevice, _ m: SimDevice) async throws {
-        guard let code = await m.code else { return }
+    /// iPhone, scanning the Mac's code: the join (`JoinDriver` over a pair of `MemoryJoinChannel`s, the Mac showing
+    /// the code), then `SyncGroupRules.afterJoin` on each side. False when there was nothing to scan or the join
+    /// failed (its error is the scanner's problem line).
+    @discardableResult
+    func scan(_ p: SimDevice, _ m: SimDevice) async throws -> Bool {
+        if oldWay { return try await scanTheOldWay(p, m) }
+        guard let offer = await m.offer, let code = await m.shownCode else { return false }
         note("\(p.label) scans \(m.label)'s code")
-        if await p.mode != .nearby { try await turnOn(p, .nearby) }
-        let state = await p.loadState()
-        if DeviceSyncPolicy.startsOverBeforePairing(state, with: code.macDeviceID) {
-            try await turnOff(p, removeSyncedBanks: false)
-            try await turnOn(p, .nearby)
-        }
-        // What came from another Mac is this iPhone's own before its first bundle to this one.
-        var s = await p.loadState()
-        if s.releaseCopies(notFrom: code.macDeviceID) { await p.saveState(s) }
-        await p.setPairing(code)
-        await p.resetPeerView()
+        if await p.mode == .off { try await turnOn(p, await m.mode == .off ? .nearby : m.mode) }
+        return try await join(scanner: p, shower: m, offer: offer, code: code)
     }
 
     /// `undoFirstSync`, offered while sync is on after a first sync and the copy is kept.
@@ -361,19 +394,46 @@ final class SimWorld {
     }
 
     /// The iPhone's `exchangeWithMac`, the Mac's listener on the other end, then both merges (in either order).
-    /// False when the exchange didn't go through.
+    /// False when the exchange didn't go through. Only joined devices exchange, and only when both have the same
+    /// `NearbySessionKeys` (the same PSK and service name: a model of TLS). Inside, `NearbyInner` over a random
+    /// exporter carries the hellos (each must match its member in the group) and the bundles (each must be its
+    /// member's engine ID and role).
     @discardableResult
     func nearbyExchange(_ p: SimDevice, _ m: SimDevice, duringWait: (() async throws -> Void)? = nil) async throws -> Bool {
-        guard await p.mode == .nearby, let pairing = await p.pairing else { return false }
+        guard await p.mode == .nearby else { return false }
+        if oldWay {
+            guard await p.legacyPairing else { return false }
+        } else {
+            guard SyncGroupRules.mayExchange(await status(p)) else { return false }
+        }
         let mine = try await build(p)
-        let reachable = await m.mode == .nearby
-        let codeMatches = await m.code == pairing
-        guard pairing.macDeviceID == m.deviceID, reachable, codeMatches else {
-            note("\(p.label) couldn't reach \(m.label)")
-            return false
+        var channels: (phone: NearbyInnerChannel, mac: NearbyInnerChannel)?
+        if oldWay {
+            guard await m.mode == .nearby, await m.legacyPairing else {
+                note("\(p.label) couldn't reach \(m.label)")
+                return false
+            }
+        } else {
+            guard await nearbyReachable(p, m) else {
+                note("\(p.label) couldn't reach \(m.label)")
+                return false
+            }
+            channels = try await innerChannels(p, m)
         }
         if rng.chance(faults.dropExchange / 2) { note("exchange dropped before the hello"); return false }
-        guard try await admitPhone(m, phoneID: p.deviceID, duringWait: duringWait) else {
+        var phoneEngine = p.deviceID
+        var phoneMember: SyncMember?, macMember: SyncMember?
+        if var c = channels {
+            guard let (pm, mm) = try await swapHellos(p, m, &c) else {
+                note("\(m.label) refused \(p.label)'s hello")
+                return false
+            }
+            channels = c
+            phoneEngine = pm.engineID
+            phoneMember = pm
+            macMember = mm
+        }
+        guard try await admitPhone(m, phoneID: phoneEngine, duringWait: duringWait) else {
             note("\(m.label) refused \(p.label)")
             return false
         }
@@ -384,8 +444,15 @@ final class SimWorld {
         let phoneMerges = !rng.chance(faults.loseDelivery / 2)
         let macMerges = !rng.chance(faults.loseDelivery / 2)
         await p.sent(mine.bundle)
-        if let b = try? DeviceSyncCodec.decode(reply.data), b.deviceID == m.deviceID, b.role == .mac { await p.enqueue(b) }
-        if let b = try? DeviceSyncCodec.decode(mine.data), b.deviceID == p.deviceID, b.role == .phone { await deliver(b, to: m) }
+        var replyData = reply.data, mineData = mine.data
+        if var c = channels {
+            replyData = try c.phone.open(c.mac.seal(kind: NearbyInner.Kind.bundle, reply.data)).body
+            mineData = try c.mac.open(c.phone.seal(kind: NearbyInner.Kind.bundle, mine.data)).body
+        }
+        let macEngine = macMember?.engineID ?? m.deviceID, macRole = macMember?.role ?? .mac
+        let phoneRole = phoneMember?.role ?? .phone
+        if let b = try? DeviceSyncCodec.decode(replyData), b.deviceID == macEngine, b.role == macRole { await p.enqueue(b) }
+        if let b = try? DeviceSyncCodec.decode(mineData), b.deviceID == phoneEngine, b.role == phoneRole { await deliver(b, to: m) }
         let macFirst = macMergesFirst ?? rng.chance(0.5)
         if macFirst, macMerges { try await mergeArrived(m) }
         if phoneMerges { try await mergeArrived(p) } else { await p.dropInbox(); note("\(p.label) quit before merging") }
@@ -396,29 +463,29 @@ final class SimWorld {
 
     // MARK: iCloud
 
-    /// `sendThroughICloud` (upload if the other device lacks something), then a fetch: each record newer than the
-    /// last delivered from its device goes through `receiveFromICloud`, then the merge.
+    /// One iCloud cycle, in this order:
+    /// 1. the fetch's epoch records first, through `SyncGroup.accept` (`fetchEpochs`); a device the group closed or
+    ///    removed saves the notice and stops;
+    /// 2. the main republishes its newest epoch record if iCloud's is older or missing (`republish`);
+    /// 3. `sendThroughICloud`: the bundle, sealed for the current epoch, if the other device lacks something or the
+    ///    epoch moved (`upload`);
+    /// 4. the fetch's bundles, each opened after the mark held for its sender, its engine ID checked against the
+    ///    member's, then `receiveFromICloud` and the merge (`fetchBundles`).
+    /// A device that isn't in a group, waits to be added or needs the new scan does nothing.
     func iCloudCycle(_ d: SimDevice, fetch: Bool = true) async throws {
         guard await d.mode == .iCloud else { return }
-        let mine = try await build(d)
-        if await d.needsSend(mine.bundle) {
-            let delayed = rng.chance(faults.delayUpload)
-            cloud.upload(mine.data, from: d.deviceID, delayed: delayed)
-            await d.sent(mine.bundle)
-            note("\(d.label) uploads\(delayed ? " (late)" : "")")
-        }
+        if oldWay { try await iCloudCycleTheOldWay(d, fetch: fetch); return }
+        guard await d.saved?.groupNotice == nil, group(d) != nil else { return }
+        if fetch, !(try await fetchEpochs(d)) { return }
+        try await republish(d)
+        try await upload(d)
         guard fetch else { return }
-        for record in cloud.records.values.sorted(by: { $0.sender < $1.sender }) where record.sender != d.deviceID {
-            let seen = await d.delivered[record.sender] ?? 0
-            guard record.generation > seen else { continue }
-            await receiveFromICloud(d, record.data)
-            await d.setDelivered(record.sender, record.generation)
-        }
-        try await mergeArrived(d)
+        try await fetchBundles(d)
     }
 
-    func receiveFromICloud(_ d: SimDevice, _ data: Data) async {
-        guard await d.mode == .iCloud, let b = try? DeviceSyncCodec.decode(data) else { return }
+    /// The bundle passed every check: it goes to the merge, unless it's from another device than the bound one.
+    func receiveFromICloud(_ d: SimDevice, _ b: DeviceSyncBundle) async {
+        guard await d.mode == .iCloud else { return }
         if let s = await d.saved, DeviceSyncPolicy.isFromAnotherDevice(b, state: s) {
             strays += 1
             note("\(d.label) ignores a bundle from \(b.deviceID)")
@@ -537,7 +604,10 @@ final class SimWorld {
 
     /// No bundle holds a secret.
     func checkBundle(_ data: Data, from d: SimDevice) throws {
-        if SimSecrets.contains(SimSecrets.bundleJSON(data)) { throw fail("\(d.label)'s bundle holds a Plaid cursor") }
+        let json = SimSecrets.bundleJSON(data)
+        if SimSecrets.contains(json) { throw fail("\(d.label)'s bundle holds a Plaid cursor") }
+        if SimSecrets.containsToken(json) { throw fail("\(d.label)'s bundle holds a Plaid token") }
+        if let kind = secrets.find(in: json) { throw fail("\(d.label)'s bundle holds \(kind)") }
     }
 
     /// No device's sync files hold a secret, and the Mac's store never holds the iPhone's.
@@ -553,6 +623,7 @@ final class SimWorld {
             }
             if let u = await m.undo, SimSecrets.contains(SimSecrets.json(u)) { throw fail("\(m.label)'s undo copy holds a secret") }
         }
+        try await checkGroupSecrets()
     }
 
     /// A merge on the Mac never takes a Plaid item as its own, never brings one the iPhone didn't send, and removes

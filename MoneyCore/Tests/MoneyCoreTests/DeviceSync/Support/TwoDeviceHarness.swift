@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 @testable import MoneyCore
 
 // The two-device simulation (Task 10a): devices, the shared transport, and what the invariants read. The controller's
@@ -10,10 +11,17 @@ struct SimViolation: Error, CustomStringConvertible {
     var description: String
 }
 
-/// A value that must never leave the iPhone's store: every Plaid cursor the simulated iPhone writes contains it.
+/// A value that must never leave the iPhone's store: every Plaid cursor the simulated iPhone writes contains it. And one
+/// that must never leave its Keychain: every Plaid access token it holds (`linkBank` plants one in its vault).
 enum SimSecrets {
     static let cursorMarker = "cursor-secret"
     static func cursor(_ n: Int) -> String { "\(cursorMarker)-\(n)" }
+    static let tokenMarker = "access-sandbox-sim-token"
+    static func token(_ n: Int) -> String { "\(tokenMarker)-\(n)" }
+
+    static func containsToken(_ data: Data) -> Bool {
+        data.range(of: Data(tokenMarker.utf8)) != nil
+    }
 
     static func contains(_ data: Data) -> Bool {
         data.range(of: Data(cursorMarker.utf8)) != nil
@@ -32,13 +40,19 @@ enum SimSecrets {
     }
 }
 
-/// One device as the app runs it for sync: its store (in memory), its extras, sync's files (state, undo copy, journal)
-/// and what the controller keeps in memory (mode, pairing, inbox, peer view, the Nearby gate).
+/// One device as the app runs it for sync: its store (in memory), its extras, sync's files (state, undo copy, journal),
+/// its Keychain (the keyring, and on an iPhone its banks' tokens) and what the controller keeps in memory (mode, the
+/// code it shows, inbox, peer view, the Nearby gate and listener).
 actor SimDevice {
     let label: String
     let role: DeviceRole
+    /// The engine ID (`DeviceSyncState.deviceID`): a group member's `engineID`.
     let deviceID: String
     let store: StoreActor
+    /// The keyring, as the Keychain keeps it: this device's identity and, once joined, the group.
+    nonisolated let keyring: MemorySyncKeyringStore
+    /// The banks' access tokens, as the iPhone's Keychain keeps them.
+    nonisolated let vault: InMemoryVault
 
     private(set) var extras: [String: Data] = [:]
     /// The state file. Nil until sync was set up on this device.
@@ -47,10 +61,6 @@ actor SimDevice {
     private(set) var journal: DeviceSyncJournal?
 
     var mode: DeviceSyncMode = .off
-    /// iPhone: the Mac and code its Nearby pairing is for.
-    var pairing: SimPairing?
-    /// Mac: the code it shows (its pairing), if any.
-    var code: SimPairing?
     var gate = NearbyPeerGate()
     var peerView = DeviceSyncPeerView()
     var inbox: [DeviceSyncBundle] = []
@@ -58,8 +68,6 @@ actor SimDevice {
     var skew: TimeInterval = 0
     /// A backup this device exported earlier, for "restore from backup".
     var backup: BackupPayload?
-    /// iCloud: the generation last handed to the app, by sending device (the transport's inbox books).
-    var delivered: [String: Int] = [:]
 
     /// Counted from the states saved and the bundles sent: sessions sent (`wentOut`), first syncs, and epochs (any start
     /// of the records on this device: a new session, a follow of the other device's, or a new first sync).
@@ -68,14 +76,44 @@ actor SimDevice {
     private(set) var epochs = 0
     private(set) var undoSaves = 0
 
+    // MARK: The group
+
+    /// Whether this device can hold the bank links: then it may lead (be the main of) a group it isn't in yet. The
+    /// iPhone, unless a run swaps it (`swapLeads`).
+    var canHoldBankLinks: Bool
+    /// The code this device shows, from the moment it's made until it's spent or runs out (memory only).
+    private(set) var offer: JoinOffer?
+    /// That code as the screen shows it, for a scanner (a second scan finds it spent).
+    private(set) var shownCode: JoinCode?
+    /// A pairing from before the update (today's Nearby pairing), kept until the new scan is done.
+    var legacyPairing = false
+    /// The iCloud inbox (`ICloudInbox2`, a file) and the change token it was fetched to.
+    private(set) var inbox2 = ICloudInbox2()
+    private(set) var changeToken = 0
+    /// The keys the Nearby listener answers to, from the group as it was when the listener (re)started.
+    private(set) var listenerKeys: NearbySessionKeys?
+    /// The last thing that went wrong while syncing, as the problem line says it.
+    var problem: DeviceSyncError?
+    /// The group and epoch of this device's last upload: a new epoch uploads again.
+    var uploadedIn: String?
+    /// How many identities and signers this device made (each a new one from `SimKeys`).
+    private(set) var identities = 0
+    private(set) var signers = 0
+    /// Each of sync's files counts its writes, so the secrets check reads only what changed.
+    private(set) var versions: [SimFile: Int] = [:]
+
     /// An edit that lands just before the next store write of a merge (so the write is refused and redone).
     private var editBeforeWrite: (@Sendable (StoreActor) async throws -> Void)?
 
-    init(label: String, role: DeviceRole, deviceID: String) throws {
+    init(label: String, role: DeviceRole, deviceID: String, keyring: MemorySyncKeyringStore = MemorySyncKeyringStore(),
+         vault: InMemoryVault = InMemoryVault()) throws {
         self.label = label
         self.role = role
         self.deviceID = deviceID
         self.store = StoreActor(modelContainer: try MoneyContainer.make(inMemory: true))
+        self.keyring = keyring
+        self.vault = vault
+        canHoldBankLinks = role == .phone
     }
 
     func bootstrap() async throws { try await store.bootstrap() }
@@ -89,6 +127,7 @@ actor SimDevice {
             if prev.firstSyncAt != s.firstSyncAt { epochs += 1 }
         }
         saved = s
+        versions[.state, default: 0] += 1
     }
 
     /// A merge saved as a first sync (`DeviceSyncMerged.isFirstSync`).
@@ -117,9 +156,13 @@ actor SimDevice {
     func setUndo(_ c: UndoCopy?) {
         if c != nil { undoSaves += 1 }
         undo = c
+        versions[.undo, default: 0] += 1
     }
 
-    func setJournal(_ j: DeviceSyncJournal?) { journal = j }
+    func setJournal(_ j: DeviceSyncJournal?) {
+        journal = j
+        versions[.journal, default: 0] += 1
+    }
 
     func setExtras(_ e: [String: Data]) { extras = e }
 
@@ -150,16 +193,33 @@ actor SimDevice {
     }
 
     /// The app quits and opens again: memory goes, files stay (read back through their codecs).
+    /// The code shown is gone with the memory; the listener starts again from the keyring.
     func relaunch() throws {
         peerView = DeviceSyncPeerView()
         inbox = []
         gate = NearbyPeerGate()
+        offer = nil
+        shownCode = nil
         let d = JSONDecoder()
         d.dateDecodingStrategy = .secondsSince1970
         if let s = saved { saved = try d.decode(DeviceSyncState.self, from: SimSecrets.json(s)) }
         if let u = undo { undo = try d.decode(UndoCopy.self, from: SimSecrets.json(u)) }
         if let j = journal { journal = try d.decode(DeviceSyncJournal.self, from: SimSecrets.json(j)) }
+        inbox2 = try d.decode(ICloudInbox2.self, from: SimSecrets.json(inbox2))
+        for f in SimFile.allCases { versions[f, default: 0] += 1 }
+        restartListener()
     }
+
+    /// One of sync's files as JSON (nil when there's none), and how many times it was written.
+    func file(_ f: SimFile) -> Data? {
+        switch f {
+        case .state: saved.map(SimSecrets.json)
+        case .undo: undo.map(SimSecrets.json)
+        case .journal: journal.map(SimSecrets.json)
+        }
+    }
+
+    func version(_ f: SimFile) -> Int { versions[f] ?? 0 }
 
     /// The controller's reads and writes for `DeviceSyncApply`, over this device's store and files.
     nonisolated var io: DeviceSyncIO {
@@ -193,40 +253,55 @@ actor SimDevice {
 
     private var lastExport: (BackupPayload, UInt64)?
 
-    /// Everything a copy of this device needs (for running the same history in another order).
-    func copy(label: String) async throws -> SimDevice {
-        let twin = try SimDevice(label: label, role: role, deviceID: deviceID)
+    /// Everything a copy of this device needs (for running the same history in another order). A code shown is
+    /// shown again on the copy, with a secret of its own (an offer can't be copied).
+    func copy(label: String, now: Date, uptime: Duration) async throws -> SimDevice {
+        let twin = try SimDevice(label: label, role: role, deviceID: deviceID,
+                                 keyring: MemorySyncKeyringStore(try keyring.load()), vault: vault)
         try await twin.store.applySyncedPayload(try await export())
-        await twin.restore(extras: extras, saved: saved, undo: undo, journal: journal, mode: mode, pairing: pairing,
-                           code: code, gate: gate, peerView: peerView, inbox: inbox, skew: skew, backup: backup,
-                           delivered: delivered)
+        await twin.restore(extras: extras, saved: saved, undo: undo, journal: journal, mode: mode, gate: gate,
+                           peerView: peerView, inbox: inbox, skew: skew, backup: backup)
+        await twin.restoreGroup(canHoldBankLinks: canHoldBankLinks, legacyPairing: legacyPairing, inbox2: inbox2,
+                                changeToken: changeToken, listenerKeys: listenerKeys, problem: problem,
+                                uploadedIn: uploadedIn, identities: identities, signers: signers)
+        if let offer, offer.code != nil, let id = try keyring.load()?.identity.deviceID {
+            await twin.show(JoinOffer(deviceID: id, now: now, uptime: uptime))
+        }
         return twin
     }
 
     private func restore(extras: [String: Data], saved: DeviceSyncState?, undo: UndoCopy?, journal: DeviceSyncJournal?,
-                         mode: DeviceSyncMode, pairing: SimPairing?, code: SimPairing?, gate: NearbyPeerGate,
-                         peerView: DeviceSyncPeerView, inbox: [DeviceSyncBundle], skew: TimeInterval,
-                         backup: BackupPayload?, delivered: [String: Int]) {
+                         mode: DeviceSyncMode, gate: NearbyPeerGate, peerView: DeviceSyncPeerView,
+                         inbox: [DeviceSyncBundle], skew: TimeInterval, backup: BackupPayload?) {
         self.extras = extras
         self.saved = saved
         self.undo = undo
         self.journal = journal
         self.mode = mode
-        self.pairing = pairing
-        self.code = code
         self.gate = gate
         self.peerView = peerView
         self.inbox = inbox
         self.skew = skew
         self.backup = backup
-        self.delivered = delivered
+    }
+
+    private func restoreGroup(canHoldBankLinks: Bool, legacyPairing: Bool, inbox2: ICloudInbox2, changeToken: Int,
+                              listenerKeys: NearbySessionKeys?, problem: DeviceSyncError?, uploadedIn: String?,
+                              identities: Int, signers: Int) {
+        self.canHoldBankLinks = canHoldBankLinks
+        self.legacyPairing = legacyPairing
+        self.inbox2 = inbox2
+        self.changeToken = changeToken
+        self.listenerKeys = listenerKeys
+        self.problem = problem
+        self.uploadedIn = uploadedIn
+        self.identities = identities
+        self.signers = signers
     }
 
     // MARK: Controller memory
 
     func setMode(_ m: DeviceSyncMode) { mode = m }
-    func setPairing(_ p: SimPairing?) { pairing = p }
-    func setCode(_ c: SimPairing?) { code = c }
     func resetGate() { gate.reset() }
     func admission(_ phone: String, state: DeviceSyncState, now: Date) -> NearbyAdmission {
         gate.admission(phone, state: state, now: now)
@@ -240,51 +315,351 @@ actor SimDevice {
     func finishInbox(upTo n: Int) { inbox.removeFirst(min(n, inbox.count)) }
     func setSkew(_ s: TimeInterval) { skew = s }
     func setBackup(_ b: BackupPayload?) { backup = b }
-    func setDelivered(_ sender: String, _ generation: Int?) { delivered[sender] = generation }
-    func forgetDeliveries() { delivered = [:] }
+
+    // MARK: The group's memory and files
+
+    /// Whether this device may lead: the main of its group, or no group and it can hold the bank links.
+    func mayLead() -> Bool {
+        SyncGroupRules.mayLead(canHoldBankLinks: canHoldBankLinks, keyring: try? keyring.load())
+    }
+
+    func setCanHoldBankLinks(_ v: Bool) { canHoldBankLinks = v }
+    func setLegacyPairing(_ v: Bool) { legacyPairing = v }
+    func setProblem(_ e: DeviceSyncError?) { problem = e }
+    func setUploadedIn(_ v: String?) { uploadedIn = v }
+    func show(_ o: JoinOffer?) {
+        offer = o
+        shownCode = o?.code
+    }
+
+    /// The next identity and signer, numbered on this device.
+    func nextIdentity() -> Int { identities += 1; return identities }
+    func nextSigner() -> Int { signers += 1; return signers }
+
+    /// The listener answers to the group's keys of now: none while off, without a group, or once the group said this
+    /// device was removed or sync was turned off (it stops).
+    func restartListener() {
+        guard mode == .nearby, saved?.groupNotice == nil, let g = (try? keyring.load())??.group else {
+            listenerKeys = nil
+            return
+        }
+        listenerKeys = NearbySessionKeys(group: g)
+    }
+
+    /// The notice is saved in the state, and sync stops: the listener goes.
+    func saveNotice(_ n: GroupNotice) {
+        var s = saved ?? DeviceSyncState(deviceID: deviceID, role: role)
+        s.groupNotice = n
+        saveState(s)
+        listenerKeys = nil
+    }
+
+    func clearNotice() {
+        guard var s = saved, s.groupNotice != nil else { return }
+        s.groupNotice = nil
+        saveState(s)
+    }
+
+    // The inbox, as the transport keeps it.
+    func receive(_ pieces: [ICloudPiece2], deleted: [String], token: Int) {
+        for name in deleted { inbox2.remove(recordName: name) }
+        for p in pieces { inbox2.receive(p) }
+        changeToken = token
+    }
+    func prune(keeping group: Data, members: Set<SyncDeviceID>) { inbox2.prune(keeping: group, members: members) }
+    func consume(_ names: [String]) { for n in names { inbox2.remove(recordName: n) } }
+    func accept(_ h: BundleHeader) { inbox2.accept(h) }
+    /// Leaving iCloud: the pieces and the change token go, so the next fetch starts over; the marks stay.
+    func forgetPieces() {
+        for name in inbox2.pieces.keys { inbox2.remove(recordName: name) }
+        changeToken = 0
+    }
 }
 
-/// A Nearby pairing code: the Mac it's for, and which of its codes (a new code makes an older pairing useless).
-struct SimPairing: Equatable, Sendable {
-    var macDeviceID: String
-    var codeNumber: Int
+/// Sync's files on a device, as the secrets check reads them.
+enum SimFile: CaseIterable, Sendable {
+    case state, undo, journal
 }
 
-/// The iCloud zone: each device's latest bundle record, and uploads not on the server yet (CloudKit retries them).
+/// Identities and main signers for the simulation, made once per name for the whole test process: a device that
+/// starts over gets the next one (a new identity), and no run generates post-quantum keys on every step.
+enum SimKeys {
+    private static let identities = Mutex<[String: DeviceIdentity]>([:])
+    private static let signers = Mutex<[String: MainSigner]>([:])
+
+    static func identity(_ name: String) -> DeviceIdentity {
+        identities.withLock { held in
+            if let i = held[name] { return i }
+            // A failure here is the system's random generator failing: nothing a test can go on from.
+            let made = try! DeviceIdentity.make()
+            held[name] = made
+            return made
+        }
+    }
+
+    static func signer(_ name: String) -> MainSigner {
+        signers.withLock { held in
+            if let s = held[name] { return s }
+            let made = try! MainSigner.make()
+            held[name] = made
+            return made
+        }
+    }
+}
+
+/// Every secret the simulation made (sync keys, join secrets, recovery seeds), and a fast search for any of them in
+/// a file or payload: as raw bytes, base64 (standard, standard inside a JSON string, and URL-safe, up to its last 4
+/// characters, which depend on what follows) and hex (lower and upper case). Every form is at least 32 bytes, so the
+/// search looks at every 25th
+/// position only, each against all 8-byte windows of all forms (any occurrence covers one such position).
+struct SimSecretBook: Sendable {
+    private static let window = 8
+    private static let stride = 32 - window + 1
+
+    private(set) var count = 0
+    private var kinds: [String] = []
+    private(set) var values: [(kind: String, value: Data)] = []
+    private var forms: [(secret: Int, bytes: [UInt8])] = []
+    private var windows: [UInt64: [(form: Int, offset: Int)]] = [:]
+    private var filter = [UInt64](repeating: 0, count: 1 << 14)
+    private var seen: Set<Data> = []
+
+    mutating func add(_ secret: Data, kind: String) {
+        precondition(secret.count >= 32, "A secret shorter than the search's stride")
+        guard seen.insert(secret).inserted else { return }
+        let index = count
+        count += 1
+        kinds.append(kind)
+        values.append((kind, secret))
+        let b64 = secret.base64EncodedString()
+        let url = b64.replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_")
+        let hex = secret.map { String(format: "%02x", $0) }.joined()
+        // Base64 in a JSON string: JSONEncoder writes each "/" as "\/".
+        let inJSON = String(b64.dropLast(4)).replacingOccurrences(of: "/", with: "\\/")
+        var all = [Array(secret), Array(b64.utf8.dropLast(4)), Array(url.utf8.dropLast(4)), Array(hex.utf8),
+                   Array(hex.uppercased().utf8)]
+        if inJSON.utf8.count != b64.utf8.count - 4 { all.append(Array(inJSON.utf8)) }
+        for bytes in all {
+            let f = forms.count
+            forms.append((index, bytes))
+            for o in 0...(bytes.count - Self.window) {
+                let w = bytes.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: o, as: UInt64.self) }
+                windows[w, default: []].append((f, o))
+                let h = Self.slot(w)
+                filter[h >> 6] |= 1 << UInt64(h & 63)
+            }
+        }
+    }
+
+    /// The kind of the first secret found in `data`, among those added from number `first` on.
+    func find(in data: Data, from first: Int = 0) -> String? {
+        guard first < count, data.count >= Self.window else { return nil }
+        return data.withUnsafeBytes { raw -> String? in
+            guard let base = raw.baseAddress else { return nil }
+            return filter.withUnsafeBufferPointer { f -> String? in
+                var i = 0
+                let last = raw.count - Self.window
+                while i <= last {
+                    let w = (base + i).loadUnaligned(as: UInt64.self)
+                    let h = Self.slot(w)
+                    if f[h >> 6] & (1 << UInt64(h & 63)) != 0, let hits = windows[w] {
+                        for (form, offset) in hits where forms[form].secret >= first {
+                            let start = i - offset, bytes = forms[form].bytes
+                            guard start >= 0, start + bytes.count <= raw.count else { continue }
+                            if memcmp(base + start, bytes, bytes.count) == 0 { return kinds[forms[form].secret] }
+                        }
+                    }
+                    i += Self.stride
+                }
+                return nil
+            }
+        }
+    }
+
+    private static func slot(_ w: UInt64) -> Int { Int(truncatingIfNeeded: (w &* 0x9E37_79B9_7F4A_7C15) >> 44) }
+}
+
+/// The iCloud zone, as format 2 keeps it: every record by name (each device's sealed bundle as a manifest and its
+/// chunks, each group's epoch record, the recovery seals), what was deleted, and a change counter the devices fetch
+/// from. Uploads not on the server yet wait in `pending` (CloudKit retries them). Today's format-1 records are kept
+/// apart, by engine ID, for the update.
 struct SimCloud: Sendable {
-    struct Record: Sendable {
-        var sender: String
-        var generation: Int
-        var data: Data
+    struct Entry: Sendable {
+        var piece: ICloudPiece2
+        var seq: Int
     }
 
-    var records: [String: Record] = [:]
-    var pending: [Record] = []
-    /// The generation each device gave out last. It only grows, even across a removal of its records.
-    var generations: [String: Int] = [:]
-
-    mutating func upload(_ data: Data, from sender: String, delayed: Bool) {
-        let g = (generations[sender] ?? 0) + 1
-        generations[sender] = g
-        let r = Record(sender: sender, generation: g, data: data)
-        if delayed { pending.append(r) } else { land(r) }
+    enum Pending: Sendable {
+        case bundle(SealedBundle)
+        case epoch(group: Data, payload: Data)
     }
 
-    /// An upload reaches the server. An older generation never replaces a newer one.
-    mutating func land(_ r: Record) {
-        if let held = records[r.sender], held.generation >= r.generation { return }
-        records[r.sender] = r
+    private(set) var records: [String: Entry] = [:]
+    private(set) var tombstones: [String: Int] = [:]
+    private(set) var seq = 0
+    var pending: [Pending] = []
+    /// The generation each device (by its group device ID) gave out last. It only grows, even across a removal.
+    private var generations: [String: UInt64] = [:]
+    /// Today's bundle records (format 1), by engine ID.
+    var legacy: [String: Data] = [:]
+
+    var names: [String] { records.keys.sorted() }
+    var pieces: [ICloudPiece2] { names.compactMap { records[$0]?.piece } }
+
+    mutating func nextGeneration(_ device: SyncDeviceID) -> UInt64 {
+        let g = (generations[device.hex] ?? 0) + 1
+        generations[device.hex] = g
+        return g
+    }
+
+    // MARK: Writes
+
+    mutating func upload(_ sealed: SealedBundle, delayed: Bool) {
+        if delayed { pending.append(.bundle(sealed)) } else { land(sealed) }
+    }
+
+    /// A bundle reaches the server: its manifest and chunks, and the leftover chunks of a longer earlier bundle of
+    /// the same device go (as the transport does). An older generation never replaces a newer one.
+    mutating func land(_ sealed: SealedBundle) {
+        let h = sealed.header
+        let group = ICloudRecords2.hex(h.groupID), device = h.deviceID.hex
+        let name = ICloudRecords2.manifestName(group: group, device: device)
+        if case .manifest(_, _, let held)? = records[name]?.piece, let old = try? BundleSeal.header(ofManifest: held),
+           old.generation >= h.generation { return }
+        put(.manifest(group: group, device: device, payload: sealed.manifest))
+        for (i, chunk) in sealed.chunks.enumerated() {
+            put(.chunk(group: group, device: device, index: UInt32(i), payload: chunk))
+        }
+        let prefix = "\(ICloudRecords2.chunkPrefix)\(group)-\(device)-"
+        for n in names where n.hasPrefix(prefix) {
+            if let i = UInt32(n.dropFirst(prefix.count)), i >= h.chunkCount { delete(n) }
+        }
+    }
+
+    /// The main's epoch record for `group`. The same record again changes nothing.
+    mutating func publish(epoch payload: Data, group: Data, delayed: Bool = false) {
+        if delayed { pending.append(.epoch(group: group, payload: payload)); return }
+        let piece = ICloudPiece2.epoch(group: ICloudRecords2.hex(group), payload: payload)
+        if records[piece.recordName]?.piece == piece { return }
+        put(piece)
+    }
+
+    mutating func put(_ piece: ICloudPiece2) {
+        seq += 1
+        records[piece.recordName] = Entry(piece: piece, seq: seq)
+        tombstones[piece.recordName] = nil
+    }
+
+    mutating func delete(_ name: String) {
+        guard records[name] != nil else { return }
+        seq += 1
+        records[name] = nil
+        tombstones[name] = seq
     }
 
     mutating func flush(reversed: Bool) {
         let all = reversed ? pending.reversed() : pending
         pending = []
-        for r in all { land(r) }
+        for p in all {
+            switch p {
+            case .bundle(let b): land(b)
+            case .epoch(let group, let payload): publish(epoch: payload, group: group)
+            }
+        }
     }
 
-    mutating func remove(_ sender: String) {
-        records[sender] = nil
-        pending.removeAll { $0.sender == sender }
+    /// A device's bundles, in every group, landed or not.
+    mutating func removeBundles(of device: SyncDeviceID) {
+        let d = device.hex
+        for n in names {
+            switch records[n]?.piece {
+            case .manifest(_, d, _)?, .chunk(_, d, _, _)?: delete(n)
+            default: break
+            }
+        }
+        pending.removeAll { if case .bundle(let b) = $0 { return b.header.deviceID == device }; return false }
+    }
+
+    /// "Delete old copy": every record of the group, by its ID.
+    mutating func removeGroup(_ group: Data) {
+        for n in ICloudRecords2.recordNames(ofGroup: ICloudRecords2.hex(group), among: names) { delete(n) }
+    }
+
+    // MARK: Reads
+
+    /// What changed after `token`, in order, and the token to fetch from next. A fetch from the start (token 0) gets
+    /// the records there are and no deletions, as CloudKit's does.
+    func changes(since token: Int) -> (pieces: [ICloudPiece2], deleted: [String], token: Int) {
+        let pieces = records.values.filter { $0.seq > token }.sorted { $0.seq < $1.seq }.map(\.piece)
+        let deleted = token == 0 ? [] : tombstones.filter { $0.value > token }.sorted { $0.value < $1.value }.map(\.key)
+        return (pieces, deleted, seq)
+    }
+
+    func epochRecord(of group: Data) -> Data? {
+        guard case .epoch(_, let payload)? = records["\(ICloudRecords2.epochPrefix)\(ICloudRecords2.hex(group))"]?.piece
+        else { return nil }
+        return payload
+    }
+
+    func epoch(of group: Data) -> UInt32? { epochRecord(of: group).flatMap { try? EpochRecord(decoding: $0).epoch } }
+
+    func recovery(of group: Data) -> Data? {
+        guard case .recovery(_, let payload)? = records["\(ICloudRecords2.recoveryPrefix)\(ICloudRecords2.hex(group))"]?.piece
+        else { return nil }
+        return payload
+    }
+
+    func recoveryBanks(of group: Data) -> Data? {
+        guard case .recoveryBanks(_, let payload)? =
+                records["\(ICloudRecords2.recoveryBanksPrefix)\(ICloudRecords2.hex(group))"]?.piece
+        else { return nil }
+        return payload
+    }
+
+    /// The whole bundles of a group on the server, each with its chunks.
+    func bundles(of group: Data) -> [(header: BundleHeader, manifest: Data, chunks: [UInt32: Data])] {
+        let g = ICloudRecords2.hex(group)
+        return names.compactMap { n -> (header: BundleHeader, manifest: Data, chunks: [UInt32: Data])? in
+            guard case .manifest(g, let d, let payload)? = records[n]?.piece,
+                  let h = try? BundleSeal.header(ofManifest: payload) else { return nil }
+            var chunks: [UInt32: Data] = [:]
+            for i in 0..<h.chunkCount {
+                guard case .chunk(_, _, _, let c)? = records[ICloudRecords2.chunkName(group: g, device: d, index: i)]?.piece
+                else { return nil }
+                chunks[i] = c
+            }
+            return (h, payload, chunks)
+        }
+    }
+
+    /// Every payload held or waiting, for the secrets check: the records changed after `seq` (all of them from 0).
+    func payloads(after seq: Int) -> [Data] {
+        var out: [Data] = []
+        for e in records.values where e.seq > seq {
+            switch e.piece {
+            case .manifest(_, _, let d), .chunk(_, _, _, let d), .epoch(_, let d), .recovery(_, let d),
+                 .recoveryBanks(_, let d): out.append(d)
+            case .legacy: break
+            }
+        }
+        return out
+    }
+
+    var pendingPayloads: [Data] {
+        pending.flatMap { p -> [Data] in
+            switch p {
+            case .bundle(let b): [b.manifest] + b.chunks
+            case .epoch(_, let payload): [payload]
+            }
+        }
+    }
+
+    /// A newer format's manifest from `device`: its version byte (after the 4-byte magic) set to `version`.
+    mutating func bumpVersion(ofManifestFrom device: SyncDeviceID, group: Data, to version: UInt8) {
+        let name = ICloudRecords2.manifestName(group: ICloudRecords2.hex(group), device: device.hex)
+        guard case .manifest(let g, let d, var payload)? = records[name]?.piece else { return }
+        payload[payload.startIndex + 4] = version
+        put(.manifest(group: g, device: d, payload: payload))
     }
 }
 
