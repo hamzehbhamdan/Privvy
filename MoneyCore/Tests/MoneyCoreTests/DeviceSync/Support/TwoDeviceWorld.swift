@@ -301,7 +301,7 @@ final class SimWorld {
         guard outcome.deletedEverything else { throw fail("\(d.label) couldn't delete all data") }
         try await d.store.bootstrap()
         await d.editExtras { $0.dismissed = []; $0.placeLists = [:] }
-        if let s = await d.saved { await d.saveState(outcome.syncState(from: s, now: now(d))) }
+        await d.core.deletedAllData(outcome, isOn: d.mode != .off)
     }
 
     /// `AppModel.importBackup`: the store becomes the backup (Plaid items need a relink); sync's records stay, plus the

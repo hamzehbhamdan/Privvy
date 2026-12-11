@@ -82,6 +82,16 @@ extension DeviceSyncCoordinator {
         }
     }
 
+    /// Delete all data ran (sync was turned off first; `DeviceSyncDeleteAll`). Done: the records keep only this
+    /// device's ID and an owner's removal of each item it held and owned, so the other device lets its copies go once
+    /// they sync again. Stopped by a bank that couldn't be removed: an owner's removal of each bank already removed.
+    /// Nothing is recorded where sync was never on.
+    public func deletedAllData(_ outcome: DeviceSyncDeleteAll, isOn: Bool) {
+        guard let host, !host.isDemo, (isOn ? state : savedStateWhileOff()) != nil else { return }
+        let now = environment.now()
+        changeOutside { $0 = outcome.syncState(from: $0, now: now) }
+    }
+
     /// A change to the state made outside a cycle (a removal, the group's notice, a new pairing): made on the state in
     /// memory and saved now. While a cycle holds the gate it's also kept, so it goes back on top of the state that
     /// cycle commits (worked out from a snapshot taken before it). Nothing while the state isn't loaded.

@@ -193,15 +193,9 @@ extension DeviceSyncController {
     /// device owns (`DeviceSyncCoordinator.recordRemoval`). Nothing is recorded where sync was never on.
     func recordRemoval(itemID: String) { core.recordRemoval(itemID: itemID, isOn: isOn) }
 
-    /// Delete all data ran (sync was turned off first; `DeviceSyncDeleteAll`). Done: the records keep only this
-    /// device's ID and an owner's removal of each item it held and owned, so the other device lets its copies go once
-    /// they sync again. Stopped by a bank that couldn't be removed: an owner's removal of each bank already removed.
-    /// Nothing is recorded where sync was never on.
-    func deletedAllData(_ outcome: DeviceSyncDeleteAll) {
-        guard let app, !app.isDemo, (isOn ? state : savedStateWhileOff()) != nil else { return }
-        let now = Date()
-        changeOutside { $0 = outcome.syncState(from: $0, now: now) }
-    }
+    /// Delete all data ran (sync was turned off first): the records keep what the other device needs to let its copies
+    /// go (`DeviceSyncCoordinator.deletedAllData`). Nothing is recorded where sync was never on.
+    func deletedAllData(_ outcome: DeviceSyncDeleteAll) { core.deletedAllData(outcome, isOn: isOn) }
 
     /// A backup replaced the store's items (`before`, then `after`): each item this device owned that's gone gets an
     /// owner's removal, on or off, so the other device lets its copy go. Nothing is recorded where sync was never on.

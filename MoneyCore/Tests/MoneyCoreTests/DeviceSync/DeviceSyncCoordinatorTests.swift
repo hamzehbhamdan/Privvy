@@ -306,4 +306,32 @@ struct DeviceSyncCoordinatorTests {
         phone.core.recordRemoval(itemID: "item-4", isOn: false)
         #expect(phone.saved?.role == .mac && phone.saved?.removals.isEmpty == true && phone.core.state == nil)
     }
+
+    /// Delete all data, sync off by then. Never on: nothing recorded. Done: only this device's ID and its owner's
+    /// removals stay, read from the saved state. Stopped by a bank that couldn't go: the records stay, with an owner's
+    /// removal of each bank that went.
+    @Test func deletedAllDataKeepsOnlyWhatTheOtherDeviceNeeds() throws {
+        let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
+        let bank = Item(id: "item-1", institutionName: "Test Bank")
+        phone.core.deletedAllData(DeviceSyncDeleteAll(held: [bank], removed: ["item-1"], failed: [], storeError: nil),
+                                  isOn: false)
+        #expect(phone.saved == nil && phone.core.state == nil)
+
+        var s = phone.loadState()
+        s.peerDeviceID = "sim-mac-a"
+        s.sessionID = "session-1"
+        phone.saveState(s)
+        try phone.relaunch()
+        let stopped = DeviceSyncDeleteAll(held: [bank, Item(id: "item-2", institutionName: "Test Bank")],
+                                          removed: ["item-1"], failed: [Item(id: "item-2", institutionName: "Test Bank")],
+                                          storeError: nil)
+        phone.core.deletedAllData(stopped, isOn: false)
+        #expect(phone.saved?.peerDeviceID == "sim-mac-a" && phone.saved?.removals.keys.sorted() == ["item-1"])
+
+        phone.core.deletedAllData(DeviceSyncDeleteAll(held: [bank], removed: ["item-1"], failed: [], storeError: nil),
+                                  isOn: false)
+        let after = try #require(phone.saved)
+        #expect(after.deviceID == "sim-iphone-a" && after.peerDeviceID == nil && after.sessionID != "session-1")
+        #expect(after.removals["item-1"]?.byOwner == true && phone.core.state?.removals["item-1"] != nil)
+    }
 }
