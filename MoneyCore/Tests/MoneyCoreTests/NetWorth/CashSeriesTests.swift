@@ -145,6 +145,14 @@ import Testing
         #expect(s2[today] == 1_300_000)
     }
 
+    /// Stored snapshots spell a manual asset's account as "manual:" and its id; the device sync records carry it too.
+    @Test func manualAssetValuesAreKeptUnderTheirOwnAccountID() throws {
+        let id = try #require(UUID(uuidString: "00000000-0000-0000-0000-00000000CA45"))
+        #expect(ManualAsset.snapshotAccountID(id) == "manual:00000000-0000-0000-0000-00000000CA45")
+        #expect(F.snap(ManualAsset.snapshotAccountID(id), today, 1).isManualAssetValue)
+        #expect(!F.snap("bank", today, 1).isManualAssetValue)
+    }
+
     @Test func twoDatedManualValuesStepThroughTime() {
         let bank = F.account("bank", current: 100_000)
         let asset = ManualAsset(name: "Cash", valueCents: 300_000, updatedAt: Date())

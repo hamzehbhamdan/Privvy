@@ -97,7 +97,7 @@ public enum Recompute {
         try await store.replaceHistoryChecks(checks, forAccounts: evaluated)
 
         // 5. Net worth days.
-        let manualSnaps = ledger.snapshots.filter { $0.accountID.hasPrefix("manual:") }
+        let manualSnaps = ledger.snapshots.filter(\.isManualAssetValue)
         let pendingOverrides = Dictionary(uniqueKeysWithValues: ledger.accounts.map { ($0.id, $0.currentIncludesPending) })
         let (cash, cashBefore) = CashSeries.buildWithOpening(accounts: ledger.accounts, transactions: ledger.transactions,
                                                              manualAssets: ledger.manualAssets, manualSnapshots: manualSnaps,

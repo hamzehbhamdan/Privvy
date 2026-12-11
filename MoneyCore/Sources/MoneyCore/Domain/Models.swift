@@ -509,12 +509,15 @@ public enum SnapshotSource: String, Codable, Sendable {
 }
 
 /// One account's balance on one day. For cards/loans, `balanceCents` is the amount owed (positive).
-/// Manual assets use accountID "manual:<uuid>".
+/// Manual assets use `ManualAsset.snapshotAccountID`.
 public struct BalanceSnapshot: Hashable, Codable, Sendable {
     public var accountID: String
     public var day: DayKey
     public var balanceCents: Cents
     public var source: SnapshotSource
+
+    /// A manual asset's value rather than an account's balance.
+    public var isManualAssetValue: Bool { accountID.hasPrefix(ManualAsset.snapshotAccountPrefix) }
 
     public init(accountID: String, day: DayKey, balanceCents: Cents, source: SnapshotSource) {
         self.accountID = accountID
@@ -539,7 +542,13 @@ public struct ManualAsset: Identifiable, Hashable, Codable, Sendable {
         self.updatedAt = updatedAt
     }
 
-    public var snapshotAccountID: String { "manual:\(id.uuidString)" }
+    /// A manual asset's dated values are snapshots on an account id of its own: this prefix, then the asset's id.
+    public static let snapshotAccountPrefix = "manual:"
+
+    /// The account id the asset with this id keeps its values under.
+    public static func snapshotAccountID(_ id: UUID) -> String { snapshotAccountPrefix + id.uuidString }
+
+    public var snapshotAccountID: String { Self.snapshotAccountID(id) }
 
     /// The asset's dated values, oldest first, from `snapshots` (any mix of accounts).
     public func values(in snapshots: [BalanceSnapshot]) -> [BalanceSnapshot] {

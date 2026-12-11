@@ -4,7 +4,6 @@ import Foundation
 public enum CashSeries {
     /// Default look-back window in days.
     public static let defaultWindowDays = 730
-    static let manualPrefix = "manual:"
 
     /// Daily cash net worth from the window start (today minus `windowDays`, or the earliest coverage if later)
     /// through today. Counted accounts are bank, card and loan accounts with `includeInNetWorth`.
@@ -69,7 +68,7 @@ public enum CashSeries {
         // Manual asset readings, sorted by day per asset (stable, so the last input wins on a shared day).
         let excluded = Set(manualAssets.filter { !$0.includeInNetWorth }.map(\.snapshotAccountID))
         var perAsset: [String: [BalanceSnapshot]] = [:]
-        for s in manualSnapshots where s.accountID.hasPrefix(manualPrefix) && !excluded.contains(s.accountID) && s.day <= today {
+        for s in manualSnapshots where s.isManualAssetValue && !excluded.contains(s.accountID) && s.day <= today {
             perAsset[s.accountID, default: []].append(s)
         }
         for key in perAsset.keys { perAsset[key]?.sort { $0.day < $1.day } }

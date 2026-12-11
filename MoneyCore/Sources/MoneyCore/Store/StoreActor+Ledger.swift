@@ -218,7 +218,7 @@ extension StoreActor: LedgerStore {
     public func setManualAssetValue(id: UUID, day: DayKey, valueCents: Cents, replacing oldDay: DayKey? = nil) throws {
         try write {
             guard let row = try manualAssetRow(id) else { throw StoreError.notFound("manual asset") }
-            let accountID = "manual:\(id.uuidString)"
+            let accountID = ManualAsset.snapshotAccountID(id)
             if let oldDay, oldDay != day {
                 let oldKey = BalanceSnapshotModel.key(accountID, oldDay.raw)
                 try modelContext.delete(model: BalanceSnapshotModel.self, where: #Predicate { $0.key == oldKey })
@@ -232,7 +232,7 @@ extension StoreActor: LedgerStore {
     public func deleteManualAssetValue(id: UUID, day: DayKey) throws {
         try write {
             guard let row = try manualAssetRow(id) else { throw StoreError.notFound("manual asset") }
-            let accountID = "manual:\(id.uuidString)"
+            let accountID = ManualAsset.snapshotAccountID(id)
             let all = try modelContext.fetch(FetchDescriptor<BalanceSnapshotModel>(predicate: #Predicate { $0.accountID == accountID }))
             guard let target = all.first(where: { $0.dayRaw == day.raw }) else { throw StoreError.notFound("value") }
             if all.count <= 1 { throw StoreError.lastValue }
@@ -269,7 +269,7 @@ extension StoreActor: LedgerStore {
     public func deleteManualAsset(id: UUID) throws {
         try write {
             try modelContext.delete(model: ManualAssetModel.self, where: #Predicate { $0.id == id })
-            let accountID = "manual:\(id.uuidString)"
+            let accountID = ManualAsset.snapshotAccountID(id)
             try modelContext.delete(model: BalanceSnapshotModel.self, where: #Predicate { $0.accountID == accountID })
         }
     }
