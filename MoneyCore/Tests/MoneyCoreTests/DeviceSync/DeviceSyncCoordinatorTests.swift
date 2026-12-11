@@ -39,4 +39,29 @@ struct DeviceSyncCoordinatorTests {
         #expect(try mac.keyring.load()?.group == nil)
         #expect(mac.identities == 0 && mac.signers == 0)
     }
+
+    /// A device never set up has nothing to reset: nothing is written. One with records starts them over: the same
+    /// engine ID, another session, no binding or first sync, the copies it received still the other device's, and the
+    /// journal of an apply cut short gone with the old records.
+    @Test func resetStateStartsTheRecordsOverAndDropsTheJournal() throws {
+        let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
+        phone.resetState()
+        #expect(phone.saved == nil)
+
+        var s = DeviceSyncState(deviceID: "sim-iphone-a", role: .phone)
+        s.sessionID = "session-1"
+        s.peerDeviceID = "sim-mac-a"
+        s.firstSyncAt = Date(timeIntervalSince1970: 1_800_000_000)
+        s.receivedItemIDs = ["item-1"]
+        phone.saveState(s)
+        let journalWrites = phone.version(.journal)
+        phone.resetState()
+        let fresh = try #require(phone.saved)
+        #expect(fresh.deviceID == "sim-iphone-a" && fresh.role == .phone)
+        #expect(fresh.sessionID != "session-1")
+        #expect(fresh.peerDeviceID == nil && fresh.firstSyncAt == nil)
+        #expect(fresh.receivedItemIDs == ["item-1"] && fresh.receivedFrom == "sim-mac-a")
+        #expect(phone.journal == nil && phone.version(.journal) == journalWrites + 1)
+        #expect(phone.core.state?.sessionID == fresh.sessionID && phone.core.outside.isEmpty)
+    }
 }

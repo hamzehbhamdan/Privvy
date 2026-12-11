@@ -213,11 +213,9 @@ final class SimWorld {
         if !keepUndo { await d.setUndo(nil) }
     }
 
-    /// `resetState`: the journal goes, and the state starts over (if there is one).
+    /// The coordinator's `resetState`: the journal goes, and the state starts over (if there is one).
     func resetState(_ d: SimDevice) async {
-        await d.setJournal(nil)
-        guard let s = await d.saved else { return }
-        await d.saveState(s.startingOver())
+        await d.resetState()
     }
 
     /// `leaveICloud`: this device's records come down (its sealed bundles in every group, and today's record under

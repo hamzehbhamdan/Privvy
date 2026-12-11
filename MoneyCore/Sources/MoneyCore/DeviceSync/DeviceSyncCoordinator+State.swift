@@ -28,6 +28,33 @@ extension DeviceSyncCoordinator {
         return state
     }
 
+    /// Back to a fresh state (a new sync session), keeping this device's ID, who owns what, and its own removals of
+    /// what it owns, which are still delivered once sync is on again (`DeviceSyncState.startingOver`); the journal of
+    /// an apply cut short goes with the old one. Never set up (no file): nothing to reset, nothing written.
+    public func resetState() {
+        outside = []
+        try? device?.deleteJournalFile()
+        let saved = state == nil ? device?.readStateFile() : nil
+        let fresh: DeviceSyncState
+        if let s = state ?? saved?.state {
+            if s.role == role {
+                fresh = s.startingOver()
+            } else {
+                // Another role's records: none kept but the iCloud deletes still owed.
+                var other = DeviceSyncState(deviceID: s.deviceID, role: role)
+                other.iCloudOwed = s.iCloudOwed
+                fresh = other
+            }
+        } else if stateDamaged || saved?.isDamaged == true {
+            fresh = DeviceSyncState(deviceID: environment.newEngineID(), role: role)
+        } else {
+            return
+        }
+        state = fresh
+        stateDamaged = false
+        saveState()
+    }
+
     /// Saves the current state in the background, in order with every other save.
     public func saveState() {
         guard let state else { return }

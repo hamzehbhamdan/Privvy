@@ -16,6 +16,8 @@ public protocol DeviceSyncDevice: AnyObject {
     func readStateFile() -> DeviceSyncStateRead?
     /// Writes `state` after every write asked for before it. The task ends once it's on disk, or throws.
     @discardableResult func saveStateFile(_ state: DeviceSyncState) -> Task<Void, Error>
+    /// Deletes the journal of an apply cut short. One that isn't there is already deleted.
+    func deleteJournalFile() throws
     /// The state was read, or made: where this device stands and what the screen shows are worked out again.
     func stateWasLoaded()
     /// The state file is damaged, or another role's: sync stops until it's turned off and on.
@@ -72,6 +74,9 @@ public final class DeviceSyncCoordinator {
     @ObservationIgnored public var state: DeviceSyncState?
     /// The state file was damaged (or another role's): sync stops until it's turned off and on.
     @ObservationIgnored public var stateDamaged = false
+    /// State changes made outside a cycle (a removal, a new pairing) while one ran, reapplied when it commits.
+    @ObservationIgnored public var outside: [(seq: Int, change: (inout DeviceSyncState) -> Void)] = []
+    @ObservationIgnored public var outsideSeq = 0
     /// The keyring as last read or written (nil before the first read, or after a read failed: read again).
     /// Observed: Settings' restore row waits on it (an iPhone's first unlock).
     public var keyringRead: Result<SyncKeyring?, Error>?

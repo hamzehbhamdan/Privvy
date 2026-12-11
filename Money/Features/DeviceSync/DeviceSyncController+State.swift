@@ -18,6 +18,10 @@ extension DeviceSyncController: DeviceSyncDevice {
     @discardableResult
     func saveStateFile(_ state: DeviceSyncState) -> Task<Void, Error> { enqueueSave(state) }
 
+    func deleteJournalFile() throws {
+        if let files { try DeviceSyncJournal.delete(at: files.journal) }
+    }
+
     func stateWasLoaded() {
         refreshGroup()
         publish()
@@ -44,32 +48,8 @@ extension DeviceSyncController: DeviceSyncDevice {
         return s
     }
 
-    /// Back to a fresh state (a new sync session), keeping this device's ID, who owns what, and its own removals of
-    /// what it owns, which are still delivered once sync is on again (`DeviceSyncState.startingOver`); the journal of
-    /// an apply cut short goes with the old one. Never set up (no file): nothing to reset, nothing written.
-    func resetState() {
-        outside = []
-        if let files { try? DeviceSyncJournal.delete(at: files.journal) }
-        let saved = state == nil ? files.map { DeviceSyncState.read(from: $0.state) } : nil
-        let fresh: DeviceSyncState
-        if let s = state ?? saved?.state {
-            if s.role == role {
-                fresh = s.startingOver()
-            } else {
-                // Another role's records: none kept but the iCloud deletes still owed.
-                var other = DeviceSyncState(deviceID: s.deviceID, role: role)
-                other.iCloudOwed = s.iCloudOwed
-                fresh = other
-            }
-        } else if stateDamaged || saved?.isDamaged == true {
-            fresh = DeviceSyncState(deviceID: UUID().uuidString, role: role)
-        } else {
-            return
-        }
-        state = fresh
-        stateDamaged = false
-        saveState()
-    }
+    /// Back to a fresh state, the journal gone with the old one (`DeviceSyncCoordinator.resetState`).
+    func resetState() { core.resetState() }
 
     func takeSnapshot() -> (DeviceSyncState, Int)? {
         guard let state = loadState() else { return nil }

@@ -204,6 +204,8 @@ final class SimDevice: DeviceSyncHost, DeviceSyncDevice {
         return Task {}
     }
 
+    func deleteJournalFile() throws { setJournal(nil) }
+
     func stateWasLoaded() {}
 
     func stateFileIsDamaged() {}
@@ -417,6 +419,9 @@ final class SimDevice: DeviceSyncHost, DeviceSyncDevice {
 
     /// The coordinator's `createGroupIfLeading`.
     func createGroupIfLeading() throws { try coordinator().createGroupIfLeading() }
+
+    /// The coordinator's `resetState`.
+    func resetState() { coordinator().resetState() }
 
     /// Whether this device may lead: the main of its group, or no group and it can hold the bank links.
     func mayLead() -> Bool {

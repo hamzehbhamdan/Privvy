@@ -251,8 +251,14 @@ final class DeviceSyncController {
     /// The three shared settings as last seen, so a change to one of them (and nothing else) is sent.
     @ObservationIgnored var settingsSeen: [String] = DeviceSyncExtras.sharedSettingsSnapshot()
     /// State changes made outside a cycle (a removal, a new pairing) while one ran, reapplied when it commits.
-    @ObservationIgnored var outside: [(seq: Int, change: (inout DeviceSyncState) -> Void)] = []
-    @ObservationIgnored var outsideSeq = 0
+    var outside: [(seq: Int, change: (inout DeviceSyncState) -> Void)] {
+        get { core.outside }
+        set { core.outside = newValue }
+    }
+    var outsideSeq: Int {
+        get { core.outsideSeq }
+        set { core.outsideSeq = newValue }
+    }
 
     var role: DeviceRole { Device.isMac ? .mac : .phone }
     var otherDevice: String { Device.isMac ? "iPhone" : "Mac" }
