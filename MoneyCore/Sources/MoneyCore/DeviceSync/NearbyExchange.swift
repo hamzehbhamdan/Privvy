@@ -91,7 +91,7 @@ final class NearbyChannel: Sendable {
     /// Starts the connection and waits, up to `timeout`, until it is ready. A connection that fails or starts waiting
     /// (a refused port, a failed handshake), or that was closed before it started, throws `.connectionFailed` at once
     /// rather than retrying; one still not ready at `timeout` is closed and throws `.timedOut`.
-    func open(timeout: Duration = NearbyChannel.defaultOpenTimeout) async throws {
+    func open(timeout: Duration = NearbyClient.defaultTimeout) async throws {
         try await withDeadline(timeout, onTimeout: { [self] in close() }) { [self] in
             try await callback { [connection, queue, gate] finish in
                 connection.stateUpdateHandler = { [weak connection, weak self] state in
@@ -319,11 +319,17 @@ public final class NearbyListener: @unchecked Sendable {
     }
     let testHooks = Mutex(TestHooks())
 
-    private let pairing: NearbyPairing
-    private let hello: NearbyHello
-    private let acceptPeer: @Sendable (NearbyHello) async -> Bool
+    /// What a peer's hello leads to once it was let in: the hand-over of its bundle, which knows who the peer is.
+    typealias Delivery = @Sendable (Data) async -> Void
+    /// Reads a peer's hello and decides: nil to refuse it, else what delivers its bundle. Throws if the hello can't be
+    /// read (the session then fails rather than is refused).
+    typealias Admit = @Sendable (Data) async throws -> Delivery?
+
+    private let auth: NearbyAuth
+    /// This side's hello, as sent; nil if it couldn't be encoded (sessions then fail).
+    private let ownHello: Data?
+    private let admit: Admit
     private let outgoing: @Sendable () async -> Data
-    private let onReceive: @Sendable (NearbyHello, Data) async -> Void
     private let sessionTimeout: Duration
     private let handshakeTimeout: Duration
     private let readyTimeout: Duration
@@ -372,16 +378,70 @@ public final class NearbyListener: @unchecked Sendable {
                   onFailure: onFailure)
     }
 
-    init(pairing: NearbyPairing, hello: NearbyHello, acceptPeer: @escaping @Sendable (NearbyHello) async -> Bool,
-         outgoing: @escaping @Sendable () async -> Data,
-         onReceive: @escaping @Sendable (NearbyHello, Data) async -> Void, sessionTimeout: Duration,
-         handshakeTimeout: Duration, readyTimeout: Duration = NearbyListener.defaultReadyTimeout,
-         onSessionEnd: @escaping @Sendable (SessionOutcome) -> Void, onFailure: @escaping @Sendable () -> Void = {}) {
-        self.pairing = pairing
-        self.hello = hello
-        self.acceptPeer = acceptPeer
+    /// A listener keyed with the group's keys for one epoch. It advertises the group's service name, and drops any peer
+    /// whose hello isn't a member's as the roster lists it (or is this device's own) before it reads or sends anything
+    /// else; `acceptPeer` then decides among the members. Otherwise as the pairing's listener, with the same timing.
+    public convenience init(keys: NearbySessionKeys, hello: NearbySessionHello,
+                            acceptPeer: @escaping @Sendable (NearbySessionHello) async -> Bool,
+                            outgoing: @escaping @Sendable () async -> Data,
+                            onReceive: @escaping @Sendable (NearbySessionHello, Data) async -> Void,
+                            sessionTimeout: Duration = .seconds(60),
+                            onFailure: @escaping @Sendable () -> Void = {}) {
+        self.init(keys: keys, hello: hello, acceptPeer: acceptPeer, outgoing: outgoing, onReceive: onReceive,
+                  sessionTimeout: sessionTimeout, handshakeTimeout: Self.defaultHandshakeTimeout, onSessionEnd: { _ in },
+                  onFailure: onFailure)
+    }
+
+    convenience init(pairing: NearbyPairing, hello: NearbyHello,
+                     acceptPeer: @escaping @Sendable (NearbyHello) async -> Bool,
+                     outgoing: @escaping @Sendable () async -> Data,
+                     onReceive: @escaping @Sendable (NearbyHello, Data) async -> Void, sessionTimeout: Duration,
+                     handshakeTimeout: Duration, readyTimeout: Duration = NearbyListener.defaultReadyTimeout,
+                     onSessionEnd: @escaping @Sendable (SessionOutcome) -> Void,
+                     onFailure: @escaping @Sendable () -> Void = {}) {
+        let admit: Admit = { bytes in
+            let peer = try NearbyHello.decoded(from: bytes)
+            guard peer.protocolVersion == NearbyHello.currentProtocolVersion, peer.role == .phone,
+                  await acceptPeer(peer) else { return nil }
+            return { bundle in await onReceive(peer, bundle) }
+        }
+        self.init(auth: .legacy(pairing), ownHello: try? hello.encoded(), admit: admit, outgoing: outgoing,
+                  sessionTimeout: sessionTimeout, handshakeTimeout: handshakeTimeout, readyTimeout: readyTimeout,
+                  onSessionEnd: onSessionEnd, onFailure: onFailure)
+    }
+
+    convenience init(keys: NearbySessionKeys, hello: NearbySessionHello,
+                     acceptPeer: @escaping @Sendable (NearbySessionHello) async -> Bool,
+                     outgoing: @escaping @Sendable () async -> Data,
+                     onReceive: @escaping @Sendable (NearbySessionHello, Data) async -> Void, sessionTimeout: Duration,
+                     handshakeTimeout: Duration, readyTimeout: Duration = NearbyListener.defaultReadyTimeout,
+                     onSessionEnd: @escaping @Sendable (SessionOutcome) -> Void,
+                     onFailure: @escaping @Sendable () -> Void = {}) {
+        let group = keys.group
+        let ownDeviceID = hello.deviceID
+        let admit: Admit = { bytes in
+            let peer: NearbySessionHello
+            do {
+                peer = try NearbySessionHello(decoding: bytes)
+            } catch DeviceSyncError.unsupportedVersion {
+                return nil
+            }
+            guard peer.matches(group), peer.deviceID != ownDeviceID, await acceptPeer(peer) else { return nil }
+            return { bundle in await onReceive(peer, bundle) }
+        }
+        self.init(auth: .keys(keys), ownHello: hello.encoded(), admit: admit, outgoing: outgoing,
+                  sessionTimeout: sessionTimeout, handshakeTimeout: handshakeTimeout, readyTimeout: readyTimeout,
+                  onSessionEnd: onSessionEnd, onFailure: onFailure)
+    }
+
+    private init(auth: NearbyAuth, ownHello: Data?, admit: @escaping Admit,
+                 outgoing: @escaping @Sendable () async -> Data, sessionTimeout: Duration, handshakeTimeout: Duration,
+                 readyTimeout: Duration, onSessionEnd: @escaping @Sendable (SessionOutcome) -> Void,
+                 onFailure: @escaping @Sendable () -> Void) {
+        self.auth = auth
+        self.ownHello = ownHello
+        self.admit = admit
         self.outgoing = outgoing
-        self.onReceive = onReceive
         self.sessionTimeout = sessionTimeout
         self.handshakeTimeout = handshakeTimeout
         self.readyTimeout = readyTimeout
@@ -403,11 +463,11 @@ public final class NearbyListener: @unchecked Sendable {
     /// `advertise: false` is for tests only: nothing is published and only the loopback interface is used, so the
     /// local network is never touched.
     func start(advertise: Bool) async throws -> NWEndpoint.Port {
-        let parameters = NearbyTLS.parameters(pairing)
+        let parameters = auth.parameters()
         if !advertise { parameters.requiredInterfaceType = .loopback }
         let listener: NWListener
         do { listener = try NWListener(using: parameters) } catch { throw DeviceSyncError.connectionFailed }
-        if advertise { listener.service = NWListener.Service(name: pairing.serviceName, type: NearbyTLS.serviceType) }
+        if advertise { listener.service = NWListener.Service(name: auth.serviceName, type: NearbyTLS.serviceType) }
         let handle = ListenerHandle(listener, queue: queue)
 
         // The new listener goes in and the old one comes out in one step, so no overlap of starts and stops can leave
@@ -526,6 +586,9 @@ public final class NearbyListener: @unchecked Sendable {
         return target
     }
 
+    /// The Bonjour name this listener publishes, for tests.
+    var advertisedServiceName: String { auth.serviceName }
+
     /// Open sessions, for tests.
     var sessionCount: Int { state.withLock { $0.sessions.count } }
 
@@ -589,7 +652,7 @@ public final class NearbyListener: @unchecked Sendable {
 
     private enum Admission: Sendable {
         case refused
-        case accepted(NearbyHello)
+        case accepted(Delivery)
     }
 
     private struct Received: Sendable {
@@ -600,8 +663,8 @@ public final class NearbyListener: @unchecked Sendable {
 
     private func serve(_ channel: NearbyChannel, id: UUID, generation: Int) async -> SessionOutcome {
         let started = ContinuousClock.now
-        let ownHello = self.hello
-        let acceptPeer = self.acceptPeer
+        let ownHello = self.ownHello
+        let admit = self.admit
         let outgoing = self.outgoing
         let handshakeTimeout = self.handshakeTimeout
 
@@ -612,19 +675,18 @@ public final class NearbyListener: @unchecked Sendable {
             admission = try await withDeadline(handshakeTimeout, onTimeout: { channel.close() }) {
                 try await channel.open(timeout: handshakeTimeout)
                 try NearbyTLS.requireForwardSecrecy(channel.connection)
-                let peer = try NearbyHello.decoded(from: try await channel.receiveFrame(limit: NearbyFrame.maxHelloBytes))
-                guard peer.protocolVersion == NearbyHello.currentProtocolVersion, peer.role == .phone,
-                      await acceptPeer(peer) else { return .refused }
-                return .accepted(peer)
+                let peer = try await channel.receiveFrame(limit: NearbyFrame.maxHelloBytes)
+                guard let delivery = try await admit(peer) else { return .refused }
+                return .accepted(delivery)
             }
         } catch {
             channel.close()
             log.notice("Nearby connection dropped before it was accepted, after \(milliseconds(since: started)) ms")
             return .failed
         }
-        guard case .accepted(let peer) = admission else {
+        guard case .accepted(let deliver) = admission else {
             channel.close()
-            log.notice("Nearby session refused: the peer isn't the paired phone or speaks another version")
+            log.notice("Nearby session refused: the peer isn't an accepted member or speaks another version")
             return .refused
         }
         guard markAccepted(id) else {
@@ -636,7 +698,8 @@ public final class NearbyListener: @unchecked Sendable {
         let received: Received
         do {
             received = try await withDeadline(sessionTimeout, onTimeout: { channel.close() }) {
-                try await channel.sendFrame(try ownHello.encoded())
+                guard let ownHello else { throw DeviceSyncError.malformed }
+                try await channel.sendFrame(ownHello)
                 async let sent: Int = {
                     let bundle = await outgoing()
                     try await channel.sendFrame(bundle)
@@ -662,7 +725,7 @@ public final class NearbyListener: @unchecked Sendable {
         } else {
             log.notice("Nearby session received \(receivedBytes) bytes; reply failed after \(milliseconds(since: started)) ms")
         }
-        await onReceive(peer, received.bundle)
+        await deliver(received.bundle)
         return .delivered
     }
 }
@@ -670,6 +733,9 @@ public final class NearbyListener: @unchecked Sendable {
 // MARK: - Phone side
 
 public enum NearbyClient {
+    /// How long a keys-based exchange may take: the channel's open budget.
+    public static let defaultTimeout: Duration = NearbyChannel.defaultOpenTimeout
+
     /// Connects to the paired Mac and swaps bundles. The phone sends its hello, checks the Mac's hello against the
     /// pairing (the QR code's device ID, the Mac role, this protocol version), and only then sends its bundle.
     ///
@@ -683,15 +749,52 @@ public enum NearbyClient {
     /// - `.connectionFailed` otherwise: the Mac wasn't there (nothing listening, or unreachable).
     public static func exchange(pairing: NearbyPairing, endpoint: NWEndpoint, hello: NearbyHello, outgoing: Data,
                                 timeout: Duration = .seconds(20)) async throws -> (NearbyHello, Data) {
-        let started = ContinuousClock.now
         guard outgoing.count <= NearbyFrame.maxPayloadBytes, let ownHello = try? hello.encoded() else {
             throw DeviceSyncError.malformed
         }
-        let channel = NearbyChannel(NWConnection(to: endpoint, using: NearbyTLS.parameters(pairing)))
+        return try await run(auth: .legacy(pairing), endpoint: endpoint, ownHello: ownHello, outgoing: outgoing,
+                             timeout: timeout) { bytes in
+            let peer = try NearbyHello.decoded(from: bytes)
+            guard peer.protocolVersion == NearbyHello.currentProtocolVersion else {
+                throw DeviceSyncError.unsupportedVersion(peer.protocolVersion)
+            }
+            guard peer.role == .mac, peer.deviceID == pairing.macDeviceID else {
+                throw DeviceSyncError.connectionFailed
+            }
+            return peer
+        }
+    }
+
+    /// As `exchange(pairing:…)`, on the group's keys for one epoch. The Mac's hello must be a member's as the roster lists
+    /// it (and not this device's own), else the phone sends nothing and the exchange fails as for any peer that isn't the
+    /// group's. The listener's hello is read only after the handshake and the suite check.
+    ///
+    /// Throws as `exchange(pairing:…)` does: `.malformed` for an `outgoing` over 64 MiB, `.unsupportedVersion(v)` for a
+    /// hello of another version, `.noAnswer`, `.timedOut` or `.connectionFailed` for the rest.
+    public static func exchange(keys: NearbySessionKeys, endpoint: NWEndpoint, hello: NearbySessionHello, outgoing: Data,
+                                timeout: Duration = NearbyClient.defaultTimeout) async throws -> (NearbySessionHello, Data) {
+        guard outgoing.count <= NearbyFrame.maxPayloadBytes else { throw DeviceSyncError.malformed }
+        let group = keys.group
+        let ownDeviceID = hello.deviceID
+        return try await run(auth: .keys(keys), endpoint: endpoint, ownHello: hello.encoded(), outgoing: outgoing,
+                             timeout: timeout) { bytes in
+            let peer = try NearbySessionHello(decoding: bytes)
+            guard peer.matches(group), peer.deviceID != ownDeviceID else { throw DeviceSyncError.connectionFailed }
+            return peer
+        }
+    }
+
+    /// The exchange both ways of keying share: connect, check the suite, swap hellos (the peer's one is read and vetted
+    /// by `vetPeer`, which throws to refuse it), then swap bundles.
+    private static func run<Peer: Sendable>(auth: NearbyAuth, endpoint: NWEndpoint, ownHello: Data, outgoing: Data,
+                                            timeout: Duration,
+                                            vetPeer: @escaping @Sendable (Data) throws -> Peer) async throws -> (Peer, Data) {
+        let started = ContinuousClock.now
+        let channel = NearbyChannel(NWConnection(to: endpoint, using: auth.parameters()))
         defer { channel.close() }
         // Looks for the Mac's Bonjour service while this runs, to tell a Mac that's there and doesn't answer from one
         // that isn't (a connection to a service that does resolve can still stall, as with a stale pairing code).
-        let sighting = NearbySighting(endpoint, parameters: NearbyTLS.parameters(pairing))
+        let sighting = NearbySighting(endpoint, parameters: auth.parameters())
         defer { sighting?.stop() }
         func macSeen() -> Bool { channel.peerAnswered || sighting?.seen == true }
         do {
@@ -699,13 +802,7 @@ public enum NearbyClient {
                 try await channel.open(timeout: timeout)
                 try NearbyTLS.requireForwardSecrecy(channel.connection)
                 try await channel.sendFrame(ownHello)
-                let peer = try NearbyHello.decoded(from: try await channel.receiveFrame(limit: NearbyFrame.maxHelloBytes))
-                guard peer.protocolVersion == NearbyHello.currentProtocolVersion else {
-                    throw DeviceSyncError.unsupportedVersion(peer.protocolVersion)
-                }
-                guard peer.role == .mac, peer.deviceID == pairing.macDeviceID else {
-                    throw DeviceSyncError.connectionFailed
-                }
+                let peer = try vetPeer(try await channel.receiveFrame(limit: NearbyFrame.maxHelloBytes))
                 async let sent: Void = channel.sendFrame(outgoing)
                 let bundle = try await channel.receiveFrame()
                 try await sent

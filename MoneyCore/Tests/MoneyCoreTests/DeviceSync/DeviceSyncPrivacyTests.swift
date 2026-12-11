@@ -335,8 +335,10 @@ import Testing
         for (n, mode) in [DeviceSyncMode.nearby, .iCloud].enumerated() {
             let (world, _) = try await Self.plantedWorld(seed: 1_001 + UInt64(n), mode: mode)
             try await Self.drive(world, deviceOnly: true)
-            let pairing = NearbyPairing.generate(macDeviceID: world.mac.deviceID)
-            let keyNeedle = [Needle("Nearby pairing key", bytes: pairing.key)]
+            let duo = NearbyDuo.make()
+            let keyNeedle = [Needle("Nearby session key", bytes: duo.keys.psk.withUnsafeBytes { Data($0) }),
+                             Needle("Nearby sync key", bytes: duo.group.syncKey.withUnsafeBytes { Data($0) }),
+                             Needle("Nearby inner key", bytes: duo.keys.innerKey.withUnsafeBytes { Data($0) })]
             let folder = try Self.temporaryFolder("secrets-\(n)")
             defer { try? FileManager.default.removeItem(at: folder) }
 
@@ -348,22 +350,22 @@ import Testing
                 // hello and one bundle each way, which the counts below check.)
                 let phoneBundle = try await world.build(world.phone).data
                 let macBundle = try await world.build(world.mac).data
-                let phoneHello = NearbyHello(deviceID: world.phone.deviceID, role: .phone)
-                let macHello = NearbyHello(deviceID: world.mac.deviceID, role: .mac)
-                let rig = try await DeviceSyncNearbyTests.Rig.start(pairing, hello: macHello, outgoing: macBundle)
+                let phoneHello = duo.phoneHello
+                let macHello = duo.macHello
+                let rig = try await DeviceSyncNearbyTests.Rig.start(duo.keys, hello: macHello, outgoing: macBundle)
                 defer { rig.listener.stop() }
                 let tap = try await TapProxy.start(upstream: rig.endpoint)
                 defer { tap.stop() }
-                let (gotHello, gotBundle) = try await NearbyClient.exchange(pairing: pairing, endpoint: tap.endpoint, hello: phoneHello,
+                let (gotHello, gotBundle) = try await NearbyClient.exchange(keys: duo.keys, endpoint: tap.endpoint, hello: phoneHello,
                                                                            outgoing: phoneBundle, timeout: .seconds(10))
                 #expect(await rig.outcomes.wait(for: 1) == [.delivered])
                 #expect(rig.inbox.all.count == 1 && rig.outgoingCalls.value == 1, "more than one bundle each way")
                 let received = try #require(rig.inbox.all.first)
                 #expect(gotHello == macHello && gotBundle == macBundle && received.data == phoneBundle && received.hello == phoneHello)
                 let frames: [(String, Data)] = [
-                    ("Nearby hello as the Mac received it", try received.hello.encoded()),
+                    ("Nearby hello as the Mac received it", received.hello.encoded()),
                     ("Nearby bundle as the Mac received it", received.data),
-                    ("Nearby hello as the phone received it", try gotHello.encoded()),
+                    ("Nearby hello as the phone received it", gotHello.encoded()),
                     ("Nearby bundle as the phone received it", gotBundle),
                 ]
                 for frame in frames {

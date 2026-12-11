@@ -15,22 +15,21 @@ import Testing
     /// For waits that end as soon as their condition holds, so only a loaded machine ever uses the whole of it.
     static let patient: Duration = .seconds(20)
 
-    let macHello = NearbyHello(deviceID: "mac-test", role: .mac)
-    let phoneHello = NearbyHello(deviceID: "phone-test", role: .phone)
-
     // MARK: Foreign and malformed connections
 
     /// One listener, many hostile connections one after another: each ends the way it should (refused or failed),
     /// nothing is ever delivered, the Mac builds its bundle only for peers that got past `acceptPeer`, and afterwards
     /// the paired phone still syncs.
     @Test func nearbyRefusesEveryMalformedOrForeignConnection() async throws {
-        let pairing = NearbyPairing.generate(macDeviceID: "mac-test")
-        let rig = try await Rig.start(pairing, hello: macHello, outgoing: Data("mac bundle".utf8),
-                                      acceptPeer: { $0.deviceID == "phone-test" })
+        let duo = NearbyDuo.make(withThird: true)
+        let acceptedPhone = duo.phone.deviceID
+        let rig = try await Rig.start(duo.keys, hello: duo.macHello, outgoing: Data("mac bundle".utf8),
+                                      acceptPeer: { $0.deviceID == acceptedPhone })
         defer { rig.listener.stop() }
         let endpoint = rig.endpoint
-        let phoneHello = self.phoneHello
+        let phoneHello = duo.phoneHello
         let wait = Self.wait
+        let keys = duo.keys
 
         struct Case {
             let name: String
@@ -41,16 +40,16 @@ import Testing
         }
 
         /// The Mac is there and turns each away (its handshake, or its session after the handshake): `.noAnswer`.
-        func exchange(as impostor: NearbyPairing, hello: NearbyHello) -> @Sendable () async -> Void {
+        func exchange(as impostor: NearbySessionKeys, hello: NearbySessionHello) -> @Sendable () async -> Void {
             { let error = await DeviceSyncNearbyTests.exchangeError {
-                _ = try await NearbyClient.exchange(pairing: impostor, endpoint: endpoint, hello: hello,
+                _ = try await NearbyClient.exchange(keys: impostor, endpoint: endpoint, hello: hello,
                                                     outgoing: Data("impostor bundle".utf8), timeout: wait)
             }
             #expect(error == .noAnswer) }
         }
         /// A keyed session that sends `wire` and goes away.
         func keyed(sending wire: [Data], then close: Bool = true) -> @Sendable () async -> Void {
-            { guard let channel = try? await NearbyPeers.keyedChannel(pairing, to: endpoint) else {
+            { guard let channel = try? await NearbyPeers.keyedChannel(keys, to: endpoint) else {
                 Issue.record("the keyed connection should open")
                 return
             }
@@ -65,43 +64,59 @@ import Testing
             channel.close() }
         }
 
-        var wrongKey = pairing
-        wrongKey.key = Data(repeating: 9, count: 32)
-        var wrongIdentity = pairing
-        wrongIdentity.macDeviceID = "another-mac"
-        // A different service name is only how a phone finds the Mac; the key and identity are what prove it belongs.
-        var wrongNameAndKey = pairing
-        wrongNameAndKey.serviceName = "Finances-bad000"
-        wrongNameAndKey.key = Data(repeating: 3, count: 32)
-        #expect(NearbyTLS.endpoint(wrongNameAndKey) != NearbyTLS.endpoint(pairing))
+        let otherGroup = duo.otherGroup().keys
+        // One epoch behind: a removed device's keys. Another key and service name, same group.
+        let behind = duo.at(epoch: duo.group.epoch - 1, syncKey: NearbyDuo.randomKey()).keys
+        let behindSameKey = duo.at(epoch: duo.group.epoch - 1).keys
+        #expect(NearbyTLS.endpoint(otherGroup) != NearbyTLS.endpoint(keys))
 
-        let hello = try phoneHello.encoded()
-        let goodHello = try NearbyPeers.framed(hello)
+        /// The right key under another identity: the handshake is refused.
+        func wrongIdentity() -> @Sendable () async -> Void {
+            { let channel = try? await NearbyPeers.keyedChannel(psk: keys.psk, identity: Data("another-identity".utf8), to: endpoint)
+              #expect(channel == nil, "a wrong identity connected")
+              channel?.close() }
+        }
+        /// A version byte of 3 in a hello that is otherwise this phone's.
+        var newerHello = phoneHello.encoded()
+        newerHello[0] = 3
+        /// A group member the listener's `acceptPeer` doesn't let in, and a device that isn't a member.
+        let thirdHello = duo.thirdHello
+        let strangerHello = NearbySessionHello(deviceID: .random(), engineID: "phone-engine", role: .phone)
+        let wrongRoleHello = NearbySessionHello(deviceID: duo.phone.deviceID, engineID: duo.phone.engineID, role: .mac)
+
+        let goodHello = try NearbyPeers.framed(phoneHello.encoded())
         let cap = NearbyFrame.maxPayloadBytes
         func lengthPrefix(_ n: Int) -> Data { Data([UInt8((n >> 24) & 0xFF), UInt8((n >> 16) & 0xFF), UInt8((n >> 8) & 0xFF), UInt8(n & 0xFF)]) }
 
         let cases: [Case] = [
-            Case(name: "wrong key", expect: .failed, accepted: false, run: exchange(as: wrongKey, hello: phoneHello)),
-            Case(name: "wrong Mac identity", expect: .failed, accepted: false, run: exchange(as: wrongIdentity, hello: phoneHello)),
-            Case(name: "wrong service name and key", expect: .failed, accepted: false,
-                 run: exchange(as: wrongNameAndKey, hello: phoneHello)),
-            Case(name: "another iPhone with the right key", expect: .refused, accepted: false,
-                 run: exchange(as: pairing, hello: NearbyHello(deviceID: "phone-intruder", role: .phone))),
-            Case(name: "a Mac hello with the right key", expect: .refused, accepted: false,
-                 run: exchange(as: pairing, hello: NearbyHello(deviceID: "mac-test", role: .mac))),
+            Case(name: "another group's keys", expect: .failed, accepted: false,
+                 run: exchange(as: otherGroup, hello: phoneHello)),
+            Case(name: "one epoch behind, with its own key", expect: .failed, accepted: false,
+                 run: exchange(as: behind, hello: phoneHello)),
+            Case(name: "one epoch behind, with the same key", expect: .failed, accepted: false,
+                 run: exchange(as: behindSameKey, hello: phoneHello)),
+            Case(name: "the right key under another identity", expect: .failed, accepted: false, run: wrongIdentity()),
+            Case(name: "another member with the right keys", expect: .refused, accepted: false,
+                 run: exchange(as: keys, hello: thirdHello)),
+            Case(name: "a device that isn't a member, with the right keys", expect: .refused, accepted: false,
+                 run: exchange(as: keys, hello: strangerHello)),
+            Case(name: "a member's ID with the wrong role", expect: .refused, accepted: false,
+                 run: exchange(as: keys, hello: wrongRoleHello)),
             Case(name: "another protocol version", expect: .refused, accepted: false,
-                 run: exchange(as: pairing, hello: NearbyHello(deviceID: "phone-test", role: .phone, protocolVersion: 9))),
+                 run: keyed(sending: [try NearbyPeers.framed(newerHello)])),
             Case(name: "zero-length hello", expect: .failed, accepted: false,
                  run: keyed(sending: [lengthPrefix(0)])),
             Case(name: "truncated hello", expect: .failed, accepted: false,
                  run: keyed(sending: [lengthPrefix(100), Data(repeating: 0x7B, count: 10)])),
             Case(name: "hello over its size cap", expect: .failed, accepted: false,
                  run: keyed(sending: [lengthPrefix(NearbyFrame.maxHelloBytes + 1)], then: false)),
-            Case(name: "hello that is random bytes", expect: .failed, accepted: false,
-                 run: keyed(sending: [lengthPrefix(300) + NearbyPeers.bytes(seed: 1, count: 300)])),
-            Case(name: "hello that is JSON of the wrong shape", expect: .failed, accepted: false,
-                 run: keyed(sending: [try NearbyPeers.framed(Data(#"{"deviceID":5,"role":"phone"}"#.utf8))])),
-            Case(name: "hello that is a JSON array", expect: .failed, accepted: false,
+            Case(name: "hello of version 2 and then random bytes", expect: .failed, accepted: false,
+                 run: keyed(sending: [lengthPrefix(300) + Data([2]) + NearbyPeers.bytes(seed: 1, count: 299)])),
+            Case(name: "a good hello with a byte after it", expect: .failed, accepted: false,
+                 run: keyed(sending: [try NearbyPeers.framed(phoneHello.encoded() + Data([0]))])),
+            Case(name: "the old JSON hello", expect: .refused, accepted: false,
+                 run: keyed(sending: [try NearbyPeers.framed(Data(#"{"deviceID":"phone-test","role":"phone","protocolVersion":1}"#.utf8))])),
+            Case(name: "hello that is a JSON array", expect: .refused, accepted: false,
                  run: keyed(sending: [try NearbyPeers.framed(Data("[1,2,3]".utf8))])),
             Case(name: "good hello, then nothing and a close", expect: .failed, accepted: true,
                  run: keyed(sending: [goodHello])),
@@ -138,9 +153,9 @@ import Testing
         #expect(await Self.eventually { rig.listener.sessionCount == 0 })
 
         // The paired phone still gets through, and its bundle is the only thing ever delivered.
-        let (macSide, data) = try await NearbyClient.exchange(pairing: pairing, endpoint: rig.endpoint, hello: phoneHello,
+        let (macSide, data) = try await NearbyClient.exchange(keys: duo.keys, endpoint: rig.endpoint, hello: duo.phoneHello,
                                                               outgoing: Data("phone bundle".utf8), timeout: Self.patient)
-        #expect(macSide == macHello)
+        #expect(macSide == duo.macHello)
         #expect(data == Data("mac bundle".utf8))
         #expect(await Self.eventually { rig.inbox.all.count == 1 })
         #expect(rig.inbox.all.map(\.data) == [Data("phone bundle".utf8)])
@@ -150,15 +165,15 @@ import Testing
     /// An empty bundle frame is a whole frame, so it is delivered as empty bytes; the codec, which the app runs
     /// everything through before merging, refuses it.
     @Test func emptyBundleFrameIsDeliveredEmptyAndTheCodecRefusesIt() async throws {
-        let pairing = NearbyPairing.generate(macDeviceID: "mac-test")
-        let rig = try await Rig.start(pairing, hello: macHello, outgoing: Data("mac bundle".utf8))
+        let duo = NearbyDuo.make()
+        let rig = try await Rig.start(duo.keys, hello: duo.macHello, outgoing: Data("mac bundle".utf8))
         defer { rig.listener.stop() }
 
-        let channel = try await NearbyPeers.keyedChannel(pairing, to: rig.endpoint)
+        let channel = try await NearbyPeers.keyedChannel(duo.keys, to: rig.endpoint)
         defer { channel.close() }
-        try await channel.sendFrame(try phoneHello.encoded())
+        try await channel.sendFrame(duo.phoneHello.encoded())
         try await channel.sendFrame(Data())
-        #expect(try await channel.receiveFrame() == (try macHello.encoded()))
+        #expect(try await channel.receiveFrame() == duo.macHello.encoded())
         _ = try await channel.receiveFrame()
         #expect(await rig.outcomes.wait(for: 1, within: Self.patient) == [.delivered])
         #expect(rig.inbox.all.map(\.data) == [Data()])
@@ -171,15 +186,15 @@ import Testing
     /// every session), so nothing is delivered twice and the Mac builds nothing; the Mac's recorded replies played back
     /// at a phone fail too, before the phone sends its bundle.
     @Test func replayedSessionIsRefusedByBothSides() async throws {
-        let pairing = NearbyPairing.generate(macDeviceID: "mac-test")
-        let rig = try await Rig.start(pairing, hello: macHello, outgoing: Data("mac bundle".utf8))
+        let duo = NearbyDuo.make()
+        let rig = try await Rig.start(duo.keys, hello: duo.macHello, outgoing: Data("mac bundle".utf8))
         defer { rig.listener.stop() }
         let tap = try await TapProxy.start(upstream: rig.endpoint)
         defer { tap.stop() }
 
-        let (hello, data) = try await NearbyClient.exchange(pairing: pairing, endpoint: tap.endpoint, hello: phoneHello,
+        let (hello, data) = try await NearbyClient.exchange(keys: duo.keys, endpoint: tap.endpoint, hello: duo.phoneHello,
                                                             outgoing: Data("phone bundle".utf8), timeout: Self.patient)
-        #expect(hello == macHello)
+        #expect(hello == duo.macHello)
         #expect(data == Data("mac bundle".utf8))
         #expect(await rig.outcomes.wait(for: 1, within: Self.patient) == [.delivered])
         #expect(await Self.eventually { rig.inbox.all.count == 1 })
@@ -209,7 +224,7 @@ import Testing
         let fakeMac = try await ReplayServer.start(replaying: recordedDown)
         defer { fakeMac.stop() }
         let error = await DeviceSyncNearbyTests.exchangeError {
-            _ = try await NearbyClient.exchange(pairing: pairing, endpoint: fakeMac.endpoint, hello: phoneHello,
+            _ = try await NearbyClient.exchange(keys: duo.keys, endpoint: fakeMac.endpoint, hello: duo.phoneHello,
                                                 outgoing: Data("phone bundle 2".utf8), timeout: .seconds(4))
         }
         #expect(error == .connectionFailed || error == .timedOut || error == .noAnswer,
@@ -220,8 +235,8 @@ import Testing
 
     /// A client that starts a handshake and stops is dropped at the 5 s handshake deadline, and its slot comes back.
     @Test func slowHandshakeIsDroppedAtTheDeadline() async throws {
-        let pairing = NearbyPairing.generate(macDeviceID: "mac-test")
-        let rig = try await Rig.start(pairing, hello: macHello, outgoing: Data("mac bundle".utf8),
+        let duo = NearbyDuo.make()
+        let rig = try await Rig.start(duo.keys, hello: duo.macHello, outgoing: Data("mac bundle".utf8),
                                       sessionTimeout: .seconds(60))
         defer { rig.listener.stop() }
         #expect(NearbyListener.defaultHandshakeTimeout == .seconds(5))
@@ -245,8 +260,8 @@ import Testing
     /// oldest unauthenticated connection makes room each time, and the paired phone gets in while the flood is still
     /// holding every slot (the handshake deadline is 30 s here, so only eviction can have made room).
     @Test func nearbyRecoversFromSlowAndFloodingClients() async throws {
-        let pairing = NearbyPairing.generate(macDeviceID: "mac-test")
-        let rig = try await Rig.start(pairing, hello: macHello, outgoing: Data("mac bundle".utf8),
+        let duo = NearbyDuo.make()
+        let rig = try await Rig.start(duo.keys, hello: duo.macHello, outgoing: Data("mac bundle".utf8),
                                       sessionTimeout: .seconds(60), handshakeTimeout: .seconds(30))
         defer { rig.listener.stop() }
 
@@ -277,9 +292,9 @@ import Testing
             stalled.append(channel)
         }
 
-        let (hello, _) = try await NearbyClient.exchange(pairing: pairing, endpoint: rig.endpoint, hello: phoneHello,
+        let (hello, _) = try await NearbyClient.exchange(keys: duo.keys, endpoint: rig.endpoint, hello: duo.phoneHello,
                                                          outgoing: Data("phone bundle".utf8), timeout: Self.patient)
-        #expect(hello == macHello)
+        #expect(hello == duo.macHello)
         #expect(await Self.eventually(within: Self.patient) { rig.inbox.all.count == 1 })
         #expect(rig.inbox.all.first?.data == Data("phone bundle".utf8))
         #expect(peak.withLock { $0 } <= NearbyListener.maxSessions, "\(peak.withLock { $0 }) sessions were open at once")
@@ -288,9 +303,9 @@ import Testing
         idlers.forEach { $0.cancel() }
         stalled.forEach { $0.close() }
         #expect(await Self.eventually(within: Self.patient) { rig.listener.sessionCount == 0 })
-        let (again, _) = try await NearbyClient.exchange(pairing: pairing, endpoint: rig.endpoint, hello: phoneHello,
+        let (again, _) = try await NearbyClient.exchange(keys: duo.keys, endpoint: rig.endpoint, hello: duo.phoneHello,
                                                          outgoing: Data("phone bundle 2".utf8), timeout: Self.patient)
-        #expect(again == macHello)
+        #expect(again == duo.macHello)
         #expect(await Self.eventually { rig.inbox.all.count == 2 })
         sampler.cancel()
         #expect(peak.withLock { $0 } <= NearbyListener.maxSessions)
@@ -300,8 +315,8 @@ import Testing
     /// (the phones hang up here; a stalled one is ended by the session timeout, which `DeviceSyncNearbyTests` covers),
     /// the ninth is let in. Only the paired phone can hold a slot like this.
     @Test func ninthConnectionWaitsForASlotThatAnAcceptedSessionHolds() async throws {
-        let pairing = NearbyPairing.generate(macDeviceID: "mac-test")
-        let rig = try await Rig.start(pairing, hello: macHello, outgoing: Data("mac bundle".utf8),
+        let duo = NearbyDuo.make()
+        let rig = try await Rig.start(duo.keys, hello: duo.macHello, outgoing: Data("mac bundle".utf8),
                                       sessionTimeout: .seconds(120))
         defer { rig.listener.stop() }
 
@@ -309,15 +324,15 @@ import Testing
         var holders: [NearbyChannel] = []
         defer { holders.forEach { $0.close() } }
         for _ in 0..<NearbyListener.maxSessions {
-            let channel = try await NearbyPeers.keyedChannel(pairing, to: rig.endpoint)
-            try await channel.sendFrame(try phoneHello.encoded())
+            let channel = try await NearbyPeers.keyedChannel(duo.keys, to: rig.endpoint)
+            try await channel.sendFrame(duo.phoneHello.encoded())
             holders.append(channel)
         }
         #expect(await Self.eventually(within: Self.patient) { rig.outgoingCalls.value == NearbyListener.maxSessions })
         #expect(rig.listener.sessionCount == NearbyListener.maxSessions)
 
         let error = await DeviceSyncNearbyTests.exchangeError {
-            _ = try await NearbyClient.exchange(pairing: pairing, endpoint: rig.endpoint, hello: phoneHello,
+            _ = try await NearbyClient.exchange(keys: duo.keys, endpoint: rig.endpoint, hello: duo.phoneHello,
                                                 outgoing: Data("ninth".utf8), timeout: .seconds(2))
         }
         #expect(error == .connectionFailed || error == .timedOut || error == .noAnswer)
@@ -330,9 +345,9 @@ import Testing
         #expect(ends.count == NearbyListener.maxSessions)
         #expect(ends.allSatisfy { $0 == .failed })
         #expect(await Self.eventually(within: Self.patient) { rig.listener.sessionCount == 0 })
-        let (hello, _) = try await NearbyClient.exchange(pairing: pairing, endpoint: rig.endpoint, hello: phoneHello,
+        let (hello, _) = try await NearbyClient.exchange(keys: duo.keys, endpoint: rig.endpoint, hello: duo.phoneHello,
                                                          outgoing: Data("tenth".utf8), timeout: Self.patient)
-        #expect(hello == macHello)
+        #expect(hello == duo.macHello)
         #expect(await Self.eventually { rig.inbox.all.count == 1 })
         #expect(rig.inbox.all.first?.data == Data("tenth".utf8))
     }
@@ -342,15 +357,15 @@ import Testing
     /// A client that goes away halfway through its bundle delivers nothing, however it goes: closing the socket, or
     /// cancelling the task that runs the exchange (then the bundle is either whole or not delivered at all).
     @Test func clientCancellingMidTransferDeliversNothing() async throws {
-        let pairing = NearbyPairing.generate(macDeviceID: "mac-test")
-        let rig = try await Rig.start(pairing, hello: macHello, outgoing: Data("mac bundle".utf8),
+        let duo = NearbyDuo.make()
+        let rig = try await Rig.start(duo.keys, hello: duo.macHello, outgoing: Data("mac bundle".utf8),
                                       sessionTimeout: .seconds(30))
         defer { rig.listener.stop() }
 
         // Half of a 2 MB bundle, then the socket closes.
         let bundle = DeviceSyncNearbyTests.fakeBundle("half", size: 2_000_000)
-        let half = try await NearbyPeers.keyedChannel(pairing, to: rig.endpoint)
-        try await half.sendFrame(try phoneHello.encoded())
+        let half = try await NearbyPeers.keyedChannel(duo.keys, to: rig.endpoint)
+        try await half.sendFrame(duo.phoneHello.encoded())
         try await half.sendRaw(try NearbyFrame.header(for: bundle.count) + bundle.prefix(bundle.count / 2))
         #expect(await Self.eventually { rig.outgoingCalls.value == 1 })
         half.close()
@@ -360,8 +375,7 @@ import Testing
         // The exchange cancelled while it runs: 48 MiB, so it is usually still going when the cancel lands.
         let big = Data(repeating: 0x5A, count: 48 * 1024 * 1024)
         let endpoint = rig.endpoint
-        let phoneHello = self.phoneHello
-        let task = Task { try await NearbyClient.exchange(pairing: pairing, endpoint: endpoint, hello: phoneHello,
+        let task = Task { try await NearbyClient.exchange(keys: duo.keys, endpoint: endpoint, hello: duo.phoneHello,
                                                           outgoing: big, timeout: Self.patient) }
         #expect(await Self.eventually(within: Self.patient) { rig.outgoingCalls.value == 2 })
         task.cancel()
@@ -373,26 +387,26 @@ import Testing
         if let only = delivered.first { #expect(only.data == big, "a partial bundle was delivered") }
 
         // And the listener is none the worse.
-        let (hello, _) = try await NearbyClient.exchange(pairing: pairing, endpoint: rig.endpoint, hello: phoneHello,
+        let (hello, _) = try await NearbyClient.exchange(keys: duo.keys, endpoint: rig.endpoint, hello: duo.phoneHello,
                                                          outgoing: Data("after".utf8), timeout: Self.patient)
-        #expect(hello == macHello)
+        #expect(hello == duo.macHello)
         #expect(await Self.eventually { rig.inbox.all.last?.data == Data("after".utf8) })
     }
 
     /// The listener restarted (or stopped and started) while a bundle is half received delivers nothing of it; the
     /// new listener, on a new port, serves the paired phone.
     @Test func listenerRestartingMidTransferDeliversNothing() async throws {
-        let pairing = NearbyPairing.generate(macDeviceID: "mac-test")
-        let rig = try await Rig.start(pairing, hello: macHello, outgoing: Data("mac bundle".utf8),
+        let duo = NearbyDuo.make()
+        let rig = try await Rig.start(duo.keys, hello: duo.macHello, outgoing: Data("mac bundle".utf8),
                                       sessionTimeout: .seconds(30))
         defer { rig.listener.stop() }
         let bundle = DeviceSyncNearbyTests.fakeBundle("restart", size: 2_000_000)
 
         var endpoint = rig.endpoint
         for (round, stopFirst) in [false, true].enumerated() {
-            let channel = try await NearbyPeers.keyedChannel(pairing, to: endpoint)
+            let channel = try await NearbyPeers.keyedChannel(duo.keys, to: endpoint)
             defer { channel.close() }
-            try await channel.sendFrame(try phoneHello.encoded())
+            try await channel.sendFrame(duo.phoneHello.encoded())
             try await channel.sendRaw(try NearbyFrame.header(for: bundle.count) + bundle.prefix(bundle.count / 2))
             #expect(await Self.eventually { rig.outgoingCalls.value == 2 * round + 1 })
 
@@ -404,10 +418,10 @@ import Testing
             #expect(await rig.outcomes.wait(for: 2 * round + 1, within: Self.patient).last == .failed, "round \(round)")
             #expect(rig.inbox.all.count == round, "round \(round): a half bundle was delivered")
 
-            let (hello, _) = try await NearbyClient.exchange(pairing: pairing, endpoint: endpoint,
-                                                             hello: phoneHello, outgoing: Data("round \(round)".utf8),
+            let (hello, _) = try await NearbyClient.exchange(keys: duo.keys, endpoint: endpoint,
+                                                             hello: duo.phoneHello, outgoing: Data("round \(round)".utf8),
                                                              timeout: Self.patient)
-            #expect(hello == macHello)
+            #expect(hello == duo.macHello)
             #expect(await Self.eventually { rig.inbox.all.count == round + 1 }, "round \(round)")
             #expect(rig.inbox.all.last?.data == Data("round \(round)".utf8))
             #expect(await rig.outcomes.wait(for: 2 * round + 2, within: Self.patient).last == .delivered)
@@ -441,17 +455,17 @@ import Testing
                                               extras: [:], now: now)
         let macBytes = try DeviceSyncCodec.encode(macBundle)
 
-        let pairing = NearbyPairing.generate(macDeviceID: "mac-test")
-        let rig = try await Rig.start(pairing, hello: macHello, outgoing: macBytes, sessionTimeout: .seconds(60))
+        let duo = NearbyDuo.make()
+        let rig = try await Rig.start(duo.keys, hello: duo.macHello, outgoing: macBytes, sessionTimeout: .seconds(60))
         defer { rig.listener.stop() }
-        let (hello, reply) = try await NearbyClient.exchange(pairing: pairing, endpoint: rig.endpoint, hello: phoneHello,
+        let (hello, reply) = try await NearbyClient.exchange(keys: duo.keys, endpoint: rig.endpoint, hello: duo.phoneHello,
                                                              outgoing: phoneBytes, timeout: .seconds(90))
-        #expect(hello == macHello)
+        #expect(hello == duo.macHello)
         #expect(reply == macBytes)
         #expect(await rig.outcomes.wait(for: 1, within: .seconds(60)) == [.delivered])
 
         let received = try #require(rig.inbox.all.first)
-        #expect(received.hello == phoneHello)
+        #expect(received.hello == duo.phoneHello)
         #expect(received.data == phoneBytes)
         let decoded = try DeviceSyncCodec.decode(received.data)
         #expect(decoded.bank.transactions.count == 50_000)

@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Network
 import Synchronization
@@ -18,8 +19,13 @@ enum NearbyPeers {
     }
 
     /// A TLS-keyed channel to `endpoint`, open.
-    static func keyedChannel(_ pairing: NearbyPairing, to endpoint: NWEndpoint) async throws -> NearbyChannel {
-        let channel = NearbyChannel(NWConnection(to: endpoint, using: NearbyTLS.parameters(pairing)))
+    static func keyedChannel(_ keys: NearbySessionKeys, to endpoint: NWEndpoint) async throws -> NearbyChannel {
+        try await keyedChannel(psk: keys.psk, identity: keys.identity, to: endpoint)
+    }
+
+    /// A channel keyed with exactly this PSK and identity (as `NearbyTLS` does it), open.
+    static func keyedChannel(psk: SymmetricKey, identity: Data, to endpoint: NWEndpoint) async throws -> NearbyChannel {
+        let channel = NearbyChannel(NWConnection(to: endpoint, using: NearbyTLS.parameters(psk: psk, identity: identity)))
         do { try await channel.open() } catch { channel.close(); throw error }
         return channel
     }
@@ -178,6 +184,43 @@ final class ReplayServer: Sendable {
             if let content { receivedBytes.withLock { $0 += content.count } }
             if error == nil, !isComplete { drain(connection) }
         }
+    }
+
+    func stop() {
+        listener.cancel()
+        held.withLock { $0.forEach { $0.cancel() }; $0.removeAll() }
+    }
+}
+
+/// A Mac on loopback that is keyed like a real one, answers every connection with the same hello bytes (whatever they
+/// are) and then waits: for the phone-side checks of a hello that is another version, or someone else's.
+final class HelloServer: Sendable {
+    private let listener: NWListener
+    private let held = Mutex<[NWConnection]>([])
+    let endpoint: NWEndpoint
+
+    private init(listener: NWListener, endpoint: NWEndpoint) {
+        self.listener = listener
+        self.endpoint = endpoint
+    }
+
+    static func start(keys: NearbySessionKeys, hello: Data) async throws -> HelloServer {
+        let parameters = NearbyTLS.parameters(keys)
+        parameters.requiredInterfaceType = .loopback
+        let listener = try NWListener(using: parameters)
+        let queue = DispatchQueue(label: "nearby-tests.hello-server")
+        let box = Mutex<HelloServer?>(nil)
+        let frame = try NearbyPeers.framed(hello)
+        listener.newConnectionHandler = { connection in
+            guard let server = box.withLock({ $0 }) else { return connection.cancel() }
+            server.held.withLock { $0.append(connection) }
+            connection.start(queue: queue)
+            connection.send(content: frame, completion: .contentProcessed { _ in })
+        }
+        let port = try await NearbyPeers.startLoopbackListener(listener, queue: queue)
+        let server = HelloServer(listener: listener, endpoint: .hostPort(host: "127.0.0.1", port: port))
+        box.withLock { $0 = server }
+        return server
     }
 
     func stop() {
