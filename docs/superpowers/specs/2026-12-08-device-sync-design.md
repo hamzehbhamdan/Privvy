@@ -81,6 +81,10 @@ Sync
   Synced 2 minutes ago · Sync now
 ```
 
+*Superseded 2026-12-11 by `docs/superpowers/specs/2026-12-10-sync-encryption-design.md`: the iCloud line now reads
+"Works anywhere. Encrypted on your devices with a key only your devices have. Apple can't read it." (with the recovery
+key on: "Only your devices and your recovery key can open it."). Kept here as the v1 design.*
+
 - **Turning on iCloud** on both devices is all it takes. If iCloud isn't signed in or iCloud Keychain is
   off, the row says so and stays off.
 - **Nearby pairing:** the Mac shows a QR code (Settings › Sync › Pair iPhone); the iPhone scans it
@@ -173,11 +177,18 @@ key, the Mac's device ID and its service name.
 
 - No bank data is readable outside the two devices: CloudKit encrypted fields for iCloud, the pairing key
   for Nearby. Nothing is logged except counts and timings.
+  *Superseded 2026-12-11 (sync encryption design): the app seals each iCloud bundle itself with a key only the
+  devices have, and Nearby uses a group key with a post-quantum inner layer; the QR holds a one-time join secret,
+  never a key.*
 - The bundle never contains Plaid tokens, the client ID, the secret, cursors or the Nearby key.
+  *Superseded 2026-12-11 in part: still true of every bundle, but with the recovery key on, the main device puts the
+  tokens and cursors in iCloud, sealed to the recovery key alone (sync encryption design, section 8).*
 - Received bundles are decoded and validated before anything is written; a malformed or wrong-version bundle
   is rejected whole.
 - Any bundle kept on disk uses the store's file protection and is excluded from backups.
 - Nearby key: Keychain, this device only. Unpairing deletes it on that device.
+  *Superseded 2026-12-11 (sync encryption design): there's no Nearby pairing key; each device keeps its identity and
+  the group key in the Keychain, this device only, and leaving the group deletes them.*
 
 ## Setup this needs
 
