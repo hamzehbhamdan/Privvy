@@ -64,6 +64,17 @@ struct CLILineEditorTests {
         #expect(e.cursor == 5)
     }
 
+    /// A tab pasted from a spreadsheet or a table separates what's on either side: it becomes a space, where any
+    /// other control character is dropped.
+    @Test func pastedTabBecomesASpace() {
+        var e = CLILineEditor()
+        #expect(e.handle(.paste("Coffee\t4.50")) == .edited)
+        #expect(e.text == "Coffee 4.50")
+        _ = e.handle(.paste("\ta\t\tb\u{7}c\u{1B}d"))
+        #expect(e.text == "Coffee 4.50 a  bcd")
+        #expect(e.cursor == e.text.count)
+    }
+
     @Test func bigPasteInsertsAll() {
         var e = typed("x")
         let big = String(repeating: "ab\n", count: 3334).prefix(10_000)

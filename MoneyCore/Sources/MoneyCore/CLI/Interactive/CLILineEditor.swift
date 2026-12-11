@@ -81,7 +81,12 @@ public struct CLILineEditor: Equatable, Sendable {
                 lastWasBreak = true
             } else {
                 lastWasBreak = false
-                if !c.unicodeScalars.contains(where: { $0.properties.generalCategory == .control }) { out.append(c) }
+                // A tab separates what's on either side ("Coffee⇥4.50"), so it's a space; other controls go.
+                if c == "\t" {
+                    out.append(" ")
+                } else if !c.unicodeScalars.contains(where: { $0.properties.generalCategory == .control }) {
+                    out.append(c)
+                }
             }
         }
         return out
