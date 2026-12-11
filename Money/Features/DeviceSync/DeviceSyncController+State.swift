@@ -43,33 +43,16 @@ extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
     /// Back to a fresh state, the journal gone with the old one (`DeviceSyncCoordinator.resetState`).
     func resetState() { core.resetState() }
 
-    func takeSnapshot() -> (DeviceSyncState, Int)? {
-        guard let state = loadState() else { return nil }
-        outside = []
-        return (state, outsideSeq)
-    }
+    /// The state a cycle works from, and how many changes were made outside one so far
+    /// (`DeviceSyncCoordinator.takeSnapshot`).
+    func takeSnapshot() -> (DeviceSyncState, Int)? { core.takeSnapshot() }
 
     /// Takes a state a cycle worked out, with any change made outside it meanwhile put back on top, and saves it in
-    /// the background.
-    func commit(_ s: DeviceSyncState, since seq: Int) {
-        state = withOutsideChanges(s, since: seq)
-        saveState()
-        publish()
-    }
+    /// the background (`DeviceSyncCoordinator.commit`).
+    func commit(_ s: DeviceSyncState, since seq: Int) { core.commit(s, since: seq) }
 
-    /// The same, returning once the state is on disk (or throwing if it couldn't be saved).
-    func commitNow(_ s: DeviceSyncState, since seq: Int) async throws {
-        let s = withOutsideChanges(s, since: seq)
-        state = s
-        publish()
-        try await enqueueSave(s).value
-    }
-
-    private func withOutsideChanges(_ s: DeviceSyncState, since seq: Int) -> DeviceSyncState {
-        var s = s
-        for entry in outside where entry.seq > seq { entry.change(&s) }
-        return s
-    }
+    /// The same, returning once the state is on disk, or throwing (`DeviceSyncCoordinator.commitNow`).
+    func commitNow(_ s: DeviceSyncState, since seq: Int) async throws { try await core.commitNow(s, since: seq) }
 
     /// A change made outside a cycle, saved now and kept for a running cycle's commit
     /// (`DeviceSyncCoordinator.changeOutside`).

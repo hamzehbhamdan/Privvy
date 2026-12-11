@@ -64,6 +64,38 @@ extension DeviceSyncCoordinator {
         return s
     }
 
+    // MARK: A cycle's state
+
+    /// The state a cycle works from, and how many changes were made outside one so far: a change made after it goes back
+    /// on top of what the cycle commits. Nil while the state can't be loaded.
+    public func takeSnapshot() -> (DeviceSyncState, Int)? {
+        guard let state = loadState() else { return nil }
+        outside = []
+        return (state, outsideSeq)
+    }
+
+    /// Takes a state a cycle worked out, with any change made outside it meanwhile put back on top, and saves it in
+    /// the background.
+    public func commit(_ s: DeviceSyncState, since seq: Int) {
+        state = withOutsideChanges(s, since: seq)
+        saveState()
+        screen?.stateWasChanged()
+    }
+
+    /// The same, returning once the state is on disk (or throwing if it couldn't be saved).
+    public func commitNow(_ s: DeviceSyncState, since seq: Int) async throws {
+        let s = withOutsideChanges(s, since: seq)
+        state = s
+        screen?.stateWasChanged()
+        try await storage?.saveStateFile(s).value
+    }
+
+    private func withOutsideChanges(_ s: DeviceSyncState, since seq: Int) -> DeviceSyncState {
+        var s = s
+        for entry in outside where entry.seq > seq { entry.change(&s) }
+        return s
+    }
+
     // MARK: Removals made here
 
     /// A bank or imported statement was removed here: the other device removes it too. With sync off (`isOn` false),

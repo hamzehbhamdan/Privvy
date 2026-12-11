@@ -355,4 +355,36 @@ struct DeviceSyncCoordinatorTests {
         phone.core.restoredBackup(before: [kept, other], after: [kept], isOn: false)
         #expect(phone.saved?.removals.keys.sorted() == ["item-1", "item-4"])
     }
+
+    /// A cycle's snapshot starts the changes kept for it over. Its commit puts back on top only the changes made after
+    /// the snapshot, and saves; commitNow returns once saved. With another role's records there's no snapshot.
+    @Test func aCycleCommitsWithTheChangesMadeOutsideItOnTop() async throws {
+        let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
+        _ = phone.loadState()
+        #expect(await phone.core.gate.enter())
+        phone.core.changeOutside { $0.receivedItemIDs.insert("before") }
+        let (snapshot, seq) = try #require(phone.core.takeSnapshot())
+        #expect(seq == 1 && phone.core.outside.isEmpty && snapshot.receivedItemIDs == ["before"])
+        phone.core.changeOutside { $0.groupNotice = .removed }
+
+        var worked = snapshot
+        worked.peerDeviceID = "sim-mac-a"
+        phone.core.commit(worked, since: seq)
+        #expect(phone.saved?.peerDeviceID == "sim-mac-a" && phone.saved?.groupNotice == .removed)
+        #expect(phone.core.state?.receivedItemIDs == ["before"])
+
+        let (again, seq2) = try #require(phone.core.takeSnapshot())
+        phone.core.changeOutside { $0.receivedFrom = "sim-mac-a" }
+        var worked2 = again
+        worked2.peerDeviceID = nil
+        try await phone.core.commitNow(worked2, since: seq2)
+        #expect(phone.saved?.peerDeviceID == nil && phone.saved?.receivedFrom == "sim-mac-a")
+        #expect(phone.saved?.groupNotice == .removed)
+        phone.core.gate.leave()
+
+        phone.saveState(DeviceSyncState(deviceID: "sim-mac-a", role: .mac))
+        try phone.relaunch()
+        _ = phone.core.loadState()
+        #expect(phone.core.takeSnapshot() == nil)
+    }
 }

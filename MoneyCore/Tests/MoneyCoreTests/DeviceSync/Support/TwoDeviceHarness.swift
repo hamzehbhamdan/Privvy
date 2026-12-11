@@ -461,6 +461,13 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         core.keyringRead = .success(nil)
     }
 
+    /// The coordinator's `takeSnapshot`: the state a cycle works from. One the coordinator can't load is a failure,
+    /// recorded with the seed, as `loadState`'s is.
+    func takeSnapshot() -> (DeviceSyncState, Int) {
+        if let snapshot = core.takeSnapshot() { return snapshot }
+        return (loadState(), core.outsideSeq)
+    }
+
     /// This device as it asks to join (the coordinator's `member`): its engine is the state's, and its join date is set
     /// by the main that adds it.
     func joinMember(_ k: SyncKeyring) -> SyncMember {

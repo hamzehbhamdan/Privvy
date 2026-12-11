@@ -318,11 +318,12 @@ final class SimWorld {
 
     // MARK: The controller: cycles
 
-    /// `build`: settle, observe, make the bundle; the state is saved.
+    /// `build`: settle, observe, make the bundle; the state is committed (the coordinator's `takeSnapshot` and
+    /// `commit`).
     func build(_ d: SimDevice) async throws -> DeviceSyncPrepared {
-        let state = await d.loadState()
+        let (state, seq) = await d.takeSnapshot()
         let prepared = try await DeviceSyncApply.prepare(state, io: d.io, now: now(d))
-        await d.saveState(prepared.state)
+        await d.core.commit(prepared.state, since: seq)
         await d.wentOut(session: prepared.state.sessionID)
         try checkBundle(prepared.data, from: d)
         built[d.deviceID, default: []].append(prepared.data)
