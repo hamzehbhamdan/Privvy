@@ -49,6 +49,35 @@ import Testing
         #expect(!FileManager.default.fileExists(atPath: url.path))
     }
 
+    /// macOS refuses the sandboxed Mac app a `group.` container its profile doesn't list, so the Mac uses a
+    /// team-prefixed group. The iPhone keeps `group.`, which its profile does list.
+    @Test func macUsesTheTeamPrefixedGroup() {
+        #if os(macOS)
+        #expect(WidgetSnapshotFile.appGroup == "ABCDE12345.com.example.money")
+        #else
+        #expect(WidgetSnapshotFile.appGroup == "group.com.example.money")
+        #endif
+    }
+
+    /// The writer (the app) and the reader (the widget extension) must both claim the group the code opens.
+    @Test func entitlementsClaimTheSnapshotGroup() throws {
+        var root = URL(fileURLWithPath: #filePath)
+        for _ in 0..<5 { root.deleteLastPathComponent() }
+        func groups(_ path: String) throws -> [String] {
+            let data = try Data(contentsOf: root.appendingPathComponent(path))
+            let plist = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
+            return plist?["com.apple.security.application-groups"] as? [String] ?? []
+        }
+        for mac in ["MoneyMac/Resources/Finances.entitlements", "MoneyMac/Widgets/FinancesWidgets.entitlements"] {
+            let g = try groups(mac)
+            #expect(g.contains("$(TeamIdentifierPrefix)com.example.money"), "\(mac)")
+            #expect(!g.contains { $0.hasPrefix("group.") }, "\(mac) claims a group. container macOS refuses")
+        }
+        for phone in ["Money/Resources/Money.entitlements", "MoneyWidgets/MoneyWidgets.entitlements"] {
+            #expect(try groups(phone) == ["group.com.example.money"], "\(phone)")
+        }
+    }
+
     @Test func snapshotHoldsNoIdentifiers() throws {
         let data = try JSONEncoder().encode(sample(free: 100))
         let text = String(decoding: data, as: UTF8.self)

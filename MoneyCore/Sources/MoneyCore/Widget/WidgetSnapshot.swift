@@ -119,7 +119,14 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
 /// Reads and writes the snapshot file. The file is protected until first unlock, like the store (D7), so widgets can
 /// render while the phone is locked after it has been unlocked once since restart.
 public enum WidgetSnapshotFile {
+    /// macOS lets a sandboxed app into a `group.` container only when its provisioning profile lists the group, and
+    /// the team's Mac profiles don't: TCC refuses the app without a prompt and the write fails. A team-prefixed group
+    /// needs no profile, so the Mac app and its widgets use one. Matches `$(TeamIdentifierPrefix)com.example.money`.
+    #if os(macOS)
+    public static let appGroup = "ABCDE12345.com.example.money"
+    #else
     public static let appGroup = "group.com.example.money"
+    #endif
     public static let fileName = "widget-snapshot.json"
 
     /// The App Group file URL, or nil when the App Group isn't available (unsigned builds).
