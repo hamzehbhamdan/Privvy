@@ -132,7 +132,7 @@ public struct CLIInlineScreen: Equatable, Sendable {
         below.append(fit([CLISpan("  " + status, .dim)]))
 
         guard width >= Self.minimumBoxWidth else {
-            return CLIFrame(lines: [fit([CLISpan("› " + editor.text)])] + below)
+            return CLIFrame(lines: [fit([CLISpan("› " + String(editor.text.map(Self.drawable)))])] + below)
         }
 
         // " › " takes three columns after the border, and one is kept free before the right border.

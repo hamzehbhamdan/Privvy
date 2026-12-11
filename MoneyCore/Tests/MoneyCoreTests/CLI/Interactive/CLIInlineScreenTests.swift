@@ -177,15 +177,18 @@ struct CLIInlineScreenTests {
         for viaPaste in [false, true] {
             var s = CLIInlineScreen()
             if viaPaste { _ = s.handle(.paste(nasty)) } else { for c in nasty { _ = s.handle(.char(c)) } }
-            for width in [80, 30, 12] {
+            for width in [80, 30, 12, 9, 5, 1] {
                 for color in [false, true] {
                     let f = s.frame(width: width, color: color)
+                    for line in f.lines { #expect(w(line) <= width) }
                     let all = f.lines.joined()
                     #expect(!all.contains("\u{9B}") && !all.contains("\u{202E}") && !all.contains("\u{2066}"))
                     #expect(!all.contains("\t") && !all.contains("\u{1B}[31m"))
-                    for line in f.lines[0 ..< 3] { #expect(w(line) == width) }
-                    let col = f.cursorColumn ?? -1
-                    #expect(col > 0 && col < width - 1)
+                    if width >= 10 {
+                        for line in f.lines[0 ..< 3] { #expect(w(line) == width) }
+                        let col = f.cursorColumn ?? -1
+                        #expect(col > 0 && col < width - 1)
+                    }
                 }
             }
         }
