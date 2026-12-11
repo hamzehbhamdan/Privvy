@@ -35,10 +35,10 @@ extension AskData {
     enum ChartSubject: String { case spending, income, netWorth = "net worth", investments }
     enum ChartSplit: String { case month, week, day, category, merchant }
 
-    public static let chartPeriods = ["past week", "this month", "last month", "3 months", "6 months", "12 months", "this year"]
+    static let chartPeriods = ["past week", "this month", "last month", "3 months", "6 months", "12 months", "this year"]
 
     /// A period the question names outright. It wins over the model's pick, which can drift on small models.
-    public static func periodHint(_ question: String) -> String? {
+    static func periodHint(_ question: String) -> String? {
         let q = question.lowercased()
         func has(_ words: String...) -> Bool { words.contains { q.contains($0) } }
         if has("this year", "year to date", "ytd") { return "this year" }
@@ -65,8 +65,8 @@ extension AskData {
     }
 
     /// Builds the chart and the short text the model gets back. Never throws: bad input becomes an error result.
-    public func chart(subject rawSubject: String, by rawSplit: String, period: String, category: String?, merchant: String?,
-                      title rawTitle: String) async -> AskResult {
+    func chart(subject rawSubject: String, by rawSplit: String, period: String, category: String?, merchant: String?,
+               title rawTitle: String) async -> AskResult {
         guard let subject = ChartSubject(rawValue: rawSubject.lowercased().trimmingCharacters(in: .whitespaces)) else {
             return badChart("unknown subject \(rawSubject)")
         }

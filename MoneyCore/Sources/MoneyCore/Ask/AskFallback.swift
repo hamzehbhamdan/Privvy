@@ -5,7 +5,7 @@ import Foundation
 public enum AskFallback {
     public static let help = "I can answer questions about spending, income, upcoming bills, your budget, net worth and balances. Try one of the questions below."
 
-    public static func answer(_ question: String, data: AskData, range: DayRange? = nil) async -> (text: String, results: [AskResult])? {
+    static func answer(_ question: String, data: AskData, range: DayRange? = nil) async -> (text: String, results: [AskResult])? {
         let q = question.lowercased()
         func has(_ words: String...) -> Bool { words.contains { q.contains($0) } }
         let ctx = AskContext(question: question, range: range ?? QueryParser.period(in: question, today: data.today)?.range(today: data.today))
@@ -62,7 +62,7 @@ public enum AskFallback {
     }
 
     /// The chart a plain reading of the question asks for, or nil when it doesn't ask for one.
-    public static func chart(_ question: String, data: AskData) async -> AskResult? {
+    static func chart(_ question: String, data: AskData) async -> AskResult? {
         guard wantsChart(question) else { return nil }
         let q = question.lowercased()
         func has(_ words: String...) -> Bool { words.contains { q.contains($0) } }

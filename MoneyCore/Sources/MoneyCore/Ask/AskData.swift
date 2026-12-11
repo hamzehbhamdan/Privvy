@@ -45,7 +45,7 @@ public struct AskData: Sendable {
         return r
     }
 
-    public func bad(_ tool: String, _ why: String) -> AskResult {
+    func bad(_ tool: String, _ why: String) -> AskResult {
         AskResult(tool: tool, source: nil, detail: "Error: \(why)", sentence: "I couldn't read that request (\(why)).")
     }
 
@@ -259,7 +259,7 @@ public struct AskData: Sendable {
 
     // MARK: Income
 
-    public func income(from: String, to: String, context ctx: AskContext = .init()) -> AskResult {
+    func income(from: String, to: String, context ctx: AskContext = .init()) -> AskResult {
         let r = dates(from, to, ctx)
         let when = r.phrase(today: today)
         let lines = insights.summary.income(range: r).filter { $0.cents > 0 }
@@ -328,8 +328,8 @@ public struct AskData: Sendable {
                          sentence: sentence, range: range)
     }
 
-    public func findTransactions(words: String, category: String?, minDollars: Double?, maxDollars: Double?,
-                                 from: String, to: String, context ctx: AskContext = .init()) async -> AskResult {
+    func findTransactions(words: String, category: String?, minDollars: Double?, maxDollars: Double?,
+                          from: String, to: String, context ctx: AskContext = .init()) async -> AskResult {
         var q = TransactionQuery(text: words.trimmingCharacters(in: .whitespaces).lowercased())
         if let category, !category.isEmpty {
             switch SpendingSubject.resolve(category, categories: categories) {
@@ -363,7 +363,7 @@ public struct AskData: Sendable {
         return findTransactions(query: q, merchants: found, phrase: phrase)
     }
 
-    public func topMerchants(from: String, to: String, limit: Int, context ctx: AskContext = .init()) -> AskResult {
+    func topMerchants(from: String, to: String, limit: Int, context ctx: AskContext = .init()) -> AskResult {
         let r = dates(from, to, ctx)
         let when = r.phrase(today: today)
         let top = insights.summary.topMerchants(range: r, limit: min(max(limit, 1), 10))
@@ -411,7 +411,7 @@ public struct AskData: Sendable {
                          detail: "Budget for \(m.title). \(head)\n" + lines.joined(separator: "\n"), sentence: sentence)
     }
 
-    public func netWorth(range name: String) -> AskResult {
+    func netWorth(range name: String) -> AskResult {
         let key = name.lowercased().trimmingCharacters(in: .whitespaces)
         let (range, label): (NetWorthRange, String) = switch key {
         case "1w": (.oneWeek, "the past week")
@@ -438,7 +438,7 @@ public struct AskData: Sendable {
                          sentence: "Over \(label) your net worth went from \(money(c.startCents)) to \(money(c.endCents)), \(dir) \(money(abs(c.deltaCents))). The low was \(money(c.minCents)) and the high \(money(c.maxCents)).")
     }
 
-    public func recurring(upcomingDays: Int) -> AskResult {
+    func recurring(upcomingDays: Int) -> AskResult {
         let days = min(max(upcomingDays, 1), 60)
         let items = insights.upcoming(days: days)
         let end = today.adding(days: days - 1)
@@ -462,7 +462,7 @@ public struct AskData: Sendable {
                          detail: "Upcoming through \(end.iso): \(list). Payments total \(money(totalOut)).", sentence: sentence)
     }
 
-    public func accounts() -> AskResult {
+    func accounts() -> AskResult {
         // Grouped as Home groups them, so Ask and Home never disagree about what's checking or other assets.
         let parts = NetWorthParts.build(insights)
         let shown = insights.ledger.accounts.filter { !$0.isHidden }

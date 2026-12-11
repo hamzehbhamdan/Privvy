@@ -12,12 +12,6 @@ public struct OllamaAsk {
     let think: Bool?
     let client: any OllamaChatting
 
-    public init(model: String, think: Bool?, client: any OllamaChatting = OllamaClient()) {
-        self.model = model
-        self.think = think
-        self.client = client
-    }
-
     /// Tool rounds before the model must answer with what it has.
     static let maxRounds = 8
     /// Earlier questions and answers carried into a new question.
@@ -25,15 +19,15 @@ public struct OllamaAsk {
     /// Times the model is asked to fix an answer whose figures didn't come from a tool, before giving up on it.
     static let maxCorrections = 2
 
-    public struct Outcome {
-        public var text: String
-        public var results: [AskResult]
+    struct Outcome {
+        var text: String
+        var results: [AskResult]
     }
 
     /// `known` is every figure the chat's tools have produced so far, so `calculate` can tell a real figure from a
     /// made-up one. `progress` hears what's happening, for the line under the question.
-    public func answer(_ question: String, history: [(question: String, answer: String)], data: AskData, context: AskContext,
-                       known: [Cents], progress: @escaping @MainActor (String) -> Void) async throws -> Outcome {
+    func answer(_ question: String, history: [(question: String, answer: String)], data: AskData, context: AskContext,
+                known: [Cents], progress: @escaping @MainActor (String) -> Void) async throws -> Outcome {
         var messages: [OllamaMessage] = [.init(role: .system, content: AskInstructions.ollama(today: data.today))]
         for h in history.suffix(Self.historyLimit) {
             messages.append(.init(role: .user, content: h.question))
@@ -116,14 +110,12 @@ public struct OllamaAsk {
         #endif
     }
 
-    static func traced(_ what: String) -> Bool { trace(what); return true }
-
     /// Reasoning some models write into the answer itself, removed.
     public static func withoutThinking(_ text: String) -> String { OllamaClient.withoutThinking(text) }
 
     /// True when a question weighs periods against each other ("compare", "than last month", "month to month"), so
     /// the one period it names mustn't override the model's dates for every tool.
-    public static func comparesPeriods(_ question: String) -> Bool {
+    static func comparesPeriods(_ question: String) -> Bool {
         let q = " " + question.lowercased() + " "
         return [" compar", " vs", "versus", " than ", "differ", "change", "trend", "month to month", "each month",
                 "per month", "by month", "every month", " average", " both ", " and last ", " and this "].contains { q.contains($0) }

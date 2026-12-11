@@ -8,8 +8,8 @@ extension AskData {
     /// With no dates named, the file has all of them.
     ///
     /// The model is told counts and totals only, never a row: the rows go into the file, for the person.
-    public func export(what: String, format: String, words: String, category: String, account: String, investment: String,
-                       from: String, to: String, context ctx: AskContext) async -> AskResult {
+    func export(what: String, format: String, words: String, category: String, account: String, investment: String,
+                from: String, to: String, context ctx: AskContext) async -> AskResult {
         let ledger = insights.ledger
         let asked = ExportIntent.parse(ctx.question, ledger: ledger, today: today)
         let back = ExportIntent.refersBack(ctx.question) && !asked.namesSubject
@@ -160,7 +160,7 @@ extension ExportRequest {
 
 extension AskFallback {
     /// An export worked out without a model, from the question (and, for "export those", the one before it).
-    public static func export(_ question: String, data: AskData, range: DayRange?, previous: String?) async -> AskResult {
+    static func export(_ question: String, data: AskData, range: DayRange?, previous: String?) async -> AskResult {
         await data.export(what: "", format: "", words: "", category: "", account: "", investment: "", from: "", to: "",
                           context: AskContext(question: question, range: range, previous: previous))
     }
