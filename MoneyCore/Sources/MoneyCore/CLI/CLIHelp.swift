@@ -182,6 +182,8 @@ public enum CLIHelp {
             Usage: finances networth [options]
 
             Net worth now, grouped as on Home: checking, savings, investments, other assets and what you owe.
+            In --json, cashCents is other assets (manual assets and accounts of kind other), checkingCents is bank
+            accounts other than savings, and owedCents is cards and loans.
 
             Options:
               --history 1m|3m|6m|1y|all   Also show how it changed over that time

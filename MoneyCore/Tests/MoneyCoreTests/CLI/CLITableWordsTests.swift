@@ -191,6 +191,12 @@ struct CLITableWordsTests {
         #expect(by("help") == "This is Finances' help text; the question wasn't answered.")
     }
 
+    /// `cashCents` kept its name when it came to mean other assets, so the networth help says what it holds.
+    @Test func netWorthHelpSaysWhatCashCentsHolds() {
+        let help = CLIHelp.text(topic: "networth")
+        #expect(help.contains("cashCents is other assets (manual assets and accounts of kind other)"))
+    }
+
     /// The settings table shows words, so the settings help lists the codes `settings set` takes.
     @Test func settingsHelpListsTheCodes() {
         let help = CLIHelp.text(topic: "settings")
