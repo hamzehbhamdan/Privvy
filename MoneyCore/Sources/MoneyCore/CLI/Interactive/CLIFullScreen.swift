@@ -49,11 +49,6 @@ public struct CLIFullScreen: Equatable, Sendable {
         }
     }
 
-    private var working: Bool {
-        if case .working = activity { return true }
-        return false
-    }
-
     private var onSettingsWithPicker: Bool { picker != nil && selected == Self.settingsIndex }
 
     // MARK: Keys
@@ -61,7 +56,7 @@ public struct CLIFullScreen: Equatable, Sendable {
     public mutating func handle(_ key: CLIKey, height: Int) -> Action {
         if key == .ctrl("c") { return .interrupt }
         if key == .escape, busy { return .stop }
-        if key == .enter, working { return .none }
+        if key == .enter, busy { return .none }
         switch focus {
         case .list: return handleList(key)
         case .pane: return handlePane(key, height: height)
@@ -223,7 +218,8 @@ public struct CLIFullScreen: Equatable, Sendable {
                     .printed(color: color))
             }
         } else {
-            let from = max(0, min(scroll, content.count))
+            // Clamped here too: the content can shrink (a refresh) while `scroll` still holds the old place.
+            let from = max(0, min(scroll, content.count - rows))
             out = Array(content[from ..< min(content.count, from + rows)])
         }
         return (0 ..< rows).map { $0 < out.count ? out[$0] : "" }

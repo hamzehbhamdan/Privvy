@@ -174,7 +174,10 @@ struct CLIFullScreenTests {
         let text = s.frame(width: 100, height: 30, color: false).lines.joined(separator: "\n")
         #expect(text.contains("CLI unlock lasts"))
         #expect(text.contains("❯ Access"))
-        #expect(text.contains("‹ Read only ›") || text.contains("‹ "))
+        let p = settingsPicker()
+        let labelWidth = CLISettingsPicker.Row.allCases.map { p.label($0).count }.max() ?? 0
+        let label = p.label(.access).padding(toLength: labelWidth, withPad: " ", startingAt: 0)
+        #expect(text.contains("❯ \(label)  ‹ \(p.value(.access)) ›"))
     }
 
     // MARK: Ask row and cursor
@@ -294,6 +297,19 @@ struct CLIFullScreenTests {
         #expect(s.scroll == 0)
     }
 
+    @Test func staleScrollIsClampedWhenTheContentShrinks() {
+        var s = sample()          // pane height 23
+        s.scroll = 17
+        s.content = (1 ... 30).map { "row \($0)" }
+        let f = s.frame(width: 100, height: 30, color: false)
+        #expect(f.lines[3].contains("row 8"))
+        #expect(f.lines[3 + 22].contains("row 30"))
+        s.content = (1 ... 10).map { "row \($0)" }
+        let short = s.frame(width: 100, height: 30, color: false)
+        #expect(short.lines[3].contains("row 1"))
+        #expect(short.lines[3 + 9].contains("row 10"))
+    }
+
     @Test func shortContentNeverScrolls() {
         var s = sample()
         s.content = ["a", "b"]
@@ -374,6 +390,18 @@ struct CLIFullScreenTests {
         s.activity = .working(spin: 0)
         #expect(s.handle(.enter, height: 30) == .none)
         #expect(s.editor.text == "next")
+    }
+
+    @Test func enterWhileWaitingForTouchIDDoesNothing() {
+        var s = sample()
+        s.focus = .ask
+        type(&s, "next")
+        s.activity = .touchID
+        #expect(s.handle(.enter, height: 30) == .none)
+        #expect(s.editor.text == "next")
+        s.focus = .list
+        #expect(s.handle(.enter, height: 30) == .none)
+        #expect(s.focus == .list)
     }
 
     @Test func controlCInterruptsAlways() {
