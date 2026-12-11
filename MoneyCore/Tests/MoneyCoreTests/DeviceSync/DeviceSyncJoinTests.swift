@@ -30,11 +30,13 @@ import Testing
         let answer: Bool
         private let state: Mutex<State>
 
-        /// A main (`leads`) has its group from the start, as after turning sync on; any other device has none.
-        init(_ name: String, _ role: DeviceRole, leads: Bool, answer: Bool = true) throws {
-            let identity = try DeviceIdentity.make()
-            let me = SyncMember(deviceID: identity.deviceID, engineID: UUID().uuidString, name: name, role: role,
-                                publicKey: identity.publicKey, joinedAt: DeviceSyncJoinTests.t0)
+        /// A main (`leads`) has its group from the start, as after turning sync on; any other device has none. A new
+        /// identity and engine ID unless given.
+        init(_ name: String, _ role: DeviceRole, leads: Bool, answer: Bool = true, identity given: DeviceIdentity? = nil,
+             engineID: String? = nil) throws {
+            let identity = try given ?? DeviceIdentity.make()
+            let me = SyncMember(deviceID: identity.deviceID, engineID: engineID ?? UUID().uuidString, name: name,
+                                role: role, publicKey: identity.publicKey, joinedAt: DeviceSyncJoinTests.t0)
             self.identity = identity
             self.me = me
             self.answer = answer
@@ -441,6 +443,34 @@ import Testing
             #expect(after == before && after.syncKey == before.syncKey && after.members.map(\.deviceID) == [phone.id])
             #expect(mac.group == nil)
         }
+    }
+
+    @Test func joinUnderAMembersIDWithAnotherKeyIsRefused() async throws {
+        // The phone leads and scans. The Mac joined first; then a code claims the Mac's device ID (and engine ID) with
+        // a key of its own. Even after Add, the welcome's `adding` refuses: the Mac keeps its place and key.
+        let phone = try Device("Jordan's iPhone", .phone, leads: true)
+        let mac = try Device("Jordan's MacBook Pro", .mac, leads: false)
+        let first = JoinOffer(deviceID: mac.id, now: Self.t0, uptime: Self.u0)
+        let joined = await Self.join(shower: mac, offer: first, scanner: phone, code: try Self.scanned(first))
+        guard case .added = try joined.scanner.get() else { Issue.record("The phone didn't add the Mac"); return }
+        let before = try #require(phone.group)
+
+        let claimed = try DeviceIdentity(deviceID: mac.id,
+                                         seed: XWingMLKEM768X25519.PrivateKey.generate().seedRepresentation)
+        let impostor = try Device("Jordan's MacBook Pro", .mac, leads: false, identity: claimed,
+                                  engineID: mac.me.engineID)
+        #expect(impostor.id == mac.id && impostor.me.publicKey != mac.me.publicKey)
+        let offer = JoinOffer(deviceID: impostor.id, now: Self.t0, uptime: Self.u0)
+
+        let ended = await Self.join(shower: impostor, offer: offer, scanner: phone, code: try Self.scanned(offer))
+
+        #expect(ended.scanner == .failure(.forged))
+        // The leader hangs up without a welcome: the guest gets nothing it could open.
+        #expect(ended.shower == .failure(.connectionFailed))
+        #expect(impostor.group == nil)
+        let after = try #require(phone.group)
+        #expect(after == before && after.syncKey == before.syncKey && after.epoch == before.epoch)
+        #expect(after.member(mac.id)?.publicKey == mac.identity.publicKey)
     }
 
     @Test func spentOrExpiredCodeIsRefusedByTheShower() async throws {

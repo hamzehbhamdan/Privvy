@@ -39,14 +39,11 @@ final class DeviceSyncController {
         case demo, notReady
         /// A join was asked for with sync off.
         case syncOff
-        /// The main's group is full: the device that stopped syncing is removed first.
-        case groupFull
         var errorDescription: String? {
             switch self {
             case .demo: "End the demo to set up sync."
             case .notReady: "Sync isn't ready yet. Unlock your \(Device.model) and try again."
             case .syncOff: "Turn sync on first, then try again."
-            case .groupFull: "Remove the device that stopped syncing first, then try again."
             }
         }
     }
@@ -159,6 +156,8 @@ final class DeviceSyncController {
     /// The main's "Add?" waiting for `answerAdd`, and which ask it is.
     @ObservationIgnored var addAnswer: CheckedContinuation<Bool, Never>?
     @ObservationIgnored var addAsk: UUID?
+    /// How this device, leading the join under way, said no; nil until it does. Its line replaces the guest's.
+    @ObservationIgnored var addRefused: AddRefused?
     /// A scan's join runs.
     @ObservationIgnored var scanning = false
     /// Whether the listener is running or stale, its failures and when it last started (`DeviceSyncListenerPolicy`).

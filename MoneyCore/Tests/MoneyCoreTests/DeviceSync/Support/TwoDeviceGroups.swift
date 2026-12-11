@@ -185,13 +185,20 @@ extension SimWorld {
         let me = SyncMember(deviceID: k.identity.deviceID, engineID: d.deviceID, name: d.label, role: d.role,
                             publicKey: k.identity.publicKey, joinedAt: SyncStamp.baselineDate)
         let store = d.keyring, at = now(d)
-        return JoinSide(identity: k.identity, me: me, mayLead: leads, confirm: { _ in true },
+        // As the controller: the person says Add to anything the main doesn't refuse without asking.
+        return JoinSide(identity: k.identity, me: me, mayLead: leads,
+                        confirm: { member in
+                            guard let g = try? store.load()?.group else { return false }
+                            return SyncGroupRules.addRefusal(member, to: g) == nil
+                        },
                         welcome: { member in try Self.welcome(member, store: store, now: at) })
     }
 
-    /// On the leader, after Add: the group with the member in it, saved before the welcome goes.
+    /// On the leader, after Add: the group with the member in it, saved before the welcome goes. The refusals are
+    /// checked again first, as the controller does.
     static func welcome(_ m: SyncMember, store: MemorySyncKeyringStore, now: Date) throws -> JoinWelcome {
         guard var k = try store.load(), let g = k.group, let signer = k.signer else { throw DeviceSyncError.notInGroup }
+        guard SyncGroupRules.addRefusal(m, to: g) == nil else { throw DeviceSyncError.cancelled }
         let joined = SyncMember(deviceID: m.deviceID, engineID: m.engineID, name: m.name, role: m.role,
                                 publicKey: m.publicKey, joinedAt: now)
         let (next, record) = try g.adding(joined, signer: signer, now: now)

@@ -140,6 +140,42 @@ import Testing
                                          showed: true) == .keep)
     }
 
+    @Test func mainRefusesWithoutAskingOnlyWhatItCantAdd() throws {
+        let g = try groups()
+        let alone = try #require(g.alone.group), two = try #require(g.joined.group)
+        func refusal(_ m: SyncMember, _ group: SyncGroup) -> SyncGroupRules.AddRefusal? {
+            SyncGroupRules.addRefusal(m, to: group)
+        }
+        func copy(_ m: SyncMember, engineID: String? = nil, role: DeviceRole? = nil, key: Data? = nil) -> SyncMember {
+            SyncMember(deviceID: m.deviceID, engineID: engineID ?? m.engineID, name: "Renamed", role: role ?? m.role,
+                       publicKey: key ?? m.publicKey, joinedAt: t0 + 600)
+        }
+        // A new device with room for it, and the same device scanning again (even with no room, and renamed): asked.
+        #expect(refusal(g.mac.member, alone) == nil)
+        #expect(refusal(g.mac.member, two) == nil && refusal(copy(g.mac.member), two) == nil)
+
+        // Another device when the group is full: the one that stopped syncing is removed first.
+        let another = try DeviceSyncKeysTests.device("Another Mac", .mac)
+        #expect(refusal(another.member, two) == .full)
+
+        // A member's device ID with another key: refused, full or not, before anything else.
+        let key = try DeviceIdentity.make().publicKey
+        #expect(refusal(copy(g.mac.member, key: key), two) == .forged)
+        #expect(refusal(copy(g.mac.member, engineID: "other", key: key), two) == .forged)
+        #expect(refusal(copy(g.phone.member, key: key), alone) == .forged)
+
+        // The same device under another entry: its own entry with another engine ID or role, or another member's
+        // engine ID (after a restore). That entry is removed first, so it wins over a full group.
+        #expect(refusal(copy(g.mac.member, engineID: "another engine"), two) == .clash)
+        #expect(refusal(copy(g.mac.member, role: .phone), two) == .clash)
+        let restored = SyncMember(deviceID: another.id, engineID: g.mac.member.engineID, name: "Mac", role: .mac,
+                                  publicKey: another.identity.publicKey, joinedAt: t0)
+        #expect(refusal(restored, two) == .clash)
+        let sharesMain = SyncMember(deviceID: another.id, engineID: g.phone.member.engineID, name: "Mac", role: .mac,
+                                    publicKey: another.identity.publicKey, joinedAt: t0)
+        #expect(refusal(sharesMain, alone) == .clash)
+    }
+
     // MARK: Upgrade
 
     @Test func legacyIsAPairingOrAPeerWithoutAGroup() throws {

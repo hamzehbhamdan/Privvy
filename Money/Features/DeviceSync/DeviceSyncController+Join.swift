@@ -10,6 +10,15 @@ private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 /// (`pendingAdd`, `answerAdd`) and saves the group with the new member before it answers. The code and its secret live
 /// only in memory, in the offer, and go once it's spent or runs out.
 extension DeviceSyncController {
+    /// How the main said no to a join. The guest hears only "cancelled" and says "Your … didn't add this …"; the main
+    /// says its own reason instead.
+    enum AddRefused: Equatable {
+        /// Without asking, or again just before the welcome (`SyncGroupRules.addRefusal`): what to do first.
+        case refused(line: String)
+        /// The person chose Cancel, or the ask ended unanswered: no line.
+        case declined
+    }
+
     /// This device's monotonic clock: the one an offer judges its expiry by, never the wall clock.
     nonisolated static func uptime() -> Duration {
         .nanoseconds(clock_gettime_nsec_np(CLOCK_MONOTONIC))
@@ -22,6 +31,7 @@ extension DeviceSyncController {
     func showJoinCode() async {
         endJoin()
         joinProblem = nil
+        addRefused = nil
         guard let k = prepareJoin() else { return }
         let offer = JoinOffer(deviceID: k.identity.deviceID, now: Date(), uptime: Self.uptime())
         let token = UUID()
@@ -91,7 +101,7 @@ extension DeviceSyncController {
             if case DeviceSyncError.codeExpired = error {
                 joinProblem = DeviceSyncWording.Keys.codeExpired
             } else {
-                joinProblem = Self.sentence(for: error, during: .pairing)
+                joinProblem = failureLine(error)
             }
             let code = Self.code(error)
             log.notice("join ended, code \(code, privacy: .public)")
@@ -113,6 +123,7 @@ extension DeviceSyncController {
             return
         }
         guard let k = prepareJoin() else { return }
+        addRefused = nil
         scanning = true
         defer { scanning = false }
         let result: JoinResult
@@ -120,7 +131,7 @@ extension DeviceSyncController {
             result = try await JoinClient.run(code: code, endpoint: NearbyTLS.endpoint(serviceName: code.serviceName),
                                               side: joinSide(k))
         } catch {
-            joinProblem = Self.sentence(for: error, during: .pairing)
+            joinProblem = failureLine(error)
             let failureCode = Self.code(error)
             log.notice("join failed, code \(failureCode, privacy: .public)")
             return
@@ -129,6 +140,18 @@ extension DeviceSyncController {
     }
 
     // MARK: Both sides
+
+    /// The line for a join that ended with `error`. On the main that said no (`.cancelled`, as the guest also ends),
+    /// its own reason, or nil after the person's Cancel: never the guest's "Your … didn't add this …".
+    private func failureLine(_ error: Error) -> String? {
+        if case DeviceSyncError.cancelled = error, let refused = addRefused {
+            switch refused {
+            case .refused(let line): return line
+            case .declined: return nil
+            }
+        }
+        return Self.sentence(for: error, during: .pairing)
+    }
 
     /// Before a join: sync on, a readable keyring with this device's identity, and, on a device that may lead, its
     /// group (made now if it has none). Nil, with the reason on `joinProblem`, if it can't go ahead.
@@ -166,20 +189,24 @@ extension DeviceSyncController {
                         })
     }
 
-    /// The main, asked to add `m`. Refused without asking: a group that's full (the device that stopped syncing is
-    /// removed first), and an engine ID another member already has (after a restore, the old iPhone shares the new
-    /// one's). The same device scanning again is let through (`adding` replaces it). The ask ends with Cancel if the
-    /// join's task is cancelled (the other device is gone).
+    /// The main, asked to add `m`. Refused without asking (`SyncGroupRules.addRefusal`): a member's device ID with
+    /// another key, the same device under another entry (another engine ID or role, or another member's engine ID:
+    /// after a restore, the old iPhone shares the new one's), and a full group (the device that stopped syncing is
+    /// removed first). The same device scanning again, with its own key, is asked (`adding` replaces it). The ask ends
+    /// with Cancel if the join's task is cancelled (the other device is gone). Each no is kept on `addRefused`.
     private func askToAdd(_ m: SyncMember) async -> Bool {
-        guard let g = keyring?.group else { return false }
-        let full = g.member(m.deviceID) == nil && !g.mayAddDevice
-        let clash = g.members.contains { $0.deviceID != m.deviceID && $0.engineID == m.engineID }
-        guard !full, !clash else {
-            joinProblem = ControllerError.groupFull.errorDescription
+        guard let g = keyring?.group else {
+            addRefused = .refused(line: DeviceSyncWording.fallback)
             return false
         }
+        if let refusal = SyncGroupRules.addRefusal(m, to: g) {
+            refuseAdd(refusal, joining: m)
+            return false
+        }
+        // No, unless the person says Add.
+        addRefused = .declined
         let ask = UUID()
-        return await withTaskCancellationHandler {
+        let yes = await withTaskCancellationHandler {
             await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in
                 guard !Task.isCancelled else { return c.resume(returning: false) }
                 answerAdd(false)
@@ -193,6 +220,16 @@ extension DeviceSyncController {
                 self?.answerAdd(false)
             }
         }
+        if yes { addRefused = nil }
+        return yes
+    }
+
+    /// The main says no without asking, or again just before the welcome: its line says what to do first. The log
+    /// carries only the refusal's code.
+    private func refuseAdd(_ refusal: SyncGroupRules.AddRefusal, joining m: SyncMember) {
+        addRefused = .refused(line: DeviceSyncWording.addRefusal(refusal, joining: m.role))
+        let code = refusal.rawValue
+        log.notice("join refused, code \(code, privacy: .public)")
     }
 
     /// The person's answer to "Add '<name>'?". Also ends an ask nobody answers any more.
@@ -205,9 +242,14 @@ extension DeviceSyncController {
     }
 
     /// On the main, after Add: the group with the member in it, joined now, saved **before** the welcome goes, so no
-    /// device ever holds a group the main doesn't.
+    /// device ever holds a group the main doesn't. The refusals are checked again first, on the group as it is now: it
+    /// may have changed while "Add?" was up. Refused, the join ends with `.cancelled` and the main's own line.
     private func welcome(_ m: SyncMember) throws -> JoinWelcome {
         guard var k = try currentKeyring(), let g = k.group, let signer = k.signer else { throw DeviceSyncError.notInGroup }
+        if let refusal = SyncGroupRules.addRefusal(m, to: g) {
+            refuseAdd(refusal, joining: m)
+            throw DeviceSyncError.cancelled
+        }
         let joined = SyncMember(deviceID: m.deviceID, engineID: m.engineID, name: m.name, role: m.role,
                                 publicKey: m.publicKey, joinedAt: Date())
         let (next, record) = try g.adding(joined, signer: signer, now: Date())

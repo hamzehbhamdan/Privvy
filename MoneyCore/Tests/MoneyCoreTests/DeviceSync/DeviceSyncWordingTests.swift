@@ -81,6 +81,25 @@ import Testing
         #expect(say(.unsupportedVersion(3), on: "Mac") == "Update Finances on your iPhone and Mac so they can sync.")
     }
 
+    /// The main's own line for a join it refused without asking: what to do first, never the guest's "didn't add".
+    @Test func addRefusalsSayWhatToDoFirst() {
+        func say(_ r: SyncGroupRules.AddRefusal, _ role: DeviceRole = .mac) -> String {
+            DeviceSyncWording.addRefusal(r, joining: role)
+        }
+        #expect(say(.full) == "Remove the device that stopped syncing first, then try again.")
+        #expect(say(.clash) == "That Mac is already in the group. Remove its old entry first, then try again.")
+        #expect(say(.clash, .phone) == "That iPhone is already in the group. Remove its old entry first, then try again.")
+        #expect(say(.forged) == DeviceSyncWording.problem(for: DeviceSyncError.forged, during: .pairing,
+                                                          thisDevice: "iPhone", otherDevice: "Mac"))
+        for r in SyncGroupRules.AddRefusal.allCases {
+            for role in [DeviceRole.phone, .mac] {
+                let s = say(r, role)
+                #expect(isPlainSentence(s), "\(r): \(s)")
+                #expect(!s.contains("didn't add"), "\(r): \(s)")
+            }
+        }
+    }
+
     @Test func unknownErrorsGetTheGeneralSentence() {
         struct Odd: Error {}
         let unknown: [Error] = [Odd(), NSError(domain: NSOSStatusErrorDomain, code: -34_018), CancellationError(),

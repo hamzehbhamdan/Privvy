@@ -118,9 +118,11 @@ extension SyncGroup {
         return (group, try group.record(signer: signer, now: now))
     }
 
-    /// The next epoch, with `m` in it. A member with the same device ID is replaced (a new scan of a device that's
-    /// already in). More than 8 members is `.malformed`.
+    /// The next epoch, with `m` in it. A member with the same device ID and key is replaced (a new scan of a device
+    /// that's already in). A member's device ID with another key is `.forged`: a join never swaps a member's key, so
+    /// no one takes over a device's place by claiming its ID. More than 8 members is `.malformed`.
     public func adding(_ m: SyncMember, signer: MainSigner, now: Date) throws -> (SyncGroup, EpochRecord) {
+        if let existing = member(m.deviceID), existing.publicKey != m.publicKey { throw DeviceSyncError.forged }
         let others = members.filter { $0.deviceID != m.deviceID }
         guard others.count < Self.maxMembers else { throw DeviceSyncError.malformed }
         return try next(members: (others + [m]).sorted { $0.deviceID < $1.deviceID }, recoveryKey: recoveryKey,

@@ -308,6 +308,27 @@ import Testing
         #expect(try full.adding(last, signer: signer, now: t0).0.members.count == 8)
     }
 
+    @Test func addingRefusesSameDeviceWithAnotherKey() throws {
+        let p = try pair()
+        // A join claiming the Mac's device ID with a key of its own: refused, and the Mac keeps its place and key.
+        let impostor = try DeviceIdentity.make().publicKey
+        let claimed = SyncMember(deviceID: p.b.id, engineID: p.b.member.engineID, name: p.b.member.name, role: .mac,
+                                 publicKey: impostor, joinedAt: t0 + 120)
+        #expect(throws: DeviceSyncError.forged) { try p.a2.adding(claimed, signer: p.signer, now: t0 + 120) }
+        // The main's own ID with another key too: nothing replaces the main.
+        let main = SyncMember(deviceID: p.a.id, engineID: p.a.member.engineID, name: p.a.member.name, role: .phone,
+                              publicKey: impostor, joinedAt: t0 + 120)
+        #expect(throws: DeviceSyncError.forged) { try p.a2.adding(main, signer: p.signer, now: t0 + 120) }
+        #expect(p.a2.member(p.b.id)?.publicKey == p.b.identity.publicKey && p.a2.epoch == 2)
+
+        // The same device again, with its own key, is still replaced (a new scan): same members, one epoch on.
+        let again = SyncMember(deviceID: p.b.id, engineID: p.b.member.engineID, name: p.b.member.name, role: .mac,
+                               publicKey: p.b.identity.publicKey, joinedAt: t0 + 120)
+        let (a3, _) = try p.a2.adding(again, signer: p.signer, now: t0 + 120)
+        #expect(a3.epoch == 3 && a3.members.map(\.deviceID) == p.a2.members.map(\.deviceID))
+        #expect(a3.member(p.b.id)?.publicKey == p.b.identity.publicKey)
+    }
+
     // MARK: Members accepting epochs
 
     @Test func threeMemberRemoveLocksOutRemoved() throws {

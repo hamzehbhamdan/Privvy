@@ -35,7 +35,7 @@ public enum DeviceSyncWording {
             case .filesUnavailable:
                 return "Unlock your \(thisDevice), then try again."
             case .forged:
-                return moment == .pairing ? "That pairing didn't check out. Show a new code and scan it again."
+                return moment == .pairing ? forgedPairing
                     : "Something from your \(otherDevice) didn't check out, so it was skipped."
             case .stale:
                 return "Your \(otherDevice) sent an older copy, so it was skipped."
@@ -59,6 +59,20 @@ public enum DeviceSyncWording {
             return "Couldn't save the pairing on this \(thisDevice). Try again."
         }
         return fallback
+    }
+
+    /// A pairing whose check failed: a forged join, or one changed on the way.
+    static let forgedPairing = "That pairing didn't check out. Show a new code and scan it again."
+
+    /// On the main, a join it refused without asking (`SyncGroupRules.addRefusal`): what the person does first. `role`
+    /// is the joining device's. Said there instead of the guest's "Your … didn't add this …".
+    public static func addRefusal(_ refusal: SyncGroupRules.AddRefusal, joining role: DeviceRole) -> String {
+        let device = role == .phone ? "iPhone" : "Mac"
+        switch refusal {
+        case .full: return "Remove the device that stopped syncing first, then try again."
+        case .clash: return "That \(device) is already in the group. Remove its old entry first, then try again."
+        case .forged: return forgedPairing
+        }
     }
 
     /// A statement for an account the other device added (`DeviceSyncPolicy.isPeersCopy`): it's imported there.

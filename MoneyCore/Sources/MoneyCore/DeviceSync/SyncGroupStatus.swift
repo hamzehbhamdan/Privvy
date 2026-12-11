@@ -94,6 +94,32 @@ public enum SyncGroupRules {
         return canHoldBankLinks
     }
 
+    /// Why the main refuses to add a device without asking the person. The raw value is the code its log line carries.
+    public enum AddRefusal: Int, Equatable, Sendable, CaseIterable {
+        /// No room for another device: the one that stopped syncing is removed first.
+        case full = 1
+        /// It's already in the group under another entry: another member has its engine ID (after a restore, the old
+        /// iPhone shares the new one's), or its own entry has another engine ID or role. That entry is removed first.
+        case clash = 2
+        /// It claims a member's device ID with another key. A join never swaps a member's key.
+        case forged = 3
+    }
+
+    /// Whether the main refuses to add `m` to `g` without asking, and why; nil to ask "Add?". The same device
+    /// scanning again (its device ID, key, engine ID and role) is asked, even in a full group. Checked when the request
+    /// comes and again just before the welcome, since the group may change while "Add?" is up. In this order: a
+    /// member's ID with another key; the same device under another entry; then a full group.
+    public static func addRefusal(_ m: SyncMember, to g: SyncGroup) -> AddRefusal? {
+        let existing = g.member(m.deviceID)
+        if let existing {
+            guard existing.publicKey == m.publicKey else { return .forged }
+            guard existing.engineID == m.engineID, existing.role == m.role else { return .clash }
+        }
+        if g.members.contains(where: { $0.deviceID != m.deviceID && $0.engineID == m.engineID }) { return .clash }
+        if existing == nil, !g.mayAddDevice { return .full }
+        return nil
+    }
+
     /// What to do with the sync records after joining `other`. The group is always kept.
     /// The scanner applies `DeviceSyncPolicy.startsOverBeforePairing`. The shower lets go of a binding to another
     /// device, as a new code did before (`letPeerGo`); the same device, or none, is kept.
