@@ -29,6 +29,8 @@ struct CLIRequestHandler: CLIRequestHandling {
         static let lockedWhileAnswering = CLIError.lockedWhileAnsweringMessage
         /// Never seen: the client hung up before its answer.
         static let cancelled = "Cancelled."
+        /// Never seen: the transport reads a `cancel` itself and never hands it over.
+        static let nothingToCancel = "Nothing to cancel."
     }
 
     /// Completes "Finances is trying to …" on the prompt for `finances unlock` and for a locked command.
@@ -156,6 +158,9 @@ struct CLIRequestHandler: CLIRequestHandling {
         case .settingsSet:
             // Never let through: CLIAccess always sends it to `changeSetting`, for its own Touch ID.
             return .answer(Self.failure(request, .notAllowed, Message.notConfirmed))
+        case .cancel:
+            // Never handed over: the transport reads a cancel itself.
+            return .answer(Self.failure(request, .usage, Message.nothingToCancel))
         case .summary, .accounts, .transactions, .spending, .budget, .bills, .networth, .cashflow, .investments:
             // Checked last just before the snapshot is taken, in the same main-actor turn: nothing can lock in between.
             if let refusal = await openData(for: request, admittedAt: generation, cancelled: cancelled) {
@@ -346,6 +351,9 @@ struct CLIRequestHandler: CLIRequestHandling {
             case .status, .unlock, .lock, .ask, .settingsGet, .settingsSet:
                 // Never sent here: `allowed` answers these itself.
                 return failure(request, .other, "Finances couldn't answer that.")
+            case .cancel:
+                // Never handed over at all: the transport reads a cancel itself.
+                return failure(request, .usage, Message.nothingToCancel)
             }
             return success(request, payload)
         } catch {

@@ -4,14 +4,18 @@ import Foundation
 public enum CLIOp: String, Codable, Sendable, CaseIterable {
     case status, unlock, lock, summary, accounts, transactions, spending, budget, bills, networth, cashflow
     case investments, ask, settingsGet, settingsSet
+    /// Stops the request running on this connection. The transport reads it itself, so it never reaches the handler
+    /// and never gets an answer of its own: the stopped request answers `Cancelled.` in its place.
+    case cancel
 
     /// Changes the app's own settings, so each one needs its own Touch ID, with no window after it.
     public var isElevated: Bool { self == .settingsSet }
 
-    /// False for the ops that work while the CLI is locked (they are how it gets unlocked, or only report that).
+    /// False for the ops that work while the CLI is locked (they are how it gets unlocked, or only report that), and
+    /// for `cancel`, which only ever stops this connection's own request.
     public var needsUnlock: Bool {
         switch self {
-        case .status, .unlock, .lock: false
+        case .status, .unlock, .lock, .cancel: false
         default: true
         }
     }
@@ -101,6 +105,8 @@ extension CLIError {
     /// The app's refusal when Lock, or a change that ended the unlock, came while it worked out an answer it had
     /// already let through. (Access turned Off meanwhile gets the access-off refusal instead.)
     public static let lockedWhileAnsweringMessage = "Finances was locked while answering."
+    /// What a request stopped by the CLI's cancel frame answers (kind `other`).
+    public static let cancelledMessage = "Cancelled."
 
     /// True only for the plain "locked" refusal: a tool with a person at the terminal may ask again, this time with a
     /// Touch ID prompt. A refused request used up nothing, so asking again costs nothing. A lock that came while the

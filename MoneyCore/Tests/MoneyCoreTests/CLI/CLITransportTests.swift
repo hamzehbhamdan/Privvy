@@ -1,7 +1,8 @@
 // The local socket between `finances` and the Mac app, on real sockets in the temp folder: the peer check gate, many
-// exchanges on one connection, cancellation when the client hangs up, timeouts, and the socket file's lifecycle. The
-// code-signing verifier itself is exercised end to end in Task 10; here the gate is a test double. Every wait is
-// bounded, so a bug fails a test within seconds instead of hanging the suite. Test code never removes a file.
+// exchanges on one connection, cancellation when the client hangs up or sends a cancel frame, timeouts, and the socket
+// file's lifecycle. The code-signing verifier itself is exercised end to end in Task 10; here the gate is a test
+// double. Every wait is bounded, so a bug fails a test within seconds instead of hanging the suite. Test code never
+// removes a file.
 #if os(macOS)
 import Darwin
 import Foundation
@@ -89,12 +90,15 @@ struct CLITransportTests {
                                   lastSyncWithIPhone: nil, engine: "apple")
 
     static func reply(to request: CLIRequest, message: String? = nil) -> CLIResponse {
-        if let message { return CLIResponse(v: 1, op: request.op, data: nil, error: CLIError(kind: .other, message: message)) }
-        return CLIResponse(v: 1, op: request.op, data: .status(status), error: nil)
+        if let message {
+            return CLIResponse(v: CLICodec.version, op: request.op, data: nil,
+                               error: CLIError(kind: .other, message: message))
+        }
+        return CLIResponse(v: CLICodec.version, op: request.op, data: .status(status), error: nil)
     }
 
     static func request(_ op: CLIOp) -> CLIRequest {
-        CLIRequest(v: 1, op: op, interactive: false, args: CLIArgs())
+        CLIRequest(v: CLICodec.version, op: op, interactive: false, args: CLIArgs())
     }
 
     /// A short, unique socket path in the temp folder, so it fits in `sun_path`.
@@ -138,6 +142,34 @@ struct CLITransportTests {
         return condition()
     }
 
+    /// `eventually` for blocking code inside `offPool`: checks `condition` every 2 ms until it holds or `limit` passes.
+    static func blockUntil(within limit: Duration = .seconds(10), _ condition: () -> Bool) -> Bool {
+        let end = ContinuousClock.now + limit
+        while ContinuousClock.now < end {
+            if condition() { return true }
+            usleep(2_000)
+        }
+        return condition()
+    }
+
+    /// `ask` is the slow one: it waits until its call is cancelled, for at most `limit`, then gives its own answer
+    /// (`slowAnswer`), cancelled or not; what a stopped call answers is the transport's to say. Anything else is
+    /// answered at once, with the status payload.
+    static func slowAsk(limit: Duration) -> Handler {
+        Handler { request, cancelled in
+            guard request.op == .ask else { return CLITransportTests.reply(to: request) }
+            _ = await CLITransportTests.wait(for: cancelled, limit: limit)
+            return CLITransportTests.reply(to: request, message: "ask")
+        }
+    }
+
+    static let slowAnswer = reply(to: request(.ask), message: "ask")
+    static let statusAnswer = reply(to: request(.status))
+
+    static func cancelled(_ op: CLIOp) -> CLIResponse {
+        CLIResponse(v: CLICodec.version, op: op, data: nil, error: CLIError(kind: .other, message: "Cancelled."))
+    }
+
     /// Suspends until `signal` fires or `limit` passes; true when it fired.
     static func wait(for signal: CLICancellation, limit: Duration = .seconds(5)) async -> Bool {
         final class Once: Sendable {
@@ -155,13 +187,13 @@ struct CLITransportTests {
 
     /// Raw client sockets, for what `CLIClientConnection` won't do: half a frame, an oversized header, no reading.
     enum Raw {
-        /// Connected, with SIGPIPE off and a 3 s receive timeout; -1 when the connect failed.
-        static func connect(_ path: String) -> Int32 {
+        /// Connected, with SIGPIPE off and a receive timeout (3 s unless given); -1 when the connect failed.
+        static func connect(_ path: String, receiveTimeout seconds: Int = 3) -> Int32 {
             let fd = socket(AF_UNIX, SOCK_STREAM, 0)
             guard fd >= 0 else { return -1 }
             var one: Int32 = 1
             setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &one, socklen_t(MemoryLayout<Int32>.size))
-            var timeout = timeval(tv_sec: 3, tv_usec: 0)
+            var timeout = timeval(tv_sec: seconds, tv_usec: 0)
             setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
             var addr = address(path)
             let result = withUnsafePointer(to: &addr) {
@@ -393,7 +425,7 @@ struct CLITransportTests {
             let fd = Raw.connect(path)
             guard fd >= 0 else { throw CLITransportError.refused }
             defer { Darwin.close(fd) }
-            let body = Data(#"{"v":1,"op":"transferMoney","interactive":false,"args":{}}"#.utf8)
+            let body = Data(#"{"v":2,"op":"transferMoney","interactive":false,"args":{}}"#.utf8)
             let n = UInt32(body.count)
             Raw.send(fd, Data([0, 0, UInt8(n >> 8 & 0xFF), UInt8(n & 0xFF)]) + body)
             return Raw.drain(fd)
@@ -415,7 +447,8 @@ struct CLITransportTests {
             let fd = Raw.connect(path)
             guard fd >= 0 else { throw CLITransportError.refused }
             defer { Darwin.close(fd) }
-            let body = Data(#"{"args":{},"interactive":false,"op":"status","v":2}"#.utf8)
+            // A `finances` from before the cancel frame.
+            let body = Data(#"{"args":{},"interactive":false,"op":"status","v":1}"#.utf8)
             let n = UInt32(body.count)
             Raw.send(fd, Data([0, 0, UInt8(n >> 8 & 0xFF), UInt8(n & 0xFF)]) + body)
             let response = try Raw.response(fd)
@@ -694,6 +727,172 @@ struct CLITransportTests {
             #expect(!log[(last + 1)...].contains { if case .ended(id, _, _) = $0 { true } else { false } })
             #expect(!log[(last + 1)...].contains { if case .began(id, _) = $0 { true } else { false } })
         }
+    }
+
+    // MARK: The cancel frame
+
+    @Test func cancelStopsTheRunningRequestAndTheConnectionCarriesOn() async throws {
+        let path = Self.socketPath()
+        let handler = Self.slowAsk(limit: .seconds(20))
+        let server = Self.server(path, handler: handler)
+        try server.start()
+        defer { server.stop() }
+
+        let outcome = try await Self.offPool { () -> (Bool, CLIResponse, CLIResponse) in
+            let client = try Self.trusted(path)
+            defer { client.close() }
+            try client.send(Self.request(.ask), timeout: .seconds(10))
+            let running = Self.blockUntil { handler.began.count == 1 }
+            try client.sendCancel()
+            let stopped = try client.receive(timeout: .seconds(10))
+            let next = try client.exchange(Self.request(.status), timeout: .seconds(10))
+            return (running, stopped, next)
+        }
+        #expect(outcome.0, "the cancel came while the request was running")
+        #expect(outcome.1 == Self.cancelled(.ask), "the stopped request's own answer slot says so")
+        #expect(CLIError.cancelledMessage == "Cancelled.")
+        #expect(outcome.2 == Self.statusAnswer, "the connection carries on")
+        #expect(handler.cancelledAt.withLock { $0 } != nil, "the handler saw the cancellation")
+        let id = try #require(handler.began.first)
+        #expect(Array(handler.log.prefix(4)) == [.began(id, .ask), .ended(id, .ask, cancelled: true),
+                                                 .began(id, .status), .ended(id, .status, cancelled: false)])
+        #expect(handler.began.count == 2, "the cancel itself never reached the handler")
+    }
+
+    @Test func cancelAfterTheAnswerIsDroppedWithNoReply() async throws {
+        let path = Self.socketPath()
+        let handler = Self.slowAsk(limit: .seconds(10))
+        let server = Self.server(path, handler: handler)
+        try server.start()
+        defer { server.stop() }
+
+        let outcome = try await Self.offPool { () -> (CLIResponse, CLIResponse, Int32, Int32) in
+            let client = try Self.trusted(path)
+            let open = client.descriptor
+            let fast = try client.exchange(Self.request(.summary), timeout: .seconds(10))
+            try client.sendCancel()  // too late: the answer already came
+            let next = try client.exchange(Self.request(.status), timeout: .seconds(10))
+            client.close()
+            return (fast, next, open, client.descriptor)
+        }
+        #expect(outcome.0 == Self.reply(to: Self.request(.summary)))
+        #expect(outcome.1 == Self.statusAnswer, "no answer to the cancel came first")
+        #expect(outcome.2 >= 0)
+        #expect(outcome.3 == -1, "a closed connection has no descriptor")
+        #expect(await Self.eventually(within: .seconds(10)) { handler.closed.count == 1 })
+        let id = try #require(handler.began.first)
+        #expect(handler.log == [.began(id, .summary), .ended(id, .summary, cancelled: false),
+                                .began(id, .status), .ended(id, .status, cancelled: false), .closed(id)])
+    }
+
+    @Test func pipelinedRequestStillWaitsItsTurn() async throws {
+        let path = Self.socketPath()
+        // Long enough for the watcher to look at the queued request many times over, were it to mistake it.
+        let handler = Self.slowAsk(limit: .milliseconds(500))
+        let server = Self.server(path, handler: handler)
+        try server.start()
+        defer { server.stop() }
+
+        let responses = try await Self.offPool {
+            let client = try Self.trusted(path)
+            defer { client.close() }
+            try client.send(Self.request(.ask), timeout: .seconds(10))
+            try client.send(Self.request(.status), timeout: .seconds(10))
+            return [try client.receive(timeout: .seconds(10)), try client.receive(timeout: .seconds(10))]
+        }
+        #expect(responses == [Self.slowAnswer, Self.statusAnswer])
+        let id = try #require(handler.began.first)
+        #expect(Array(handler.log.prefix(4)) == [.began(id, .ask), .ended(id, .ask, cancelled: false),
+                                                 .began(id, .status), .ended(id, .status, cancelled: false)])
+    }
+
+    @Test func cancelBehindAPipelinedRequestIsNotSeenEarly() async throws {
+        let path = Self.socketPath()
+        let handler = Self.slowAsk(limit: .milliseconds(500))
+        let server = Self.server(path, handler: handler)
+        try server.start()
+        defer { server.stop() }
+
+        let responses = try await Self.offPool {
+            let client = try Self.trusted(path)
+            defer { client.close() }
+            try client.send(Self.request(.ask), timeout: .seconds(10))
+            try client.send(Self.request(.status), timeout: .seconds(10))
+            try client.sendCancel()
+            return [try client.receive(timeout: .seconds(10)), try client.receive(timeout: .seconds(10)),
+                    try client.exchange(Self.request(.status), timeout: .seconds(10))]
+        }
+        #expect(responses[0] == Self.slowAnswer, "the ask finished normally: the cancel sat behind the status")
+        // The cancel was sent before the ask's answer could be read, so it was for the ask: once the status is taken
+        // up it's the first frame behind it, but it still doesn't stop the status.
+        #expect(responses[1] == Self.statusAnswer)
+        #expect(responses[2] == Self.statusAnswer, "the cancel got no answer of its own")
+        let id = try #require(handler.began.first)
+        #expect(Array(handler.log.prefix(4)) == [.began(id, .ask), .ended(id, .ask, cancelled: false),
+                                                 .began(id, .status), .ended(id, .status, cancelled: false)])
+        let began = handler.log.compactMap { event -> CLIOp? in if case .began(_, let op) = event { op } else { nil } }
+        #expect(began == [.ask, .status, .status])
+    }
+
+    @Test func hangUpStillCancels() async throws {
+        let path = Self.socketPath()
+        let handler = Self.slowAsk(limit: .seconds(20))
+        let server = Self.server(path, handler: handler)
+        try server.start()
+        defer { server.stop() }
+
+        // A client that sent its request and hung up.
+        let running = try await Self.offPool {
+            let client = try Self.trusted(path)
+            try client.send(Self.request(.ask), timeout: .seconds(10))
+            let running = Self.blockUntil { handler.began.count == 1 }
+            client.close()
+            return running
+        }
+        #expect(running)
+        #expect(await Self.eventually(within: .seconds(10)) { handler.closed.count == 1 })
+        let first = try #require(handler.began.first)
+        #expect(handler.log.contains(.ended(first, .ask, cancelled: true)))
+
+        // One that hung up with part of a next frame queued, which the watcher was still waiting to see whole.
+        let partial = Data(try CLICodec.frame(CLIRequest(v: CLICodec.version, op: .cancel, interactive: false,
+                                                         args: CLIArgs())).prefix(3))
+        let fd = try await Self.offPool {
+            let fd = Raw.connect(path, receiveTimeout: 10)
+            guard fd >= 0 else { throw CLITransportError.refused }
+            Raw.send(fd, try CLICodec.frame(Self.request(.ask)) + partial)
+            return fd
+        }
+        #expect(await Self.eventually(within: .seconds(10)) { handler.began.count == 2 })
+        let second = handler.began[1]
+        Darwin.close(fd)
+        #expect(await Self.eventually(within: .seconds(10)) { handler.closed.count == 2 })
+        #expect(handler.log.contains(.ended(second, .ask, cancelled: true)))
+    }
+
+    /// The design's last cancel-frame case: something that isn't a request, queued behind a running one, is left for
+    /// the loop as before (the request is answered, then the connection ends with nothing more).
+    @Test func malformedFrameBehindARunningRequestIsTreatedAsBefore() async throws {
+        let path = Self.socketPath()
+        let handler = Self.slowAsk(limit: .milliseconds(300))
+        let server = Self.server(path, handler: handler)
+        try server.start()
+        defer { server.stop() }
+
+        let outcome = try await Self.offPool {
+            let fd = Raw.connect(path, receiveTimeout: 10)
+            guard fd >= 0 else { throw CLITransportError.refused }
+            defer { Darwin.close(fd) }
+            let body = Data(#"{"v":2,"op":"cancel""#.utf8)  // cut short: not a request
+            let n = UInt32(body.count)
+            let header = Data([0, 0, UInt8(n >> 8 & 0xFF), UInt8(n & 0xFF)])
+            Raw.send(fd, try CLICodec.frame(Self.request(.ask)) + header + body)
+            return (try Raw.response(fd), Raw.drain(fd))
+        }
+        #expect(outcome.0 == Self.slowAnswer, "not a cancel, so the request ran its course")
+        #expect(outcome.1.bytes == 0 && outcome.1.eof, "then the connection ended with no answer")
+        #expect(await Self.eventually(within: .seconds(10)) { handler.closed.count == 1 })
+        #expect(handler.began.count == 1)
     }
 
     // MARK: The socket file
