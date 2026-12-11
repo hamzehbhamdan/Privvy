@@ -39,7 +39,9 @@ public enum CLIHelp {
     finances \(version): ask the Finances app on this Mac about your money.
 
     Usage: finances [command] [options]
-    With no command, finances shows the summary.
+    With no command at a terminal, finances opens a session: ask questions, open the tables with
+    / commands and change settings. Type /help in it for its commands and keys.
+    With no command in a pipe or a script, finances shows the summary.
 
     Commands:
       summary      Net worth, this month against budget, what's due soon
@@ -65,10 +67,12 @@ public enum CLIHelp {
       --json          Print JSON (one line; see `finances help json`)
       --csv           Print CSV (accounts, tx, spending and cashflow only)
       --no-color      Print tables without colour (so does setting NO_COLOR)
-      --look inline|full  Open the session in this look, this time only
       --test-profile  Talk to the test copy of Finances and its synthetic data
       -h, --help      Show help for the command
       --version       Show the version
+
+    Options for the session:
+      --look inline|full  Open it Inline or Full screen this time, without saving (/look switches and saves)
 
     More help:
       finances help <command>
@@ -119,6 +123,10 @@ public enum CLIHelp {
       - Ask exports saved with --save are plain files. They aren't encrypted.
       - While the command line is unlocked, any program or AI agent running as you can use `finances`.
         Run `finances lock` when you're done, or let it lock itself.
+        With `cli.unlock-for` off it never locks: while command-line access is on, anything you run can read
+        your finances through `finances` without Touch ID.
+      - In a session, the lines you typed (for ↑ and ↓) are kept in memory only, and gone when it ends.
+        The look you chose is saved in a one-word file beside the socket.
     """
 
     private static let pages: [String: String] = {
@@ -213,11 +221,14 @@ public enum CLIHelp {
             Usage: finances unlock
 
             Unlocks the command line. Finances asks for Touch ID on this Mac.
+            It stays unlocked for as long as CLI unlock lasts (`cli.unlock-for`) says.
+            With it Off, there's nothing to unlock.
             """,
             "lock": """
             Usage: finances lock
 
-            Locks the command line at once.
+            Locks the command line at once, and stops an answer being worked out.
+            With CLI unlock lasts Off it stops that answer, but the command line stays open.
             """,
             "ask": """
             Usage: finances ask [options] QUESTION...
@@ -254,6 +265,8 @@ public enum CLIHelp {
               app.lock-after      \(AppLockAfter.allCases.map(\.rawValue).joined(separator: ", "))
               cli.save-questions  on, off
               cli.access          off (only Finances › Settings can turn it on)
+
+            With cli.unlock-for off, reading and asking need no Touch ID; a change still does.
             """,
             "install": """
             Usage: finances install [options]

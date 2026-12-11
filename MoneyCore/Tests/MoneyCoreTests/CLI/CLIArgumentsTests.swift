@@ -234,6 +234,31 @@ struct CLIArgumentsTests {
         #expect(CLIHelp.text(topic: "ask").contains("finances ask -- "))
     }
 
+    /// Bare `finances` at a terminal opens the session (with `/help` for its commands and keys); in a pipe or a
+    /// script it shows the summary. `--look` is the session's own option, not one for every command.
+    @Test func overviewDescribesTheSession() {
+        let overview = CLIHelp.text(topic: nil)
+        #expect(overview.contains("\nWith no command at a terminal, finances opens a session: ask questions, open the tables with\n"
+            + "/ commands and change settings. Type /help in it for its commands and keys.\n"
+            + "With no command in a pipe or a script, finances shows the summary.\n"))
+        #expect(!overview.contains("With no command, finances shows the summary."))
+        #expect(overview.contains("\nOptions for the session:\n  --look inline|full  "))
+        let everyCommand = overview.components(separatedBy: "Options for every command:")[1]
+            .components(separatedBy: "\n\n")[0]
+        #expect(!everyCommand.contains("--look"))
+    }
+
+    /// The unlock lengths and Off, where help talks about unlocking.
+    @Test func helpKnowsTheUnlockLengthsAndOff() {
+        let settings = CLIHelp.text(topic: "settings")
+        #expect(settings.contains("With cli.unlock-for off, reading and asking need no Touch ID; a change still does."))
+        #expect(CLIHelp.text(topic: "unlock").contains("With it Off, there's nothing to unlock."))
+        #expect(CLIHelp.text(topic: "lock").contains("With CLI unlock lasts Off"))
+        let privacy = CLIHelp.text(topic: "privacy")
+        #expect(privacy.contains("With `cli.unlock-for` off"))
+        #expect(privacy.contains("kept in memory only"))
+    }
+
     /// A development build of the tool has `--test-profile`; any other build refuses it as a usage error and leaves it
     /// out of help.
     @Test func testProfileOnlyWhereItExists() throws {
