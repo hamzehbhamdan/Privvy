@@ -315,7 +315,9 @@ public final class CLIServerTransport: Sendable {
     }
 
     private func admit(_ fd: Int32) {
-        // First of all: a write to a client that hung up must fail with EPIPE, never raise SIGPIPE in the app.
+        // First of all: a write to a client that hung up must fail with EPIPE, never raise SIGPIPE in the app. A client
+        // that already hung up before it was accepted fails here (Darwin refuses `setsockopt` on a socket whose peer
+        // has gone, EINVAL), so it's closed unseen: it never reaches the verifier or the handler.
         guard CLISocket.setNoSigPipe(fd), CLISocket.setCloseOnExec(fd), CLISocket.setNonBlocking(fd) else {
             Darwin.close(fd)
             return

@@ -22,6 +22,25 @@ struct CLITransportTests {
         func verify(socket fd: Int32) -> Bool { false }
     }
 
+    /// Lets every peer in, and signals each connection the server takes, so a client can wait for that before it goes
+    /// on. A connection the server never took never reaches the handler, not even `connectionClosed`: one still
+    /// waiting when the server stops is never accepted, and one whose client hung up first is closed unseen (Darwin
+    /// refuses `setsockopt` on a socket whose peer has gone, so `admit` drops it).
+    final class Admitting: CLIPeerVerifier {
+        private let taken = DispatchSemaphore(value: 0)
+
+        func verify(socket fd: Int32) -> Bool {
+            taken.signal()
+            return true
+        }
+
+        /// Blocks until the server has taken `count` more connections, at most 10 s each; false if it didn't. Only off
+        /// the concurrency pool (in `offPool`).
+        func waitUntilTaken(_ count: Int = 1) -> Bool {
+            (0..<count).allSatisfy { _ in taken.wait(timeout: .now() + 10) == .success }
+        }
+    }
+
     /// Waits (at most 1 s) until a whole frame is queued on the socket, and records how many bytes were queued then:
     /// if the server had read anything before the check, fewer than a frame would be left.
     final class QueuedBytesVerifier: CLIPeerVerifier {
@@ -539,13 +558,16 @@ struct CLITransportTests {
             _ = await CLITransportTests.wait(for: cancelled)
             return CLITransportTests.reply(to: request)
         }
-        let server = Self.server(path, handler: handler)
+        let admitting = Admitting()
+        let server = Self.server(path, verifier: admitting, handler: handler)
         try server.start()
         defer { server.stop() }
 
-        let outcome = try await Self.offPool { () -> (CLITransportError?, Duration, CLITransportError?) in
+        let outcome = try await Self.offPool { () -> (Bool, CLITransportError?, Duration, CLITransportError?) in
             let client = try Self.trusted(path)
             defer { client.close() }
+            // Taken before the request goes, so the hang-up below is on a connection the server is serving.
+            let taken = admitting.waitUntilTaken()
             let start = ContinuousClock.now
             var first: CLITransportError?
             do throws(CLITransportError) {
@@ -556,11 +578,12 @@ struct CLITransportTests {
             do throws(CLITransportError) {
                 _ = try client.exchange(Self.request(.status), timeout: .seconds(1))
             } catch { second = error }
-            return (first, took, second)
+            return (taken, first, took, second)
         }
-        #expect(outcome.0 == .timedOut)
-        #expect(outcome.1 < .seconds(1))
-        #expect(outcome.2 == .closed, "a timed-out connection is closed, not reused out of step")
+        try #require(outcome.0, "the server took the connection")
+        #expect(outcome.1 == .timedOut)
+        #expect(outcome.2 < .seconds(1))
+        #expect(outcome.3 == .closed, "a timed-out connection is closed, not reused out of step")
         #expect(await Self.eventually { handler.cancelledAt.withLock { $0 } != nil }, "the server saw the hang-up")
     }
 
@@ -690,7 +713,8 @@ struct CLITransportTests {
     @Test func connectionClosedCalledOnce() async throws {
         let path = Self.socketPath()
         let handler = Handler()
-        let server = Self.server(path, handler: handler)
+        let admitting = Admitting()
+        let server = Self.server(path, verifier: admitting, handler: handler)
         try server.start()
 
         // One connection ends by the client closing, after two exchanges.
@@ -710,9 +734,12 @@ struct CLITransportTests {
             guard fd >= 0, silent >= 0 else { throw CLITransportError.refused }
             Raw.send(fd, try CLICodec.frame(Self.request(.status)))
             _ = try Raw.response(fd)
-            return (fd, silent)
+            // All three taken (the first one, then these two) before the server stops: one still waiting to be
+            // accepted then would never be served, so it would have no `connectionClosed` to count.
+            return (fd, silent, admitting.waitUntilTaken(3))
         }
         defer { Darwin.close(idle.0); Darwin.close(idle.1) }
+        #expect(idle.2, "the server took all three connections")
         #expect(await Self.eventually { handler.began.count == 3 })
         let second = handler.began[2]
         server.stop()
@@ -1150,13 +1177,17 @@ struct CLITransportTests {
     @Test func clientSendsNothingBeforeTheServerPassedItsCheck() async throws {
         let path = Self.socketPath()
         let handler = Handler()
-        let server = Self.server(path, handler: handler)
+        let admitting = Admitting()
+        let server = Self.server(path, verifier: admitting, handler: handler)
         try server.start()
         defer { server.stop() }
 
-        let outcome = try await Self.offPool { () -> (CLIPeerCheck, [CLITransportError?]) in
+        let outcome = try await Self.offPool { () -> (Bool, CLIPeerCheck, [CLITransportError?]) in
             let client = try CLIClientConnection.connect(path: path)
             defer { client.close() }
+            // The server is reading this connection before the client tries anything, so a byte sent would reach the
+            // handler, and the connection's end comes as `connectionClosed`.
+            let taken = admitting.waitUntilTaken()
             func attempt() -> CLITransportError? {
                 do throws(CLITransportError) {
                     _ = try client.exchange(Self.request(.status), timeout: .seconds(1))
@@ -1168,12 +1199,13 @@ struct CLITransportTests {
             let check = client.checkServer(identifier: CLINames.appIdentifier)
             let failed = attempt()
             let refused = client.checkServer(with: DenyAll()) ? nil : attempt()
-            return (check, [unchecked, failed, refused])
+            return (taken, check, [unchecked, failed, refused])
         }
-        #expect(outcome.1 == [.peerRejected, .peerRejected, .peerRejected])
-        #expect(outcome.0.passed == false)
-        #expect(outcome.0.sockoptErrno == 0, "the audit token was read from the connection")
-        #expect(outcome.0.pid == getpid())
+        try #require(outcome.0, "the server took the connection")
+        #expect(outcome.2 == [.peerRejected, .peerRejected, .peerRejected])
+        #expect(outcome.1.passed == false)
+        #expect(outcome.1.sockoptErrno == 0, "the audit token was read from the connection")
+        #expect(outcome.1.pid == getpid())
         #expect(await Self.eventually { handler.closed.count == 1 })
         #expect(handler.began.isEmpty, "not a byte of the request reached the server")
     }
