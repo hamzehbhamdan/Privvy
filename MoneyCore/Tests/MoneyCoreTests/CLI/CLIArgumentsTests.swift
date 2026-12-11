@@ -277,4 +277,26 @@ struct CLIArgumentsTests {
         #expect(try parse("--no-color").noColor)
         #expect(try !parse("tx").noColor)
     }
+
+    @Test func bareAndLook() throws {
+        #expect(try CLIArgumentParser.parse([]).isBare)
+        let full = try CLIArgumentParser.parse(["--look", "full"])
+        #expect(full.isBare)
+        #expect(full.look == .full)
+        #expect(try CLIArgumentParser.parse(["--look", "inline"]).look == .inline)
+        #expect(try CLIArgumentParser.parse(["--test-profile", "--no-color"]).isBare)
+        #expect(try CLIArgumentParser.parse([]).look == nil)
+        #expect(try !CLIArgumentParser.parse(["summary"]).isBare)
+        #expect(try !CLIArgumentParser.parse(["--json"]).isBare)
+        // `--csv` alone is a usage error (the summary has no CSV), so it never reaches isBare.
+        #expect(try !CLIArgumentParser.parse(["accounts", "--csv"]).isBare)
+    }
+
+    @Test func lookErrors() {
+        #expect(throws: CLIUsageError("`--look` takes inline or full.")) { try CLIArgumentParser.parse(["--look", "wide"]) }
+        #expect(throws: CLIUsageError("`--look` only applies to finances on its own.")) {
+            try CLIArgumentParser.parse(["summary", "--look", "full"])
+        }
+        #expect(throws: CLIUsageError("`--look` needs a value.")) { try CLIArgumentParser.parse(["--look"]) }
+    }
 }

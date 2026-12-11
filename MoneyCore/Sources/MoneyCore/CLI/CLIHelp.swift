@@ -65,6 +65,7 @@ public enum CLIHelp {
       --json          Print JSON (one line; see `finances help json`)
       --csv           Print CSV (accounts, tx, spending and cashflow only)
       --no-color      Print tables without colour (so does setting NO_COLOR)
+      --look inline|full  Open the session in this look, this time only
       --test-profile  Talk to the test copy of Finances and its synthetic data
       -h, --help      Show help for the command
       --version       Show the version

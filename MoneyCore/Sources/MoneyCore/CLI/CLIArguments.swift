@@ -54,11 +54,18 @@ public struct CLIInvocation: Equatable, Sendable {
     public var installTo: String?
     /// `--no-color`: tables in plain text even on a colour terminal.
     public var noColor: Bool
+    /// `--look inline|full`: the look to open the session in, this time only.
+    public var look: CLILook?
+    /// Whether nothing but session-level options were given: no command, and neither `--json` nor `--csv`.
+    /// This is where a terminal opens the interactive session.
+    public var isBare: Bool
 
     public init(command: CLICommand, args: CLIArgs = CLIArgs(), output: CLIOutput = .table, testProfile: Bool = false,
-                saveDir: String? = nil, installTo: String? = nil, noColor: Bool = false) {
+                saveDir: String? = nil, installTo: String? = nil, noColor: Bool = false, look: CLILook? = nil,
+                isBare: Bool = false) {
         self.command = command; self.args = args; self.output = output; self.testProfile = testProfile
-        self.saveDir = saveDir; self.installTo = installTo; self.noColor = noColor
+        self.saveDir = saveDir; self.installTo = installTo; self.noColor = noColor; self.look = look
+        self.isBare = isBare
     }
 }
 
@@ -78,7 +85,7 @@ public enum CLIArgumentParser {
     private enum Kind { case flag, value }
 
     private static let globalFlags: [String: Kind] = ["--json": .flag, "--csv": .flag, "--test-profile": .flag,
-                                                      "--no-color": .flag]
+                                                      "--no-color": .flag, "--look": .value]
 
     /// The options each command takes, besides the global ones.
     private static func options(for name: String) -> [String: Kind] {
@@ -117,9 +124,19 @@ public enum CLIArgumentParser {
         let wantsHelp = scanned.contains("-h") || scanned.contains("--help")
         let wantsVersion = scanned.contains("--version")
 
+        // The word after `--look` is its value, not a command.
+        func firstWord(_ words: [String]) -> String? {
+            var skip = false
+            for word in words {
+                if skip { skip = false; continue }
+                if word == "--look" { skip = true; continue }
+                if !word.hasPrefix("-") { return word }
+            }
+            return nil
+        }
         var commandName: String?
-        if let first = scanned.first(where: { !$0.hasPrefix("-") }) { commandName = first }
-        else if let first = argv.first(where: { !$0.hasPrefix("-") }) { commandName = first }
+        if let first = firstWord(scanned) { commandName = first }
+        else if let first = firstWord(argv) { commandName = first }
 
         var command: CLICommand?
         if let commandName {
@@ -179,8 +196,16 @@ public enum CLIArgumentParser {
         }
         let output: CLIOutput = flags.contains("--json") ? .json : flags.contains("--csv") ? .csv : .table
 
+        var look: CLILook?
+        if let v = values["--look"] {
+            guard let chosen = CLILook(rawValue: v) else { throw CLIUsageError("`--look` takes inline or full.") }
+            guard command == nil else { throw CLIUsageError("`--look` only applies to finances on its own.") }
+            look = chosen
+        }
+
         var inv = CLIInvocation(command: command ?? .summary, output: output, testProfile: flags.contains("--test-profile"),
-                                noColor: flags.contains("--no-color"))
+                                noColor: flags.contains("--no-color"), look: look,
+                                isBare: command == nil && output == .table)
         var args = CLIArgs()
         try fill(&args, name: name, flags: flags, values: values)
 
