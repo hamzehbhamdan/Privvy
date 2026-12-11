@@ -124,7 +124,14 @@ public struct CLIFullScreen: Equatable, Sendable {
     // MARK: Frame
 
     public func frame(width: Int, height: Int, color: Bool) -> CLIFrame {
-        guard width >= Self.minimumWidth, height >= Self.minimumHeight else {
+        frame(width: width, height: height, color: color, enforceMinimum: true)
+    }
+
+    /// `enforceMinimum: false` draws at any size from 40 × 8 up: for the chooser's 78 × 19 demo, which is smaller than
+    /// a real session may be.
+    func frame(width: Int, height: Int, color: Bool, enforceMinimum: Bool) -> CLIFrame {
+        guard enforceMinimum ? (width >= Self.minimumWidth && height >= Self.minimumHeight)
+                : (width >= 40 && height >= 8) else {
             return CLIFrame(lines: [CLIScreenText.clip(Self.tooSmallMessage, to: width)])
         }
         func printed(_ spans: [CLISpan]) -> String { CLILine(spans: spans).printed(color: color) }
