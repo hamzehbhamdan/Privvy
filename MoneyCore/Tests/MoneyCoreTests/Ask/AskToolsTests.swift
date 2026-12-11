@@ -140,6 +140,23 @@ struct AskToolsTests {
             == ["type": "string", "enum": ["1W", "1M", "3M", "6M", "1Y", "all"], "description": "Range"])
     }
 
+    /// Apple Intelligence is told every on-device tool: each one's arguments can be described to it, in order, with
+    /// the ones that may be left out marked so, and each one's choices or range.
+    @Test func everyOnDeviceToolCanBeDescribedToAppleIntelligence() throws {
+        func schema(_ tool: AskTool) throws -> JSONValue? {
+            JSONValue.parse(String(decoding: try JSONEncoder().encode(tool.generationSchema()), as: UTF8.self))
+        }
+        for tool in AskTool.onDeviceTools {
+            let s = try #require(try schema(tool), "\(tool.name)")
+            #expect(s["x-order"] == .array(tool.parameters.map { .string($0.name) }), "\(tool.name)")
+            #expect(s["required"] == .array(tool.parameters.filter { !$0.optional }.map { .string($0.name) }), "\(tool.name)")
+        }
+        #expect(try schema(#require(AskTool.named["topMerchants"]))?["properties"]?["limit"]
+            == ["type": "integer", "minimum": 1, "maximum": 10, "description": "How many merchants, 1 to 10"])
+        #expect(try schema(#require(AskTool.named["netWorth"]))?["properties"]?["range"]
+            == ["type": "string", "enum": ["1W", "1M", "3M", "6M", "1Y", "all"], "description": "Range"])
+    }
+
     // MARK: Balances
 
     /// Balances are grouped as Home groups them (`NetWorthParts`): an account of another kind and a manual asset are

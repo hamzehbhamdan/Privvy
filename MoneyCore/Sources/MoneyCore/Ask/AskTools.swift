@@ -1,4 +1,5 @@
 import Foundation
+import FoundationModels
 
 /// The names Ask's tools are called by, in a model's calls and in each result (`AskResult.tool`).
 public enum AskToolName {
@@ -23,7 +24,7 @@ public enum AskToolName {
 
 /// One of Ask's tools: its name, what a model is told about it and its arguments, and what it runs. `AskTool.all` is
 /// the one list: the person's own model gets every tool (`OllamaAsk`), Apple Intelligence the `onDevice` ones (the
-/// app's `AppleAskModel` turns each into a FoundationModels tool). Every tool returns totals, never single
+/// app's `AppleAskModel` turns each into a FoundationModels tool, its arguments described by `generationSchema`). Every tool returns totals, never single
 /// transactions, and every figure it states is one its source stands behind.
 public struct AskTool: Sendable {
     public struct Parameter: Sendable {
@@ -99,6 +100,21 @@ public struct AskTool: Sendable {
             "properties": .object(properties),
             "required": .array(parameters.filter { !$0.optional }.map(\.name).sorted().map { .string($0) }),
         ])
+    }
+
+    /// The tool's arguments as Apple Intelligence takes them, in order; integers are held to their range. Throws only
+    /// for arguments FoundationModels can't describe, and every on-device tool's is built in the registry's tests.
+    public func generationSchema() throws -> GenerationSchema {
+        let properties = parameters.map { p in
+            let schema = switch p.kind {
+            case .text: DynamicGenerationSchema(type: String.self)
+            case .number: DynamicGenerationSchema(type: Double.self)
+            case .integer(let range): DynamicGenerationSchema(type: Int.self, guides: [.range(range)])
+            case .choice(let values): DynamicGenerationSchema(type: String.self, guides: [.anyOf(values)])
+            }
+            return DynamicGenerationSchema.Property(name: p.name, description: p.description, schema: schema, isOptional: p.optional)
+        }
+        return try GenerationSchema(root: DynamicGenerationSchema(name: "Arguments", properties: properties), dependencies: [])
     }
 }
 

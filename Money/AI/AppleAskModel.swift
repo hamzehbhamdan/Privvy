@@ -7,7 +7,7 @@ struct AppleAskModel: AskAppleModel {
     var isAvailable: Bool { AIAvailability.isAvailable }
 
     func session(instructions: String, data: AskData, log: AskToolLog) -> any AskAppleSession {
-        let tools = AskTool.onDeviceTools.compactMap { AppleAskTool($0, data: data, log: log) }
+        let tools = AskTool.onDeviceTools.map { AppleAskTool($0, data: data, log: log) }
         return AppleAskSession(LanguageModelSession(tools: tools, instructions: instructions))
     }
 }
@@ -29,8 +29,10 @@ final class AppleAskSession: AskAppleSession {
 }
 
 /// One of Ask's tools (`AskTool`) as Apple Intelligence calls it. Each result is recorded in `log`, and the model
-/// hears its `detail`.
+/// hears its `detail`. A call whose arguments can't be read throws, so `respond` does and Ask answers another way.
 struct AppleAskTool: Tool {
+    struct UnreadableArguments: Error {}
+
     let tool: AskTool
     let data: AskData
     let log: AskToolLog
@@ -39,29 +41,14 @@ struct AppleAskTool: Tool {
     var name: String { tool.name }
     var description: String { tool.description }
 
-    /// Nil only if the tool's arguments can't be described to the model.
-    init?(_ tool: AskTool, data: AskData, log: AskToolLog) {
-        let properties = tool.parameters.map { p in
-            DynamicGenerationSchema.Property(name: p.name, description: p.description, schema: Self.schema(p.kind),
-                                             isOptional: p.optional)
-        }
-        guard let schema = try? GenerationSchema(root: DynamicGenerationSchema(name: "Arguments", properties: properties),
-                                                 dependencies: []) else { return nil }
-        self.tool = tool; self.data = data; self.log = log; self.parameters = schema
-    }
-
-    private static func schema(_ kind: AskTool.Parameter.Kind) -> DynamicGenerationSchema {
-        switch kind {
-        case .text: DynamicGenerationSchema(type: String.self)
-        case .number: DynamicGenerationSchema(type: Double.self)
-        case .integer(let range): DynamicGenerationSchema(type: Int.self, guides: [.range(range)])
-        case .choice(let values): DynamicGenerationSchema(type: String.self, guides: [.anyOf(values)])
-        }
+    init(_ tool: AskTool, data: AskData, log: AskToolLog) {
+        // MoneyCore's tests build every on-device tool's schema, so `try!` can't fail.
+        self.tool = tool; self.data = data; self.log = log; parameters = try! tool.generationSchema()
     }
 
     func call(arguments: GeneratedContent) async throws -> String {
-        let r = await AskTool.run(tool.name, arguments: JSONValue.parse(arguments.jsonString) ?? .object([:]), data: data,
-                                  context: log.context)
+        guard let json = JSONValue.parse(arguments.jsonString) else { throw UnreadableArguments() }
+        let r = await AskTool.run(tool.name, arguments: json, data: data, context: log.context)
         log.record(r)
         return r.detail
     }
