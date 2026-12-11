@@ -276,6 +276,37 @@ struct CLIFullScreenTests {
         }
     }
 
+    /// What `/help` says of the list: `q` quits, `r` fetches again, and every other key typed (any letter, digit,
+    /// `/`, b, Space, a capital Q or R) goes to the Ask box, typed there.
+    @Test func fromTheListEveryKeyButQAndRGoesToAsk() {
+        for scalar in UInt8(0x20) ... UInt8(0x7E) {
+            let ch = Character(UnicodeScalar(scalar))
+            var s = sample()
+            let action = s.handle(.char(ch), height: 30)
+            switch ch {
+            case "q": #expect(action == .quit && s.focus == .list)
+            case "r": #expect(action == .refresh && s.focus == .list)
+            default:
+                #expect(action == .none, "\(ch)")
+                #expect(s.focus == .ask && s.editor.text == String(ch), "\(ch)")
+            }
+        }
+    }
+
+    /// In a view only b and Space (and the arrows and pages) do anything: a letter doesn't move to Ask or fetch.
+    @Test func inAViewLettersDontGoToAsk() {
+        for ch in ["t", "q", "r", "/"] as [Character] {
+            var s = sample()
+            s.focus = .pane
+            #expect(s.handle(.char(ch), height: 30) == .none)
+            #expect(s.focus == .pane && s.editor.text.isEmpty)
+        }
+        var s = sample()
+        s.focus = .pane
+        #expect(s.handle(.tab, height: 30) == .none)
+        #expect(s.focus == .pane)
+    }
+
     // MARK: Keys: pane
 
     @Test func paneScrollsAndClamps() {

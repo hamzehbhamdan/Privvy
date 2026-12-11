@@ -83,11 +83,13 @@ struct CLISessionTextTests {
         let text = CLISessionText.help(color: false, look: .full)
         for entry in CLISessionCommands.menu { #expect(text.contains("/" + entry.name + " ")) }
         for key in ["PgUp PgDn", "Esc", "Ctrl-C"] { #expect(text.contains(key)) }
-        // With the list focused `q` quits and `r` fetches again, so only `/` and the other letters move to Ask.
-        #expect(text.contains("\n  Tab        Type in the Ask box (so does / or any other letter)\n"))
-        #expect(text.contains("\n  r          Fetch the view again\n"))
+        // From the list `q` quits and `r` fetches again; any other key typed goes to Ask (CLIFullScreenTests,
+        // `fromTheListEveryKeyButQAndRGoesToAsk`). In a view, letters other than b and Space do nothing.
+        #expect(text.contains("\n  Tab        From the list, go to the Ask box; typing anything but q or r goes there too\n"))
+        #expect(text.contains("\n  r          Fetch the view again, from the list\n"))
         #expect(text.contains("\n  q          Quit, from the list\n"))
         #expect(!text.contains("any letter or /"))
+        #expect(!text.contains("any other letter"))
         #expect(!text.contains("Ctrl-D"))
         #expect(CLISessionText.help(color: false, look: .inline) == CLISessionText.help(color: false))
         #expect(text != CLISessionText.help(color: false))
