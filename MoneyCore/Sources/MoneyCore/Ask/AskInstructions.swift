@@ -1,14 +1,14 @@
 import Foundation
 
 /// What Ask's models are told: Apple Intelligence at the start of each session, the person's own model with each
-/// question.
+/// question. The rules both follow (today's date and the date ranges, lists, caveats, small talk) are written once;
+/// each model's own part says how it answers, in the words that suit its window: Apple Intelligence answers in a
+/// sentence or two and never does arithmetic, the person's model may call many tools and `calculate`.
 enum AskInstructions {
     /// What Apple Intelligence is told at the start of a session (`AskEngine`).
     static func apple(today: DayKey) -> String {
-        let lastMonth = today.monthKey.adding(months: -1)
-        return """
-        You answer the user's questions about their own money using tools. \
-        Today is \(DayKey.weekdayNames[today.weekday]), \(MonthKey.fullNames[today.month - 1]) \(today.day), \(today.year) (\(today.iso)).
+        """
+        You answer the user's questions about their own money using tools. \(Self.today(today))
         Answer only the newest message.
         For any question about their money, call a tool first, then answer in one or two short sentences, talking to \
         the user as "you", for example "You spent $40.00 on coffee in November." Use only figures a tool returned, \
@@ -19,28 +19,18 @@ enum AskInstructions {
         their budget. recurring for bills and subscriptions coming up. accounts for balances. netWorth for net worth changes. \
         showChart when they ask to see, chart, plot or compare something over time. exportData when they ask for a \
         file, export, CSV, Excel or spreadsheet; leave its dates empty unless they named some.
-        Dates are yyyy-mm-dd. This month is \(today.monthKey.firstDay.iso) to \(today.iso). Last month is \
-        \(lastMonth.firstDay.iso) to \(lastMonth.lastDay.iso). The past month or last 30 days is \(today.adding(days: -29).iso) \
-        to \(today.iso). This year is \(DayKey(today.year, 1, 1).iso) to \(today.iso). With no dates named, use this month. \
-        A follow-up like "what about Starbucks?" keeps the dates of the question before it.
-        When the answer names three or more items, write one short lead sentence, then one item per line starting with "- ". \
-        No bold, headings or tables. Keep any caveat a tool gives.
-        If the message is small talk or not about money, reply in one short friendly sentence without a tool, and say you \
-        can help with spending, income, budgets, bills, balances and net worth.
+        \(dates(today))
+        \(lists) \(caveats)
+        \(smallTalk("spending, income, budgets, bills, balances and net worth"))
         """
     }
 
     /// What the person's own model is told with every question (`OllamaAsk`).
     static func ollama(today: DayKey) -> String {
-        let lastMonth = today.monthKey.adding(months: -1)
-        return """
+        """
         You are the assistant in Finances, a private money app. You answer the person's questions about their own \
         money with tools that read their data on this Mac.
-        Today is \(DayKey.weekdayNames[today.weekday]), \(MonthKey.fullNames[today.month - 1]) \(today.day), \(today.year) (\(today.iso)). \
-        This month is \(today.monthKey.firstDay.iso) to \(today.iso). Last month is \(lastMonth.firstDay.iso) to \(lastMonth.lastDay.iso). \
-        The last 30 days are \(today.adding(days: -29).iso) to \(today.iso). This year is \(DayKey(today.year, 1, 1).iso) to \(today.iso). \
-        Dates are yyyy-mm-dd. With no dates named, use this month. A follow-up like "what about Starbucks?" keeps the \
-        dates of the question before it.
+        \(Self.today(today)) \(dates(today))
 
         Which tool: spending for how much they spent on anything; categoryBreakdown for where it went by category; \
         monthlyTotals for spending month by month; merchantProfile for one store; cashFlow or income for money in, \
@@ -60,13 +50,39 @@ enum AskInstructions {
         on it when the question asks for more.
         - Give the answer, not how you got it: never mention tools or what you're going to call. Write a difference \
         as an amount more or less (like "$45.20 less than last month"), never with a minus sign.
-        - Keep any caveat a tool gives, for example that it can't be sure which places count as coffee.
+        - \(caveats)
         - Tools give totals and counts, never the transactions themselves. If the tools can't tell you something, say \
         so plainly instead of guessing.
-        - Write to the person as "you", in two to five short sentences. For three or more items, write one short lead \
-        sentence, then one item per line starting with "- ". No headings, bold or tables.
-        - If the message is small talk or not about money, reply in one short friendly sentence without tools, and say \
-        you can help with spending, income, budgets, bills, subscriptions, balances, investments and net worth.
+        - Write to the person as "you", in two to five short sentences. \(lists)
+        - \(smallTalk("spending, income, budgets, bills, subscriptions, balances, investments and net worth"))
         """
+    }
+
+    // MARK: Both models
+
+    /// "Today is Sunday, December 6, 2026 (2026-12-06)."
+    static func today(_ today: DayKey) -> String {
+        "Today is \(DayKey.weekdayNames[today.weekday]), \(MonthKey.fullNames[today.month - 1]) \(today.day), \(today.year) (\(today.iso))."
+    }
+
+    /// The date ranges a question may name, as `QueryParser` reads them.
+    static func dates(_ today: DayKey) -> String {
+        let lastMonth = today.monthKey.adding(months: -1)
+        return "Dates are yyyy-mm-dd. This month is \(today.monthKey.firstDay.iso) to \(today.iso). "
+            + "Last month is \(lastMonth.firstDay.iso) to \(lastMonth.lastDay.iso). "
+            + "The past month or last 30 days is \(today.adding(days: -29).iso) to \(today.iso). "
+            + "This year is \(DayKey(today.year, 1, 1).iso) to \(today.iso). With no dates named, use this month. "
+            + "A follow-up like \"what about Starbucks?\" keeps the dates of the question before it."
+    }
+
+    static let lists = "For three or more items, write one short lead sentence, then one item per line starting with \"- \". "
+        + "No headings, bold or tables."
+
+    static let caveats = "Keep any caveat a tool gives, for example that it can't be sure which places count as coffee."
+
+    /// `topics`: what the model's tools can answer. `OllamaAsk.isSmallTalkReply` knows this reply by its words.
+    static func smallTalk(_ topics: String) -> String {
+        "If the message is small talk or not about money, reply in one short friendly sentence without a tool, and say "
+            + "you can help with \(topics)."
     }
 }
