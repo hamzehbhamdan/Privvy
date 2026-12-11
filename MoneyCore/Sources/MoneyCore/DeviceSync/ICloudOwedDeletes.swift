@@ -3,87 +3,134 @@ import Foundation
 /// The iCloud deletes this device still owes (Task 16, fix round 1), kept in `DeviceSyncState` so a failed delete is
 /// never dropped: a group's recovery seals (`SyncRecovery` and `SyncRecoveryBanks`, which hold the bank logins sealed
 /// to a recovery key), and an engine's records from before the update (v1, readable by Apple without Advanced Data
-/// Protection). Each stays until the server confirms its delete (a record already gone counts), and they're tried again
-/// on later launches and cycles, after this device left iCloud too. They belong to the iCloud account they were owed
-/// in: another account is never asked (it would answer "not there" for records it never held), and while that account
-/// isn't signed in they wait, and the person is told.
+/// Protection). Each is owed in the iCloud account it was owed in, and is tried, and confirmed, only there: another
+/// account would answer "not there" for records it never held (Q2). Each stays until that account confirms its
+/// delete (a record already gone there counts). Account identifiers are opaque: kept only here, in the state file,
+/// never logged or shown.
 public struct ICloudOwedDeletes: Codable, Equatable, Sendable {
-    /// Groups (32 lowercase hex characters) whose recovery seals must go.
-    public private(set) var recoverySeals: Set<String> = []
-    /// Engine IDs whose records from before the update must go.
-    public private(set) var legacyEngines: Set<String> = []
-    /// The iCloud account (its user record name in this app's container) the deletes are owed in, once known. Never
-    /// logged or shown.
-    public private(set) var account: String?
-    /// Tries in a row that left something owed.
+    public struct Item: Codable, Hashable, Sendable, Comparable {
+        public enum Kind: String, Codable, Sendable, Comparable {
+            /// The group's two recovery seals; `id` is the group (32 lowercase hex characters).
+            case recoverySeals
+            /// An engine's records from before the update; `id` is the engine ID.
+            case legacyRecords
+
+            public static func < (a: Kind, b: Kind) -> Bool { a.rawValue < b.rawValue }
+        }
+
+        public let kind: Kind
+        public let id: String
+        /// The account it's owed in, or nil if none was known when it was owed.
+        public let account: String?
+
+        public init(kind: Kind, id: String, account: String?) {
+            self.kind = kind
+            self.id = id
+            self.account = account
+        }
+
+        public static func < (a: Item, b: Item) -> Bool {
+            (a.kind, a.id, a.account ?? "") < (b.kind, b.id, b.account ?? "")
+        }
+    }
+
+    public private(set) var items: Set<Item> = []
+    /// The iCloud account this device last synced in (`usedAccount`): what a delete is owed in when no account is
+    /// named for it.
+    public private(set) var lastAccount: String?
+    /// Tries in a row that left something owed in the account signed in (or found none signed in).
     public private(set) var failedTries = 0
+    /// What the last try found owed in another account than the one signed in: retrying won't help, so the person is
+    /// told at once, and what to do.
+    public private(set) var elsewhere: Set<Item.Kind> = []
 
     /// After this many failed tries in a row, the person is told (`line`).
     public static let tellAfter = 3
 
     public init() {}
 
-    public var isEmpty: Bool { recoverySeals.isEmpty && legacyEngines.isEmpty }
+    public var isEmpty: Bool { items.isEmpty }
+    /// The groups whose seals are owed, in any account.
+    public var recoverySeals: Set<String> { Set(items.filter { $0.kind == .recoverySeals }.map(\.id)) }
+    /// The engines whose records from before the update are owed, in any account.
+    public var legacyEngines: Set<String> { Set(items.filter { $0.kind == .legacyRecords }.map(\.id)) }
 
-    public mutating func owe(sealsOf group: String) { recoverySeals.insert(group) }
-
-    public mutating func owe(legacyOf engine: String) { legacyEngines.insert(engine) }
-
-    /// The server confirmed these deletes (or the records were already gone).
-    public mutating func deleted(sealsOf group: String) {
-        recoverySeals.remove(group)
-        settledSome()
+    /// A delete is owed in `account`: the one it's in, named by the caller (the account switched from or signed out
+    /// of), else the last one this device synced in, else (given by the caller) the one signed in.
+    public mutating func owe(_ kind: Item.Kind, _ id: String, in account: String?) {
+        items.insert(Item(kind: kind, id: id, account: account))
     }
 
-    public mutating func deleted(legacyOf engine: String) {
-        legacyEngines.remove(engine)
-        settledSome()
+    /// This device syncs in `account` now.
+    public mutating func usedAccount(_ account: String) { lastAccount = account }
+
+    /// What to try with `account` signed in: what's owed in it, and what's owed in no known account. What's owed in
+    /// another account is left, and noted (`elsewhere`).
+    public mutating func toTry(in account: String) -> [Item] {
+        elsewhere = Set(items.filter { $0.account != nil && $0.account != account }.map(\.kind))
+        return items.filter { $0.account == nil || $0.account == account }.sorted()
     }
 
-    /// The group's recovery key is on again: its seals are no longer to go (new ones replace them).
-    public mutating func withdraw(sealsOf group: String) {
-        recoverySeals.remove(group)
-        if isEmpty { settledSome() }
+    /// Whether a try's answer confirms `item` with `account` signed in. In the account it's owed in, a confirmed delete
+    /// does (a record already gone counts). Owed in no known account, only records found here and deleted do: "not
+    /// found" never does. In another account, nothing does.
+    public static func confirms(_ item: Item, in account: String, found: Bool) -> Bool {
+        if let owedIn = item.account { return owedIn == account }
+        return found
     }
 
-    /// A try left something owed: iCloud couldn't be reached, a delete wasn't confirmed, or the account they're owed
-    /// in isn't the one signed in.
+    /// `item`'s delete is confirmed: it's no longer owed.
+    public mutating func confirmed(_ item: Item) {
+        items.remove(item)
+        failedTries = 0
+        if items.isEmpty { elsewhere = [] }
+    }
+
+    /// The group's recovery key is on again in `account`: the seals owed there (or in no known account) are no longer
+    /// to go, as new ones replace them under the same names. Seals owed in another account still go.
+    public mutating func withdraw(sealsOf group: String, in account: String) {
+        items = items.filter {
+            !($0.kind == .recoverySeals && $0.id == group && ($0.account == nil || $0.account == account))
+        }
+        if items.isEmpty {
+            failedTries = 0
+            elsewhere = []
+        }
+    }
+
+    /// A try left something owed in the account signed in, or found none signed in.
     public mutating func tryFailed() { failedTries += 1 }
 
-    /// They're owed in `account`, if no account was named yet (an account switch: the one switched from).
-    public mutating func owed(in account: String) {
-        if self.account == nil, !isEmpty { self.account = account }
-    }
-
-    /// Whether to try in `account` (the one signed in now): the one they're owed in, or any while that's not known yet,
-    /// which then becomes theirs.
-    public mutating func mayTry(in account: String) -> Bool {
-        if self.account == nil, !isEmpty { self.account = account }
-        return self.account == account
-    }
-
-    /// The plain line for the person, once a few tries in a row left something owed: the recovery copy (bank logins)
-    /// first.
+    /// The plain line for the person: at once for what waits in another account (with what to do), else after a few
+    /// failed tries in a row. The recovery copy (bank logins) first.
     public var line: String? {
-        guard !isEmpty, failedTries >= Self.tellAfter else { return nil }
+        guard !items.isEmpty else { return nil }
+        if !elsewhere.isEmpty {
+            return elsewhere.contains(.recoverySeals) ? DeviceSyncWording.oldRecoveryCopyInAnotherAccount
+                : DeviceSyncWording.oldDataInAnotherAccount
+        }
+        guard failedTries >= Self.tellAfter else { return nil }
         return recoverySeals.isEmpty ? DeviceSyncWording.oldDataLeftInICloud : DeviceSyncWording.oldRecoveryCopyLeftInICloud
     }
 
-    private mutating func settledSome() {
-        failedTries = 0
-        if isEmpty { account = nil }
+    private enum CodingKeys: String, CodingKey {
+        case items, lastAccount, failedTries, elsewhere
     }
 
-    private enum CodingKeys: String, CodingKey {
-        case recoverySeals, legacyEngines, account, failedTries
+    /// One element of a list, read on its own: one that doesn't read (a kind from a newer version) is skipped.
+    private struct Lenient<T: Decodable>: Decodable {
+        let value: T?
+        init(from decoder: Decoder) throws { value = try? T(from: decoder) }
     }
 
     /// Read leniently, field by field: a value that doesn't read is left empty, and never fails the state file.
     public init(from decoder: Decoder) throws {
         let c = try? decoder.container(keyedBy: CodingKeys.self)
-        recoverySeals = (try? c?.decodeIfPresent(Set<String>.self, forKey: .recoverySeals)) ?? []
-        legacyEngines = (try? c?.decodeIfPresent(Set<String>.self, forKey: .legacyEngines)) ?? []
-        account = try? c?.decodeIfPresent(String.self, forKey: .account)
-        failedTries = (try? c?.decodeIfPresent(Int.self, forKey: .failedTries)) ?? 0
+        let read: [Lenient<Item>]? = (try? c?.decodeIfPresent([Lenient<Item>].self, forKey: .items)) ?? nil
+        items = Set((read ?? []).compactMap(\.value))
+        lastAccount = (try? c?.decodeIfPresent(String.self, forKey: .lastAccount)) ?? nil
+        failedTries = ((try? c?.decodeIfPresent(Int.self, forKey: .failedTries)) ?? nil) ?? 0
+        let kinds: [Lenient<Item.Kind>]? = (try? c?.decodeIfPresent([Lenient<Item.Kind>].self, forKey: .elsewhere)) ?? nil
+        elsewhere = Set((kinds ?? []).compactMap(\.value))
     }
 }

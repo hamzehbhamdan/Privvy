@@ -22,6 +22,7 @@ extension DeviceSyncController {
             do {
                 try await transport.fetchNow()
                 iCloudFetched = true
+                if state?.iCloudOwed.lastAccount == nil { await learnICloudAccount() }
                 if work.userStarted { clearProblem() }
             } catch {
                 // Stopped by a background deadline: not a failure.
@@ -138,12 +139,14 @@ extension DeviceSyncController {
         guard mode == .iCloud, state?.groupNotice == nil, let app, let k = keyring, let g = k.group, k.signer != nil,
               g.mainID == k.identity.deviceID, let mac = k.recoveryMAC, let key = g.recoveryKey else { return }
         guard await groupStillInICloud(t) else { return }
-        // The key is on again: a delete still owed for this group's seals (from when it was off) would take the new
-        // ones. The new seals replace the old records; until they go up, every way out (key off, leaving iCloud, Off)
-        // owes the delete again.
+        // The key is on again: a delete still owed for this group's seals in this account (from when it was off) would
+        // take the new ones. The new seals replace the old records; until they go up, every way out (key off, leaving
+        // iCloud, Off) owes the delete again. One owed in another account still goes. If the account signed in can't
+        // be told now, nothing goes up this time.
         let hex = Self.hex(g.groupID)
         if state?.iCloudOwed.recoverySeals.contains(hex) == true {
-            changeOutside { $0.iCloudOwed.withdraw(sealsOf: hex) }
+            guard let account = await ICloudTransport.accountName() else { return }
+            changeOutside { $0.iCloudOwed.withdraw(sealsOf: hex, in: account) }
         }
         do {
             let recovery = try SyncRecoverySeal.seal(g, macKey: mac)
@@ -328,6 +331,7 @@ extension DeviceSyncController {
         uploadedEpoch = nil
         sealsPublished = nil
         epochPublished = nil
+        if mode == .iCloud { Task { await learnICloudAccount() } }
         return t
     }
 
@@ -339,8 +343,9 @@ extension DeviceSyncController {
             return
         }
         switch change {
-        case .signIn:
+        case .signIn(let current):
             iCloudSignedOut = false
+            usedICloudAccount(current.recordName)
             setProblem(nil)
             request { $0.exchange = true }
             await settleICloudDeletes(now: true)
@@ -362,6 +367,8 @@ extension DeviceSyncController {
             await turnOffHoldingGate(removeSyncedBanks: false, keepUndo: false, publishClose: false)
             switchedFromAccount = nil
             if loadState() != nil {
+                // From here on this device syncs in the new account.
+                if case .switchAccounts(_, let current) = change { usedICloudAccount(current.recordName) }
                 saveMode(.iCloud)
                 reloadGroup()
                 do { try createGroupIfLeading() } catch { failed(error, in: .group) }

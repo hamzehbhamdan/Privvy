@@ -413,9 +413,11 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
     }
 
     /// Deletes the v1 records under `engineID`. Their names are known only from a fetch, so one runs first if none
-    /// finished since this transport started. Returns once none is left (none there counts), and throws if iCloud
-    /// couldn't be reached or a deletion is still pending: the caller keeps it owed (`ICloudOwedDeletes`).
-    public func removeLegacyRecords(engineID: String) async throws {
+    /// finished since this transport started. Returns how many were found and deleted (none there: 0) once none is
+    /// left, and throws if iCloud couldn't be reached or a deletion is still pending: the caller keeps it owed
+    /// (`ICloudOwedDeletes`).
+    @discardableResult
+    public func removeLegacyRecords(engineID: String) async throws -> Int {
         guard let engine = engine() else { throw DeviceSyncError.filesUnavailable }
         if !state.withLock({ $0.books.deliveryOpen }) { try await fetchNow() }
         let names: Set<String> = state.withLock { s in
@@ -425,6 +427,30 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
         }
         try await delete(names, engine: engine)
         if !names.isEmpty { log.info("icloud records from before the update removed: \(names.count) records") }
+        return names.count
+    }
+
+    /// Whether the signed-in account holds either of `groupID`'s recovery seals, looked up by ID (a delete can't tell:
+    /// one of a record that isn't there succeeds too). Throws on any error but "not there".
+    public func recoverySealsFound(groupID: Data) async throws -> Bool {
+        let hex = ICloudRecords2.hex(groupID)
+        let ids = [ICloudRecords2.recoveryPrefix + hex, ICloudRecords2.recoveryBanksPrefix + hex].map(recordID)
+        let database = CKContainer(identifier: ICloudChunks.containerID).privateCloudDatabase
+        let results: [CKRecord.ID: Result<CKRecord, Error>]
+        do {
+            results = try await database.records(for: ids, desiredKeys: [])
+        } catch let error where Self.isGone(error) {
+            return false
+        }
+        var found = false
+        for id in ids {
+            switch results[id] {
+            case .success?: found = true
+            case .failure(let error)?: if !Self.isGone(error) { throw error }
+            case nil: throw DeviceSyncError.connectionFailed
+            }
+        }
+        return found
     }
 
     /// The signed-in iCloud account's user record name in this app's container, or nil if it can't be had now. Only

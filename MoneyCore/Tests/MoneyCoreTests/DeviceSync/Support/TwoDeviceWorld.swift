@@ -212,7 +212,7 @@ final class SimWorld {
     /// (the group goes on), and so does its memory of publishing that record: back on iCloud, the full fetch finds it
     /// there, older (and republishes), or gone with the group (and stops).
     func leaveICloud(_ d: SimDevice) async {
-        await owe(d) { $0.owe(legacyOf: d.deviceID) }
+        await owe(d, .legacyRecords, d.deviceID)
         if let id = (try? d.keyring.load())?.identity.deviceID { cloud.removeBundles(of: id) }
         await d.forgetPieces()
         await d.setUploadedIn(nil)

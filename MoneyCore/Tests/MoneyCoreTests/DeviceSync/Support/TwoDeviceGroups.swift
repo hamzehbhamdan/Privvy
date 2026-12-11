@@ -285,7 +285,7 @@ extension SimWorld {
         note("\(d.label) rekeys the group to epoch \(next.epoch)")
         if case .off = recovery {
             let hex = ICloudRecords2.hex(next.groupID)
-            await owe(d) { $0.owe(sealsOf: hex) }
+            await owe(d, .recoverySeals, hex)
         }
         if publish { try await publishEpoch(d) }
     }
@@ -299,7 +299,7 @@ extension SimWorld {
         guard let k = try? d.keyring.load() else { return }
         if let g = k.group, let signer = k.signer, g.mainID == k.identity.deviceID {
             // A closed group can't be restored: its recovery seals go, owed in their own step whatever the close does.
-            if g.recoveryKey != nil { await owe(d) { $0.owe(sealsOf: ICloudRecords2.hex(g.groupID)) } }
+            if g.recoveryKey != nil { await owe(d, .recoverySeals, ICloudRecords2.hex(g.groupID)) }
             let record = try g.closing(signer: signer, now: now(d))
             note("\(d.label) closes the group")
             switch await d.mode {
@@ -426,7 +426,7 @@ extension SimWorld {
         guard let mac = k.recoveryMAC, let key = g.recoveryKey else { return }
         // The key is on again: a delete still owed for this group's seals would take the new ones.
         if var s = await d.saved, s.iCloudOwed.recoverySeals.contains(hex) {
-            s.iCloudOwed.withdraw(sealsOf: hex)
+            s.iCloudOwed.withdraw(sealsOf: hex, in: Self.account)
             await d.saveState(s)
         }
         cloud.put(.recovery(group: hex, payload: try SyncRecoverySeal.seal(g, macKey: mac)))
@@ -459,38 +459,43 @@ extension SimWorld {
         await d.setUploadedIn(epoch)
         note("\(d.label) uploads\(delayed ? " (late)" : "") at epoch \(g.epoch)")
         if cloud.legacy[d.deviceID] != nil {
-            await owe(d) { $0.owe(legacyOf: d.deviceID) }
+            await owe(d, .legacyRecords, d.deviceID)
             if cloud.legacy[d.deviceID] == nil { note("\(d.label)'s record from before the update goes") }
         }
     }
 
     // MARK: Deletes still owed in iCloud (Task 16, fix round 1)
 
-    /// `oweRecoverySeals` and `oweLegacyRecords`: saved as owed in the state first, then tried at once.
-    func owe(_ d: SimDevice, _ change: (inout ICloudOwedDeletes) -> Void) async {
+    /// `oweRecoverySeals` and `oweLegacyRecords`: saved as owed in the state first, in the one account both devices
+    /// use, then tried at once.
+    func owe(_ d: SimDevice, _ kind: ICloudOwedDeletes.Item.Kind, _ id: String) async {
         var s = await d.loadState()
-        change(&s.iCloudOwed)
+        s.iCloudOwed.owe(kind, id, in: Self.account)
         await d.saveState(s)
         await settleOwed(d)
     }
 
-    /// `settleICloudDeletes`, on a launch, an activation, a cycle or a sign-in, with sync off too: every delete owed is
-    /// tried, and each goes from the list only once iCloud took it. While deletes fail (`SimCloud.failingDeletes`),
-    /// they stay owed and the try is counted.
+    /// `settleICloudDeletes`, on a launch, an activation, a cycle or a sign-in, with sync off too: every delete owed in
+    /// this account is tried, and each goes from the list only once iCloud confirms it there. While deletes fail
+    /// (`SimCloud.failingDeletes`), they stay owed and the try is counted.
     func settleOwed(_ d: SimDevice) async {
-        guard var s = await d.saved, !s.iCloudOwed.isEmpty, s.iCloudOwed.mayTry(in: Self.account) else { return }
+        guard var s = await d.saved, !s.iCloudOwed.isEmpty else { return }
+        let items = s.iCloudOwed.toTry(in: Self.account)
         if cloud.failingDeletes {
-            s.iCloudOwed.tryFailed()
+            if !items.isEmpty { s.iCloudOwed.tryFailed() }
             note("\(d.label)'s iCloud deletes fail: still owed")
         } else {
-            for group in s.iCloudOwed.recoverySeals.sorted() {
-                cloud.delete("\(ICloudRecords2.recoveryPrefix)\(group)")
-                cloud.delete("\(ICloudRecords2.recoveryBanksPrefix)\(group)")
-                s.iCloudOwed.deleted(sealsOf: group)
-            }
-            for engine in s.iCloudOwed.legacyEngines.sorted() {
-                cloud.legacy[engine] = nil
-                s.iCloudOwed.deleted(legacyOf: engine)
+            for item in items {
+                let found: Bool
+                switch item.kind {
+                case .recoverySeals:
+                    let names = [ICloudRecords2.recoveryPrefix, ICloudRecords2.recoveryBanksPrefix].map { $0 + item.id }
+                    found = names.contains { cloud.names.contains($0) }
+                    for name in names { cloud.delete(name) }
+                case .legacyRecords:
+                    found = cloud.legacy.removeValue(forKey: item.id) != nil
+                }
+                if ICloudOwedDeletes.confirms(item, in: Self.account, found: found) { s.iCloudOwed.confirmed(item) }
             }
         }
         await d.saveState(s)

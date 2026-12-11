@@ -212,7 +212,8 @@ import Testing
         typealias K = DeviceSyncWording.Keys
         for s in [K.needsAddingAgain(this: "Mac"), K.wrongRecoveryKey, K.codeUsed, K.olderVersionCode, K.needsNewScan,
                   K.turnedOff(on: "iPhone"), K.newerVersionCode(thisDevice: "iPhone"), K.update(device: "Mac"),
-                  DeviceSyncWording.oldRecoveryCopyLeftInICloud, DeviceSyncWording.oldDataLeftInICloud] {
+                  DeviceSyncWording.oldRecoveryCopyLeftInICloud, DeviceSyncWording.oldDataLeftInICloud,
+                  DeviceSyncWording.oldRecoveryCopyInAnotherAccount, DeviceSyncWording.oldDataInAnotherAccount] {
             // `isPlainSentence` rejects digits; none of these has one.
             #expect(isPlainSentence(s), "\(s)")
         }
@@ -224,6 +225,11 @@ import Testing
             == "Finances couldn't remove your old recovery copy from iCloud yet. It will keep trying.")
         #expect(DeviceSyncWording.oldDataLeftInICloud
             == "Finances couldn't remove your old synced data from iCloud yet. It will keep trying.")
+        // Q2: what waits in another account says what to do.
+        #expect(DeviceSyncWording.oldRecoveryCopyInAnotherAccount
+            == "Your old recovery copy is still in another iCloud account. Sign back in to it here to remove it.")
+        #expect(DeviceSyncWording.oldDataInAnotherAccount
+            == "Your old synced data is still in another iCloud account. Sign back in to it here to remove it.")
     }
 
     /// The repeated sentences are one wording: `problem(for:)` says what `Keys` says.
