@@ -132,8 +132,9 @@ struct CLITransportTests {
         return client
     }
 
-    /// Polls `condition` every 5 ms until it holds or `limit` passes.
-    static func eventually(within limit: Duration = .seconds(3), _ condition: () -> Bool) async -> Bool {
+    /// Polls `condition` every 5 ms until it holds or `limit` passes. The default is generous: in the full suite every
+    /// test starts at once, and for the first seconds even a trivial one can wait that long for a thread.
+    static func eventually(within limit: Duration = .seconds(10), _ condition: () -> Bool) async -> Bool {
         let end = ContinuousClock.now + limit
         while ContinuousClock.now < end {
             if condition() { return true }
@@ -785,6 +786,75 @@ struct CLITransportTests {
                                 .began(id, .status), .ended(id, .status, cancelled: false), .closed(id)])
     }
 
+    /// Esc just as the answer goes out. However the race goes, the client reads exactly one answer for the request,
+    /// its own or `Cancelled.`, and nothing stray is left to be taken for the next request's.
+    @Test func cancelRacingAFastAnswerLeavesExactlyOneResponse() async throws {
+        let path = Self.socketPath()
+        // `bills` fails at once, so a cancel that catches it running turns it into `Cancelled.`; `summary` succeeds.
+        let handler = Handler { request, _ in
+            CLITransportTests.reply(to: request, message: request.op == .bills ? "fast" : nil)
+        }
+        let server = Self.server(path, handler: handler)
+        try server.start()
+        defer { server.stop() }
+
+        let rounds = 50
+        let outcomes = try await Self.offPool { () -> [CLIResponse] in
+            let client = try Self.trusted(path)
+            defer { client.close() }
+            var out: [CLIResponse] = []
+            for round in 0..<rounds {
+                try client.send(Self.request(round.isMultiple(of: 2) ? .summary : .bills), timeout: .seconds(10))
+                try client.sendCancel()
+                out.append(try client.receive(timeout: .seconds(10)))
+                out.append(try client.exchange(Self.request(.status), timeout: .seconds(10)))
+            }
+            return out
+        }
+        try #require(outcomes.count == rounds * 2)
+        for round in 0..<rounds {
+            let op: CLIOp = round.isMultiple(of: 2) ? .summary : .bills
+            let own = Self.reply(to: Self.request(op), message: op == .bills ? "fast" : nil)
+            let raced = outcomes[round * 2], next = outcomes[round * 2 + 1]
+            #expect(raced == own || raced == Self.cancelled(op), "round \(round): its own answer or Cancelled.")
+            #expect(next == Self.statusAnswer, "round \(round): the next request got its own answer")
+        }
+        let began = handler.log.compactMap { event -> CLIOp? in if case .began(_, let op) = event { op } else { nil } }
+        #expect(began == (0..<rounds).flatMap { [$0.isMultiple(of: 2) ? CLIOp.summary : .bills, .status] },
+                "no cancel ever reached the handler")
+    }
+
+    /// A request that finished its work after the cancel frame reached it (a setting that was changed, an answer that
+    /// was worked out) goes back as it is: it won the race. Only a failure is told as `Cancelled.`.
+    @Test func successAfterTheCancelIsDeliveredAsItIs() async throws {
+        let path = Self.socketPath()
+        let handler = Handler { request, cancelled in
+            guard request.op == .ask else { return CLITransportTests.reply(to: request) }
+            _ = await CLITransportTests.wait(for: cancelled, limit: .seconds(20))
+            return CLITransportTests.reply(to: request)  // finished anyway: a success
+        }
+        let server = Self.server(path, handler: handler)
+        try server.start()
+        defer { server.stop() }
+
+        let outcome = try await Self.offPool { () -> (Bool, CLIResponse, CLIResponse) in
+            let client = try Self.trusted(path)
+            defer { client.close() }
+            try client.send(Self.request(.ask), timeout: .seconds(10))
+            let running = Self.blockUntil { handler.began.count == 1 }
+            try client.sendCancel()
+            let answer = try client.receive(timeout: .seconds(10))
+            let next = try client.exchange(Self.request(.status), timeout: .seconds(10))
+            return (running, answer, next)
+        }
+        #expect(outcome.0, "the cancel came while the request was running")
+        #expect(outcome.1 == Self.reply(to: Self.request(.ask)), "a success isn't turned into Cancelled.")
+        #expect(outcome.2 == Self.statusAnswer, "the connection carries on")
+        let id = try #require(handler.began.first)
+        #expect(Array(handler.log.prefix(2)) == [.began(id, .ask), .ended(id, .ask, cancelled: true)],
+                "the cancel frame did stop the call")
+    }
+
     @Test func pipelinedRequestStillWaitsItsTurn() async throws {
         let path = Self.socketPath()
         // Long enough for the watcher to look at the queued request many times over, were it to mistake it.
@@ -1139,6 +1209,21 @@ struct CLITransportTests {
             }
             #expect(runs.withLock { $0 } == 4)
         }
+    }
+
+    /// The watcher's race rule rests on this: a call that already returned is never cancelled after the fact, so a
+    /// cancel read just as the answer went out reports that the answer won.
+    @Test func finishedCallIsNeverCancelled() {
+        let call = CLICancellation()
+        let ran = Mutex(0)
+        call.onCancel { ran.withLock { $0 += 1 } }
+        call.finish()
+        call.cancel()
+        #expect(!call.isCancelled)
+        call.onCancel { ran.withLock { $0 += 1 } }  // registered once it finished: never runs
+        call.cancel()
+        #expect(!call.isCancelled)
+        #expect(ran.withLock { $0 } == 0, "nothing registered runs after the call returned")
     }
 }
 #endif

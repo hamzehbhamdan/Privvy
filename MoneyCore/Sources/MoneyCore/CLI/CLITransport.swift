@@ -103,8 +103,9 @@ public struct CLICodeSigningVerifier: CLIPeerVerifier {
 ///
 /// What a handler must do:
 /// - Once `cancelled` fires (the client sent a cancel frame or hung up, or the server is stopping), return promptly.
-///   Its answer goes nowhere: after a cancel frame the client gets `Cancelled.` in its place, and the connection's
-///   queue waits for `handle` to return before it answers or closes.
+///   After a cancel frame a failure is answered as `Cancelled.`, while a success (work that finished anyway) goes back
+///   as it is; after a hang-up the answer goes nowhere. The connection's queue waits for `handle` to return before it
+///   answers or closes.
 /// - A body given to `cancelled.onCancel` runs on whichever thread cancels, which may be the main thread, and maybe
 ///   before `onCancel` itself returns. It must be quick, must not block or wait for the main actor, and should hop
 ///   (for example with `Task { @MainActor in … }`) to touch main-actor state.
@@ -400,8 +401,12 @@ public final class CLIServerTransport: Sendable {
             watcherDone.wait()  // from here on, nothing but this queue touches `fd`
             stop.closeReadEnd()
             state.withLock { $0.live[id]?.call = nil }
-            // Stopped by the client's cancel frame: whatever the handler made of that, the client is told so.
-            if stoppedByClient.value.withLock({ $0 }) == true { response = Self.cancelled(request) }
+            // Stopped by the client's cancel frame: a failure (a dismissed Touch ID, a stopped answer) is told as
+            // `Cancelled.`. A success is work that finished anyway (a setting changed, an answer worked out): it won
+            // the race, and goes back as it is.
+            if stoppedByClient.value.withLock({ $0 }) == true, response.error != nil {
+                response = Self.cancelled(request)
+            }
             sentBeforeLastAnswer = CLISocket.queuedBytes(fd)  // before the answer, which the client may act on at once
 
             // Answered even after a hang-up: the write then fails with EPIPE (no SIGPIPE) and the loop ends.
@@ -417,7 +422,7 @@ public final class CLIServerTransport: Sendable {
                                                error: CLIError(kind: .other, message: message)))
     }
 
-    /// The answer to a request the client stopped with a cancel frame.
+    /// The answer to a request the client stopped with a cancel frame, unless it succeeded anyway.
     private static func cancelled(_ request: CLIRequest) -> CLIResponse {
         CLIResponse(v: CLICodec.version, op: request.op, data: nil,
                     error: CLIError(kind: .other, message: CLIError.cancelledMessage))
