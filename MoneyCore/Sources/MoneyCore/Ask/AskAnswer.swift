@@ -38,6 +38,45 @@ public struct AskAnswer: Sendable, Equatable {
     }
 }
 
+// MARK: - Siri
+
+extension AskAnswer {
+    /// What Siri says for an answer (nil: there was none). Siri can't hand over a file, and "download it below" would
+    /// point at nothing, so an answer that made one says to ask in Finances.
+    public static func spoken(_ answer: AskAnswer?) -> String {
+        if answer?.exports.isEmpty == false {
+            return "I can't give you a file through Siri. Ask for it in Finances, and it'll be there to save or share."
+        }
+        let text = speech(answer?.text ?? "")
+        return text.isEmpty ? "I couldn't answer that. Try asking in a different way." : text
+    }
+
+    /// Answer text for speech: each run of bullet lines becomes one sentence where it stands
+    /// ("Rent $1,850 on Dec 10; Netflix $15.49 on Dec 12."), so a line after the list stays after it.
+    public static func speech(_ text: String) -> String {
+        var parts: [String] = [], items: [String] = []
+        func flush() {
+            guard !items.isEmpty else { return }
+            parts.append(items.joined(separator: "; ") + ".")
+            items = []
+        }
+        for raw in text.components(separatedBy: .newlines) {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            guard !line.isEmpty else { continue }
+            if let marker = ["- ", "• ", "* "].first(where: { line.hasPrefix($0) }) {
+                items.append(String(line.dropFirst(marker.count)))
+            } else {
+                flush()
+                parts.append(line)
+            }
+        }
+        flush()
+        return parts.joined(separator: " ").replacingOccurrences(of: "**", with: "")
+    }
+}
+
+// MARK: - Transcript
+
 /// One question and its answer in the transcript.
 /// Saved as it is in the chat history (`AskHistory`), on this device only.
 public struct AskMessage: Identifiable, Equatable, Codable, Sendable {

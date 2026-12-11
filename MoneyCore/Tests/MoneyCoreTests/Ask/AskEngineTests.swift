@@ -224,3 +224,28 @@ struct AskEngineTests {
         #expect(engine.checked("That's the $2,900.00 left over.", results: []) == nil)
     }
 }
+
+/// What Siri says for an Ask answer.
+@Suite("Ask through Siri")
+@MainActor
+struct AskSiriTests {
+    @Test func aFileIsNeverOfferedThroughSiri() async throws {
+        let engine = AskEngine(apple: AskEngineTests.noModel)
+        let answer = try #require(await engine.ask("export my groceries as csv", insights: CLIQueriesTests.insights()))
+        #expect(!answer.exports.isEmpty)
+        #expect(AskAnswer.spoken(answer)
+            == "I can't give you a file through Siri. Ask for it in Finances, and it'll be there to save or share.")
+    }
+
+    @Test func aListIsSaidAsOneSentence() {
+        let answer = AskAnswer(text: "2 payments are due:\n- Rent $1,850.00 on Dec 10\n- Netflix $15.49 on Dec 12\nThat's all.",
+                               provenance: .fallback)
+        #expect(AskAnswer.spoken(answer) == "2 payments are due: Rent $1,850.00 on Dec 10; Netflix $15.49 on Dec 12. That's all.")
+    }
+
+    @Test func noAnswerSaysSo() {
+        #expect(AskAnswer.spoken(nil) == "I couldn't answer that. Try asking in a different way.")
+        #expect(AskAnswer.spoken(AskAnswer(text: " ", provenance: .unanswered(help: false)))
+            == "I couldn't answer that. Try asking in a different way.")
+    }
+}

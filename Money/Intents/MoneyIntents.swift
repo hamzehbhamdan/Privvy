@@ -26,29 +26,6 @@ enum IntentAnswers {
         guard !app.ledger.accounts.isEmpty else { throw MoneyIntentError.noAccounts }
         return app.insights
     }
-
-    /// Answer text for speech: each run of bullet lines becomes one sentence where it stands
-    /// ("Rent $1,850 on Dec 10; Netflix $15.49 on Dec 12."), so a line after the list stays after it.
-    static func spoken(_ text: String) -> String {
-        var parts: [String] = [], items: [String] = []
-        func flush() {
-            guard !items.isEmpty else { return }
-            parts.append(items.joined(separator: "; ") + ".")
-            items = []
-        }
-        for raw in text.components(separatedBy: .newlines) {
-            let line = raw.trimmingCharacters(in: .whitespaces)
-            guard !line.isEmpty else { continue }
-            if let marker = ["- ", "• ", "* "].first(where: { line.hasPrefix($0) }) {
-                items.append(String(line.dropFirst(marker.count)))
-            } else {
-                flush()
-                parts.append(line)
-            }
-        }
-        flush()
-        return parts.joined(separator: " ").replacingOccurrences(of: "**", with: "")
-    }
 }
 
 // MARK: - Spending
@@ -213,7 +190,7 @@ struct SpendingOnIntent: AppIntent {
         let data = AskData(insights: ins, matcher: app.merchantMatcher)
         let r = await data.spending(what: subject.id, from: range.start.iso, to: range.end.iso, context: AskContext(range: range))
         let cents = AnswerCheck.amounts(in: r.source?.value ?? "").first ?? 0
-        let said = r.spoken ?? IntentAnswers.spoken(r.sentence)
+        let said = r.spoken ?? AskAnswer.speech(r.sentence)
         return .result(value: Double(cents) / 100, dialog: "\(said)")
     }
 }
@@ -303,15 +280,8 @@ struct AskMoneyIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
         let ins = try await IntentAnswers.insights(app)
-        let model = AskEngine(apple: AppleAskModel())
-        await model.ask(question, insights: ins, matcher: app.merchantMatcher)
-        // Siri can't hand over a file, and "save it below" would point at nothing.
-        if model.messages.last?.exports?.isEmpty == false {
-            let text = "I can't give you a file through Siri. Ask for it in Finances, and it'll be there to save or share."
-            return .result(value: text, dialog: "\(text)")
-        }
-        let answer = IntentAnswers.spoken(model.messages.last?.answer ?? "")
-        let text = answer.isEmpty ? "I couldn't answer that. Try asking in a different way." : answer
+        let answer = await AskEngine(apple: AppleAskModel()).ask(question, insights: ins, matcher: app.merchantMatcher)
+        let text = AskAnswer.spoken(answer)
         return .result(value: text, dialog: "\(text)")
     }
 }

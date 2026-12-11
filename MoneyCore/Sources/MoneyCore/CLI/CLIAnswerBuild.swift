@@ -2,18 +2,16 @@
 import Foundation
 
 extension CLIAnswer {
-    /// Who answered, in `answeredBy`:
-    /// - `helpText`: nothing could answer, and the answer is Finances' help text: "help", whatever else is set.
-    /// - `ollamaModel`, the person's own model, when it answered: "ollama:<model>".
-    /// - `computedDirectly`, an answer worked out from the numbers without a model: "computed".
-    /// - anything else came from Apple Intelligence: "apple".
-    /// `files` is empty unless the request asked.
-    public static func make(question: String, answer: String, ollamaModel: String?, computedDirectly: Bool,
-                            helpText: Bool = false, sources: [CLISource], followUps: [String],
-                            exports: [CLIExportNote], files: [CLIExportFile], note: String?, demo: Bool) -> CLIAnswer {
-        let by = helpText ? "help" : ollamaModel.map { "ollama:" + $0 } ?? (computedDirectly ? "computed" : "apple")
-        return CLIAnswer(demo: demo, question: question, answer: answer, answeredBy: by, sources: sources,
-                         followUps: followUps, exports: exports, files: files, note: note)
+    /// The answer `finances ask` gets for an Ask answer. Nil when nothing could answer: "couldn't answer" goes back as
+    /// an error, not an answer, so nothing reads it as worked out. `files` is empty; the request handler adds them
+    /// when the request asks.
+    public init?(question: String, answer a: AskAnswer, demo: Bool) {
+        guard let by = a.provenance.answeredBy else { return nil }
+        self.init(demo: demo, question: question, answer: a.text, answeredBy: by,
+                  sources: a.sources.map { CLISource(title: $0.title, detail: $0.detail, value: $0.value) },
+                  followUps: a.followUps,
+                  exports: a.exports.map { CLIExportNote(title: $0.title, format: $0.request.format.rawValue) },
+                  files: [], note: a.note)
     }
 
     /// One export table as CSV text (no byte-order mark; the writer guards formulas). Control characters in text
@@ -27,5 +25,20 @@ extension CLIAnswer {
             }
         }
         return CSVWriter.text(safe)
+    }
+}
+
+extension AskAnswer.Provenance {
+    /// Who answered, as `finances ask` says it (`CLIAnswer.answeredBy`): "apple" for Apple Intelligence,
+    /// "ollama:<model>" for the person's own model, "computed" for an answer worked out from the numbers without a
+    /// model (a chart, a file, the keyword reading, small talk), and "help" for Finances' help text. Nil when nothing
+    /// could answer.
+    public var answeredBy: String? {
+        switch self {
+        case .appleModel: "apple"
+        case .localModel(let model): "ollama:" + model
+        case .computed, .fallback, .smallTalk: "computed"
+        case .unanswered(let help): help ? "help" : nil
+        }
     }
 }
