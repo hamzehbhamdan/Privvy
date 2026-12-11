@@ -21,8 +21,10 @@ public enum DeviceSyncWording {
                 return moment == .pairing ? "That isn't a pairing code from Finances on your \(otherDevice)."
                     : "Something from your \(otherDevice) couldn't be read. Try again."
             case .unsupportedVersion:
+                // Pairing: only an old-format code is refused, and it's always the older one. Syncing: a newer
+                // bundle from the other device can't say which device is older, so name both.
                 return moment == .pairing ? "That code is from an older version of Finances. Update both devices."
-                    : "Update Finances on your \(otherDevice)."
+                    : "Update Finances on your iPhone and Mac so they can sync."
             case .connectionFailed, .timedOut:
                 // Only the iPhone reaches out (Nearby), and the Mac listens only with Nearby on there.
                 guard otherDevice == "Mac" else { return "Your \(otherDevice) wasn't found. Open Finances on your \(otherDevice)." }

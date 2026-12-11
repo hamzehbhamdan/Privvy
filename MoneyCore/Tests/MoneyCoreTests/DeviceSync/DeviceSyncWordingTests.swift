@@ -42,7 +42,8 @@ import Testing
         #expect(phone(DeviceSyncError.timedOut) == notFound)
         // It was found but no session finished (F1): a stale pairing code is the likely cause.
         #expect(phone(DeviceSyncError.noAnswer) == "Your Mac didn't answer. If it shows a new pairing code, pair again.")
-        #expect(phone(DeviceSyncError.unsupportedVersion(9)) == "Update Finances on your Mac.")
+        // A newer bundle from the other device can't say which one is older, so the sentence names both.
+        #expect(phone(DeviceSyncError.unsupportedVersion(9)) == "Update Finances on your iPhone and Mac so they can sync.")
         #expect(phone(DeviceSyncError.unsupportedVersion(1), .pairing)
             == "That code is from an older version of Finances. Update both devices.")
         #expect(phone(DeviceSyncError.filesUnavailable) == "Unlock your iPhone, then try again.")
@@ -77,7 +78,7 @@ import Testing
         #expect(say(.wrongPair, .pairing) == "Pair an iPhone with a Mac. One shows the code and the other scans it.")
         #expect(say(.unsupportedVersion(1), .pairing, on: "Mac")
             == "That code is from an older version of Finances. Update both devices.")
-        #expect(say(.unsupportedVersion(3), on: "Mac") == "Update Finances on your iPhone.")
+        #expect(say(.unsupportedVersion(3), on: "Mac") == "Update Finances on your iPhone and Mac so they can sync.")
     }
 
     @Test func unknownErrorsGetTheGeneralSentence() {
