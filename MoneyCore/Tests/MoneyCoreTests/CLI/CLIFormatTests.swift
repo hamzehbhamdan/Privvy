@@ -514,6 +514,74 @@ struct CLIFormatFitTests {
         for line in table { #expect(CLIScreenText.width(line) <= 61, "\(c.type): \(line)") }
     }
 
+    struct LongCase: CustomTestStringConvertible, Sendable {
+        var name: String, first: String, answer: String, rows: Int
+        var testDescription: String { name }
+    }
+
+    static let longCases = [
+        LongCase(name: "transactions-long", first: "Date", answer: "Amount", rows: 3),
+        LongCase(name: "accounts-long", first: "Name", answer: "Balance", rows: 2),
+        LongCase(name: "investments-long", first: "Account", answer: "Value", rows: 2),
+    ]
+
+    /// A 60-character merchant, account name or brokerage account in an 80-column window's pane: the name is cut
+    /// with "…", and every line fits with every amount whole. With colour too, counted as the pane counts.
+    @Test(arguments: longCases)
+    func aLongNameIsCutNotTheAmounts(_ c: LongCase) throws {
+        let sample = try #require(CLILongSamples.payloads.first { $0.name == c.name })
+        let text = Self.render(sample.payload, width: 61)
+        let table = Self.tableLines(text, first: c.first, answer: c.answer)
+        #expect(table.count == 1 + c.rows, "\(text)")
+        for line in table { #expect(CLIScreenText.width(line) <= 61, "\(line)") }
+        for amount in sample.amounts {
+            #expect(table.contains { $0.hasSuffix(amount) || $0.contains(amount + " ") }, "\(amount) in \(table)")
+        }
+        #expect(table.contains { $0.contains("…") })
+        for name in [CLILongSamples.merchant, CLILongSamples.accountName, CLILongSamples.brokerage] {
+            #expect(!text.contains(name))
+        }
+        // The title of every column shown stays whole.
+        #expect(table[0].hasPrefix(c.first) && table[0].contains(c.answer))
+
+        let colored = Self.render(sample.payload, width: 61, color: true)
+            .split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        let plain = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        let start = try #require(plain.firstIndex(of: table[0]))
+        for line in colored[start ..< start + table.count] { #expect(CLIScreenText.width(line) <= 61, "\(line)") }
+    }
+
+    /// The merchant from the review: long enough, with "(pending)", to push every amount out of the pane.
+    @Test func aPendingMerchantIsCutAndTheAmountsStay() {
+        let text = Self.render(CLILongSamples.payloads[0].payload, width: 61)
+        let rows = Self.tableLines(text, first: "Date", answer: "Amount")
+        #expect(rows.count == 4)
+        #expect(rows.allSatisfy { CLIScreenText.width($0) <= 61 })
+        #expect(rows[1].hasPrefix("Dec 8 ") && rows[1].hasSuffix("  -$12,345.67"))
+        #expect(rows[2].contains("Comcast Cable Communications (") && rows[2].hasSuffix("  -$120.00"))
+        #expect(rows[3].hasPrefix("Dec 28, 2025  Paycheck") && rows[3].hasSuffix("  $3,000.00"))
+        // Every row ends at the same column: the amounts are still flush right.
+        #expect(Set(rows.map { CLIScreenText.width($0) }).count == 1)
+    }
+
+    /// The widest text column loses a Character at a time (the leftmost when two are as wide), never below its
+    /// title; a right-aligned column is never cut.
+    @Test func theWidestTextColumnIsCutFirst() {
+        var t = CLITable([("A", .left), ("B", .left), ("N", .right)])
+        t.add([String(repeating: "a", count: 30), String(repeating: "b", count: 20), "12345"])
+        t.fit(40, dropping: [])
+        let lines = t.lines().map { $0.printed(color: false) }
+        #expect(lines[1] == String(repeating: "a", count: 14) + "…  " + String(repeating: "b", count: 15) + "…  12345")
+        #expect(lines[0] == "A" + String(repeating: " ", count: 14) + "  B" + String(repeating: " ", count: 15)
+                + "      N")
+
+        // Too narrow even with every text column down to its title: cut that far, and left to the caller's clip.
+        var narrow = CLITable([("Title", .left), ("N", .right)])
+        narrow.add(["A long name", "1,234,567.89"])
+        narrow.fit(10, dropping: [])
+        #expect(narrow.lines().map { $0.printed(color: false) } == ["Title             N", "A lo…  1,234,567.89"])
+    }
+
     /// With no width (one-shot output), every sample prints exactly as it did before tables were fitted to a pane:
     /// pinned in `Golden/Tables`, with colour on.
     @Test(arguments: all.map(\.name))
