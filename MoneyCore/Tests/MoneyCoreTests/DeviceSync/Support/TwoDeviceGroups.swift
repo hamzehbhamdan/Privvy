@@ -7,20 +7,22 @@ import Foundation
 extension SimWorld {
     // MARK: The keyring
 
-    /// The keyring, made with a new identity the first time it's needed.
+    /// The keyring, made with a new identity the first time it's needed: the coordinator's `keyringMakingIdentity`.
+    /// The simulation's keyrings can always be read and saved.
     func keyring(_ d: SimDevice) async -> SyncKeyring {
-        if let k = try? d.keyring.load() { return k }
-        let k = SyncKeyring(identity: SimKeys.identity("\(d.label)#\(await d.nextIdentity())"))
-        try? d.keyring.save(k)
-        return k
+        do {
+            return try await d.keyringMakingIdentity()
+        } catch {
+            preconditionFailure("\(d.label)'s keyring couldn't be read or saved: \(error)")
+        }
     }
 
-    /// Saves the keyring. Its sync key joins the secrets the check looks for, and the Nearby listener moves to the
-    /// group's keys of now (a listener keeps the keys it started with, so every epoch restarts it).
+    /// Saves the keyring through the coordinator (`saveKeyring`): the Nearby listener moves to the group's keys of now
+    /// (a listener keeps the keys it started with, so every epoch restarts it). Its sync key joins the secrets the check
+    /// looks for.
     func save(_ k: SyncKeyring, on d: SimDevice) async throws {
-        try d.keyring.save(k)
+        try await d.saveKeyring(k)
         if let g = k.group { secrets.add(g.syncKey.withUnsafeBytes { Data($0) }, kind: "a sync key") }
-        await d.restartListener()
     }
 
     func group(_ d: SimDevice) -> SyncGroup? { (try? d.keyring.load())?.group }
@@ -115,8 +117,9 @@ extension SimWorld {
         let pk = await keyring(p), mk = await keyring(m)
         let pLeads = await p.mayLead(), mLeads = await m.mayLead()
         if pLeads != mLeads { try await removeStaleMembers(leader: pLeads ? p : m, keeping: pLeads ? mk : pk) }
-        let (shown, scanned) = await Self.runJoin(shower: joinSide(m, mk, leads: mLeads), offer: offer, uptime: uptime,
-                                                  scanner: joinSide(p, pk, leads: pLeads), code: code)
+        let showerSide = await joinSide(m, mk, leads: mLeads), scannerSide = await joinSide(p, pk, leads: pLeads)
+        let (shown, scanned) = await Self.runJoin(shower: showerSide, offer: offer, uptime: uptime, scanner: scannerSide,
+                                                  code: code)
         guard case .success(let pOut) = scanned, case .success(let mOut) = shown else {
             let error = Self.failure(scanned) ?? Self.failure(shown)
             await p.setProblem(error as? DeviceSyncError ?? .malformed)
@@ -174,9 +177,8 @@ extension SimWorld {
         try await publishEpoch(leader)
     }
 
-    func joinSide(_ d: SimDevice, _ k: SyncKeyring, leads: Bool) -> JoinSide {
-        let me = SyncMember(deviceID: k.identity.deviceID, engineID: d.deviceID, name: d.label, role: d.role,
-                            publicKey: k.identity.publicKey, joinedAt: SyncStamp.baselineDate)
+    func joinSide(_ d: SimDevice, _ k: SyncKeyring, leads: Bool) async -> JoinSide {
+        let me = await d.joinMember(k)
         let store = d.keyring, at = now(d)
         // As the controller: the person says Add to anything the main doesn't refuse without asking.
         return JoinSide(identity: k.identity, me: me, mayLead: leads,
@@ -184,12 +186,14 @@ extension SimWorld {
                             guard let g = try? store.load()?.group else { return false }
                             return SyncGroupRules.addRefusal(member, to: g) == nil
                         },
-                        welcome: { member in try Self.welcome(member, store: store, now: at) })
+                        welcome: { member in try await Self.welcome(member, on: d, now: at) })
     }
 
     /// On the leader, after Add: the group with the member in it, saved before the welcome goes. The refusals are
     /// checked again first, as the controller does.
-    static func welcome(_ m: SyncMember, store: MemorySyncKeyringStore, now: Date) throws -> JoinWelcome {
+    @MainActor
+    static func welcome(_ m: SyncMember, on d: SimDevice, now: Date) throws -> JoinWelcome {
+        let store = d.keyring
         guard var k = try store.load(), let g = k.group, let signer = k.signer else { throw DeviceSyncError.notInGroup }
         guard SyncGroupRules.addRefusal(m, to: g) == nil else { throw DeviceSyncError.cancelled }
         let joined = SyncMember(deviceID: m.deviceID, engineID: m.engineID, name: m.name, role: m.role,
@@ -198,6 +202,7 @@ extension SimWorld {
         k.group = next
         k.lastRecord = record.encoded()
         try store.save(k)
+        d.keyringWritten(k)
         return JoinWelcome(mainKey: signer.publicKey, record: record)
     }
 
@@ -293,7 +298,7 @@ extension SimWorld {
             note("\(d.label) leaves the group")
         }
         await d.setEpochPublishedIn(nil)
-        try d.keyring.delete()
+        try await d.deleteKeyring()
         await d.restartListener()
     }
 
@@ -692,7 +697,7 @@ extension SimWorld {
 
         let letters = ["A", "B", "C", "D", "E", "F"]
         let device = try await SimDevice(label: "iPhone \(letters[min(phones.count, letters.count - 1)])", role: .phone,
-                                         deviceID: mainBundle.deviceID, time: time)
+                                         deviceID: mainBundle.deviceID, time: time, seed: seed)
         try await device.bootstrap()
         phones.append(device)
         phone = device

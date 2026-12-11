@@ -82,10 +82,10 @@ final class SimWorld {
         self.faults = faults
         let time = SimTime()
         self.time = time
-        phones = try await [SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: time),
-                            SimDevice(label: "iPhone B", role: .phone, deviceID: "sim-iphone-b", time: time)]
-        macs = try await [SimDevice(label: "Mac A", role: .mac, deviceID: "sim-mac-a", time: time),
-                          SimDevice(label: "Mac B", role: .mac, deviceID: "sim-mac-b", time: time)]
+        phones = try await [SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: time, seed: seed),
+                            SimDevice(label: "iPhone B", role: .phone, deviceID: "sim-iphone-b", time: time, seed: seed)]
+        macs = try await [SimDevice(label: "Mac A", role: .mac, deviceID: "sim-mac-a", time: time, seed: seed),
+                          SimDevice(label: "Mac B", role: .mac, deviceID: "sim-mac-b", time: time, seed: seed)]
         phone = phones[0]
         mac = macs[0]
         for d in phones + macs { try await d.bootstrap() }

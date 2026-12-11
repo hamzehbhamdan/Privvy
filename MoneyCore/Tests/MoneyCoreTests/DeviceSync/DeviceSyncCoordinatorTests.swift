@@ -95,4 +95,27 @@ struct DeviceSyncCoordinatorTests {
         let mac = try SimDevice(label: "Mac A", role: .mac, deviceID: "sim-mac-a", time: time)
         #expect(throws: DeviceSyncError.notInGroup) { try mac.rekey(recovery: .keep) }
     }
+
+    /// After the first read the steps run on memory, as the app's do. With the keyring unreadable now (an iPhone
+    /// locked again) the main still rekeys, twice, each time from the keyring it last saved, and the Keychain ends up
+    /// holding what memory holds. A state whose save is still on its way to the file is started over from memory.
+    @Test func stepsAfterTheFirstReadRunOnMemory() throws {
+        let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
+        try phone.createGroupIfLeading()
+        let first = try #require(phone.core.keyring?.group)
+        phone.keyring.failLoads = true
+        try phone.rekey(recovery: .keep)
+        try phone.rekey(recovery: .keep)
+        #expect(phone.core.keyring?.group?.epoch == first.epoch + 2)
+        phone.keyring.failLoads = false
+        #expect(try phone.keyring.load()?.group == phone.core.keyring?.group)
+
+        var ahead = phone.loadState()
+        ahead.receivedItemIDs = ["item-2"]
+        phone.core.state = ahead
+        #expect(phone.saved?.receivedItemIDs.isEmpty == true)
+        phone.resetState()
+        #expect(phone.saved?.receivedItemIDs == ["item-2"] && phone.core.state?.receivedItemIDs == ["item-2"])
+        #expect(phone.saved?.sessionID != ahead.sessionID && phone.core.state?.sessionID == phone.saved?.sessionID)
+    }
 }

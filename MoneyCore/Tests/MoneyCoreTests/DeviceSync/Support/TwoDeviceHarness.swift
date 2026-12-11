@@ -1,5 +1,6 @@
 import Foundation
 import Synchronization
+import Testing
 @testable import MoneyCore
 
 // The two-device simulation: devices, the shared transport, and what the invariants read. Each device runs the real
@@ -154,6 +155,8 @@ final class SimDevice: DeviceSyncHost, DeviceSyncDevice {
     var signers: Int { keyCount.signers }
     /// Sync's steps on this device, as the app runs them (`DeviceSyncCoordinator`).
     let core: DeviceSyncCoordinator
+    /// The seed of the world this device is in, for a failure the device itself finds.
+    let seed: UInt64?
     /// Each of sync's files counts its writes, so the secrets check reads only what changed.
     private(set) var versions: [SimFile: Int] = [:]
 
@@ -162,9 +165,10 @@ final class SimDevice: DeviceSyncHost, DeviceSyncDevice {
 
     /// A device of the world whose time is `time`. Its coordinator reads that time (with this device's skew), makes
     /// identities and signers from `SimKeys`, gives a fresh state this device's engine ID and lists it by its label.
-    init(label: String, role: DeviceRole, deviceID: String, time: SimTime,
+    init(label: String, role: DeviceRole, deviceID: String, time: SimTime, seed: UInt64? = nil,
          keyring: MemorySyncKeyringStore = MemorySyncKeyringStore(), vault: InMemoryVault = InMemoryVault()) throws {
         self.label = label
+        self.seed = seed
         self.role = role
         self.deviceID = deviceID
         self.store = StoreActor(modelContainer: try MoneyContainer.make(inMemory: true))
@@ -182,15 +186,6 @@ final class SimDevice: DeviceSyncHost, DeviceSyncDevice {
                                      environment: environment)
         core.host = self
         core.device = self
-    }
-
-    /// The coordinator, about to run a step. The harness still writes the state file and the keyring itself in the
-    /// steps not moved into the coordinator, so what the coordinator keeps in memory is read again from them first (in
-    /// the app every write goes through that memory, so it always holds what was last written).
-    func coordinator() -> DeviceSyncCoordinator {
-        core.state = nil
-        core.keyringRead = nil
-        return core
     }
 
     // MARK: The coordinator's host and device
@@ -216,7 +211,10 @@ final class SimDevice: DeviceSyncHost, DeviceSyncDevice {
 
     // MARK: Sync's files
 
+    /// The state is written as the app writes it: into the coordinator's memory, then to the file. Every write of the
+    /// harness's own steps goes through here, so the coordinator always holds what was last written.
     func saveState(_ s: DeviceSyncState) {
+        core.state = s
         if let prev = saved {
             if prev.sessionID != s.sessionID { epochs += 1 }
             if let a = prev.peerSessionID, let b = s.peerSessionID, a != b { epochs += 1 }
@@ -241,10 +239,13 @@ final class SimDevice: DeviceSyncHost, DeviceSyncDevice {
 
     private var lastSentSession: String?
 
-    /// The coordinator's `loadState`: a missing state file gets a fresh state with this device's engine ID.
+    /// The coordinator's `loadState`: a missing state file gets a fresh state with this device's engine ID. One the
+    /// coordinator can't load (another role's) is a failure, recorded with the seed; the run goes on from a fresh
+    /// state that isn't saved.
     func loadState() -> DeviceSyncState {
-        guard let s = coordinator().loadState() else { preconditionFailure("\(label) can't load its state") }
-        return s
+        if let s = core.loadState() { return s }
+        Issue.record(Comment(rawValue: "seed \(seed.map { String($0) } ?? "none"): \(label) can't load its state"))
+        return DeviceSyncState(deviceID: deviceID, role: role)
     }
 
     func setUndo(_ c: UndoCopy?) {
@@ -286,10 +287,14 @@ final class SimDevice: DeviceSyncHost, DeviceSyncDevice {
         return try await store.applySyncedPayload(p, ifUnchangedSince: mark)
     }
 
-    /// The app quits and opens again: memory goes, files stay (read back through their codecs).
-    /// The code shown is gone with the memory; the listener starts again from the keyring.
+    /// The app quits and opens again: memory goes (the coordinator's all of it), files stay (read back through their
+    /// codecs). The code shown is gone with the memory; the listener starts again from the keyring. As the app
+    /// launches: with sync on the state is read (`activate`), and the keyring is read as it becomes active.
     func relaunch() throws {
         core.state = nil
+        core.stateDamaged = false
+        core.outside = []
+        core.outsideSeq = 0
         core.keyringRead = nil
         peerView = DeviceSyncPeerView()
         inbox = []
@@ -304,6 +309,8 @@ final class SimDevice: DeviceSyncHost, DeviceSyncDevice {
         if let j = journal { journal = try d.decode(DeviceSyncJournal.self, from: SimSecrets.json(j)) }
         inbox2 = try d.decode(ICloudInbox2.self, from: SimSecrets.json(inbox2))
         for f in SimFile.allCases { versions[f, default: 0] += 1 }
+        if mode != .off { _ = core.loadState() }
+        core.reloadKeyring()
         restartListener()
     }
 
@@ -353,7 +360,7 @@ final class SimDevice: DeviceSyncHost, DeviceSyncDevice {
     /// Everything a copy of this device needs (for running the same history in another order). A code shown is
     /// shown again on the copy, with a secret of its own (an offer can't be copied).
     func copy(label: String, time: SimTime, now: Date, uptime: Duration) async throws -> SimDevice {
-        let twin = try SimDevice(label: label, role: role, deviceID: deviceID, time: time,
+        let twin = try SimDevice(label: label, role: role, deviceID: deviceID, time: time, seed: seed,
                                  keyring: MemorySyncKeyringStore(try keyring.load()), vault: vault)
         try await twin.store.applySyncedPayload(try await export())
         await twin.restore(extras: extras, saved: saved, undo: undo, journal: journal, mode: mode, gate: gate,
@@ -362,6 +369,7 @@ final class SimDevice: DeviceSyncHost, DeviceSyncDevice {
                                 changeToken: changeToken, listenerKeys: listenerKeys, problem: problem,
                                 uploadedIn: uploadedIn, epochPublishedIn: epochPublishedIn, identities: identities,
                                 signers: signers)
+        await twin.restoreMemory(of: core)
         if let offer, offer.code != nil, let id = try keyring.load()?.identity.deviceID {
             await twin.show(JoinOffer(deviceID: id, now: now, uptime: uptime))
         }
@@ -381,6 +389,15 @@ final class SimDevice: DeviceSyncHost, DeviceSyncDevice {
         self.inbox = inbox
         self.skew = skew
         self.backup = backup
+    }
+
+    /// The coordinator's memory, as the original's holds it now (its keyring is the same as the copied one).
+    private func restoreMemory(of original: DeviceSyncCoordinator) {
+        core.state = original.state
+        core.stateDamaged = original.stateDamaged
+        core.outside = original.outside
+        core.outsideSeq = original.outsideSeq
+        core.keyringRead = original.keyringRead
     }
 
     private func restoreGroup(canHoldBankLinks: Bool, legacyPairing: Bool, inbox2: ICloudInbox2, changeToken: Int,
@@ -418,18 +435,38 @@ final class SimDevice: DeviceSyncHost, DeviceSyncDevice {
     // MARK: The group's memory and files
 
     /// The coordinator's `createGroupIfLeading`.
-    func createGroupIfLeading() throws { try coordinator().createGroupIfLeading() }
+    func createGroupIfLeading() throws { try core.createGroupIfLeading() }
 
     /// The coordinator's `resetState`.
-    func resetState() { coordinator().resetState() }
+    func resetState() { core.resetState() }
 
     /// The coordinator's `rekey(recovery:)`.
-    func rekey(recovery: DeviceSyncCoordinator.RecoveryChange) throws { try coordinator().rekey(recovery: recovery) }
+    func rekey(recovery: DeviceSyncCoordinator.RecoveryChange) throws { try core.rekey(recovery: recovery) }
 
-    /// Whether this device may lead: the main of its group, or no group and it can hold the bank links.
-    func mayLead() -> Bool {
-        SyncGroupRules.mayLead(canHoldBankLinks: canHoldBankLinks, keyring: try? keyring.load())
+    /// The coordinator's `keyringMakingIdentity`.
+    func keyringMakingIdentity() throws -> SyncKeyring { try core.keyringMakingIdentity() }
+
+    /// The coordinator's `saveKeyring`: the keyring in one write, then the listener moves to the group's keys of now.
+    func saveKeyring(_ k: SyncKeyring) throws { try core.saveKeyring(k) }
+
+    /// A keyring write made inside a join (the welcome), as the coordinator's memory holds it.
+    func keyringWritten(_ k: SyncKeyring) { core.keyringRead = .success(k) }
+
+    /// The keyring goes, and the coordinator's memory says there's none (as Off's group step does).
+    func deleteKeyring() throws {
+        try keyring.delete()
+        core.keyringRead = .success(nil)
     }
+
+    /// This device as it asks to join (the coordinator's `member`): its engine is the state's, and its join date is set
+    /// by the main that adds it.
+    func joinMember(_ k: SyncKeyring) -> SyncMember {
+        core.member(k, engineID: core.state?.deviceID ?? "", joinedAt: SyncStamp.baselineDate)
+    }
+
+    /// Whether this device may lead (the coordinator's `mayLead`, from the keyring as last read): the main of its
+    /// group, or no group and it can hold the bank links.
+    func mayLead() -> Bool { core.mayLead(core.keyring) }
 
     func setCanHoldBankLinks(_ v: Bool) { canHoldBankLinks = v }
     func setLegacyPairing(_ v: Bool) { legacyPairing = v }
@@ -440,10 +477,6 @@ final class SimDevice: DeviceSyncHost, DeviceSyncDevice {
         offer = o
         shownCode = o?.code
     }
-
-    /// The next identity and signer, numbered on this device.
-    func nextIdentity() -> Int { keyCount.nextIdentity() }
-    func nextSigner() -> Int { keyCount.nextSigner() }
 
     /// The listener answers to the group's keys of now: none while off, without a group, or once the group said this
     /// device was removed or sync was turned off (it stops).
