@@ -302,6 +302,7 @@ extension SimWorld {
         } else if k.group != nil {
             note("\(d.label) leaves the group")
         }
+        await d.setEpochPublishedIn(nil)
         try d.keyring.delete()
         await d.restartListener()
     }
@@ -352,12 +353,18 @@ extension SimWorld {
     /// **iCloud, step 1:** the changes since the last fetch into the inbox, then its epoch records first. False when
     /// sync stopped: the group closed or removed this device, or its epoch record is gone from iCloud ("delete old
     /// copy" after a restore elsewhere; seen before anything is republished, so a closed group isn't brought back).
+    /// Gone means deleted since the last fetch, or, on a full fetch (which reports no deletions: a first fetch, an
+    /// expired token, or back from Nearby), not there although this device published it.
     func fetchEpochs(_ d: SimDevice) async throws -> Bool {
         guard let g = group(d) else { return false }
-        let ch = cloud.changes(since: await d.changeToken)
+        let token = await d.changeToken
+        let ch = cloud.changes(since: token)
         await d.receive(ch.pieces, deleted: ch.deleted, token: ch.token)
         let hex = ICloudRecords2.hex(g.groupID)
-        if ch.deleted.contains("\(ICloudRecords2.epochPrefix)\(hex)") {
+        let name = "\(ICloudRecords2.epochPrefix)\(hex)"
+        let published = await d.epochPublishedIn == hex
+        let missing = token == 0 && published && !ch.pieces.contains { $0.recordName == name }
+        if ch.deleted.contains(name) || missing {
             await d.saveNotice(.closed)
             note("\(d.label)'s group is gone from iCloud")
             return false
@@ -373,24 +380,39 @@ extension SimWorld {
     }
 
     /// **Republishing:** at the start of each cycle the main publishes its newest epoch record again if iCloud's (as
-    /// its inbox last saw it) is older or missing: it saved the epoch, then stopped before publishing it.
+    /// its inbox last saw it) is older: it saved the epoch, then stopped before publishing it. A missing record goes
+    /// up only if this device hasn't put it there (it made the group, then stopped, or made it on Nearby). One it put
+    /// there that's gone was deleted with the group, and `fetchEpochs` stopped sync: it never comes back.
     func republish(_ d: SimDevice) async throws {
         guard let k = try? d.keyring.load(), let g = k.group, k.signer != nil, g.mainID == k.identity.deviceID else { return }
-        let name = "\(ICloudRecords2.epochPrefix)\(ICloudRecords2.hex(g.groupID))"
-        if case .epoch(_, let held)? = await d.inbox2.pieces[name], let r = try? EpochRecord(decoding: held),
-           r.epoch >= g.epoch { return }
+        let hex = ICloudRecords2.hex(g.groupID)
+        if case .epoch(_, let held)? = await d.inbox2.pieces["\(ICloudRecords2.epochPrefix)\(hex)"] {
+            if let r = try? EpochRecord(decoding: held), r.epoch >= g.epoch { return }
+        } else if await d.epochPublishedIn == hex {
+            return
+        }
         note("\(d.label) republishes epoch \(g.epoch)")
         try await publishEpoch(d)
     }
 
-    /// The main's epoch record to iCloud (only in iCloud mode), and with the recovery key on, the recovery seals of
-    /// this epoch: the sync key's, and the bank logins'.
+    /// Turning iCloud on, the main publishes through the same check as a cycle: a fetch of the epoch records first
+    /// (from the start, so a group deleted while this device was away is seen as closed), then `republish`.
+    func publishOnTurningOn(_ d: SimDevice) async throws {
+        guard await d.saved?.groupNotice == nil, let k = try? d.keyring.load(), let g = k.group, k.signer != nil,
+              g.mainID == k.identity.deviceID else { return }
+        guard try await fetchEpochs(d) else { return }
+        try await republish(d)
+    }
+
+    /// The main's epoch record to iCloud (only in iCloud mode, and never once sync stopped), and with the recovery key
+    /// on, the recovery seals of this epoch: the sync key's, and the bank logins'. It remembers the group it published.
     func publishEpoch(_ d: SimDevice) async throws {
-        guard await d.mode == .iCloud, let k = try? d.keyring.load(), let g = k.group, k.signer != nil,
-              g.mainID == k.identity.deviceID, let last = k.lastRecord else { return }
+        guard await d.mode == .iCloud, await d.saved?.groupNotice == nil, let k = try? d.keyring.load(), let g = k.group,
+              k.signer != nil, g.mainID == k.identity.deviceID, let last = k.lastRecord else { return }
         cloud.publish(epoch: last, group: g.groupID)
-        guard let mac = k.recoveryMAC, let key = g.recoveryKey else { return }
         let hex = ICloudRecords2.hex(g.groupID)
+        await d.setEpochPublishedIn(hex)
+        guard let mac = k.recoveryMAC, let key = g.recoveryKey else { return }
         cloud.put(.recovery(group: hex, payload: try SyncRecoverySeal.seal(g, macKey: mac)))
         let logins = try RecoveryBankLogins.current(vault: d.vault, items: try await d.export().items)
         cloud.put(.recoveryBanks(group: hex, payload: try RecoveryBankLogins.seal(logins, groupID: g.groupID, epoch: g.epoch,

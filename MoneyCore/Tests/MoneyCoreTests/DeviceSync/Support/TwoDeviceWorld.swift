@@ -160,7 +160,8 @@ final class SimWorld {
 
     /// `setMode`: turning on (or switching transport) keeps the state; turning on deletes an undo copy left over.
     /// Turning on with `mayLead` and no group creates one (`SyncGroup.create`); without it, the device waits to be
-    /// added. The group is the same on either transport, so switching needs no new join.
+    /// added. The group is the same on either transport, so switching needs no new join. Turning iCloud on, the main
+    /// publishes its epoch record through `republish`'s check (`publishOnTurningOn`), never blindly.
     func turnOn(_ d: SimDevice, _ m: DeviceSyncMode) async throws {
         let current = await d.mode
         guard m != current else { return }
@@ -173,7 +174,7 @@ final class SimWorld {
         await d.resetPeerView()
         if current == .off { try await createGroupIfLeading(d) }
         await d.restartListener()
-        if m == .iCloud { try await publishEpoch(d) }
+        if m == .iCloud { try await publishOnTurningOn(d) }
     }
 
     /// Off: this device's own records come down first (`leaveICloud` finds them by the keyring's identity), then the
@@ -207,7 +208,9 @@ final class SimWorld {
 
     /// `leaveICloud`: this device's records come down (its sealed bundles in every group, and today's record under
     /// its engine ID). The inbox forgets its pieces and change token, so coming back fetches everything again; the
-    /// marks stay, so nothing older than what was taken is taken again.
+    /// marks stay, so nothing older than what was taken is taken again. A main's epoch record and recovery seals stay
+    /// (the group goes on), and so does its memory of publishing that record: back on iCloud, the full fetch finds it
+    /// there, older (and republishes), or gone with the group (and stops).
     func leaveICloud(_ d: SimDevice) async {
         if let id = (try? d.keyring.load())?.identity.deviceID { cloud.removeBundles(of: id) }
         cloud.legacy[d.deviceID] = nil

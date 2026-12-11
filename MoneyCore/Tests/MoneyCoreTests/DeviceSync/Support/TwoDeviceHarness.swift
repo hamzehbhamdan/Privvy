@@ -96,6 +96,10 @@ actor SimDevice {
     var problem: DeviceSyncError?
     /// The group and epoch of this device's last upload: a new epoch uploads again.
     var uploadedIn: String?
+    /// The group (hex) whose epoch record this main put in iCloud and hasn't taken away itself. Kept with the
+    /// controller's other memory (it survives a relaunch), so a full fetch that finds that record gone knows the group
+    /// was deleted, not that the record was never published.
+    var epochPublishedIn: String?
     /// How many identities and signers this device made (each a new one from `SimKeys`).
     private(set) var identities = 0
     private(set) var signers = 0
@@ -263,7 +267,8 @@ actor SimDevice {
                            peerView: peerView, inbox: inbox, skew: skew, backup: backup)
         await twin.restoreGroup(canHoldBankLinks: canHoldBankLinks, legacyPairing: legacyPairing, inbox2: inbox2,
                                 changeToken: changeToken, listenerKeys: listenerKeys, problem: problem,
-                                uploadedIn: uploadedIn, identities: identities, signers: signers)
+                                uploadedIn: uploadedIn, epochPublishedIn: epochPublishedIn, identities: identities,
+                                signers: signers)
         if let offer, offer.code != nil, let id = try keyring.load()?.identity.deviceID {
             await twin.show(JoinOffer(deviceID: id, now: now, uptime: uptime))
         }
@@ -287,7 +292,7 @@ actor SimDevice {
 
     private func restoreGroup(canHoldBankLinks: Bool, legacyPairing: Bool, inbox2: ICloudInbox2, changeToken: Int,
                               listenerKeys: NearbySessionKeys?, problem: DeviceSyncError?, uploadedIn: String?,
-                              identities: Int, signers: Int) {
+                              epochPublishedIn: String?, identities: Int, signers: Int) {
         self.canHoldBankLinks = canHoldBankLinks
         self.legacyPairing = legacyPairing
         self.inbox2 = inbox2
@@ -295,6 +300,7 @@ actor SimDevice {
         self.listenerKeys = listenerKeys
         self.problem = problem
         self.uploadedIn = uploadedIn
+        self.epochPublishedIn = epochPublishedIn
         self.identities = identities
         self.signers = signers
     }
@@ -327,6 +333,7 @@ actor SimDevice {
     func setLegacyPairing(_ v: Bool) { legacyPairing = v }
     func setProblem(_ e: DeviceSyncError?) { problem = e }
     func setUploadedIn(_ v: String?) { uploadedIn = v }
+    func setEpochPublishedIn(_ v: String?) { epochPublishedIn = v }
     func show(_ o: JoinOffer?) {
         offer = o
         shownCode = o?.code
@@ -489,15 +496,11 @@ struct SimCloud: Sendable {
         var seq: Int
     }
 
-    enum Pending: Sendable {
-        case bundle(SealedBundle)
-        case epoch(group: Data, payload: Data)
-    }
-
     private(set) var records: [String: Entry] = [:]
     private(set) var tombstones: [String: Int] = [:]
     private(set) var seq = 0
-    var pending: [Pending] = []
+    /// Bundles uploaded late: they land on the next flush.
+    var pending: [SealedBundle] = []
     /// The generation each device (by its group device ID) gave out last. It only grows, even across a removal.
     private var generations: [String: UInt64] = [:]
     /// Today's bundle records (format 1), by engine ID.
@@ -515,7 +518,7 @@ struct SimCloud: Sendable {
     // MARK: Writes
 
     mutating func upload(_ sealed: SealedBundle, delayed: Bool) {
-        if delayed { pending.append(.bundle(sealed)) } else { land(sealed) }
+        if delayed { pending.append(sealed) } else { land(sealed) }
     }
 
     /// A bundle reaches the server: its manifest and chunks, and the leftover chunks of a longer earlier bundle of
@@ -537,8 +540,7 @@ struct SimCloud: Sendable {
     }
 
     /// The main's epoch record for `group`. The same record again changes nothing.
-    mutating func publish(epoch payload: Data, group: Data, delayed: Bool = false) {
-        if delayed { pending.append(.epoch(group: group, payload: payload)); return }
+    mutating func publish(epoch payload: Data, group: Data) {
         let piece = ICloudPiece2.epoch(group: ICloudRecords2.hex(group), payload: payload)
         if records[piece.recordName]?.piece == piece { return }
         put(piece)
@@ -560,12 +562,7 @@ struct SimCloud: Sendable {
     mutating func flush(reversed: Bool) {
         let all = reversed ? pending.reversed() : pending
         pending = []
-        for p in all {
-            switch p {
-            case .bundle(let b): land(b)
-            case .epoch(let group, let payload): publish(epoch: payload, group: group)
-            }
-        }
+        for b in all { land(b) }
     }
 
     /// A device's bundles, in every group, landed or not.
@@ -577,7 +574,7 @@ struct SimCloud: Sendable {
             default: break
             }
         }
-        pending.removeAll { if case .bundle(let b) = $0 { return b.header.deviceID == device }; return false }
+        pending.removeAll { $0.header.deviceID == device }
     }
 
     /// "Delete old copy": every record of the group, by its ID.
@@ -646,12 +643,7 @@ struct SimCloud: Sendable {
     }
 
     var pendingPayloads: [Data] {
-        pending.flatMap { p -> [Data] in
-            switch p {
-            case .bundle(let b): [b.manifest] + b.chunks
-            case .epoch(_, let payload): [payload]
-            }
-        }
+        pending.flatMap { [$0.manifest] + $0.chunks }
     }
 
     /// A newer format's manifest from `device`: its version byte (after the 4-byte magic) set to `version`.
