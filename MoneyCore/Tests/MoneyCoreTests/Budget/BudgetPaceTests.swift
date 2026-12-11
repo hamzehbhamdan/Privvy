@@ -80,7 +80,17 @@ import Testing
         #expect(s.safePerDayCents == 1_607)     // 45000 / 28
         #expect(s.projectedTotalCents == 228_408)
         #expect(s.status == .onTrack)
-        #expect(s.daysLeft == 27 && s.daysInMonth == 31)
+        #expect(s.daysLeft == 28 && s.daysInMonth == 31)   // the 4th through the 31st
+    }
+
+    @Test func daysLeftCountTodayAndStopAtTheMonth() {
+        let dec = MonthKey(year: 2026, month: 12)
+        #expect(BudgetEngine.daysLeft(in: dec, today: DayKey(2026, 11, 30)) == 31)
+        #expect(BudgetEngine.daysLeft(in: dec, today: DayKey(2026, 12, 1)) == 31)
+        #expect(BudgetEngine.daysLeft(in: dec, today: DayKey(2026, 12, 31)) == 1)
+        #expect(BudgetEngine.daysLeft(in: dec, today: DayKey(2027, 1, 1)) == 0)
+        #expect(BudgetEngine.perDay(31_000, daysLeft: 0) == 31_000)
+        #expect(BudgetEngine.perDay(-500, daysLeft: 3) == 0)
     }
 
     @Test func negativeFreeToSpendGivesZeroSafePerDay() {

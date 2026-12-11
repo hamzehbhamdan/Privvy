@@ -179,7 +179,7 @@ struct BudgetView: View {
                 if isCurrent {
                     stat("Safe per day", Fmt.money(s.safePerDayCents, cents: false))
                     Spacer()
-                    stat("Days left", "\(budgetDaysLeftToday(s))")
+                    stat("Days left", "\(s.daysLeft)")
                     Spacer()
                 }
                 stat(isCurrent ? "Projected" : "Total", Fmt.money(s.projectedTotalCents, cents: false),
@@ -282,15 +282,9 @@ struct BudgetView: View {
     private func frac(_ a: Cents, _ b: Cents) -> Double { b > 0 ? Double(a) / Double(b) : 0 }
 }
 
-/// Days left in the current month counting today. `BudgetSummary.daysLeft` counts only the days after today (it is 0
-/// on the last day), but Safe per day divides by the days after today plus today. Showing this number keeps
-/// "Safe per day × days left ≈ Free to spend" true on screen. For the current month only.
-func budgetDaysLeftToday(_ s: BudgetSummary) -> Int { s.daysLeftShown(isCurrentMonth: true) }
-
 /// "12 days left", "1 day left".
 func budgetDaysLeftText(_ s: BudgetSummary) -> String {
-    let n = budgetDaysLeftToday(s)
-    return "\(n) \(n == 1 ? "day" : "days") left"
+    "\(s.daysLeft) \(s.daysLeft == 1 ? "day" : "days") left"
 }
 
 func budgetLabel(_ s: BudgetStatus) -> String { s.label }

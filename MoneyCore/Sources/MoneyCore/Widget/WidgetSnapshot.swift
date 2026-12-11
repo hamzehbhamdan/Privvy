@@ -103,12 +103,11 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
                               budget: budget, upcoming: Array(upcoming))
     }
 
-    /// Safe to spend per day on `day`, using the budget's free-to-spend as of the last sync (same rule as
-    /// `BudgetEngine`: remaining free money over the days left including today). Nil when the month has moved on.
+    /// Safe to spend per day on `day`: the budget's free-to-spend as of the last sync over the days left from `day`,
+    /// by the budget's own rule (`BudgetEngine.daysLeft`, `BudgetEngine.perDay`). Nil when the month has moved on.
     public func safePerDay(on day: DayKey) -> Cents? {
         guard let budget, let month = MonthKey(string: budget.month), month.contains(day) else { return nil }
-        let daysInclusive = Int64(month.daysInMonth - day.day + 1)
-        return max(0, budget.freeToSpendCents) / max(daysInclusive, 1)
+        return BudgetEngine.perDay(budget.freeToSpendCents, daysLeft: BudgetEngine.daysLeft(in: month, today: day))
     }
 
     /// Upcoming items still ahead of `day`.

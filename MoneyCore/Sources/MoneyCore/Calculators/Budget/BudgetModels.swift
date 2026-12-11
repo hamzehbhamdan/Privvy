@@ -115,15 +115,10 @@ public struct BudgetSummary: Hashable, Sendable {
     public var safePerDayCents: Cents
     public var projectedTotalCents: Cents
     public var status: BudgetStatus
+    /// Days left including today (`BudgetEngine.daysLeft(in:today:)`): 0 for a past month, every day for a future
+    /// one. What the budget screens and `finances budget` show, so "Safe per day × days left ≈ Free to spend" holds.
     public var daysLeft: Int
     public var daysInMonth: Int
-}
-
-extension BudgetSummary {
-    /// Days left as the budget screens show them. `daysLeft` counts only the days after today (0 on the last day),
-    /// but Safe per day divides by those days plus today, so in the current month today counts:
-    /// "Safe per day × days left ≈ Free to spend" stays true. Another month shows `daysLeft` as it is.
-    public func daysLeftShown(isCurrentMonth: Bool) -> Int { isCurrentMonth ? daysLeft + 1 : daysLeft }
 }
 
 /// Lines plus summary for a month.

@@ -402,7 +402,7 @@ struct CLIQueriesTests {
         #expect(b.freeToSpendCents == m.summary.freeToSpendCents)
         #expect(b.safePerDayCents == m.summary.safePerDayCents)
         #expect(b.status == m.summary.status.rawValue)
-        #expect(b.daysLeft == m.summary.daysLeftShown(isCurrentMonth: true))
+        #expect(b.daysLeft == m.summary.daysLeft)
         #expect(b.lines.count == m.lines.count)
         #expect(b.lines.contains { $0.category == "Drinks & dining" && $0.targetCents == 20_000 })
         for (line, src) in zip(b.lines, m.lines) {

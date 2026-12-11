@@ -128,7 +128,7 @@ struct MoneyRulesGoldenTests {
 
     static func days(_ ins: Insights, month: MonthKey) -> Days {
         let s = ins.budget(month: month).summary
-        return Days(s.daysLeftShown(isCurrentMonth: month == ins.currentMonth), s.safePerDayCents, s.freeToSpendCents)
+        return Days(s.daysLeft, s.safePerDayCents, s.freeToSpendCents)
     }
 
     /// December (the current month), then November and January.

@@ -161,7 +161,7 @@ public enum CLIQueries {
         return CLIBudget(demo: c.demo, month: month.string, planCents: s.planTotalCents, spentCents: s.spentCents,
                          billsDueCents: s.billsDueCents, freeToSpendCents: s.freeToSpendCents,
                          safePerDayCents: s.safePerDayCents, status: s.status.rawValue,
-                         daysLeft: s.daysLeftShown(isCurrentMonth: month == ins.currentMonth), lines: lines)
+                         daysLeft: s.daysLeft, lines: lines)
     }
 
     // MARK: Bills
