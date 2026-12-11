@@ -4,6 +4,19 @@
 import Foundation
 
 public enum CLISessionText {
+    /// Before the next question, when Finances went away (it closed the connection, or the reconnect found it newly
+    /// started).
+    public static let restartedNote = "Finances restarted, so this is a new conversation."
+    /// Before the next question, when the connection broke any other way (no answer in time, an unreadable answer).
+    public static let lostNote = "The connection to Finances was lost, so this is a new conversation."
+    /// `/lock` with Finances not running, as the one-shot `finances lock` says it.
+    public static let alreadyLocked = "Finances isn't running, so it's already locked."
+
+    /// Text as one plain line that can't drive the terminal, for the status line.
+    public static func plain(_ text: String) -> String {
+        CLITable.clean(text)
+    }
+
     /// `✻ Finances`, with a dim tag after it (`test profile`, or the demo's `made-up numbers`).
     public static func header(tag: String?, color: Bool) -> String {
         var spans = [CLISpan("✻ ", .bold), CLISpan("Finances", .bold)]

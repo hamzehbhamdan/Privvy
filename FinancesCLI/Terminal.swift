@@ -52,8 +52,20 @@ final class Terminal {
                                         SIGSEGV]
     nonisolated(unsafe) private static var handlersInstalled = false
 
-    /// SIGWINCH writes a byte here; the session polls `wakeDescriptor`.
+    /// SIGWINCH writes `resizeWake` here, and the engine's connect thread `connectWake`; the session polls
+    /// `wakeDescriptor`.
     let wakeDescriptor: Int32
+    static let resizeWake: UInt8 = 1
+    static let connectWake: UInt8 = 2
+
+    /// The pipe's write end, for a thread that wakes the session.
+    var wakeWriteDescriptor: Int32 { wakeWriteEnd }
+
+    /// Wakes the session's poll. Safe from any thread; a full pipe already wakes it.
+    static func wake(_ descriptor: Int32, _ byte: UInt8) {
+        var byte = byte
+        _ = Darwin.write(descriptor, &byte, 1)
+    }
 
     private init(wake: Int32) { wakeDescriptor = wake }
 
@@ -121,10 +133,12 @@ final class Terminal {
         return (Int(ws.ws_col), Int(ws.ws_row))
     }
 
-    /// Empties the wake pipe after it woke the poll.
-    func drainWake() {
+    /// Empties the wake pipe after it woke the poll; what woke it.
+    func drainWake() -> Set<UInt8> {
+        var seen = Set<UInt8>()
         var byte: UInt8 = 0
-        while Darwin.read(wakeDescriptor, &byte, 1) > 0 {}
+        while Darwin.read(wakeDescriptor, &byte, 1) > 0 { seen.insert(byte) }
+        return seen
     }
 
     func write(_ s: String) {
@@ -149,7 +163,7 @@ final class Terminal {
         }
         var winch = sigaction()
         winch.__sigaction_u.__sa_handler = { _ in
-            var byte: UInt8 = 1
+            var byte: UInt8 = 1   // Terminal.resizeWake
             _ = Darwin.write(wakeWriteEnd, &byte, 1)
         }
         winch.sa_flags = SA_RESTART

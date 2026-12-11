@@ -1,4 +1,5 @@
-// Raw terminal bytes to keys. Pure: the session feeds it what it reads and calls `flush()` after 50 ms of quiet.
+// Raw terminal bytes to keys. Pure: the session feeds it what it reads and calls `flush(quiet:)` after 50 ms of quiet,
+// and again after `pasteQuiet` while a paste is open.
 import Foundation
 
 public enum CLIKey: Equatable, Sendable {
@@ -19,6 +20,12 @@ public struct CLIKeyDecoder: Sendable {
     /// The most of one paste that is kept. A paste whose end marker doesn't come (or comes after this many bytes)
     /// keeps its first `pasteCap` bytes, cut at a whole character; the rest is dropped as it arrives.
     public static let pasteCap = 64 * 1024
+    /// A paste that gets no bytes for this long ends with what came: its end marker isn't coming (or a stray
+    /// `ESC[200~` began it), and keys, Ctrl-C included, must work again.
+    public static let pasteQuiet: Duration = .seconds(2)
+
+    /// A paste has begun and its end marker hasn't come.
+    public var isPasting: Bool { inPaste }
 
     private static let esc: UInt8 = 0x1B
     private static let pasteEnd: [UInt8] = [0x1B, 0x5B, 0x32, 0x30, 0x31, 0x7E]   // ESC [ 2 0 1 ~
@@ -57,10 +64,18 @@ public struct CLIKeyDecoder: Sendable {
         return keys
     }
 
-    /// After a quiet moment: a lone ESC is the Escape key; any other half-sequence is dropped. A paste in progress
-    /// is never ended here, since a long paste can take longer than the wait.
-    public mutating func flush() -> [CLIKey] {
-        if inPaste { return [] }
+    /// After `quiet` with no bytes: a lone ESC is the Escape key; any other half-sequence is dropped. An open paste
+    /// isn't ended by a short quiet, since a long paste can pause; after `pasteQuiet` it ends with what came, the
+    /// bytes held back as a possible end marker included.
+    public mutating func flush(quiet: Duration) -> [CLIKey] {
+        if inPaste {
+            guard quiet >= Self.pasteQuiet else { return [] }
+            takePasted(buffer[...])
+            buffer.removeAll()
+            inPaste = false
+            defer { pasted = [] }
+            return [.paste(Self.wholeCharacters(pasted))]
+        }
         defer { buffer.removeAll() }
         return buffer == [Self.esc] ? [.escape] : []
     }

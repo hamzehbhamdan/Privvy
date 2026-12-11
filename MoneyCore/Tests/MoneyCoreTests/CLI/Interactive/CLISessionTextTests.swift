@@ -65,6 +65,22 @@ struct CLISessionTextTests {
         }
     }
 
+    @Test func exactSessionStrings() {
+        #expect(CLISessionText.restartedNote == "Finances restarted, so this is a new conversation.")
+        #expect(CLISessionText.lostNote == "The connection to Finances was lost, so this is a new conversation.")
+        #expect(CLISessionText.alreadyLocked == "Finances isn't running, so it's already locked.")
+        #expect(CLISessionText.note(CLISessionText.lostNote, color: true)
+            == "\u{1B}[2mThe connection to Finances was lost, so this is a new conversation.\u{1B}[0m")
+    }
+
+    @Test func plainIsOneSafeLineWithNoStyle() {
+        // For the status line: what went wrong, as one line that can't drive the terminal.
+        #expect(CLISessionText.plain("Finances was updated while open. Quit and reopen it.")
+            == "Finances was updated while open. Quit and reopen it.")
+        let shown = CLISessionText.plain("bad\u{1B}[2J\nnews\u{7}")
+        #expect(!shown.contains("\u{1B}") && !shown.contains("\n") && !shown.contains("\u{7}"))
+    }
+
     @Test func echoAndNotes() {
         #expect(CLISessionText.echo("/tx -n 3", color: false) == "› /tx -n 3")
         #expect(CLISessionText.echo("/tx -n 3", color: true) == "\u{1B}[1m› \u{1B}[0m/tx -n 3")

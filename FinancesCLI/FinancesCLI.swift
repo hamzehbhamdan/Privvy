@@ -124,12 +124,11 @@ enum FinancesCLI {
         let json = invocation.output == .json
         // `lock` never starts the app: with it not running, the command line is already locked.
         switch attemptConnect(invocation, mayLaunch: mayLaunch) {
-        case .connected(let connection):
+        case .connected(let connection, _):
             return connection
         case .notRunning:
             let payload = CLIPayload.locked(CLILocked())
-            finish(stdout: json ? CLIFormat.render(payload, as: .json)
-                                : "Finances isn't running, so it's already locked.\n")
+            finish(stdout: json ? CLIFormat.render(payload, as: .json) : CLISessionText.alreadyLocked + "\n")
         case .failed(let error):
             fail(error.kind, error.message, json: json)
         }
@@ -139,8 +138,9 @@ enum FinancesCLI {
     /// running and may not be started, or the failure to show.
     static func attemptConnect(_ invocation: CLIInvocation, mayLaunch: Bool) -> Launcher.Outcome {
         let connection: CLIClientConnection
+        let fresh: Bool
         switch Launcher.connect(testProfile: invocation.testProfile, mayLaunch: mayLaunch) {
-        case .connected(let c): connection = c
+        case .connected(let c, let f): (connection, fresh) = (c, f)
         case .notRunning: return .notRunning
         case .failed(let error): return .failed(error)
         }
@@ -152,7 +152,7 @@ enum FinancesCLI {
             }
             return .failed(CLIError(kind: .unavailable, message: Launcher.unreachableMessage))
         }
-        return .connected(connection)
+        return .connected(connection, fresh: fresh)
     }
 
     /// What a failed exchange means to the person.

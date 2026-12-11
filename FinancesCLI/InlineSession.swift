@@ -27,8 +27,6 @@ final class InlineSession {
         case settingsSet(key: String)
     }
     private var pending: Pending?
-    /// A request is being started: connecting may take a while (starting Finances), so the frame says it's working.
-    private var starting = false
     private var opened = false
     private var exit: Exit?
     private var spin = 0
@@ -85,6 +83,8 @@ final class InlineSession {
             finished(lines: [CLISessionText.stopped(color: color)])
         case .failed(let error):
             finished(lines: [CLISessionText.failure(error.message, color: color)])
+        case .notRunning:
+            finished(lines: [CLISessionText.alreadyLocked])
         case .note(let text):
             printAbove([CLISessionText.note(text, color: color)])
         case .resized:
@@ -200,10 +200,7 @@ final class InlineSession {
         pending = kind
         spin = 0
         interruptAt = nil
-        starting = true
-        redraw()
         engine.start(op, args)
-        starting = false
         redraw()
     }
 
@@ -286,12 +283,15 @@ final class InlineSession {
     /// What the status line says, and whether the box treats the session as busy.
     private func updateScreen() {
         let busy: CLIActivity = engine.phase == .touchID ? .touchID : .working(spin: spin)
-        screen.activity = engine.isBusy || starting ? busy : .ready
+        screen.activity = engine.isBusy ? busy : .ready
         var shown = screen.activity
         if engine.isBusy, case .settingsSet = pending {
             shown = .note(Self.pickerSaving)
         } else if !engine.isBusy, interruptAt != nil {
             shown = .note(Self.pressAgain)
+        } else if !engine.isBusy, let problem = engine.problem {
+            // Finances is running but didn't answer the status: say why (updated while open, not answering).
+            shown = .note(CLISessionText.plain(problem.message))
         }
         screen.status = CLIStatusLine.text(engine.status, running: engine.running, activity: shown, now: Date(),
                                            timeZone: .current, locale: .current)
