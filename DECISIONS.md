@@ -331,3 +331,48 @@ After the final review (2026-12-10):
 - **Frame errors read as "too big".** Any failure to frame an answer (a NaN return, say) shows the "That answer is too big to send" text. Minor, left for later.
 - **No styled interface yet** (colors, completions). A later round.
 - **2026-12-10, corrected:** the iCloud copy was described as unreadable by Apple. That's only true with Advanced Data Protection on, until the app's own encryption ships (sync encryption design).
+
+## 2026-12-11: Sync encryption: keys only your devices have
+Why: Finances is meant to be fully local, private and safe, and sync fell short in three ways. The iCloud copy was readable by Apple unless Advanced Data Protection (ADP) was on, the QR held the pairing key for good, and Nearby could be read later by a quantum computer if that key ever leaked.
+
+**What shipped**
+- **The app encrypts the iCloud copy itself.** AES-256-GCM bundles, a fresh key per bundle, the header authenticated, a key check before opening, no rollback. Apple can't read it, with or without ADP. The wording everywhere now says so.
+- **A one-time QR (`FINSYNC2:`).** It holds a join secret, never a key. It works once and lasts 2 minutes. After the join the devices use a group key that is never shown.
+- **Nearby has a post-quantum inner layer** (X-Wing HPKE) inside the TLS, so old recordings stay unreadable even if a key leaks later.
+- **A main device** (the one that holds the bank links, the iPhone today) adds and removes devices. Membership changes are signed (ML-DSA-65 and Ed25519, both must verify). Removing a device rekeys.
+- **An optional recovery key** for iCloud mode. With it, a new iPhone can restore the iCloud copy and keep the banks linked.
+- **Upgrade:** every device pairs once with the new QR. The engine ID stays, so the same two devices reconnect with no new first sync.
+
+**The token rule (design section 8)**
+- **Bank tokens leave the main device only sealed to the recovery key, in iCloud.** While the recovery key is on, the main device uploads each bank's Plaid access token and cursor, sealed with HPKE to the recovery public key alone. No member device and not Apple can open them. The Plaid client ID and secret are never synced; after a restore the person types them, and tokens are useless without them. This replaces the Dec 8 rule that tokens never leave the iPhone's Keychain, and the guard's A2 rule now reads "tokens are used on one device at a time; the only other copy is sealed to the recovery key". Cost: anyone with the recovery key and the Plaid secret could pull new transactions until the banks are unlinked. The screen says so.
+
+**Where the plan had to interpret the design**
+- **No HPKE PSK mode for X-Wing in CryptoKit (SDK 27.2).** The join uses the design's fallback: base mode plus an HMAC (`join-mac`). The Nearby inner layer had no stated fallback and uses the same pattern, with an HMAC under `nearby-inner`. `join-hpke` is unused.
+- **`rekey` and `recovery` labels.** `rekey` keys the encrypted roster in epoch records. `recovery` is an HPKE `info` prefix, not an HKDF info. Epoch seals use the record header as `info`.
+- **"Add a device…" is offered while only the main is in the group,** not "only while the group has no Mac". The design's wording would block every add when the main is a Mac.
+- **A new peer at join time keeps the group.** Delete all data, Undo first sync and an iCloud account switch still go through Off, as the design says.
+- **The bundle body stays the codec's own format inside the seal.** "No JSON for anything authenticated" is applied to headers, records, the hello and the join.
+- **"Closed" signals are unsigned.** In Nearby, Off on the main reaches the Mac only over an open connection. After a restore, the old phone learns it's out only when the old copy is deleted. Apple could only stop sync with such a signal, never read or forge data.
+- **The TLS exporter on TLS 1.2 PSK was unverified at design time.** Task 11 checks it first and has a fixed layout if it's missing.
+- **18 tasks.** The core of design section 5 is folded into Task 3. The controller is split in two (Tasks 15 and 16) so the app builds at every commit.
+- **Tokens and cursors are handled only outside `DeviceSync`:** `Security/RecoveryBankLogins.swift`, `Security/RecoveryRestore.swift` and `AppModel+RecoveryLogins.swift`. The A2 guard rule stays as strict as before for all sync code, and a new rule keeps the Plaid client ID and secret out of those three files.
+- **The plan is about 3 times the spec's length.** Mostly fixed layouts, names and known-answer values, not code.
+
+**Run live on the test profile (2026-12-11, Mac test copy and iPhone Simulator, Nearby only)**
+- **Passed:** the upgrade from an old v1 pairing ("Sync needs one new scan…" and Pair again); the join with a pasted code (the iPhone's own "Add 'Mac'?" alert, both devices "Synced just now", the iPhone as main, the new footer wording); removing the Mac (the member sheet closed and did not go blank, which was Task 17's minor 5); code expiry (a countdown to zero, then "Code expired · Show a new code"); re-adding the Mac with a new code with no "first sync" message; and Off on the iPhone while connected (the Mac showed "Sync was turned off on your iPhone.").
+- **Different from the brief:** pasting a used code again didn't show "That code was already used. Show a new one." It spun for about 60 seconds and ended at "Your Mac wasn't found…". Once a code is spent the Mac stops advertising its join service, so the iPhone never reaches a device that could refuse it. The code is still refused and no join happened; only the sentence differs. The "already used" line shows only while the showing device is still listening, for example to a second scanner while the code is up. To weigh later: say "That code was already used or expired. Show a new one." when the code's service is gone.
+- **Also seen, minor, not fixed:** the Mac test copy locks itself after 5 minutes in the background (App Lock) and that closes the code sheet; a removed Mac must Leave and turn Nearby on again before it can show a code; the Mac's code sheet lacks the "Keep this Mac's Finances open" line; the header pill said "Not paired" while the section said a new scan was needed; the iPhone scanner says "Pair iPhone" while the Mac says "Pair again"; Off on the main has no confirmation while the Mac's Leave asks; the restore row shows in the test profile, where iCloud is barred, and its sheet doesn't say what a restore does.
+- **Restore row:** it showed live, warm, right after turning sync Off on the iPhone (the seeded Test Bank doesn't count as linked there). Its sheet opened and was cancelled. A cold launch with sync Off was not run.
+
+**Not run live**
+- **iCloud and the recovery key.** The test profile is barred from iCloud (`AppProfile`), so they're covered by the tests of the key, seal, iCloud transport, recovery and restore code only. That includes VoiceOver reading the recovery key, the key text not being selectable, and the after-restore "Delete it now?" prompt and the old-copy prompt chained with "Add?".
+
+**A first live iCloud run on real devices**
+1. Turn iCloud on, on the iPhone.
+2. On the Mac, show a code and scan it.
+3. Check the Mac gets data.
+4. Turn the recovery key on and save the key.
+5. Check Settings shows "Recovery key On". Then confirm the recovery key text can't be selected or copied, and that VoiceOver reads it.
+6. After a restore on a new iPhone, check the "Delete it now?" prompt appears.
+
+**A live iCloud test first** would need a separate test-only CloudKit zone, so a trial can't touch the real copy. Not built.

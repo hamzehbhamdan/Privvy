@@ -61,7 +61,7 @@ and nothing that goes against Plaid's guidance.
 **How it travels**
 
 - **iCloud: the app's private CloudKit database, using CloudKit's end-to-end encrypted fields. Picked.**
-  It's end-to-end encrypted only with Advanced Data Protection on; otherwise Apple holds the keys. It's the only iCloud option
+  *Updated 2026-12-11: the app now encrypts the copy itself, so Apple can't read it, with or without Advanced Data Protection (see `docs/superpowers/specs/2026-12-10-sync-encryption-design.md`).* Before that, it was end-to-end encrypted only with Advanced Data Protection on. It's the only iCloud option
   that wakes the iPhone in the background when something changes (CKSyncEngine with pushes). No QR needed:
   both devices are signed in to the same Apple ID.
 - **Nearby: a direct connection, paired once by QR code. Picked.** Nothing leaves the two devices.
