@@ -6,7 +6,7 @@ import SwiftUI
 //
 // The recovery key is a secret. It is shown once, on screen only: never copied, saved, logged or put in an
 // accessibility label beyond what VoiceOver reads to the person. What the screen holds of it lives in `@State` that is
-// cleared when the screen goes away or the app leaves the foreground, and the controller's copy is dropped then too
+// cleared when the screen goes away , and the controller's copy is dropped then too
 // (`discardPendingRecoveryKey`).
 
 extension DeviceSyncController {
@@ -18,7 +18,6 @@ extension DeviceSyncController {
 struct DeviceSyncRecoveryView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.scenePhase) private var scenePhase
     /// The key as shown, until it's confirmed or the screen goes. Never stored anywhere else.
     @State private var shown: String?
     @State private var lastGroup = ""
@@ -58,7 +57,6 @@ struct DeviceSyncRecoveryView: View {
             }
         }
         .interactiveDismissDisabled(working)
-        .onChange(of: scenePhase) { _, phase in if phase == .background { clear() } }
         .onDisappear { clear() }
     }
 
@@ -162,9 +160,9 @@ struct DeviceSyncRecoveryView: View {
 struct DeviceSyncRestoreView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.scenePhase) private var scenePhase
     /// What the person typed: cleared as soon as it's handed over, and when the screen goes.
     @State private var typed = ""
+    @State private var restored = false
     @State private var working = false
     @State private var error: String?
 
@@ -207,7 +205,10 @@ struct DeviceSyncRestoreView: View {
             }
         }
         .interactiveDismissDisabled(working)
-        .onChange(of: scenePhase) { _, phase in if phase == .background && !working { typed = "" } }
+        // "Your old synced copy is still in iCloud. Delete it now?" is asked here, over this sheet (the Section can't
+        // present over it); the sheet closes once it's answered.
+        .deviceSyncOldCopyPrompt()
+        .onChange(of: sync.oldCopyPrompt) { _, prompt in if prompt == nil && restored { dismiss() } }
         .onDisappear { typed = "" }
     }
 
@@ -220,7 +221,8 @@ struct DeviceSyncRestoreView: View {
             defer { working = false }
             do {
                 try await sync.restore(withRecoveryKey: text)
-                dismiss()
+                restored = true
+                if sync.oldCopyPrompt == nil { dismiss() }
             } catch {
                 self.error = Self.sentence(for: error)
                 // A key that doesn't match stays to be corrected; it's cleared when the screen goes.

@@ -19,6 +19,16 @@ extension DeviceSyncController {
         restartListener()
     }
 
+    /// Reads the keyring and nothing else, when it hasn't been read or the last read failed (an iPhone before its first
+    /// unlock): no transport, listener or cycle starts, and nothing is written. Works with sync off, so the restore row
+    /// can tell "no group" from "can't read yet". A failure stays a failure and is read again on unlock.
+    func readKeyringIfNeeded() {
+        if case .success? = keyringRead { return }
+        guard let app, !app.isDemo else { return }
+        keyringRead = Result { try keyrings.load().map(checked) }
+        refreshGroup()
+    }
+
     /// The keyring as last read or written; read now if it wasn't, or couldn't be. Throws `.filesUnavailable` while it
     /// can't be read.
     func currentKeyring() throws -> SyncKeyring? {

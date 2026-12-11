@@ -235,13 +235,16 @@ struct DeviceSyncSection: View {
                 DeviceSyncTestProfileBanner()
             }
         }
-        .task { await sync.checkICloud() }
+        .task {
+            sync.readKeyringIfNeeded()
+            await sync.checkICloud()
+        }
         .sheet(isPresented: $scanning) { DeviceSyncScanner() }
         .sheet(isPresented: $recovering) { DeviceSyncRecoveryView() }
         .sheet(isPresented: $restoring) { DeviceSyncRestoreView() }
         // The scanner shows "Add?" itself while it's up.
         .deviceSyncAddPrompt(active: !scanning)
-        .deviceSyncOldCopyPrompt()
+        .deviceSyncOldCopyPrompt(active: !restoring)
         .confirmationDialog("Leave sync?", isPresented: $confirmLeave, titleVisibility: .visible) {
             Button("Leave", role: .destructive) { Task { await sync.leave() } }
         }

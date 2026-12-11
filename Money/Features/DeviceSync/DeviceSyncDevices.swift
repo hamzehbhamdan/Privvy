@@ -40,8 +40,8 @@ extension View {
     }
 
     /// The old iCloud copy: "Delete it now?" after a restore, or "Delete it?" for one this device can't read.
-    func deviceSyncOldCopyPrompt() -> some View {
-        modifier(DeviceSyncOldCopyPrompt())
+    func deviceSyncOldCopyPrompt(active: Bool = true) -> some View {
+        modifier(DeviceSyncOldCopyPrompt(active: active))
     }
 }
 
@@ -62,6 +62,7 @@ private struct DeviceSyncAddPrompt: ViewModifier {
 
 private struct DeviceSyncOldCopyPrompt: ViewModifier {
     @Environment(AppModel.self) private var app
+    let active: Bool
 
     func body(content: Content) -> some View {
         let sync = app.deviceSync
@@ -70,7 +71,7 @@ private struct DeviceSyncOldCopyPrompt: ViewModifier {
         case .unreadable?: DeviceSyncWording.Keys.unreadableOldCopy
         case nil: ""
         }
-        content.alert(title, isPresented: Binding(get: { sync.oldCopyPrompt != nil }, set: { _ in })) {
+        content.alert(title, isPresented: Binding(get: { active && sync.oldCopyPrompt != nil }, set: { _ in })) {
             Button("Delete", role: .destructive) { Task { await sync.deleteOldCopy() } }
             Button("Keep", role: .cancel) { sync.keepOldCopy() }
         }

@@ -339,6 +339,7 @@ final class DeviceSyncController {
 
     private func becameActive() {
         Task { await settleICloudDeletes(now: false) }
+        readKeyringIfNeeded()
         guard isOn, !paused, let app, !app.isDemo else { return }
         cycles.resetRetries()
         request { $0.exchange = true }
@@ -347,6 +348,7 @@ final class DeviceSyncController {
     /// iPhone: the phone was unlocked, so the extras' files can be read again. What waited (a delivery, a change, a
     /// failed exchange) goes now: fetch or reach the Mac, then merge.
     private func unlocked() {
+        readKeyringIfNeeded()
         guard isOn, !paused, let app, !app.isDemo else { return }
         // The keyring couldn't be read while locked: it can now.
         if !keyringIsRead { reloadGroup() }
