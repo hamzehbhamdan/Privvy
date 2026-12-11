@@ -471,7 +471,8 @@ import Testing
     }
 
     /// The roster is read only with the old main's signature: a record re-signed by anyone else is `.forged`, even
-    /// though its roster opens with the recovered key. A record of another epoch doesn't open with it: `.forged` too.
+    /// though its roster opens with the recovered key. A record of another epoch than the seals' (one of the two not
+    /// saved yet) is `.stale`, its own sentence (final review, I4), never "That key doesn't match".
     @Test func rosterNeedsTheOldMainsSignature() throws {
         let w = try oldGroup()
         let recovered = try SyncRecoverySeal.open(try SyncRecoverySeal.seal(w.group, macKey: w.key.macKey()), key: w.key)
@@ -487,16 +488,41 @@ import Testing
             try DeviceSyncRestore.roster(epochPayload: forged.encoded(), recovered: recovered)
         }
 
-        // Signed by the old main, but a later epoch: its roster doesn't open with the recovered sync key.
-        let (_, later) = try w.group.rekeyed(recoveryKey: try w.key.publicKey(), signer: w.signer, now: t1)
-        #expect(throws: DeviceSyncError.forged) {
+        // Signed by the old main, but a later epoch than the seals (their new copy not saved yet): `.stale`.
+        let (laterGroup, later) = try w.group.rekeyed(recoveryKey: try w.key.publicKey(), signer: w.signer, now: t1)
+        #expect(throws: DeviceSyncError.stale) {
             try DeviceSyncRestore.roster(epochPayload: later.encoded(), recovered: recovered)
         }
+        // And the other way: seals of a later epoch than the record (its new copy not saved yet): `.stale` too.
+        let recoveredLater = try SyncRecoverySeal.open(try SyncRecoverySeal.seal(laterGroup, macKey: w.key.macKey()),
+                                                       key: w.key)
+        #expect(throws: DeviceSyncError.stale) {
+            try DeviceSyncRestore.roster(epochPayload: w.record.encoded(), recovered: recoveredLater)
+        }
+        #expect(try DeviceSyncRestore.roster(epochPayload: later.encoded(), recovered: recoveredLater)
+            == laterGroup.members)
         // A close has no roster.
         let closed = try w.group.closing(signer: w.signer, now: t1)
         #expect(throws: DeviceSyncError.groupClosed) {
             try DeviceSyncRestore.roster(epochPayload: closed.encoded(), recovered: recovered)
         }
+    }
+
+    /// Final review, I4: what iCloud confirmed of the recovery seals (the row's "On" rather than "not saved to iCloud
+    /// yet") is kept in the state file, through a start-over (the group outlives it), and an older file without it loads
+    /// as nothing confirmed.
+    @Test func confirmedSealsAreKeptInTheState() throws {
+        var state = DeviceSyncState(deviceID: String(repeating: "e", count: 32), role: .phone)
+        #expect(state.recoverySealsSaved == nil)
+        state.recoverySealsSaved = Self.groupA + "-3"
+        let read = try JSONDecoder().decode(DeviceSyncState.self, from: try JSONEncoder().encode(state))
+        #expect(read.recoverySealsSaved == Self.groupA + "-3")
+        #expect(state.startingOver().recoverySealsSaved == Self.groupA + "-3")
+
+        var json = try #require(try JSONSerialization.jsonObject(with: try JSONEncoder().encode(state)) as? [String: Any])
+        json["recoverySealsSaved"] = nil
+        let older = try JSONDecoder().decode(DeviceSyncState.self, from: try JSONSerialization.data(withJSONObject: json))
+        #expect(older.recoverySealsSaved == nil && older.deviceID == state.deviceID)
     }
 
     static let groupA = String(repeating: "a", count: 32)

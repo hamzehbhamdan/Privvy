@@ -32,9 +32,10 @@ public enum DeviceSyncRestore {
     /// - It must be the recovered group's record, name its main, and carry both of that main's signatures
     ///   (`recovered.mainKey`), else `.forged`.
     /// - A close has no roster: `.groupClosed`.
+    /// - It must be of the seal's epoch, else `.stale`: the main saved one of the two, but not yet the other (final
+    ///   review, I4).
     /// - The roster must open with `recovered.syncKey`. One that doesn't, after the signatures checked, is `.forged`
-    ///   too: a record of another epoch than the seal's, or a sync key that isn't this record's. A roster off its
-    ///   layout is `.malformed`.
+    ///   too: a sync key that isn't this record's. A roster off its layout is `.malformed`.
     /// - The roster must agree with the record, as `SyncGroup.accept` checks: the same main key, the main among the
     ///   members, and a seal for every member and no one else. Else `.forged`.
     public static func roster(epochPayload: Data, recovered: RecoveredGroup) throws -> [SyncMember] {
@@ -43,6 +44,7 @@ public enum DeviceSyncRestore {
               record.isSigned(by: recovered.mainKey)
         else { throw DeviceSyncError.forged }
         guard record.kind == .members else { throw DeviceSyncError.groupClosed }
+        guard record.epoch == recovered.epoch else { throw DeviceSyncError.stale }
         let roster = try record.roster(syncKey: recovered.syncKey)
         guard roster.mainKey == recovered.mainKey,
               roster.members.contains(where: { $0.deviceID == recovered.mainID }),

@@ -87,6 +87,9 @@ final class DeviceSyncController {
     var members: [SyncMember] = []
     /// This device is its group's main: it adds and removes devices.
     var isMain = false
+    /// Whether iCloud confirmed the recovery seals of the group's current epoch (final review, I4): the recovery row
+    /// says "not saved to iCloud yet" until it has. Only the main seals; another device can't tell, so it's true there.
+    var recoverySaved = true
     /// This device can hold the bank links (not a Mac), so it leads a group: it's the main of any group it makes.
     let canHoldBankLinks: Bool
     /// The join code this device shows, and its seconds left. Nil once it's taken (`joinWaiting`), once it ran out

@@ -292,7 +292,9 @@ struct DeviceSyncSection: View {
                 HStack {
                     Text("Recovery key").font(Typography.body).foregroundStyle(Theme.ink)
                     Spacer(minLength: 0)
-                    Text(sync.isRecoveryOn ? "On" : "Off").font(Typography.body).foregroundStyle(Theme.muted)
+                    Text(DeviceSyncWording.Keys.recoveryState(on: sync.isRecoveryOn, saved: sync.recoverySaved))
+                        .font(Typography.body).foregroundStyle(Theme.muted)
+                        .multilineTextAlignment(.trailing)
                     Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Theme.faint)
                 }

@@ -19,11 +19,14 @@ extension DeviceSyncController {
         case signedOut
         /// No copy of the old main's data opened.
         case noMainCopy
+        /// The seals and the epoch record are of different epochs: one of the two isn't saved yet (final review, I4).
+        case partlySaved
 
         var sentence: String {
             switch self {
             case .signedOut: DeviceSyncWording.Keys.restoreSignIn
             case .noMainCopy: DeviceSyncWording.Keys.restoreNoMainCopy(device: Device.model)
+            case .partlySaved: DeviceSyncWording.Keys.restorePartlySaved(device: Device.model)
             }
         }
     }
@@ -104,6 +107,10 @@ extension DeviceSyncController {
     func bankLoginsChanged() async {
         guard mode == .iCloud, isMain, isRecoveryOn, await gate.enter() else { return }
         defer { gate.leave() }
+        // What iCloud holds is out of date now: a reseal that fails here is tried again by the next cycle's
+        // `republishIfNeeded`, and the row says the key isn't saved until one goes through (ledger 312).
+        sealsPublished = nil
+        if state?.recoverySealsSaved != nil { changeOutside { $0.recoverySealsSaved = nil } }
         guard let t = ensureTransport() else { return }
         await publishRecoverySeals(t)
     }
@@ -169,7 +176,13 @@ extension DeviceSyncController {
             if case .epoch(let d) = item { return d }
             return nil
         }).first else { throw DeviceSyncError.groupClosed }
-        let members = try DeviceSyncRestore.roster(epochPayload: epochPayload, recovered: recovered)
+        let members: [SyncMember]
+        do {
+            members = try DeviceSyncRestore.roster(epochPayload: epochPayload, recovered: recovered)
+        } catch DeviceSyncError.stale {
+            // The seals and the epoch record are of different epochs: its own sentence, never "doesn't match".
+            throw RestoreFailure.partlySaved
+        }
         let old = DeviceSyncRestore.group(recovered: recovered, members: members)
 
         // 2. The old main's bundle, and the others'.

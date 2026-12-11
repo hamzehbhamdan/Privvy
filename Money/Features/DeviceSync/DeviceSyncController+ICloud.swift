@@ -87,7 +87,7 @@ extension DeviceSyncController {
         guard let k = keyring, let g = k.group, k.signer != nil, g.mainID == k.identity.deviceID,
               state?.groupNotice == nil else { return }
         let hex = Self.hex(g.groupID)
-        let current = "\(hex)-\(g.epoch)"
+        let current = Self.sealsMarker(g)
         let pieces = t.ready(group: g.groupID)
         let presence = SyncGroupRules.epochPresence(t.epochRecordPresence(groupID: g.groupID),
                                                     seenIn: state?.epochSeenIn, groupHex: hex)
@@ -134,18 +134,26 @@ extension DeviceSyncController {
 
     /// With the recovery key on, the main seals this epoch's sync key and the bank logins to it, both with the MAC key it
     /// keeps, and puts both up together: never one without the other. The logins are sealed in `AppModel`
-    /// (`sealedBankLogins`): the controller only ever holds the sealed bytes.
+    /// (`sealedBankLogins`): the controller only ever holds the sealed bytes. Once iCloud confirms them, the state says
+    /// so (`recoverySealsSaved`, the recovery row's "On"); a try that fails is tried again with the cycle's backoff
+    /// (final review, I4).
     func publishRecoverySeals(_ t: ICloudTransport) async {
         guard mode == .iCloud, state?.groupNotice == nil, let app, let k = keyring, let g = k.group, k.signer != nil,
               g.mainID == k.identity.deviceID, let mac = k.recoveryMAC, let key = g.recoveryKey else { return }
-        guard await groupStillInICloud(t) else { return }
+        guard await groupStillInICloud(t) else {
+            sealsNotSaved()
+            return
+        }
         // The key is on again: a delete still owed for this group's seals in this account (from when it was off) would
         // take the new ones. The new seals replace the old records; until they go up, every way out (key off, leaving
         // iCloud, Off) owes the delete again. One owed in another account still goes. If the account signed in can't
         // be told now, nothing goes up this time.
         let hex = Self.hex(g.groupID)
         if state?.iCloudOwed.recoverySeals.contains(hex) == true {
-            guard let account = await ICloudTransport.accountName() else { return }
+            guard let account = await ICloudTransport.accountName() else {
+                sealsNotSaved()
+                return
+            }
             changeOutside { $0.iCloudOwed.withdraw(sealsOf: hex, in: account) }
         }
         do {
@@ -153,11 +161,25 @@ extension DeviceSyncController {
             let banks = try await app.sealedBankLogins(groupID: g.groupID, epoch: g.epoch, recoveryPublicKey: key,
                                                        macKey: mac)
             try await t.publish(recovery: recovery, banks: banks, groupID: g.groupID)
-            sealsPublished = "\(Self.hex(g.groupID))-\(g.epoch)"
+            let marker = Self.sealsMarker(g)
+            sealsPublished = marker
+            if state?.recoverySealsSaved != marker { changeOutside { $0.recoverySealsSaved = marker } }
+            cycles.resetRetries()
         } catch {
             failed(error, in: .group)
+            sealsNotSaved()
         }
     }
+
+    /// The seals didn't go up: tried again after the cycle's backoff (the next cycle's `republishIfNeeded`), never in a
+    /// hot loop, and never only on the next launch.
+    private func sealsNotSaved() {
+        _ = cycles.exchangeFailed()
+        log.notice("icloud recovery seals not saved yet: tried again later")
+    }
+
+    /// The group and epoch a recovery seal is of, as `sealsPublished` and `recoverySealsSaved` name them.
+    nonisolated static func sealsMarker(_ g: SyncGroup) -> String { "\(hex(g.groupID))-\(g.epoch)" }
 
     // MARK: Bundles
 

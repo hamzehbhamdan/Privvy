@@ -164,6 +164,10 @@ public struct DeviceSyncState: Codable, Sendable {
     public var epochSeenIn: String?
     /// Stored optional and read leniently (`ICloudOwedDeletes.init(from:)`), so older state files still load.
     private var iCloudOwedStored: ICloudOwedDeletes?
+    /// The main's group and epoch ("hex-epoch") whose recovery seals iCloud confirmed (final review, I4): until it names
+    /// the current one, the recovery row says the key isn't saved to iCloud yet. Cleared before every reseal. Kept
+    /// through a start-over, as the group is. Optional, so older state files still load.
+    public var recoverySealsSaved: String?
 
     /// The iCloud deletes this device still owes (recovery seals, records from before the update), until the server
     /// confirms each. Kept through a start-over (Off is when most are owed) and a mode switch.
@@ -198,6 +202,7 @@ public struct DeviceSyncState: Codable, Sendable {
         self.groupNoticeRaw = nil
         self.epochSeenIn = nil
         self.iCloudOwedStored = nil
+        self.recoverySealsSaved = nil
     }
 
     /// Fresh records, as when sync is turned off, unpaired or undone: a new session and no stamps, binding or first
@@ -215,6 +220,8 @@ public struct DeviceSyncState: Codable, Sendable {
         fresh.receivedFrom = receivedItemIDs.isEmpty ? nil : (receivedFrom ?? peerDeviceID ?? lastPeerDeviceID)
         // Deletes still owed in iCloud outlive the session: Off is when most of them are owed.
         fresh.iCloudOwed = iCloudOwed
+        // So does what iCloud confirmed of the group's recovery seals: the group outlives a start-over.
+        fresh.recoverySealsSaved = recoverySealsSaved
         return fresh
     }
 

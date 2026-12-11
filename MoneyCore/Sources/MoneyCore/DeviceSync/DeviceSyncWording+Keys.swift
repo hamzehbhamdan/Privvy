@@ -146,6 +146,21 @@ extension DeviceSyncWording {
             "Restore isn't available on this \(device) right now."
         }
 
+        /// A restore whose recovery seals and epoch record are of different epochs: the newer one of the two isn't saved
+        /// yet (final review, I4). Only the old main saves them, so it's what to open. `device` is the old main's kind.
+        public static func restorePartlySaved(device: String) -> String {
+            "The copy in iCloud was only partly saved. If your old \(device) works, open Finances on it, then try again."
+        }
+
+        // MARK: The recovery row (final review, I4)
+
+        /// The recovery key's state, in the Sync section and on its screen: on, but "not saved to iCloud yet" until
+        /// iCloud confirmed this epoch's recovery seals.
+        public static func recoveryState(on: Bool, saved: Bool) -> String {
+            guard on else { return "Off" }
+            return saved ? "On" : "On \u{00B7} not saved to iCloud yet"
+        }
+
         /// iCloud didn't answer.
         public static let iCloudUnreachable = "Couldn't reach iCloud. Try again later."
 

@@ -348,6 +348,20 @@ import Testing
         }
     }
 
+    /// I4: the recovery row says the key is on but not saved to iCloud until the current epoch's seals are confirmed,
+    /// and a restore whose seals and epoch record don't match yet says so, never "That key doesn't match".
+    @Test func theRecoveryKeySaysWhenItIsntSavedYet() {
+        typealias K = DeviceSyncWording.Keys
+        #expect(K.recoveryState(on: false, saved: false) == "Off")
+        #expect(K.recoveryState(on: false, saved: true) == "Off")
+        #expect(K.recoveryState(on: true, saved: true) == "On")
+        #expect(K.recoveryState(on: true, saved: false) == "On \u{00B7} not saved to iCloud yet")
+        let partly = K.restorePartlySaved(device: "iPhone")
+        #expect(partly == "The copy in iCloud was only partly saved. If your old iPhone works, open Finances on it, then try again.")
+        #expect(partly != K.wrongRecoveryKey && partly != DeviceSyncWording.fallback)
+        for s in sentences(partly) { #expect(isPlainSentence(s), "\(s)") }
+    }
+
     /// Minor 7: Off on the main says what happens, and only what's true: the other device stops getting changes once
     /// it has been added, and a recovery key on stops working, its iCloud copy deleted. Nothing to say: no question.
     @Test func offOnTheMainSaysWhatHappens() {
