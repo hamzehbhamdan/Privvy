@@ -217,6 +217,31 @@ struct AskEngineTests {
         #expect(sessions == 2)
     }
 
+    /// A chat cleared while a question is being answered keeps nothing of it: not its figures, not its dates.
+    @Test func aChatClearedWhileAnsweringStartsClean() async throws {
+        final class Holder { var engine: AskEngine?; var resets = 1 }
+        let holder = Holder()
+        let thisMonth = OllamaToolCall(name: "income", arguments: ["from": "2026-12-01", "to": "2026-12-06"])
+        func model() -> Apple {
+            Apple { prompt, call in
+                if prompt == "and income?" { await call(thisMonth); return "Done." }
+                await call(Self.lastMonthsIncome)
+                if holder.resets > 0 { holder.resets -= 1; holder.engine?.reset() }
+                return "You took in $3,000.00 in November."
+            }
+        }
+        let engine = AskEngine(apple: model())
+        holder.engine = engine
+        defer { holder.engine = nil }
+        _ = await engine.ask("How much did I earn last month?", insights: insights)
+        #expect(engine.messages.isEmpty)
+        #expect(engine.checked("That's the $2,900.00 left over.", results: []) == nil)
+        // A follow-up in the new chat reads as it would in a chat of its own: it doesn't take November's dates.
+        let cleared = try #require(await engine.ask("and income?", insights: insights))
+        let fresh = try #require(await AskEngine(apple: model()).ask("and income?", insights: insights))
+        #expect(cleared.sources == fresh.sources)
+    }
+
     /// A short follow-up keeps the dates of the answer before it.
     @Test func aFollowUpKeepsTheLastDates() async throws {
         let engine = AskEngine(apple: Self.noModel)

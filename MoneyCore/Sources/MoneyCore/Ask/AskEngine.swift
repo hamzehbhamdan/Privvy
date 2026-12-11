@@ -130,7 +130,7 @@ public final class AskEngine {
                   case .answered(let text, let results, let model) = await askOwnModel(question, data: data, named: named, local: local,
                                                                                     note: { n in note = n; update { $0.note = n } }),
                   !wantsFile || results.contains(where: { $0.export != nil }) {
-            remember(results)
+            remember(results, for: id)
             let text = Self.exportAnswer(results) ?? text
             answer = AskAnswer(text: text, provenance: .localModel(model), recap: Self.recap(text, results: results),
                                sources: Self.sources(for: text, results: results),
@@ -140,17 +140,17 @@ public final class AskEngine {
             answer = AskAnswer(text: r.sentence, provenance: .computed, recap: r.sentence, charts: [chart], note: note)
         } else if apple.isAvailable, let r = await askApple(question, data: data, range: range),
                   let text = Self.exportAnswer(r.results) ?? (wantsFile ? nil : checked(r.text, results: r.results)) {
-            remember(r.results)
+            remember(r.results, for: id)
             answer = AskAnswer(text: text, provenance: .appleModel, recap: Self.recap(text, results: r.results),
                                sources: Self.sources(for: text, results: r.results),
                                charts: Array(r.results.compactMap(\.chart).suffix(2)), exports: Self.exports(r.results), note: note)
         } else if wantsFile {
             // No model made the file: read the request from the question (and, for "export those", the one before).
             let r = await AskFallback.export(question, data: data, range: range, previous: previousQuestion)
-            remember([r])
+            remember([r], for: id)
             answer = AskAnswer(text: r.sentence, provenance: .computed, recap: r.sentence, exports: Self.exports([r]), note: note)
         } else if let r = await AskFallback.answer(question, data: data, range: range) {
-            remember(r.results)
+            remember(r.results, for: id)
             answer = AskAnswer(text: r.text, provenance: .fallback, recap: Self.recap(r.text, results: r.results),
                                sources: Self.sources(for: r.text, results: r.results), charts: r.results.compactMap(\.chart),
                                note: note)
@@ -268,7 +268,9 @@ public final class AskEngine {
         return starts.contains { q.hasPrefix($0) } || q.split(separator: " ").count <= 3
     }
 
-    private func remember(_ results: [AskResult]) {
+    /// Keeps an answer's dates and figures for the rest of its chat; nothing, when that chat was cleared meanwhile.
+    private func remember(_ results: [AskResult], for message: UUID) {
+        guard messages.contains(where: { $0.id == message }) else { return }
         if let r = results.compactMap(\.range).last { lastRange = r }
         knownFigures += results.flatMap { AnswerCheck.amounts(in: $0.detail) + AnswerCheck.amounts(in: $0.sentence) }
     }
@@ -334,7 +336,7 @@ public final class AskEngine {
         let r = await data.spending(what: review.phrase, from: review.range.start.iso, to: review.range.end.iso,
                                     context: AskContext(question: review.question, range: review.range))
         guard let i = messages.firstIndex(where: { $0.id == id }), let source = r.source else { return }
-        remember([r])
+        remember([r], for: id)
         if let j = messages[i].sources.firstIndex(where: { $0.review?.phrase == review.phrase }) {
             messages[i].sources[j] = source
         }
