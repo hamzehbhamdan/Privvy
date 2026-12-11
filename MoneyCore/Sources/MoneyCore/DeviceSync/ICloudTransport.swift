@@ -66,6 +66,8 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
         var singles: [String: CKRecord] = [:]
         /// Failures CKSyncEngine doesn't retry, per record (see `ICloudSending`).
         var failures: [String: Int] = [:]
+        /// The deletes whose last send failed for good: never confirmed by "no longer pending" (`ICloudFailedDeletes`).
+        var failedDeletes = ICloudFailedDeletes()
         /// Explicit fetches running (`fetchNow`): records fetched then are the caller's to list, not news.
         var fetching = 0
         /// Another device's record came in through a fetch nobody asked for (a push).
@@ -76,6 +78,7 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
             outgoing = nil
             singles = [:]
             failures = [:]
+            failedDeletes = ICloudFailedDeletes()
             arrived = false
         }
 
@@ -221,6 +224,7 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
                     s.failures[name] = nil
                 }
                 for name in names { s.singles[name] = nil }
+                s.failedDeletes.asking(Set(names))
                 return !s.books.ledger.zoneReady
             }
             if needsZone, !saveIDs.isEmpty {
@@ -231,9 +235,16 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
             engine.state.add(pendingRecordZoneChanges: saveIDs.map { .saveRecord($0) } + deleteIDs.map { .deleteRecord($0) })
         }
         try await engine.sendChanges()
+        // An engine replaced meanwhile (the account changed) sent in another account, or not at all: nothing confirmed.
+        guard isCurrent(engine) else {
+            log.error("icloud publish not confirmed: account changed")
+            throw DeviceSyncError.connectionFailed
+        }
         let unconfirmed = state.withLock { s in saveIDs.filter { s.singles[$0.recordName] != nil }.count }
         let pendingDeletes = pending(deletes: Set(deleteIDs), in: engine)
-        guard unconfirmed == 0, pendingDeletes == 0 else {
+        // A delete dropped after a failure CKSyncEngine doesn't retry is no longer pending, but didn't happen.
+        let deletesDone = state.withLock { $0.failedDeletes.confirms(Set(names), pendingLeft: pendingDeletes) }
+        guard unconfirmed == 0, deletesDone else {
             let pendingCount = unconfirmed + pendingDeletes
             log.error("icloud publish not confirmed: \(pendingCount) records pending")
             throw DeviceSyncError.connectionFailed
@@ -419,7 +430,7 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
     @discardableResult
     public func removeLegacyRecords(engineID: String) async throws -> Int {
         guard let engine = engine() else { throw DeviceSyncError.filesUnavailable }
-        if !state.withLock({ $0.books.deliveryOpen }) { try await fetchNow() }
+        try await fetchIfNeeded(for: engine)
         let names: Set<String> = state.withLock { s in
             Set(s.books.ledger.serverNames.union(s.books.ledger.systemFields.keys).filter {
                 ICloudChunks.legacyOwner(ofRecordName: $0) == engineID
@@ -428,6 +439,41 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
         try await delete(names, engine: engine)
         if !names.isEmpty { log.info("icloud records from before the update removed: \(names.count) records") }
         return names.count
+    }
+
+    /// The device IDs this device has put bundles up under, as the ledger knows them (lowercase hex).
+    public func ownDevices() -> Set<String> {
+        state.withLock { $0.books.ledger.ownDevices }
+    }
+
+    /// Deletes `device`'s bundles (manifests and chunks, in any group) left in iCloud when leaving it couldn't delete
+    /// them (final review, minor 1). Their names are known only from a fetch, so one runs first if none finished since
+    /// this transport started. Returns how many were found and deleted (none there: 0), and throws if iCloud couldn't be
+    /// reached, a delete failed or is still pending, or the account changed: the caller keeps it owed.
+    @discardableResult
+    public func removeBundles(device: String) async throws -> Int {
+        guard let engine = engine() else { throw DeviceSyncError.filesUnavailable }
+        try await fetchIfNeeded(for: engine)
+        let names: Set<String> = state.withLock { s in
+            Set(s.books.ledger.serverNames.union(s.books.ledger.systemFields.keys).filter { name in
+                switch ICloudRecords2.parse(name: name) {
+                case .manifest(_, let d)?, .chunk(_, let d, _)?: d == device
+                default: false
+                }
+            })
+        }
+        try await delete(names, engine: engine)
+        if !names.isEmpty { log.info("icloud old bundles removed: \(names.count) records") }
+        return names.count
+    }
+
+    /// Runs a fetch if none finished since `engine` started, and throws unless `engine` is still the running one and a
+    /// fetch finished: names known from another engine's fetch (another account's) say nothing about this one.
+    private func fetchIfNeeded(for engine: CKSyncEngine) async throws {
+        if !state.withLock({ $0.books.deliveryOpen }) { try await fetchNow() }
+        guard isCurrent(engine), state.withLock({ $0.books.deliveryOpen }) else {
+            throw DeviceSyncError.connectionFailed
+        }
     }
 
     /// Whether the signed-in account holds either of `groupID`'s recovery seals, looked up by ID (a delete can't tell:
@@ -459,16 +505,23 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
         try? await CKContainer(identifier: ICloudChunks.containerID).userRecordID().recordName
     }
 
+    /// Deletes `names` and waits for the server. Confirmed only if none is pending, none failed for good
+    /// (`ICloudFailedDeletes`), and `engine` is still the running one (an account change replaces it).
     private func delete(_ names: Set<String>, engine: CKSyncEngine) async throws {
         guard !names.isEmpty else { return }
         let ids = names.sorted().map(recordID)
         scheduling.withLock { _ in
+            state.withLock { $0.failedDeletes.asking(names) }
             engine.state.remove(pendingRecordZoneChanges: ids.map { .saveRecord($0) })
             engine.state.add(pendingRecordZoneChanges: ids.map { .deleteRecord($0) })
         }
         try await engine.sendChanges()
+        guard isCurrent(engine) else {
+            log.error("icloud removal not confirmed: account changed")
+            throw DeviceSyncError.connectionFailed
+        }
         let leftCount = pending(deletes: Set(ids), in: engine)
-        guard leftCount == 0 else {
+        guard state.withLock({ $0.failedDeletes.confirms(names, pendingLeft: leftCount) }) else {
             log.error("icloud removal incomplete: \(leftCount) deletions pending")
             throw DeviceSyncError.connectionFailed
         }
@@ -698,16 +751,15 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
             }
             for id in sent.deletedRecordIDs where id.zoneID.zoneName == ICloudChunks.zoneName {
                 s.books.gone(id.recordName)
+                s.failedDeletes.deleted(id.recordName)
             }
             for (id, error) in sent.failedRecordDeletes where id.zoneID.zoneName == ICloudChunks.zoneName {
-                switch error.code {
-                case .unknownItem, .zoneNotFound:
-                    s.books.gone(id.recordName)
-                case .networkFailure, .networkUnavailable, .zoneBusy, .serviceUnavailable, .notAuthenticated,
-                     .operationCancelled, .requestRateLimited, .batchRequestFailed:
-                    break
-                default:
-                    failureCodes.append(error.code.rawValue)
+                // Gone already counts as deleted; CKSyncEngine retries some codes itself; any other drops the delete,
+                // which is then never confirmed (final review, I1).
+                switch s.failedDeletes.failed(id.recordName, code: error.code) {
+                case .gone: s.books.gone(id.recordName)
+                case .retried: break
+                case .failed: failureCodes.append(error.code.rawValue)
                 }
             }
             var done: Outgoing?

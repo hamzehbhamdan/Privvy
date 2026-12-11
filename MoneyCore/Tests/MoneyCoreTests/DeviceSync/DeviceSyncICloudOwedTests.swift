@@ -220,4 +220,54 @@ import Testing
                                             from: try JSONSerialization.data(withJSONObject: owedJSON))
         #expect(read.items == state.iCloudOwed.items)
     }
+
+    // MARK: Final review fix wave (2026-12-11)
+
+    /// I2: a delete tried for account A confirms nothing if the account signed in changed while it ran (a switch to B
+    /// mid-try runs it in B, where "not there" proves nothing about A), nor if it can't be told now. Found or not.
+    @Test func aSwitchDuringATryConfirmsNothing() {
+        let owedInA = Item(kind: .recoverySeals, id: Self.group, account: "A")
+        let owedNowhere = Item(kind: .legacyRecords, id: Self.engine, account: nil)
+        for found in [false, true] {
+            #expect(ICloudOwedDeletes.confirms(owedInA, in: "A", found: found, accountAfter: "A"))
+            #expect(!ICloudOwedDeletes.confirms(owedInA, in: "A", found: found, accountAfter: "B"))
+            #expect(!ICloudOwedDeletes.confirms(owedInA, in: "A", found: found, accountAfter: nil))
+            #expect(!ICloudOwedDeletes.confirms(owedNowhere, in: "A", found: found, accountAfter: "B"))
+        }
+        #expect(ICloudOwedDeletes.confirms(owedNowhere, in: "A", found: true, accountAfter: "A"))
+        #expect(!ICloudOwedDeletes.confirms(owedNowhere, in: "A", found: false, accountAfter: "A"))
+    }
+
+    /// Minor 1: this device's own bundles, when leaving iCloud couldn't delete them, are owed like the rest: kept until
+    /// their account confirms, said as old synced data, and withdrawn when this device uploads again under the same
+    /// names in that account (its new bundle replaces them). Owed in another account, they still go.
+    @Test func ownBundlesLeftBehindAreOwed() {
+        let device = String(repeating: "1", count: 32)
+        var owed = ICloudOwedDeletes()
+        owed.owe(.ownBundles, device, in: "A")
+        owed.owe(.ownBundles, device, in: "old")
+        #expect(owed.ownBundleDevices == [device])
+        #expect(owed.toTry(in: "A") == [Item(kind: .ownBundles, id: device, account: "A")])
+        for _ in 0..<ICloudOwedDeletes.tellAfter { owed.tryFailed() }
+        #expect(owed.line == DeviceSyncWording.oldDataInAnotherAccount, "what waits in another account first")
+        _ = owed.toTry(in: "old")
+        #expect(owed.line == DeviceSyncWording.oldDataInAnotherAccount)
+
+        owed.withdraw(bundlesOf: device, in: "A")
+        #expect(owed.items == [Item(kind: .ownBundles, id: device, account: "old")])
+        owed.confirmed(Item(kind: .ownBundles, id: device, account: "old"), in: "old")
+        #expect(owed.isEmpty && owed.legacyGone.isEmpty, "only records from before the update are remembered as gone")
+
+        // Owed in one account, said as old synced data after a few failed tries.
+        owed.owe(.ownBundles, device, in: "A")
+        _ = owed.toTry(in: "A")
+        for _ in 0..<ICloudOwedDeletes.tellAfter { owed.tryFailed() }
+        #expect(owed.line == DeviceSyncWording.oldDataLeftInICloud)
+        // A recovery copy owed too is said first.
+        owed.owe(.recoverySeals, Self.group, in: "A")
+        #expect(owed.line == DeviceSyncWording.oldRecoveryCopyLeftInICloud)
+        // Withdrawing another device's bundles, or seals, leaves these.
+        owed.withdraw(bundlesOf: String(repeating: "2", count: 32), in: "A")
+        #expect(owed.ownBundleDevices == [device])
+    }
 }

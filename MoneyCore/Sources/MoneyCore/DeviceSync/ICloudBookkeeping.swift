@@ -1,3 +1,4 @@
+import CloudKit
 import Foundation
 
 /// What the transport keeps about the zone between launches (`-upload.bin`, version 2). Nothing in it is secret: record
@@ -221,6 +222,50 @@ enum ICloudSending {
     /// unless they failed too often.
     static func savesToRequeue(unsaved: Set<String>, pendingSaves: Set<String>, failures: [String: Int]) -> Set<String> {
         unsaved.subtracting(pendingSaves).filter { (failures[$0] ?? 0) < maxFailures }
+    }
+}
+
+/// The deletes whose send failed for good (final review, I1). CKSyncEngine drops a pending delete after a failure it
+/// doesn't retry, so "no longer pending" alone would count it as done: a delete is confirmed only if it's no longer
+/// pending and its last send didn't fail for good. Names only (lowercase hex record names), never record contents.
+struct ICloudFailedDeletes: Sendable {
+    /// What a failed delete's code means.
+    enum Outcome: Equatable {
+        /// The record, or its zone, isn't there: the delete's job is done.
+        case gone
+        /// CKSyncEngine keeps the delete pending and sends it again.
+        case retried
+        /// Dropped: the delete didn't happen.
+        case failed
+    }
+
+    /// The codes CKSyncEngine keeps pending and retries by itself.
+    static let retriedCodes: Set<CKError.Code> = [.networkFailure, .networkUnavailable, .zoneBusy, .serviceUnavailable,
+                                                  .notAuthenticated, .operationCancelled, .requestRateLimited,
+                                                  .batchRequestFailed]
+
+    private(set) var names: Set<String> = []
+
+    /// These names are about to be asked again: an earlier failure no longer speaks for them.
+    mutating func asking(_ asked: Set<String>) { names.subtract(asked) }
+
+    /// A send failed for `name` with `code`: what it means, kept if it failed for good.
+    mutating func failed(_ name: String, code: CKError.Code) -> Outcome {
+        switch code {
+        case .unknownItem, .zoneNotFound: return .gone
+        case _ where Self.retriedCodes.contains(code): return .retried
+        default:
+            names.insert(name)
+            return .failed
+        }
+    }
+
+    /// A send deleted `name`.
+    mutating func deleted(_ name: String) { names.remove(name) }
+
+    /// The deletes asked for are confirmed: none is pending (`pendingLeft`), and none failed for good.
+    func confirms(_ asked: Set<String>, pendingLeft: Int) -> Bool {
+        pendingLeft == 0 && names.isDisjoint(with: asked)
     }
 }
 

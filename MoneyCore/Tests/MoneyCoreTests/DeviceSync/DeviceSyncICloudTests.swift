@@ -282,6 +282,48 @@ import Testing
         #expect(again == ["c"])
     }
 
+    /// Final review, I1: a delete that failed for good (CKSyncEngine drops its pending change) is never confirmed by
+    /// "no longer pending". The send's failure is kept for the names it was asked for, until they're asked again; a
+    /// record already gone is confirmed; one CKSyncEngine retries stays pending, so it isn't confirmed either.
+    @Test func aDeleteThatFailedForGoodIsNeverConfirmed() {
+        let seal = ICloudRecords2.recoveryPrefix + Self.group
+        let banks = ICloudRecords2.recoveryBanksPrefix + Self.group
+        var failed = ICloudFailedDeletes()
+        failed.asking([seal, banks])
+        #expect(failed.failed(seal, code: .permissionFailure) == .failed)
+        #expect(failed.failed(banks, code: .unknownItem) == .gone)
+        // Nothing is pending any more, yet the seal's delete failed: not confirmed. The banks' record is gone: confirmed.
+        #expect(!failed.confirms([seal, banks], pendingLeft: 0))
+        #expect(!failed.confirms([seal], pendingLeft: 0))
+        #expect(failed.confirms([banks], pendingLeft: 0))
+        // Still pending is never confirmed.
+        #expect(!failed.confirms([banks], pendingLeft: 1))
+
+        // Asked again, the old failure no longer counts; a delete that then goes through is confirmed.
+        failed.asking([seal])
+        #expect(failed.confirms([seal], pendingLeft: 0))
+        _ = failed.failed(seal, code: .serverRejectedRequest)
+        failed.deleted(seal)
+        #expect(failed.confirms([seal], pendingLeft: 0))
+
+        // The codes CKSyncEngine keeps pending and retries are neither gone nor failed.
+        for code in [CKError.Code.networkFailure, .networkUnavailable, .zoneBusy, .serviceUnavailable, .notAuthenticated,
+                     .operationCancelled, .requestRateLimited, .batchRequestFailed] {
+            var f = ICloudFailedDeletes()
+            #expect(f.failed(seal, code: code) == .retried)
+            #expect(f.confirms([seal], pendingLeft: 0))
+        }
+        // Gone: not there, or its zone isn't.
+        var g = ICloudFailedDeletes()
+        #expect(g.failed(seal, code: .zoneNotFound) == .gone)
+        // Any other code is a failure for good.
+        for code in [CKError.Code.permissionFailure, .serverRejectedRequest, .quotaExceeded, .internalError, .badDatabase] {
+            var f = ICloudFailedDeletes()
+            #expect(f.failed(seal, code: code) == .failed)
+            #expect(!f.confirms([seal], pendingLeft: 0))
+        }
+    }
+
     @Test func rebasedMovesTheSealedPayloadOntoTheServerCopy() throws {
         let zone = ICloudChunks.zoneID()
         let groupID = Data(repeating: 0xaa, count: 16)

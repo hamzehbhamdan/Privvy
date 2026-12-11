@@ -172,6 +172,12 @@ extension DeviceSyncController {
         guard peerView.needsSend(built.bundle) || uploadedEpoch != epoch else { return }
         guard await groupStillInICloud(t), let generation = t.nextGeneration() else { return }
         let me = k.identity.deviceID
+        if state.iCloudOwed.ownBundleDevices.contains(me.hex) {
+            // This device's bundle left behind when it stopped using iCloud is owed: this upload replaces it under the
+            // same names, so it's no longer to go in this account (owed in another, it still goes there).
+            guard let account = await ICloudTransport.accountName() else { return }
+            changeOutside { $0.iCloudOwed.withdraw(bundlesOf: me.hex, in: account) }
+        }
         let role = role
         let data = built.data
         do {
@@ -339,14 +345,28 @@ extension DeviceSyncController {
 
     func accountChanged(_ change: ICloudTransport.AccountChange) async {
         // A transport running outside iCloud mode is only there for owed deletes: an account change touches nothing
-        // else (the deletes stay owed in their own account).
+        // else (the deletes stay owed in their own account), but the account this device would sync in is now the one
+        // signed in, so a delete owed later (iCloud on, then off) is owed there, not in the one before (final review, I3).
         guard mode == .iCloud else {
-            if case .signIn = change { await settleICloudDeletes(now: true) }
+            switch change {
+            case .signIn(let current):
+                signedOutFrom = nil
+                usedICloudAccount(current.recordName)
+                await settleICloudDeletes(now: true)
+            case .signOut(let previous):
+                signedOutFrom = previous.recordName
+            case .switchAccounts(_, let current):
+                signedOutFrom = nil
+                usedICloudAccount(current.recordName)
+            @unknown default:
+                break
+            }
             return
         }
         switch change {
         case .signIn(let current):
             iCloudSignedOut = false
+            signedOutFrom = nil
             usedICloudAccount(current.recordName)
             setProblem(nil)
             request { $0.exchange = true }
@@ -407,12 +427,15 @@ extension DeviceSyncController {
         }
         transport = nil
         iCloudFetched = false
+        let devices = t.ownDevices()
         do {
             try await t.removeMyBundles()
         } catch {
             let code = Self.code(error)
             log.error("icloud bundles not removed, code \(code, privacy: .public)")
             if let files { ICloudTransport.deleteLocalFiles(stateURL: files.iCloudState) }
+            // Owed, so they're never left behind: tried on the next launch, activation or cycle (final review, minor 1).
+            await oweOwnBundles(of: devices)
         }
     }
 

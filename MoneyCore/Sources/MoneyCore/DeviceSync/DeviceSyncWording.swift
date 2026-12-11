@@ -16,13 +16,15 @@ public enum DeviceSyncWording {
     /// A recovery copy (its seals) that couldn't be deleted from iCloud yet (`ICloudOwedDeletes`).
     public static let oldRecoveryCopyLeftInICloud =
         "Finances couldn't remove your old recovery copy from iCloud yet. It will keep trying."
-    /// Synced data from before the update that couldn't be deleted from iCloud yet (`ICloudOwedDeletes`).
+    /// Synced data from before the update, or this device's own copy left when it stopped using iCloud, that couldn't be
+    /// deleted from iCloud yet (`ICloudOwedDeletes`).
     public static let oldDataLeftInICloud = "Finances couldn't remove your old synced data from iCloud yet. It will keep trying."
     /// A recovery copy owed for deletion in another iCloud account than the one signed in (`ICloudOwedDeletes`): only
     /// that account can delete it.
     public static let oldRecoveryCopyInAnotherAccount =
         "Your old recovery copy is still in another iCloud account. Sign back in to it here to remove it."
-    /// Synced data from before the update owed for deletion in another iCloud account than the one signed in.
+    /// Synced data (from before the update, or this device's own copy) owed for deletion in another iCloud account than
+    /// the one signed in.
     public static let oldDataInAnotherAccount =
         "Your old synced data is still in another iCloud account. Sign back in to it here to remove it."
 

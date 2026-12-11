@@ -2,8 +2,8 @@ import Foundation
 
 /// The iCloud deletes this device still owes (Task 16, fix round 1), kept in `DeviceSyncState` so a failed delete is
 /// never dropped: a group's recovery seals (`SyncRecovery` and `SyncRecoveryBanks`, which hold the bank logins sealed
-/// to a recovery key), and an engine's records from before the update (v1, readable by Apple without Advanced Data
-/// Protection). Each is owed in the iCloud account it was owed in, and is tried, and confirmed, only there: another
+/// to a recovery key), an engine's records from before the update (v1, readable by Apple without Advanced Data
+/// Protection), and this device's own bundles when leaving iCloud couldn't delete them (final review, minor 1). Each is owed in the iCloud account it was owed in, and is tried, and confirmed, only there: another
 /// account would answer "not there" for records it never held (Q2). Each stays until that account confirms its
 /// delete (a record already gone there counts). Account identifiers are opaque: kept only here, in the state file,
 /// never logged or shown.
@@ -14,6 +14,9 @@ public struct ICloudOwedDeletes: Codable, Equatable, Sendable {
             case recoverySeals
             /// An engine's records from before the update; `id` is the engine ID.
             case legacyRecords
+            /// A device's own bundle (manifest and chunks) left in iCloud when it stopped using iCloud; `id` is the
+            /// device (32 lowercase hex characters). Sealed to the group's sync key, so unreadable, but not to be left.
+            case ownBundles
 
             public static func < (a: Kind, b: Kind) -> Bool { a.rawValue < b.rawValue }
         }
@@ -57,6 +60,8 @@ public struct ICloudOwedDeletes: Codable, Equatable, Sendable {
     public var recoverySeals: Set<String> { Set(items.filter { $0.kind == .recoverySeals }.map(\.id)) }
     /// The engines whose records from before the update are owed, in any account.
     public var legacyEngines: Set<String> { Set(items.filter { $0.kind == .legacyRecords }.map(\.id)) }
+    /// The devices whose own bundles are owed, in any account.
+    public var ownBundleDevices: Set<String> { Set(items.filter { $0.kind == .ownBundles }.map(\.id)) }
 
     /// A delete is owed in `account`: the one it's in, named by the caller (the account switched from or signed out
     /// of), else the last one this device synced in, else (given by the caller) the one signed in. Records from before
@@ -85,6 +90,13 @@ public struct ICloudOwedDeletes: Codable, Equatable, Sendable {
         return found
     }
 
+    /// The same, with the account read again once the delete was done (final review, I2): one that changed while it
+    /// ran (a switch runs the rest of the delete in the new account), or can't be told now, confirms nothing.
+    public static func confirms(_ item: Item, in account: String, found: Bool, accountAfter: String?) -> Bool {
+        guard accountAfter == account else { return false }
+        return confirms(item, in: account, found: found)
+    }
+
     /// `item`'s delete is confirmed with `account` signed in (`confirms`): it's no longer owed. Records from before the
     /// update are remembered as gone in that account.
     public mutating func confirmed(_ item: Item, in account: String) {
@@ -99,6 +111,18 @@ public struct ICloudOwedDeletes: Codable, Equatable, Sendable {
     public mutating func withdraw(sealsOf group: String, in account: String) {
         items = items.filter {
             !($0.kind == .recoverySeals && $0.id == group && ($0.account == nil || $0.account == account))
+        }
+        if items.isEmpty {
+            failedTries = 0
+            elsewhere = []
+        }
+    }
+
+    /// This device uploads its bundle in `account` again: its own bundles owed there (or in no known account) are no
+    /// longer to go, as the new upload replaces them under the same names. Owed in another account, they still go.
+    public mutating func withdraw(bundlesOf device: String, in account: String) {
+        items = items.filter {
+            !($0.kind == .ownBundles && $0.id == device && ($0.account == nil || $0.account == account))
         }
         if items.isEmpty {
             failedTries = 0

@@ -5,8 +5,9 @@ import os
 private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 
 /// The iCloud deletes this device still owes (`DeviceSyncState.iCloudOwed`, Task 16 fix round 1): a group's recovery
-/// seals (the bank logins sealed to a recovery key) once its recovery key is off or the group closed, and this engine's
-/// records from before the update once it leaves iCloud or uploads in the new format. Each is saved as owed, with the
+/// seals (the bank logins sealed to a recovery key) once its recovery key is off or the group closed, this engine's
+/// records from before the update once it leaves iCloud or uploads in the new format, and this device's own bundles when
+/// leaving iCloud couldn't delete them. Each is saved as owed, with the
 /// iCloud account it's owed in, before it's tried; tried in its own do/catch (so nothing else failing skips it); and
 /// kept until that account confirms it: on later launches, activations and cycles, after this device left iCloud too,
 /// with a transport made just for them. Another account never tries or confirms it (Q2). The person is told at once
@@ -42,6 +43,13 @@ extension DeviceSyncController {
                 log.error("icloud old records not deleted, and not kept owed, code \(code, privacy: .public)")
             }
         }
+    }
+
+    /// This device's own bundles that leaving iCloud couldn't delete (final review, minor 1): owed (saved), and tried on
+    /// the next launch, activation or cycle, with a transport made for them (the one that failed is gone, its files
+    /// deleted).
+    func oweOwnBundles(of devices: Set<String>) async {
+        for device in devices.sorted() { _ = await owe(.ownBundles, device) }
     }
 
     /// Saves a delete as owed, without trying it yet; false if sync's records can't be read. It's owed in the account
@@ -121,15 +129,21 @@ extension DeviceSyncController {
         guard let t = transport ?? ensureTransport(outsideICloudMode: true) else { return }
         var failures = 0
         for item in items {
-            // Withdrawn meanwhile (the key on again): its records are new ones now.
+            // Withdrawn meanwhile (the key on again, an upload again): its records are new ones now.
             guard state?.iCloudOwed.items.contains(item) == true else { continue }
+            // This device's own bundle goes only while it's out of iCloud: in iCloud, its next upload replaces it.
+            if item.kind == .ownBundles, mode == .iCloud, item.id == keyring?.identity.deviceID.hex { continue }
             do {
                 let found = try await delete(item, with: t)
-                if ICloudOwedDeletes.confirms(item, in: account, found: found) {
+                // The account read again (final review, I2): a switch while the delete ran ran it in the new account,
+                // where "done" says nothing about the one it's owed in. The same transport too.
+                let accountAfter = await ICloudTransport.accountName()
+                if transport === t,
+                   ICloudOwedDeletes.confirms(item, in: account, found: found, accountAfter: accountAfter) {
                     changeOutside { $0.iCloudOwed.confirmed(item, in: account) }
                 } else {
                     failures += 1
-                    log.notice("icloud delete owed in no known account found nothing here: still owed")
+                    log.notice("icloud delete not confirmed (the account changed, or nothing found for one owed in no known account): still owed")
                 }
             } catch {
                 failures += 1
@@ -137,6 +151,7 @@ extension DeviceSyncController {
                 switch item.kind {
                 case .recoverySeals: log.error("icloud recovery seals not deleted yet, code \(code, privacy: .public)")
                 case .legacyRecords: log.error("icloud old records not deleted yet, code \(code, privacy: .public)")
+                case .ownBundles: log.error("icloud old bundles not deleted yet, code \(code, privacy: .public)")
                 }
             }
         }
@@ -163,6 +178,8 @@ extension DeviceSyncController {
             return true
         case .legacyRecords:
             return try await t.removeLegacyRecords(engineID: item.id) > 0
+        case .ownBundles:
+            return try await t.removeBundles(device: item.id) > 0
         }
     }
 

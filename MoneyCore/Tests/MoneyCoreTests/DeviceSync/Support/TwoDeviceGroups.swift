@@ -494,6 +494,16 @@ extension SimWorld {
                     for name in names { cloud.delete(name) }
                 case .legacyRecords:
                     found = cloud.legacy.removeValue(forKey: item.id) != nil
+                case .ownBundles:
+                    // A device's own bundles left when leaving iCloud failed (final review, minor 1).
+                    let names = cloud.names.filter { name in
+                        switch ICloudRecords2.parse(name: name) {
+                        case .manifest(_, let d)?, .chunk(_, let d, _)?: d == item.id
+                        default: false
+                        }
+                    }
+                    found = !names.isEmpty
+                    for name in names { cloud.delete(name) }
                 }
                 if ICloudOwedDeletes.confirms(item, in: Self.account, found: found) {
                     s.iCloudOwed.confirmed(item, in: Self.account)
