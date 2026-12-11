@@ -88,6 +88,44 @@ public enum SyncGroupRules {
         }
     }
 
+    /// A keyring whose last record is its own group's close: Off closed the group, then couldn't delete the keyring.
+    /// The group is over and never resumed, so nothing can republish a close for a live group (Task 16, carry 20).
+    public static func endsInItsClose(_ k: SyncKeyring) -> Bool {
+        guard let g = k.group, let last = k.lastRecord, let record = try? EpochRecord(decoding: last) else { return false }
+        return record.kind == .closed && record.groupID == g.groupID
+    }
+
+    /// Where the group's epoch record stands after an iCloud fetch, for a device that remembers the group whose record
+    /// it put there or saw (`DeviceSyncState.epochSeenIn`, as hex).
+    public enum EpochPresence: Equatable, Sendable {
+        /// There: it's remembered as seen.
+        case present
+        /// Gone though this device put it there or saw it: deleted with the group ("Delete old copy" after a restore,
+        /// a deleted zone, a tombstone). Sync stops as closed, and nothing is republished.
+        case deleted
+        /// Never there as far as this device knows: the main publishes it (it made the group, then stopped, or made it
+        /// on Nearby); a member waits.
+        case neverSeen
+    }
+
+    public static func epochPresence(inICloud: Bool, seenIn: String?, groupHex: String) -> EpochPresence {
+        if inICloud { return .present }
+        return seenIn == groupHex ? .deleted : .neverSeen
+    }
+
+    /// The main's republish rule (Task 16, carry 7): its newest epoch record goes up again if iCloud's is older or it
+    /// was never there; never once it was deleted. `heldEpoch` is the epoch of the record the last fetch held, if any;
+    /// `publishedThisRun` that this device's own save of the current epoch was confirmed (CKSyncEngine doesn't fetch a
+    /// device's own saves back).
+    public static func mainRepublishes(_ presence: EpochPresence, heldEpoch: UInt32?, groupEpoch: UInt32,
+                                       publishedThisRun: Bool) -> Bool {
+        switch presence {
+        case .deleted: return false
+        case .neverSeen: return true
+        case .present: return !publishedThisRun && (heldEpoch ?? 0) < groupEpoch
+        }
+    }
+
     /// This device is the main of its group, or has no group and can hold the bank links.
     public static func mayLead(canHoldBankLinks: Bool, keyring: SyncKeyring?) -> Bool {
         if let group = keyring?.group { return group.mainID == keyring?.identity.deviceID }

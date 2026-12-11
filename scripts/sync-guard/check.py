@@ -168,20 +168,8 @@ DSD = "MoneyCore/Sources/MoneyCore/DeviceSync/"
 RECORDS2_PATH = DSD + "ICloudRecords2.swift"
 
 # Where encryptedValues[ and CKRecord(recordType: may appear, keyed by full repo path. ICloudRecords2.swift is the
-# permanent home (see check_records2). The others are TEMPORARY allowances for the v1 code, line by line.
-CK_ALLOWED = {
-    # TEMPORARY until Task 16 removes the v1 builders (ICloudChunks.swift's chunk and manifest records).
-    DSD + "ICloudChunks.swift": re.compile(
-        r"^\s*(let chunk = CKRecord\(recordType: chunkType, recordID: id\)|"
-        r"let manifest = CKRecord\(recordType: manifestType, recordID: id\)|"
-        r"(chunk|manifest)\.encryptedValues\[Field\.\w+\] = )"),
-    # TEMPORARY until Task 16 removes the v1 builders: the transport's generation read and its record copy.
-    DSD + "ICloudTransport.swift": re.compile(
-        r"^\s*(item\.encryptedValues\[ICloudChunks\.Field\.generation\]\s*$|"
-        r"let copy = CKRecord\(recordType: item\.recordType, recordID: item\.recordID\)\s*$|"
-        r"let value: \(any CKRecordValueProtocol\)\? = source\.encryptedValues\[key\]\s*$|"
-        r"target\.encryptedValues\[key\] = value\s*$)"),
-}
+# only home (see check_records2): the v1 builders and their allowances went with Task 16.
+CK_ALLOWED = {}
 CK_PATTERN = re.compile(r"encryptedValues\[|CKRecord\(recordType:")
 CK_WRITE = re.compile(r"encryptedValues\[[^\]]*\]\s*=(?!=)")
 
@@ -198,6 +186,9 @@ R2_BUILDERS = re.compile(
     r"record\(epoch: Data, groupID: Data, " + R2_ZONE + r"\) -> CKRecord|"
     r"record\(recovery: Data, groupID: Data, " + R2_ZONE + r"\) -> CKRecord|"
     r"record\(recoveryBanks: Data, groupID: Data, " + R2_ZONE + r"\) -> CKRecord|"
+    # Moves the sealed payload of a record a builder above made onto the server's copy of it (its change tag), through
+    # `make` or the one `record.encryptedValues[payloadKey] = payload` line.
+    r"rebased\(_ fresh: CKRecord, onto base: CKRecord\?\) -> CKRecord|"
     r"make\(_ type: String, _ name: String, _ payload: Data, _ zoneID: CKRecordZone\.ID\) -> CKRecord)\s*\{?$")
 FUNC_START = re.compile(r"\bfunc\b")
 
@@ -249,8 +240,6 @@ LEGACY_ALLOWED = {
         # The v2 reader names the v1 types to return .legacy(recordName:) and to delete them.
         RECORDS2_PATH: re.compile(r"^\s*public static let legacy(Manifest|Chunk)Type = "
                                   r"\"Sync(Manifest|Chunk)\"\s*$"),
-        # TEMPORARY until Task 16 removes the v1 builders.
-        DSD + "ICloudChunks.swift": re.compile(r"^\s*static let (manifest|chunk)Type = \"Sync(Manifest|Chunk)\"\s*$"),
     },
 }
 LEGACY_PATTERNS = (("FINSYNC1", re.compile(r"FINSYNC1")),

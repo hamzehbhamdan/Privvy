@@ -98,6 +98,10 @@ extension DeviceSyncPrivacyTests {
         "failureCode",
         // An Int: how many bundles merged while the iPhone was locked wait for the unlock.
         "heldCount",
+        // Ints: how many iCloud records a publish or a removal is still waiting on (Task 16).
+        "pendingCount", "leftCount",
+        // An Int: how many banks a restore with the recovery key left to sign in to again (Task 16).
+        "relinkCount",
     ]
 
     // MARK: Logs
@@ -240,7 +244,7 @@ extension DeviceSyncPrivacyTests {
         let journal = try #require(captured.withLock { $0 }, "the merge saved no journal")
         try journal.save(to: files.journal)
         written.append(files.journal)
-        try ICloudFiles.save(ICloudInbox(), to: files.directory.appendingPathComponent("ledger-test.plist"))
+        try ICloudFiles.save(ICloudInbox2(), to: files.directory.appendingPathComponent("ledger-test.plist"))
         try ICloudFiles.save(ICloudUploadLedger(), to: files.iCloudState)
         written += [files.directory.appendingPathComponent("ledger-test.plist"), files.iCloudState]
 

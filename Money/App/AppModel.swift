@@ -721,6 +721,8 @@ final class AppModel {
                 } else {
                     _ = try await engine.completeLink(publicToken: publicToken, institutionID: institutionID, institutionName: name)
                     show("\(name) linked. Importing history can take a few minutes.")
+                    // With the recovery key on, the sealed bank logins in iCloud take the new bank.
+                    await deviceSync.bankLoginsChanged()
                 }
                 if isSyncing {
                     // A sync is already running and doesn't include this bank.
@@ -760,7 +762,10 @@ final class AppModel {
                 try await engine.removeItem(id: id)
             }
             // The other device removes it too (never for the demo's banks).
-            if !isDemo { deviceSync.recordRemoval(itemID: id) }
+            if !isDemo {
+                deviceSync.recordRemoval(itemID: id)
+                await deviceSync.bankLoginsChanged()
+            }
             await recompute()
         } catch {
             show(error.localizedDescription)

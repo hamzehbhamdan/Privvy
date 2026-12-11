@@ -113,6 +113,18 @@ BAD = [
     (RECORDS2, "static func f<T>(_ x: T) -> CKRecord {", "ck-sealed-only"),
     (RECOVERY_BANKS, 'let r = CKRecord(recordType: "SyncRecoveryBanks", recordID: id)', "ck-sealed-only"),
     (RECOVERY_BANKS, 'r.encryptedValues["payload"] = plainTokens', "ck-sealed-only"),
+    # Task 15 removed NearbyPairing's FINSYNC1 allowance: caught again
+    (DSDIR + "NearbyPairing.swift", 'static let qrPrefix = "FINSYNC1:"', "legacy-refused"),
+    # Task 16: the v1 allowances are gone, so the v1 builder and copy lines are caught again
+    (DSDIR + "ICloudChunks.swift", 'static let manifestType = "SyncManifest"', "legacy-refused"),
+    (DSDIR + "ICloudChunks.swift", "chunk.encryptedValues[Field.index] = i", "ck-sealed-only"),
+    (DSDIR + "ICloudChunks.swift", "let manifest = CKRecord(recordType: manifestType, recordID: id)", "ck-sealed-only"),
+    (TRANSPORT, "item.encryptedValues[ICloudChunks.Field.generation]", "ck-sealed-only"),
+    (TRANSPORT, "target.encryptedValues[key] = value", "ck-sealed-only"),
+    (TRANSPORT, "let copy = CKRecord(recordType: item.recordType, recordID: item.recordID)", "ck-sealed-only"),
+    # a rebase that takes anything but a record, or writes another field, is not the builder
+    (RECORDS2, "public static func rebased(_ plain: Data, onto base: CKRecord?) -> CKRecord {", "ck-sealed-only"),
+    (RECORDS2, "base.encryptedValues[payloadKey] = plain", "ck-sealed-only"),
     (RECOVERY_BANKS, 'record["payload"] = plainTokens as CKRecordValue', "ck-plain-field"),
     (DS, 'let label = "psk \\(nearbyPSK)"', "key-logging"),
     (CORE, "print(mldsaSeed)", "key-logging"),
@@ -167,13 +179,10 @@ GOOD = [
     (RECORDS2, "public static func records(for sealed: SealedBundle, zoneID: CKRecordZone.ID) -> [CKRecord] {"),
     (RECORDS2, "record.encryptedValues[payloadKey] = payload"),
     (RECORDS2, "let record = CKRecord(recordType: type, recordID: CKRecord.ID(recordName: name, zoneID: zoneID))"),
-    # temporary allowances (Task 15 removes NearbyPairing's, Task 16 the v1 builders and their transport use)
-    (DSDIR + "NearbyPairing.swift", 'static let qrPrefix = "FINSYNC1:"'),
-    (DSDIR + "ICloudChunks.swift", 'static let manifestType = "SyncManifest"'),
-    (DSDIR + "ICloudChunks.swift", "chunk.encryptedValues[Field.index] = i"),
-    (DSDIR + "ICloudChunks.swift", "let manifest = CKRecord(recordType: manifestType, recordID: id)"),
-    (TRANSPORT, "item.encryptedValues[ICloudChunks.Field.generation]"),
-    (TRANSPORT, "target.encryptedValues[key] = value"),
+    # Task 16: the one builder that moves a sealed payload onto the server's copy of its record
+    (RECORDS2, "public static func rebased(_ fresh: CKRecord, onto base: CKRecord?) -> CKRecord {"),
+    (TRANSPORT, "s.setUnsaved(name, ICloudRecords2.rebased(current, onto: nil))"),
+    (TRANSPORT, "let landed = ICloudRecords2.payload(of: saved)"),
     (KEYRING, "add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly"),
     (RECOVERY_BANKS, "add[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly"),
     (CORE, "override var customMirror: Mirror { Mirror(self, children: [\"id\": id]) }"),

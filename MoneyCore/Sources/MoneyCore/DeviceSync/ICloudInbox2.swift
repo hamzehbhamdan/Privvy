@@ -1,7 +1,7 @@
 import Foundation
 
 /// What the inbox lists once it's whole.
-enum ICloudReady: Equatable, Sendable {
+public enum ICloudReady: Equatable, Sendable {
     case epoch(Data)
     case bundle(manifest: Data, chunks: [UInt32: Data])
     case recovery(Data)
@@ -68,6 +68,20 @@ struct ICloudInbox2: Codable, Sendable {
             case .legacy: false
             }
         }
+    }
+
+    /// The same marks and no pieces: what a wipe of the transport's books keeps, since marks never go down.
+    func keepingMarksOnly() -> ICloudInbox2 {
+        var out = ICloudInbox2()
+        out.accepted = accepted
+        return out
+    }
+
+    /// Drops the pieces of one bundle (its manifest and chunks 0 up to `chunkCount`), once it was merged or refused.
+    /// Never changes `accepted`.
+    mutating func consume(group: String, device: String, chunkCount: UInt32) {
+        pieces[ICloudRecords2.manifestName(group: group, device: device)] = nil
+        for i in 0..<chunkCount { pieces[ICloudRecords2.chunkName(group: group, device: device, index: i)] = nil }
     }
 
     /// A record deleted on the server. Never changes `accepted`.

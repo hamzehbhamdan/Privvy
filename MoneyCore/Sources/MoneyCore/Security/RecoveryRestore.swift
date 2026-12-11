@@ -21,7 +21,8 @@ public enum RecoveryRestore {
     ///
     /// Returns the plan. An item in its `keepLinked` without a login is marked to relink like any other.
     public static func apply(banksPayload: Data?, groupID: Data, key: RecoveryKey, vault: any SecretVault,
-                             store: StoreActor, plan: (Set<String>) -> RestorePlan) async throws -> RestorePlan {
+                             store: StoreActor, progress: (@Sendable (Double) -> Void)? = nil,
+                             plan: (Set<String>) -> RestorePlan) async throws -> RestorePlan {
         let logins = try banksPayload.map { try RecoveryBankLogins.open($0, groupID: groupID, with: key).logins } ?? []
         let usable = logins.filter { !$0.accessToken.isEmpty }
         let restore = plan(Set(usable.map(\.itemID)))
@@ -30,7 +31,7 @@ public enum RecoveryRestore {
             try vault.setAccessToken(login.accessToken, itemID: login.itemID)
             cursors.updateValue(login.cursor, forKey: login.itemID)
         }
-        try await store.importPayload(restore.payload, keepingLinked: cursors)
+        try await store.importPayload(restore.payload, keepingLinked: cursors, progress: progress)
         return restore
     }
 }

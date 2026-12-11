@@ -279,23 +279,32 @@ import Testing
             found += leaks(in: data, label: "\(tag) \(label)", allowing: allowing, extra: extra)
             scanned += 1
         }
-        let zone = CKRecordZone.ID(zoneName: ICloudChunks.zoneName, ownerName: CKCurrentUserDefaultName)
+        let zone = ICloudChunks.zoneID()
+        // The records each bundle would go up as: sealed for a group (a test one here; the keys never matter to what's
+        // scanned), every byte in the one encrypted field, and the bundle opened back from them.
+        let w = try DeviceSyncICloudV2Tests.world()
         for device in [world.phone, world.mac] {
             let bundles = world.built[device.deviceID] ?? []
             if bundles.isEmpty { found.append("\(tag) \(device.label) built no bundle") }
+            let me = device.role == .phone ? w.a.id : w.b.id
             for (i, data) in bundles.enumerated() {
                 scan(data, "\(device.label) bundle \(i)")
-                let records = ICloudChunks.records(for: data, deviceID: device.deviceID, role: device.role, generation: i + 1,
-                                                   zoneID: zone, now: world.clock)
+                let sealed = try BundleSeal.seal(data, group: w.group, me: me, role: device.role, generation: UInt64(i + 1))
+                let records = ICloudRecords2.records(for: sealed, zoneID: zone)
                 for r in records {
                     scan(bytes(of: r), "\(device.label) iCloud record \(r.recordID.recordName)")
-                    // Every field is an encrypted one: nothing readable on the server (also pinned by DeviceSyncICloudTests).
+                    // Every field is an encrypted one: nothing readable on the server (also pinned by DeviceSyncICloudV2Tests).
                     if !r.allKeys().allSatisfy({ r[$0] == nil }) { found.append("\(tag) \(r.recordID.recordName) has a plain field") }
                 }
-                if let assembled = ICloudChunks.assemble(records, deviceID: device.deviceID), assembled.data == data {
-                    scan(assembled.data, "\(device.label) bundle \(i) assembled from its iCloud records")
+                let pieces = records.compactMap(ICloudRecords2.piece(from:))
+                var inbox = ICloudInbox2()
+                for p in pieces { inbox.receive(p) }
+                if case .bundle(let manifest, let chunks)? = inbox.ready().first,
+                   let opened = try? BundleSeal.open(manifest: manifest, chunks: chunks, group: w.group, after: nil),
+                   opened.plaintext == data {
+                    scan(opened.plaintext, "\(device.label) bundle \(i) opened from its iCloud records")
                 } else {
-                    found.append("\(tag) \(device.label) bundle \(i) doesn't assemble back from its iCloud records")
+                    found.append("\(tag) \(device.label) bundle \(i) doesn't open back from its iCloud records")
                 }
             }
         }
@@ -379,23 +388,28 @@ import Testing
                 #expect(!tap.clientToServer.isEmpty && !tap.serverToClient.isEmpty)
                 scanned += 2
             } else {
-                // The iCloud inbox file on the Mac holds the iPhone's bundle pieces as the transport saves it. It is read as a
-                // property list and the bundle assembled from it, both scanned.
-                let zone = CKRecordZone.ID(zoneName: ICloudChunks.zoneName, ownerName: CKCurrentUserDefaultName)
+                // The iCloud inbox file on the Mac holds the iPhone's sealed bundle pieces as the transport saves it. It
+                // is read back as a property list and the bundle opened from it, both scanned.
+                let w = try DeviceSyncICloudV2Tests.world()
                 var books = ICloudBooks()
-                books.engineStarted()
+                books.engineStarted(fresh: true)
                 books.fetchFinished()
                 let latest = try #require(world.built[world.phone.deviceID]?.last)
-                for r in ICloudChunks.records(for: latest, deviceID: world.phone.deviceID, role: .phone, generation: 1, zoneID: zone,
-                                              now: world.clock) {
-                    if let piece = ICloudChunks.piece(from: r) { books.inbox.receive(piece, ownDeviceID: world.mac.deviceID) }
+                let sealed = try BundleSeal.seal(latest, group: w.group, me: w.a.id, role: .phone, generation: 1)
+                for r in ICloudRecords2.records(for: sealed, zoneID: ICloudChunks.zoneID()) {
+                    if let piece = ICloudRecords2.piece(from: r) { books.inbox.receive(piece) }
                 }
                 let inboxFile = folder.appendingPathComponent("inbox.plist")
                 try ICloudFiles.save(books.inbox, to: inboxFile)
                 found += Self.leaks(in: try Data(contentsOf: inboxFile), label: "Mac iCloud inbox file", extra: keyNeedle)
-                let ready = try #require(books.nextDelivery(ownDeviceID: world.mac.deviceID), "the inbox file assembled no bundle")
-                #expect(ready.data == latest)
-                found += Self.leaks(in: ready.data, label: "Mac iCloud inbox, assembled bundle", extra: keyNeedle)
+                let read = try #require(ICloudFiles.read(ICloudInbox2.self, from: inboxFile).value)
+                if case .bundle(let manifest, let chunks)? = read.ready(group: ICloudRecords2.hex(w.group.groupID)).first {
+                    let opened = try BundleSeal.open(manifest: manifest, chunks: chunks, group: w.group, after: nil)
+                    #expect(opened.plaintext == latest)
+                    found += Self.leaks(in: opened.plaintext, label: "Mac iCloud inbox, opened bundle", extra: keyNeedle)
+                } else {
+                    found.append("the Mac's inbox file listed no bundle")
+                }
                 scanned += 2
             }
 

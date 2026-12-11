@@ -191,14 +191,16 @@ import Testing
         #expect(inbox.mark(for: header(1, 1, device: w.a.id)) == nil)
     }
 
+    struct V1Piece: Encodable { var kind = "manifest"; var deviceID: String; var generation: Int }
+    struct V1Inbox: Encodable { var pieces: [String: V1Piece] = [:]; var delivered: [String: Int] = [:] }
+
     @Test func inboxV1FileReadsAsEmpty() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("inbox-v1-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let url = dir.appendingPathComponent("device-sync-ckstate-inbox.bin")
-        var old = ICloudInbox()
-        old.delivered["mac-1"] = 5
-        old.receive(ICloudPiece(kind: .manifest, deviceID: "mac-1", generation: 6, chunkCount: 1), ownDeviceID: "phone")
-        try ICloudFiles.save(old, to: url)
+        // The v1 inbox's shape (Task 16 removed its type): pieces by name, and the generation delivered per device.
+        try ICloudFiles.save(Self.V1Inbox(pieces: ["manifest-mac-1": Self.V1Piece(deviceID: "mac-1", generation: 6)],
+                                          delivered: ["mac-1": 5]), to: url)
 
         let loaded = ICloudFiles.read(ICloudInbox2.self, from: url)
         #expect(loaded.kind == "loaded")
@@ -385,7 +387,7 @@ import Testing
         try bytes.prefix(bytes.count / 2).write(to: url)
         #expect(ICloudFiles.read(ICloudInbox2.self, from: url).kind == "corrupt")
         // Only the real v1 form reads as empty, and the file stays.
-        try ICloudFiles.save(ICloudInbox(), to: url)
+        try ICloudFiles.save(Self.V1Inbox(), to: url)
         #expect(ICloudFiles.read(ICloudInbox2.self, from: url).value?.pieces.isEmpty == true)
         #expect(FileManager.default.fileExists(atPath: url.path))
     }

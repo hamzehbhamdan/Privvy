@@ -213,6 +213,53 @@ import Testing
         #expect(DeviceSyncUpgrade.isLegacy(state: state, hasLegacyPairing: true, hasGroup: true))
     }
 
+    // MARK: iCloud's epoch record (Task 16, carries 7, 8 and 20)
+
+    /// Carry 7 and 8: a record this device put there or saw that's gone means the group was deleted; never there means
+    /// the main publishes it and a member waits. Another group's memory counts as never seen.
+    @Test func epochPresenceRemembersOnlyThisGroup() {
+        #expect(SyncGroupRules.epochPresence(inICloud: true, seenIn: nil, groupHex: "aa") == .present)
+        #expect(SyncGroupRules.epochPresence(inICloud: true, seenIn: "bb", groupHex: "aa") == .present)
+        #expect(SyncGroupRules.epochPresence(inICloud: false, seenIn: "aa", groupHex: "aa") == .deleted)
+        #expect(SyncGroupRules.epochPresence(inICloud: false, seenIn: "bb", groupHex: "aa") == .neverSeen)
+        #expect(SyncGroupRules.epochPresence(inICloud: false, seenIn: nil, groupHex: "aa") == .neverSeen)
+    }
+
+    /// Carry 7: the main republishes an older or never-seen record, never a deleted one, and not its own save confirmed
+    /// this run (CKSyncEngine doesn't fetch it back).
+    @Test func theMainRepublishesOlderOrNeverSeenButNeverADeletedRecord() {
+        func republishes(_ p: SyncGroupRules.EpochPresence, held: UInt32?, own: Bool = false) -> Bool {
+            SyncGroupRules.mainRepublishes(p, heldEpoch: held, groupEpoch: 3, publishedThisRun: own)
+        }
+        #expect(republishes(.present, held: 2))
+        #expect(!republishes(.present, held: 3))
+        #expect(!republishes(.present, held: 4))
+        #expect(republishes(.present, held: nil))
+        #expect(!republishes(.present, held: 2, own: true))
+        #expect(!republishes(.present, held: nil, own: true))
+        #expect(republishes(.neverSeen, held: nil))
+        #expect(!republishes(.deleted, held: nil))
+        #expect(!republishes(.deleted, held: 2))
+    }
+
+    /// Carry 20: a keyring whose last record is its group's close (Off couldn't delete it) is never resumed; the
+    /// group's own members record, or a close of another group, isn't one.
+    @Test func aKeyringEndingInItsOwnCloseIsOver() throws {
+        let phone = try DeviceSyncKeysTests.device("Jordan's iPhone", .phone)
+        let signer = try MainSigner.make()
+        let (g, created) = try SyncGroup.create(me: phone.member, signer: signer, now: t0)
+        var k = SyncKeyring(identity: phone.identity, signer: signer, group: g, lastRecord: created.encoded())
+        #expect(!SyncGroupRules.endsInItsClose(k))
+        k.lastRecord = try g.closing(signer: signer, now: t0 + 60).encoded()
+        #expect(SyncGroupRules.endsInItsClose(k))
+        let (other, _) = try SyncGroup.create(me: phone.member, signer: signer, now: t0)
+        k.lastRecord = try other.closing(signer: signer, now: t0 + 60).encoded()
+        #expect(!SyncGroupRules.endsInItsClose(k))
+        k.lastRecord = Data("not a record".utf8)
+        #expect(!SyncGroupRules.endsInItsClose(k))
+        #expect(!SyncGroupRules.endsInItsClose(SyncKeyring(identity: phone.identity)))
+    }
+
     // MARK: The state file
 
     @Test func groupNoticeRoundTripsAndOldFilesLoad() throws {

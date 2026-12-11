@@ -107,12 +107,26 @@ final class DeviceSyncController {
 
     struct Inbound {
         let bundle: DeviceSyncBundle
-        /// The delivery waiting for its merge (iCloud, bound; the Mac's Nearby session), resumed once it's merged.
+        /// The delivery waiting for its merge (the Mac's Nearby session), resumed once it's merged.
         var waiter: CheckedContinuation<Void, Never>?
-        /// iCloud: acknowledged once the bundle is done with (`ICloudTransport.acknowledge`); until then a relaunch
-        /// delivers it again.
-        var handover: ICloudTransport.Handover? = nil
+        /// iCloud: the opened bundle's header. Once the merge is done with it, its mark rises and its pieces go
+        /// (`ICloudTransport.accept`, `consume`); until then a relaunch lists it again.
+        var header: BundleHeader? = nil
     }
+
+    /// What "Delete old copy" offers to delete (design §8, §10): the old group after a restore, or groups this device
+    /// can't read (a fresh setup without the recovery key). Each is a group ID, 32 lowercase hex characters.
+    enum OldCopyPrompt: Equatable {
+        case afterRestore(String)
+        case unreadable(Set<String>)
+    }
+
+    /// The old synced copy to offer for deletion, if there is one.
+    var oldCopyPrompt: OldCopyPrompt?
+    /// After a restore: offer to turn on a new recovery key (the old one opened the old group, which is gone).
+    var offerNewRecoveryKey = false
+    /// A restore's import, from 0 to 1, while it runs; nil otherwise.
+    var restoreProgress: Double?
 
     @ObservationIgnored weak var app: AppModel?
     @ObservationIgnored var started = false
@@ -144,6 +158,24 @@ final class DeviceSyncController {
     /// An old Mac's service was seen while joined or needing a new scan: the line says to update it.
     @ObservationIgnored var oldMacSeen = false
     @ObservationIgnored var transport: ICloudTransport?
+    /// The running transport finished a fetch: until then nothing is republished (a group deleted meanwhile is seen
+    /// first).
+    @ObservationIgnored var iCloudFetched = false
+    /// The group and epoch this device's bundle last went up in, this run (`"<group hex>-<epoch>"`): a new epoch
+    /// uploads it again under the new key.
+    @ObservationIgnored var uploadedEpoch: String?
+    /// The group and epoch whose epoch record this device put in iCloud, this run.
+    @ObservationIgnored var epochPublished: String?
+    /// The group and epoch whose recovery seals went up, this run.
+    @ObservationIgnored var sealsPublished: String?
+    /// This engine's records from before the update were deleted, this run.
+    @ObservationIgnored var legacyRemoved = false
+    /// A bundle of this group in a newer format is waiting: the problem line says to update.
+    @ObservationIgnored var newerFormatSeen = false
+    /// A recovery key turned on and shown, waiting for `confirmRecovery(lastGroup:)` before the group changes.
+    @ObservationIgnored var pendingRecoveryKey: RecoveryKey?
+    /// Old copies the person chose to keep, not offered again this run (group IDs in hex).
+    @ObservationIgnored var oldCopiesKept: Set<String> = []
     @ObservationIgnored var listener: NearbyListener?
     /// The group the running listener was made for: a listener keeps the keys (and roster) it started with.
     @ObservationIgnored var listenerGroup: SyncGroup?
@@ -262,6 +294,8 @@ final class DeviceSyncController {
         guard isOn, let app, !app.isDemo else { return }
         loadState()
         reloadGroup()
+        // A device that may lead starts its group at launch too, not only when sync is turned on (carry 23).
+        do { try createGroupIfLeading() } catch { failed(error, in: .group) }
         registerForPushIfNeeded()
         if reach { request { $0.exchange = true } }
     }

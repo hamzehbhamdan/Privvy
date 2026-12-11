@@ -157,6 +157,11 @@ public struct DeviceSyncState: Codable, Sendable {
     public var undoCopyID: String?
     /// Stored as text, so a value from a newer version (or none) reads as no notice instead of failing the whole file.
     private var groupNoticeRaw: String?
+    /// The group (32 lowercase hex characters) whose epoch record this device put in iCloud, or saw there (design §6).
+    /// If a later fetch finds that record gone, the group was deleted with it: sync stops, and the main never puts it
+    /// back. Kept when leaving iCloud, so coming back checks it; it goes with the group. Optional, so older state files
+    /// still load.
+    public var epochSeenIn: String?
 
     /// What the group said last that the person hasn't acted on: this device was removed, or sync was closed on the
     /// other. Nil until then. Read leniently (`groupNoticeRaw`), so older state files still load.
@@ -182,6 +187,7 @@ public struct DeviceSyncState: Codable, Sendable {
         self.peerBundleAt = nil
         self.undoCopyID = nil
         self.groupNoticeRaw = nil
+        self.epochSeenIn = nil
     }
 
     /// Fresh records, as when sync is turned off, unpaired or undone: a new session and no stamps, binding or first

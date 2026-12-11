@@ -165,6 +165,19 @@ public enum ICloudRecords2 {
         make(recoveryBanksType, recoveryBanksPrefix + hex(groupID), recoveryBanks, zoneID)
     }
 
+    /// `fresh`'s payload on top of `base`, the last known server copy of the same record (its ID, type and change tag
+    /// only), so saving it updates that copy. With no base, or one of another record, it's a copy of `fresh` with no
+    /// server metadata (the server's copy is gone). The payload was sealed when a builder above made `fresh`: this only
+    /// moves it, and a record without one is returned as it is.
+    public static func rebased(_ fresh: CKRecord, onto base: CKRecord?) -> CKRecord {
+        guard let payload = payload(of: fresh) else { return fresh }
+        guard let record = base, record.recordID == fresh.recordID, record.recordType == fresh.recordType else {
+            return make(fresh.recordType, fresh.recordID.recordName, payload, fresh.recordID.zoneID)
+        }
+        record.encryptedValues[payloadKey] = payload
+        return record
+    }
+
     private static func make(_ type: String, _ name: String, _ payload: Data, _ zoneID: CKRecordZone.ID) -> CKRecord {
         let record = CKRecord(recordType: type, recordID: CKRecord.ID(recordName: name, zoneID: zoneID))
         record.encryptedValues[payloadKey] = payload
@@ -172,6 +185,12 @@ public enum ICloudRecords2 {
     }
 
     // MARK: Reading
+
+    /// The sealed payload a record holds, as is: for the transport to tell which copy of its own record the server
+    /// confirmed. Never opened.
+    static func payload(of r: CKRecord) -> Data? {
+        r.encryptedValues[payloadKey]
+    }
 
     /// What a record holds, or nil for an unknown type, a name that doesn't parse, a name that doesn't fit its type, or
     /// a payload that's missing, empty or over its type's cap. The v1 types are `.legacy` without a field read.

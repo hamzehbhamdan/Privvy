@@ -125,9 +125,9 @@ import Testing
         let key = try RecoveryKey(typed: w.key.displayText)
         let recovered = try SyncRecoverySeal.open(up.recovery, key: key)
         let members = try DeviceSyncRestore.roster(epochPayload: w.record.encoded(), recovered: recovered)
-        let readable = SyncGroup(groupID: recovered.groupID, syncKey: recovered.syncKey, epoch: recovered.epoch,
-                                 members: members, mainID: recovered.mainID, mainKey: recovered.mainKey, recoveryKey: nil,
-                                 serviceName: "0000RESTORE0")
+        // The one public builder the app opens the old group's bundles with (Task 16).
+        let readable = DeviceSyncRestore.group(recovered: recovered, members: members)
+        #expect(readable.recoveryKey == nil && readable.epoch == recovered.epoch && readable.mainID == w.phone.id)
         let opened = try BundleSeal.open(manifest: up.manifest, chunks: up.chunks, group: readable, after: nil)
         let bundle = try DeviceSyncCodec.decode(opened.plaintext)
         let now = t2
@@ -533,5 +533,64 @@ import Testing
         let names = (ofA + ofB + others).shuffled()
         #expect(Set(ICloudRecords2.recordNames(ofGroup: b, among: names)) == Set(ofB))
         #expect(ICloudRecords2.recordNames(ofGroup: b, among: names).count == ofB.count)
+    }
+
+    // MARK: Task 16
+
+    /// With no other member to merge, the old main's shared settings and extras folders still come back: they're read
+    /// from its bundle, and once written they keep the main's stamps, so the first look records no edit of its own.
+    @Test func mainsSettingsAndFoldersComeBackWhenAlone() throws {
+        let payload = oldPhonePayload()
+        let extras: [String: Data] = ["setting/compare.monthsBack": Data("6".utf8), "dismissed/rule-1": Data([1]),
+                                      "placelist/coffee": Data([2, 3]), "importformat/template/t": Data([4]),
+                                      "setting/compare.monthsBackX": Data([9])]
+        var state = DeviceSyncState(deviceID: "phone-old", role: .phone)
+        DeviceSyncApply.observe(&state, payload: payload, extras: extras, now: t0)
+        let bundle = DeviceSyncBundle.make(payload: payload, state: state, extras: extras, now: t1)
+
+        let back = DeviceSyncRestore.extras(fromMainBundle: bundle, now: t2)
+        var travelling = extras
+        travelling["setting/compare.monthsBackX"] = nil
+        #expect(back == travelling)
+
+        let restored = DeviceSyncRestore.initialState(fromMainBundle: bundle, now: t2, extras: back)
+        var imported = DeviceSyncRestore.payload(fromMainBundle: bundle, now: t2)
+        if imported.categories.isEmpty { imported.categories = Category.seed }
+        var looked = restored
+        DeviceSyncApply.observe(&looked, payload: imported, extras: back, now: t3)
+        #expect(looked.stamps.stamps == restored.stamps.stamps)
+        for key in back.keys { #expect(restored.stamps.stamps[key]?.editedAt == state.stamps.stamps[key]?.editedAt) }
+
+        // Not written: no stamp for them, as before.
+        let without = DeviceSyncRestore.initialState(fromMainBundle: bundle, now: t2)
+        for key in back.keys { #expect(without.stamps.stamps[key] == nil) }
+    }
+
+    /// The import reports how far it got: from 0, never backwards, short of 1 until the save went through, then 1.
+    @Test func restoreImportReportsProgress() async throws {
+        var payload = oldPhonePayload()
+        payload.transactions += (0..<5_000).map { txn("bulk-\($0)", "acct-a") }
+        let store = try makeStore()
+        let seen = OSAllocatedUnfairLock(initialState: [Double]())
+        try await store.importPayload(payload, keepingLinked: [:]) { p in seen.withLock { $0.append(p) } }
+        let values = seen.withLock { $0 }
+        #expect(values.first == 0 && values.last == 1)
+        #expect(values.count >= 4)
+        #expect(zip(values, values.dropFirst()).allSatisfy { $0 <= $1 })
+        #expect(values.dropLast().allSatisfy { $0 <= 0.95 })
+        #expect(try await store.exportPayload().transactions.count == payload.transactions.count)
+    }
+
+    /// The "epoch record seen" memory is read leniently (older state files have none), survives a save, and goes with
+    /// a start-over.
+    @Test func epochMemoryIsLenientAndGoesWithAStartOver() throws {
+        var state = DeviceSyncState(deviceID: "phone-1", role: .phone)
+        #expect(state.epochSeenIn == nil)
+        let old = try JSONEncoder().encode(state)
+        #expect(try JSONDecoder().decode(DeviceSyncState.self, from: old).epochSeenIn == nil)
+        state.epochSeenIn = String(repeating: "c", count: 32)
+        let saved = try JSONDecoder().decode(DeviceSyncState.self, from: try JSONEncoder().encode(state))
+        #expect(saved.epochSeenIn == state.epochSeenIn)
+        #expect(state.startingOver().epochSeenIn == nil)
     }
 }

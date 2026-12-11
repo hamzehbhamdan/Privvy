@@ -33,7 +33,11 @@ extension DeviceSyncController {
             }
         }
         let turningOn = mode == .off
-        if mode == .iCloud { await leaveICloud() }
+        if mode == .iCloud {
+            // Leaving iCloud turns the recovery key off first, with its rekey: its seals are iCloud's only (§8).
+            if isRecoveryOn { await turnOffRecoveryHoldingGate() }
+            await leaveICloud()
+        }
         stopListener()
         guard loadState() != nil else {
             setProblem(stateDamaged ? lastProblem : ControllerError.notReady.errorDescription)
@@ -71,17 +75,21 @@ extension DeviceSyncController {
         gate.leave()
     }
 
-    /// Every way to Off goes through here: Off and Leave, Delete all data, Undo first sync and an iCloud account switch.
-    func turnOffHoldingGate(removeSyncedBanks: Bool, keepUndo: Bool) async {
+    /// Every way to Off goes through here: Off and Leave, Delete all data, Undo first sync and an iCloud account switch
+    /// (which doesn't publish the main's close: CloudKit would put it in the new account).
+    func turnOffHoldingGate(removeSyncedBanks: Bool, keepUndo: Bool, publishClose: Bool = true) async {
         guard let app else { return }
         let received = state?.receivedItemIDs ?? []
         debounce?.cancel()
         cycles.cancelRetry()
         coalesce?.cancel()
-        // While the mode still says iCloud, so the transport can be made to remove the records.
+        // The group first, while the mode still says how to reach the other device and the iCloud transport is still
+        // there to publish the main's close (carry 24). Then this device's iCloud bundles come down.
+        await leaveGroup(publishClose: publishClose)
         if mode == .iCloud { await leaveICloud() }
-        // The group, while the mode still says how to reach the other device.
-        leaveGroup()
+        oldCopyPrompt = nil
+        offerNewRecoveryKey = false
+        pendingRecoveryKey = nil
         saveMode(.off)
         stopListener()
         endJoin()

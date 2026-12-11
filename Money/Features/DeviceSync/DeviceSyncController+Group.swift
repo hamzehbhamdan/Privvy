@@ -57,6 +57,14 @@ extension DeviceSyncController {
     /// itself can't be told from the public key and the MAC key alone; the two are only ever written together
     /// (`rekey(recovery:)`). A main whose group has a recovery key and no MAC key can't seal: logged, for Task 16.
     private func checked(_ k: SyncKeyring) -> SyncKeyring {
+        // A group whose last record is its own close is over: Off closed it and then couldn't delete the keyring. It's
+        // never resumed, so the republish rule can't put a close up for a live group (carry 20).
+        if SyncGroupRules.endsInItsClose(k) {
+            let fresh = SyncKeyring(identity: k.identity)
+            log.error("sync keyring held a closed group; it was let go")
+            try? keyrings.save(fresh)
+            return fresh
+        }
         let holdsMAC = k.recoveryMAC != nil
         let mayHoldMAC = k.signer != nil && k.group?.recoveryKey != nil
         if mayHoldMAC, !holdsMAC, k.group?.mainID == k.identity.deviceID {
@@ -125,7 +133,10 @@ extension DeviceSyncController {
             return oldMacSeen ? DeviceSyncWording.Keys.update(device: "Mac") : DeviceSyncWording.Keys.needsNewScan
         case .joined:
             return oldMacSeen ? DeviceSyncWording.Keys.update(device: "Mac") : nil
-        case .off, .unavailable, .waitingToJoin, .alone:
+        case .waitingToJoin:
+            // Only the main adds devices: a member waiting (after an iCloud account switch too) is told where.
+            return DeviceSyncWording.Keys.addOrRemoveOnMain(device: mainDevice)
+        case .off, .unavailable, .alone:
             return nil
         }
     }
@@ -224,7 +235,8 @@ extension DeviceSyncController {
     // MARK: Remove and Leave
 
     /// The main removes a device (one that stopped syncing included): a new epoch without it, saved first. In iCloud it
-    /// goes out as the epoch record (Task 16); on Nearby it reaches no one, and the listener's new keys keep it out.
+    /// goes out as the epoch record, and this device's bundle goes up again under the new key; on Nearby it reaches no
+    /// one, and the listener's new keys keep it out.
     func removeDevice(_ id: SyncDeviceID) async {
         guard let app, !app.isDemo, isOn else { return }
         guard await gate.enter() else { return }
@@ -245,7 +257,16 @@ extension DeviceSyncController {
             failed(error, in: .group)
             setProblem(Self.sentence(for: error, during: .syncing))
         }
+        await publishNewEpoch()
         publish()
+    }
+
+    /// After the main made an epoch: in iCloud it goes up (with the recovery seals when on), and this device's bundle
+    /// goes up again under the new key on the next cycle.
+    func publishNewEpoch() async {
+        guard mode == .iCloud, let t = ensureTransport() else { return }
+        await publishEpoch(t)
+        request { $0.send = true }
     }
 
     /// A member leaves its group: sync goes off on it and its keys go (Off on a member is Leave). The main removes it
@@ -258,14 +279,26 @@ extension DeviceSyncController {
     // MARK: Off
 
     /// **Off's group step.** On the main the group closes: `closing()` is saved as its last record (as every epoch it
-    /// makes), then goes to the other device over Nearby if it can be reached now (in iCloud as the epoch record: Task
-    /// 16). On a member it's Leave. Either way the keyring goes, and the old pairing with it.
-    func leaveGroup() {
+    /// makes), then goes out: in iCloud as the group's epoch record, through the transport still running (unless the
+    /// account was switched: CloudKit would write it into the new account), and on Nearby to the other device if it can
+    /// be reached now. On a member it's Leave. Either way the keyring goes, and the old pairing with it. If the keyring
+    /// can't be deleted, it's saved without the group, its signer, last record and recovery MAC key, so nothing can
+    /// resume the closed group (carry 20).
+    func leaveGroup(publishClose: Bool = true) async {
         if var k = try? currentKeyring(), let g = k.group, let signer = k.signer, g.mainID == k.identity.deviceID {
             do {
                 let record = try g.closing(signer: signer, now: Date())
                 k.lastRecord = record.encoded()
                 try keyrings.save(k)
+                if publishClose, mode == .iCloud, let t = transport ?? ensureTransport() {
+                    do {
+                        try await t.publish(epoch: record.encoded(), groupID: g.groupID)
+                        // A closed group can't be restored (`DeviceSyncRestore.roster`): its recovery seals go too.
+                        if g.recoveryKey != nil { try await t.publish(recovery: nil, banks: nil, groupID: g.groupID) }
+                    } catch {
+                        failed(error, in: .group)
+                    }
+                }
                 if mode == .nearby, role == .phone, groupStatus == .joined, let state {
                     deliverClosing(record, group: g, me: k.identity.deviceID, engineID: state.deviceID)
                 }
@@ -273,13 +306,19 @@ extension DeviceSyncController {
                 failed(error, in: .group)
             }
         }
+        let identity = (try? currentKeyring())?.identity
         do {
             try keyrings.delete()
             keyringRead = .success(nil)
         } catch {
             failed(error, in: .group)
-            keyringRead = nil
+            if let identity, (try? keyrings.save(SyncKeyring(identity: identity))) != nil {
+                keyringRead = .success(SyncKeyring(identity: identity))
+            } else {
+                keyringRead = nil
+            }
         }
+        if state?.epochSeenIn != nil { changeOutside { $0.epochSeenIn = nil } }
         legacyPairings.delete()
         hasLegacyPairing = false
         oldMacSeen = false
