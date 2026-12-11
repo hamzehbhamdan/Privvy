@@ -1,0 +1,6 @@
+[1mDate[0m          [1mAccount[0m            [1mMerchant[0m                                                      [1mCategory[0m        [1mAmount[0m
+Dec 8         Everyday Checking  Comcast Cable Communications Northern Illinois Area Payments  Utilities  -$12,345.67
+Dec 7         Everyday Checking  Comcast Cable Communications (pending)                        Utilities     -$120.00
+Dec 28, 2025  Everyday Checking  Paycheck                                                      Income       [32m$3,000.00[0m
+
+3 matched from Dec 1, 2025 to Dec 9: spending $12,465.67, income $3,000.00.

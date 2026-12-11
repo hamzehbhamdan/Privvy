@@ -1,0 +1,7 @@
+[1mName[0m                                                          [1mInstitution[0m                [1mKind[0m         [1mAccount[0m          [1mBalance[0m      [1mAvailable[0m
+Everyday Checking for Household Bills, Groceries and Rent 01  First Bank of the Midwest  checking     •••• 1234  $1,234,567.89  $1,230,000.00
+Travel Card (hidden)                                          Big Card Co                Credit card               -$48,210.00              -
+
+Assets     $1,234,567.89
+Debts      $48,210.00
+Net worth  $1,186,357.89

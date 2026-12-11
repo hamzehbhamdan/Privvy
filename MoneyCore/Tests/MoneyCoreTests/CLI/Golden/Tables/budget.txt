@@ -1,0 +1,11 @@
+Month          December 2026
+Plan           $4,000.00
+Spent          $1,823.45
+Bills due      $1,500.00
+Free to spend  $676.55
+Safe per day   $30.75
+Status         on-track
+Days left      22
+
+[1mCategory[0m   [1mTarget[0m    [1mSpent[0m     [1mLeft[0m  [1mProjected[0m  [1mPer day[0m  [1mStatus[0m
+Dining    $600.00  $450.00  $150.00    $580.00    $6.80  on-track

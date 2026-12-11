@@ -1,0 +1,6 @@
+[1mAccount[0m                                                       [1mTicker[0m  [1mName[0m                                         [1mQuantity[0m    [1mPrice[0m          [1mValue[0m     [1mCost basis[0m          [1mGain[0m
+Individual Brokerage Account Held at Example Securities 7701  VTI     Vanguard Total Stock Market Index Fund ETF  1234.5678  $270.00  $1,234,467.89  $1,000,000.00  [32m+$234,467.89[0m
+Brokerage                                                             Money Market                                      100        -        $100.00              -             -
+
+Total   $1,234,567.89
+Return  [32m+4.25% over 3 months[0m

@@ -1,0 +1,12 @@
+Net worth    $123,456.00
+Checking     $2,450.67
+Savings      $10,000.00
+Cash         $50.00
+Investments  $115,000.00
+Owed         $4,044.67
+
+Over 3 months, since Sep 9: [32m+$13,456.00[0m ($110,000.00 to $123,456.00)
+
+[1mDay[0m      [1mNet worth[0m
+Sep 9  $110,000.00
+Dec 9  $123,456.00

@@ -1,0 +1,11 @@
+As of                    Dec 9
+Net worth                $123,456.00
+All spending this month  $1,823.45
+Budget                   $4,000.00
+Free to spend            $2,176.55
+Budget status            on-track
+
+[1mDue in the next 7 days[0m
+[1mDue[0m       [1mWhat[0m     [1mKind[0m             [1mAmount[0m
+Tomorrow  Rent     Bill          $1,500.00
+Dec 12    Netflix  subscription     $15.99
