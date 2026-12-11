@@ -110,6 +110,17 @@ struct OllamaClientTests {
         await #expect(throws: OllamaError.timedOut) { try await OllamaClient(transport: slow).load("llama3.1:8b") }
     }
 
+    /// A request stopped on purpose (Esc in `finances` while the model loads cancels the task, and URLSession then
+    /// fails the request with `cancelled`) is a stop, not "Ollama isn't running": it comes back as CancellationError,
+    /// so the caller can tell the two apart.
+    @Test func aCancelledRequestIsAStopNotAFailure() async {
+        let stopped = FakeOllama { _ in throw URLError(.cancelled) }
+        let client = OllamaClient(transport: stopped)
+        await #expect(throws: CancellationError.self) { try await client.load("llama3.1:8b") }
+        await #expect(throws: CancellationError.self) { _ = try await client.chat(model: "llama3.1:8b", messages: []) }
+        await #expect(throws: CancellationError.self) { _ = try await client.version() }
+    }
+
     @Test func readsToolCallsWrittenAsText() {
         let tools: Set<String> = ["spending", "calculate"]
         let plain = OllamaToolCall.writtenAsText(#"{"name": "spending", "parameters": {"what": "coffee"}}"#, tools: tools)

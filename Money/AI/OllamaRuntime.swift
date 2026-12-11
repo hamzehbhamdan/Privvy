@@ -175,11 +175,19 @@ final class OllamaRuntime {
         if info.isRemote { throw OllamaError.remoteModel(model) }
         let inMemory = (try? await client.loaded()) ?? []
         if !inMemory.contains(model) {
+            let before = status
             status = .loading(model)
             do {
                 try await client.load(model)
             } catch {
-                status = .failed(error.localizedDescription)
+                if error is CancellationError || Task.isCancelled {
+                    // Stopped while it loaded (Esc in `finances`): nothing failed, so the status is put back. Ollama
+                    // may finish the load anyway, so the model counts as Finances' own and `release` unloads it.
+                    status = before
+                    loadedByUs = model
+                } else {
+                    status = .failed(error.localizedDescription)
+                }
                 throw error
             }
             loadedByUs = model
@@ -212,13 +220,21 @@ final class OllamaRuntime {
             status = .notInstalled
             throw OllamaError.notRunning
         }
+        let before = status
         status = .starting
         let config = NSWorkspace.OpenConfiguration()
         config.activates = false
         config.addsToRecentItems = false
         _ = try? await NSWorkspace.shared.openApplication(at: app, configuration: config)
         for _ in 0..<60 {
-            try await Task.sleep(for: .milliseconds(500))
+            do {
+                try await Task.sleep(for: .milliseconds(500))
+            } catch {
+                // Stopped while Ollama started: the status is put back. Left "starting", `refresh` wouldn't update
+                // it until the next question.
+                status = before
+                throw error
+            }
             if let v = try? await client.version() {
                 status = .running(v)
                 return

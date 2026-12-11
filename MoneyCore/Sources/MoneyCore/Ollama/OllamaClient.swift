@@ -324,6 +324,8 @@ public struct OllamaClient: Sendable {
             response = try await transport.send(request)
         } catch let error as URLError {
             switch error.code {
+            // Stopped on purpose (the task was cancelled), not a failure: the caller keeps things as they were.
+            case .cancelled: throw CancellationError()
             case .timedOut: throw OllamaError.timedOut
             case .cannotConnectToHost, .networkConnectionLost, .cannotFindHost, .notConnectedToInternet:
                 throw OllamaError.notRunning
