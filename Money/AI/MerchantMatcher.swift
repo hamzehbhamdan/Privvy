@@ -18,17 +18,10 @@ import MoneyCore
 /// they counted. A reviewed list always wins, and places that look like a match but aren't on it are only mentioned.
 /// (Measured on 132 synthetic merchants and 8 subjects with tools/eval_merchant_match.swift; see DECISIONS.md.)
 actor MerchantMatcher {
-    /// Where answers are kept between launches; nil keeps them in memory only (demo data never touches disk).
-    private let file: URL?
-    private var cache: MerchantMatchCache
-    private var loaded = false
-    /// The file was there but couldn't be decoded, so the lists in memory aren't the person's. Noted in a file beside
-    /// it (`damagedFile`) and kept across launches and saves until the person reviews or forgets a list themselves:
-    /// until then sync treats the place lists as unknown here, so it neither sends "no lists" nor takes the other
-    /// device's.
-    private var damaged = false
-    /// The note couldn't be written: the damaged file itself is then what keeps the flag, so it isn't saved over.
-    private var damageUnnoted = false
+    /// The answers and the person's lists, and the file they're kept in between launches (none for demo data, which
+    /// never touches disk). A file that can't be decoded is damaged: until sync lets go of the lists it held, they're
+    /// unknown to sync, so it neither sends "no lists" nor takes the other device's (`MerchantMatchFile`).
+    private var store: MerchantMatchFile
     /// Told when the person saves or forgets a list (sync sends it).
     private var onListsChanged: (@Sendable () -> Void)?
     /// Merchants the model was asked to describe this launch, so one it can't describe isn't asked about again.
@@ -44,17 +37,11 @@ actor MerchantMatcher {
     static let maxPerOllamaQuestion = 240
 
     init(persistent: Bool) {
-        file = persistent ? Self.defaultFile : nil
-        cache = MerchantMatchCache()
+        store = MerchantMatchFile(url: persistent ? Self.defaultFile : nil)
     }
 
     static var defaultFile: URL? {
-        AppProfile.supportFile("merchant-matches.json")
-    }
-
-    /// Beside the file: there while the file is known to be damaged.
-    private var damagedFile: URL? {
-        file?.deletingLastPathComponent().appendingPathComponent("merchant-matches.damaged")
+        AppProfile.supportFile(MerchantMatchFile.name)
     }
 
     /// Which candidates (merchants with spending in the question's dates) `phrase` covers.
@@ -70,30 +57,30 @@ actor MerchantMatcher {
         loadIfNeeded()
         guard !MerchantMatch.key(phrase).isEmpty else { return PhraseMatch() }
         let ai = AIAvailability.isAvailable
-        if cache.list(phrase) == nil {
+        if store.cache.list(phrase) == nil {
             // Describe the merchants with the phrase in their name first, so the check can see what kind of place
             // each is ("Coffee" in "Corner Bean Coffee" is a coffee shop's kind, not a name).
             let named = (history + candidates).filter { MerchantMatch.inName(phrase, $0) }
             if !named.isEmpty, ai || engine.isOllama {
                 await describe(Array(named.prefix(Self.batchSize * 2)), engine: engine.isOllama ? engine : .apple)
             }
-            if MerchantMatch.namesBusiness(phrase, capitalized: capitalized, merchants: history + candidates, kinds: cache.kinds) {
+            if MerchantMatch.namesBusiness(phrase, capitalized: capitalized, merchants: history + candidates, kinds: store.cache.kinds) {
                 return PhraseMatch(counted: Set(candidates.filter { MerchantMatch.inName(phrase, $0) }.map(\.key)), byName: true)
             }
         }
         guard !candidates.isEmpty else { return current(for: phrase, among: candidates) }
         if engine.isOllama {
-            if cache.hasVerdicts(phrase), cache.judge(of: phrase) != engine.id {
-                cache.clearVerdicts(phrase)
+            if store.cache.hasVerdicts(phrase), store.cache.judge(of: phrase) != engine.id {
+                store.cache.clearVerdicts(phrase)
                 save()
             }
             // A bigger model knows brands by name, so it judges from what's already known about each merchant
             // without waiting to describe them first.
-            let todo = cache.unjudged(phrase, candidates)
+            let todo = store.cache.unjudged(phrase, candidates)
             if !todo.isEmpty { await judge(phrase, Array(todo.prefix(Self.maxPerOllamaQuestion)), engine: engine) }
             return current(for: phrase, among: candidates)
         }
-        let todo = cache.unjudged(phrase, candidates)
+        let todo = store.cache.unjudged(phrase, candidates)
         if !todo.isEmpty, ai {
             let now = Array(todo.prefix(Self.maxPerQuestion))
             await describe(now)
@@ -110,11 +97,11 @@ actor MerchantMatcher {
     func current(for phrase: String, among candidates: [MerchantCandidate]) -> PhraseMatch {
         loadIfNeeded()
         let p = MerchantMatch.key(phrase)
-        let unjudged = cache.unjudged(phrase, candidates)
+        let unjudged = store.cache.unjudged(phrase, candidates)
         // A merchant named exactly what was asked is always in ("starbucks" for Starbucks), unless the person
         // took it off their list.
         let exact = Set(candidates.filter { MerchantMatch.key($0.name) == p }.map(\.key))
-        var m = cache.match(phrase, candidates, fallback: MerchantMatch.plain(phrase, in: unjudged).union(exact))
+        var m = store.cache.match(phrase, candidates, fallback: MerchantMatch.plain(phrase, in: unjudged).union(exact))
         if !m.reviewed { m.counted.formUnion(exact) }
         return m
     }
@@ -122,19 +109,13 @@ actor MerchantMatcher {
     /// Saves the person's decisions for a phrase (merchant key -> counts). From then on answers use exactly their list.
     /// `notify: false` is for sync's own writes.
     func review(_ phrase: String, title: String, _ decisions: [String: Bool], notify: Bool = true) {
-        loadIfNeeded()
-        cache.review(phrase, title: title, decisions)
-        if notify { clearDamaged() }
-        save()
+        store.review(phrase, title: title, decisions)
         if notify { onListsChanged?() }
     }
 
     /// Forgets the person's list for a phrase.
     func removeList(_ phrase: String, notify: Bool = true) {
-        loadIfNeeded()
-        cache.removeList(phrase)
-        if notify { clearDamaged() }
-        save()
+        store.removeList(phrase)
         if notify { onListsChanged?() }
     }
 
@@ -145,21 +126,21 @@ actor MerchantMatcher {
     /// The person's list for a phrase (merchant key -> counts), nil when they haven't reviewed it.
     func list(_ phrase: String) -> [String: Bool]? {
         loadIfNeeded()
-        return cache.list(phrase)
+        return store.cache.list(phrase)
     }
 
     /// What kind of place each merchant is, where the model has said ("coffee shop").
     func kinds(for keys: [String]) -> [String: String] {
         loadIfNeeded()
         var out: [String: String] = [:]
-        for k in keys { out[k] = cache.kinds[k] }
+        for k in keys { out[k] = store.cache.kinds[k] }
         return out
     }
 
     /// Phrases the person has a list for.
     func reviewedPhrases() -> [(key: String, title: String)] {
         loadIfNeeded()
-        return cache.reviewedPhrases
+        return store.cache.reviewedPhrases
     }
 
     /// Describes merchants in the background so questions only wait for the quick step. Biggest first.
@@ -175,12 +156,12 @@ actor MerchantMatcher {
     /// (and those on the person's list) are described afresh. The person's list itself is left alone.
     func recheck(_ phrase: String, among candidates: [MerchantCandidate], engine: AIEngine) async -> PhraseMatch {
         loadIfNeeded()
-        cache.clearVerdicts(phrase)
+        store.cache.clearVerdicts(phrase)
         save()
         await judge(phrase, candidates, engine: engine)
         let m = current(for: phrase, among: candidates)
         let shown = candidates.filter { m.counted.contains($0.key) || m.suggested.contains($0.key) }
-        cache.clearKinds(shown.map(\.key))
+        store.cache.clearKinds(shown.map(\.key))
         describeTried.subtract(shown.map(\.key))
         await describe(shown, engine: engine)
         return current(for: phrase, among: candidates)
@@ -189,18 +170,13 @@ actor MerchantMatcher {
     /// Which model judged a phrase's merchants ("apple", "ollama:gemma4:26b").
     func judge(of phrase: String) -> AIEngine {
         loadIfNeeded()
-        return AIEngine(id: cache.judge(of: phrase))
+        return AIEngine(id: store.cache.judge(of: phrase))
     }
 
     /// Forgets every answer (Delete all data).
     func removeAll() {
-        cache.removeAll()
+        store.removeAll()
         describeTried.removeAll()
-        loaded = true
-        damaged = false
-        damageUnnoted = false
-        if let file { try? FileManager.default.removeItem(at: file) }
-        if let damagedFile { try? FileManager.default.removeItem(at: damagedFile) }
     }
 
     // MARK: Steps
@@ -211,7 +187,7 @@ actor MerchantMatcher {
     private func describe(_ list: [MerchantCandidate], engine: AIEngine = .apple) async {
         let size = engine.isOllama ? OllamaSorting.describeBatch : Self.batchSize
         while true {
-            let batch = Array(cache.undescribed(list).filter { !describeTried.contains($0.key) }.prefix(size))
+            let batch = Array(store.cache.undescribed(list).filter { !describeTried.contains($0.key) }.prefix(size))
             guard !batch.isEmpty else { return }
             describeTried.formUnion(batch.map(\.key))
             let kinds: [String: String]?
@@ -220,7 +196,7 @@ actor MerchantMatcher {
             case .ollama(let model): kinds = await OllamaSorting.describe(batch, model: model)
             }
             guard let kinds else { continue }
-            for (key, kind) in kinds { cache.describe(key, as: kind, by: engine.id) }
+            for (key, kind) in kinds { store.cache.describe(key, as: kind, by: engine.id) }
             save()
         }
     }
@@ -230,84 +206,33 @@ actor MerchantMatcher {
         let size = engine.isOllama ? OllamaSorting.judgeBatch : Self.batchSize
         var tried = Set<String>()
         while true {
-            let batch = Array(cache.unjudged(phrase, list).filter { !tried.contains($0.key) }.prefix(size))
+            let batch = Array(store.cache.unjudged(phrase, list).filter { !tried.contains($0.key) }.prefix(size))
             guard !batch.isEmpty else { return }
             tried.formUnion(batch.map(\.key))
             let answers: [String: Bool]?
             switch engine {
-            case .apple: answers = await Self.judgeBatch(phrase, batch, kinds: cache.kinds)
+            case .apple: answers = await Self.judgeBatch(phrase, batch, kinds: store.cache.kinds)
             case .ollama(let model):
-                answers = await OllamaSorting.judge(phrase, batch, kinds: cache.kinds, model: model)
+                answers = await OllamaSorting.judge(phrase, batch, kinds: store.cache.kinds, model: model)
             }
             guard let answers else { continue }
-            cache.record(phrase, answers, by: engine.id)
+            store.cache.record(phrase, answers, by: engine.id)
             save()
         }
     }
 
-    private func loadIfNeeded() {
-        guard !loaded else { return }
-        guard let file else { loaded = true; return }
-        let data: Data
-        do {
-            data = try Data(contentsOf: file)
-        } catch {
-            // No file yet is a fresh cache. Any other failure (a locked iPhone) is tried again next time, so the
-            // person's lists aren't taken to be empty for the rest of the launch.
-            if (error as NSError).domain == NSCocoaErrorDomain, (error as NSError).code == NSFileReadNoSuchFileError {
-                loaded = true
-            }
-            return
-        }
-        loaded = true
-        if let saved = try? JSONDecoder().decode(MerchantMatchCache.self, from: data) {
-            cache = saved
-        } else {
-            noteDamaged()
-        }
-        // Noted on an earlier launch: a save since may have written a readable file, but it still isn't the person's.
-        if let damagedFile, FileManager.default.fileExists(atPath: damagedFile.path) { damaged = true }
-    }
+    private func loadIfNeeded() { store.loadIfNeeded() }
 
-    private func noteDamaged() {
-        damaged = true
-        guard let damagedFile else { return }
-        do {
-            try Data().write(to: damagedFile, options: .privateFile)
-        } catch {
-            damageUnnoted = true
-        }
-    }
-
-    /// The person saved or forgot a list: from now on the file holds their lists.
-    private func clearDamaged() {
-        guard damaged else { return }
-        damaged = false
-        damageUnnoted = false
-        if let damagedFile { try? FileManager.default.removeItem(at: damagedFile) }
-    }
+    private func save() { store.save() }
 
     /// Whether sync can read and replace the place lists.
-    enum SyncReadiness: Sendable {
-        /// The saved lists are in memory (or there are none).
-        case ready
-        /// The file couldn't be opened yet (a locked iPhone): try again later.
-        case notYet
-        /// The file was damaged: the lists here aren't the person's until they review or forget one.
-        case damaged
-    }
+    typealias SyncReadiness = MerchantMatchFile.SyncReadiness
 
-    func syncReadiness() -> SyncReadiness {
-        loadIfNeeded()
-        if !loaded { return .notYet }
-        return damaged ? .damaged : .ready
-    }
+    func syncReadiness() -> SyncReadiness { store.syncReadiness() }
 
-    private func save() {
-        // A damaged file that couldn't be noted beside it is the only record of the damage, so it stays.
-        guard let file, !(damaged && damageUnnoted), let data = try? JSONEncoder().encode(cache) else { return }
-        try? data.write(to: file, options: .privateFile)
-    }
+    /// Sync let go of the lists a damaged file held (`MerchantMatchFile.damageMayEnd`): the lists read again. False
+    /// when there was no damage to end.
+    func endDamage() -> Bool { store.endDamage() }
 
     // MARK: Model
 

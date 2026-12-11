@@ -97,7 +97,7 @@ final class DeviceSyncController {
     @ObservationIgnored var iCloudSignedOut = false
     /// A bundle came through iCloud from a device of the other kind that this one isn't bound to.
     @ObservationIgnored var strayDeviceSeen = false
-    /// The place-list file is damaged here: the lists don't sync until the person reviews or forgets one.
+    /// The place lists can't be read here (damaged until sync lets go of them, or a file that can't be opened).
     @ObservationIgnored var listsUnreadable = false
     /// The statement-format library can't be read here (damaged, or set aside until sync lets go of its layouts).
     @ObservationIgnored var layoutsUnreadable = false
@@ -347,11 +347,12 @@ final class DeviceSyncController {
             let prepared = try await DeviceSyncApply.prepare(snapshot, io: io(since: seq), now: Date())
             commit(prepared.state, since: seq)
             filesReadThisCycle = true
-            if ImportLibrary.file?.isSetAside == true, let saving = saveChain {
+            if ImportLibrary.file?.isSetAside == true || listsUnreadable, let saving = saveChain {
                 // Once that state is on disk, without holding up the bundle.
                 Task { [weak self] in
                     guard (try? await saving.value) != nil else { return }
                     self?.endLayoutsSetAside(after: prepared.state)
+                    await self?.endListsDamage(after: prepared.state)
                 }
             }
             return prepared

@@ -53,6 +53,7 @@ extension DeviceSyncController {
             clearProblem()
             // The merge's state is on disk (`commitNow`).
             endLayoutsSetAside(after: merged.state)
+            await endListsDamage(after: merged.state)
             if merged.isFirstSync {
                 setFirstSyncMessage(DeviceSyncSummary.firstSync(merged.report, before: merged.before, after: merged.after,
                                                                 otherDevice: otherDevice, thisDevice: Device.model))
@@ -258,7 +259,7 @@ extension DeviceSyncController {
     }
 
     var listsMessage: String {
-        "Your place lists couldn't be read on this \(Device.model). Review one to start syncing them again."
+        "Your place lists couldn't be read on this \(Device.model), so they aren't syncing."
     }
 
     var layoutsMessage: String {
@@ -286,6 +287,16 @@ extension DeviceSyncController {
         guard let file = ImportLibrary.file, file.isSetAside, ImportLibraryFile.setAsideMayEnd(after: saved) else { return }
         file.endSetAside()
         log.notice("saved layouts set aside: sync let go of them")
+        request { $0.send = true }
+    }
+
+    /// Damaged place lists (`MerchantMatchFile`) are unknown to sync until the state on disk (`saved`) holds no stamp of
+    /// a list. Then none is left to mark deleted: the damage ends, the lists here (any the person saved meanwhile) are
+    /// read again and sent, and the other device's come back. A list the person saves doesn't end it.
+    func endListsDamage(after saved: DeviceSyncState) async {
+        guard listsUnreadable, MerchantMatchFile.damageMayEnd(after: saved), let app,
+              await app.syncedMerchantMatcher.endDamage() else { return }
+        log.notice("place lists damaged: sync let go of them")
         request { $0.send = true }
     }
 
