@@ -323,13 +323,15 @@ import Testing
         }
     }
 
-    /// The Mac's bundle from the old group, with a category it set after the old iPhone's last upload, merges into the
-    /// restored iPhone as a normal first sync. The banks stay linked through it.
-    @Test func recoveryRestoreMergesMacBundleAsFirstSync() async throws {
-        let w = try oldGroup()
-        let phoneBundle = oldPhoneBundle(oldPhonePayload())
+    func setCategory(_ p: inout BackupPayload, _ id: String, _ category: CategoryID?) throws {
+        let i = try #require(p.transactions.firstIndex { $0.id == id })
+        p.transactions[i].userCategoryID = category
+    }
 
-        // The Mac synced with the old iPhone, then recategorized t2 at t0 + 300.
+    /// The Mac's bundle from the old group: holding a statement of its own, it merged `phoneBundle` at `syncedAt`, then
+    /// made `edit` and uploaded at `editedAt`.
+    func macBundle(after phoneBundle: DeviceSyncBundle, syncedAt: Date, editedAt: Date,
+                   edit: (inout BackupPayload) throws -> Void = { _ in }) throws -> DeviceSyncBundle {
         let macOwn = BackupPayload(exportedAt: t0, items: [Item(id: "import:mac-1", institutionName: "Test Mac Statement")],
                                    accounts: [Account(id: "imported:mac-1", itemID: "import:mac-1", name: "Mac Statement",
                                                       kind: .depository)],
@@ -337,31 +339,61 @@ import Testing
         var macState = DeviceSyncState(deviceID: "mac-1", role: .mac)
         DeviceSyncApply.observe(&macState, payload: macOwn, extras: [:], now: t0)
         let synced = DeviceSyncMerge.merge(local: SyncSide(payload: macOwn, state: macState, extras: [:]),
-                                           remote: phoneBundle, now: t0 + 90)
+                                           remote: phoneBundle, now: syncedAt)
         var macPayload = synced.payload
         macState = synced.state
-        let t2Index = try #require(macPayload.transactions.firstIndex { $0.id == "t2" })
-        macPayload.transactions[t2Index].userCategoryID = .travel
-        DeviceSyncApply.observe(&macState, payload: macPayload, extras: synced.extras, now: t0 + 300)
-        let macBundle = DeviceSyncBundle.make(payload: macPayload, state: macState, extras: synced.extras, now: t0 + 300)
+        try edit(&macPayload)
+        DeviceSyncApply.observe(&macState, payload: macPayload, extras: synced.extras, now: editedAt)
+        return DeviceSyncBundle.make(payload: macPayload, state: macState, extras: synced.extras, now: editedAt)
+    }
+
+    struct NotMerged: Error {}
+
+    /// Merges the Mac's bundle into the restored iPhone, from `state`, as `DeviceSyncApply` does every merge.
+    func mergeMac(_ macBundle: DeviceSyncBundle, into store: StoreActor,
+                  state: DeviceSyncState) async throws -> (merged: DeviceSyncMerged, files: Files) {
+        let files = Files(store: store)
+        guard case .merged(let merged) = try await DeviceSyncApply.mergeAndApply(macBundle, state: state, io: files.io,
+                                                                                now: t3)
+        else { throw NotMerged() }
+        return (merged, files)
+    }
+
+    /// The restored iPhone's first look at its store records no edit of its own: its stamps already match it.
+    func expectFirstLookRecordsNothing(_ state: DeviceSyncState, store: StoreActor) async throws {
+        var looked = state
+        DeviceSyncApply.observe(&looked, payload: try await store.exportPayload(), extras: [:], now: t3)
+        #expect(looked.stamps.stamps == state.stamps.stamps)
+    }
+
+    func category(_ p: BackupPayload, _ id: String) -> CategoryID? {
+        p.transactions.first { $0.id == id }?.userCategoryID
+    }
+
+    /// The Mac's bundle from the old group, with a category it set after the old iPhone's last upload, merges into the
+    /// restored iPhone as a normal first sync, from the state the restore starts it with. The banks stay linked
+    /// through it.
+    @Test func recoveryRestoreMergesMacBundleAsFirstSync() async throws {
+        let w = try oldGroup()
+        let phoneBundle = oldPhoneBundle(oldPhonePayload())
+        // The Mac synced with the old iPhone, then recategorized t2 at t0 + 300.
+        let mac = try macBundle(after: phoneBundle, syncedAt: t0 + 90, editedAt: t0 + 300) {
+            try setCategory(&$0, "t2", .travel)
+        }
 
         let store = try makeStore()
-        let vault = InMemoryVault()
-        _ = try await restore(w, try uploaded(w, bundle: phoneBundle, logins: [Self.loginA, Self.loginB]),
-                              vault: vault, store: store)
+        let (_, bundle) = try await restore(w, try uploaded(w, bundle: phoneBundle, logins: [Self.loginA, Self.loginB]),
+                                            vault: InMemoryVault(), store: store)
+        let state = DeviceSyncRestore.initialState(fromMainBundle: bundle, now: t2)
+        #expect(state.role == .phone && state.firstSyncAt == nil && state.peerDeviceID == nil)
+        try await expectFirstLookRecordsNothing(state, store: store)
 
-        let files = Files(store: store)
-        let result = try await DeviceSyncApply.mergeAndApply(macBundle, state: DeviceSyncState(deviceID: "phone-new", role: .phone),
-                                                             io: files.io, now: t3)
-        guard case .merged(let merged) = result else {
-            Issue.record("the Mac's bundle didn't merge")
-            return
-        }
+        let (merged, files) = try await mergeMac(mac, into: store, state: state)
         #expect(merged.isFirstSync)
         #expect(await files.undo != nil)
 
         let after = try await store.exportPayload()
-        #expect(after.transactions.first { $0.id == "t2" }?.userCategoryID == .travel)
+        #expect(category(after, "t2") == .travel)
         #expect(after.transactions.first { $0.id == "t1" }?.note == "rent split")
         #expect(after.items.contains { $0.id == "import:mac-1" })
         let a = try item(after.items, "plaid-a")
@@ -371,6 +403,71 @@ import Testing
         let owned = DeviceSyncBundle.owned(items: after.items, state: merged.state)
         #expect(Set(owned.keys).isSuperset(of: ["plaid-a", "plaid-b"]))
         #expect(owned["import:mac-1"] == nil)
+    }
+
+    /// The main's newest edit and deletion, made after the Mac's last bundle, keep their stamps through the restore: the
+    /// Mac's older copy, merged next as a first sync, brings back neither the old category nor the deleted rule.
+    @Test func recoveryRestoreKeepsMainsNewerEditsAgainstOlderMacBundle() async throws {
+        let w = try oldGroup()
+        let p0 = oldPhonePayload()
+        var phone = DeviceSyncState(deviceID: "phone-old", role: .phone)
+        DeviceSyncApply.observe(&phone, payload: p0, extras: [:], now: t0)
+        // The iPhone sets t2 to dining at t0 + 30 and uploads; the Mac merges that at t0 + 40 and uploads its own.
+        var p1 = p0
+        try setCategory(&p1, "t2", .dining)
+        DeviceSyncApply.observe(&phone, payload: p1, extras: [:], now: t0 + 30)
+        let first = DeviceSyncBundle.make(payload: p1, state: phone, extras: [:], now: t0 + 30)
+        let mac = try macBundle(after: first, syncedAt: t0 + 40, editedAt: t0 + 40)
+        // At t0 + 50 the iPhone moves t2 to travel and deletes the rule, uploads its last bundle, and is lost.
+        var p2 = p1
+        try setCategory(&p2, "t2", .travel)
+        p2.rules = []
+        DeviceSyncApply.observe(&phone, payload: p2, extras: [:], now: t0 + 50)
+        let last = DeviceSyncBundle.make(payload: p2, state: phone, extras: [:], now: t0 + 50)
+
+        let store = try makeStore()
+        let (_, bundle) = try await restore(w, try uploaded(w, bundle: last, logins: [Self.loginA, Self.loginB]),
+                                            vault: InMemoryVault(), store: store)
+        let restored = try await store.exportPayload()
+        #expect(category(restored, "t2") == .travel && restored.rules.isEmpty)
+
+        let state = DeviceSyncRestore.initialState(fromMainBundle: bundle, now: t2)
+        #expect(state.stamps.stamps[EditKeys.txnCategory("t2")]?.editedAt == t0 + 50)
+        #expect(state.stamps.stamps[EditKeys.rule(Self.ruleID)]?.deleted == true)
+        try await expectFirstLookRecordsNothing(state, store: store)
+
+        let (merged, _) = try await mergeMac(mac, into: store, state: state)
+        #expect(merged.isFirstSync)
+        let after = try await store.exportPayload()
+        #expect(category(after, "t2") == .travel)
+        #expect(after.rules.isEmpty)
+        #expect(after.items.contains { $0.id == "import:mac-1" })
+    }
+
+    /// A value the restored store holds without a stamp from the main (t4's category: the bank row carries it, but the
+    /// bundle lost its edit) starts at the baseline, never "now", so the Mac's later edit of it still wins.
+    @Test func recoveryRestoreValueWithoutAStampLosesToNewerMacEdit() async throws {
+        let w = try oldGroup()
+        var p = oldPhonePayload()
+        try setCategory(&p, "t4", .shopping)
+        var phoneBundle = oldPhoneBundle(p)
+        phoneBundle.edits.removeAll { $0.key == EditKeys.txnCategory("t4") }
+        let mac = try macBundle(after: phoneBundle, syncedAt: t0 + 90, editedAt: t0 + 300) {
+            try setCategory(&$0, "t4", .fitness)
+        }
+
+        let store = try makeStore()
+        let (_, bundle) = try await restore(w, try uploaded(w, bundle: phoneBundle, logins: [Self.loginA, Self.loginB]),
+                                            vault: InMemoryVault(), store: store)
+        #expect(category(try await store.exportPayload(), "t4") == .shopping)
+
+        let state = DeviceSyncRestore.initialState(fromMainBundle: bundle, now: t2)
+        let stamp = try #require(state.stamps.stamps[EditKeys.txnCategory("t4")])
+        #expect(stamp.isBaseline && !stamp.deleted)
+        try await expectFirstLookRecordsNothing(state, store: store)
+
+        _ = try await mergeMac(mac, into: store, state: state)
+        #expect(category(try await store.exportPayload(), "t4") == .fitness)
     }
 
     /// The roster is read only with the old main's signature: a record re-signed by anyone else is `.forged`, even

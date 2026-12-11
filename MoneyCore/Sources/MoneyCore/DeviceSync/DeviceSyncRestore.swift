@@ -23,7 +23,8 @@ public struct RestorePlan: Sendable {
 /// tokens. On a device with no group, the recovery key opens the sync key (`SyncRecoverySeal`); with it this reads the
 /// old group's roster, turns the old main device's bundle into this device's data, and finds the old groups' records
 /// to offer for deletion. Any other member's bundle then merges as a normal first sync (`DeviceSyncApply.mergeAndApply`
-/// on a fresh state), and this device becomes the main of a new group. Nothing here deletes anything.
+/// from `initialState(fromMainBundle:now:)`, which keeps the main's stamps), and this device becomes the main of a new
+/// group. Nothing here deletes anything.
 public enum DeviceSyncRestore {
     /// The old group's members, from its epoch record (`epochPayload`, a `SyncEpoch` record's payload), read with what
     /// the recovery key opened. It's parsed strictly first (`EpochRecord(decoding:)`: `.malformed`, or
@@ -57,12 +58,53 @@ public enum DeviceSyncRestore {
     /// (`DeviceSyncBundle.copyWithoutSyncCursor`). The bundle's shared settings and extras folders aren't in a payload,
     /// as a backup doesn't hold them either: they come back from another member's bundle, if there is one.
     public static func payload(fromMainBundle b: DeviceSyncBundle, now: Date) -> BackupPayload {
+        restored(b, now: now).payload
+    }
+
+    /// The state this device starts from after the restore, so the main's edits keep the stamps they were made with: a
+    /// member's bundle merged next (a normal first sync) wins only where its edit is newer, and an older copy of it
+    /// never brings back what the main changed or deleted. It has a new engine ID (a random UUID, as the app makes
+    /// one), the bundle's role, and no peer, session or first sync yet.
+    ///
+    /// Its stamps match what `payload(fromMainBundle:now:)` puts in the store exactly, so this device's first look
+    /// (`DeviceSyncApply.observe`) records no edit of its own:
+    /// - A value in the payload keeps the main's stamp when the bundle stamped that very value. Any other value (one the
+    ///   bank rows carry with no stamp, or the built-in categories an import seeds when there are none) gets a baseline
+    ///   stamp, never "now": any edit a member really made wins over it.
+    /// - Every deletion the main stamped is kept while the payload has no value for it, so it stays deleted.
+    /// - Anything else the main stamped isn't kept: a value that isn't here would be taken for one deleted now. That
+    ///   includes the shared settings and extras folders, which a payload doesn't hold.
+    public static func initialState(fromMainBundle b: DeviceSyncBundle, now: Date) -> DeviceSyncState {
+        let (payload, adopted) = restored(b, now: now)
+        var state = DeviceSyncState(deviceID: UUID().uuidString, role: b.role)
+        // What the store holds once it's imported (`StoreActor.importPayload`).
+        var imported = payload
+        if imported.categories.isEmpty { imported.categories = Category.seed }
+        let current = EditKeys.extract(imported)
+        var book = StampBook()
+        for (key, value) in current {
+            let hash = EditKeys.hash(value)
+            if let stamp = adopted.stamps[key], !stamp.deleted, stamp.valueHash == hash {
+                book.adopt(key, stamp)
+            } else {
+                book.stamps[key] = SyncStamp(editedAt: SyncStamp.baselineDate, deviceID: state.deviceID, valueHash: hash)
+            }
+        }
+        for (key, stamp) in adopted.stamps where stamp.deleted && current[key] == nil {
+            book.adopt(key, stamp)
+        }
+        state.stamps = book
+        return state
+    }
+
+    /// The edit step of a merge against a side with no stamps: the bundle's bank data with every edit it carries applied
+    /// as stamped, and the stamps that took (deletions too). Whatever the main's role, nothing filters its banks.
+    private static func restored(_ b: DeviceSyncBundle, now: Date) -> (payload: BackupPayload, stamps: StampBook) {
         let bank = b.bank
         var payload = BackupPayload(exportedAt: now, items: bank.items.map(DeviceSyncBundle.copyWithoutSyncCursor),
                                     accounts: bank.accounts, transactions: bank.transactions, recurring: bank.recurring,
                                     liabilities: bank.liabilities, securities: bank.securities, holdings: bank.holdings,
                                     investmentTxns: bank.investmentTxns, snapshots: bank.snapshots)
-        // The edit step of a merge against a side with no stamps: whatever the main's role, nothing filters its banks.
         var state = DeviceSyncState(deviceID: "", role: b.role)
         var extras: [String: Data] = [:]
         var report = MergeReport()
@@ -70,7 +112,7 @@ public enum DeviceSyncRestore {
                                    replacedItems: Set(bank.items.map(\.id)), payload: &payload, extras: &extras,
                                    state: &state, report: &report)
         payload.exportedAt = now
-        return payload
+        return (payload, state.stamps)
     }
 
     /// The restore of the old main device's bundle: its payload, the Plaid items to keep linked (those also in
