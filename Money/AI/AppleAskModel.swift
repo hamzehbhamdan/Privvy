@@ -6,8 +6,8 @@ import MoneyCore
 struct AppleAskModel: AskAppleModel {
     var isAvailable: Bool { AIAvailability.isAvailable }
 
-    func session(instructions: String, data: AskData, log: AskToolLog) -> any AskAppleSession {
-        let tools = AskTool.onDeviceTools.map { AppleAskTool($0, data: data, log: log) }
+    func session(instructions: String, run: @escaping AskToolRunner) -> any AskAppleSession {
+        let tools = AskTool.onDeviceTools.map { AppleAskTool($0, run: run) }
         return AppleAskSession(LanguageModelSession(tools: tools, instructions: instructions))
     }
 }
@@ -28,28 +28,25 @@ final class AppleAskSession: AskAppleSession {
     }
 }
 
-/// One of Ask's tools (`AskTool`) as Apple Intelligence calls it. Each result is recorded in `log`, and the model
-/// hears its `detail`. A call whose arguments can't be read throws, so `respond` does and Ask answers another way.
+/// One of Ask's tools (`AskTool`) as Apple Intelligence calls it: `run` runs it, and the model hears what it returns.
+/// A call whose arguments can't be read throws, so `respond` does and Ask answers another way.
 struct AppleAskTool: Tool {
     struct UnreadableArguments: Error {}
 
     let tool: AskTool
-    let data: AskData
-    let log: AskToolLog
+    let run: AskToolRunner
     let parameters: GenerationSchema
 
     var name: String { tool.name }
     var description: String { tool.description }
 
-    init(_ tool: AskTool, data: AskData, log: AskToolLog) {
+    init(_ tool: AskTool, run: @escaping AskToolRunner) {
         // MoneyCore's tests build every on-device tool's schema, so `try!` can't fail.
-        self.tool = tool; self.data = data; self.log = log; parameters = try! tool.generationSchema()
+        self.tool = tool; self.run = run; parameters = try! tool.generationSchema()
     }
 
     func call(arguments: GeneratedContent) async throws -> String {
         guard let json = JSONValue.parse(arguments.jsonString) else { throw UnreadableArguments() }
-        let r = await AskTool.run(tool.name, arguments: json, data: data, context: log.context)
-        log.record(r)
-        return r.detail
+        return await run(tool.name, json)
     }
 }

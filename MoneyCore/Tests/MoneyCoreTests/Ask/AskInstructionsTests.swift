@@ -60,12 +60,12 @@ struct AskInstructionsTests {
         let heard: @MainActor (String) -> Void
         var isAvailable: Bool { true }
 
-        func session(instructions: String, data: AskData, log: AskToolLog) -> any AskAppleSession {
+        func session(instructions: String, run: @escaping AskToolRunner) -> any AskAppleSession {
             heard(instructions)
             return AskEngineTests.Apple { _, call in
                 await call(AskEngineTests.lastMonthsIncome)
                 return "You took in $3,000.00 in November."
-            }.session(instructions: instructions, data: data, log: log)
+            }.session(instructions: instructions, run: run)
         }
     }
 }

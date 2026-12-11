@@ -17,18 +17,17 @@ struct AskEngineTests {
         var isAvailable = true
         var reply: (@MainActor (_ prompt: String, _ call: (OllamaToolCall) async -> Void) async throws -> String)?
 
-        func session(instructions: String, data: AskData, log: AskToolLog) -> any AskAppleSession {
-            Session(data: data, log: log, reply: reply)
+        func session(instructions: String, run: @escaping AskToolRunner) -> any AskAppleSession {
+            Session(run: run, reply: reply)
         }
 
         final class Session: AskAppleSession {
-            let data: AskData
-            let log: AskToolLog
+            let run: AskToolRunner
             let reply: (@MainActor (String, (OllamaToolCall) async -> Void) async throws -> String)?
 
-            init(data: AskData, log: AskToolLog,
+            init(run: @escaping AskToolRunner,
                  reply: (@MainActor (String, (OllamaToolCall) async -> Void) async throws -> String)?) {
-                self.data = data; self.log = log; self.reply = reply
+                self.run = run; self.reply = reply
             }
 
             func respond(to prompt: String) async throws -> String {
@@ -36,11 +35,7 @@ struct AskEngineTests {
                     Issue.record("Apple Intelligence was asked \"\(prompt)\"")
                     throw CancellationError()
                 }
-                return try await reply(prompt) { call in
-                    let r = await AskTool.run(call.function.name, arguments: call.function.arguments, data: self.data,
-                                              context: self.log.context)
-                    self.log.record(r)
-                }
+                return try await reply(prompt) { call in _ = await self.run(call.function.name, call.function.arguments) }
             }
         }
     }
@@ -53,11 +48,10 @@ struct AskEngineTests {
         var name = "Gemma"
         var down: String? = nil
         var client: any OllamaChatting
-        var think: Bool? { nil }
 
-        func prepare() async throws -> String {
+        func prepare() async throws -> (model: String, think: Bool?) {
             if let down { throw Down(reason: down) }
-            return "gemma4:26b"
+            return ("gemma4:26b", nil)
         }
 
         struct Down: LocalizedError { var reason: String; var errorDescription: String? { reason } }
@@ -199,18 +193,7 @@ struct AskEngineTests {
     /// Apple Intelligence starts a new session after six exchanges, so its window never fills.
     @Test func aSessionLastsSixExchanges() async {
         var sessions = 0
-        struct Counting: AskAppleModel {
-            let started: @MainActor () -> Void
-            var isAvailable: Bool { true }
-            func session(instructions: String, data: AskData, log: AskToolLog) -> any AskAppleSession {
-                started()
-                return Apple { _, call in
-                    await call(AskEngineTests.lastMonthsIncome)
-                    return "You took in $3,000.00 in November."
-                }.session(instructions: instructions, data: data, log: log)
-            }
-        }
-        let engine = AskEngine(apple: Counting { sessions += 1 })
+        let engine = AskEngine(apple: AskInstructionsTests.Heard { _ in sessions += 1 })
         for _ in 1...6 { _ = await engine.ask("How much did I earn last month?", insights: insights) }
         #expect(sessions == 1)
         _ = await engine.ask("How much did I earn last month?", insights: insights)

@@ -266,7 +266,8 @@ struct OllamaAskModel: AskLocalModel {
 
     var usable: Bool { runtime.usable }
     var name: String { runtime.engine.name }
-    func prepare() async throws -> String { try await runtime.prepare(holder) }
-    var think: Bool? { runtime.thinking(forAnswers: true) }
+    func prepare() async throws -> (model: String, think: Bool?) {
+        (try await runtime.prepare(holder), runtime.thinking(forAnswers: true))
+    }
     var client: any OllamaChatting { OllamaClient() }
 }

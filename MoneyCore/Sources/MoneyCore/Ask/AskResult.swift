@@ -80,23 +80,21 @@ public struct AskContext: Sendable {
     }
 }
 
-/// Thread-safe collector for the tool calls made while answering one question.
-public final class AskToolLog: @unchecked Sendable {
+/// Thread-safe collector for the tool calls Apple Intelligence makes while answering one question.
+final class AskToolLog: @unchecked Sendable {
     private let lock = NSLock()
     private var items: [AskResult] = []
     private var current = AskContext()
 
     /// The question being answered and the dates it names.
-    public var context: AskContext {
+    var context: AskContext {
         get { lock.lock(); defer { lock.unlock() }; return current }
         set { lock.lock(); current = newValue; lock.unlock() }
     }
 
-    public var question: String { context.question }
+    func record(_ r: AskResult) { lock.lock(); items.append(r); lock.unlock() }
 
-    public func record(_ r: AskResult) { lock.lock(); items.append(r); lock.unlock() }
-
-    public func drain() -> [AskResult] {
+    func drain() -> [AskResult] {
         lock.lock(); defer { lock.unlock() }
         let out = items
         items = []

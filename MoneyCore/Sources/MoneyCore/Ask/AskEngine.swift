@@ -6,9 +6,13 @@ import Observation
 public protocol AskAppleModel {
     /// True when the model can answer on this device now.
     var isAvailable: Bool { get }
-    /// A new conversation that follows `instructions` and may call Ask's tools; each call is recorded in `log`.
-    func session(instructions: String, data: AskData, log: AskToolLog) -> any AskAppleSession
+    /// A new conversation that follows `instructions` and may call Ask's on-device tools (`AskTool.onDeviceTools`)
+    /// through `run`.
+    func session(instructions: String, run: @escaping AskToolRunner) -> any AskAppleSession
 }
+
+/// Runs one of Ask's tools by name with a model's arguments, and returns what the model hears.
+public typealias AskToolRunner = @Sendable (_ tool: String, _ arguments: JSONValue) async -> String
 
 /// One conversation with Apple's model.
 @MainActor
@@ -29,10 +33,9 @@ public protocol AskLocalModel {
     var usable: Bool { get }
     /// What a note calls it ("gemma4:26b").
     var name: String { get }
-    /// Starts it if needed and loads the model; returns the model's name.
-    func prepare() async throws -> String
-    /// For a model that can reason first: whether it should. Nil for models that can't. Read after `prepare`.
-    var think: Bool? { get }
+    /// Starts it if needed and loads the model. Returns the model's name and, for a model that can reason first,
+    /// whether it should (nil for models that can't).
+    func prepare() async throws -> (model: String, think: Bool?)
     /// Where its replies come from.
     var client: any OllamaChatting { get }
 }
@@ -199,12 +202,12 @@ public final class AskEngine {
                              note: (String) -> Void) async -> OwnModelAnswer {
         let name = local.name
         do {
-            let model = try await local.prepare()
+            let (model, think) = try await local.prepare()
             var data = data
             data.engine = .ollama(model)
             let history = messages.dropLast().filter { !$0.recap.isEmpty && !$0.pending && !$0.smallTalk }
                 .map { (question: $0.question, answer: $0.recap) }
-            let asker = OllamaAsk(model: model, think: local.think, client: local.client)
+            let asker = OllamaAsk(model: model, think: think, client: local.client)
             // The one period a question names wins over the model's dates (small models get "this month" wrong),
             // unless the question compares periods and needs both.
             let range = OllamaAsk.comparesPeriods(question) ? nil : named
@@ -386,13 +389,18 @@ public final class AskEngine {
     }
 
     private func startSession(data: AskData) {
-        log = AskToolLog()
+        let log = AskToolLog()
+        self.log = log
         // Carry a short recap of the last two exchanges into the new session.
         let recap = messages.dropLast().filter { !$0.recap.isEmpty && !$0.smallTalk }.suffix(2)
             .map { "Q: \($0.question) A: \($0.recap.prefix(160))" }.joined(separator: "\n")
         var text = AskInstructions.apple(today: data.today)
         if !recap.isEmpty { text += "\nEarlier in this chat:\n\(recap)" }
-        session = apple.session(instructions: text, data: data, log: log)
+        session = apple.session(instructions: text) { name, arguments in
+            let r = await AskTool.run(name, arguments: arguments, data: data, context: log.context)
+            log.record(r)
+            return r.detail
+        }
         exchangesInSession = 0
     }
 }
