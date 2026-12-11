@@ -278,14 +278,18 @@ extension DeviceSyncController {
 
     // MARK: Off
 
-    /// **Off's group step.** On the main the group closes: `closing()` is saved as its last record (as every epoch it
-    /// makes), then goes out: in iCloud as the group's epoch record, through the transport still running (unless the
-    /// account was switched: CloudKit would write it into the new account), and on Nearby to the other device if it can
-    /// be reached now. On a member it's Leave. Either way the keyring goes, and the old pairing with it. If the keyring
-    /// can't be deleted, it's saved without the group, its signer, last record and recovery MAC key, so nothing can
-    /// resume the closed group (carry 20).
+    /// **Off's group step.** On the main the group closes: its recovery seals (if the key is on) are owed for deletion
+    /// first, in their own step, so nothing about the close can skip them (`oweRecoverySeals`: kept until iCloud
+    /// confirms, after leaving iCloud too, and in the old account after a switch). `closing()` is saved as its last
+    /// record (as every epoch it makes), then goes out: in iCloud as the group's epoch record, through the transport
+    /// still running (unless the account was switched: CloudKit would write it into the new account), and on Nearby to
+    /// the other device if it can be reached now. On a member it's Leave. Either way the keyring goes, and the old
+    /// pairing with it. If the keyring can't be deleted, it's saved without the group, its signer, last record and
+    /// recovery MAC key, so nothing can resume the closed group (carry 20).
     func leaveGroup(publishClose: Bool = true) async {
         if var k = try? currentKeyring(), let g = k.group, let signer = k.signer, g.mainID == k.identity.deviceID {
+            // A closed group can't be restored (`DeviceSyncRestore.roster`): its recovery seals go.
+            if g.recoveryKey != nil { await oweRecoverySeals(of: g.groupID) }
             do {
                 let record = try g.closing(signer: signer, now: Date())
                 k.lastRecord = record.encoded()
@@ -294,8 +298,6 @@ extension DeviceSyncController {
                 if publishClose, mode == .iCloud, let t = transport ?? ensureTransport(), await groupStillInICloud(t) {
                     do {
                         try await t.publish(epoch: record.encoded(), groupID: g.groupID)
-                        // A closed group can't be restored (`DeviceSyncRestore.roster`): its recovery seals go too.
-                        if g.recoveryKey != nil { try await t.publish(recovery: nil, banks: nil, groupID: g.groupID) }
                     } catch {
                         failed(error, in: .group)
                     }

@@ -63,27 +63,22 @@ extension DeviceSyncController {
         gate.leave()
     }
 
-    func turnOffRecoveryHoldingGate() async {
+    /// False if the main's key is still on (the rekey couldn't be saved): leaving iCloud then stops, so its seals are
+    /// never left behind with the key still on. A member has nothing to turn off (the seals are the main's).
+    @discardableResult
+    func turnOffRecoveryHoldingGate() async -> Bool {
         pendingRecoveryKey = nil
-        guard isMain, isRecoveryOn, let g = keyring?.group else { return }
+        guard isMain, isRecoveryOn, let g = keyring?.group else { return true }
         do {
             try rekey(recovery: .off)
         } catch {
             failed(error, in: .group)
-            return
+            return false
         }
+        // The seals go whatever the new epoch did: owed until iCloud confirms, after leaving iCloud too.
+        await oweRecoverySeals(of: g.groupID)
         await publishNewEpoch()
-        await deleteRecoverySeals(groupID: g.groupID)
-    }
-
-    /// The seals of a group whose recovery key is off: deleted. Tried again on later cycles while any is still there.
-    func deleteRecoverySeals(groupID: Data) async {
-        guard mode == .iCloud, let t = ensureTransport() else { return }
-        do {
-            try await t.publish(recovery: nil, banks: nil, groupID: groupID)
-        } catch {
-            failed(error, in: .group)
-        }
+        return true
     }
 
     /// A bank linked or unlinked on the main, with the recovery key on: the bank logins are sealed again (with this
@@ -126,7 +121,7 @@ extension DeviceSyncController {
             await checkICloud()
             guard iCloudAvailable == true else { throw DeviceSyncError.connectionFailed }
         }
-        guard let t = ensureTransport(forRestore: true) else { throw DeviceSyncError.connectionFailed }
+        guard let t = ensureTransport(outsideICloudMode: true) else { throw DeviceSyncError.connectionFailed }
         try await t.fetchNow()
 
         // 1. The seal and the roster. Each seal's MAC is checked with the key's MAC key before HPKE is touched, so one

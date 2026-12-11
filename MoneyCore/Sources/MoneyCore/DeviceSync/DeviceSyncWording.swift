@@ -13,6 +13,12 @@ public enum DeviceSyncWording {
     /// For anything without a sentence of its own.
     public static let fallback = "Couldn't sync. Try again later."
 
+    /// A recovery copy (its seals) that couldn't be deleted from iCloud yet (`ICloudOwedDeletes`).
+    public static let oldRecoveryCopyLeftInICloud =
+        "Finances couldn't remove your old recovery copy from iCloud yet. It will keep trying."
+    /// Synced data from before the update that couldn't be deleted from iCloud yet (`ICloudOwedDeletes`).
+    public static let oldDataLeftInICloud = "Finances couldn't remove your old synced data from iCloud yet. It will keep trying."
+
     /// A sentence for an error from pairing or syncing. `thisDevice` and `otherDevice` are "iPhone" or "Mac".
     public static func problem(for error: Error, during moment: Moment, thisDevice: String, otherDevice: String) -> String {
         if let e = error as? DeviceSyncError {

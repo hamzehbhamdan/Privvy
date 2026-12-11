@@ -127,6 +127,9 @@ final class DeviceSyncController {
     var offerNewRecoveryKey = false
     /// A restore's import, from 0 to 1, while it runs; nil otherwise.
     var restoreProgress: Double?
+    /// iCloud deletes still owed after a few tries (a recovery copy, data from before the update): a plain line saying
+    /// they'll keep being tried (`ICloudOwedDeletes.line`). Nil otherwise.
+    var iCloudCleanupLine: String?
 
     @ObservationIgnored weak var app: AppModel?
     @ObservationIgnored var started = false
@@ -168,8 +171,16 @@ final class DeviceSyncController {
     @ObservationIgnored var epochPublished: String?
     /// The group and epoch whose recovery seals went up, this run.
     @ObservationIgnored var sealsPublished: String?
-    /// This engine's records from before the update were deleted, this run.
+    /// This engine's records from before the update were owed for deletion after an upload, this run.
     @ObservationIgnored var legacyRemoved = false
+    /// The owed iCloud deletes are being tried (`settleICloudDeletes`).
+    @ObservationIgnored var settlingDeletes = false
+    /// A try was asked for while one ran: another follows it.
+    @ObservationIgnored var settleAgain = false
+    /// When the owed iCloud deletes were last tried on an activation or a cycle, this run.
+    @ObservationIgnored var settleTriedAt: Date?
+    /// While an account switch turns sync off: the account switched from, which the deletes owed meanwhile belong to.
+    @ObservationIgnored var switchedFromAccount: String?
     /// A bundle of this group in a newer format is waiting: the problem line says to update.
     @ObservationIgnored var newerFormatSeen = false
     /// A recovery key turned on and shown, waiting for `confirmRecovery(lastGroup:)` before the group changes.
@@ -249,6 +260,8 @@ final class DeviceSyncController {
         // With sync off nothing below runs, but an undo that didn't finish can still be tried again.
         refreshUndo()
         if app.isDemo { paused = true; return }
+        // iCloud deletes still owed are tried at every launch, with sync off too.
+        Task { await settleICloudDeletes(now: true) }
         activate(reach: !inBackground)
     }
 
@@ -322,6 +335,7 @@ final class DeviceSyncController {
     }
 
     private func becameActive() {
+        Task { await settleICloudDeletes(now: false) }
         guard isOn, !paused, let app, !app.isDemo else { return }
         cycles.resetRetries()
         request { $0.exchange = true }
@@ -420,7 +434,9 @@ final class DeviceSyncController {
             switch (mode, role) {
             // iCloud keeps a copy only in a group (alone or joined), never while waiting to join or needing the new
             // scan; what it fetches merges only from a member (`deliver`).
-            case (.iCloud, _): if SyncGroupRules.mayUpload(groupStatus, mode: .iCloud) { await sendThroughICloud(work) }
+            case (.iCloud, _):
+                if SyncGroupRules.mayUpload(groupStatus, mode: .iCloud) { await sendThroughICloud(work) }
+                await settleICloudDeletes(now: false)
             case (.nearby, .phone): await exchangeWithMac(work)
             case (.nearby, .mac): if work.anyExchange { await ensureListener() }
             default: break
@@ -506,6 +522,7 @@ final class DeviceSyncController {
         receivedItemIDs = received
         refreshUndo()
         refreshGroup()
+        refreshCleanupLine()
     }
 
     /// Undo is offered for 7 days after the first sync while the copy is kept, and, with sync off, while an undo that

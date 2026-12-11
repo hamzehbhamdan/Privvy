@@ -212,8 +212,8 @@ final class SimWorld {
     /// (the group goes on), and so does its memory of publishing that record: back on iCloud, the full fetch finds it
     /// there, older (and republishes), or gone with the group (and stops).
     func leaveICloud(_ d: SimDevice) async {
+        await owe(d) { $0.owe(legacyOf: d.deviceID) }
         if let id = (try? d.keyring.load())?.identity.deviceID { cloud.removeBundles(of: id) }
-        cloud.legacy[d.deviceID] = nil
         await d.forgetPieces()
         await d.setUploadedIn(nil)
     }
@@ -477,6 +477,7 @@ final class SimWorld {
     /// A device that isn't in a group, waits to be added or needs the new scan does nothing.
     func iCloudCycle(_ d: SimDevice, fetch: Bool = true) async throws {
         guard await d.mode == .iCloud else { return }
+        await settleOwed(d)
         if oldWay { try await iCloudCycleTheOldWay(d, fetch: fetch); return }
         guard await d.saved?.groupNotice == nil, group(d) != nil else { return }
         if fetch, !(try await fetchEpochs(d)) { return }

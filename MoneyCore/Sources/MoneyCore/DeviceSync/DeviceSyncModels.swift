@@ -162,6 +162,15 @@ public struct DeviceSyncState: Codable, Sendable {
     /// back. Kept when leaving iCloud, so coming back checks it; it goes with the group. Optional, so older state files
     /// still load.
     public var epochSeenIn: String?
+    /// Stored optional and read leniently (`ICloudOwedDeletes.init(from:)`), so older state files still load.
+    private var iCloudOwedStored: ICloudOwedDeletes?
+
+    /// The iCloud deletes this device still owes (recovery seals, records from before the update), until the server
+    /// confirms each. Kept through a start-over (Off is when most are owed) and a mode switch.
+    public var iCloudOwed: ICloudOwedDeletes {
+        get { iCloudOwedStored ?? ICloudOwedDeletes() }
+        set { iCloudOwedStored = newValue == ICloudOwedDeletes() ? nil : newValue }
+    }
 
     /// What the group said last that the person hasn't acted on: this device was removed, or sync was closed on the
     /// other. Nil until then. Read leniently (`groupNoticeRaw`), so older state files still load.
@@ -188,6 +197,7 @@ public struct DeviceSyncState: Codable, Sendable {
         self.undoCopyID = nil
         self.groupNoticeRaw = nil
         self.epochSeenIn = nil
+        self.iCloudOwedStored = nil
     }
 
     /// Fresh records, as when sync is turned off, unpaired or undone: a new session and no stamps, binding or first
@@ -203,6 +213,8 @@ public struct DeviceSyncState: Codable, Sendable {
         fresh.receivedItemIDs = receivedItemIDs
         // A state from before `receivedFrom` was kept: the copies came from the device it synced with.
         fresh.receivedFrom = receivedItemIDs.isEmpty ? nil : (receivedFrom ?? peerDeviceID ?? lastPeerDeviceID)
+        // Deletes still owed in iCloud outlive the session: Off is when most of them are owed.
+        fresh.iCloudOwed = iCloudOwed
         return fresh
     }
 

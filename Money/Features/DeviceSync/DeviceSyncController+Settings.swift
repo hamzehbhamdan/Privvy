@@ -34,8 +34,12 @@ extension DeviceSyncController {
         }
         let turningOn = mode == .off
         if mode == .iCloud {
-            // Leaving iCloud turns the recovery key off first, with its rekey: its seals are iCloud's only (§8).
-            if isRecoveryOn { await turnOffRecoveryHoldingGate() }
+            // Leaving iCloud turns the recovery key off first, with its rekey: its seals are iCloud's only (§8). If the
+            // key can't be turned off, iCloud isn't left (its seals would stay with the key on).
+            if isRecoveryOn, !(await turnOffRecoveryHoldingGate()) {
+                gate.leave()
+                return
+            }
             await leaveICloud()
         }
         stopListener()

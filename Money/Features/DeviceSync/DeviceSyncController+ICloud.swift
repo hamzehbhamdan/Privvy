@@ -43,14 +43,15 @@ extension DeviceSyncController {
 
     // MARK: Epochs
 
-    /// **Step 1:** the group's epoch record, after a fetch. Gone although this device put it there or saw it (deleted
-    /// with the group: "Delete old copy" after a restore elsewhere, or a deleted zone), sync stops as closed, before
-    /// anything is republished. There, it's remembered as seen. Then every piece not of the group goes, and the epoch
-    /// record goes through `SyncGroup.accept`. False when sync stopped.
+    /// **Step 1:** the group's epoch record, after a fetch. Confirmed gone although this device put it there or saw it
+    /// (deleted with the group: "Delete old copy" after a restore elsewhere, or a deleted zone), sync stops as closed,
+    /// before anything is republished. There, it's remembered as seen. Not known yet (the transport hasn't finished a
+    /// fetch since it started, signed out or was reset), nothing is decided: unknown is never gone. Then every piece not
+    /// of the group goes, and the epoch record goes through `SyncGroup.accept`. False when sync stopped.
     func applyICloudEpochs(_ t: ICloudTransport) -> Bool {
         guard let k = keyring, let g = k.group, let state else { return false }
         let hex = Self.hex(g.groupID)
-        switch SyncGroupRules.epochPresence(inICloud: t.hasEpochRecord(groupID: g.groupID), seenIn: state.epochSeenIn,
+        switch SyncGroupRules.epochPresence(t.epochRecordPresence(groupID: g.groupID), seenIn: state.epochSeenIn,
                                             groupHex: hex) {
         case .deleted:
             log.notice("icloud epoch record gone: the group was deleted")
@@ -58,7 +59,7 @@ extension DeviceSyncController {
             return false
         case .present:
             if state.epochSeenIn != hex { changeOutside { $0.epochSeenIn = hex } }
-        case .neverSeen:
+        case .neverSeen, .unknown:
             break
         }
         t.prune(keeping: g.groupID, members: Set(g.members.map(\.deviceID)))
@@ -87,7 +88,7 @@ extension DeviceSyncController {
         let hex = Self.hex(g.groupID)
         let current = "\(hex)-\(g.epoch)"
         let pieces = t.ready(group: g.groupID)
-        let presence = SyncGroupRules.epochPresence(inICloud: t.hasEpochRecord(groupID: g.groupID),
+        let presence = SyncGroupRules.epochPresence(t.epochRecordPresence(groupID: g.groupID),
                                                     seenIn: state?.epochSeenIn, groupHex: hex)
         let held = pieces.lazy.compactMap { item -> EpochRecord? in
             if case .epoch(let payload) = item { return try? EpochRecord(decoding: payload) }
@@ -100,7 +101,7 @@ extension DeviceSyncController {
         }
         guard presence == .present else { return }
         if g.recoveryKey != nil, sealsPublished != current { await publishRecoverySeals(t) }
-        if g.recoveryKey == nil, pieces.contains(where: Self.isRecoverySeal) { await deleteRecoverySeals(groupID: g.groupID) }
+        if g.recoveryKey == nil, pieces.contains(where: Self.isRecoverySeal) { await oweRecoverySeals(of: g.groupID) }
     }
 
     nonisolated static func isRecoverySeal(_ item: ICloudReady) -> Bool {
@@ -137,6 +138,13 @@ extension DeviceSyncController {
         guard mode == .iCloud, state?.groupNotice == nil, let app, let k = keyring, let g = k.group, k.signer != nil,
               g.mainID == k.identity.deviceID, let mac = k.recoveryMAC, let key = g.recoveryKey else { return }
         guard await groupStillInICloud(t) else { return }
+        // The key is on again: a delete still owed for this group's seals (from when it was off) would take the new
+        // ones. The new seals replace the old records; until they go up, every way out (key off, leaving iCloud, Off)
+        // owes the delete again.
+        let hex = Self.hex(g.groupID)
+        if state?.iCloudOwed.recoverySeals.contains(hex) == true {
+            changeOutside { $0.iCloudOwed.withdraw(sealsOf: hex) }
+        }
         do {
             let recovery = try SyncRecoverySeal.seal(g, macKey: mac)
             let banks = try await app.sealedBankLogins(groupID: g.groupID, epoch: g.epoch, recoveryPublicKey: key,
@@ -175,22 +183,24 @@ extension DeviceSyncController {
             return
         }
         if !legacyRemoved {
-            await t.removeLegacyRecords(engineID: state.deviceID)
             legacyRemoved = true
+            await oweLegacyRecords(of: state.deviceID)
         }
     }
 
     /// Before anything goes into the group in iCloud (an epoch record, the recovery seals, a bundle): its epoch record
     /// must still be there. CKSyncEngine refetches the zone from the start on its own when its change token expires,
     /// and that fetch reports no deletions, so a group deleted meanwhile ("Delete old copy" after a restore elsewhere)
-    /// would only go unreported. A record this device knows of but that no fetch, save or look-up reported since the
-    /// last fetch began or its last upload is looked up by ID: gone closes the group, with nothing written; any other
-    /// error writes nothing this time. A record never put there nor seen has nothing to have been deleted.
+    /// would only go unreported. A record this device knows of, or one it put there or saw while the transport doesn't
+    /// know yet, that no fetch, save or look-up reported since the last fetch began or its last upload is looked up by
+    /// ID: gone closes the group, with nothing written; any other error writes nothing this time. Only a confirmed
+    /// absence closes (a tombstone, a finished full fetch, the look-up). A record never put there nor seen has nothing
+    /// to have been deleted.
     func groupStillInICloud(_ t: ICloudTransport) async -> Bool {
         guard let g = keyring?.group, let state, state.groupNotice == nil else { return false }
         switch SyncGroupRules.beforeWriting(heard: t.epochRecordHeard(groupID: g.groupID),
-                                            inICloud: t.hasEpochRecord(groupID: g.groupID), seenIn: state.epochSeenIn,
-                                            groupHex: Self.hex(g.groupID)) {
+                                            record: t.epochRecordPresence(groupID: g.groupID),
+                                            seenIn: state.epochSeenIn, groupHex: Self.hex(g.groupID)) {
         case .write:
             return true
         case .closed:
@@ -299,11 +309,12 @@ extension DeviceSyncController {
 
     // MARK: The transport
 
-    /// The running transport, made if there's none. `forRestore`: a restore runs from Off too, and turns iCloud on.
-    func ensureTransport(forRestore: Bool = false) -> ICloudTransport? {
+    /// The running transport, made if there's none. `outsideICloudMode`: a restore runs from Off too (and turns iCloud
+    /// on), and deletes still owed in iCloud are made after this device left it.
+    func ensureTransport(outsideICloudMode: Bool = false) -> ICloudTransport? {
         if let transport { return transport }
-        // CloudKit only with iCloud chosen (or a restore), never in a demo or the sync test profile.
-        guard mode == .iCloud || (forRestore && mode == .off), !AppProfile.isSyncTest, let app, !app.isDemo,
+        // CloudKit only with iCloud chosen (or for a restore or owed deletes), never in a demo or the sync test profile.
+        guard mode == .iCloud || outsideICloudMode, !AppProfile.isSyncTest, let app, !app.isDemo,
               let files else { return nil }
         let t = ICloudTransport(stateURL: files.iCloudState,
                                 onAccountChange: { [weak self] change in
@@ -321,11 +332,18 @@ extension DeviceSyncController {
     }
 
     func accountChanged(_ change: ICloudTransport.AccountChange) async {
+        // A transport running outside iCloud mode is only there for owed deletes: an account change touches nothing
+        // else (the deletes stay owed in their own account).
+        guard mode == .iCloud else {
+            if case .signIn = change { await settleICloudDeletes(now: true) }
+            return
+        }
         switch change {
         case .signIn:
             iCloudSignedOut = false
             setProblem(nil)
             request { $0.exchange = true }
+            await settleICloudDeletes(now: true)
         case .signOut:
             iCloudSignedOut = true
             setProblem("Sign in to iCloud to sync.")
@@ -338,7 +356,10 @@ extension DeviceSyncController {
             iCloudSignedOut = false
             log.notice("icloud account switched: the close isn't published into the new account")
             guard await gate.enter() else { return }
+            // What Off owes in iCloud (the recovery seals, records from before the update) is the old account's.
+            if case .switchAccounts(let previous, _) = change { switchedFromAccount = previous.recordName }
             await turnOffHoldingGate(removeSyncedBanks: false, keepUndo: false, publishClose: false)
+            switchedFromAccount = nil
             if loadState() != nil {
                 saveMode(.iCloud)
                 reloadGroup()
@@ -362,11 +383,14 @@ extension DeviceSyncController {
         #endif
     }
 
-    /// Leaving iCloud: this device's own bundles come down (never the group's epoch record or seals, so the "seen"
-    /// memory stays and coming back checks it), and the transport stops. If iCloud can't be reached, its local files are
-    /// deleted instead, so turning iCloud on again starts with a full fetch.
+    /// Leaving iCloud: this device's records from before the update and its own bundles come down (never the group's
+    /// epoch record or seals, so the "seen" memory stays and coming back checks it), and the transport stops. If iCloud
+    /// can't be reached, its local files are deleted instead, so turning iCloud on again starts with a full fetch; the
+    /// records from before the update stay owed.
     func leaveICloud() async {
-        loadState()
+        // This engine's records from before the update go too (fetched first if no fetch ran): owed until confirmed,
+        // and tried again after this device left iCloud (`settleICloudDeletes`).
+        if let engine = loadState()?.deviceID { await oweLegacyRecords(of: engine) }
         guard let t = transport ?? ensureTransport() else {
             if let files { ICloudTransport.deleteLocalFiles(stateURL: files.iCloudState) }
             return

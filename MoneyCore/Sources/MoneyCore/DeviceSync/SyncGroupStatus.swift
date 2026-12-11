@@ -37,6 +37,12 @@ public enum DeviceSyncUpgrade {
     }
 }
 
+/// Whether the zone holds a group's epoch record, as the iCloud transport knows it: unknown until a fetch finished
+/// since it started (or since a sign-out or a reset forgot what it knew).
+public enum EpochRecordPresence: Equatable, Sendable {
+    case there, absent, unknown
+}
+
 /// The rules around the group, pure so they're tested here and the controller only calls them. Main is a role
 /// (`mayLead`), never a platform.
 public enum SyncGroupRules {
@@ -96,31 +102,37 @@ public enum SyncGroupRules {
     }
 
     /// Where the group's epoch record stands after an iCloud fetch, for a device that remembers the group whose record
-    /// it put there or saw (`DeviceSyncState.epochSeenIn`, as hex).
+    /// it put there or saw (`DeviceSyncState.epochSeenIn`, as hex). Only a confirmed absence counts as gone: unknown
+    /// (the transport hasn't finished a fetch since it started, signed out, or the zone was reset) is never "deleted".
     public enum EpochPresence: Equatable, Sendable {
         /// There: it's remembered as seen.
         case present
-        /// Gone though this device put it there or saw it: deleted with the group ("Delete old copy" after a restore,
-        /// a deleted zone, a tombstone). Sync stops as closed, and nothing is republished.
+        /// Confirmed gone though this device put it there or saw it: deleted with the group ("Delete old copy" after a
+        /// restore, a deleted zone, a tombstone). Sync stops as closed, and nothing is republished.
         case deleted
-        /// Never there as far as this device knows: the main publishes it (it made the group, then stopped, or made it
-        /// on Nearby); a member waits.
+        /// Confirmed not there, and never there as far as this device knows: the main publishes it (it made the group,
+        /// then stopped, or made it on Nearby); a member waits.
         case neverSeen
+        /// Not known yet: wait, and look it up by ID before writing into the group.
+        case unknown
     }
 
-    public static func epochPresence(inICloud: Bool, seenIn: String?, groupHex: String) -> EpochPresence {
-        if inICloud { return .present }
-        return seenIn == groupHex ? .deleted : .neverSeen
+    public static func epochPresence(_ record: EpochRecordPresence, seenIn: String?, groupHex: String) -> EpochPresence {
+        switch record {
+        case .there: .present
+        case .absent: seenIn == groupHex ? .deleted : .neverSeen
+        case .unknown: .unknown
+        }
     }
 
     /// The main's republish rule (Task 16, carry 7): its newest epoch record goes up again if iCloud's is older or it
-    /// was never there; never once it was deleted. `heldEpoch` is the epoch of the record the last fetch held, if any;
-    /// `publishedThisRun` that this device's own save of the current epoch was confirmed (CKSyncEngine doesn't fetch a
-    /// device's own saves back).
+    /// was never there; never once it was deleted, and not while it isn't known. `heldEpoch` is the epoch of the record
+    /// the last fetch held, if any; `publishedThisRun` that this device's own save of the current epoch was confirmed
+    /// (CKSyncEngine doesn't fetch a device's own saves back).
     public static func mainRepublishes(_ presence: EpochPresence, heldEpoch: UInt32?, groupEpoch: UInt32,
                                        publishedThisRun: Bool) -> Bool {
         switch presence {
-        case .deleted: return false
+        case .deleted, .unknown: return false
         case .neverSeen: return true
         case .present: return !publishedThisRun && (heldEpoch ?? 0) < groupEpoch
         }
@@ -130,21 +142,29 @@ public enum SyncGroupRules {
     public enum BeforeWriting: Equatable, Sendable {
         /// Go ahead.
         case write
-        /// Look its epoch record up by ID first: the last fetches didn't report it, and CKSyncEngine's own refetch after
-        /// an expired change token reports no deletions. Gone means the group was deleted.
+        /// Look its epoch record up by ID first: the last fetches didn't report it (CKSyncEngine's own refetch after an
+        /// expired change token reports no deletions), or the transport doesn't know yet. Gone means the group was
+        /// deleted.
         case lookUp
-        /// The record is gone though this device put it there or saw it: the group was deleted. Nothing goes in.
+        /// The record is confirmed gone though this device put it there or saw it: the group was deleted. Nothing goes
+        /// in.
         case closed
     }
 
-    /// A record known to be there and not heard of since the last fetch began or the last upload is looked up; one
-    /// never put there nor seen has nothing to have been deleted (the main publishes it, a member waits); one known to
-    /// be gone closes the group.
-    public static func beforeWriting(heard: Bool, inICloud: Bool, seenIn: String?, groupHex: String) -> BeforeWriting {
-        switch epochPresence(inICloud: inICloud, seenIn: seenIn, groupHex: groupHex) {
-        case .deleted: .closed
-        case .neverSeen: .write
-        case .present: heard ? .write : .lookUp
+    /// `heard`: what a fetch, a confirmed save or a look-up said of the record since the last fetch began or the last
+    /// upload (true there, false deleted), nil if nothing. Heard there is written to; heard deleted (a tombstone, a
+    /// look-up's "not found") closes a group this device put there or saw. Otherwise by presence: confirmed gone closes,
+    /// never there nor seen is written to (the main publishes it, a member waits), known there is looked up, and
+    /// unknown is looked up if this device put it there or saw it. Unknown never closes.
+    public static func beforeWriting(heard: Bool?, record: EpochRecordPresence, seenIn: String?,
+                                     groupHex: String) -> BeforeWriting {
+        let seen = seenIn == groupHex
+        if let heard { return heard || !seen ? .write : .closed }
+        switch epochPresence(record, seenIn: seenIn, groupHex: groupHex) {
+        case .deleted: return .closed
+        case .neverSeen: return .write
+        case .present: return .lookUp
+        case .unknown: return seen ? .lookUp : .write
         }
     }
 

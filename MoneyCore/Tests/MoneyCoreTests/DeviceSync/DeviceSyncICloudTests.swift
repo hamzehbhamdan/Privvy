@@ -200,7 +200,7 @@ import Testing
         books.saw(ICloudRecords2.manifestName(group: Self.group, device: Self.group))
         #expect(books.epochHeard.isEmpty, "a bundle record isn't the epoch record")
         books.saw(epoch)
-        #expect(books.epochHeard == [Self.group])
+        #expect(books.epochHeard == [Self.group: true])
         books.fetchStarting()
         #expect(books.epochHeard.isEmpty, "a new fetch hears it again or not at all")
         #expect(books.ledger.serverNames.contains(epoch), "not heard isn't gone")
@@ -208,9 +208,47 @@ import Testing
         books.uploading()
         #expect(books.epochHeard.isEmpty, "an upload asks again before the next write")
         books.gone(ICloudRecords2.epochPrefix + Self.other)
-        #expect(books.epochHeard == [Self.other], "a deletion is heard too")
+        #expect(books.epochHeard == [Self.other: false], "a deletion is heard too, as deleted")
         books.forgetAll()
         #expect(books.epochHeard.isEmpty)
+    }
+
+    /// Task 16, fix round 1 (I1): whether the zone holds a group's epoch record is unknown until a fetch finished since
+    /// the engine started, and again after a sign-out or a reset forgot everything (`forgetAll`), until the next fetch
+    /// finished: a record the books don't hold then isn't absent. A deleted zone opens delivery on purpose (as
+    /// `handleZoneDeletions` does): its records are known to be gone.
+    @Test func epochPresenceIsUnknownUntilAFetchFinished() {
+        let epoch = ICloudRecords2.epochPrefix + Self.group
+        var books = ICloudBooks()
+        books.ledger.serverNames = [epoch]
+        #expect(books.epochPresence(ofGroup: Self.group) == .unknown, "loaded from disk, before any fetch finished")
+        #expect(books.epochPresence(ofGroup: Self.other) == .unknown)
+        books.engineStarted(fresh: false)
+        books.fetchFinished()
+        #expect(books.epochPresence(ofGroup: Self.group) == .there)
+        #expect(books.epochPresence(ofGroup: Self.other) == .absent)
+
+        // A sign-out (or an account switch, or a reset) forgets everything: unknown, not absent, until a fetch finishes.
+        books.forgetAll()
+        #expect(books.epochPresence(ofGroup: Self.group) == .unknown)
+        #expect(books.epochPresence(ofGroup: Self.other) == .unknown)
+        // The full refetch after it: still unknown while it runs, though it saw the record already.
+        books.engineStarted(fresh: true)
+        books.saw(epoch)
+        #expect(books.epochPresence(ofGroup: Self.group) == .unknown)
+        books.fetchFinished()
+        #expect(books.epochPresence(ofGroup: Self.group) == .there)
+        // A full refetch that finished without it: confirmed absent.
+        books.engineStarted(fresh: true)
+        books.fetchFinished()
+        #expect(books.epochPresence(ofGroup: Self.group) == .absent)
+
+        // A deleted zone, as `handleZoneDeletions` keeps delivery open: confirmed absent at once.
+        books.saw(epoch)
+        let open = books.deliveryOpen
+        books.forgetAll()
+        if open { books.fetchFinished() }
+        #expect(books.epochPresence(ofGroup: Self.group) == .absent)
     }
 
     @Test func anIncrementalFetchKeepsWhatItDidNotSeeAndATombstoneDrops() {

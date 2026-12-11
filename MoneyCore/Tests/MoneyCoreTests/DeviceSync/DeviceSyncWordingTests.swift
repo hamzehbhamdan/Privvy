@@ -211,10 +211,19 @@ import Testing
     @Test func newSentencesArePlain() {
         typealias K = DeviceSyncWording.Keys
         for s in [K.needsAddingAgain(this: "Mac"), K.wrongRecoveryKey, K.codeUsed, K.olderVersionCode, K.needsNewScan,
-                  K.turnedOff(on: "iPhone"), K.newerVersionCode(thisDevice: "iPhone"), K.update(device: "Mac")] {
+                  K.turnedOff(on: "iPhone"), K.newerVersionCode(thisDevice: "iPhone"), K.update(device: "Mac"),
+                  DeviceSyncWording.oldRecoveryCopyLeftInICloud, DeviceSyncWording.oldDataLeftInICloud] {
             // `isPlainSentence` rejects digits; none of these has one.
             #expect(isPlainSentence(s), "\(s)")
         }
+    }
+
+    /// Task 16, fix round 1: iCloud deletes still owed after a few tries are said plainly, with no ID or code.
+    @Test func owedDeleteLinesAreExact() {
+        #expect(DeviceSyncWording.oldRecoveryCopyLeftInICloud
+            == "Finances couldn't remove your old recovery copy from iCloud yet. It will keep trying.")
+        #expect(DeviceSyncWording.oldDataLeftInICloud
+            == "Finances couldn't remove your old synced data from iCloud yet. It will keep trying.")
     }
 
     /// The repeated sentences are one wording: `problem(for:)` says what `Keys` says.

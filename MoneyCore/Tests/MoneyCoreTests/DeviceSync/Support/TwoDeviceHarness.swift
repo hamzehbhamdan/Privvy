@@ -91,8 +91,9 @@ actor SimDevice {
     private(set) var inbox2 = ICloudInbox2()
     private(set) var changeToken = 0
     /// The groups (hex) whose epoch record a fetch, this device's publish or a look-up reported since the last fetch
-    /// began or its last upload (`ICloudBooks.epochHeard`). Memory: a relaunch starts with none.
-    private(set) var epochHeard: Set<String> = []
+    /// began or its last upload (`ICloudBooks.epochHeard`): true there, false deleted. Memory: a relaunch starts with
+    /// none.
+    private(set) var epochHeard: [String: Bool] = [:]
     /// The keys the Nearby listener answers to, from the group as it was when the listener (re)started.
     private(set) var listenerKeys: NearbySessionKeys?
     /// The last thing that went wrong while syncing, as the problem line says it.
@@ -207,7 +208,7 @@ actor SimDevice {
         gate = NearbyPeerGate()
         offer = nil
         shownCode = nil
-        epochHeard = []
+        epochHeard = [:]
         let d = JSONDecoder()
         d.dateDecodingStrategy = .secondsSince1970
         if let s = saved { saved = try d.decode(DeviceSyncState.self, from: SimSecrets.json(s)) }
@@ -376,13 +377,16 @@ actor SimDevice {
         for name in deleted { inbox2.remove(recordName: name) }
         for p in pieces { inbox2.receive(p) }
         changeToken = token
-        epochHeard = []
-        for name in deleted + pieces.map(\.recordName) {
-            if case .epoch(let group)? = ICloudRecords2.parse(name: name) { epochHeard.insert(group) }
+        epochHeard = [:]
+        for name in pieces.map(\.recordName) {
+            if case .epoch(let group)? = ICloudRecords2.parse(name: name) { epochHeard[group] = true }
+        }
+        for name in deleted {
+            if case .epoch(let group)? = ICloudRecords2.parse(name: name) { epochHeard[group] = false }
         }
     }
-    func heardEpoch(of group: String) { epochHeard.insert(group) }
-    func uploading() { epochHeard = [] }
+    func heardEpoch(of group: String) { epochHeard[group] = true }
+    func uploading() { epochHeard = [:] }
     func prune(keeping group: Data, members: Set<SyncDeviceID>) { inbox2.prune(keeping: group, members: members) }
     func consume(_ names: [String]) { for n in names { inbox2.remove(recordName: n) } }
     func accept(_ h: BundleHeader) { inbox2.accept(h) }
@@ -515,6 +519,9 @@ struct SimCloud: Sendable {
     private var generations: [String: UInt64] = [:]
     /// Today's bundle records (format 1), by engine ID.
     var legacy: [String: Data] = [:]
+    /// iCloud can't be reached for deletes now (offline, a server error): every delete a device owes stays owed
+    /// (Task 16, fix round 1).
+    var failingDeletes = false
 
     var names: [String] { records.keys.sorted() }
     var pieces: [ICloudPiece2] { names.compactMap { records[$0]?.piece } }

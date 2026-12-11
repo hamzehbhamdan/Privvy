@@ -218,11 +218,28 @@ import Testing
     /// Carry 7 and 8: a record this device put there or saw that's gone means the group was deleted; never there means
     /// the main publishes it and a member waits. Another group's memory counts as never seen.
     @Test func epochPresenceRemembersOnlyThisGroup() {
-        #expect(SyncGroupRules.epochPresence(inICloud: true, seenIn: nil, groupHex: "aa") == .present)
-        #expect(SyncGroupRules.epochPresence(inICloud: true, seenIn: "bb", groupHex: "aa") == .present)
-        #expect(SyncGroupRules.epochPresence(inICloud: false, seenIn: "aa", groupHex: "aa") == .deleted)
-        #expect(SyncGroupRules.epochPresence(inICloud: false, seenIn: "bb", groupHex: "aa") == .neverSeen)
-        #expect(SyncGroupRules.epochPresence(inICloud: false, seenIn: nil, groupHex: "aa") == .neverSeen)
+        #expect(SyncGroupRules.epochPresence(.there, seenIn: nil, groupHex: "aa") == .present)
+        #expect(SyncGroupRules.epochPresence(.there, seenIn: "bb", groupHex: "aa") == .present)
+        #expect(SyncGroupRules.epochPresence(.absent, seenIn: "aa", groupHex: "aa") == .deleted)
+        #expect(SyncGroupRules.epochPresence(.absent, seenIn: "bb", groupHex: "aa") == .neverSeen)
+        #expect(SyncGroupRules.epochPresence(.absent, seenIn: nil, groupHex: "aa") == .neverSeen)
+    }
+
+    /// Task 16, fix round 1 (I1): what the transport doesn't know yet (books not loaded, a sign-out, the refetch after a
+    /// reset) is never "deleted": no rule closes the group on it, the main doesn't republish into it, and a device that
+    /// put the record there or saw it looks it up before writing.
+    @Test func anUnknownRecordNeverClosesTheGroup() {
+        for seen in [nil, "aa", "bb"] as [String?] {
+            #expect(SyncGroupRules.epochPresence(.unknown, seenIn: seen, groupHex: "aa") == .unknown)
+            let before = SyncGroupRules.beforeWriting(heard: nil, record: .unknown, seenIn: seen, groupHex: "aa")
+            #expect(before != .closed)
+            #expect(before == (seen == "aa" ? .lookUp : .write))
+            for held in [nil, 1, 3, 9] as [UInt32?] {
+                for own in [false, true] {
+                    #expect(!SyncGroupRules.mainRepublishes(.unknown, heldEpoch: held, groupEpoch: 3, publishedThisRun: own))
+                }
+            }
+        }
     }
 
     /// Carry 7: the main republishes an older or never-seen record, never a deleted one, and not its own save confirmed
@@ -246,16 +263,22 @@ import Testing
     /// heard of since the last fetch began or its last upload; one known gone closes the group; one never there nor
     /// seen is written to (the main publishes it, a member waits).
     @Test func beforeWritingALostRecordIsLookedUp() {
-        func check(heard: Bool, there: Bool, seen: String?) -> SyncGroupRules.BeforeWriting {
-            SyncGroupRules.beforeWriting(heard: heard, inICloud: there, seenIn: seen, groupHex: "aa")
+        func check(heard: Bool?, _ record: EpochRecordPresence, seen: String?) -> SyncGroupRules.BeforeWriting {
+            SyncGroupRules.beforeWriting(heard: heard, record: record, seenIn: seen, groupHex: "aa")
         }
-        #expect(check(heard: true, there: true, seen: "aa") == .write)
-        #expect(check(heard: false, there: true, seen: "aa") == .lookUp)
-        #expect(check(heard: false, there: true, seen: nil) == .lookUp)
-        #expect(check(heard: false, there: false, seen: "aa") == .closed)
-        #expect(check(heard: true, there: false, seen: "aa") == .closed)
-        #expect(check(heard: false, there: false, seen: nil) == .write)
-        #expect(check(heard: false, there: false, seen: "bb") == .write)
+        // Heard there since the last fetch began or upload: written to.
+        #expect(check(heard: true, .there, seen: "aa") == .write)
+        #expect(check(heard: true, .unknown, seen: "aa") == .write)
+        // Not heard: a record known there is looked up; one confirmed gone though seen closes; never there is written.
+        #expect(check(heard: nil, .there, seen: "aa") == .lookUp)
+        #expect(check(heard: nil, .there, seen: nil) == .lookUp)
+        #expect(check(heard: nil, .absent, seen: "aa") == .closed)
+        #expect(check(heard: nil, .absent, seen: nil) == .write)
+        #expect(check(heard: nil, .absent, seen: "bb") == .write)
+        // Heard deleted (a tombstone, a look-up's "not found"): closed if this device put it there or saw it.
+        #expect(check(heard: false, .absent, seen: "aa") == .closed)
+        #expect(check(heard: false, .unknown, seen: "aa") == .closed)
+        #expect(check(heard: false, .absent, seen: nil) == .write)
     }
 
     /// Carry 20: a keyring whose last record is its group's close (Off couldn't delete it) is never resumed; the

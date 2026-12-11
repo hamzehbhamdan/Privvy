@@ -89,12 +89,12 @@ struct ICloudBooks: Sendable {
     private(set) var fullFetchDone = false
     /// The names a pending full fetch saw so far.
     private(set) var seen: Set<String> = []
-    /// The groups (hex) whose epoch record a fetch, a confirmed save or a look-up reported, there or deleted, since the
-    /// last fetch began or this device's last upload. In memory only: a launch starts with none. When its change token
-    /// expires, CKSyncEngine fetches the zone again from the start on its own, and that fetch reports no deletions: a
-    /// record deleted meanwhile is only not reported. So before anything goes into a group not heard of, its epoch
-    /// record is looked up by ID (`ICloudTransport.lookUpEpochRecord`).
-    private(set) var epochHeard: Set<String> = []
+    /// The groups (hex) whose epoch record a fetch, a confirmed save or a look-up reported since the last fetch began
+    /// or this device's last upload: true there, false deleted. In memory only: a launch starts with none. When its
+    /// change token expires, CKSyncEngine fetches the zone again from the start on its own, and that fetch reports no
+    /// deletions: a record deleted meanwhile is only not reported. So before anything goes into a group not heard of,
+    /// its epoch record is looked up by ID (`ICloudTransport.lookUpEpochRecord`).
+    private(set) var epochHeard: [String: Bool] = [:]
 
     /// Decides from the files read whether the transport may start. Any file there but unreadable now (an iPhone not
     /// unlocked since it started) means wait: nothing starts and nothing is deleted. A file that doesn't decode (damaged,
@@ -128,7 +128,7 @@ struct ICloudBooks: Sendable {
     mutating func saw(_ name: String) {
         ledger.serverNames.insert(name)
         if fullFetchPending { seen.insert(name) }
-        heard(name)
+        heard(name, there: true)
     }
 
     /// A record of the zone was deleted.
@@ -137,18 +137,25 @@ struct ICloudBooks: Sendable {
         ledger.systemFields[name] = nil
         seen.remove(name)
         inbox.remove(recordName: name)
-        heard(name)
+        heard(name, there: false)
     }
 
-    private mutating func heard(_ name: String) {
-        if case .epoch(let group)? = ICloudRecords2.parse(name: name) { epochHeard.insert(group) }
+    private mutating func heard(_ name: String, there: Bool) {
+        if case .epoch(let group)? = ICloudRecords2.parse(name: name) { epochHeard[group] = there }
     }
 
     /// A fetch begins: what the epoch records are is heard again from it.
-    mutating func fetchStarting() { epochHeard = [] }
+    mutating func fetchStarting() { epochHeard = [:] }
 
     /// This device uploads a bundle: the next thing it puts in a group checks the group's epoch record again.
-    mutating func uploading() { epochHeard = [] }
+    mutating func uploading() { epochHeard = [:] }
+
+    /// Whether the zone holds `group`'s epoch record: unknown until a fetch finished since the engine started, or since
+    /// a sign-out or reset forgot everything (a deleted zone opens delivery on purpose: then it's known to be absent).
+    func epochPresence(ofGroup group: String) -> EpochRecordPresence {
+        guard deliveryOpen else { return .unknown }
+        return ledger.serverNames.contains(ICloudRecords2.epochPrefix + group) ? .there : .absent
+    }
 
     /// The engine finished a fetch. After a full one, every name it didn't see (nor this device saved meanwhile) is
     /// gone from the zone: dropped from the names and the inbox.

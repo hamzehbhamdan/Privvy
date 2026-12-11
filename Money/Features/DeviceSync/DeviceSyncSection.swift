@@ -199,6 +199,9 @@ struct DeviceSyncSection: View {
                 } else if sync.isOn {
                     DeviceSyncStatusLine()
                 }
+                if let line = sync.iCloudCleanupLine, !app.isDemo {
+                    Text(line).font(Typography.tiny).foregroundStyle(Theme.rust)
+                }
                 if sync.canUndoFirstSync && !app.isDemo {
                     Button("Undo first sync") { confirmUndo = true }
                         .buttonStyle(.pillGhost)

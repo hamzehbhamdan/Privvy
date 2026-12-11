@@ -37,12 +37,16 @@ struct MacDeviceSyncSettings: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(DeviceSyncID.mode)
 
-            if app.isDemo || sync.isOn || sync.canUndoFirstSync || error != nil || AppProfile.isSyncTest {
+            if app.isDemo || sync.isOn || sync.canUndoFirstSync || error != nil || AppProfile.isSyncTest
+                || sync.iCloudCleanupLine != nil {
                 Section {
                     if app.isDemo {
                         Text("Sync pauses during the demo and picks up when it ends.").foregroundStyle(Theme.muted)
                     } else if sync.isOn {
                         DeviceSyncStatusLine()
+                    }
+                    if let line = sync.iCloudCleanupLine, !app.isDemo {
+                        Text(line).foregroundStyle(Theme.rust)
                     }
                     if let error {
                         Text(error).foregroundStyle(Theme.rust)

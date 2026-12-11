@@ -298,15 +298,16 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
         }
     }
 
-    /// Whether the zone holds `groupID`'s epoch record, as last fetched.
-    public func hasEpochRecord(groupID: Data) -> Bool {
-        state.withLock { $0.books.ledger.serverNames.contains(ICloudRecords2.epochPrefix + ICloudRecords2.hex(groupID)) }
+    /// Whether the zone holds `groupID`'s epoch record, as last fetched: unknown until a fetch finished since this
+    /// transport started, or since a sign-out or a reset (`ICloudBooks.epochPresence`).
+    public func epochRecordPresence(groupID: Data) -> EpochRecordPresence {
+        state.withLock { $0.books.epochPresence(ofGroup: ICloudRecords2.hex(groupID)) }
     }
 
-    /// Whether a fetch, a confirmed save or a look-up reported `groupID`'s epoch record (there, or deleted) since the
-    /// last fetch began or this device's last upload (`ICloudBooks.epochHeard`).
-    public func epochRecordHeard(groupID: Data) -> Bool {
-        state.withLock { $0.books.epochHeard.contains(ICloudRecords2.hex(groupID)) }
+    /// What a fetch, a confirmed save or a look-up said of `groupID`'s epoch record since the last fetch began or this
+    /// device's last upload: true there, false deleted, nil nothing (`ICloudBooks.epochHeard`).
+    public func epochRecordHeard(groupID: Data) -> Bool? {
+        state.withLock { $0.books.epochHeard[ICloudRecords2.hex(groupID)] }
     }
 
     /// Asks the server for `groupID`'s epoch record by its ID, with no fields (nothing of it is read): true if it's
@@ -411,22 +412,25 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
         log.info("icloud group removed: \(names.count) records")
     }
 
-    /// Deletes the v1 records under `engineID`, if any are known. Best effort: logged, tried again on a later call.
-    public func removeLegacyRecords(engineID: String) async {
-        guard let engine = engine() else { return }
+    /// Deletes the v1 records under `engineID`. Their names are known only from a fetch, so one runs first if none
+    /// finished since this transport started. Returns once none is left (none there counts), and throws if iCloud
+    /// couldn't be reached or a deletion is still pending: the caller keeps it owed (`ICloudOwedDeletes`).
+    public func removeLegacyRecords(engineID: String) async throws {
+        guard let engine = engine() else { throw DeviceSyncError.filesUnavailable }
+        if !state.withLock({ $0.books.deliveryOpen }) { try await fetchNow() }
         let names: Set<String> = state.withLock { s in
             Set(s.books.ledger.serverNames.union(s.books.ledger.systemFields.keys).filter {
                 ICloudChunks.legacyOwner(ofRecordName: $0) == engineID
             })
         }
-        guard !names.isEmpty else { return }
-        do {
-            try await delete(names, engine: engine)
-            log.info("icloud records from before the update removed: \(names.count) records")
-        } catch {
-            let code = Self.errorCode(error)
-            log.error("icloud records from before the update not removed, code \(code)")
-        }
+        try await delete(names, engine: engine)
+        if !names.isEmpty { log.info("icloud records from before the update removed: \(names.count) records") }
+    }
+
+    /// The signed-in iCloud account's user record name in this app's container, or nil if it can't be had now. Only
+    /// to tell one account from another (`ICloudOwedDeletes.account`); never logged.
+    public static func accountName() async -> String? {
+        try? await CKContainer(identifier: ICloudChunks.containerID).userRecordID().recordName
     }
 
     private func delete(_ names: Set<String>, engine: CKSyncEngine) async throws {

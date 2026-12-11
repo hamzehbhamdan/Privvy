@@ -263,6 +263,47 @@ extension DeviceSyncSimulationTests {
         #expect(world.group(world.mac)?.epoch == e0 + 3)
     }
 
+    /// Task 16, fix round 1 (I2, I3, Q1): iCloud refuses deletes while the Mac goes to Nearby with its record from
+    /// before the update still there (it never uploaded in the new format), and the main turns sync off with the
+    /// recovery key on. Nothing owed is dropped: the old record and the recovery copy stay owed through the switch and
+    /// Off, the person is told after a few tries, and both go on the next try that iCloud takes, with sync off.
+    @Test func deletesOwedInICloudGoOnALaterTry() async throws {
+        let world = try await Self.groupWorld(.iCloud)
+        _ = try await world.turnOnRecovery()
+        try await world.roundTrip()
+        let g = try #require(world.group(world.phone))
+        let hex = ICloudRecords2.hex(g.groupID)
+        try #require(world.cloud.recovery(of: g.groupID) != nil && world.cloud.recoveryBanks(of: g.groupID) != nil)
+        let macEngine = world.mac.deviceID
+        world.cloud.legacy[macEngine] = Data([1])
+
+        world.cloud.failingDeletes = true
+        try await world.turnOn(world.mac, .nearby)
+        try await world.turnOff(world.phone, removeSyncedBanks: false)
+        #expect(await world.phone.mode == .off)
+        #expect(world.cloud.recovery(of: g.groupID) != nil && world.cloud.recoveryBanks(of: g.groupID) != nil)
+        #expect(world.cloud.legacy[macEngine] != nil)
+        #expect(await world.phone.saved?.iCloudOwed.recoverySeals == [hex], "Off dropped the recovery copy's delete")
+        #expect(await world.mac.saved?.iCloudOwed.legacyEngines == [macEngine], "Nearby dropped the old record's delete")
+
+        for _ in 0..<ICloudOwedDeletes.tellAfter {
+            await world.settleOwed(world.phone)
+            await world.settleOwed(world.mac)
+        }
+        #expect(await world.phone.saved?.iCloudOwed.line == DeviceSyncWording.oldRecoveryCopyLeftInICloud)
+        #expect(await world.mac.saved?.iCloudOwed.line == DeviceSyncWording.oldDataLeftInICloud)
+
+        world.cloud.failingDeletes = false
+        await world.settleOwed(world.phone)
+        await world.settleOwed(world.mac)
+        #expect(world.cloud.recovery(of: g.groupID) == nil && world.cloud.recoveryBanks(of: g.groupID) == nil)
+        #expect(world.cloud.legacy[macEngine] == nil)
+        #expect(await world.phone.saved?.iCloudOwed.isEmpty == true)
+        #expect(await world.mac.saved?.iCloudOwed.isEmpty == true)
+        #expect(await world.phone.saved?.iCloudOwed.line == nil)
+        #expect(await world.mac.saved?.iCloudOwed.line == nil)
+    }
+
     /// The iPhone is lost; a new iPhone restores with the recovery key: the old main's data, its banks still linked
     /// (their tokens in the new iPhone's vault), the Mac's bundle merged as the one first sync. The Mac joins the new
     /// group by its code with no first sync of its own and none again on the iPhone. "Delete old copy" removes the old
