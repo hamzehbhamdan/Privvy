@@ -111,7 +111,7 @@ public struct Account: Identifiable, Hashable, Codable, Sendable {
         self.historyReliableFrom = historyReliableFrom
     }
 
-    /// Whether the account counts: in net worth and not hidden. Its rows show in lists, search and spending only then.
+    /// In net worth and not hidden: only then do the account's rows count in lists, search and spending.
     public var isCounted: Bool { includeInNetWorth && !isHidden }
 
     /// Signed contribution to net worth today: banks/investments add, cards/loans subtract.
@@ -542,12 +542,9 @@ public struct ManualAsset: Identifiable, Hashable, Codable, Sendable {
         self.updatedAt = updatedAt
     }
 
-    /// A manual asset's dated values are snapshots on an account id of its own: this prefix, then the asset's id.
+    /// A manual asset's dated values are snapshots under an account id of its own: this prefix and the asset's id.
     public static let snapshotAccountPrefix = "manual:"
-
-    /// The account id the asset with this id keeps its values under.
     public static func snapshotAccountID(_ id: UUID) -> String { snapshotAccountPrefix + id.uuidString }
-
     public var snapshotAccountID: String { Self.snapshotAccountID(id) }
 
     /// The asset's dated values, oldest first, from `snapshots` (any mix of accounts).

@@ -40,9 +40,9 @@ public protocol LedgerStore: Sendable {
     func setTransactionCategory(id: String, categoryID: CategoryID?, note: String?) async throws
     /// Sets or clears ("") only the note; the category and its source are left as they are.
     func setTransactionNote(id: String, note: String) async throws
-    /// Writes pipeline results (category and source). `handSet` holds the hand-set categories the results were worked
-    /// out from (a row not in it had none): a row whose hand-set category is different now was edited meanwhile, and
-    /// is left for the edit's own recompute. Nil writes every row.
+    /// Writes pipeline results (category and source), except to a row whose hand-set category isn't the one in
+    /// `handSet` (the ones the results were worked out from; absent means none): it was edited meanwhile, and its edit
+    /// gets its own recompute. Nil writes every row.
     func applyCategorization(_ results: [String: (CategoryID, CategorySource)], ifHandSetIs handSet: [String: CategoryID]?) async throws
     func setTransferPairs(_ pairs: [String: String]) async throws
     func setPossibleDuplicates(_ ids: Set<String>) async throws

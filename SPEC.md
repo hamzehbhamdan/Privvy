@@ -280,7 +280,7 @@ Inputs: 12 full months of spending by category (net of refunds), this month's sp
 - Daily rate = `w × (spent excluding recurring ÷ days elapsed) + (1 − w) × (baseline excluding recurring ÷ days in month)`, where `w = days elapsed ÷ days in month`. Fixed categories have a rate of 0.
 - Projected = spent + upcoming + daily rate × days after today.
 - Status: on track when projected ≤ target, close when ≤ 110% of target, otherwise over pace.
-- Safe to spend per day = (plan total − spent − upcoming recurring) ÷ days left including today. "Days left" on every screen, in `finances budget` and in the widget counts today.
+- Safe to spend per day = (plan total − spent − upcoming recurring) ÷ days left including today. "Days left" on every screen and in `finances budget` counts today, and the widget's safe per day divides by the same count.
 
 Each month's budget is editable and saved with that month.
 

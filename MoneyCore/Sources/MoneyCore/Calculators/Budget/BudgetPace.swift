@@ -2,7 +2,7 @@ import Foundation
 
 extension BudgetEngine {
     /// Pace and summary for a month against `plan` (spec 7.7). Works for the current month and past months
-    /// (a past month behaves as if today were its last day; a future month as if no day had elapsed).
+    /// (a past month paces as if today were its last day and has no days left; a future month as if no day had elapsed).
     ///
     /// Per line, with `E` = days elapsed, `D` = days in month, `L = D − E` days after today, `A = max(0, spent − paidRecurring)`
     /// and `R = max(0, baseline − recurringMonthly)` where `paidRecurring = max(0, recurringMonthly − upcoming)`
@@ -58,7 +58,6 @@ extension BudgetEngine {
     }
 
     /// Days of `month` from `today` on, today included: every day before the month starts, none after it ends.
-    /// The budget screens, `finances budget` and the widget show this as days left.
     public static func daysLeft(in month: MonthKey, today: DayKey) -> Int {
         if today < month.firstDay { return month.daysInMonth }
         if today > month.lastDay { return 0 }

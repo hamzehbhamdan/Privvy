@@ -23,7 +23,7 @@ public struct RuleImpact: Hashable, Sendable {
     public var changed: Int
     /// Matched rows that a stronger existing rule keeps.
     public var shadowed: Int
-    /// Matched rows the person categorized by hand, which keep that category (`Categorizer.pinnedCategory`).
+    /// Matched rows the person categorized by hand, which keep that category.
     public var handSet: Int
     /// Up to five matched rows, newest first.
     public var samples: [Transaction]
@@ -40,7 +40,7 @@ public enum RulePreview {
             guard Categorizer.matches(rule, r.txn, merchant: merchant) else { continue }
             matched += 1
             samples.append(r)
-            if Categorizer.pinnedCategory(r.txn) != nil {
+            if r.txn.userCategoryID != nil {
                 handSet += 1
             } else if others.contains(where: { Categorizer.matches($0, r.txn, merchant: merchant) }) {
                 shadowed += 1
