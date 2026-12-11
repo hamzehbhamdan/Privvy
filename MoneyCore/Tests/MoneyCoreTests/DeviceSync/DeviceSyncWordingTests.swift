@@ -206,6 +206,14 @@ import Testing
         #expect(K.wrongRecoveryKey == "That key doesn't match. Check it and try again.")
         #expect(K.confirmLastGroup == "Type the last group of four to confirm.")
         #expect(K.restoreTitle == "Restore with recovery key")
+        #expect(K.scanThis(onYour: "iPhone") == "Scan this with Finances on your iPhone.")
+        #expect(K.iCloudChoiceDetail == "Works anywhere. Encrypted on your devices with a key only your devices have. Apple can't read it.")
+        #expect(K.iCloudInfo == "iCloud works anywhere, encrypted on your devices with a key only your devices have. Apple can't read it.")
+        #expect(K.newRecoveryKeyOffer == "Make a new recovery key so you can restore again.")
+        #expect(K.scannerInstruction
+            == "On your Mac, choose Pair iPhone in Settings \u{203A} Sync, then point this camera at its code.")
+        #expect(K.restoring == "Restoring\u{2026}")
+        for s in [K.scanThis(onYour: "Mac"), K.newRecoveryKeyOffer, K.scannerInstruction] { #expect(isPlainSentence(s), "\(s)") }
     }
 
     @Test func newSentencesArePlain() {

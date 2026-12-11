@@ -155,7 +155,8 @@ final class DeviceSyncController {
     @ObservationIgnored let legacyPairings: any PairingStore = AppProfile.pairingStore()
     @ObservationIgnored let keyrings: any SyncKeyringStore = AppProfile.keyringStore()
     /// The keyring as last read or written (nil before the first read, or after a read failed: read again).
-    @ObservationIgnored var keyringRead: Result<SyncKeyring?, Error>?
+    /// Observed: Settings' restore row waits on it (an iPhone's first unlock).
+    var keyringRead: Result<SyncKeyring?, Error>?
     /// The old pairing is still in the Keychain, as last looked.
     @ObservationIgnored var hasLegacyPairing = false
     /// An old Mac's service was seen while joined or needing a new scan: the line says to update it.

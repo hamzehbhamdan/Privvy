@@ -57,5 +57,23 @@ extension DeviceSyncWording {
         public static let confirmLastGroup = "Type the last group of four to confirm."
 
         public static let restoreTitle = "Restore with recovery key"
+
+        /// On a device showing a join code, over it: the other device (`device`, "iPhone") scans it.
+        public static func scanThis(onYour device: String) -> String { "Scan this with Finances on your \(device)." }
+
+        /// The iCloud choice's line under "Works anywhere. ".
+        public static let iCloudChoiceDetail = "Works anywhere. " + encryptedNote
+
+        /// The info text's last sentence, about iCloud.
+        public static let iCloudInfo = "iCloud works anywhere, encrypted on your devices with a key only your devices have. Apple can't read it."
+
+        /// After a restore: the key that was used opened a group that's gone, so a new one is offered.
+        public static let newRecoveryKeyOffer = "Make a new recovery key so you can restore again."
+
+        /// On the iPhone's scanner: where the code is.
+        public static let scannerInstruction = "On your Mac, choose Pair iPhone in Settings \u{203A} Sync, then point this camera at its code."
+
+        /// While a restore imports.
+        public static let restoring = "Restoring\u{2026}"
     }
 }

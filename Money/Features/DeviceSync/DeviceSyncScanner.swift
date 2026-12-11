@@ -16,7 +16,9 @@ struct DeviceSyncScanner: View {
     @State private var cameraFailed = false
     @State private var pairing = false
     @State private var error: String?
-    /// Moves on after a pairing that didn't go through, so the camera reads the same code again.
+    /// The last scan didn't go through: "Scan again" lets the camera read the same code again (it never does by itself,
+    /// so a code the main cancelled isn't asked about over and over).
+    @State private var failed = false
     @State private var attempt = 0
     #if DEBUG
     @State private var pasted = ""
@@ -32,7 +34,7 @@ struct DeviceSyncScanner: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("On your Mac, open Finances › Settings › Sync, choose Nearby, then Pair iPhone. Point this camera at the code it shows.")
+                    Text(DeviceSyncWording.Keys.scannerInstruction)
                         .font(Typography.sub).foregroundStyle(Theme.muted)
                     // Bound already (by iCloud or Nearby): a different Mac's code starts over.
                     if sync.isPaired || sync.peerName != nil {
@@ -42,12 +44,22 @@ struct DeviceSyncScanner: View {
                     if pairing {
                         HStack(spacing: 8) {
                             ProgressView()
-                            Text("Pairing\u{2026}").font(Typography.sub).foregroundStyle(Theme.muted)
+                            // The main says Add? on its own screen (below); a device that isn't the main waits for it.
+                            Text(sync.mayLead(sync.keyring) ? "Pairing\u{2026}" : DeviceSyncWording.Keys.waiting(for: sync.otherDevice))
+                                .font(Typography.sub).foregroundStyle(Theme.muted)
                         }
                     }
                     if let error {
                         Text(error).font(Typography.sub).foregroundStyle(Theme.rust)
                             .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if failed && !pairing {
+                        Button("Scan again") {
+                            error = nil
+                            failed = false
+                            attempt += 1
+                        }
+                        .buttonStyle(.pill)
                     }
                     #if DEBUG
                     pasteField
@@ -62,11 +74,7 @@ struct DeviceSyncScanner: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
         }
-        .alert(sync.pendingAdd.map { DeviceSyncWording.Keys.addPrompt(name: $0.name) } ?? "",
-               isPresented: Binding(get: { sync.pendingAdd != nil }, set: { _ in })) {
-            Button("Add") { sync.answerAdd(true) }
-            Button("Cancel", role: .cancel) { sync.answerAdd(false) }
-        }
+        .deviceSyncAddPrompt()
         .task { await checkCamera() }
         // Back from Settings with the camera allowed (or from anywhere): look again, unless it's already scanning.
         .onChange(of: scenePhase) { _, phase in
@@ -84,7 +92,7 @@ struct DeviceSyncScanner: View {
                 Text("The camera couldn't start. Close this and try again.")
                     .font(Typography.sub).foregroundStyle(Theme.rust)
             } else {
-                QRScannerView(attempt: attempt, found: { pair($0) }, failed: { cameraFailed = true })
+                QRScannerView(attempt: attempt, found: { if !failed { pair($0) } }, failed: { cameraFailed = true })
                     .aspectRatio(1, contentMode: .fit)
                     .clipShape(.rect(cornerRadius: 14))
                     .accessibilityLabel("Camera")
@@ -159,6 +167,7 @@ struct DeviceSyncScanner: View {
         guard !pairing else { return }
         pairing = true
         error = nil
+        failed = false
         Task {
             defer { pairing = false }
             let sync = app.deviceSync
@@ -168,8 +177,7 @@ struct DeviceSyncScanner: View {
                 dismiss()
             } else {
                 self.error = sync.joinProblem
-                // The same code can be scanned again.
-                attempt += 1
+                failed = true
             }
         }
     }

@@ -20,6 +20,11 @@ enum DeviceSyncID {
     static let pasteButton = "deviceSync.pasteCode.paste"
     static let pastePair = "deviceSync.pasteCode.pair"
     static let testProfile = "deviceSync.testProfile"
+    static let joinCode = "deviceSync.joinCode"
+    static let addConfirm = "deviceSync.addConfirm"
+    static let removeDevice = "deviceSync.removeDevice"
+    static let recoveryRow = "deviceSync.recoveryRow"
+    static let restoreRow = "deviceSync.restoreRow"
 }
 
 /// The three ways to sync, in Settings' words.
@@ -34,7 +39,7 @@ struct DeviceSyncChoice: Identifiable {
     var detail: String? {
         switch mode {
         case .off: nil
-        case .iCloud: "Works anywhere. End-to-end encrypted only with Advanced Data Protection on."
+        case .iCloud: DeviceSyncWording.Keys.iCloudChoiceDetail
         case .nearby: "Directly between your iPhone and Mac. Nothing leaves them."
         }
     }
@@ -160,15 +165,17 @@ private struct DeviceSyncFirstSyncToast: ViewModifier {
 }
 
 #if os(iOS)
-/// Settings › Sync with Mac (the spec's "What the person sees"): Off, iCloud or Nearby, the pairing, the status line,
-/// and Undo first sync while it's offered.
+/// Settings › Sync with Mac (design §11): Off, iCloud or Nearby, the devices and how to add or remove one, the
+/// recovery key, the status line, and Undo first sync while it's offered.
 struct DeviceSyncSection: View {
     @Environment(AppModel.self) private var app
     @State private var scanning = false
-    @State private var confirmUnpair = false
+    @State private var confirmLeave = false
     @State private var confirmUndo = false
+    @State private var recovering = false
+    @State private var restoring = false
 
-    static let info = "Your iPhone links and refreshes your banks, and your Mac gets them from it. Categories, notes, rules and budgets you change on either one reach the other. Bank sign-ins and Plaid keys never leave this phone.\n\nNearby needs Finances open on your Mac, on the same Wi-Fi or close by. iCloud works anywhere. It's end-to-end encrypted only with Advanced Data Protection on."
+    static let info = "Your iPhone links and refreshes your banks, and your Mac gets them from it. Categories, notes, rules and budgets you change on either one reach the other. Bank sign-ins and Plaid keys never leave this phone.\n\nNearby needs Finances open on your Mac, on the same Wi-Fi or close by. " + DeviceSyncWording.Keys.iCloudInfo
 
     var body: some View {
         let sync = app.deviceSync
@@ -186,7 +193,7 @@ struct DeviceSyncSection: View {
                             guard choice.mode != sync.mode else { return }
                             Task { await sync.setMode(choice.mode) }
                         } extra: {
-                            if choice.mode == .nearby && sync.mode == .nearby { pairing(sync) }
+                            EmptyView()
                         }
                     }
                 }
@@ -198,9 +205,27 @@ struct DeviceSyncSection: View {
                         .font(Typography.tiny).foregroundStyle(Theme.muted)
                 } else if sync.isOn {
                     DeviceSyncStatusLine()
+                } else if let problem = sync.problem {
+                    // Sync is off: what stopped it from turning on, and the iCloud deletes still owed.
+                    Text(problem).font(Typography.sub).foregroundStyle(Theme.rust)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier(DeviceSyncID.status)
                 }
                 if let line = sync.iCloudCleanupLine, !app.isDemo {
                     Text(line).font(Typography.tiny).foregroundStyle(Theme.rust)
+                }
+                if sync.isOn && !app.isDemo {
+                    // Join works in either mode: the devices, "Add a device…", "Pair again", Leave.
+                    DeviceSyncDevices(addDevice: { scanning = true }, leaveSync: { confirmLeave = true })
+                    if sync.mode == .iCloud && sync.isMain { recoveryRow(sync) }
+                    Text(DeviceSyncWording.Keys.encryptedNote)
+                        .font(Typography.tiny).foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if sync.canOfferRestore && !app.isDemo {
+                    Button(DeviceSyncWording.Keys.restoreTitle) { restoring = true }
+                        .buttonStyle(.pillGhost)
+                        .accessibilityIdentifier(DeviceSyncID.restoreRow)
                 }
                 if sync.canUndoFirstSync && !app.isDemo {
                     Button("Undo first sync") { confirmUndo = true }
@@ -212,10 +237,13 @@ struct DeviceSyncSection: View {
         }
         .task { await sync.checkICloud() }
         .sheet(isPresented: $scanning) { DeviceSyncScanner() }
-        .confirmationDialog("Unpair your Mac?", isPresented: $confirmUnpair, titleVisibility: .visible) {
-            Button("Unpair", role: .destructive) { Task { await sync.unpair() } }
-        } message: {
-            Text("Sync turns off. Each device keeps what it has.")
+        .sheet(isPresented: $recovering) { DeviceSyncRecoveryView() }
+        .sheet(isPresented: $restoring) { DeviceSyncRestoreView() }
+        // The scanner shows "Add?" itself while it's up.
+        .deviceSyncAddPrompt(active: !scanning)
+        .deviceSyncOldCopyPrompt()
+        .confirmationDialog("Leave sync?", isPresented: $confirmLeave, titleVisibility: .visible) {
+            Button("Leave", role: .destructive) { Task { await sync.leave() } }
         }
         .confirmationDialog("Undo the first sync?", isPresented: $confirmUndo, titleVisibility: .visible) {
             Button("Undo first sync", role: .destructive) { Task { await sync.undoFirstSync() } }
@@ -224,26 +252,25 @@ struct DeviceSyncSection: View {
         }
     }
 
-    /// Under Nearby: who it's paired with, or the way to pair.
-    @ViewBuilder private func pairing(_ sync: DeviceSyncController) -> some View {
-        if sync.isPaired {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
-                    Text("Paired with \(sync.peerName ?? sync.otherDevice)")
-                        .font(Typography.sub).foregroundStyle(Theme.ink)
-                    Text("\u{00B7}").font(Typography.sub).foregroundStyle(Theme.faint)
-                    Button("Unpair") { confirmUnpair = true }
-                        .font(Typography.sub.weight(.medium)).tint(Theme.accent)
-                        .accessibilityIdentifier(DeviceSyncID.unpair)
+    /// "Recovery key  Off ›" (or On), iCloud mode on the main only; after a restore it also offers a new key.
+    @ViewBuilder private func recoveryRow(_ sync: DeviceSyncController) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Button { recovering = true } label: {
+                HStack {
+                    Text("Recovery key").font(Typography.body).foregroundStyle(Theme.ink)
+                    Spacer(minLength: 0)
+                    Text(sync.isRecoveryOn ? "On" : "Off").font(Typography.body).foregroundStyle(Theme.muted)
+                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Theme.faint)
                 }
-                Button("Pair with a new Mac") { scanning = true }
-                    .font(Typography.tiny).tint(Theme.accent)
-                    .accessibilityIdentifier(DeviceSyncID.pair)
+                .contentShape(.rect)
             }
-        } else {
-            Button("Pair with Mac") { scanning = true }
-                .buttonStyle(.pill)
-                .accessibilityIdentifier(DeviceSyncID.pair)
+            .buttonStyle(.plain)
+            .accessibilityIdentifier(DeviceSyncID.recoveryRow)
+            if sync.offerNewRecoveryKey {
+                Text(DeviceSyncWording.Keys.newRecoveryKeyOffer)
+                    .font(Typography.tiny).foregroundStyle(Theme.muted)
+            }
         }
     }
 }
