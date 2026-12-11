@@ -3,9 +3,8 @@ import Synchronization
 import Testing
 @testable import MoneyCore
 
-// The two-device simulation: devices, the shared transport, and what the invariants read. Each device runs the real
-// `DeviceSyncCoordinator` (the steps that moved there from the controller); the controller's other steps are mirrored
-// in `SimWorld` (TwoDeviceWorld.swift). Every build and merge goes through the real `DeviceSyncApply`,
+// The two-device simulation: devices, the shared transport, and what the invariants read. Each device runs the app's
+// own `DeviceSyncCoordinator`; the harness mirrors the controller's other steps in `SimWorld` (TwoDeviceWorld.swift). Every build and merge goes through the real `DeviceSyncApply`,
 // `DeviceSyncCodec` and `DeviceSyncExtrasCodec` over a real in-memory store.
 
 /// Something the simulation found wrong. The description names the seed, the step and the operations so far.
@@ -85,7 +84,7 @@ final class SimKeyCount: Sendable {
 /// memory (mode, the code it shows, inbox, peer view, the Nearby gate and listener). The coordinator's host and
 /// device: it reads and writes this device's files and keyring.
 @MainActor
-final class SimDevice: DeviceSyncHost, DeviceSyncDevice {
+final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, DeviceSyncTransports {
     let label: String
     let role: DeviceRole
     /// The engine ID (`DeviceSyncState.deviceID`): a group member's `engineID`.
@@ -185,7 +184,9 @@ final class SimDevice: DeviceSyncHost, DeviceSyncDevice {
         core = DeviceSyncCoordinator(role: role, canHoldBankLinks: role == .phone, keyrings: keyring,
                                      environment: environment)
         core.host = self
-        core.device = self
+        core.storage = self
+        core.screen = self
+        core.transports = self
     }
 
     // MARK: The coordinator's host and device
@@ -203,9 +204,9 @@ final class SimDevice: DeviceSyncHost, DeviceSyncDevice {
 
     func stateWasLoaded() {}
 
-    func stateFileIsDamaged() {}
+    func stateFileWasFoundDamaged() {}
 
-    func keyringWasSaved() { restartListener() }
+    func groupWasChanged() {}
 
     func bootstrap() async throws { try await store.bootstrap() }
 

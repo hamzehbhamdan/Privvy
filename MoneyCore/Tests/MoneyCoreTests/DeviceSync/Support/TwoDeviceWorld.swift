@@ -2,8 +2,8 @@ import Foundation
 @testable import MoneyCore
 
 /// An iPhone and a Mac (with a second of each to switch to), one transport between them, and the person using them.
-/// Each device runs the real `DeviceSyncCoordinator`; the controller's steps that haven't moved into it are mirrored
-/// here (Money/Features/DeviceSync/DeviceSyncController*.swift). The work itself is the real `DeviceSyncApply` over
+/// Each device runs the app's own `DeviceSyncCoordinator`; the harness mirrors the controller's other steps here
+/// (Money/Features/DeviceSync/DeviceSyncController*.swift). The work itself is the real `DeviceSyncApply` over
 /// each device's in-memory store. Deterministic for a seed.
 final class SimWorld {
     /// How often things go wrong while operations run. Quiescence runs without faults.
@@ -173,9 +173,9 @@ final class SimWorld {
     // MARK: The controller: modes and pairing
 
     /// `setMode`: turning on (or switching transport) keeps the state; turning on deletes an undo copy left over.
-    /// Turning on with `mayLead` and no group creates one (`SyncGroup.create`); without it, the device waits to be
-    /// added. The group is the same on either transport, so switching needs no new join. Turning iCloud on, the main
-    /// publishes its epoch record through `republish`'s check (`publishOnTurningOn`), never blindly.
+    /// Turning on with `mayLead` and no group creates one (the coordinator's `createGroupIfLeading`); without it, the
+    /// device waits to be added. The group is the same on either transport, so switching needs no new join. Turning
+    /// iCloud on, the main publishes its epoch record through `republish`'s check (`publishOnTurningOn`), never blindly.
     func turnOn(_ d: SimDevice, _ m: DeviceSyncMode) async throws {
         let current = await d.mode
         guard m != current else { return }

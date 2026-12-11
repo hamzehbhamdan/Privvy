@@ -6,7 +6,7 @@ private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 
 /// Sync's records on this device: the state file, its saves, and what Settings shows from it. The state itself is
 /// read and kept by `core` (`DeviceSyncCoordinator.loadState`).
-extension DeviceSyncController: DeviceSyncDevice {
+extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
     /// The state, read once (`DeviceSyncCoordinator.loadState`).
     @discardableResult
     func loadState() -> DeviceSyncState? { core.loadState() }
@@ -27,15 +27,12 @@ extension DeviceSyncController: DeviceSyncDevice {
         publish()
     }
 
-    func stateFileIsDamaged() {
+    func stateFileWasFoundDamaged() {
         setProblem(Self.damagedMessage)
         log.error("sync state damaged")
     }
 
-    func keyringWasSaved() {
-        refreshGroup()
-        restartListener()
-    }
+    func groupWasChanged() { refreshGroup() }
 
     /// With sync off: the state as saved, read without making one (sync was never on here) and without calling a
     /// damaged one out (that's for when sync runs). Nil if there's none to use.
@@ -89,11 +86,8 @@ extension DeviceSyncController: DeviceSyncDevice {
         publish()
     }
 
-    /// Saves the current state in the background, in order with every other save.
-    func saveState() {
-        guard let state else { return }
-        enqueueSave(state)
-    }
+    /// Saves the current state in the background, in order with every other save (`DeviceSyncCoordinator.saveState`).
+    func saveState() { core.saveState() }
 
     /// Saves in order, off the main actor. `DeviceSyncState.save` writes with the store's protection class.
     @discardableResult

@@ -23,8 +23,9 @@ private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 /// opened then): nothing in them is read, sent or taken, and a first sync waits for the unlock.
 ///
 /// Split by concern: `+Merge` (merging and deliveries), `+ICloud`, `+Nearby`, `+Settings` (what Settings calls),
-/// `+State` (sync's records), `+Group` (the keyring, membership and Off's group step) and `+Join` (join codes). The
-/// steps that moved to MoneyCore run in `core` (`DeviceSyncCoordinator`), which the two-device simulation runs too.
+/// `+State` (sync's records), `+Group` (the keyring, membership and Off's group step) and `+Join` (join codes). `core`
+/// (`DeviceSyncCoordinator`, in MoneyCore) runs sync's steps on the state and the keyring; the two-device simulation
+/// runs the same coordinator on each of its devices.
 @MainActor @Observable
 final class DeviceSyncController {
     nonisolated static let modeKey = "deviceSync.mode"
@@ -269,7 +270,9 @@ final class DeviceSyncController {
     init(canHoldBankLinks: Bool) {
         core = DeviceSyncCoordinator(role: Device.isMac ? .mac : .phone, canHoldBankLinks: canHoldBankLinks,
                                      keyrings: AppProfile.keyringStore(), environment: .live(deviceName: Device.model))
-        core.device = self
+        core.storage = self
+        core.screen = self
+        core.transports = self
     }
 
     nonisolated static func savedMode() -> DeviceSyncMode {

@@ -11,7 +11,7 @@ private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 /// Nearby, on the group's keys: the Mac listens (Bonjour, under the group's service name for this epoch); the iPhone
 /// connects and the two swap bundles inside the inner layer. Only devices that joined exchange; a hello must be a
 /// member's, as the roster lists it.
-extension DeviceSyncController {
+extension DeviceSyncController: DeviceSyncTransports {
     // MARK: iPhone
 
     /// Connects to the Mac in its group and swaps bundles. A local change only connects when the Mac lacks something;

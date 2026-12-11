@@ -6,8 +6,8 @@ import os
 private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 
 /// The group: the keyring, where this device stands, the epochs the main makes (each saved before it's sent), Remove,
-/// Leave and Off's group step. The keyring as last read or written, and the group a device that may lead starts, are
-/// `core`'s (`DeviceSyncCoordinator+Group.swift`).
+/// Leave and Off's group step. The keyring as last read or written, the group a device that may lead starts and the
+/// main's rekey are `core`'s (`DeviceSyncCoordinator+Group.swift`).
 extension DeviceSyncController {
     // MARK: The keyring
 

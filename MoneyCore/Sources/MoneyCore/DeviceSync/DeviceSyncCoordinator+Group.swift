@@ -3,7 +3,7 @@ import os
 
 private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 
-/// The group: the keyring as last read or written, and the group a device that may lead starts.
+/// The group: the keyring as last read or written, the group a device that may lead starts, and the main's rekey.
 extension DeviceSyncCoordinator {
     // MARK: The keyring
 
@@ -43,7 +43,8 @@ extension DeviceSyncCoordinator {
             throw error
         }
         keyringRead = .success(k)
-        device?.keyringWasSaved()
+        screen?.groupWasChanged()
+        transports?.restartListener()
     }
 
     /// The recovery MAC key is the main's, and only while its group has a recovery key: a keyring with one and not the

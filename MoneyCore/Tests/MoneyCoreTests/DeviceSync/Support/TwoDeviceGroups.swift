@@ -1,9 +1,9 @@
 import Foundation
 @testable import MoneyCore
 
-/// The group layer of the simulation (Task 13): keyrings, the join, epochs, the sealed iCloud copy, the Nearby inner
-/// layer, Off and Leave, the recovery key and a restore with it. The controller (Tasks 15 and 16) follows these rules;
-/// each is one function here, named in its comment. The engine underneath is unchanged (`TwoDeviceWorld.swift`).
+/// The group layer of the simulation: keyrings, the join, epochs, the sealed iCloud copy, the Nearby inner layer, Off
+/// and Leave, the recovery key and a restore with it. Each device's coordinator runs the steps it has (the keyring,
+/// starting a group, the rekey); the harness mirrors the controller's others here, each named in its comment.
 extension SimWorld {
     // MARK: The keyring
 

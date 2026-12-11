@@ -8,23 +8,35 @@ public protocol DeviceSyncHost: AnyObject {
     var isDemo: Bool { get }
 }
 
-/// This device's side of sync outside the store: its state file, and the screen that shows where sync stands. The
-/// app's `DeviceSyncController` is one; each device of the two-device simulation is another.
+/// Where sync's records are kept on this device: its state file, and the journal of an apply cut short. The app's
+/// `DeviceSyncController` keeps them beside the store; each device of the two-device simulation keeps them in memory.
 @MainActor
-public protocol DeviceSyncDevice: AnyObject {
+public protocol DeviceSyncStorage: AnyObject {
     /// The state file as it reads now; nil when sync's folder can't be made.
     func readStateFile() -> DeviceSyncStateRead?
     /// Writes `state` after every write asked for before it. The task ends once it's on disk, or throws.
     @discardableResult func saveStateFile(_ state: DeviceSyncState) -> Task<Void, Error>
     /// Deletes the journal of an apply cut short. One that isn't there is already deleted.
     func deleteJournalFile() throws
+}
+
+/// What this device shows of sync, worked out again as the state or the group changes.
+@MainActor
+public protocol DeviceSyncScreen: AnyObject {
     /// The state was read, or made: where this device stands and what the screen shows are worked out again.
     func stateWasLoaded()
     /// The state file is damaged, or another role's: sync stops until it's turned off and on.
-    func stateFileIsDamaged()
-    /// The keyring was saved: where this device stands is worked out again, and the Nearby listener moves to the
-    /// group's keys of now.
-    func keyringWasSaved()
+    func stateFileWasFoundDamaged()
+    /// The keyring was saved: where this device stands in its group is worked out again.
+    func groupWasChanged()
+}
+
+/// This device's transports, as the group's keys change.
+@MainActor
+public protocol DeviceSyncTransports: AnyObject {
+    /// The Nearby listener answers to the group's keys of now: one made for other keys (an older epoch, a group left)
+    /// stops at once.
+    func restartListener()
 }
 
 /// What differs from one device or run to another: the clock, new keys and IDs, and the name a group lists this
@@ -68,9 +80,11 @@ public final class DeviceSyncCoordinator {
     @ObservationIgnored public let keyrings: any SyncKeyringStore
     @ObservationIgnored public let environment: DeviceSyncEnvironment
     @ObservationIgnored public weak var host: (any DeviceSyncHost)?
-    @ObservationIgnored public weak var device: (any DeviceSyncDevice)?
+    @ObservationIgnored public weak var storage: (any DeviceSyncStorage)?
+    @ObservationIgnored public weak var screen: (any DeviceSyncScreen)?
+    @ObservationIgnored public weak var transports: (any DeviceSyncTransports)?
 
-    /// The state as last read or written. Every write goes through here first, then to the file, in order.
+    /// The state as last read or written here.
     @ObservationIgnored public var state: DeviceSyncState?
     /// The state file was damaged (or another role's): sync stops until it's turned off and on.
     @ObservationIgnored public var stateDamaged = false

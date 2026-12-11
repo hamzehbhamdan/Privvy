@@ -7,14 +7,14 @@ extension DeviceSyncCoordinator {
     @discardableResult
     public func loadState() -> DeviceSyncState? {
         if let state { return state }
-        guard let host, !host.isDemo, let device, let read = device.readStateFile() else { return nil }
+        guard let host, !host.isDemo, let storage, let read = storage.readStateFile() else { return nil }
         switch read {
         case .loaded(let s) where s.role == role:
             state = s
             stateDamaged = false
         case .loaded, .damaged:
             stateDamaged = true
-            device.stateFileIsDamaged()
+            screen?.stateFileWasFoundDamaged()
             return nil
         case .missing:
             state = DeviceSyncState(deviceID: environment.newEngineID(), role: role)
@@ -24,7 +24,7 @@ extension DeviceSyncCoordinator {
         }
         // The upgrade: with the state read, whether this device is still on today's pairing
         // (`DeviceSyncUpgrade.isLegacy`, with the real `hasGroup`) and so where it stands.
-        device.stateWasLoaded()
+        screen?.stateWasLoaded()
         return state
     }
 
@@ -33,8 +33,8 @@ extension DeviceSyncCoordinator {
     /// an apply cut short goes with the old one. Never set up (no file): nothing to reset, nothing written.
     public func resetState() {
         outside = []
-        try? device?.deleteJournalFile()
-        let saved = state == nil ? device?.readStateFile() : nil
+        try? storage?.deleteJournalFile()
+        let saved = state == nil ? storage?.readStateFile() : nil
         let fresh: DeviceSyncState
         if let s = state ?? saved?.state {
             if s.role == role {
@@ -58,6 +58,6 @@ extension DeviceSyncCoordinator {
     /// Saves the current state in the background, in order with every other save.
     public func saveState() {
         guard let state else { return }
-        device?.saveStateFile(state)
+        storage?.saveStateFile(state)
     }
 }
