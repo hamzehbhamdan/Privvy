@@ -95,8 +95,29 @@ public enum DeviceSyncError: Error, Equatable, Sendable {
     /// Nearby: the paired Mac was there (its service was seen, or it answered the handshake) but no session finished:
     /// the handshake failed or stalled, as with a pairing code the Mac has since replaced. `.connectionFailed` and
     /// `.timedOut` mean it wasn't found at all.
-    /// Last, so the codes the log carries for the others stay as they were.
+    /// After the others, so the codes the log carries for them stay as they were.
     case noAnswer
+
+    // Sync encryption (format 2). Appended in this order, after `noAnswer`, so every earlier log code stays as it was.
+    /// Didn't authenticate: a bad MAC, tag or signature, or a sender that isn't who it says. Dropped, never retried as
+    /// if it might work.
+    case forged
+    /// Older than what this device already has from that sender: skipped.
+    case stale
+    /// The join code was already spent by another connection.
+    case codeUsed
+    /// The join code ran out (judged only by the device that showed it).
+    case codeExpired
+    /// This device isn't in the group's current epoch: it has to be added again.
+    case notInGroup
+    /// The group was closed: sync was turned off on the other device.
+    case groupClosed
+    /// Paired the old way: one new scan sets up the new encryption.
+    case needsNewScan
+    /// The main device didn't add this one (Cancel).
+    case cancelled
+    /// Not an iPhone and a Mac: two iPhones or two Macs can't pair.
+    case wrongPair
 }
 
 /// Everything this device remembers between syncs. Holds no secrets.

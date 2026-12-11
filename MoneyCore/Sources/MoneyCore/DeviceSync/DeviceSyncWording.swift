@@ -21,7 +21,8 @@ public enum DeviceSyncWording {
                 return moment == .pairing ? "That isn't a pairing code from Finances on your \(otherDevice)."
                     : "Something from your \(otherDevice) couldn't be read. Try again."
             case .unsupportedVersion:
-                return "Update Finances on your iPhone and Mac so they can sync."
+                return moment == .pairing ? "That code is from an older version of Finances. Update both devices."
+                    : "Update Finances on your \(otherDevice)."
             case .connectionFailed, .timedOut:
                 // Only the iPhone reaches out (Nearby), and the Mac listens only with Nearby on there.
                 guard otherDevice == "Mac" else { return "Your \(otherDevice) wasn't found. Open Finances on your \(otherDevice)." }
@@ -30,6 +31,25 @@ public enum DeviceSyncWording {
                 return "Your \(otherDevice) didn't answer. If it shows a new pairing code, pair again."
             case .filesUnavailable:
                 return "Unlock your \(thisDevice), then try again."
+            case .forged:
+                return moment == .pairing ? "That pairing didn't check out. Show a new code and scan it again."
+                    : "Something from your \(otherDevice) didn't check out, so it was skipped."
+            case .stale:
+                return "Your \(otherDevice) sent an older copy, so it was skipped."
+            case .codeUsed:
+                return "That code was already used. Show a new one."
+            case .codeExpired:
+                return "That code expired. Show a new one."
+            case .notInGroup:
+                return "This \(thisDevice) needs to be added again."
+            case .groupClosed:
+                return "Sync was turned off on your \(otherDevice)."
+            case .needsNewScan:
+                return "Sync needs one new scan for the new encryption."
+            case .cancelled:
+                return "Your \(otherDevice) didn't add this \(thisDevice)."
+            case .wrongPair:
+                return "Pair an iPhone with a Mac. One shows the code and the other scans it."
             }
         }
         if moment == .pairing, case VaultError.keychain = error {

@@ -17,7 +17,8 @@ import Testing
     }
 
     static let everyError: [DeviceSyncError] = [.malformed, .unsupportedVersion(2), .connectionFailed, .timedOut,
-                                                .noAnswer, .filesUnavailable]
+                                                .noAnswer, .filesUnavailable, .forged, .stale, .codeUsed, .codeExpired,
+                                                .notInGroup, .groupClosed, .needsNewScan, .cancelled, .wrongPair]
 
     @Test func everySyncErrorHasAShortPlainSentence() {
         for moment in [DeviceSyncWording.Moment.pairing, .syncing] {
@@ -41,7 +42,9 @@ import Testing
         #expect(phone(DeviceSyncError.timedOut) == notFound)
         // It was found but no session finished (F1): a stale pairing code is the likely cause.
         #expect(phone(DeviceSyncError.noAnswer) == "Your Mac didn't answer. If it shows a new pairing code, pair again.")
-        #expect(phone(DeviceSyncError.unsupportedVersion(9)) == "Update Finances on your iPhone and Mac so they can sync.")
+        #expect(phone(DeviceSyncError.unsupportedVersion(9)) == "Update Finances on your Mac.")
+        #expect(phone(DeviceSyncError.unsupportedVersion(1), .pairing)
+            == "That code is from an older version of Finances. Update both devices.")
         #expect(phone(DeviceSyncError.filesUnavailable) == "Unlock your iPhone, then try again.")
         #expect(phone(DeviceSyncError.malformed, .pairing) == "That isn't a pairing code from Finances on your Mac.")
         #expect(phone(DeviceSyncError.malformed) == "Something from your Mac couldn't be read. Try again.")
@@ -53,6 +56,28 @@ import Testing
         let mac = DeviceSyncWording.problem(for: DeviceSyncError.connectionFailed, during: .syncing, thisDevice: "Mac",
                                             otherDevice: "iPhone")
         #expect(mac == "Your iPhone wasn't found. Open Finances on your iPhone.")
+    }
+
+    /// The sync-encryption sentences (design §12 and its edge cases), from each side.
+    @Test func encryptionErrorsSayWhatToDo() {
+        func say(_ e: DeviceSyncError, _ m: DeviceSyncWording.Moment = .syncing, on this: String = "iPhone") -> String {
+            DeviceSyncWording.problem(for: e, during: m, thisDevice: this, otherDevice: this == "iPhone" ? "Mac" : "iPhone")
+        }
+        #expect(say(.forged, .pairing) == "That pairing didn't check out. Show a new code and scan it again.")
+        #expect(say(.forged) == "Something from your Mac didn't check out, so it was skipped.")
+        #expect(say(.forged, on: "Mac") == "Something from your iPhone didn't check out, so it was skipped.")
+        #expect(say(.stale) == "Your Mac sent an older copy, so it was skipped.")
+        #expect(say(.codeUsed, .pairing) == "That code was already used. Show a new one.")
+        #expect(say(.codeExpired, .pairing) == "That code expired. Show a new one.")
+        #expect(say(.notInGroup) == "This iPhone needs to be added again.")
+        #expect(say(.notInGroup, on: "Mac") == "This Mac needs to be added again.")
+        #expect(say(.groupClosed, on: "Mac") == "Sync was turned off on your iPhone.")
+        #expect(say(.needsNewScan) == "Sync needs one new scan for the new encryption.")
+        #expect(say(.cancelled, .pairing) == "Your Mac didn't add this iPhone.")
+        #expect(say(.wrongPair, .pairing) == "Pair an iPhone with a Mac. One shows the code and the other scans it.")
+        #expect(say(.unsupportedVersion(1), .pairing, on: "Mac")
+            == "That code is from an older version of Finances. Update both devices.")
+        #expect(say(.unsupportedVersion(3), on: "Mac") == "Update Finances on your iPhone.")
     }
 
     @Test func unknownErrorsGetTheGeneralSentence() {
