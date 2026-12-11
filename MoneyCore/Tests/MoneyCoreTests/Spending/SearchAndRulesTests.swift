@@ -157,6 +157,14 @@ private func parse(_ s: String) -> TransactionQuery { QueryParser.parse(s, today
         #expect(shadowed.shadowed == 1 && shadowed.changed == 0)
     }
 
+    /// A row categorized by hand keeps its category, so it matches but doesn't count as changed.
+    @Test func previewLeavesHandSetRowsOut() {
+        let rule = Rule(matchKind: .merchantContains, matchValue: "blue bottle", categoryID: .groceries)
+        let handSet = rows.map { r in r.txn.id == "1" ? row("1", r.txn.day, r.txn.amountCents, "Blue Bottle", .gifts, user: .gifts, source: .user) : r }
+        let impact = RulePreview.impact(of: rule, rows: handSet, existing: [])
+        #expect(impact.matched == 2 && impact.changed == 1 && impact.shadowed == 0)
+    }
+
     @Test func describesConditions() {
         let amount = Rule(matchKind: .amountRange, matchValue: "1000...2000", categoryID: .other)
         #expect(RuleDescriber.condition(amount, accountName: { $0 }) == "Amount from $10.00 to $20.00")

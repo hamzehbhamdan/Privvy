@@ -95,14 +95,12 @@ struct StoreActorTests {
         #expect(t.userCategoryID == .gifts && t.categoryID == .gifts && t.categorySource == .user && t.note == "for mom")
     }
 
-    @Test func categorizationSkipsUserRows() async throws {
+    @Test func categorizationWritesWhatItIsGiven() async throws {
         let s = try await StoreFx.seeded()
-        try await s.applyTransactionSync(itemID: "item1", added: [StoreFx.txn("u"), StoreFx.txn("p")], modified: [], removedIDs: [], nextCursor: "c")
-        try await s.setTransactionCategory(id: "u", categoryID: .gifts, note: nil)
-        try await s.applyCategorization(["u": (.dining, .rule), "p": (.dining, .rule)])
-        let byID = Dictionary(uniqueKeysWithValues: try await s.loadLedger().transactions.map { ($0.id, $0) })
-        #expect(byID["u"]?.categoryID == .gifts)
-        #expect(byID["p"]?.categoryID == .dining && byID["p"]?.categorySource == .rule)
+        try await s.applyTransactionSync(itemID: "item1", added: [StoreFx.txn("p")], modified: [], removedIDs: [], nextCursor: "c")
+        try await s.applyCategorization(["p": (.dining, .rule), "gone": (.dining, .rule)])
+        let t = try #require(try await s.loadLedger().transactions.first)
+        #expect(t.categoryID == .dining && t.categorySource == .rule && t.userCategoryID == nil)
     }
 
     @Test func noteEditKeepsCategoryAndCanClear() async throws {

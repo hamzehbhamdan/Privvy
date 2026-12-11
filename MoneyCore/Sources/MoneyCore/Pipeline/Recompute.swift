@@ -31,7 +31,7 @@ public enum Recompute {
         var ledger = try await store.loadLedger()
         var summary = Summary()
 
-        // 1. Categorize (user overrides are kept by the store).
+        // 1. Categorize. `Categorizer` decides every row, including keeping a category the user set by hand.
         let keptAccounts: Set<String> = receivedItems.isEmpty ? [] : Set(ledger.accounts.filter { receivedItems.contains($0.itemID) }.map(\.id))
         let own = keptAccounts.isEmpty ? ledger.transactions : ledger.transactions.filter { !keptAccounts.contains($0.accountID) }
         let result = Categorizer.categorize(own, rules: ledger.rules, merchantMap: ledger.merchantMap,
@@ -39,14 +39,13 @@ public enum Recompute {
         let byID = Dictionary(ledger.transactions.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let changed = result.assignments.filter { id, value in
             guard let t = byID[id] else { return false }
-            return t.userCategoryID == nil && (t.categoryID != value.0 || t.categorySource != value.1)
+            return t.categoryID != value.0 || t.categorySource != value.1
         }
         if !changed.isEmpty { try await store.applyCategorization(changed) }
         summary.categorized = changed.count
         summary.needsModel = result.needsModel
         for i in ledger.transactions.indices {
-            let t = ledger.transactions[i]
-            if t.userCategoryID == nil, let a = result.assignments[t.id] {
+            if let a = changed[ledger.transactions[i].id] {
                 ledger.transactions[i].categoryID = a.0
                 ledger.transactions[i].categorySource = a.1
             }

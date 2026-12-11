@@ -18,7 +18,8 @@ public enum RulePriority {
 public struct RuleImpact: Hashable, Sendable {
     /// Rows the rule's condition matches.
     public var matched: Int
-    /// Matched rows whose category would change (not already in the rule's category, and not won by a stronger rule).
+    /// Matched rows whose category would change: not already in the rule's category, not won by a stronger rule,
+    /// and not categorized by hand (`Categorizer.pinnedCategory`).
     public var changed: Int
     /// Matched rows that a stronger existing rule keeps.
     public var shadowed: Int
@@ -39,7 +40,7 @@ public enum RulePreview {
             samples.append(r)
             if others.contains(where: { Categorizer.matches($0, r.txn, merchant: merchant) }) {
                 shadowed += 1
-            } else if r.categoryID != rule.categoryID {
+            } else if r.categoryID != rule.categoryID, Categorizer.pinnedCategory(r.txn) == nil {
                 changed += 1
             }
         }

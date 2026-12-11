@@ -90,7 +90,7 @@ struct MoneyRulesGoldenTests {
         let rows = Insights(ledger: handSet, netWorthDays: [], today: today).summary.rows
         let impact = RulePreview.impact(of: rule, rows: rows, existing: handSet.rules)
         #expect(impact.matched == 232)
-        #expect(impact.changed == 232)   // the two rows set by hand are counted, though they won't change
+        #expect(impact.changed == 230)   // the two rows set by hand keep their category
         #expect(impact.shadowed == 0)
 
         try await store.upsertRule(rule)
@@ -107,6 +107,7 @@ struct MoneyRulesGoldenTests {
         }
         let recategorized = after.transactions.filter { before[$0.id] != $0.categoryID }
         #expect(recategorized.count == 230)
+        #expect(impact.changed == recategorized.count)
     }
 
     // MARK: Budget days left

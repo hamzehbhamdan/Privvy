@@ -93,8 +93,11 @@ import Foundation
         t.userCategoryID = .gifts
         r = Categorizer.categorize([t], rules: [], merchantMap: map)
         #expect(r.assignments["t"]?.0 == .gifts && r.assignments["t"]?.1 == .user)
-        // A rule beats the user override (spec order).
+        // The user override beats a rule too; without it, the rule wins.
         let rule = Rule(matchKind: .merchantContains, matchValue: "bottle", categoryID: .shopping)
+        r = Categorizer.categorize([t], rules: [rule], merchantMap: map)
+        #expect(r.assignments["t"]?.0 == .gifts && r.assignments["t"]?.1 == .user)
+        t.userCategoryID = nil
         r = Categorizer.categorize([t], rules: [rule], merchantMap: map)
         #expect(r.assignments["t"]?.0 == .shopping && r.assignments["t"]?.1 == .rule)
     }

@@ -13,7 +13,10 @@ public struct CategorizationResult: Sendable {
     }
 }
 
-/// Spec 7.3: first match wins. Rule, user override, merchant map, Plaid mapping, (model), uncategorized.
+/// First match wins: the category the user set on the row, rule, merchant map, Plaid mapping, (model), uncategorized.
+/// SPEC 7.3 lists rules before the user's own category; the code keeps the user's (DECISIONS.md, "One source per
+/// money rule"). This is the only place that decides it: `Recompute` writes what this returns, the store writes what
+/// it's given, and `RulePreview` leaves those rows out of what a rule would change.
 public enum Categorizer {
     /// Hook for custom income detection (for example contractor deposits that Plaid files under TRANSFER_IN).
     /// Consulted before the Plaid mapping; return nil to fall through.
@@ -33,11 +36,13 @@ public enum Categorizer {
         var assignments: [String: (CategoryID, CategorySource)] = [:]
         var needsModel: Set<String> = []
         for t in txns {
+            if let user = pinnedCategory(t) {
+                assignments[t.id] = (user, .user)
+                continue
+            }
             let merchant = MerchantNormalizer.normalize(t)
             if let rule = ordered.first(where: { matches($0.rule, t, merchant: merchant, want: $0.merchant) }) {
                 assignments[t.id] = (rule.rule.categoryID, .rule)
-            } else if let user = t.userCategoryID {
-                assignments[t.id] = (user, .user)
             } else if let mapped = map[merchant] {
                 assignments[t.id] = (mapped, .merchantMap)
             } else if t.pfcPrimary == nil, CategoryMap.category(for: t) == nil,
@@ -57,6 +62,9 @@ public enum Categorizer {
         }
         return CategorizationResult(assignments: assignments, needsModel: needsModel.sorted())
     }
+
+    /// The category the user set on this row by hand. The pipeline never changes it, whatever the rules say.
+    public static func pinnedCategory(_ t: Transaction) -> CategoryID? { t.userCategoryID }
 
     /// Builds the "Always for this merchant" rule. Lower priority number wins, so these beat default rules.
     public static func ruleForAlways(merchant: String, category: CategoryID, priority: Int = 50) -> Rule {

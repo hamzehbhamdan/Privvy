@@ -57,13 +57,12 @@ extension StoreActor: LedgerStore {
         }
     }
 
-    /// Applies pipeline results; transactions with a user category are never touched.
+    /// Writes pipeline results as given. Which rows keep a category the user set is `Categorizer`'s decision.
     public func applyCategorization(_ results: [String: (CategoryID, CategorySource)]) throws {
         try write {
             let rows = try txnsByID(Array(results.keys))
             for (id, value) in results {
-                guard let row = rows[id], row.userCategoryID == nil,
-                      row.categorySourceRaw != CategorySource.user.rawValue else { continue }
+                guard let row = rows[id] else { continue }
                 row.categoryID = value.0.rawValue
                 row.categorySourceRaw = value.1.rawValue
             }
