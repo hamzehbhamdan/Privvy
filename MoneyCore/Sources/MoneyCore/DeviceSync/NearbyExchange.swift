@@ -225,7 +225,7 @@ final class ListenerHandle: Sendable {
 }
 
 /// Resumes a continuation exactly once, with whichever result comes first.
-private final class ResumeOnce<T: Sendable>: Sendable {
+final class ResumeOnce<T: Sendable>: Sendable {
     private enum State {
         case idle
         case armed(CheckedContinuation<T, any Error>)
@@ -265,8 +265,8 @@ private final class ResumeOnce<T: Sendable>: Sendable {
 }
 
 /// Runs `work`, giving up after `limit`: then `onTimeout` runs (closing the connection) and `.timedOut` is thrown.
-private func withDeadline<T: Sendable>(_ limit: Duration, onTimeout: @escaping @Sendable () -> Void,
-                                       _ work: @escaping @Sendable () async throws -> T) async throws -> T {
+func withDeadline<T: Sendable>(_ limit: Duration, onTimeout: @escaping @Sendable () -> Void,
+                               _ work: @escaping @Sendable () async throws -> T) async throws -> T {
     try await withThrowingTaskGroup(of: T?.self) { group in
         group.addTask { try await work() }
         group.addTask {

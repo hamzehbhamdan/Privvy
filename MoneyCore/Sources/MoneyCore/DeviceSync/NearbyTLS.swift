@@ -15,10 +15,21 @@ public enum NearbyTLS {
     /// recorded session stays unreadable even if the pairing key leaks later. Session resumption is off, so every
     /// connection proves it holds the current key. Peer-to-peer Wi-Fi is allowed, so no router is needed.
     public static func parameters(_ p: NearbyPairing) -> NWParameters {
+        parameters(psk: SymmetricKey(data: preSharedKey(for: p.key)), identity: Data(p.macDeviceID.utf8))
+    }
+
+    /// The PSK identity of every join connection. The key, not the identity, tells one join from another.
+    public static let joinIdentity = Data("finsync-join-v2".utf8)
+
+    /// The same TLS as `parameters(_:)`, keyed with `psk` exactly as given (no further HKDF) under `identity`: TLS 1.2
+    /// `TLS_ECDHE_PSK_WITH_CHACHA20_POLY1305_SHA256`, resumption and tickets off, peer-to-peer Wi-Fi allowed. A join
+    /// passes `derive(secret, .joinTLS)` and `joinIdentity`.
+    public static func parameters(psk: SymmetricKey, identity: Data) -> NWParameters {
         let tlsOptions = NWProtocolTLS.Options()
         let security = tlsOptions.securityProtocolOptions
-        sec_protocol_options_add_pre_shared_key(security, dispatchData(preSharedKey(for: p.key)) as __DispatchData,
-                                                dispatchData(Data(p.macDeviceID.utf8)) as __DispatchData)
+        let key = psk.withUnsafeBytes { DispatchData(bytes: $0) }
+        sec_protocol_options_add_pre_shared_key(security, key as __DispatchData,
+                                                dispatchData(identity) as __DispatchData)
         // 0xCCAC isn't in tls_ciphersuite_t's named cases, so build it from its value.
         if let suite = tls_ciphersuite_t(rawValue: UInt16(TLS_ECDHE_PSK_WITH_CHACHA20_POLY1305_SHA256)) {
             sec_protocol_options_append_tls_ciphersuite(security, suite)
@@ -51,7 +62,12 @@ public enum NearbyTLS {
 
     /// The Mac's Bonjour service, as named in the QR code.
     public static func endpoint(_ p: NearbyPairing) -> NWEndpoint {
-        .service(name: p.serviceName, type: serviceType, domain: "local.", interface: nil)
+        endpoint(serviceName: p.serviceName)
+    }
+
+    /// The `_finsync._tcp` Bonjour service called `serviceName`, such as a join code's one-time service.
+    public static func endpoint(serviceName: String) -> NWEndpoint {
+        .service(name: serviceName, type: serviceType, domain: "local.", interface: nil)
     }
 
     /// HKDF-SHA256 of the pairing key, so the raw key is never used as the TLS key itself.
