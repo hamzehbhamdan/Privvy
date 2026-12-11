@@ -99,6 +99,8 @@ final class DeviceSyncController {
     @ObservationIgnored var strayDeviceSeen = false
     /// The place-list file is damaged here: the lists don't sync until the person reviews or forgets one.
     @ObservationIgnored var listsUnreadable = false
+    /// The statement-format library can't be read here (damaged, or set aside until sync lets go of its layouts).
+    @ObservationIgnored var layoutsUnreadable = false
     /// Items a merge cut short at launch brought, while its journal waits to be settled.
     @ObservationIgnored var cutShortReceived: Set<String> = []
     @ObservationIgnored var state: DeviceSyncState?
@@ -345,6 +347,13 @@ final class DeviceSyncController {
             let prepared = try await DeviceSyncApply.prepare(snapshot, io: io(since: seq), now: Date())
             commit(prepared.state, since: seq)
             filesReadThisCycle = true
+            if ImportLibrary.file?.isSetAside == true, let saving = saveChain {
+                // Once that state is on disk, without holding up the bundle.
+                Task { [weak self] in
+                    guard (try? await saving.value) != nil else { return }
+                    self?.endLayoutsSetAside(after: prepared.state)
+                }
+            }
             return prepared
         } catch {
             failed(error, in: .build)

@@ -3,6 +3,7 @@ import MoneyCore
 
 /// Saved statement templates and the fingerprints of files already imported. A small JSON file in Application
 /// Support, protected with complete file protection. It holds column positions and bank names, no transactions.
+/// Read and written through `ImportLibraryFile`, which sets a file that can't be decoded aside.
 struct ImportLibrary: Codable, Sendable {
     var templates: [StatementTemplate] = []
     /// Investment statement layouts: which labeled figure is the account value.
@@ -20,50 +21,30 @@ struct ImportLibrary: Codable, Sendable {
         importedFiles = try c.decodeIfPresent([String].self, forKey: .importedFiles) ?? []
     }
 
-    private static var url: URL? {
-        AppProfile.supportFile("import-library.json")
+    static var file: ImportLibraryFile? {
+        AppProfile.supportFile(ImportLibraryFile.name).map(ImportLibraryFile.init(url:))
     }
 
-    /// A missing file is a fresh library. A file that can't be read is moved aside to `import-library.json.bak`
-    /// (replacing an older one) so the next save doesn't overwrite templates and file fingerprints for good.
+    /// A missing file is a fresh library. A file that can't be read is set aside to `import-library.json.bak`
+    /// (replacing an older one) so the next save doesn't overwrite templates and file fingerprints for good; until sync
+    /// has let go of the layouts it held, they're unknown to it, never "none" (`ImportLibraryFile`).
     static func load() -> ImportLibrary {
-        guard let url, let data = try? Data(contentsOf: url) else { return ImportLibrary() }
-        do {
-            return try JSONDecoder().decode(ImportLibrary.self, from: data)
-        } catch {
-            let backup = url.appendingPathExtension("bak")
-            try? FileManager.default.removeItem(at: backup)
-            do {
-                try FileManager.default.moveItem(at: url, to: backup)
-                NSLog("ImportLibrary: couldn't decode import-library.json; moved it to import-library.json.bak")
-            } catch {
-                NSLog("ImportLibrary: couldn't decode import-library.json and couldn't move it aside")
-            }
-            return ImportLibrary()
-        }
+        file?.load(ImportLibrary.self) ?? ImportLibrary()
     }
 
-    /// For sync: the library as saved, an empty one when there's no file yet, or nil when the file is there but
-    /// can't be read now (a locked iPhone) or decoded. Never moves the file aside.
-    static func loadForSync() -> ImportLibrary? {
-        guard let url else { return nil }
-        let data: Data
-        do {
-            data = try Data(contentsOf: url)
-        } catch {
-            let e = error as NSError
-            return e.domain == NSCocoaErrorDomain && e.code == NSFileReadNoSuchFileError ? ImportLibrary() : nil
-        }
-        return try? JSONDecoder().decode(ImportLibrary.self, from: data)
+    /// For sync: the library as saved (an empty one when there's no file yet), or the folder locked (the iPhone is
+    /// locked) or unknown (set aside, damaged, or unreadable while unlocked). Never moves the file aside.
+    static func readForSync(deviceLocked: @autoclosure () -> Bool) -> SyncFolderRead<ImportLibrary> {
+        guard let file else { return deviceLocked() ? .locked : .unknown }
+        return file.readForSync(ImportLibrary.self, empty: ImportLibrary(), deviceLocked: deviceLocked())
     }
 
     func save() throws {
-        guard let url = Self.url else { return }
-        try JSONEncoder().encode(self).write(to: url, options: .privateFile)
+        try Self.file?.save(self)
     }
 
     static func delete() {
-        if let url { try? FileManager.default.removeItem(at: url) }
+        file?.delete()
     }
 
     mutating func upsert(_ layout: ValueLayout) {

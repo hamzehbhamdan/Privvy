@@ -52,9 +52,10 @@ public struct DeviceSyncIO: Sendable {
     }
 }
 
-/// The extras as read on this device, and the folders among them it can't read just now (a damaged file). Sync
-/// treats an unknown folder as if it weren't there at all: it doesn't send it, doesn't take the other device's, and
-/// never stamps anything in it as deleted.
+/// The extras as read on this device, and the folders among them it can't read just now: a damaged file, a
+/// statement-format library that was set aside (`ImportLibraryFile`), or a file that can't be opened on a device that
+/// isn't locked. Sync treats an unknown folder as if it weren't there at all: it doesn't send it, doesn't take the
+/// other device's, and never stamps anything in it as deleted.
 public struct SyncExtras: Equatable, Sendable {
     public var values: [String: Data]
     /// Folders such as "placelist/", as in `EditKeys.extraFolders`. Includes every locked folder.
@@ -70,6 +71,20 @@ public struct SyncExtras: Equatable, Sendable {
         self.lockedFolders = lockedFolders
     }
 }
+
+/// How one folder of extras (the place lists, the saved statement layouts) read on this device.
+public enum SyncFolderRead<Value: Sendable>: Sendable {
+    /// What the folder holds now.
+    case read(Value)
+    /// Its file can't be opened while this iPhone is locked (`SyncExtras.lockedFolders`): its stamps are kept, and a
+    /// merge is held for the unlock.
+    case locked
+    /// What it holds isn't known here (`SyncExtras.unknownFolders`): its stamps are forgotten, none is marked deleted,
+    /// and no merge is held for it. Anything unreadable on a device that isn't locked, where no unlock would help.
+    case unknown
+}
+
+extension SyncFolderRead: Equatable where Value: Equatable {}
 
 /// A bundle ready to send, and the state it was made from (stamps observed, new imports claimed). The caller saves the
 /// state.

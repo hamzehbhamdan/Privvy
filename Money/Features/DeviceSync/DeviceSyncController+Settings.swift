@@ -48,6 +48,7 @@ extension DeviceSyncController {
         setProblem(nil)
         strayDeviceSeen = false
         listsUnreadable = false
+        layoutsUnreadable = false
         setPaired(newMode == .nearby && pairings.load() != nil)
         peerView = DeviceSyncPeerView()
         registerForPushIfNeeded()
@@ -98,6 +99,7 @@ extension DeviceSyncController {
         setFirstSyncMessage(nil)
         setProblem(nil)
         listsUnreadable = false
+        layoutsUnreadable = false
         publish()
         if removeSyncedBanks && !received.isEmpty {
             try? await app.reload()

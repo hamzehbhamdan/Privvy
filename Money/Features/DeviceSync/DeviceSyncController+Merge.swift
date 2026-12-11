@@ -51,6 +51,8 @@ extension DeviceSyncController {
                 holdForUnlock(upTo: taken)
             }
             clearProblem()
+            // The merge's state is on disk (`commitNow`).
+            endLayoutsSetAside(after: merged.state)
             if merged.isFirstSync {
                 setFirstSyncMessage(DeviceSyncSummary.firstSync(merged.report, before: merged.before, after: merged.after,
                                                                 otherDevice: otherDevice, thisDevice: Device.model))
@@ -121,10 +123,12 @@ extension DeviceSyncController {
             readExtras: { @MainActor [weak self] in
                 guard let self, let app = self.app else { throw ControllerError.notReady }
                 let extras = try await DeviceSyncExtras.collect(app: app)
-                // Locked (an iPhone) says nothing about whether the lists can be read once it's unlocked.
-                if !extras.lockedFolders.contains(DeviceSyncExtras.placeLists) {
-                    self.noteListsReadable(!extras.unknownFolders.contains(DeviceSyncExtras.placeLists))
+                // Locked (an iPhone) says nothing about whether a folder can be read once it's unlocked.
+                func readable(_ folder: String) -> Bool? {
+                    extras.lockedFolders.contains(folder) ? nil : !extras.unknownFolders.contains(folder)
                 }
+                self.noteReadable(lists: readable(DeviceSyncExtras.placeLists),
+                                  layouts: readable(DeviceSyncExtras.importFormats))
                 return extras
             },
             writeExtras: { @MainActor [weak self] extras in
@@ -248,20 +252,41 @@ extension DeviceSyncController {
     }
 
     /// Clears the problem after a sync went through, except the note about another device, which stays until sync is
-    /// turned off, and the one about unreadable place lists, which stays until they can be read.
+    /// turned off, and the ones about unreadable place lists or saved layouts, which stay until they can be read.
     func clearProblem() {
-        setProblem(strayDeviceSeen ? strayMessage : (listsUnreadable ? listsMessage : nil))
+        setProblem(strayDeviceSeen ? strayMessage : unreadableMessage)
     }
 
     var listsMessage: String {
         "Your place lists couldn't be read on this \(Device.model). Review one to start syncing them again."
     }
 
-    /// The extras were read: say so while the place lists can't be, and stop saying so once they can.
-    func noteListsReadable(_ readable: Bool) {
-        listsUnreadable = !readable
-        if !readable, problem == nil { setProblem(listsMessage) }
-        if readable, problem == listsMessage { setProblem(nil) }
+    var layoutsMessage: String {
+        "Your saved statement layouts couldn't be read on this \(Device.model), so they aren't syncing."
+    }
+
+    /// The note while the place lists or the saved layouts can't be read here (the lists first), or nil.
+    var unreadableMessage: String? {
+        listsUnreadable ? listsMessage : (layoutsUnreadable ? layoutsMessage : nil)
+    }
+
+    /// The extras were read: say so while the place lists or the saved layouts can't be, and stop saying so once they
+    /// can. Nil: not known this time (the iPhone is locked). Any other problem showing stays.
+    func noteReadable(lists: Bool?, layouts: Bool?) {
+        let notes = [nil, listsMessage, layoutsMessage]
+        if let lists { listsUnreadable = !lists }
+        if let layouts { layoutsUnreadable = !layouts }
+        if notes.contains(problem) { setProblem(unreadableMessage) }
+    }
+
+    /// A set-aside statement-format library (`ImportLibraryFile`) is unknown to sync until the state on disk (`saved`)
+    /// holds no stamp of a saved layout. Then none is left to mark deleted: the set-aside ends, the layouts are read
+    /// again and sent, and the other device's come back.
+    func endLayoutsSetAside(after saved: DeviceSyncState) {
+        guard let file = ImportLibrary.file, file.isSetAside, ImportLibraryFile.setAsideMayEnd(after: saved) else { return }
+        file.endSetAside()
+        log.notice("saved layouts set aside: sync let go of them")
+        request { $0.send = true }
     }
 
     func receiveFromPhone(_ hello: NearbyHello, _ data: Data) async {
