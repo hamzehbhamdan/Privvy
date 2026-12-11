@@ -403,12 +403,15 @@ public final class JoinListener: @unchecked Sendable {
 // MARK: - The scanning device
 
 public enum JoinClient {
-    static let handshakeTimeout: Duration = .seconds(5)
+    /// How long finding the service, connecting and the TLS handshake may take together: today's Nearby budget, since
+    /// over peer-to-peer Wi-Fi the first two alone can take seconds. The showing device still drops a handshake that
+    /// isn't done 5 s after it accepted the connection.
+    static let openTimeout = NearbyChannel.defaultOpenTimeout
 
     /// Joins over a direct connection to the device showing `code`, at `endpoint`: `NearbyTLS.endpoint(serviceName:)`
-    /// with the code's service name. TLS is keyed with `derive(secret, .joinTLS)`, and the handshake must finish on the
-    /// forward-secret suite within 5 s; then `JoinDriver.scanner` runs. All of it within `timeout`, which leaves time
-    /// for the person on the main device to answer "Add?".
+    /// with the code's service name. TLS is keyed with `derive(secret, .joinTLS)`. Finding the service, connecting and
+    /// the handshake on the forward-secret suite get `openTimeout` (20 s); then `JoinDriver.scanner` runs. All of it
+    /// within `timeout`, which leaves time for the person on the main device to answer "Add?".
     ///
     /// It ends as soon as the connection does:
     /// - a join the other device refused ends with its reason (`.codeUsed`, `.codeExpired`, `.cancelled`,
@@ -427,10 +430,10 @@ public enum JoinClient {
                                               identity: NearbyTLS.joinIdentity)
         let channel = NearbyChannel(NWConnection(to: endpoint, using: parameters))
         defer { channel.close() }
-        let handshakeLimit = min(handshakeTimeout, timeout)
+        let openLimit = min(openTimeout, timeout)
         do {
             return try await withDeadline(timeout, onTimeout: { channel.close() }) {
-                try await channel.open(timeout: handshakeLimit)
+                try await channel.open(timeout: openLimit)
                 try NearbyTLS.requireForwardSecrecy(channel.connection)
                 return try await JoinDriver.scanner(side, code: code, channel: wrap(NWJoinChannel(channel)))
             }

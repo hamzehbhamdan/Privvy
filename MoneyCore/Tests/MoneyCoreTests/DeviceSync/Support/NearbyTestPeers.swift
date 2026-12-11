@@ -60,6 +60,8 @@ final class TapProxy: Sendable {
     private let toServerBytes = Mutex(Data())
     private let toClientBytes = Mutex(Data())
     private let upstream: NWEndpoint
+    /// How long each connection is held before it's passed on.
+    private let delay: Duration
     let endpoint: NWEndpoint
 
     /// What the client sent, in order.
@@ -67,13 +69,16 @@ final class TapProxy: Sendable {
     /// What the server sent, in order.
     var serverToClient: Data { toClientBytes.withLock { $0 } }
 
-    private init(listener: NWListener, upstream: NWEndpoint, endpoint: NWEndpoint) {
+    private init(listener: NWListener, upstream: NWEndpoint, delay: Duration, endpoint: NWEndpoint) {
         self.listener = listener
         self.upstream = upstream
+        self.delay = delay
         self.endpoint = endpoint
     }
 
-    static func start(upstream: NWEndpoint) async throws -> TapProxy {
+    /// `holdFor` holds each connection that long before it's passed on, as a slow network would: the client is
+    /// connected meanwhile, but nothing reaches `upstream`.
+    static func start(upstream: NWEndpoint, holdFor delay: Duration = .zero) async throws -> TapProxy {
         let parameters = NWParameters.tcp
         parameters.requiredInterfaceType = .loopback
         let listener = try NWListener(using: parameters)
@@ -83,13 +88,19 @@ final class TapProxy: Sendable {
             if let proxy = box.withLock({ $0 }) { proxy.relay(client) } else { client.cancel() }
         }
         let port = try await NearbyPeers.startLoopbackListener(listener, queue: DispatchQueue(label: "nearby-tests.tap.accept"))
-        let proxy = TapProxy(listener: listener, upstream: upstream,
+        let proxy = TapProxy(listener: listener, upstream: upstream, delay: delay,
                              endpoint: .hostPort(host: "127.0.0.1", port: port))
         box.withLock { $0 = proxy }
         return proxy
     }
 
     private func relay(_ client: NWConnection) {
+        guard delay > .zero else { return relayNow(client) }
+        held.withLock { $0.append(client) }
+        queue.asyncAfter(deadline: .now() + .milliseconds(Int(delay / .milliseconds(1)))) { [self] in relayNow(client) }
+    }
+
+    private func relayNow(_ client: NWConnection) {
         let parameters = NWParameters.tcp
         parameters.requiredInterfaceType = .loopback
         let server = NWConnection(to: upstream, using: parameters)

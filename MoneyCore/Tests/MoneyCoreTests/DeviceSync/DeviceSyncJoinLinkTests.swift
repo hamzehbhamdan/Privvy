@@ -394,6 +394,26 @@ import Testing
         #expect(shown.listener.openConnections <= JoinListener.maxConnections)
     }
 
+    @Test func scannerWaitsForASlowConnectionPastFiveSeconds() async throws {
+        // Finding the Mac and connecting can take seconds over peer-to-peer Wi-Fi. Here the way there holds the
+        // connection 6 s, past 5 s, before the Mac sees it. The iPhone's connect budget is Nearby's 20 s, so it still
+        // joins, and the Mac's own 5 s for the handshake runs from when it accepts.
+        let mac = try Device("Jordan's MacBook Pro", .mac, leads: true)
+        let phone = try Device("Jordan's iPhone", .phone, leads: false)
+        let offer = Self.offer(for: mac)
+        let shown = try await Shown.start(mac.side, offer: offer)
+        defer { shown.listener.stop() }
+        let slow = try await TapProxy.start(upstream: shown.endpoint, holdFor: .seconds(6))
+        defer { slow.stop() }
+        #expect(JoinClient.openTimeout == NearbyChannel.defaultOpenTimeout)
+
+        let scanned = await Self.scan(try DeviceSyncJoinTests.scanned(offer), at: slow.endpoint, as: phone.side)
+
+        guard case .joined(let joined) = try scanned.get() else { Issue.record("The iPhone didn't join"); return }
+        #expect(joined == mac.group)
+        #expect(await shown.reports.wait(for: 1).count == 1)
+    }
+
     /// How the leader's connection fails right as its welcome goes out.
     enum Drop: String, CaseIterable, Sendable, CustomTestStringConvertible {
         /// It saved the group, then went away before a byte of the welcome left: the app was killed then.
