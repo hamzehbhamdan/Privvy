@@ -25,6 +25,13 @@ import Testing
         #expect(Self.ids(TransactionFilter(query: TransactionQuery(accountIDs: ["chk", "card"]), accountIDs: ["card"])) == ["d2", "n2"])
     }
 
+    /// The query's categories (or accounts) and the list's with none in common match nothing.
+    @Test func filtersWithNothingInCommonMatchNothing() {
+        let smart = TransactionQuery(categoryIDs: [.groceries])
+        #expect(Self.ids(TransactionFilter(query: smart, categoryIDs: [.dining])).isEmpty)
+        #expect(Self.ids(TransactionFilter(query: TransactionQuery(accountIDs: ["chk"]), accountIDs: ["card"])).isEmpty)
+    }
+
     /// A month runs to today; one that hasn't started has no rows. It narrows a query's own period, too.
     @Test func monthNarrowsTheRows() {
         #expect(Self.ids(TransactionFilter(month: MonthKey(year: 2026, month: 11))) == ["inc-nov", "n1", "n2", "n3"])

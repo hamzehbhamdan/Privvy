@@ -4,8 +4,8 @@ import Foundation
 /// words, or a sentence read into one) narrowed by the list's own filters, over the rows from counted accounts.
 public struct TransactionFilter: Hashable, Sendable {
     public var query: TransactionQuery
-    /// Only these categories. When the query names categories too, the ones it shares with these; when it shares
-    /// none, neither limit applies.
+    /// Only these categories. When the query names categories too, only the ones in both; with none in both,
+    /// nothing matches.
     public var categoryIDs: [CategoryID]
     /// Only these accounts, combined with the query's own as for categories.
     public var accountIDs: [String]
@@ -31,6 +31,9 @@ public struct TransactionFilter: Hashable, Sendable {
         }
         if !accountIDs.isEmpty {
             q.accountIDs = q.accountIDs.isEmpty ? accountIDs : q.accountIDs.filter(accountIDs.contains)
+        }
+        if (!categoryIDs.isEmpty && q.categoryIDs.isEmpty) || (!accountIDs.isEmpty && q.accountIDs.isEmpty) {
+            return TransactionSearchResult(rows: [], spendingCents: 0, incomeCents: 0)
         }
         var rows = insights.countedRows
         // The month narrows the rows first, so the text search only reads that month.
