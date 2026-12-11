@@ -102,6 +102,54 @@ struct AskToolsTests {
         #expect(r.source == nil)
     }
 
+    // MARK: Numbers a model writes
+
+    /// Values nothing can be counted with: too big for any whole number or whole cents, of either sign, or not a
+    /// number at all (a model may write "nan" or "inf" as text, which reads as a number).
+    static let uncountable: [JSONValue] = [.number(1e300), .number(-1e300), "nan", "inf", "-infinity"]
+
+    /// Every number argument, with the tool it belongs to.
+    static func numberArguments(dollars: Bool) -> [(tool: String, key: String)] {
+        AskTool.all.flatMap { tool in
+            tool.parameters.filter { p in
+                if case .integer = p.kind { return !dollars }
+                return dollars && p.kind == .number
+            }.map { (tool.name, $0.name) }
+        }
+    }
+
+    /// Dollars nothing can count (one cent past what whole cents hold, too) make a bad request, never a crash.
+    @Test(arguments: uncountable + [.number(92_233_720_368_547_758.08)])
+    func dollarsTooBigToCountAreRefused(_ dollars: JSONValue) async {
+        #expect(Self.numberArguments(dollars: true).map(\.key) == ["minDollars", "maxDollars"])
+        for (tool, key) in Self.numberArguments(dollars: true) {
+            let r = await AskTool.run(tool, arguments: [key: dollars], data: Self.data(), context: AskContext())
+            #expect(r.detail == "Error: \(key) is out of range", "\(tool) \(dollars)")
+            #expect(r.source == nil)
+        }
+    }
+
+    /// A whole number nothing can count (one past the largest, too) makes a bad request, never a crash.
+    @Test(arguments: uncountable + [.number(9_223_372_036_854_775_808.0)])
+    func wholeNumbersTooBigToCountAreRefused(_ n: JSONValue) async {
+        #expect(Self.numberArguments(dollars: false).count == 4)
+        for (tool, key) in Self.numberArguments(dollars: false) {
+            let r = await AskTool.run(tool, arguments: [key: n], data: Self.data(), context: AskContext())
+            #expect(r.detail == "Error: \(key) is out of range", "\(tool) \(n)")
+        }
+    }
+
+    /// Big numbers that can be counted work as before: dollars just inside what cents hold find nothing above them, and a
+    /// whole number past the tool's range is brought into it.
+    @Test func bigNumbersThatCanBeCountedStillWork() async {
+        let find = await AskTool.run("findTransactions", arguments: ["words": "", "minDollars": 9e16], data: Self.data(),
+                                     context: AskContext())
+        #expect(!find.detail.hasPrefix("Error"))
+        let many = await AskTool.run("monthlyTotals", arguments: ["months": 1e18], data: Self.data(), context: AskContext())
+        let most = await AskTool.run("monthlyTotals", arguments: ["months": 24], data: Self.data(), context: AskContext())
+        #expect(many.detail == most.detail)
+    }
+
     // MARK: One list of tools
 
     /// Every tool a model can call is answered by name, and pinned above.

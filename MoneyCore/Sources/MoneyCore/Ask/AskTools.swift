@@ -49,6 +49,17 @@ public struct AskTool: Sendable {
         init(_ name: String, _ kind: Kind, _ description: String, optional: Bool = false) {
             self.name = name; self.kind = kind; self.description = description; self.optional = optional
         }
+
+        /// False for a number nothing can count: past what a whole number or whole cents hold, of either sign, or not
+        /// finite (a model's "nan" or "inf"). A missing value, or one that isn't a number, is left to the tool.
+        func accepts(_ value: JSONValue?) -> Bool {
+            guard let n = value?.number else { return true }
+            switch kind {
+            case .integer: return value?.int != nil
+            case .number: return AskTool.cents(dollars: n) != nil
+            case .text, .choice: return true
+            }
+        }
     }
 
     /// A call's arguments as a model wrote them: missing text reads as empty, a missing number as the default. Each
@@ -74,15 +85,21 @@ public struct AskTool: Sendable {
     public let progress: String
     let run: @Sendable (_ arguments: Arguments, _ data: AskData, _ context: AskContext, _ known: [Cents]) async -> AskResult
 
-    /// Runs the tool a model called. An unknown name is refused. `known`: every figure the chat's tools have produced,
-    /// which `calculate` may use.
+    /// Runs the tool a model called. An unknown name is refused, and so is a number argument nothing can count
+    /// (`Parameter.accepts`). `known`: every figure the chat's tools have produced, which `calculate` may use.
     public static func run(_ name: String, arguments: JSONValue, data: AskData, context: AskContext,
                            known: [Cents] = []) async -> AskResult {
         guard let tool = named[name] else { return data.bad(name, "there's no tool called \(name)") }
+        if let p = tool.parameters.first(where: { !$0.accepts(arguments[$0.name]) }) {
+            return data.bad(name, "\(p.name) is out of range")
+        }
         return await tool.run(Arguments(json: arguments), data, context, known)
     }
 
     static let named = Dictionary(uniqueKeysWithValues: all.map { ($0.name, $0) })
+
+    /// Dollars as whole cents; nil past what cents hold, or for a value that isn't a finite number.
+    static func cents(dollars: Double) -> Cents? { Cents(exactly: (dollars * 100).rounded()) }
 
     /// The tools Apple Intelligence gets.
     public static var onDeviceTools: [AskTool] { all.filter(\.onDevice) }
