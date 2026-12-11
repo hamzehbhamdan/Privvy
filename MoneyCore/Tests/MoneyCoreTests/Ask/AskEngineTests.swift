@@ -186,6 +186,71 @@ struct AskEngineTests {
         #expect(a.text == Self.incomeSentence)
     }
 
+    @Test func theirModelsMadeUpFigureIsNotShown() async throws {
+        let engine = AskEngine(apple: Self.noModel)
+        let local = Local(client: Script(answer: "You have $123.45 left."))
+        let a = try #require(await engine.ask("How much did I spend last month?", insights: insights, local: local))
+        #expect(a.provenance == .fallback)
+        #expect(a.note == "Gemma's answer had figures that didn't come from your data, so it isn't shown.")
+    }
+
+    // MARK: The chat so far
+
+    /// Apple Intelligence starts a new session after six exchanges, so its window never fills.
+    @Test func aSessionLastsSixExchanges() async {
+        var sessions = 0
+        struct Counting: AskAppleModel {
+            let started: @MainActor () -> Void
+            var isAvailable: Bool { true }
+            func session(instructions: String, data: AskData, log: AskToolLog) -> any AskAppleSession {
+                started()
+                return Apple { _, call in
+                    await call(AskEngineTests.lastMonthsIncome)
+                    return "You took in $3,000.00 in November."
+                }.session(instructions: instructions, data: data, log: log)
+            }
+        }
+        let engine = AskEngine(apple: Counting { sessions += 1 })
+        for _ in 1...6 { _ = await engine.ask("How much did I earn last month?", insights: insights) }
+        #expect(sessions == 1)
+        _ = await engine.ask("How much did I earn last month?", insights: insights)
+        #expect(sessions == 2)
+    }
+
+    /// A short follow-up keeps the dates of the answer before it.
+    @Test func aFollowUpKeepsTheLastDates() async throws {
+        let engine = AskEngine(apple: Self.noModel)
+        _ = await engine.ask("How much did I spend last month?", insights: insights)
+        let a = try #require(await engine.ask("what about groceries?", insights: insights))
+        #expect(a.text == "You spent $60.00 on groceries in November, in one purchase.")
+    }
+
+    /// A model hears an earlier search as its count and total, never the purchases it listed.
+    @Test func theRecapOfASearchLeavesOutThePurchases() async throws {
+        let engine = AskEngine(apple: Self.noModel)
+        let a = try #require(await engine.ask("Show transactions at whole foods", insights: insights))
+        #expect(a.text.contains("- Dec 2 Whole Foods $40.00"))
+        #expect(a.recap == "I found 3 transactions for whole foods in all your history, $120.00 in all.")
+        #expect(engine.messages.last?.recap == a.recap)
+    }
+
+    /// "Yes" answers the model's question when the last answer asked one; otherwise it's small talk.
+    @Test func yesAnswersAQuestion() async throws {
+        let asking = AskEngine(apple: Apple { prompt, call in
+            await call(Self.lastMonthsIncome)
+            return prompt == "yes" ? "You took in $3,000.00 in November." : "You took in $3,000.00. Want it by month?"
+        })
+        _ = await asking.ask("How much did I earn last month?", insights: insights)
+        #expect(try #require(await asking.ask("yes", insights: insights)).provenance == .appleModel)
+
+        let telling = AskEngine(apple: Apple { _, call in
+            await call(Self.lastMonthsIncome)
+            return "You took in $3,000.00 in November."
+        })
+        _ = await telling.ask("How much did I earn last month?", insights: insights)
+        #expect(try #require(await telling.ask("yes", insights: insights)).provenance == .smallTalk)
+    }
+
     // MARK: Figures must come from the tools
 
     @Test func checkedKeepsAnAnswerWhoseFiguresCameFromTheTools() {
