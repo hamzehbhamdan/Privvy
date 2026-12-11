@@ -204,6 +204,67 @@ struct AskEngineTests {
         #expect(engine.checked("You took in $3,500.00 in November.", results: []) == nil)
     }
 
+    // MARK: A guess stays a guess
+
+    static func blueBottleGuess() async -> AskResult {
+        await AskToolsTests.data().spending(what: "Blue Bottle", from: "2026-10-01", to: "2026-12-06")
+    }
+
+    static let blueBottleSentence = "I can't be sure I found every Blue Bottle purchase. Here's what you spent in the last 67 days "
+        + "at the place I matched to Blue Bottle:\n- Blue Bottle: $55.00\nReview the list to make it exact."
+
+    /// A guessed place list is shown in the tool's own words, whatever the model wrote, figures right or not.
+    @Test func aGuessedListReplacesTheModelsWords() async {
+        let engine = AskEngine(apple: Self.noModel)
+        let guess = await Self.blueBottleGuess()
+        #expect(guess.verbatim && guess.guess == "Blue Bottle")
+        #expect(engine.checked("You spent $55.00 on Blue Bottle.", results: [guess]) == Self.blueBottleSentence)
+        // With another tool's figures too, Apple Intelligence's words still give way to every tool's sentence.
+        let income = AskToolsTests.data().income(from: "2026-11-01", to: "2026-11-30")
+        #expect(engine.checked("You spent $55.00 at Blue Bottle and took in $3,000.00.", results: [guess, income])
+            == Self.blueBottleSentence + "\n" + Self.incomeSentence)
+        // The person's own model, with nothing else to combine, gets the tool's sentence too.
+        #expect(engine.checked("You spent $55.00 on Blue Bottle.", results: [guess], ownModel: true) == Self.blueBottleSentence)
+    }
+
+    /// The person's own model may combine a guess with other figures; its words are kept and the guess is named.
+    @Test func theirModelsCombinedAnswerSaysWhatIsAGuess() async {
+        let engine = AskEngine(apple: Self.noModel)
+        let guess = await Self.blueBottleGuess()
+        let income = AskToolsTests.data().income(from: "2026-11-01", to: "2026-11-30")
+        let text = "You spent $55.00 at Blue Bottle and took in $3,000.00 in November."
+        #expect(engine.checked(text, results: [guess, income], ownModel: true)
+            == text + "\nWhich places count as Blue Bottle is my best guess. Review the list below to make it exact.")
+        // One figure no tool gave, and only the tools' sentences are shown.
+        #expect(engine.checked("You spent $56.00 at Blue Bottle and took in $3,000.00.", results: [guess, income], ownModel: true)
+            == Self.blueBottleSentence + "\n" + Self.incomeSentence)
+    }
+
+    // MARK: How figures are matched
+
+    /// A whole-dollar figure may round, a figure in thousands may round to the thousand; anything else must match.
+    @Test func checkedAllowsTheRoundingPeopleUse() {
+        let engine = AskEngine(apple: Self.noModel)
+        let income = AskToolsTests.data().income(from: "2026-11-01", to: "2026-11-30")
+        for text in ["You took in $3,000 in November.", "You took in $3K in November.", "You took in $3,000.00 in November."] {
+            #expect(engine.checked(text, results: [income]) == text)
+        }
+        for text in ["You took in $3,001 in November.", "You took in $3,000.50 in November."] {
+            #expect(engine.checked(text, results: [income]) == Self.incomeSentence, "\(text)")
+        }
+    }
+
+    /// Today the check reads amounts without their sign or the words around them: the tool said $2,900.00 was left
+    /// over, and an answer saying $2,900.00 short passes. This pins that gap so closing it is a deliberate change.
+    @Test func checkedDoesNotReadSigns() {
+        let engine = AskEngine(apple: Self.noModel)
+        let income = AskToolsTests.data().income(from: "2026-11-01", to: "2026-11-30")
+        #expect(income.detail.contains("left over +$2,900.00"))
+        for text in ["You ended November -$2,900.00.", "You were $2,900.00 short in November."] {
+            #expect(engine.checked(text, results: [income]) == text)
+        }
+    }
+
     @Test func appleIntelligenceCantShowAFigureNoToolGave() async throws {
         let engine = AskEngine(apple: Apple { _, call in
             await call(Self.lastMonthsIncome)
