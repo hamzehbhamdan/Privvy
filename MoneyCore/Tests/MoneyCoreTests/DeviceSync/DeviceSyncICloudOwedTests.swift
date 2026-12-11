@@ -23,13 +23,14 @@ import Testing
         owed.tryFailed()
         #expect(owed.recoverySeals == [Self.group] && owed.legacyEngines == [Self.engine])
         #expect(owed.failedTries == 1)
-        owed.confirmed(Item(kind: .legacyRecords, id: Self.engine, account: "A"))
+        owed.confirmed(Item(kind: .legacyRecords, id: Self.engine, account: "A"), in: "A")
         #expect(owed.legacyEngines.isEmpty && owed.recoverySeals == [Self.group])
         #expect(owed.failedTries == 0, "a confirmed delete starts the count again")
-        owed.confirmed(Item(kind: .recoverySeals, id: Self.other, account: "A"))
+        owed.confirmed(Item(kind: .recoverySeals, id: Self.other, account: "A"), in: "A")
         #expect(owed.recoverySeals == [Self.group], "another group's confirmation isn't this one's")
-        owed.confirmed(Item(kind: .recoverySeals, id: Self.group, account: "A"))
-        #expect(owed.isEmpty && owed == ICloudOwedDeletes())
+        owed.confirmed(Item(kind: .recoverySeals, id: Self.group, account: "A"), in: "A")
+        #expect(owed.isEmpty && owed.line == nil)
+        #expect(owed.legacyGone == [Item(kind: .legacyRecords, id: Self.engine, account: "A")])
     }
 
     /// After a few failed tries in a row the person is told, in a plain line, the recovery copy first; nothing is said
@@ -43,7 +44,7 @@ import Testing
         #expect(owed.line == DeviceSyncWording.oldDataLeftInICloud)
         owed.owe(.recoverySeals, Self.group, in: "A")
         #expect(owed.line == DeviceSyncWording.oldRecoveryCopyLeftInICloud)
-        for item in owed.items { owed.confirmed(item) }
+        for item in owed.items { owed.confirmed(item, in: "A") }
         #expect(owed.line == nil)
     }
 
@@ -67,7 +68,7 @@ import Testing
         #expect(owed.toTry(in: "A") == [item])
         #expect(owed.line == DeviceSyncWording.oldDataInAnotherAccount)
         #expect(ICloudOwedDeletes.confirms(item, in: "A", found: false), "gone in its own account counts")
-        owed.confirmed(item)
+        owed.confirmed(item, in: "A")
         #expect(owed.recoverySeals.isEmpty && owed.legacyEngines == [Self.engine])
     }
 
@@ -83,8 +84,9 @@ import Testing
         #expect(owed.items == [item], "a newly reached account adopted it")
         #expect(owed.toTry(in: "C") == [item], "still owed in no known account")
         #expect(ICloudOwedDeletes.confirms(item, in: "C", found: true))
-        owed.confirmed(item)
+        owed.confirmed(item, in: "C")
         #expect(owed.isEmpty)
+        #expect(owed.legacyGone == [Item(kind: .legacyRecords, id: Self.engine, account: "C")], "gone where it was found")
     }
 
     /// Owed with no account named (no switch or sign-out), the caller passes the one this device last synced in; that
@@ -97,8 +99,66 @@ import Testing
         #expect(owed.items.first?.account == "A")
         owed.usedAccount("B")
         #expect(owed.items.first?.account == "A", "a later account doesn't move what's owed")
-        for item in owed.items { owed.confirmed(item) }
+        for item in owed.items { owed.confirmed(item, in: "A") }
         #expect(owed.lastAccount == "B", "the account synced in outlives the list")
+    }
+
+    /// Fix round 2 (N2): records from before the update confirmed gone in an account are never owed there again (a
+    /// device on the new format never writes them): leaving iCloud, or an account switch pinning them to that account,
+    /// owes nothing, and no line shows. In an account they weren't confirmed gone in, they're still owed.
+    @Test func oldRecordsConfirmedGoneInAnAccountAreNeverOwedThereAgain() {
+        var owed = ICloudOwedDeletes()
+        owed.usedAccount("A")
+        owed.owe(.legacyRecords, Self.engine, in: "A")
+        let first = owed.toTry(in: "A")
+        #expect(first == [Item(kind: .legacyRecords, id: Self.engine, account: "A")])
+        for item in first { owed.confirmed(item, in: "A") }
+
+        // Leaving iCloud in A, then a switch to B that pins Off's deletes to A.
+        owed.owe(.legacyRecords, Self.engine, in: "A")
+        #expect(owed.isEmpty && owed.line == nil)
+        _ = owed.toTry(in: "B")
+        #expect(owed.isEmpty && owed.line == nil, "a false \"another account\" line")
+        // Another engine's records, or this engine's in another account, are still owed.
+        owed.owe(.legacyRecords, "another-engine", in: "A")
+        owed.owe(.legacyRecords, Self.engine, in: "B")
+        #expect(owed.items == [Item(kind: .legacyRecords, id: "another-engine", account: "A"),
+                               Item(kind: .legacyRecords, id: Self.engine, account: "B")])
+        // Owed in no known account, it's owed: which account confirmed it can't be told.
+        var unknown = owed
+        unknown.owe(.legacyRecords, Self.engine, in: nil)
+        #expect(unknown.items.contains(Item(kind: .legacyRecords, id: Self.engine, account: nil)))
+    }
+
+    /// Fix round 2 (N1): "Delete all data" after an Off, and a restore, start sync's records over; the iCloud deletes
+    /// still owed (and the account synced in, and what's confirmed gone) are kept through both.
+    @Test func owedDeletesSurviveDeletingAllDataAndARestore() throws {
+        var state = DeviceSyncState(deviceID: Self.engine, role: .phone)
+        state.iCloudOwed.usedAccount("A")
+        state.iCloudOwed.owe(.recoverySeals, Self.group, in: "A")
+        state.iCloudOwed.owe(.legacyRecords, "gone-engine", in: "A")
+        for item in state.iCloudOwed.toTry(in: "A") where item.kind == .legacyRecords {
+            state.iCloudOwed.confirmed(item, in: "A")
+        }
+        state.iCloudOwed.owe(.legacyRecords, Self.engine, in: "A")
+        state.iCloudOwed.tryFailed()
+        let owed = state.iCloudOwed
+        #expect(owed.items.count == 2 && owed.legacyGone.count == 1)
+
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let wiped = state.afterDeletingAllData(items: [], now: now)
+        #expect(wiped.iCloudOwed == owed)
+        #expect(wiped.stamps.stamps.isEmpty && wiped.peerDeviceID == nil, "nothing else kept")
+        let outcome = DeviceSyncDeleteAll(held: [], removed: [], failed: [], storeError: nil)
+        #expect(outcome.syncState(from: state, now: now).iCloudOwed == owed)
+
+        var mainState = DeviceSyncState(deviceID: "phone-old", role: .phone)
+        let payload = BackupPayload(exportedAt: now, items: [], accounts: [], transactions: [], recurring: [])
+        DeviceSyncApply.observe(&mainState, payload: payload, extras: [:], now: now)
+        let mainBundle = DeviceSyncBundle.make(payload: payload, state: mainState, extras: [:], now: now)
+        let restored = DeviceSyncRestore.initialState(fromMainBundle: mainBundle, now: now, owed: wiped.iCloudOwed)
+        #expect(restored.iCloudOwed == owed)
+        #expect(DeviceSyncRestore.initialState(fromMainBundle: mainBundle, now: now).iCloudOwed.isEmpty)
     }
 
     /// The key turned on again for the same group in this account: the seals owed there from when it was off aren't

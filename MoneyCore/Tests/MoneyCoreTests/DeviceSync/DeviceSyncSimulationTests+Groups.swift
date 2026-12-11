@@ -302,6 +302,18 @@ extension DeviceSyncSimulationTests {
         #expect(await world.mac.saved?.iCloudOwed.isEmpty == true)
         #expect(await world.phone.saved?.iCloudOwed.line == nil)
         #expect(await world.mac.saved?.iCloudOwed.line == nil)
+
+        // Fix round 2 (N2): confirmed gone in this account, the old records are never owed here again, even while
+        // iCloud refuses deletes: back on iCloud and Off again, nothing is owed and no line shows.
+        world.cloud.failingDeletes = true
+        try await world.turnOn(world.mac, .iCloud)
+        try await world.turnOn(world.mac, .nearby)
+        try await world.turnOn(world.phone, .iCloud)
+        try await world.turnOff(world.phone, removeSyncedBanks: false)
+        #expect(await world.mac.saved?.iCloudOwed.isEmpty == true)
+        #expect(await world.phone.saved?.iCloudOwed.isEmpty == true)
+        #expect(await world.mac.saved?.iCloudOwed.line == nil)
+        #expect(await world.phone.saved?.iCloudOwed.line == nil)
     }
 
     /// The iPhone is lost; a new iPhone restores with the recovery key: the old main's data, its banks still linked

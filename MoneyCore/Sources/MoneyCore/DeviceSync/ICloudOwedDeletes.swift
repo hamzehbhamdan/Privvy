@@ -43,6 +43,9 @@ public struct ICloudOwedDeletes: Codable, Equatable, Sendable {
     /// What the last try found owed in another account than the one signed in: retrying won't help, so the person is
     /// told at once, and what to do.
     public private(set) var elsewhere: Set<Item.Kind> = []
+    /// The engines whose records from before the update were confirmed gone, each in the account it was confirmed in
+    /// (fix round 2, N2). A device on the new format never writes them again, so they're never owed again there.
+    public private(set) var legacyGone: Set<Item> = []
 
     /// After this many failed tries in a row, the person is told (`line`).
     public static let tellAfter = 3
@@ -56,9 +59,12 @@ public struct ICloudOwedDeletes: Codable, Equatable, Sendable {
     public var legacyEngines: Set<String> { Set(items.filter { $0.kind == .legacyRecords }.map(\.id)) }
 
     /// A delete is owed in `account`: the one it's in, named by the caller (the account switched from or signed out
-    /// of), else the last one this device synced in, else (given by the caller) the one signed in.
+    /// of), else the last one this device synced in, else (given by the caller) the one signed in. Records from before
+    /// the update already confirmed gone in that account aren't owed again.
     public mutating func owe(_ kind: Item.Kind, _ id: String, in account: String?) {
-        items.insert(Item(kind: kind, id: id, account: account))
+        let item = Item(kind: kind, id: id, account: account)
+        if kind == .legacyRecords, account != nil, legacyGone.contains(item) { return }
+        items.insert(item)
     }
 
     /// This device syncs in `account` now.
@@ -79,9 +85,11 @@ public struct ICloudOwedDeletes: Codable, Equatable, Sendable {
         return found
     }
 
-    /// `item`'s delete is confirmed: it's no longer owed.
-    public mutating func confirmed(_ item: Item) {
+    /// `item`'s delete is confirmed with `account` signed in (`confirms`): it's no longer owed. Records from before the
+    /// update are remembered as gone in that account.
+    public mutating func confirmed(_ item: Item, in account: String) {
         items.remove(item)
+        if item.kind == .legacyRecords { legacyGone.insert(Item(kind: .legacyRecords, id: item.id, account: account)) }
         failedTries = 0
         if items.isEmpty { elsewhere = [] }
     }
@@ -114,7 +122,7 @@ public struct ICloudOwedDeletes: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case items, lastAccount, failedTries, elsewhere
+        case items, lastAccount, failedTries, elsewhere, legacyGone
     }
 
     /// One element of a list, read on its own: one that doesn't read (a kind from a newer version) is skipped.
@@ -132,5 +140,7 @@ public struct ICloudOwedDeletes: Codable, Equatable, Sendable {
         failedTries = ((try? c?.decodeIfPresent(Int.self, forKey: .failedTries)) ?? nil) ?? 0
         let kinds: [Lenient<Item.Kind>]? = (try? c?.decodeIfPresent([Lenient<Item.Kind>].self, forKey: .elsewhere)) ?? nil
         elsewhere = Set((kinds ?? []).compactMap(\.value))
+        let gone: [Lenient<Item>]? = (try? c?.decodeIfPresent([Lenient<Item>].self, forKey: .legacyGone)) ?? nil
+        legacyGone = Set((gone ?? []).compactMap(\.value))
     }
 }

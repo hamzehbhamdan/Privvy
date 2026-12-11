@@ -189,11 +189,13 @@ extension DeviceSyncController {
             failed(error, in: .merge)
         }
 
-        // 4. Sync's records, carrying on the old main's engine and session.
+        // 4. Sync's records, carrying on the old main's engine and session, and this device's iCloud deletes still
+        // owed (an Off before the restore may have left some).
+        guard let (current, seq) = takeSnapshot() else { throw ControllerError.notReady }
         var restored = Self.continuing(DeviceSyncRestore.initialState(fromMainBundle: mainBundle, now: now,
-                                                                      extras: written), from: mainBundle)
+                                                                      extras: written, owed: current.iCloudOwed),
+                                       from: mainBundle)
         restored.stamps.maxSeen = max(restored.stamps.maxSeen, mainBundle.createdAt)
-        guard let (_, seq) = takeSnapshot() else { throw ControllerError.notReady }
         try await commitNow(restored, since: seq)
         try? await app.reload()
         applying = false

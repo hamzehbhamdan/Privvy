@@ -93,11 +93,14 @@ public enum DeviceSyncRestore {
     ///   includes the shared settings and extras folders, which a payload doesn't hold.
     ///
     /// `extras` are the values the app wrote outside the store (`extras(fromMainBundle:now:)`, all of them or none):
-    /// they keep the main's stamps as payload values do. Leave it empty if they weren't written.
-    public static func initialState(fromMainBundle b: DeviceSyncBundle, now: Date,
-                                    extras: [String: Data] = [:]) -> DeviceSyncState {
+    /// they keep the main's stamps as payload values do. Leave it empty if they weren't written. `owed` is the
+    /// restoring device's list of iCloud deletes still owed, carried over (fix round 2, N1).
+    public static func initialState(fromMainBundle b: DeviceSyncBundle, now: Date, extras: [String: Data] = [:],
+                                    owed: ICloudOwedDeletes = ICloudOwedDeletes()) -> DeviceSyncState {
         let (payload, adopted, _) = restored(b, now: now)
         var state = DeviceSyncState(deviceID: UUID().uuidString, role: b.role)
+        // The iCloud deletes this device still owes (`owed`, from its state before the restore) outlive it.
+        state.iCloudOwed = owed
         // What the store holds once it's imported (`StoreActor.importPayload`), and the extras written.
         var imported = payload
         if imported.categories.isEmpty { imported.categories = Category.seed }

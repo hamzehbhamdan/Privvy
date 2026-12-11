@@ -126,7 +126,7 @@ extension DeviceSyncController {
             do {
                 let found = try await delete(item, with: t)
                 if ICloudOwedDeletes.confirms(item, in: account, found: found) {
-                    changeOutside { $0.iCloudOwed.confirmed(item) }
+                    changeOutside { $0.iCloudOwed.confirmed(item, in: account) }
                 } else {
                     failures += 1
                     log.notice("icloud delete owed in no known account found nothing here: still owed")

@@ -54,7 +54,14 @@ extension DeviceSyncController {
         let saved = state == nil ? files.map { DeviceSyncState.read(from: $0.state) } : nil
         let fresh: DeviceSyncState
         if let s = state ?? saved?.state {
-            fresh = s.role == role ? s.startingOver() : DeviceSyncState(deviceID: s.deviceID, role: role)
+            if s.role == role {
+                fresh = s.startingOver()
+            } else {
+                // Another role's records: none kept but the iCloud deletes still owed.
+                var other = DeviceSyncState(deviceID: s.deviceID, role: role)
+                other.iCloudOwed = s.iCloudOwed
+                fresh = other
+            }
         } else if stateDamaged || saved?.isDamaged == true {
             fresh = DeviceSyncState(deviceID: UUID().uuidString, role: role)
         } else {

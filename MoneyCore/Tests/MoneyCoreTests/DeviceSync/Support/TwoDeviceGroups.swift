@@ -495,7 +495,9 @@ extension SimWorld {
                 case .legacyRecords:
                     found = cloud.legacy.removeValue(forKey: item.id) != nil
                 }
-                if ICloudOwedDeletes.confirms(item, in: Self.account, found: found) { s.iCloudOwed.confirmed(item) }
+                if ICloudOwedDeletes.confirms(item, in: Self.account, found: found) {
+                    s.iCloudOwed.confirmed(item, in: Self.account)
+                }
             }
         }
         await d.saveState(s)
