@@ -61,7 +61,7 @@ and nothing that goes against Plaid's guidance.
 **How it travels**
 
 - **iCloud: the app's private CloudKit database, using CloudKit's end-to-end encrypted fields. Picked.**
-  Keys come from the person's iCloud Keychain, so Apple can't read the data. It's the only iCloud option
+  It's end-to-end encrypted only with Advanced Data Protection on; otherwise Apple holds the keys. It's the only iCloud option
   that wakes the iPhone in the background when something changes (CKSyncEngine with pushes). No QR needed:
   both devices are signed in to the same Apple ID.
 - **Nearby: a direct connection, paired once by QR code. Picked.** Nothing leaves the two devices.
@@ -75,7 +75,7 @@ and nothing that goes against Plaid's guidance.
 ```
 Sync
   ( ) Off
-  ( ) iCloud      Encrypted so only your devices can read it. Works anywhere.
+  ( ) iCloud      Works anywhere. End-to-end encrypted only with Advanced Data Protection on.
   ( ) Nearby      Directly between your iPhone and Mac. Nothing leaves them.
                   Paired with MacBook Pro · Unpair
   Synced 2 minutes ago · Sync now

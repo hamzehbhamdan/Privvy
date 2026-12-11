@@ -12,7 +12,7 @@ import AppKit
 private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 
 /// Connects MoneyCore's sync engine and its two transports to the app. The iPhone owns the banks; the Mac gets them
-/// from it, through iCloud (CloudKit, encrypted fields) or Nearby (the local network, keyed by a QR code).
+/// from it, through iCloud (CloudKit `encryptedValues`: end-to-end encrypted only with Advanced Data Protection on; otherwise Apple holds the keys) or Nearby (the local network, keyed by a QR code).
 ///
 /// One cycle at a time (`cycles`, through `gate`): settle an apply that was cut short, export, collect the extras,
 /// observe the stamps, send; then merge what arrived and apply it (`DeviceSyncApply`, in MoneyCore). Requests that

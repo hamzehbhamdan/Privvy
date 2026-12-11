@@ -9,7 +9,7 @@ import AppKit
 
 private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 
-/// iCloud: CloudKit's private database through `ICloudTransport`, every byte in encrypted fields.
+/// iCloud: CloudKit's private database through `ICloudTransport`, every byte in `encryptedValues`: end-to-end encrypted only with Advanced Data Protection on; otherwise Apple holds the keys.
 extension DeviceSyncController {
     /// Uploads this device's bundle if the other device lacks something in it; on an exchange, fetches too. A fetch
     /// isn't a sync: "last synced" moves only when a merge from the bound device is saved.

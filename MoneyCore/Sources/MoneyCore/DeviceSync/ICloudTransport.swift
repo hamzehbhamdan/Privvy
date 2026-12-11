@@ -9,7 +9,7 @@ private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 /// `DeviceSync`, driven by CKSyncEngine (which also wakes the app with pushes when the other device uploads).
 ///
 /// - `upload(_:)` puts this device's latest bundle up as chunk records and a manifest (`ICloudChunks`), every byte in
-///   `encryptedValues`, so it's end-to-end encrypted with keys from the person's iCloud Keychain.
+///   `encryptedValues`: end-to-end encrypted only with Advanced Data Protection on; otherwise Apple holds the keys.
 /// - When the other device's manifest and every chunk of its generation are in and the SHA-256 matches, the bundle is
 ///   handed to `onRemoteBundle`, once per new generation in a run, and never before the running engine finished a
 ///   fetch (so after it checked the iCloud account). That runs on its own task, never inside a CKSyncEngine callback,

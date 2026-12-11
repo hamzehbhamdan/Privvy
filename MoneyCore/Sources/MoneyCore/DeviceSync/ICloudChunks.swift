@@ -5,8 +5,8 @@ import Foundation
 /// How one device's sync bundle is laid out as CloudKit records, and how the other device puts it back together.
 ///
 /// A device keeps one manifest (`"manifest-<deviceID>"`) and as many chunks (`"chunk-<deviceID>-<i>"`) as its latest
-/// bundle needs, each overwritten by the next bundle. Every value is in `encryptedValues`, which CloudKit encrypts end
-/// to end with keys from the person's iCloud Keychain, so Apple can't read any of it. There are no plain fields.
+/// bundle needs, each overwritten by the next bundle. Every value is in `encryptedValues`: end-to-end encrypted only
+/// with Advanced Data Protection on; otherwise Apple holds the keys. There are no plain fields.
 ///
 /// A bundle is put back together only when the manifest and every chunk of the manifest's generation are present and
 /// the SHA-256 of the joined chunks matches the manifest's.

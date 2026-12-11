@@ -34,7 +34,7 @@ struct DeviceSyncChoice: Identifiable {
     var detail: String? {
         switch mode {
         case .off: nil
-        case .iCloud: "Encrypted so only your devices can read it. Works anywhere."
+        case .iCloud: "Works anywhere. End-to-end encrypted only with Advanced Data Protection on."
         case .nearby: "Directly between your iPhone and Mac. Nothing leaves them."
         }
     }
@@ -168,7 +168,7 @@ struct DeviceSyncSection: View {
     @State private var confirmUnpair = false
     @State private var confirmUndo = false
 
-    static let info = "Your iPhone links and refreshes your banks, and your Mac gets them from it. Categories, notes, rules and budgets you change on either one reach the other. Bank sign-ins and Plaid keys never leave this phone.\n\nNearby needs Finances open on your Mac, on the same Wi-Fi or close by. iCloud works anywhere, encrypted with keys only your devices have."
+    static let info = "Your iPhone links and refreshes your banks, and your Mac gets them from it. Categories, notes, rules and budgets you change on either one reach the other. Bank sign-ins and Plaid keys never leave this phone.\n\nNearby needs Finances open on your Mac, on the same Wi-Fi or close by. iCloud works anywhere. It's end-to-end encrypted only with Advanced Data Protection on."
 
     var body: some View {
         let sync = app.deviceSync
