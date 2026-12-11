@@ -73,6 +73,21 @@ struct CLISessionTextTests {
             == "\u{1B}[2mThe connection to Finances was lost, so this is a new conversation.\u{1B}[0m")
     }
 
+    @Test func tooLongAndPickerSavingStrings() {
+        #expect(CLISessionText.questionTooLong == "That question is too long.")
+        #expect(CLISessionText.commandTooLong == "That command is too long.")
+        #expect(CLISessionText.pickerSaving == "Touch ID: touch the sensor on your Mac to save")
+    }
+
+    @Test func fullScreenHelpListsItsOwnKeys() {
+        let text = CLISessionText.help(color: false, look: .full)
+        for entry in CLISessionCommands.menu { #expect(text.contains("/" + entry.name + " ")) }
+        for key in ["PgUp PgDn", "Tab", "Esc", "Ctrl-C", "q", "r "] { #expect(text.contains(key)) }
+        #expect(!text.contains("Ctrl-D"))
+        #expect(CLISessionText.help(color: false, look: .inline) == CLISessionText.help(color: false))
+        #expect(text != CLISessionText.help(color: false))
+    }
+
     @Test func plainIsOneSafeLineWithNoStyle() {
         // For the status line: what went wrong, as one line that can't drive the terminal.
         #expect(CLISessionText.plain("Finances was updated while open. Quit and reopen it.")

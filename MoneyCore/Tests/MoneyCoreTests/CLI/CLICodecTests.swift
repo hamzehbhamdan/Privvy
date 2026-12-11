@@ -192,6 +192,24 @@ struct CLICodecTests {
         }
     }
 
+    @Test func fitsIsWhetherTheFrameCanBeMade() throws {
+        let short = CLIRequest(v: CLICodec.version, op: .ask, interactive: false, args: CLIArgs(question: "hi"))
+        #expect(CLICodec.fits(short))
+        let long = CLIRequest(v: CLICodec.version, op: .ask, interactive: false,
+                              args: CLIArgs(question: String(repeating: "x", count: CLICodec.maxRequestBytes)))
+        #expect(!CLICodec.fits(long))
+        // Right at the cap: the body may be exactly `maxRequestBytes` long, not one byte more.
+        let empty = try JSONEncoder().encode(CLIRequest(v: CLICodec.version, op: .ask, interactive: false,
+                                                        args: CLIArgs(question: ""))).count
+        let room = CLICodec.maxRequestBytes - empty
+        func asking(_ n: Int) -> CLIRequest {
+            CLIRequest(v: CLICodec.version, op: .ask, interactive: false,
+                       args: CLIArgs(question: String(repeating: "x", count: n)))
+        }
+        #expect(CLICodec.fits(asking(room)))
+        #expect(!CLICodec.fits(asking(room + 1)))
+    }
+
     @Test func truncatedFrameIsRefused() throws {
         let frame = try CLICodec.frame(CLIRequest(v: CLICodec.version, op: .status, interactive: false,
                                                   args: CLIArgs()))

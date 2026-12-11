@@ -369,6 +369,70 @@ struct CLISessionFlowTests {
         #expect(f.status == nil && f.running)
     }
 
+    // MARK: A request too long to send
+
+    /// The longest question whose request, as it goes out (a new conversation's flag set), still fits the frame cap.
+    private func longestQuestionThatFits() -> Int {
+        var low = 0, high = CLICodec.maxRequestBytes
+        while low < high {
+            let mid = (low + high + 1) / 2
+            let probe = ask(String(repeating: "a", count: mid), newChat: true)
+            if CLICodec.fits(probe) { low = mid } else { high = mid - 1 }
+        }
+        return low
+    }
+
+    @Test func aQuestionTooLongToSendIsRefusedAndNothingGoesOut() {
+        var f = Flow()
+        let tooLong = String(repeating: "a", count: CLICodec.maxRequestBytes)
+        let refusal = CLIError(kind: .usage, message: "That question is too long.")
+        #expect(f.start(.ask, CLIArgs(question: tooLong)) == [.finished(.failed(refusal))])
+        // Nothing went out, so the session is free at once and the connection is never touched.
+        #expect(f.isIdle && !f.isBusy && f.phase == .idle && !f.awaitingAnswer)
+        // The refused question didn't start the conversation: the next one still does.
+        #expect(f.start(.ask, CLIArgs(question: "hi")) == [.send(ask("hi", newChat: true), mayLaunch: true)])
+    }
+
+    @Test func aTooLongRequestIsRefusedEvenBehindTheKeepalive() {
+        var f = Flow()
+        _ = f.keepalive()
+        let tooLong = String(repeating: "\"", count: CLICodec.maxRequestBytes / 2)   // each one is two bytes in JSON
+        #expect(f.start(.ask, CLIArgs(question: tooLong))
+            == [.finished(.failed(CLIError(kind: .usage, message: "That question is too long.")))])
+        #expect(!f.isBusy)
+        // The keepalive's answer has nothing waiting behind it.
+        #expect(f.received(statusResponse(status())) == [])
+    }
+
+    @Test func aTooLongCommandIsRefusedToo() {
+        var f = Flow()
+        let args = CLIArgs(merchant: String(repeating: "m", count: CLICodec.maxRequestBytes))
+        #expect(f.start(.transactions, args)
+            == [.finished(.failed(CLIError(kind: .usage, message: "That command is too long.")))])
+        #expect(f.isIdle && f.phase == .idle)
+    }
+
+    @Test func theLongestQuestionThatFitsGoesOutAndEncodes() throws {
+        let n = longestQuestionThatFits()
+        #expect(n > 60_000)
+        var f = Flow()
+        let effects = f.start(.ask, CLIArgs(question: String(repeating: "a", count: n)))
+        guard case .send(let request, _)? = effects.last else {
+            Issue.record("the longest question that fits wasn't sent: \(effects)")
+            return
+        }
+        #expect(request.args.newChat == true)
+        _ = try CLICodec.frame(request)
+        // So is its Touch ID resend, which only turns `interactive` on.
+        var again = request
+        again.interactive = true
+        _ = try CLICodec.frame(again)
+        // One more Character and it's refused before it goes out.
+        var g = Flow()
+        #expect(g.start(.ask, CLIArgs(question: String(repeating: "a", count: n + 1)))
+            == [.finished(.failed(CLIError(kind: .usage, message: "That question is too long.")))])
+    }
+
     @Test func aResponseWithNothingOutIsDropped() {
         var f = Flow()
         #expect(f.received(ok(.summary)) == [])

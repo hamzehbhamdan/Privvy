@@ -8,7 +8,8 @@
 // - `status` after every request, and as the keepalive when the session is idle; neither ever starts Finances;
 // - after a lost connection the next question starts a new conversation, saying so once: that Finances restarted when
 //   it went away, or that the connection was lost when it may not have;
-// - a request stopped while Finances is still being reached never went out, and leaves the conversation as it was.
+// - a request stopped while Finances is still being reached never went out, and leaves the conversation as it was;
+// - a request too long to send (a long paste) is refused before anything goes out, and the connection is kept.
 // Pure: the engine performs the effects and reports back what happened, including each new connection.
 import Foundation
 
@@ -107,6 +108,14 @@ public struct CLISessionFlow: Equatable, Sendable {
         // `unlock` and `settings set` always may ask for Touch ID; `unlock` under Off answers at once without it.
         let prompts = op == .unlock || op == .settingsSet
         let request = CLIRequest(v: CLICodec.version, op: op, interactive: prompts, args: args)
+        // Checked as it would go out at its longest (a question may carry the new-conversation flag; the Touch ID
+        // resend only turns `interactive` on), so a request that passes here can always be framed.
+        var longest = request
+        if op == .ask { longest.args.newChat = true }
+        guard CLICodec.fits(longest) else {
+            let message = op == .ask ? CLISessionText.questionTooLong : CLISessionText.commandTooLong
+            return [.finished(.failed(CLIError(kind: .usage, message: message)))]
+        }
         let touchIDOff = status?.unlockFor == CLIUnlockDuration.off.rawValue
         phase = op == .settingsSet || (op == .unlock && !touchIDOff) ? .touchID : .working
         if wire == .status {

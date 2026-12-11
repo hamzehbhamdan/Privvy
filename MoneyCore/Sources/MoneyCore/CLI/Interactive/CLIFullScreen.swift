@@ -38,7 +38,18 @@ public struct CLIFullScreen: Equatable, Sendable {
     private static let listWidth = 15
     /// Title row, its rule, the closing rule, the Ask row, the bottom border, the hint row and the top border.
     private static let chrome = 7
-    private static let settingsIndex = views.count - 1
+    public static let askIndex = views.count - 2
+    public static let settingsIndex = views.count - 1
+
+    /// The view a table command shows in (`tx` → Transactions); nil for any other command.
+    public static func view(forCommand name: String) -> Int? {
+        views.firstIndex { viewOps[$0] == "/" + name }
+    }
+
+    /// The columns the right-hand pane has for content at a window `width` (the border, the list and the rule
+    /// taken off), and its rows at a window `height`.
+    public static func paneWidth(_ width: Int) -> Int { width - 3 - listWidth }
+    public static func paneRows(_ height: Int) -> Int { height - chrome }
 
     public init() {}
 
@@ -136,8 +147,8 @@ public struct CLIFullScreen: Equatable, Sendable {
         }
         func printed(_ spans: [CLISpan]) -> String { CLILine(spans: spans).printed(color: color) }
         func rule(_ n: Int) -> String { String(repeating: "─", count: n) }
-        let rightWidth = width - 3 - Self.listWidth
-        let rows = height - Self.chrome
+        let rightWidth = Self.paneWidth(width)
+        let rows = Self.paneRows(height)
         var lines: [String] = []
 
         lines.append("┌" + rule(width - 2) + "┐")

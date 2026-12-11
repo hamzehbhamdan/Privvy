@@ -11,6 +11,11 @@ public enum CLISessionText {
     public static let lostNote = "The connection to Finances was lost, so this is a new conversation."
     /// `/lock` with Finances not running, as the one-shot `finances lock` says it.
     public static let alreadyLocked = "Finances isn't running, so it's already locked."
+    /// A question (or a command's options) longer than one request may carry: nothing was sent.
+    public static let questionTooLong = "That question is too long."
+    public static let commandTooLong = "That command is too long."
+    /// While `settings set` waits for Touch ID.
+    public static let pickerSaving = "Touch ID: touch the sensor on your Mac to save"
 
     /// Text as one plain line that can't drive the terminal, for the status line.
     public static func plain(_ text: String) -> String {
@@ -76,7 +81,7 @@ public enum CLISessionText {
         CLILine("✓ \(look.title). Switch any time with /look.").printed(color: color)
     }
 
-    private static let keys: [(String, String)] = [
+    private static let inlineKeys: [(String, String)] = [
         ("Enter", "Send the line; anything that isn't a /command is a question"),
         ("Tab", "Fill in the highlighted command"),
         ("↑ ↓", "This session's earlier lines, or move in the menu"),
@@ -88,14 +93,27 @@ public enum CLISessionText {
         ("Ctrl-D", "Quit, on an empty line"),
     ]
 
-    /// `/help`: every command, then the keys.
-    public static func help(color: Bool) -> String {
+    private static let fullScreenKeys: [(String, String)] = [
+        ("↑ ↓", "Move between views; in a view, scroll it"),
+        ("Enter →", "Go into the view; ← or Esc comes back to the list"),
+        ("PgUp PgDn", "Scroll the view a page (Space and b too)"),
+        ("r", "Fetch the view again"),
+        ("Tab", "Type in the Ask box (so does any letter or /)"),
+        ("Enter", "In the Ask box: ask, or run the /command"),
+        ("Esc", "Leave the Ask box, or stop what's running"),
+        ("Ctrl-C", "Clear the Ask box; on an empty one, twice to quit"),
+        ("q", "Quit, from the list"),
+    ]
+
+    /// `/help`: every command, then the keys of `look`.
+    public static func help(color: Bool, look: CLILook = .inline) -> String {
         var lines = [CLILine("Commands", .bold)]
         for entry in CLISessionCommands.menu {
             lines.append(CLILine("  " + ("/" + entry.name).padding(toLength: 14, withPad: " ", startingAt: 0)
                                  + entry.summary))
         }
         lines += [.blank, CLILine("Keys", .bold)]
+        let keys = look == .inline ? inlineKeys : fullScreenKeys
         let keyWidth = keys.map(\.0.count).max() ?? 0
         for (key, does) in keys {
             lines.append(CLILine("  " + key.padding(toLength: keyWidth + 2, withPad: " ", startingAt: 0) + does))

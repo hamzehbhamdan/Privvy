@@ -1,20 +1,17 @@
 // The Inline look, like Claude Code: what's asked and answered prints into the terminal's own scrollback, and a frame
 // (the input box, then the command menu or the settings picker, then the status line) is drawn under it. To print, the
 // frame is erased, the lines are written, and the frame is drawn again below them. Keys go to CLIInlineScreen; its
-// actions become requests on the shared engine.
+// actions become requests on the shared engine. Questions and their answers also go into the session's AskLog, so the
+// Full-screen Ask view shows them after `/look`.
 import Darwin
 import Foundation
 import MoneyCore
 
 final class InlineSession {
-    enum Exit {
-        case quit(Int32)
-        case switchLook(CLILook)
-    }
-
     private let invocation: CLIInvocation
     private let terminal: Terminal
     private let engine: SessionEngine
+    private let log: AskLog
     private let color: Bool
     private var screen = CLIInlineScreen()
 
@@ -23,45 +20,39 @@ final class InlineSession {
         case openingSummary
         case openingBudget(CLISummary)
         case output
+        case question
         case settingsGet
         case settingsSet(key: String)
     }
     private var pending: Pending?
-    private var opened = false
-    private var exit: Exit?
+    private var exit: SessionExit?
     private var spin = 0
-    /// The first Ctrl-C on an empty line; a second within `quitWindow` quits.
-    private var interruptAt: ContinuousClock.Instant?
+    private var interrupt = CLIInterrupt()
 
     /// The frame on the screen, the width it was drawn at, and how many rows its top is above the cursor.
     private var drawn: CLIFrame?
     private var drawnWidth = 0
     private var rowsAboveCursor = 0
 
-    private static let quitWindow: Duration = .seconds(2)
-    private static let pressAgain = "Press Ctrl-C again to quit"
-    private static let pickerSaving = "Touch ID: touch the sensor on your Mac to save"
-    private static let tableOps: Set<CLIOp> = [.summary, .accounts, .transactions, .spending, .budget, .bills,
-                                                .networth, .cashflow, .investments]
-
-    init(invocation: CLIInvocation, terminal: Terminal, engine: SessionEngine) {
+    init(invocation: CLIInvocation, terminal: Terminal, engine: SessionEngine, log: AskLog) {
         self.invocation = invocation
         self.terminal = terminal
         self.engine = engine
-        color = CLIFormat.wantsColor(output: .table, noColorFlag: invocation.noColor,
-                                     environment: ProcessInfo.processInfo.environment, stdoutIsTerminal: true)
+        self.log = log
+        color = Interactive.color(invocation)
     }
 
-    /// Runs until the person leaves or switches look. The first run opens with the header and the summary line.
-    func run() -> Exit {
+    /// Runs until the person leaves or switches look. Each run opens with the header and the summary line (after
+    /// Full screen too, which left nothing on this screen); `announce` puts `✓ Inline, like Claude Code. …` first.
+    func run(announce: Bool) -> SessionExit {
         exit = nil
-        if opened {
-            redraw()
-        } else {
-            opened = true
-            printAbove([CLISessionText.header(tag: invocation.testProfile ? "test profile" : nil, color: color)])
-            begin(.openingSummary, .summary, CLIArgs())
-        }
+        interrupt.disarm()
+        var opening: [String] = []
+        if announce { opening.append(CLISessionText.lookChosen(.inline, color: color)) }
+        opening.append(CLISessionText.header(tag: invocation.testProfile ? "test profile" : nil, color: color))
+        printAbove(opening)
+        // A look is left only between requests, so nothing of the person's is under way here.
+        if !engine.isBusy { begin(.openingSummary, .summary, CLIArgs()) }
         while exit == nil {
             handle(engine.next(timeout: engine.isBusy ? .milliseconds(100) : .seconds(1)))
         }
@@ -86,12 +77,13 @@ final class InlineSession {
         case .notRunning:
             finished(lines: [CLISessionText.alreadyLocked])
         case .note(let text):
-            printAbove([CLISessionText.note(text, color: color)])
+            let line = CLISessionText.note(text, color: color)
+            if case .question? = pending { log.add(.line(line)) }
+            printAbove([line])
         case .resized:
             resized()
         case .tick:
             if engine.isBusy { spin += 1 }
-            if let at = interruptAt, ContinuousClock.now - at >= Self.quitWindow { interruptAt = nil }
             redraw()
         case .inputClosed:
             exit = .quit(0)
@@ -110,7 +102,7 @@ final class InlineSession {
         case .stop:
             engine.cancel()
         case .interrupt:
-            interrupt()
+            interruptPressed()
         case .endOfInput:
             exit = .quit(0)
         case .submit(let line):
@@ -120,20 +112,16 @@ final class InlineSession {
         }
     }
 
-    /// Ctrl-C: stops what's running, closes the picker, clears the line, or (on an empty line, twice within 2 s)
-    /// quits.
-    private func interrupt() {
-        if engine.isBusy {
-            engine.cancel()
-        } else if screen.picker != nil {
-            screen.picker = nil
-        } else if !screen.editor.text.isEmpty {
-            screen.editor.clear()
-            interruptAt = nil
-        } else if let at = interruptAt, ContinuousClock.now - at < Self.quitWindow {
-            exit = .quit(0)
-        } else {
-            interruptAt = .now
+    /// Ctrl-C, by CLIInterrupt's rule: stops what's running, closes the picker, clears the line, or (on an empty
+    /// line, twice within 2 s) quits.
+    private func interruptPressed() {
+        switch interrupt.press(busy: engine.isBusy, pickerOpen: screen.picker != nil,
+                               lineEmpty: screen.editor.text.isEmpty, now: .now) {
+        case .stop: engine.cancel()
+        case .closePicker: screen.picker = nil
+        case .clearLine: screen.editor.clear()
+        case .armed: break
+        case .quit: exit = .quit(0)
         }
     }
 
@@ -154,10 +142,11 @@ final class InlineSession {
             exit = .quit(0)
         case .question(let question):
             printAbove([echo])
-            begin(.output, .ask, CLIArgs(question: question))
+            log.add(.echo(question))
+            begin(.question, .ask, CLIArgs(question: question))
         case .run(let table):
             printAbove([echo])
-            guard let op = FinancesCLI.op(for: table.command), Self.tableOps.contains(op) else {
+            guard let op = FinancesCLI.op(for: table.command), Interactive.tableOps.contains(op) else {
                 printAbove([CLISessionText.failure("That doesn't apply in a session.", color: color), ""])
                 return
             }
@@ -199,7 +188,7 @@ final class InlineSession {
     private func begin(_ kind: Pending, _ op: CLIOp, _ args: CLIArgs) {
         pending = kind
         spin = 0
-        interruptAt = nil
+        interrupt.disarm()
         engine.start(op, args)
         redraw()
     }
@@ -246,6 +235,16 @@ final class InlineSession {
             if key == CLISettingsPicker.Row.access.key, settings.access == CLIAccessLevel.off.rawValue {
                 exit = .quit(0)
             }
+        case .question:
+            if let data = response.data {
+                log.add(.payload(data))
+                printAbove(Self.lines(CLIFormat.render(data, as: .table, color: color)) + [""])
+            } else {
+                let line = failure ?? CLISessionText.failure("Finances sent an empty answer.", color: color)
+                log.add(.line(line))
+                printAbove([line, ""])
+            }
+            log.add(.blank)
         case .output, nil:
             if let data = response.data {
                 printAbove(Self.lines(CLIFormat.render(data, as: .table, color: color)) + [""])
@@ -263,6 +262,10 @@ final class InlineSession {
             // The summary came; only the per-day figure is missing.
             printAbove([summaryLine(summary, nil), ""])
             return
+        }
+        if case .question? = kind {
+            for line in lines { log.add(.line(line)) }
+            log.add(.blank)
         }
         printAbove(lines + [""])
     }
@@ -286,9 +289,9 @@ final class InlineSession {
         screen.activity = engine.isBusy ? busy : .ready
         var shown = screen.activity
         if engine.isBusy, case .settingsSet = pending {
-            shown = .note(Self.pickerSaving)
-        } else if !engine.isBusy, interruptAt != nil {
-            shown = .note(Self.pressAgain)
+            shown = .note(CLISessionText.pickerSaving)
+        } else if !engine.isBusy, interrupt.isArmed(now: .now) {
+            shown = .note(CLIInterrupt.pressAgain)
         } else if !engine.isBusy, let problem = engine.problem {
             // Finances is running but didn't answer the status: say why (updated while open, not answering).
             shown = .note(CLISessionText.plain(problem.message))

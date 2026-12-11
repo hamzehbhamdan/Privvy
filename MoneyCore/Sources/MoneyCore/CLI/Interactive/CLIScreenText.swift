@@ -62,6 +62,71 @@ public enum CLIScreenText {
         return clipped + String(repeating: " ", count: max(0, width - Self.width(clipped)))
     }
 
+    /// `s` as lines of at most `width` columns, for prose (an answer, a question) in a pane: broken at spaces where
+    /// it can be, a word longer than a line cut, and each line after the first indented as the first one is. A style
+    /// open where a line breaks is closed at its end and opened again on the next. A line that fits comes back as it
+    /// is.
+    public static func wrap(_ s: String, to width: Int) -> [String] {
+        guard width > 0 else { return [] }
+        guard Self.width(s) > width else { return [s] }
+
+        // Each shown Character with the style codes in force where it is (all those since the last reset).
+        var cells: [(c: Character, style: String)] = []
+        let chars = Array(s)
+        var style = "", i = 0
+        while i < chars.count {
+            if let len = styleCode(chars, at: i) {
+                let code = String(chars[i ..< i + len])
+                style = code == reset || code == "\u{1B}[m" ? "" : style + code
+                i += len
+            } else {
+                cells.append((chars[i], style)); i += 1
+            }
+        }
+        let indent = cells.prefix { $0.c == " " }.count
+        let hanging = indent < width / 2 ? indent : 0
+
+        var pieces: [ArraySlice<(c: Character, style: String)>] = []
+        var rest = cells[...]
+        var room = width
+        while !rest.isEmpty {
+            var take: Int
+            if rest.count <= room {
+                take = rest.count
+            } else {
+                // The last space that leaves something on this line and the rest of the word for the next.
+                let start = rest.startIndex
+                let shown = rest.prefix { $0.c == " " }.count
+                take = room
+                var j = room
+                while j > shown {
+                    if rest[start + j].c == " " { take = j; break }
+                    j -= 1
+                }
+            }
+            var piece = rest.prefix(take)
+            while let last = piece.last, last.c == " ", piece.count > 1 { piece = piece.dropLast() }
+            pieces.append(piece)
+            rest = rest.dropFirst(take).drop { $0.c == " " }
+            room = width - hanging
+        }
+
+        return pieces.enumerated().map { n, piece in
+            var out = n > 0 ? String(repeating: " ", count: hanging) : ""
+            var open = ""
+            for cell in piece {
+                if cell.style != open {
+                    if !open.isEmpty { out += reset }
+                    out += cell.style
+                    open = cell.style
+                }
+                out.append(cell.c)
+            }
+            if !open.isEmpty { out += reset }
+            return out
+        }
+    }
+
     /// A Character that holds a control scalar (C0, C1) or a bidi formatting scalar is drawn as "·", so what the
     /// person typed can't carry a terminal code or reorder the line. One Character in, one out: the cursor holds.
     public static func drawable(_ c: Character) -> Character {

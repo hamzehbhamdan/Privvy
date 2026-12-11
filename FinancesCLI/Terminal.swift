@@ -1,7 +1,8 @@
 // The session's terminal: raw mode on stdin with termios, bracketed paste, the alternate screen, the window size, and a
 // wake pipe for SIGWINCH. Whatever ends the run (a normal exit, `exit()` from anywhere, SIGTERM, SIGHUP, SIGINT or a
 // crash signal), the terminal is put back as it was: the saved termios, bracketed paste off, the cursor shown, the
-// alternate screen left, and the Inline frame erased. Raw termios and ANSI escapes only: no curses.
+// alternate screen left (with line wrap on again), and the Inline frame erased. Raw termios and ANSI escapes only: no
+// curses.
 import Darwin
 import Foundation
 
@@ -31,7 +32,7 @@ private func restoreTerminal() {
     }
     if alternateOn != 0 {
         alternateOn = 0
-        writeStatic("\u{1B}[?1049l")
+        writeStatic("\u{1B}[?7h\u{1B}[?1049l")
     }
     if pasteOn != 0 {
         pasteOn = 0
@@ -107,15 +108,17 @@ final class Terminal {
         restoreTerminal()
     }
 
+    /// The alternate screen, cleared, with line wrap off while it's up (a line one column too wide can't scroll it).
     func enterAlternateScreen() {
         alternateOn = 1
-        write("\u{1B}[?1049h")
+        write("\u{1B}[?1049h\u{1B}[?7l\u{1B}[H\u{1B}[2J")
     }
 
+    /// Back to the main screen as it was, wrap on again. Nothing when the alternate screen isn't up.
     func leaveAlternateScreen() {
         guard alternateOn != 0 else { return }
         alternateOn = 0
-        write("\u{1B}[?1049l")
+        write("\u{1B}[?7h\u{1B}[?1049l")
     }
 
     /// What erases the Inline frame from the cursor, for an exit that doesn't do it itself (a signal). Empty clears it.

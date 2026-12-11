@@ -221,7 +221,15 @@ final class SessionEngine {
     }
 
     private func transmit(_ request: CLIRequest, on connection: CLIClientConnection) -> [CLISessionFlow.Effect] {
-        do { try connection.send(request, timeout: Self.sendWait) } catch { return lose(error) }
+        do { try connection.send(request, timeout: Self.sendWait) } catch {
+            // A request that couldn't be framed was never written, so the connection is as good as it was. The flow
+            // refuses one too long before it gets here; this keeps the connection if anything else ever is.
+            if case .codec = error {
+                let message = request.op == .ask ? CLISessionText.questionTooLong : CLISessionText.commandTooLong
+                return flow.failed(CLIError(kind: .usage, message: message))
+            }
+            return lose(error)
+        }
         answerDeadline = .now + Self.answerWait(request)
         return []
     }

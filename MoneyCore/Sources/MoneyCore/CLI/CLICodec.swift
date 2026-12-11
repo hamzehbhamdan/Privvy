@@ -41,6 +41,11 @@ public enum CLICodec {
         try encoded(request, cap: maxRequestBytes)
     }
 
+    /// Whether `request` can be framed: its body is within `maxRequestBytes`. A pasted question can be longer.
+    public static func fits(_ request: CLIRequest) -> Bool {
+        (try? frame(request)) != nil
+    }
+
     public static func frame(_ response: CLIResponse) throws -> Data {
         try encoded(response, cap: maxResponseBytes)
     }

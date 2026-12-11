@@ -1,4 +1,5 @@
-// The status line under the Inline box: lock state and engine when idle, a spinner while working.
+// The status line under the Inline box: lock state and engine when idle, a spinner while working. Its lock state alone
+// is the Full-screen title row's right side.
 import Foundation
 
 public enum CLIActivity: Equatable, Sendable {
@@ -24,21 +25,23 @@ public enum CLIStatusLine {
                             now: Date, timeZone: TimeZone, locale: Locale) -> String {
         let prefix = status?.profile == "test" ? "test profile · " : ""
         if let busy = activityText(activity) { return prefix + busy }
-        switch activity {
-        case .working, .touchID, .note: return ""   // handled above
-        case .ready:
-            if !running { return prefix + "Finances isn't running; your next question opens it." }
-            guard let status else { return prefix + "/ for commands" }
-            let words = CLIWords(locale: locale, timeZone: timeZone, now: now)
-            let lock: String
-            if status.unlockFor == CLIUnlockDuration.off.rawValue {
-                lock = "Touch ID off"
-            } else if status.cliLocked {
-                lock = "Locked: your next question asks for Touch ID"
-            } else {
-                lock = status.unlockedUntil.map { "Unlocked until \(words.time($0))" } ?? "Unlocked"
-            }
-            return prefix + "\(lock) · \(words.engine(status.engine)) · / for commands"
-        }
+        let lock = lockText(status, running: running, now: now, timeZone: timeZone, locale: locale)
+        if !running { return prefix + lock }
+        guard let status else { return prefix + "/ for commands" }
+        let words = CLIWords(locale: locale, timeZone: timeZone, now: now)
+        return prefix + "\(lock) · \(words.engine(status.engine)) · / for commands"
+    }
+
+    /// The lock state alone, for the Full-screen title row: `Unlocked until 3:14 AM`,
+    /// `Locked: your next question asks for Touch ID`, `Touch ID off`, or that Finances isn't running. Empty before
+    /// the first status.
+    public static func lockText(_ status: CLIStatus?, running: Bool, now: Date, timeZone: TimeZone,
+                                locale: Locale) -> String {
+        if !running { return "Finances isn't running; your next question opens it." }
+        guard let status else { return "" }
+        if status.unlockFor == CLIUnlockDuration.off.rawValue { return "Touch ID off" }
+        if status.cliLocked { return "Locked: your next question asks for Touch ID" }
+        let words = CLIWords(locale: locale, timeZone: timeZone, now: now)
+        return status.unlockedUntil.map { "Unlocked until \(words.time($0))" } ?? "Unlocked"
     }
 }

@@ -45,6 +45,22 @@ struct CLIStatusLineTests {
             == "test profile · Finances isn't running; your next question opens it.")
     }
 
+    @Test func lockTextIsTheLockStateAlone() {
+        func lock(_ s: CLIStatus?, running: Bool = true) -> String {
+            CLIStatusLine.lockText(s, running: running, now: now, timeZone: zone, locale: locale)
+                .replacingOccurrences(of: "\u{202F}", with: " ")
+        }
+        #expect(lock(status()) == "Unlocked until 3:14 AM")
+        #expect(lock(status(until: nil)) == "Unlocked")
+        #expect(lock(status(locked: true, until: nil)) == "Locked: your next question asks for Touch ID")
+        #expect(lock(status(until: nil, unlockFor: "off")) == "Touch ID off")
+        #expect(lock(status(), running: false) == "Finances isn't running; your next question opens it.")
+        #expect(lock(nil, running: false) == "Finances isn't running; your next question opens it.")
+        #expect(lock(nil) == "")
+        // The status line is the lock state, the engine and the hint.
+        #expect(text(status()) == lock(status()) + " · Apple Intelligence · / for commands")
+    }
+
     @Test func activities() {
         #expect(text(status(), .working(spin: 0)) == "⠋ Thinking…  Esc stops it")
         #expect(text(status(), .working(spin: 13)) == "⠸ Thinking…  Esc stops it")

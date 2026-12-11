@@ -426,6 +426,36 @@ struct CLIFullScreenTests {
         #expect(CLIFullScreen.views.count == 11)
     }
 
+    @Test func tableCommandsFindTheirView() {
+        #expect(CLIFullScreen.view(forCommand: "summary") == 0)
+        #expect(CLIFullScreen.view(forCommand: "tx") == 2)
+        #expect(CLIFullScreen.view(forCommand: "networth") == 6)
+        #expect(CLIFullScreen.view(forCommand: "investments") == 8)
+        #expect(CLIFullScreen.view(forCommand: "settings") == nil)
+        #expect(CLIFullScreen.view(forCommand: "transactions") == nil)
+        for (i, name) in CLIFullScreen.views.enumerated() {
+            guard let command = CLIFullScreen.viewOps[name] else { continue }
+            #expect(CLIFullScreen.view(forCommand: String(command.dropFirst())) == i)
+        }
+        #expect(CLIFullScreen.views[CLIFullScreen.askIndex] == "Ask")
+        #expect(CLIFullScreen.views[CLIFullScreen.settingsIndex] == "Settings")
+    }
+
+    @Test(arguments: [(80, 20), (100, 30), (143, 41)])
+    func thePaneIsWhatTheFrameLeavesForContent(size: (Int, Int)) {
+        let (width, height) = size
+        let pane = CLIFullScreen.paneWidth(width)
+        let rows = CLIFullScreen.paneRows(height)
+        #expect(pane == width - 18 && rows == height - 7)
+        var s = CLIFullScreen()
+        // A line exactly as wide as the pane shows whole; one more column is cut.
+        s.content = (0 ..< rows).map { String(repeating: "\($0 % 10)", count: pane) }
+        let f = s.frame(width: width, height: height, color: false)
+        for i in 0 ..< rows { #expect(f.lines[3 + i].contains(s.content[i]) && !f.lines[3 + i].contains("…")) }
+        s.content = [String(repeating: "x", count: pane + 1)]
+        #expect(s.frame(width: width, height: height, color: false).lines[3].contains("…"))
+    }
+
     // MARK: Shared helpers
 
     @Test func activityTextIsNilWhenReady() {
