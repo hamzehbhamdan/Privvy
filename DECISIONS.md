@@ -314,7 +314,7 @@ What the build changed or sharpened:
 - **A duration change never extends the current unlock.** The new length applies from the next Touch ID.
 - **`tx` totals cover every match,** as the app's search does, not only the rows shown. The Investments total and its return cut-off moved into MoneyCore so the screen and the CLI call one function.
 - **The CLI holds Ollama under its own claim,** released when its last ask ends, so a closing CLI never unloads the model under an open Ask window.
-- **`answeredBy` is honest.** Every Ask answer carries one provenance (`AskAnswer.Provenance`), and `answeredBy` is read from it, so a model's answer is never labelled "computed". Saved messages record it as `answeredByApple` and `answeredBy`; both are optional, so saved history still decodes.
+- **`answeredBy` is honest.** Every Ask answer carries one provenance (`AskAnswer.Provenance`), and `answeredBy` is read from it, so a model's answer is never labelled "computed". Saved messages record it in their existing flags (`answeredByApple`, `answeredBy`, `computedDirectly`, `smallTalk`, `unanswered`); the newer ones are optional, so saved history still decodes.
 - **`--save` never overwrites and never follows a link,** writes mode 0600, says "not encrypted", and on a failed write says the file may be incomplete and leaves it.
 
 After the final review (2026-12-10):
