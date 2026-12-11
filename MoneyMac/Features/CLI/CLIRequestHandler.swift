@@ -27,14 +27,18 @@ struct CLIRequestHandler: CLIRequestHandling {
         static let ollamaOff = "Ollama isn't set up in Finances › Settings › Intelligence."
         static let askFailed = "Finances couldn't answer that."
         static let lockedWhileAnswering = CLIError.lockedWhileAnsweringMessage
-        /// Never seen: the client hung up before its answer.
-        static let cancelled = "Cancelled."
+        /// A request the client stopped (Esc's cancel frame) or hung up on. After a hang-up nobody sees it.
+        static let cancelled = CLIError.cancelledMessage
         /// Never seen: the transport reads a `cancel` itself and never hands it over.
         static let nothingToCancel = "Nothing to cancel."
     }
 
     /// Completes "Finances is trying to …" on the prompt for `finances unlock` and for a locked command.
     static let readReason = "let the command-line tool read your finances"
+
+    /// How long a stopped question gets to stop before `Cancelled.` goes back anyway. Ask stops at its next step, so
+    /// this is only reached by an engine call that doesn't heed the stop; Ask still stops once that call returns.
+    static let stopGrace: Duration = .seconds(5)
 
     private enum Step: Sendable {
         /// The whole answer.
@@ -190,6 +194,13 @@ struct CLIRequestHandler: CLIRequestHandling {
     private func interrupted(_ request: CLIRequest, admittedAt generation: UInt64,
                              cancelled: CLICancellation) -> CLIResponse? {
         if cancelled.isCancelled { return Self.failure(request, .other, Message.cancelled) }
+        return revoked(request, admittedAt: generation)
+    }
+
+    /// `interrupted` without the client's part: nil unless access was turned off, or Lock or a change that ended the
+    /// unlock came since `generation`.
+    @MainActor
+    private func revoked(_ request: CLIRequest, admittedAt generation: UInt64) -> CLIResponse? {
         let access = CLIAccess.shared
         if access.settings.access == .off { return Self.failure(request, .notAllowed, Message.accessOff) }
         if request.op.needsUnlock, access.generation != generation {
@@ -199,9 +210,10 @@ struct CLIRequestHandler: CLIRequestHandling {
     }
 
     /// `finances ask` and each turn of `finances chat`: the Mac's own Ask engine, over the same data as the window. A
-    /// connection keeps one chat; its first question, or one with `newChat`, starts a new one. If the client hangs up
-    /// meanwhile this answers at once and the answer goes nowhere; if Finances is locked meanwhile, the answer is
-    /// refused before any file is made. Nothing here is logged but the op.
+    /// connection keeps one chat; its first question, or one with `newChat`, starts a new one. If the client stops it
+    /// (Esc's cancel frame) or hangs up, Ask stops too, and this waits for that (up to `stopGrace`) before answering
+    /// `Cancelled.`; an answer finished before the stop reached it goes back as usual. If Finances is locked meanwhile,
+    /// the answer is refused before any file is made. Nothing here is logged but the op.
     @MainActor
     private func ask(_ request: CLIRequest, admittedAt generation: UInt64, connection: CLIConnectionID,
                      cancelled: CLICancellation) async -> CLIResponse {
@@ -217,7 +229,7 @@ struct CLIRequestHandler: CLIRequestHandling {
         // Questions are kept in the chat history only if the person turned that on for the command line.
         let history = CLIAccess.shared.settings.saveQuestions ? app.askHistory : nil
 
-        // The engine is asked in a task of its own, so a hang-up can end the wait without waiting for the engine.
+        // The engine is asked in a task of its own, so a stop can cancel it, and the wait still ends if it won't stop.
         // Claimed before the task starts and given back when it ends, not when this wait does: a hang-up can't release
         // the model while the task is still about to use it.
         guard sessions.claims.began(connection) else { return Self.failure(request, .other, Message.cancelled) }
@@ -231,14 +243,25 @@ struct CLIRequestHandler: CLIRequestHandling {
                 if sessions.claims.finished(connection) { runtime.release(.cli) }
                 once.resume(true)
             }
+            // Stopped (Esc's cancel frame, or a hang-up): Ask stops at its next step, and this waits for it, up to
+            // `stopGrace`, so it's no longer `thinking` (which turns the next question away) when `Cancelled.` goes
+            // back. The wait suspends, never blocks: the main actor stays free for Ask to stop on.
             cancelled.onCancel {
                 task.cancel()
-                once.resume(false)
+                Task {
+                    try? await Task.sleep(for: Self.stopGrace)
+                    once.resume(false)
+                }
             }
         }
-        guard finished, !cancelled.isCancelled else { return Self.failure(request, .other, Message.cancelled) }
+        // Stopped: `Cancelled.`, unless the answer was finished first. That one won the race and is in the chat, so it
+        // goes back as usual.
+        if cancelled.isCancelled {
+            guard finished, let last = model.messages.last, last.question == question, !last.pending,
+                  !last.stopped else { return Self.failure(request, .other, Message.cancelled) }
+        }
         // Locked, or access turned off, while the engine worked: nothing more comes out, files included.
-        if let refusal = interrupted(request, admittedAt: generation, cancelled: cancelled) { return refusal }
+        if let refusal = revoked(request, admittedAt: generation) { return refusal }
         // Another question was still being worked out, or the engine produced nothing: there's no answer for this one.
         guard let message = model.messages.last, message.question == question, !message.pending else {
             return Self.failure(request, .other, Message.askFailed)
@@ -254,7 +277,7 @@ struct CLIRequestHandler: CLIRequestHandling {
             let insights = app.insights, demo = app.isDemo
             files = await Task.detached { Self.files(for: exports, insights: insights, demo: demo) }.value
             // The main actor was free while the files were made: a Lock in that time stops them too.
-            if let refusal = interrupted(request, admittedAt: generation, cancelled: cancelled) { return refusal }
+            if let refusal = revoked(request, admittedAt: generation) { return refusal }
         }
         let answer = CLIAnswer.make(
             question: question, answer: message.answer, ollamaModel: message.answeredBy,
