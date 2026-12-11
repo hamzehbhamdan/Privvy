@@ -571,7 +571,8 @@ struct CLIFormatFitTests {
         t.add([String(repeating: "a", count: 30), String(repeating: "b", count: 20), "12345"])
         t.fit(40, dropping: [])
         let lines = t.lines().map { $0.printed(color: false) }
-        #expect(lines[1] == String(repeating: "a", count: 14) + "…  " + String(repeating: "b", count: 15) + "…  12345")
+        #expect(lines[1]
+            == String(repeating: "a", count: 14) + "…  " + String(repeating: "b", count: 15) + "…  12345")
         #expect(lines[0] == "A" + String(repeating: " ", count: 14) + "  B" + String(repeating: " ", count: 15)
                 + "      N")
 

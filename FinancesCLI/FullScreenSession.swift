@@ -404,11 +404,7 @@ final class FullScreenSession {
                 }
                 lines += echo
             case .payload(let payload):
-                if case .answer = payload {
-                    lines += rendered(payload, nil).flatMap { CLIScreenText.wrap($0, to: room) }
-                } else {
-                    lines += rendered(payload, room)
-                }
+                lines += CLISessionText.answer(payload, columns: room, color: color)
             case .line(let line):
                 lines += CLIScreenText.wrap(line, to: room)
             case .text(let text):

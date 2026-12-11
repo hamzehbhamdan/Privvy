@@ -237,7 +237,9 @@ final class InlineSession {
         case .question:
             if let data = response.data {
                 log.add(.payload(data))
-                printAbove(Self.lines(CLIFormat.render(data, as: .table, color: color)) + [""])
+                // Wrapped at spaces to the window, as /help is, so the terminal doesn't break words in two.
+                let columns = max(20, terminal.size.width - 1)
+                printAbove(CLISessionText.answer(data, columns: columns, color: color) + [""])
             } else {
                 let line = failure ?? CLISessionText.failure("Finances sent an empty answer.", color: color)
                 log.add(.line(line))
