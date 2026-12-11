@@ -40,6 +40,14 @@ import Testing
         #expect(Self.ids(TransactionFilter(query: lastWeek, month: MonthKey(year: 2026, month: 12))) == ["inc-dec", "d1", "d2", "d3"])
     }
 
+    /// Given a later day than the insights', periods and the month run to that day.
+    @Test func periodsEndAtTheDayGiven() {
+        let lastWeek = TransactionFilter(query: TransactionQuery(period: .lastDays(7)))
+        #expect(Set(lastWeek.run(Self.ins, today: DayKey(2026, 12, 9)).rows.map(\.txn.id)) == ["d2", "d3"])   // Dec 3 to 9
+        let dec = TransactionFilter(month: MonthKey(year: 2026, month: 12))
+        #expect(dec.run(Self.ins, today: DayKey(2026, 11, 30)).rows.isEmpty)
+    }
+
     /// Merchant text matches the merchant or the bank's wording, ignoring case and surrounding spaces.
     @Test func merchantMatchesNameOrWording() {
         #expect(Self.ids(TransactionFilter(merchant: "  WHOLE ")) == ["d1", "n1", "o1"])

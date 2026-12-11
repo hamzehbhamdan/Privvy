@@ -76,7 +76,7 @@ public enum CLIQueries {
                                        merchant: args.merchant)
         if let name = args.category { filter.categoryIDs = try categoryIDs(matching: name, in: ins) }
         if let name = args.account { filter.accountIDs = try accountIDs(matching: name, in: ins) }
-        let hits = filter.run(ins)
+        let hits = filter.run(ins, today: c.today)
 
         let cap = args.all == true ? maxTransactions : min(max(args.limit ?? defaultTransactions, 1), maxTransactions)
         let returned = Array(hits.rows.prefix(cap))

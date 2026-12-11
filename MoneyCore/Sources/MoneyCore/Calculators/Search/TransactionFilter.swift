@@ -23,8 +23,10 @@ public struct TransactionFilter: Hashable, Sendable {
         self.merchant = merchant
     }
 
-    /// The matching rows, newest first, with their totals.
-    public func run(_ insights: Insights) -> TransactionSearchResult {
+    /// The matching rows, newest first, with their totals. Periods and the month end at `today`: the day `insights`
+    /// was computed for unless given (`finances tx` passes the day it was asked on).
+    public func run(_ insights: Insights, today: DayKey? = nil) -> TransactionSearchResult {
+        let today = today ?? insights.today
         var q = query
         if !categoryIDs.isEmpty {
             q.categoryIDs = q.categoryIDs.isEmpty ? categoryIDs : q.categoryIDs.filter(categoryIDs.contains)
@@ -38,7 +40,7 @@ public struct TransactionFilter: Hashable, Sendable {
         var rows = insights.countedRows
         // The month narrows the rows first, so the text search only reads that month.
         if let month {
-            let days = QueryPeriod.month(month).range(today: insights.today)
+            let days = QueryPeriod.month(month).range(today: today)
             rows = days.map { d in rows.filter { d.contains($0.txn.day) } } ?? []
         }
         if let merchant = merchant?.trimmingCharacters(in: .whitespaces), !merchant.isEmpty {
@@ -47,6 +49,6 @@ public struct TransactionFilter: Hashable, Sendable {
                     || $0.txn.name.localizedCaseInsensitiveContains(merchant)
             }
         }
-        return TransactionSearch.run(q, rows: rows, today: insights.today) { insights.category($0).name }
+        return TransactionSearch.run(q, rows: rows, today: today) { insights.category($0).name }
     }
 }
