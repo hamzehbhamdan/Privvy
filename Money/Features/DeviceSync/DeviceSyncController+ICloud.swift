@@ -344,8 +344,9 @@ extension DeviceSyncController {
             setProblem(nil)
             request { $0.exchange = true }
             await settleICloudDeletes(now: true)
-        case .signOut:
+        case .signOut(let previous):
             iCloudSignedOut = true
+            signedOutFrom = previous.recordName
             setProblem("Sign in to iCloud to sync.")
         case .switchAccounts:
             // Another Apple ID: its data is never merged into this one. CloudKit already writes to the new account, so

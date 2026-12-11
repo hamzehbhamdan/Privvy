@@ -42,13 +42,14 @@ extension DeviceSyncController {
     }
 
     /// Saves a delete as owed, without trying it yet; false if sync's records can't be read. During an account switch
-    /// it's owed in the account switched from.
+    /// it's owed in the account switched from, and while signed out, in the account signed out of (another one signed
+    /// in later would answer "not there" for records it never held).
     private func owe(_ change: @escaping (inout ICloudOwedDeletes) -> Void) -> Bool {
         guard loadState() != nil else {
             log.error("icloud delete couldn't be saved as owed: sync's records can't be read")
             return false
         }
-        let account = switchedFromAccount
+        let account = switchedFromAccount ?? (iCloudSignedOut ? signedOutFrom : nil)
         changeOutside { s in
             change(&s.iCloudOwed)
             if let account { s.iCloudOwed.owed(in: account) }

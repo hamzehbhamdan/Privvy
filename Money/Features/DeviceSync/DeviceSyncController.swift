@@ -181,6 +181,8 @@ final class DeviceSyncController {
     @ObservationIgnored var settleTriedAt: Date?
     /// While an account switch turns sync off: the account switched from, which the deletes owed meanwhile belong to.
     @ObservationIgnored var switchedFromAccount: String?
+    /// The account signed out of (while `iCloudSignedOut`): deletes owed meanwhile (Off) belong to it.
+    @ObservationIgnored var signedOutFrom: String?
     /// A bundle of this group in a newer format is waiting: the problem line says to update.
     @ObservationIgnored var newerFormatSeen = false
     /// A recovery key turned on and shown, waiting for `confirmRecovery(lastGroup:)` before the group changes.
