@@ -98,7 +98,7 @@ public enum CLISessionText {
         ("Enter →", "Go into the view; ← or Esc comes back to the list"),
         ("PgUp PgDn", "Scroll the view a page (Space and b too)"),
         ("r", "Fetch the view again"),
-        ("Tab", "Type in the Ask box (so does any letter or /)"),
+        ("Tab", "Type in the Ask box (so does / or any other letter)"),
         ("Enter", "In the Ask box: ask, or run the /command"),
         ("Esc", "Leave the Ask box, or stop what's running"),
         ("Ctrl-C", "Clear the Ask box; on an empty one, twice to quit"),
@@ -118,7 +118,7 @@ public enum CLISessionText {
         for (key, does) in keys {
             lines.append(CLILine("  " + key.padding(toLength: keyWidth + 2, withPad: " ", startingAt: 0) + does))
         }
-        lines += [.blank, CLILine("/help <command> shows that command's options.", .dim)]
+        lines += [.blank, CLILine("/help <command> says more about one command, for example /help tx.", .dim)]
         return lines.map { $0.printed(color: color) }.joined(separator: "\n")
     }
 }

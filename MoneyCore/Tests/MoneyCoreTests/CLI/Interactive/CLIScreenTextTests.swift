@@ -70,4 +70,42 @@ struct CLIScreenTextTests {
         let words = { (s: String) in plain(s).split(whereSeparator: \.isWhitespace).joined() }
         #expect(words(lines.joined(separator: " ")) == words(text))
     }
+
+    // MARK: Reflow (help pages in the Full-screen pane)
+
+    @Test func reflowJoinsAParagraphBeforeWrappingIt() {
+        // The page's own line breaks inside a paragraph don't leave a short line behind.
+        #expect(CLIScreenText.reflow("Leaves the session. So do `exit` or `quit` typed alone,\nand Ctrl-C twice.", to: 40)
+            == ["Leaves the session. So do `exit` or", "`quit` typed alone, and Ctrl-C twice."])
+        #expect(CLIScreenText.reflow("one two\nthree four", to: 40) == ["one two three four"])
+    }
+
+    @Test func reflowKeepsBlankLinesHeadingsAndRowsThatFit() {
+        let page = "Usage: /tx [options]\n\nOptions:\n  -n N   Show up to N rows\n  --all  Show every match"
+        #expect(CLIScreenText.reflow(page, to: 80) == page.components(separatedBy: "\n"))
+    }
+
+    @Test func aRowWrapsUnderItsDescription() {
+        #expect(CLIScreenText.reflow("  Access    Read only or Off. Only Settings turns it on.", to: 40)
+            == ["  Access    Read only or Off. Only", "            Settings turns it on."])
+        // A description that starts past the middle hangs from the row's own indent instead.
+        #expect(CLIScreenText.reflow("  --from yyyy-MM-dd, --to yyyy-MM-dd   Only this range of days", to: 50)
+            == ["  --from yyyy-MM-dd, --to yyyy-MM-dd   Only this", "  range of days"])
+    }
+
+    /// Every session help page, in both looks, at the pane's widths and a terminal's: no line too wide, no word
+    /// lost.
+    @Test(arguments: [40, 61, 81, 100])
+    func helpPagesReflowToThePane(width: Int) {
+        let words = { (s: String) in plain(s).split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+        for look in CLILook.allCases {
+            let pages = [CLISessionText.help(color: true, look: look)]
+                + CLISessionCommands.menu.map { CLISessionText.help(topic: $0.name, color: false, look: look) }
+            for page in pages {
+                let lines = CLIScreenText.reflow(page, to: width)
+                for line in lines { #expect(CLIScreenText.width(line) <= width, "\(line)") }
+                #expect(words(lines.joined(separator: "\n")) == words(page))
+            }
+        }
+    }
 }

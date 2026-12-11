@@ -68,6 +68,23 @@ struct CLISessionCommandTests {
         #expect(try CLISessionCommands.parse("/help tx") == .help("tx"))
     }
 
+    /// `/help` takes a session command's name, with or without its `/`. Anything else (a one-shot topic, a one-shot
+    /// command a session doesn't have) is a mistake, said as one, never a one-shot page.
+    @Test func helpTopicsAreSessionCommands() throws {
+        for entry in CLISessionCommands.menu {
+            #expect(try CLISessionCommands.parse("/help \(entry.name)") == .help(entry.name))
+            #expect(try CLISessionCommands.parse("/help /\(entry.name)") == .help(entry.name))
+        }
+        for topic in ["nope", "privacy", "json", "exit-codes", "ask", "chat", "install", "version"] {
+            #expect(throws: CLIUsageError("Unknown command /\(topic). Type /help for the list.")) {
+                try CLISessionCommands.parse("/help \(topic)")
+            }
+            #expect(throws: CLIUsageError("Unknown command /\(topic). Type /help for the list.")) {
+                try CLISessionCommands.parse("/help /\(topic)")
+            }
+        }
+    }
+
     @Test func argumentsWhereNoneAreTaken() {
         #expect(throws: CLIUsageError("`/lock` takes no arguments.")) { try CLISessionCommands.parse("/lock now") }
         #expect(throws: CLIUsageError("`/new` takes no arguments.")) { try CLISessionCommands.parse("/new x") }

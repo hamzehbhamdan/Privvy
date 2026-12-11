@@ -69,7 +69,11 @@ public enum CLISessionCommands {
         }
         if name == "help" {
             guard rest.count <= 1 else { throw CLIUsageError("`/help` takes one topic at most.") }
-            return .help(rest.first)
+            guard let word = rest.first else { return .help(nil) }
+            // A session command, with or without its `/`; the one-shot topics (`privacy`, `json`) aren't here.
+            let topic = String(word.drop { $0 == "/" })
+            guard menu.contains(where: { $0.name == topic }) else { throw unknown(topic) }
+            return .help(topic)
         }
         if let command = noArguments[name] {
             guard rest.isEmpty else { throw CLIUsageError("`/\(name)` takes no arguments.") }

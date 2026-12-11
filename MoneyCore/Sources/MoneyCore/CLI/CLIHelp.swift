@@ -21,6 +21,11 @@ public enum CLIHelp {
         return page
     }
 
+    /// A command's page as written, without the options every command takes: the session shows it its own way.
+    static func body(_ name: String) -> String? {
+        pages[name]
+    }
+
     /// A page; a command's page ends with the options every command takes.
     private static func page(_ name: String, testProfile: Bool) -> String? {
         guard let body = pages[name] else { return nil }

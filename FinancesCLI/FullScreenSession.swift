@@ -205,7 +205,10 @@ final class FullScreenSession {
         if i == screen.selected { choose(i, args: viewArgs[i]) }
     }
 
+    /// Starts the person's request, unless one is already under way (one at a time: the engine would ignore it, and
+    /// `pending` must stay the running request's).
     private func begin(_ kind: Pending, _ op: CLIOp, _ args: CLIArgs) {
+        guard !engine.isBusy else { return }
         pending = kind
         spin = 0
         interrupt.disarm()
@@ -238,11 +241,8 @@ final class FullScreenSession {
             }
             choose(i, args: table.args)
         case .help(let topic):
-            let text = topic.map { CLIHelp.text(topic: String($0.drop { $0 == "/" }),
-                                                testProfile: FinancesCLI.hasTestProfile) }
-                ?? CLISessionText.help(color: color, look: .full)
             log.add(.echo(typed))
-            log.add(.text(text))
+            log.add(.text(CLISessionText.help(topic: topic, color: color, look: .full)))
             log.add(.blank)
             choose(CLIFullScreen.askIndex)
         case .settings:
@@ -412,7 +412,8 @@ final class FullScreenSession {
             case .line(let line):
                 lines += CLIScreenText.wrap(line, to: room)
             case .text(let text):
-                lines += Self.lines(text)
+                // Help pages are prose: reflowed to the pane rather than cut.
+                lines += CLIScreenText.reflow(text, to: room)
             case .blank:
                 lines.append("")
             }

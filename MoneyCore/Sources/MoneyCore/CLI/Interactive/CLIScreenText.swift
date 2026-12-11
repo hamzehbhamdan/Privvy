@@ -63,10 +63,10 @@ public enum CLIScreenText {
     }
 
     /// `s` as lines of at most `width` columns, for prose (an answer, a question) in a pane: broken at spaces where
-    /// it can be, a word longer than a line cut, and each line after the first indented as the first one is. A style
-    /// open where a line breaks is closed at its end and opened again on the next. A line that fits comes back as it
-    /// is.
-    public static func wrap(_ s: String, to width: Int) -> [String] {
+    /// it can be, a word longer than a line cut, and each line after the first indented as the first one is (or by
+    /// `hanging`, when that's less than half the width). A style open where a line breaks is closed at its end and
+    /// opened again on the next. A line that fits comes back as it is.
+    public static func wrap(_ s: String, to width: Int, hanging requested: Int? = nil) -> [String] {
         guard width > 0 else { return [] }
         guard Self.width(s) > width else { return [s] }
 
@@ -84,7 +84,7 @@ public enum CLIScreenText {
             }
         }
         let indent = cells.prefix { $0.c == " " }.count
-        let hanging = indent < width / 2 ? indent : 0
+        let hanging = (requested ?? indent) < width / 2 ? (requested ?? indent) : indent < width / 2 ? indent : 0
 
         var pieces: [ArraySlice<(c: Character, style: String)>] = []
         var rest = cells[...]
@@ -125,6 +125,59 @@ public enum CLIScreenText {
             if !open.isEmpty { out += reset }
             return out
         }
+    }
+
+    /// The session's own text (a `/help` page) as lines of at most `width` columns, for a pane. A paragraph (lines
+    /// that start at the margin, up to a blank or an indented line) is joined and wrapped as one, so the page's own
+    /// line breaks leave no short lines behind. An indented line (an option or a key, then what it does) is wrapped
+    /// on its own, its later lines starting under what it does. Blank lines stay.
+    public static func reflow(_ text: String, to width: Int) -> [String] {
+        var out: [String] = []
+        var paragraph: [String] = []
+        func flush() {
+            guard !paragraph.isEmpty else { return }
+            out += wrap(paragraph.joined(separator: " "), to: width)
+            paragraph = []
+        }
+        for line in text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init) {
+            let cells = shown(line)
+            if cells.allSatisfy({ $0 == " " }) {
+                flush()
+                out.append(line)
+            } else if cells.first == " " {
+                flush()
+                out += wrap(line, to: width, hanging: descriptionColumn(cells))
+            } else {
+                paragraph.append(line)
+            }
+        }
+        flush()
+        return out
+    }
+
+    /// The Characters a line shows, without the style codes.
+    private static func shown(_ s: String) -> [Character] {
+        let chars = Array(s)
+        var out: [Character] = [], i = 0
+        while i < chars.count {
+            if let len = styleCode(chars, at: i) { i += len } else { out.append(chars[i]); i += 1 }
+        }
+        return out
+    }
+
+    /// Where an indented row's description starts: after the first gap of two or more spaces that follows its first
+    /// word. Nil for a row without one.
+    private static func descriptionColumn(_ cells: [Character]) -> Int? {
+        var i = cells.prefix { $0 == " " }.count
+        while i < cells.count {
+            if cells[i] == " ", i + 1 < cells.count, cells[i + 1] == " " {
+                var j = i
+                while j < cells.count, cells[j] == " " { j += 1 }
+                return j < cells.count ? j : nil
+            }
+            i += 1
+        }
+        return nil
     }
 
     /// A Character that holds a control scalar (C0, C1) or a bidi formatting scalar is drawn as "·", so what the

@@ -152,10 +152,9 @@ final class InlineSession {
             }
             begin(.output, op, table.args)
         case .help(let topic):
-            let text = topic.map { CLIHelp.text(topic: String($0.drop { $0 == "/" }),
-                                                testProfile: FinancesCLI.hasTestProfile) }
-                ?? CLISessionText.help(color: color)
-            printAbove([echo] + Self.lines(text) + [""])
+            // Reflowed to the window, so a page's rows wrap under what they describe rather than at the edge.
+            let page = CLISessionText.help(topic: topic, color: color, look: .inline)
+            printAbove([echo] + CLIScreenText.reflow(page, to: max(20, terminal.size.width - 1)) + [""])
         case .settings:
             printAbove([echo])
             begin(.settingsGet, .settingsGet, CLIArgs())

@@ -82,7 +82,12 @@ struct CLISessionTextTests {
     @Test func fullScreenHelpListsItsOwnKeys() {
         let text = CLISessionText.help(color: false, look: .full)
         for entry in CLISessionCommands.menu { #expect(text.contains("/" + entry.name + " ")) }
-        for key in ["PgUp PgDn", "Tab", "Esc", "Ctrl-C", "q", "r "] { #expect(text.contains(key)) }
+        for key in ["PgUp PgDn", "Esc", "Ctrl-C"] { #expect(text.contains(key)) }
+        // With the list focused `q` quits and `r` fetches again, so only `/` and the other letters move to Ask.
+        #expect(text.contains("\n  Tab        Type in the Ask box (so does / or any other letter)\n"))
+        #expect(text.contains("\n  r          Fetch the view again\n"))
+        #expect(text.contains("\n  q          Quit, from the list\n"))
+        #expect(!text.contains("any letter or /"))
         #expect(!text.contains("Ctrl-D"))
         #expect(CLISessionText.help(color: false, look: .inline) == CLISessionText.help(color: false))
         #expect(text != CLISessionText.help(color: false))
@@ -135,5 +140,83 @@ struct CLISessionTextTests {
         #expect(text.contains("/help <command>"))
         #expect(!text.contains("\u{1B}"))
         #expect(CLISessionText.help(color: true).contains("\u{1B}[1m"))
+    }
+
+    private func page(_ topic: String, _ look: CLILook = .inline) -> String {
+        CLISessionText.help(topic: topic, color: false, look: look)
+    }
+
+    /// `/help <command>` is a page for the session, in both looks: the command as it's typed there, never a page or
+    /// overview written for the one-shot tool, and no option a session refuses.
+    @Test func everySessionCommandHasASessionPage() {
+        let oneShot = ["Usage: finances", "finances [command]", "Options for every command", "See `finances help`",
+                       "--json", "--csv", "--save", "--test-profile", "--no-color", "-h/--help", "-h, --help", "--version"]
+        for look in CLILook.allCases {
+            let overview = CLISessionText.help(color: false, look: look)
+            for entry in CLISessionCommands.menu {
+                let text = page(entry.name, look)
+                #expect(text.hasPrefix("Usage: /\(entry.name)"), "\(entry.name) \(look)")
+                for word in oneShot { #expect(!text.contains(word), "\(entry.name) \(look): \(word)") }
+                #expect(text != overview)
+                #expect(!text.contains("\u{1B}"))
+                #expect(!text.hasSuffix("\n"))
+            }
+        }
+    }
+
+    @Test func tablePagesKeepTheirOptionsButNotCSV() {
+        #expect(page("summary")
+            == "Usage: /summary\n\nNet worth, this month's spending against budget, and what's due in the next 7 days.")
+        #expect(page("bills")
+            == "Usage: /bills\n\nRecurring bills and subscriptions, with the next expected day and typical amount.")
+        let tx = page("tx")
+        #expect(tx.hasPrefix("Usage: /tx [options]\n\nTransactions, newest first."))
+        for option in ["-n N", "--all", "--category X", "--merchant X", "--search WORDS", "--month yyyy-MM",
+                       "--from yyyy-MM-dd, --to yyyy-MM-dd"] {
+            #expect(tx.contains("\n  " + option), "\(option)")
+        }
+        #expect(page("accounts") == "Usage: /accounts [options]\n\n"
+            + "Accounts with balances. Account numbers show as the last 4 digits only.\n\nOptions:\n"
+            + "  --all   Include hidden accounts")
+        #expect(page("spending").contains("--by category|merchant") && page("cashflow").contains("--months N"))
+        #expect(page("networth").contains("--history 1m|3m|6m|1y|all"))
+        #expect(page("budget").hasPrefix("Usage: /budget [options]"))
+    }
+
+    @Test func pagesOfTheSessionsOwnCommands() {
+        #expect(page("help").hasPrefix("Usage: /help [command]\n\n"))
+        #expect(page("new").contains("new conversation"))
+        // /look: what it switches to, that the choice is saved and the conversation carries over, and --look.
+        for look in CLILook.allCases {
+            let text = page("look", look)
+            #expect(text.contains("Inline") && text.contains("Full screen") && text.contains("saved"))
+            #expect(text.contains("conversation") && text.contains("--look inline") && text.contains("--look full"))
+        }
+        // /quit: the other ways out, as each look has them.
+        #expect(page("quit", .inline).contains("Ctrl-D on an empty line") && page("quit", .inline).contains("Ctrl-C twice"))
+        #expect(page("quit", .full).contains("`q` from the list"))
+        #expect(!page("quit", .full).contains("Ctrl-D"))
+        // /settings: the picker's keys, Touch ID for every change, and every unlock length, Off included.
+        for look in CLILook.allCases {
+            let text = page("settings", look)
+            for key in ["↑ ↓", "← →", "Enter", "Esc", "Touch ID"] { #expect(text.contains(key), "\(key)") }
+            for length in CLIUnlockDuration.allCases { #expect(text.contains(length.title), "\(length)") }
+            for after in AppLockAfter.allCases { #expect(text.contains(after.label), "\(after)") }
+            #expect(text.contains("Only Finances › Settings turns Access on."))
+        }
+        #expect(page("settings", .inline).contains("picker"))
+        #expect(page("settings", .full).contains("Settings view"))
+        // /unlock and /lock say what happens when CLI unlock lasts is Off.
+        #expect(page("unlock").contains("Off"))
+        #expect(page("lock").contains("Off"))
+    }
+
+    @Test func helpWithNoTopicOrAnUnknownOneIsTheOverview() {
+        for look in CLILook.allCases {
+            let overview = CLISessionText.help(color: false, look: look)
+            #expect(CLISessionText.help(topic: nil, color: false, look: look) == overview)
+            #expect(CLISessionText.help(topic: "privacy", color: false, look: look) == overview)
+        }
+        #expect(CLISessionText.help(topic: nil, color: true, look: .inline).contains("\u{1B}[1m"))
     }
 }
