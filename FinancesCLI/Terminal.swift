@@ -152,17 +152,22 @@ final class Terminal {
         guard !Self.handlersInstalled else { return }
         Self.handlersInstalled = true
         atexit { restoreTerminal() }
-        for signal in Self.endingSignals {
+        for ending in Self.endingSignals {
             var action = sigaction()
-            // Runs once (SA_RESETHAND puts the default back), then the signal is raised again with its default action,
-            // so the run ends exactly as it would have.
+            // Puts the terminal back, puts the default action back, and raises the signal again, so the run ends
+            // exactly as it would have. The handler sets the default itself (signal() is async-signal-safe):
+            // SA_RESETHAND does it for the rest, but Darwin ignores it for SIGILL and SIGTRAP, and on arm64 a Swift
+            // runtime trap (a force-unwrap of nil, an index out of range, a failed precondition) is a SIGTRAP. Left
+            // to SA_RESETHAND, the trap ran again when the handler returned, re-entered the handler, and spun forever
+            // instead of crashing.
             action.__sigaction_u.__sa_handler = { sig in
                 restoreTerminal()
+                _ = Darwin.signal(sig, SIG_DFL)
                 raise(sig)
             }
             action.sa_flags = SA_RESETHAND
             sigemptyset(&action.sa_mask)
-            _ = sigaction(signal, &action, nil)
+            _ = sigaction(ending, &action, nil)
         }
         var winch = sigaction()
         winch.__sigaction_u.__sa_handler = { _ in
