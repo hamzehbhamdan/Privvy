@@ -2,6 +2,7 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
@@ -13,27 +14,26 @@ concurrency:
 
 jobs:
   test:
-    # MoneyCore is swift-tools 6.2 with iOS 26 / macOS 26 platforms, so it needs Xcode 26 or later, and its test
-    # binaries only run on macOS 26 or later.
-    runs-on: macos-26
+    # The code is built and tested with Xcode 27.2. GitHub's xcode-27 image has it at this path; if it's gone,
+    # the first step fails instead of quietly using another Xcode.
+    runs-on: xcode-27
     timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
 
-      - name: Select the newest release Xcode on the runner
+      - name: Xcode and Swift in use
         run: |
-          xcode="$(ls -d /Applications/Xcode_*.app | grep -iv beta | sort -V | tail -n 1)"
-          echo "Using $xcode"
-          sudo xcode-select -s "$xcode"
           xcodebuild -version
           swift --version
 
       - name: Sync guard self-test
         run: python3 scripts/sync-guard/selftest.py
 
-      # Before the guard scan: the scan runs the DeviceSync tests with a 9-minute limit, which a cold build could use up.
+      # --no-tests: the MoneyCore tests below include every test the scan would run.
+      - name: Sync guard scan
+        run: python3 scripts/sync-guard/check.py scan --strict --no-tests
+
       - name: MoneyCore tests
         run: swift test --package-path MoneyCore
-
-      - name: Sync guard scan
-        run: python3 scripts/sync-guard/check.py scan --strict
