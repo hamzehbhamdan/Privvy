@@ -92,6 +92,14 @@ extension DeviceSyncCoordinator {
         changeOutside { $0 = outcome.syncState(from: $0, now: now) }
     }
 
+    /// A backup replaced the store's items (`before`, then `after`): each item this device owned that's gone gets an
+    /// owner's removal, on or off, so the other device lets its copy go. Nothing is recorded where sync was never on.
+    public func restoredBackup(before: [Item], after: [Item], isOn: Bool) {
+        guard let host, !host.isDemo, (isOn ? state : savedStateWhileOff()) != nil else { return }
+        let now = environment.now()
+        changeOutside { $0.recordRemovalsOfOwnedItemsGone(before: before, after: after, now: now) }
+    }
+
     /// A change to the state made outside a cycle (a removal, the group's notice, a new pairing): made on the state in
     /// memory and saved now. While a cycle holds the gate it's also kept, so it goes back on top of the state that
     /// cycle commits (worked out from a snapshot taken before it). Nothing while the state isn't loaded.

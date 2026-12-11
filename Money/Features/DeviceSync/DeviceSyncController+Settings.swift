@@ -197,13 +197,9 @@ extension DeviceSyncController {
     /// go (`DeviceSyncCoordinator.deletedAllData`). Nothing is recorded where sync was never on.
     func deletedAllData(_ outcome: DeviceSyncDeleteAll) { core.deletedAllData(outcome, isOn: isOn) }
 
-    /// A backup replaced the store's items (`before`, then `after`): each item this device owned that's gone gets an
-    /// owner's removal, on or off, so the other device lets its copy go. Nothing is recorded where sync was never on.
-    func restoredBackup(before: [Item], after: [Item]) {
-        guard let app, !app.isDemo, (isOn ? state : savedStateWhileOff()) != nil else { return }
-        let now = Date()
-        changeOutside { $0.recordRemovalsOfOwnedItemsGone(before: before, after: after, now: now) }
-    }
+    /// A backup replaced the store's items: each item this device owned that's gone gets an owner's removal, on or off
+    /// (`DeviceSyncCoordinator.restoredBackup`). Nothing is recorded where sync was never on.
+    func restoredBackup(before: [Item], after: [Item]) { core.restoredBackup(before: before, after: after, isOn: isOn) }
 
     /// An account the other device added, with sync on or off (`DeviceSyncPolicy.isPeersCopy`): its statements are
     /// imported there.

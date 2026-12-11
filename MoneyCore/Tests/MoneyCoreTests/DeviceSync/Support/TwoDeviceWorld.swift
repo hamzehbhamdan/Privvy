@@ -311,11 +311,9 @@ final class SimWorld {
         note("\(d.label) restores a backup")
         let before = try await d.export().items
         try await d.store.importPayload(b)
-        // The controller's `restoredBackup`: what this device owned and no longer holds gets its owner's removal.
-        if var s = await d.saved {
-            s.recordRemovalsOfOwnedItemsGone(before: before, after: try await d.export().items, now: now(d))
-            await d.saveState(s)
-        }
+        // The coordinator's `restoredBackup`: what this device owned and no longer holds gets its owner's removal.
+        let after = try await d.export().items
+        await d.core.restoredBackup(before: before, after: after, isOn: d.mode != .off)
     }
 
     // MARK: The controller: cycles
