@@ -342,4 +342,103 @@ import Testing
         if case .bundle = ready[1] {} else { Issue.record("bundle second") }
         #expect(ready[2] == .recovery(Data([2])) && ready[3] == .recoveryBanks(Data([3])))
     }
+
+    // MARK: Fix round 1
+
+    func tempURL() throws -> URL {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("inbox-fix-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("inbox.bin")
+    }
+
+    @Test func oddInboxFilesNeverReadAsEmptyLoaded() throws {
+        struct Versioned: Encodable { var version: Int; var pieces: [String: String] = [:]; var accepted: [String: String] = [:] }
+        struct OnlyVersion: Encodable { var version: Int }
+        struct NoAccepted: Encodable { var version = 2; var pieces: [String: String] = [:] }
+        struct Empty: Encodable {}
+        struct Other: Encodable { var hello = "x" }
+        let url = try tempURL()
+        func kind(_ value: some Encodable) throws -> String {
+            try ICloudFiles.save(value, to: url)
+            return ICloudFiles.read(ICloudInbox2.self, from: url).kind
+        }
+        #expect(try kind(Versioned(version: 3)) == "corrupt")
+        #expect(try kind(Versioned(version: 1)) == "corrupt")
+        #expect(try kind(Versioned(version: 0)) == "corrupt")
+        #expect(try kind(OnlyVersion(version: 2)) == "corrupt")
+        #expect(try kind(NoAccepted()) == "corrupt")
+        #expect(try kind(Empty()) == "corrupt")
+        #expect(try kind(Other()) == "corrupt")
+        // Garbage and a truncated real file.
+        try Data("not a plist at all".utf8).write(to: url)
+        #expect(ICloudFiles.read(ICloudInbox2.self, from: url).kind == "corrupt")
+        var good = ICloudInbox2()
+        good.receive(.epoch(group: String(repeating: "a", count: 32), payload: Data([1, 2, 3])))
+        try ICloudFiles.save(good, to: url)
+        #expect(ICloudFiles.read(ICloudInbox2.self, from: url).kind == "loaded")
+        let bytes = try Data(contentsOf: url)
+        try bytes.prefix(bytes.count / 2).write(to: url)
+        #expect(ICloudFiles.read(ICloudInbox2.self, from: url).kind == "corrupt")
+        // Only the real v1 form reads as empty, and the file stays.
+        try ICloudFiles.save(ICloudInbox(), to: url)
+        #expect(ICloudFiles.read(ICloudInbox2.self, from: url).value?.pieces.isEmpty == true)
+        #expect(FileManager.default.fileExists(atPath: url.path))
+    }
+
+    @Test func pruneDropsOtherGroupsAndNonMembersButKeepsMarks() throws {
+        let w = try Self.world()
+        let signer = try MainSigner.make()
+        let (other, _) = try SyncGroup.create(me: w.b.member, signer: signer, now: Date(timeIntervalSince1970: 1_800_000_000))
+        let mine = try seal(w, Data(repeating: 1, count: 1000), generation: 1)
+        let theirs = try BundleSeal.seal(Data(repeating: 2, count: 1000), group: other, me: w.b.id, role: .mac,
+                                         generation: 1, chunkBytes: 400)
+        let stranger = try BundleSeal.seal(Data(repeating: 3, count: 1000), group: w.group, me: SyncDeviceID.random(),
+                                           role: .mac, generation: 1, chunkBytes: 400)
+        let g = ICloudRecords2.hex(w.group.groupID), go = ICloudRecords2.hex(other.groupID)
+        var inbox = ICloudInbox2()
+        for p in pieces(mine) + pieces(theirs) + pieces(stranger) { inbox.receive(p) }
+        inbox.receive(.epoch(group: g, payload: Data([1])))
+        inbox.receive(.epoch(group: go, payload: Data([2])))
+        inbox.receive(.recovery(group: go, payload: Data([3])))
+        inbox.receive(.recoveryBanks(group: go, payload: Data([4])))
+        inbox.accept(mine.header)
+        inbox.accept(theirs.header)
+        inbox.accept(stranger.header)
+        let marks = inbox.accepted
+        #expect(inbox.ready().count == 7)   // 3 bundles, 2 epochs, recovery, recovery banks
+        inbox.prune(keeping: w.group.groupID, members: [w.a.id, w.b.id])
+        #expect(inbox.ready().count == 2)
+        #expect(inbox.pieces.values.allSatisfy { $0.group == g })
+        #expect(inbox.pieces.count == mine.chunks.count + 2)
+        #expect(inbox.accepted == marks && marks.count == 3)
+    }
+
+    @Test func pieceOverTheCapIsRefusedAndNothingIsEvicted() throws {
+        let g = String(repeating: "a", count: 32), d = String(repeating: "b", count: 32)
+        let big = Data(count: ICloudRecords2.maxChunkBytes)
+        var inbox = ICloudInbox2()
+        var held: [String] = []
+        for i in 0..<UInt32(256) {
+            #expect(inbox.receive(.chunk(group: g, device: d, index: i % 128, payload: big)) || i >= 255)
+            if i < 128 { held.append("c2-\(g)-\(d)-\(i)") }
+        }
+        // 255 distinct-or-replaced chunks fit; fill the second device's 128 to the cap.
+        let d2 = String(repeating: "c", count: 32)
+        var accepted = 0
+        var refused = 0
+        for i in 0..<UInt32(128) {
+            if inbox.receive(.chunk(group: g, device: d2, index: i, payload: big)) { accepted += 1 } else { refused += 1 }
+        }
+        #expect(accepted == 128 && refused == 0)
+        let before = inbox.pieces
+        #expect(inbox.payloadBytes == ICloudInbox2.maxPayloadBytes)
+        let d3 = String(repeating: "d", count: 32)
+        #expect(inbox.receive(.chunk(group: g, device: d3, index: 0, payload: Data([1]))) == false)
+        #expect(inbox.pieces == before)
+        // A newer copy of a record held still replaces it, and small pieces of held records are fine.
+        #expect(inbox.receive(.chunk(group: g, device: d, index: 0, payload: Data([1]))) == true)
+        #expect(inbox.receive(.epoch(group: g, payload: Data([1]))) == true)
+        // Marks are untouched by refusals.
+        #expect(inbox.accepted.isEmpty)
+    }
 }

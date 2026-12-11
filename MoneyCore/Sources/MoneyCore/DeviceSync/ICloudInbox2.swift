@@ -29,10 +29,45 @@ struct ICloudInbox2: Codable, Sendable {
 
     // MARK: Pieces
 
-    /// Keeps a piece. A legacy record is never kept.
-    mutating func receive(_ piece: ICloudPiece2) {
-        if case .legacy = piece { return }
+    /// The most payload bytes held at once: two full bundles' worth of chunks.
+    static let maxPayloadBytes = 2 * BundleSeal.maxChunks * ICloudRecords2.maxChunkBytes
+
+    /// The payload bytes held.
+    var payloadBytes: Int { pieces.values.reduce(0) { $0 + Self.payloadCount($1) } }
+
+    private static func payloadCount(_ p: ICloudPiece2) -> Int {
+        switch p {
+        case .manifest(_, _, let d), .chunk(_, _, _, let d), .epoch(_, let d), .recovery(_, let d),
+             .recoveryBanks(_, let d): d.count
+        case .legacy: 0
+        }
+    }
+
+    /// Keeps a piece. A legacy record is never kept. Returns false only when the piece was refused because keeping it
+    /// would put the held payload over `maxPayloadBytes`: it isn't stored and nothing held is evicted (a newer copy of a
+    /// record held replaces it, so it counts only the difference). Callers call `prune` after applying an epoch and on
+    /// each fetch, which is what keeps this from refusing a real piece.
+    @discardableResult
+    mutating func receive(_ piece: ICloudPiece2) -> Bool {
+        if case .legacy = piece { return true }
+        let replaced = pieces[piece.recordName].map(Self.payloadCount) ?? 0
+        guard payloadBytes - replaced + Self.payloadCount(piece) <= Self.maxPayloadBytes else { return false }
         pieces[piece.recordName] = piece
+        return true
+    }
+
+    /// Drops every manifest and chunk that isn't from `group` and one of `members`, and every epoch, recovery and
+    /// recovery-banks piece of another group. Never touches `accepted`: marks are never evicted.
+    mutating func prune(keeping group: Data, members: Set<SyncDeviceID>) {
+        let g = ICloudRecords2.hex(group)
+        let devices = Set(members.map(\.hex))
+        pieces = pieces.filter { _, p in
+            switch p {
+            case .manifest(let pg, let d, _), .chunk(let pg, let d, _, _): pg == g && devices.contains(d)
+            case .epoch(let pg, _), .recovery(let pg, _), .recoveryBanks(let pg, _): pg == g
+            case .legacy: false
+            }
+        }
     }
 
     /// A record deleted on the server. Never changes `accepted`.
@@ -100,14 +135,22 @@ struct ICloudInbox2: Codable, Sendable {
 }
 
 extension ICloudInbox2 {
-    /// A file in any other version, or without one (the v1 inbox's file is `pieces` and `delivered`), reads as empty.
-    /// The file isn't deleted: the next save overwrites it.
+    /// A version-2 file decodes strictly: both keys must be there. A v1 file has no `version`, but has v1's own keys
+    /// (`pieces` and `delivered`) and reads as empty; the next save overwrites it. Anything else (another version, a
+    /// plist that isn't either) throws, so the file reads as corrupt and is never taken for "no marks".
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.init()
-        guard try container.decodeIfPresent(Int.self, forKey: .version) == Self.formatVersion else { return }
-        pieces = try container.decodeIfPresent([String: ICloudPiece2].self, forKey: .pieces) ?? [:]
-        accepted = try container.decodeIfPresent([String: SyncMark].self, forKey: .accepted) ?? [:]
+        if container.contains(.version) {
+            guard try container.decode(Int.self, forKey: .version) == Self.formatVersion else {
+                throw DecodingError.dataCorruptedError(forKey: .version, in: container,
+                                                       debugDescription: "unsupported version")
+            }
+            pieces = try container.decode([String: ICloudPiece2].self, forKey: .pieces)
+            accepted = try container.decode([String: SyncMark].self, forKey: .accepted)
+        } else if !(container.contains(.pieces) && container.contains(.delivered)) {
+            throw DecodingError.dataCorruptedError(forKey: .version, in: container, debugDescription: "not an inbox")
+        }
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -117,5 +160,5 @@ extension ICloudInbox2 {
         try container.encode(accepted, forKey: .accepted)
     }
 
-    private enum CodingKeys: String, CodingKey { case version, pieces, accepted }
+    private enum CodingKeys: String, CodingKey { case version, pieces, accepted, delivered }
 }
