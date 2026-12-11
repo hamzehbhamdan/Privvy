@@ -186,11 +186,13 @@ import Testing
             // A length that isn't whole bytes, and a short one.
             text + "A", String(text.dropLast()), String(text.dropLast(4)),
             // No payload, another prefix, or none.
-            JoinCode.prefix, "FINSYNC3:" + body, "finsync2:" + body, "FINSYNC2" + body, body, "",
+            JoinCode.prefix, "finsync2:" + body, "FINSYNC2" + body, body, "",
         ]
         for b in bad {
             #expect(throws: DeviceSyncError.malformed, "\(b)") { try JoinCode.parse(b) }
         }
+        // A newer prefix is a newer version, never "not a pairing code".
+        #expect(throws: DeviceSyncError.unsupportedVersion(3)) { try JoinCode.parse("FINSYNC3:" + body) }
     }
 
     @Test func codePayloadIsStrict() throws {
@@ -761,7 +763,10 @@ import Testing
                 #expect(try JoinCode.parse(text).text == text, "mutation \(i)")
                 parsed += 1
             } catch let error as DeviceSyncError {
-                #expect(error == .malformed || error == .unsupportedVersion(1), "mutation \(i)")
+                // A mutation can also land on a newer prefix (`FINSYNC3:`), which says to update.
+                var allowed = error == .malformed || error == .unsupportedVersion(1)
+                if case .unsupportedVersion(let n) = error, n > 2 { allowed = true }
+                #expect(allowed, "mutation \(i)")
                 refused += 1
             }
         }

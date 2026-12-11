@@ -463,15 +463,14 @@ import Testing
         #expect(throws: DeviceSyncError.malformed) { try BundleSeal.header(ofManifest: m + [0]) }
         #expect(throws: DeviceSyncError.malformed) { try BundleSeal.header(ofManifest: Data()) }
 
-        // The magic first, then the version, which is refused whole as Task 3's records are. A longer manifest is
-        // refused at the cap before either is read.
+        // The magic first, then the version, which is refused whole as Task 3's records are, before the size is checked.
         let v3 = Self.replaced(m, at: 4, with: [3])
         #expect(throws: DeviceSyncError.unsupportedVersion(3)) { try BundleSeal.header(ofManifest: v3) }
         #expect(throws: DeviceSyncError.unsupportedVersion(3)) { try BundleSeal.header(ofManifest: v3.prefix(5)) }
         #expect(throws: DeviceSyncError.malformed) {
             try BundleSeal.header(ofManifest: Self.replaced(v3, at: 0, with: [0x58]))
         }
-        #expect(throws: DeviceSyncError.malformed) { try BundleSeal.header(ofManifest: v3 + [0]) }
+        #expect(throws: DeviceSyncError.unsupportedVersion(3)) { try BundleSeal.header(ofManifest: v3 + [0]) }
 
         // A role that's neither the iPhone (0) nor the Mac (1).
         #expect(throws: DeviceSyncError.malformed) {
@@ -491,6 +490,24 @@ import Testing
         #expect(throws: DeviceSyncError.malformed) {
             try BundleSeal.open(manifest: m + [0], chunks: chunks, group: f.g2, after: nil)
         }
+    }
+
+    /// A newer device's longer manifest says "update", not "malformed"; version 2 stays exact.
+    @Test func longerFutureManifestIsUnsupportedVersion() throws {
+        let f = try fixture()
+        let sealed = try BundleSeal.seal(Data("x".utf8), group: f.g2, me: f.b.id, role: .mac, generation: 1)
+        let v3 = Self.replaced(sealed.manifest, at: 4, with: [3]) + Data(repeating: 7, count: 100)
+        #expect(throws: DeviceSyncError.unsupportedVersion(3)) { try BundleSeal.header(ofManifest: v3) }
+        #expect(throws: DeviceSyncError.unsupportedVersion(3)) {
+            try BundleSeal.open(manifest: v3, chunks: Self.indexed(sealed.chunks), group: f.g2, after: nil)
+        }
+        let atCap = Self.replaced(sealed.manifest, at: 4, with: [3]) + Data(count: 65_536 - 174)
+        #expect(atCap.count == 65_536)
+        #expect(throws: DeviceSyncError.unsupportedVersion(3)) { try BundleSeal.header(ofManifest: atCap) }
+        #expect(throws: DeviceSyncError.malformed) { try BundleSeal.header(ofManifest: atCap + [0]) }
+        // Wrong magic stays malformed, and version 2 keeps its exact size.
+        #expect(throws: DeviceSyncError.malformed) { try BundleSeal.header(ofManifest: Self.replaced(v3, at: 0, with: [0x58])) }
+        #expect(throws: DeviceSyncError.malformed) { try BundleSeal.header(ofManifest: sealed.manifest + Data(count: 100)) }
     }
 
     @Test func tooManyChunksRefused() throws {

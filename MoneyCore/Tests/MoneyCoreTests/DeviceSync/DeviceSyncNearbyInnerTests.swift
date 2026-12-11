@@ -391,6 +391,42 @@ import Testing
 
     // MARK: Fuzz
 
+    /// A newer device's longer offer or reply says "update", not "malformed"; version 2 stays exact.
+    @Test func longerFutureInnerMessagesAreUnsupportedVersion() throws {
+        let duo = NearbyDuo.make()
+        let keys = duo.keys
+        let exporter = NearbyPeers.bytes(seed: 52, count: 32)
+        let offer = try NearbyInner.Offer(me: duo.mac.deviceID)
+        let (reply, _) = try NearbyInner.connect(offer: offer.message, me: duo.phone.deviceID, keys: keys, exporter: exporter)
+
+        let longOffer = Data([3]) + offer.message.dropFirst() + Data(repeating: 1, count: 50)
+        #expect(throws: DeviceSyncError.unsupportedVersion(3)) {
+            try NearbyInner.connect(offer: longOffer, me: duo.phone.deviceID, keys: keys, exporter: exporter)
+        }
+        let longReply = Data([3]) + reply.dropFirst() + Data(repeating: 1, count: 50)
+        #expect(throws: DeviceSyncError.unsupportedVersion(3)) { try offer.accept(longReply, keys: keys, exporter: exporter) }
+
+        // Up to 64 KiB says update; over it is malformed whatever the version.
+        #expect(throws: DeviceSyncError.unsupportedVersion(3)) {
+            try NearbyInner.connect(offer: Data([3]) + Data(count: 65_535), me: duo.phone.deviceID, keys: keys, exporter: exporter)
+        }
+        #expect(throws: DeviceSyncError.malformed) {
+            try NearbyInner.connect(offer: Data([3]) + Data(count: 65_536), me: duo.phone.deviceID, keys: keys, exporter: exporter)
+        }
+        #expect(throws: DeviceSyncError.unsupportedVersion(3)) {
+            try offer.accept(Data([3]) + Data(count: 65_535), keys: keys, exporter: exporter)
+        }
+        #expect(throws: DeviceSyncError.malformed) {
+            try offer.accept(Data([3]) + Data(count: 65_536), keys: keys, exporter: exporter)
+        }
+        // Version 2 stays exact, and the offer was never spent.
+        #expect(throws: DeviceSyncError.malformed) {
+            try NearbyInner.connect(offer: offer.message + [0], me: duo.phone.deviceID, keys: keys, exporter: exporter)
+        }
+        #expect(throws: DeviceSyncError.malformed) { try offer.accept(reply + [0], keys: keys, exporter: exporter) }
+        _ = try offer.accept(reply, keys: keys, exporter: exporter)
+    }
+
     /// Seeded mutations of a valid offer, reply and frame (parse-only: no network). Nothing crashes; each throws only
     /// `.malformed`, `.unsupportedVersion` or `.forged` (a frame only `.forged`), and nothing changed is ever accepted: a
     /// reply made from a changed offer, a changed reply and a changed frame are all refused, and the offer is never spent.

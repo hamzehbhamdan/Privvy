@@ -69,6 +69,8 @@ extension NearbyTLS {
 /// Layout, big-endian: `02` ‖ deviceID[16] ‖ short(engineID, 64) ‖ role u8, and nothing after it.
 public struct NearbySessionHello: Equatable, Sendable {
     static let maxBytes = 1 + SyncDeviceID.byteCount + 1 + SyncMember.maxEngineIDBytes + 1
+    /// The most read before the version is known.
+    static let maxReadBytes = 64 * 1024
 
     public let deviceID: SyncDeviceID
     public let engineID: String
@@ -91,13 +93,16 @@ public struct NearbySessionHello: Equatable, Sendable {
         return w.data
     }
 
-    /// Parses strictly. A first byte other than 2 is `.unsupportedVersion`, whatever follows; anything else off the
+    /// Parses strictly. A first byte other than 2 is `.unsupportedVersion`, whatever follows (within 64 KiB); anything else off the
     /// layout (too long, too short, an engine ID over 64 bytes or not UTF-8, a role that isn't 0 or 1, bytes left over)
     /// is `.malformed`.
     public init(decoding data: Data) throws {
-        var r = try SyncWireReader(data, maxBytes: Self.maxBytes)
+        // The version first: a newer hello can be longer, and says "update", not "malformed". Over 64 KiB is
+        // `.malformed` whatever its version; version 2 keeps its exact size.
+        var r = try SyncWireReader(data, maxBytes: Self.maxReadBytes)
         let version = try r.u8()
         guard version == SyncCrypto.formatVersion else { throw DeviceSyncError.unsupportedVersion(Int(version)) }
+        guard data.count <= Self.maxBytes else { throw DeviceSyncError.malformed }
         let deviceID = try SyncDeviceID(bytes: try r.fixed(count: SyncDeviceID.byteCount))
         let engine = try r.short(max: SyncMember.maxEngineIDBytes)
         guard let engineID = String(validating: engine, as: UTF8.self) else { throw DeviceSyncError.malformed }

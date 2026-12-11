@@ -72,17 +72,31 @@ public struct JoinCode: Equatable, Sendable {
     /// 2. The old `FINSYNC1:` code is `.unsupportedVersion(1)`.
     /// 3. Anything else that isn't `FINSYNC2:` and the payload in base64url is `.malformed`: no padding, no `+` or `/`,
     ///    nothing else around it, and only the one way to write those bytes. So is a payload off the layout: a version
-    ///    other than 2 (a newer code would have a new prefix, so this is never `.unsupportedVersion`), a service name
-    ///    that isn't 12 Crockford characters, a short field or bytes left over.
+    ///    other than 2, a service name that isn't 12 Crockford characters, a short field or bytes left over.
+    /// 4. A newer code has a newer prefix, `FINSYNC<n>:` with n over 2 (written without leading zeros): that is
+    ///    `.unsupportedVersion(n)`, whatever follows, so the screen can say to update.
     ///
     /// `expires` is never compared with this device's clock.
     public static func parse(_ text: String) throws -> JoinCode {
         guard text.utf8.count <= maxTextBytes else { throw DeviceSyncError.malformed }
         if text.utf8.starts(with: legacyPrefix.utf8) { throw DeviceSyncError.unsupportedVersion(1) }
+        if let newer = newerVersion(of: text) { throw DeviceSyncError.unsupportedVersion(newer) }
         guard text.utf8.starts(with: prefix.utf8),
               let payload = data(base64url: String(decoding: text.utf8.dropFirst(prefix.utf8.count), as: UTF8.self))
         else { throw DeviceSyncError.malformed }
         return try JoinCode(payload: payload)
+    }
+
+    /// `n` of a `FINSYNC<n>:` prefix with n over 2 (at most 9 digits, no leading zero), else nil.
+    static func newerVersion(of text: String) -> Int? {
+        let head = "FINSYNC"
+        guard text.utf8.starts(with: head.utf8) else { return nil }
+        let rest = text.utf8.dropFirst(head.utf8.count)
+        let digits = rest.prefix { $0 >= 0x30 && $0 <= 0x39 }
+        guard (1...9).contains(digits.count), digits.first != 0x30,
+              rest.dropFirst(digits.count).first == UInt8(ascii: ":"),
+              let n = Int(String(decoding: digits, as: UTF8.self)), n > Int(SyncCrypto.formatVersion) else { return nil }
+        return n
     }
 
     /// The layout, read strictly (see `parse`).

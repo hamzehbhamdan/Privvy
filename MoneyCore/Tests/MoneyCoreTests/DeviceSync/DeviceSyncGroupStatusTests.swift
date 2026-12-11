@@ -1,0 +1,187 @@
+import Foundation
+import Testing
+@testable import MoneyCore
+
+/// What state sync is in and what it may do (design §9, §11): pure rules the screens read.
+@Suite struct DeviceSyncGroupStatusTests {
+    let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+
+    struct Failure: Error {}
+
+    /// An iPhone main alone, then with a Mac: `alone` and `joined` are the same group before and after.
+    func groups() throws -> (phone: DeviceSyncKeysTests.Device, mac: DeviceSyncKeysTests.Device,
+                             alone: SyncKeyring, joined: SyncKeyring, member: SyncKeyring) {
+        let phone = try DeviceSyncKeysTests.device("Jordan's iPhone", .phone)
+        let mac = try DeviceSyncKeysTests.device("Jordan's MacBook Pro", .mac)
+        let signer = try MainSigner.make()
+        let (g1, _) = try SyncGroup.create(me: phone.member, signer: signer, now: t0)
+        let (g2, _) = try g1.adding(mac.member, signer: signer, now: t0 + 60)
+        return (phone, mac,
+                SyncKeyring(identity: phone.identity, signer: signer, group: g1),
+                SyncKeyring(identity: phone.identity, signer: signer, group: g2),
+                SyncKeyring(identity: mac.identity, group: g2))
+    }
+
+    func status(_ mode: DeviceSyncMode = .nearby, _ keyring: Result<SyncKeyring?, Error>, legacy: Bool = false,
+                notice: GroupNotice? = nil, mayLead: Bool = false) -> SyncGroupStatus {
+        SyncGroupRules.status(mode: mode, keyring: keyring, legacy: legacy, notice: notice, mayLead: mayLead)
+    }
+
+    @Test func unreadableKeyringIsUnavailable() {
+        for mode in [DeviceSyncMode.iCloud, .nearby] {
+            for lead in [true, false] {
+                for legacy in [true, false] {
+                    #expect(status(mode, .failure(Failure()), legacy: legacy, mayLead: lead) == .unavailable)
+                    #expect(status(mode, .failure(DeviceSyncError.filesUnavailable), legacy: legacy, mayLead: lead)
+                        == .unavailable)
+                }
+            }
+        }
+        #expect(status(.off, .failure(Failure())) == .off)
+    }
+
+    @Test func legacyDeviceNeedsNewScan() throws {
+        let g = try groups()
+        // A Mac with a legacy pairing and no keyring.
+        #expect(status(.nearby, .success(nil), legacy: true, mayLead: false) == .needsNewScan)
+        // An iPhone with legacy state and a group of one.
+        #expect(status(.nearby, .success(g.alone), legacy: true, mayLead: true) == .needsNewScan)
+        // A fresh Mac: nothing to upgrade, so it waits to join.
+        #expect(status(.nearby, .success(nil), legacy: false, mayLead: false) == .waitingToJoin)
+        // A legacy iPhone with no group yet (it can lead) also needs the scan.
+        #expect(status(.iCloud, .success(nil), legacy: true, mayLead: true) == .needsNewScan)
+        // Once there are two members it's joined, whatever is left of the old pairing.
+        #expect(status(.nearby, .success(g.joined), legacy: true, mayLead: true) == .joined)
+        #expect(status(.nearby, .success(g.member), legacy: true, mayLead: false) == .joined)
+    }
+
+    @Test func aFreshDeviceThatMayLeadIsAlone() throws {
+        let g = try groups()
+        #expect(status(.iCloud, .success(nil), mayLead: true) == .alone)
+        #expect(status(.nearby, .success(g.alone), mayLead: true) == .alone)
+        #expect(status(.nearby, .success(g.joined), mayLead: true) == .joined)
+        #expect(status(.nearby, .success(g.member), mayLead: false) == .joined)
+    }
+
+    @Test func noticePersists() throws {
+        let g = try groups()
+        for keyring in [Result<SyncKeyring?, Error>.success(nil), .success(g.alone), .success(g.joined)] {
+            #expect(status(.nearby, keyring, notice: .closed, mayLead: true) == .closed)
+            #expect(status(.iCloud, keyring, notice: .removed, mayLead: false) == .removed)
+            #expect(status(.off, keyring, notice: .closed) == .off)
+        }
+        // A notice never hides an unreadable keyring.
+        #expect(status(.nearby, .failure(Failure()), notice: .closed) == .unavailable)
+    }
+
+    @Test func offIsOffWhateverElse() throws {
+        let g = try groups()
+        #expect(status(.off, .success(g.joined), legacy: true, notice: .removed, mayLead: true) == .off)
+    }
+
+    @Test func uploadRules() {
+        typealias R = SyncGroupRules
+        #expect(R.mayUpload(.alone, mode: .iCloud))
+        #expect(!R.mayUpload(.alone, mode: .nearby))
+        #expect(R.mayUpload(.joined, mode: .iCloud) && R.mayUpload(.joined, mode: .nearby))
+        for mode in DeviceSyncMode.allCases {
+            #expect(!R.mayUpload(.needsNewScan, mode: mode))
+            for s in [SyncGroupStatus.off, .unavailable, .waitingToJoin, .removed, .closed] {
+                #expect(!R.mayUpload(s, mode: mode))
+            }
+        }
+        #expect(R.mayExchange(.joined))
+        for s in [SyncGroupStatus.off, .unavailable, .needsNewScan, .waitingToJoin, .alone, .removed, .closed] {
+            #expect(!R.mayExchange(s))
+        }
+    }
+
+    @Test func mayLeadIsARoleNotAPlatform() throws {
+        let g = try groups()
+        // A Mac that can hold bank links and has no group may lead.
+        #expect(SyncGroupRules.mayLead(canHoldBankLinks: true, keyring: nil))
+        #expect(!SyncGroupRules.mayLead(canHoldBankLinks: false, keyring: nil))
+        // An iPhone that's a member of a Mac-led group may not, even though it can hold bank links.
+        let mac = try DeviceSyncKeysTests.device("Mac", .mac)
+        let phone = try DeviceSyncKeysTests.device("iPhone", .phone)
+        let signer = try MainSigner.make()
+        let (m1, _) = try SyncGroup.create(me: mac.member, signer: signer, now: t0)
+        let (m2, _) = try m1.adding(phone.member, signer: signer, now: t0 + 60)
+        let macLed = SyncKeyring(identity: mac.identity, signer: signer, group: m1)
+        let phoneMember = SyncKeyring(identity: phone.identity, group: m2)
+        #expect(!SyncGroupRules.mayLead(canHoldBankLinks: true, keyring: phoneMember))
+        #expect(SyncGroupRules.mayLead(canHoldBankLinks: false, keyring: macLed))
+        // And the usual way round.
+        #expect(SyncGroupRules.mayLead(canHoldBankLinks: true, keyring: g.alone))
+        #expect(!SyncGroupRules.mayLead(canHoldBankLinks: false, keyring: g.member))
+        // A keyring with no group is a device with no group.
+        let bare = SyncKeyring(identity: phone.identity)
+        #expect(SyncGroupRules.mayLead(canHoldBankLinks: true, keyring: bare))
+    }
+
+    @Test func afterJoinKeepsSameEngineID() throws {
+        let g = try groups()
+        var state = DeviceSyncState(deviceID: "phone-1", role: .phone)
+        state.peerDeviceID = g.mac.member.engineID
+        state.firstSyncAt = t0
+        // The scanner (it didn't show the code): the same device carries on, another starts over.
+        #expect(SyncGroupRules.afterJoin(state: state, other: g.mac.member, showed: false) == .keep)
+        let other = try DeviceSyncKeysTests.device("Another Mac", .mac)
+        #expect(SyncGroupRules.afterJoin(state: state, other: other.member, showed: false) == .startOver)
+        // Never synced: nothing to start over.
+        let fresh = DeviceSyncState(deviceID: "phone-2", role: .phone)
+        #expect(SyncGroupRules.afterJoin(state: fresh, other: other.member, showed: false) == .keep)
+        // The shower: the same device is kept, another lets the old one go.
+        var macState = DeviceSyncState(deviceID: "mac-1", role: .mac)
+        macState.peerDeviceID = g.phone.member.engineID
+        #expect(SyncGroupRules.afterJoin(state: macState, other: g.phone.member, showed: true) == .keep)
+        #expect(SyncGroupRules.afterJoin(state: macState, other: other.member, showed: true) == .letPeerGo)
+        #expect(SyncGroupRules.afterJoin(state: DeviceSyncState(deviceID: "mac-2", role: .mac), other: other.member,
+                                         showed: true) == .keep)
+    }
+
+    // MARK: Upgrade
+
+    @Test func legacyIsAPairingOrAPeerWithoutAGroup() throws {
+        typealias U = DeviceSyncUpgrade
+        #expect(U.isLegacy(state: nil, hasLegacyPairing: true))
+        #expect(!U.isLegacy(state: nil, hasLegacyPairing: false))
+        let fresh = DeviceSyncState(deviceID: "d", role: .mac)
+        #expect(!U.isLegacy(state: fresh, hasLegacyPairing: false))
+        var bound = fresh
+        bound.peerDeviceID = "x"
+        #expect(U.isLegacy(state: bound, hasLegacyPairing: false))
+        var letGo = fresh
+        letGo.lastPeerDeviceID = "x"
+        #expect(U.isLegacy(state: letGo, hasLegacyPairing: false))
+    }
+
+    // MARK: The state file
+
+    @Test func groupNoticeRoundTripsAndOldFilesLoad() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("devicesync-notice-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent(DeviceSyncFiles.stateName)
+
+        var state = DeviceSyncState(deviceID: "phone-1", role: .phone)
+        #expect(state.groupNotice == nil)
+        try state.save(to: url)
+        #expect(DeviceSyncState.load(from: url)?.groupNotice == nil)
+        state.groupNotice = .removed
+        try state.save(to: url)
+        #expect(DeviceSyncState.load(from: url)?.groupNotice == .removed)
+
+        // An unknown value reads as no notice; the rest of the state still loads.
+        var json = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let key = try #require(json.keys.first { $0.lowercased().contains("groupnotice") })
+        json[key] = "somethingNewer"
+        try JSONSerialization.data(withJSONObject: json).write(to: url)
+        let loaded = try #require(DeviceSyncState.load(from: url))
+        #expect(loaded.groupNotice == nil && loaded.deviceID == "phone-1")
+
+        // A file from before the notice existed has no such key.
+        json[key] = nil
+        try JSONSerialization.data(withJSONObject: json).write(to: url)
+        #expect(DeviceSyncState.load(from: url)?.groupNotice == nil)
+    }
+}

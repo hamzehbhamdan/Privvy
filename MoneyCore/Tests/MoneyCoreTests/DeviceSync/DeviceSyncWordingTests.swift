@@ -156,4 +156,86 @@ import Testing
         #expect(mac == "Your iPhone keeps its banks. It removes the statements imported here the next time they sync.")
         for s in [phone, mac].compactMap({ $0 }) { #expect(s.count <= 120 && !Self.jargon.contains { s.contains($0) }) }
     }
+
+    // MARK: The encryption screens' strings (design §12)
+
+    @Test func keysStringsAreExact() {
+        typealias K = DeviceSyncWording.Keys
+        #expect(K.encryptedNote == "Encrypted on your devices with a key only your devices have. Apple can't read it.")
+        #expect(K.addPrompt(name: "Jordan's MacBook Pro") == "Add 'Jordan's MacBook Pro'?")
+        #expect(K.waiting(for: "iPhone") == "Waiting for your iPhone to confirm\u{2026}")
+        #expect(K.joined == "Joined. Syncing\u{2026}")
+        #expect(K.worksOnce(secondsLeft: 112) == "Works once \u{00B7} 1:52 left")
+        #expect(K.worksOnce(secondsLeft: 5) == "Works once \u{00B7} 0:05 left")
+        #expect(K.worksOnce(secondsLeft: 0) == "Works once \u{00B7} 0:00 left")
+        #expect(K.worksOnce(secondsLeft: 600) == "Works once \u{00B7} 10:00 left")
+        #expect(K.worksOnce(secondsLeft: -3) == "Works once \u{00B7} 0:00 left")
+        #expect(K.codeExpired == "Code expired \u{00B7} Show a new code")
+        #expect(K.codeUsed == "That code was already used. Show a new one.")
+        #expect(K.olderVersionCode == "That code is from an older version of Finances. Update both devices.")
+        #expect(K.newerVersionCode(thisDevice: "Mac") == "That code is from a newer version of Finances. Update Finances on this Mac.")
+        #expect(K.update(device: "Mac") == "Update Finances on your Mac.")
+        #expect(K.removePrompt(name: "Jordan's MacBook Pro")
+            == "Remove 'Jordan's MacBook Pro'? It won't get anything synced from now on. It keeps what it already has.")
+        #expect(K.addOrRemoveOnMain(device: "iPhone") == "Add or remove devices on your iPhone, the main device.")
+        #expect(K.needsNewScan == "Sync needs one new scan for the new encryption.")
+        #expect(K.recoveryWarning == "Anyone with this key can read your synced data in iCloud. With your Plaid keys too, they could reach your banks. Save it in your password manager or print it.")
+        #expect(K.unreadableOldCopy == "Your old synced copy in iCloud can't be read without the old devices. Delete it?")
+        #expect(K.oldCopyStillThere == "Your old synced copy is still in iCloud. Delete it now?")
+        #expect(K.turnedOff(on: "iPhone") == "Sync was turned off on your iPhone.")
+        #expect(K.needsAddingAgain(this: "Mac") == "This Mac needs to be added again.")
+        #expect(K.wrongRecoveryKey == "That key doesn't match. Check it and try again.")
+        #expect(K.confirmLastGroup == "Type the last group of four to confirm.")
+        #expect(K.restoreTitle == "Restore with recovery key")
+    }
+
+    @Test func newSentencesArePlain() {
+        typealias K = DeviceSyncWording.Keys
+        for s in [K.needsAddingAgain(this: "Mac"), K.wrongRecoveryKey, K.codeUsed, K.olderVersionCode, K.needsNewScan,
+                  K.turnedOff(on: "iPhone"), K.newerVersionCode(thisDevice: "iPhone"), K.update(device: "Mac")] {
+            // `isPlainSentence` rejects digits; none of these has one.
+            #expect(isPlainSentence(s), "\(s)")
+        }
+    }
+
+    /// The repeated sentences are one wording: `problem(for:)` says what `Keys` says.
+    @Test func keysMatchTheErrorSentences() {
+        typealias K = DeviceSyncWording.Keys
+        func say(_ e: DeviceSyncError, _ m: DeviceSyncWording.Moment = .syncing) -> String {
+            DeviceSyncWording.problem(for: e, during: m, thisDevice: "iPhone", otherDevice: "Mac")
+        }
+        #expect(say(.codeUsed) == K.codeUsed)
+        #expect(say(.needsNewScan) == K.needsNewScan)
+        #expect(say(.notInGroup) == K.needsAddingAgain(this: "iPhone"))
+        #expect(say(.groupClosed) == K.turnedOff(on: "Mac"))
+        #expect(say(.unsupportedVersion(1), .pairing) == K.olderVersionCode)
+        #expect(say(.unsupportedVersion(2), .pairing) == K.olderVersionCode)
+    }
+
+    /// A code from a newer Finances says so, and to update this device; an older one still says to update both.
+    @Test func newerPairingCodeSaysUpdateThisDevice() {
+        func say(_ n: Int, this: String = "iPhone", other: String = "Mac") -> String {
+            DeviceSyncWording.problem(for: DeviceSyncError.unsupportedVersion(n), during: .pairing, thisDevice: this,
+                                      otherDevice: other)
+        }
+        #expect(say(3) == "That code is from a newer version of Finances. Update Finances on this iPhone.")
+        #expect(say(9, this: "Mac", other: "iPhone") == "That code is from a newer version of Finances. Update Finances on this Mac.")
+        #expect(say(1) == "That code is from an older version of Finances. Update both devices.")
+        #expect(say(2) == "That code is from an older version of Finances. Update both devices.")
+        // Syncing still can't say which device is older.
+        #expect(DeviceSyncWording.problem(for: DeviceSyncError.unsupportedVersion(3), during: .syncing,
+                                          thisDevice: "iPhone", otherDevice: "Mac")
+            == "Update Finances on your iPhone and Mac so they can sync.")
+    }
+
+    /// A join code with a newer prefix is a newer version, never "not a pairing code".
+    @Test func newerJoinCodeIsUnsupportedVersion() {
+        #expect(throws: DeviceSyncError.unsupportedVersion(3)) { try JoinCode.parse("FINSYNC3:AAAA") }
+        #expect(throws: DeviceSyncError.unsupportedVersion(12)) { try JoinCode.parse("FINSYNC12:whatever") }
+        #expect(throws: DeviceSyncError.unsupportedVersion(1)) { try JoinCode.parse("FINSYNC1:AAAA") }
+        #expect(throws: DeviceSyncError.malformed) { try JoinCode.parse("FINSYNC0:AAAA") }
+        #expect(throws: DeviceSyncError.malformed) { try JoinCode.parse("FINSYNC03:AAAA") }
+        #expect(throws: DeviceSyncError.malformed) { try JoinCode.parse("FINSYNCX:AAAA") }
+        #expect(throws: DeviceSyncError.malformed) { try JoinCode.parse("FINSYNC3") }
+    }
 }

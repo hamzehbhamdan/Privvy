@@ -908,6 +908,20 @@ import Testing
 
     // MARK: The hello
 
+    /// A newer device's longer hello says "update", not "malformed"; version 2 stays exact.
+    @Test func longerFutureHelloIsUnsupportedVersion() throws {
+        let duo = NearbyDuo.make()
+        let bytes = duo.phoneHello.encoded()
+        let v3 = Data([3]) + bytes.dropFirst() + Data(repeating: 9, count: 200)
+        #expect(v3.count > NearbySessionHello.maxBytes)
+        #expect(throws: DeviceSyncError.unsupportedVersion(3)) { try NearbySessionHello(decoding: v3) }
+        let atCap = Data([3]) + Data(count: 65_535)
+        #expect(throws: DeviceSyncError.unsupportedVersion(3)) { try NearbySessionHello(decoding: atCap) }
+        #expect(throws: DeviceSyncError.malformed) { try NearbySessionHello(decoding: atCap + [0]) }
+        #expect(throws: DeviceSyncError.malformed) { try NearbySessionHello(decoding: Data([2]) + Data(count: 65_535)) }
+        #expect(throws: DeviceSyncError.malformed) { try NearbySessionHello(decoding: bytes + Data(count: 200)) }
+    }
+
     /// `02` ‖ deviceID[16] ‖ short(engineID, 64) ‖ role u8, and nothing else.
     @Test func sessionHelloLayoutAndStrictParsing() throws {
         let duo = NearbyDuo.make()

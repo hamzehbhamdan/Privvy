@@ -155,6 +155,15 @@ public struct DeviceSyncState: Codable, Sendable {
     /// The undo copy the last merge that saved one wrote (`UndoCopy.id`). A copy that holds the one it replaced belongs
     /// to a saved merge only if this names it (`DeviceSyncApply.settleUndo`).
     public var undoCopyID: String?
+    /// Stored as text, so a value from a newer version (or none) reads as no notice instead of failing the whole file.
+    private var groupNoticeRaw: String?
+
+    /// What the group said last that the person hasn't acted on: this device was removed, or sync was closed on the
+    /// other. Nil until then. Read leniently (`groupNoticeRaw`), so older state files still load.
+    public var groupNotice: GroupNotice? {
+        get { groupNoticeRaw.flatMap(GroupNotice.init(rawValue:)) }
+        set { groupNoticeRaw = newValue?.rawValue }
+    }
 
     public init(deviceID: String, role: DeviceRole) {
         self.deviceID = deviceID
@@ -172,6 +181,7 @@ public struct DeviceSyncState: Codable, Sendable {
         self.receivedFrom = nil
         self.peerBundleAt = nil
         self.undoCopyID = nil
+        self.groupNoticeRaw = nil
     }
 
     /// Fresh records, as when sync is turned off, unpaired or undone: a new session and no stamps, binding or first

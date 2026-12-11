@@ -145,6 +145,8 @@ public enum BundleSeal {
     static let indexBytes = 4
     /// header ‖ commitment ‖ body ct ‖ tag: 174 bytes.
     static let manifestBytes = BundleHeader.byteCount + commitmentBytes + bodyBytes + tagBytes
+    /// The most of a manifest read before its version is known: a newer one may be longer, and over this is `.malformed`.
+    static let maxManifestReadBytes = 64 * 1024
     /// 11 zero bytes ‖ 02.
     static let manifestNonce = Data(count: 11) + [0x02]
 
@@ -176,8 +178,9 @@ public enum BundleSeal {
     }
 
     /// The header of a manifest, parsed strictly and nothing more: no key is used and no group is consulted. It reads
-    /// the whole manifest (exactly 174 bytes: over that is refused before a byte is read; then the magic, then the
-    /// version, as `BundleHeader.read`; then the commitment, body and tag, with nothing after). Callers use it to read
+    /// the whole manifest (over 64 KiB is refused before a byte is read; then the magic, then the version, as
+    /// `BundleHeader.read`, so a newer, longer manifest is `.unsupportedVersion`; then exactly 174 bytes, the commitment,
+    /// body and tag, with nothing after). Callers use it to read
     /// the epoch before `open`, so a bundle from a newer epoch than theirs waits for that epoch's record instead of
     /// being consumed.
     public static func header(ofManifest manifest: Data) throws -> BundleHeader {
@@ -347,8 +350,11 @@ public enum BundleSeal {
         let tag: Data
 
         init(decoding data: Data) throws {
-            var r = try SyncWireReader(data, maxBytes: BundleSeal.manifestBytes)
+            // The magic and version come first: a newer manifest can be longer, and it says "update", not "malformed".
+            // Within 64 KiB only; over it is `.malformed` whatever its version.
+            var r = try SyncWireReader(data, maxBytes: BundleSeal.maxManifestReadBytes)
             header = try BundleHeader.read(from: &r)
+            guard data.count == BundleSeal.manifestBytes else { throw DeviceSyncError.malformed }
             commitment = try r.fixed(count: BundleSeal.commitmentBytes)
             body = try r.fixed(count: BundleSeal.bodyBytes)
             tag = try r.fixed(count: BundleSeal.tagBytes)

@@ -29,6 +29,8 @@ public enum NearbyInner {
     static let encBytes = 1120
     static let macBytes = 32
     static let offerBytes = 1 + SyncDeviceID.byteCount + publicKeyBytes
+    /// The most read before the version is known: a newer layout may be longer.
+    static let maxReadBytes = 64 * 1024
     static let replyBytes = 1 + SyncDeviceID.byteCount + encBytes + macBytes
     /// The largest body one frame can carry: the frame cap less the kind byte and the tag.
     static let maxBodyBytes = NearbyFrame.maxPayloadBytes - NearbyInnerChannel.overhead
@@ -144,8 +146,9 @@ public enum NearbyInner {
     // MARK: Parsing
 
     /// A first byte other than 2 is `.unsupportedVersion`, whatever follows (so a longer newer layout says so); nothing
-    /// at all is `.malformed`.
+    /// at all, or over 64 KiB, is `.malformed`.
     private static func checkVersion(_ data: Data) throws {
+        guard data.count <= maxReadBytes else { throw DeviceSyncError.malformed }
         guard let version = data.first else { throw DeviceSyncError.malformed }
         guard version == SyncCrypto.formatVersion else { throw DeviceSyncError.unsupportedVersion(Int(version)) }
     }
