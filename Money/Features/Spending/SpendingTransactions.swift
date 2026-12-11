@@ -15,17 +15,8 @@ struct SpendingTransactionsSection: View {
     @State private var editing: Transaction?
     /// The search text after a short pause in typing, so a long list isn't searched on every keystroke.
     @State private var settledQuery = ""
-    @State private var searchMemo = Memo<SearchKey, TransactionSearchResult>()
-
-    /// Everything a search result depends on. `limit` is left out on purpose: "Show more" only shows more of it.
-    private struct SearchKey: Equatable {
-        var text: String
-        var smart: TransactionQuery?
-        var category: CategoryID?
-        var account: String?
-        var month: MonthKey?
-        var data: InsightsStamp
-    }
+    /// `limit` isn't part of the search: "Show more" only shows more of it.
+    @State private var searchMemo = Memo<StampedKey<TransactionFilter>, TransactionSearchResult>()
 
     init(query: String, smart: SmartSearchState) {
         self.query = query
@@ -100,20 +91,10 @@ struct SpendingTransactionsSection: View {
 
     /// One search over rows from visible, counted accounts, remembered until the text, a filter or the data changes.
     private func filteredRows(_ ins: Insights) -> TransactionSearchResult {
-        let key = SearchKey(text: q, smart: smart.query, category: category, account: account, month: month, data: app.stamp)
-        return searchMemo.get(key) {
-            var query = smart.query ?? TransactionQuery(text: q)
-            if let category { query.categoryIDs = query.categoryIDs.isEmpty ? [category] : query.categoryIDs.filter { $0 == category } }
-            if let account { query.accountIDs = query.accountIDs.isEmpty ? [account] : query.accountIDs.filter { $0 == account } }
-            var rows = ins.countedRows
-            // The month filter narrows the rows first, so the text search only reads that month.
-            if let month {
-                // A month that hasn't started has no rows.
-                let days = QueryPeriod.month(month).range(today: ins.today)
-                rows = days.map { d in rows.filter { d.contains($0.txn.day) } } ?? []
-            }
-            return TransactionSearch.run(query, rows: rows, today: ins.today) { ins.category($0).name }
-        }
+        let filter = TransactionFilter(query: smart.query ?? TransactionQuery(text: q),
+                                       categoryIDs: category.map { [$0] } ?? [], accountIDs: account.map { [$0] } ?? [],
+                                       month: month)
+        return searchMemo.get(StampedKey(input: filter, stamp: app.stamp)) { filter.run(ins) }
     }
 
     /// Shows how a typed sentence was understood, as removable chips. Before searching, offers to understand it.

@@ -21,16 +21,7 @@ struct MacTransactionsView: View {
     @State private var sortOrder = [KeyPathComparator(\MacTxnRow.date, order: .reverse)]
     @State private var merchantSort = [KeyPathComparator(\MacMerchantRow.total, order: .reverse)]
     @State private var editing: Transaction?
-    @State private var searchMemo = Memo<SearchKey, TransactionSearchResult>()
-
-    private struct SearchKey: Equatable {
-        var text: String
-        var smart: TransactionQuery?
-        var category: CategoryID?
-        var account: String?
-        var month: MonthKey?
-        var data: InsightsStamp
-    }
+    @State private var searchMemo = Memo<StampedKey<TransactionFilter>, TransactionSearchResult>()
 
     private func clean(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
 
@@ -198,18 +189,10 @@ struct MacTransactionsView: View {
     // MARK: Transactions table
 
     private func filteredRows(_ ins: Insights) -> TransactionSearchResult {
-        let key = SearchKey(text: clean(settledQuery), smart: smart.query, category: category, account: account, month: month, data: app.stamp)
-        return searchMemo.get(key) {
-            var q = smart.query ?? TransactionQuery(text: clean(settledQuery))
-            if let category { q.categoryIDs = q.categoryIDs.isEmpty ? [category] : q.categoryIDs.filter { $0 == category } }
-            if let account { q.accountIDs = q.accountIDs.isEmpty ? [account] : q.accountIDs.filter { $0 == account } }
-            var rows = ins.countedRows
-            if let month {
-                let days = QueryPeriod.month(month).range(today: ins.today)
-                rows = days.map { d in rows.filter { d.contains($0.txn.day) } } ?? []
-            }
-            return TransactionSearch.run(q, rows: rows, today: ins.today) { ins.category($0).name }
-        }
+        let filter = TransactionFilter(query: smart.query ?? TransactionQuery(text: clean(settledQuery)),
+                                       categoryIDs: category.map { [$0] } ?? [], accountIDs: account.map { [$0] } ?? [],
+                                       month: month)
+        return searchMemo.get(StampedKey(input: filter, stamp: app.stamp)) { filter.run(ins) }
     }
 
     @ViewBuilder

@@ -1,0 +1,49 @@
+import Foundation
+
+/// The transaction list's search and filters: the iPhone and Mac lists and `finances tx` all run this. A query (typed
+/// words, or a sentence read into one) narrowed by the list's own filters, over the rows from counted accounts.
+public struct TransactionFilter: Hashable, Sendable {
+    public var query: TransactionQuery
+    /// Only these categories. When the query names categories too, the ones it shares with these; when it shares
+    /// none, neither limit applies.
+    public var categoryIDs: [CategoryID]
+    /// Only these accounts, combined with the query's own as for categories.
+    public var accountIDs: [String]
+    /// Only this month, through today; a month that hasn't started has no rows.
+    public var month: MonthKey?
+    /// Only rows whose merchant or bank wording contains this, ignoring case and surrounding spaces.
+    public var merchant: String?
+
+    public init(query: TransactionQuery = TransactionQuery(), categoryIDs: [CategoryID] = [], accountIDs: [String] = [],
+                month: MonthKey? = nil, merchant: String? = nil) {
+        self.query = query
+        self.categoryIDs = categoryIDs
+        self.accountIDs = accountIDs
+        self.month = month
+        self.merchant = merchant
+    }
+
+    /// The matching rows, newest first, with their totals.
+    public func run(_ insights: Insights) -> TransactionSearchResult {
+        var q = query
+        if !categoryIDs.isEmpty {
+            q.categoryIDs = q.categoryIDs.isEmpty ? categoryIDs : q.categoryIDs.filter(categoryIDs.contains)
+        }
+        if !accountIDs.isEmpty {
+            q.accountIDs = q.accountIDs.isEmpty ? accountIDs : q.accountIDs.filter(accountIDs.contains)
+        }
+        var rows = insights.countedRows
+        // The month narrows the rows first, so the text search only reads that month.
+        if let month {
+            let days = QueryPeriod.month(month).range(today: insights.today)
+            rows = days.map { d in rows.filter { d.contains($0.txn.day) } } ?? []
+        }
+        if let merchant = merchant?.trimmingCharacters(in: .whitespaces), !merchant.isEmpty {
+            rows = rows.filter {
+                $0.txn.displayMerchant.localizedCaseInsensitiveContains(merchant)
+                    || $0.txn.name.localizedCaseInsensitiveContains(merchant)
+            }
+        }
+        return TransactionSearch.run(q, rows: rows, today: insights.today) { insights.category($0).name }
+    }
+}

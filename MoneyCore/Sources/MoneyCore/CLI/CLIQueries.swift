@@ -1,5 +1,5 @@
 // The finances CLI's read-only answers. Every number comes from the same calculators the app's screens use
-// (`Insights`, `SpendingSummary`, `NetWorthParts`, `NetWorthSeries`, `TransactionSearch`, `InvestmentReturns`), so the
+// (`Insights`, `SpendingSummary`, `NetWorthParts`, `NetWorthSeries`, `TransactionFilter`, `InvestmentReturns`), so the
 // CLI and the app can't disagree. Nothing here adds up money a second way.
 import Foundation
 
@@ -71,19 +71,12 @@ public enum CLIQueries {
         let ins = c.insights
         let window = try period(args, today: c.today)
 
-        var query = TransactionQuery(minCents: args.minCents, maxCents: args.maxCents, period: window?.period)
-        query.text = args.search ?? ""
-        if let name = args.category { query.categoryIDs = try categoryIDs(matching: name, in: ins) }
-        if let name = args.account { query.accountIDs = try accountIDs(matching: name, in: ins) }
-
-        var rows = ins.countedRows
-        if let merchant = args.merchant?.trimmingCharacters(in: .whitespaces), !merchant.isEmpty {
-            rows = rows.filter {
-                $0.txn.displayMerchant.localizedCaseInsensitiveContains(merchant)
-                    || $0.txn.name.localizedCaseInsensitiveContains(merchant)
-            }
-        }
-        let hits = TransactionSearch.run(query, rows: rows, today: c.today, categoryName: { ins.category($0).name })
+        var filter = TransactionFilter(query: TransactionQuery(text: args.search ?? "", minCents: args.minCents,
+                                                               maxCents: args.maxCents, period: window?.period),
+                                       merchant: args.merchant)
+        if let name = args.category { filter.categoryIDs = try categoryIDs(matching: name, in: ins) }
+        if let name = args.account { filter.accountIDs = try accountIDs(matching: name, in: ins) }
+        let hits = filter.run(ins)
 
         let cap = args.all == true ? maxTransactions : min(max(args.limit ?? defaultTransactions, 1), maxTransactions)
         let returned = Array(hits.rows.prefix(cap))

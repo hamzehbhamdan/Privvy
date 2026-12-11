@@ -26,3 +26,9 @@ struct InsightsStamp: Hashable {
 extension AppModel {
     var stamp: InsightsStamp { InsightsStamp(version: insightsVersion, today: insights.today) }
 }
+
+/// A memo key for a calculation over the app's numbers: what was asked, and which numbers it was asked of.
+struct StampedKey<Input: Equatable>: Equatable {
+    let input: Input
+    let stamp: InsightsStamp
+}
