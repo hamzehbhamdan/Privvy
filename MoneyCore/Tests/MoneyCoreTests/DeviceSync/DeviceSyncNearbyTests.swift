@@ -199,13 +199,15 @@ import Testing
     }
 
     /// A hello from a device that isn't in the group, or from the listener's own device ID, is turned away before the
-    /// Mac builds or sends anything.
+    /// Mac builds or sends anything. The stranger is refused at its hello; the listener's own ID goes no further than the
+    /// inner layer, where an offer or reply naming the device that reads it is forged, so that session fails.
     @Test func listenerRefusesAMacHello() async throws {
         let duo = NearbyDuo.make()
         let rig = try await Rig.start(duo.keys, hello: duo.macHello, outgoing: Data("mac bundle".utf8))
         defer { rig.listener.stop() }
 
         let strangerMac = NearbySessionHello(deviceID: .random(), engineID: "mac-engine", role: .mac)
+        let endings: [NearbyListener.SessionOutcome] = [.refused, .failed]
         for (count, impostor) in [strangerMac, duo.macHello].enumerated() {
             let error = await Self.exchangeError {
                 _ = try await NearbyClient.exchange(keys: duo.keys, endpoint: rig.endpoint, hello: impostor,
@@ -213,7 +215,7 @@ import Testing
             }
             // The Mac answered and turned it away: "didn't answer, pair again", never "not found" (F1).
             #expect(error == .noAnswer)
-            #expect(await rig.outcomes.wait(for: count + 1) == Array(repeating: .refused, count: count + 1))
+            #expect(await rig.outcomes.wait(for: count + 1) == Array(endings.prefix(count + 1)))
         }
         #expect(rig.inbox.all.isEmpty)
         #expect(rig.outgoingCalls.value == 0)
@@ -249,7 +251,7 @@ import Testing
         // The phone checks the Mac the same way: a Mac hello that isn't the roster's goes nowhere (nothing is sent).
         for impostorHello in [NearbySessionHello(deviceID: duo.mac.deviceID, engineID: "other-engine", role: .mac),
                               NearbySessionHello(deviceID: duo.mac.deviceID, engineID: duo.mac.engineID, role: .phone)] {
-            let server = try await HelloServer.start(keys: duo.keys, hello: impostorHello.encoded())
+            let server = try await HelloServer.start(keys: duo.keys, hello: impostorHello.encoded(), as: impostorHello.deviceID)
             defer { server.stop() }
             let error = await Self.exchangeError {
                 _ = try await NearbyClient.exchange(keys: duo.keys, endpoint: server.endpoint, hello: duo.phoneHello,
@@ -307,14 +309,14 @@ import Testing
     @Test func helloWithAnotherProtocolVersionIsRefused() async throws {
         let duo = NearbyDuo.make()
 
-        // A peer speaking another version: the Mac refuses it before building or sending anything.
+        // A peer speaking another version (inside the inner layer): the Mac refuses it before building or sending anything.
         let rig = try await Rig.start(duo.keys, hello: duo.macHello, outgoing: Data("mac bundle".utf8))
         defer { rig.listener.stop() }
-        let channel = try await NearbyPeers.keyedChannel(duo.keys, to: rig.endpoint)
-        defer { channel.close() }
+        let peer = try await InnerPeer.connect(duo.keys, as: duo.phone.deviceID, to: rig.endpoint)
+        defer { peer.close() }
         var newerPhone = duo.phoneHello.encoded()
         newerPhone[0] = 3
-        try await channel.sendFrame(newerPhone)
+        try await peer.send(NearbyInner.Kind.hello, newerPhone)
         #expect(await rig.outcomes.wait(for: 1) == [.refused])
         #expect(rig.inbox.all.isEmpty)
         #expect(rig.outgoingCalls.value == 0)
@@ -322,7 +324,7 @@ import Testing
         // A Mac speaking another version: the phone says so, and doesn't send its bundle.
         var newerMac = duo.macHello.encoded()
         newerMac[0] = 3
-        let server = try await HelloServer.start(keys: duo.keys, hello: newerMac)
+        let server = try await HelloServer.start(keys: duo.keys, hello: newerMac, as: duo.mac.deviceID)
         defer { server.stop() }
         let versionError = await Self.exchangeError {
             _ = try await NearbyClient.exchange(keys: duo.keys, endpoint: server.endpoint, hello: duo.phoneHello,
@@ -437,19 +439,17 @@ import Testing
                                       sessionTimeout: .seconds(60))
         defer { rig.listener.stop() }
 
-        // Half a bundle frame, then the phone goes away.
-        let half = NearbyChannel(NWConnection(to: rig.endpoint, using: NearbyTLS.parameters(duo.keys)))
-        try await half.open()
-        try await half.sendFrame(duo.phoneHello.encoded())
-        let bundle = Self.fakeBundle("phone", size: 100_000)
-        try await half.sendRaw(try NearbyFrame.header(for: bundle.count) + bundle.prefix(bundle.count / 2))
+        // Half a sealed bundle frame, then the phone goes away.
+        let half = try await InnerPeer.connect(duo.keys, as: duo.phone.deviceID, to: rig.endpoint)
+        try await half.send(NearbyInner.Kind.hello, duo.phoneHello.encoded())
+        let bundle = try half.sealedFrame(NearbyInner.Kind.bundle, Self.fakeBundle("phone", size: 100_000))
+        try await half.sendRaw(bundle.prefix(bundle.count / 2))
         half.close()
 
         // A length prefix past the 64 MiB cap is refused on the prefix, without waiting for the bytes.
-        let huge = NearbyChannel(NWConnection(to: rig.endpoint, using: NearbyTLS.parameters(duo.keys)))
+        let huge = try await InnerPeer.connect(duo.keys, as: duo.phone.deviceID, to: rig.endpoint)
         defer { huge.close() }
-        try await huge.open()
-        try await huge.sendFrame(duo.phoneHello.encoded())
+        try await huge.send(NearbyInner.Kind.hello, duo.phoneHello.encoded())
         try await huge.sendRaw(Data([0xFF, 0xFF, 0xFF, 0xFF]))
 
         let ends = await rig.outcomes.wait(for: 2)

@@ -60,6 +60,25 @@ public enum NearbyTLS {
         else { throw DeviceSyncError.connectionFailed }
     }
 
+    /// The label of the keying material each Nearby session exports (RFC 5705), for the post-quantum inner layer.
+    static let exporterLabel = "EXPORTER-finsync-v2-nearby"
+    static let exporterByteCount = 32
+
+    /// 32 bytes of keying material exported from this connection's TLS session under `exporterLabel`, with no
+    /// context: both ends of one session get the same bytes, and every session its own. Nil if the connection has no
+    /// TLS session (yet) or the export fails. Secret to the session, like a key: never logged or turned into text.
+    static func exporter(_ c: NWConnection) -> Data? {
+        guard let tls = c.metadata(definition: NWProtocolTLS.definition) as? NWProtocolTLS.Metadata else { return nil }
+        let metadata = tls.securityProtocolMetadata
+        let label = exporterLabel
+        let secret = label.withCString { cLabel in
+            sec_protocol_metadata_create_secret(metadata, label.utf8.count, cLabel, exporterByteCount)
+        }
+        guard let secret else { return nil }
+        let bytes = Data(secret as DispatchData)
+        return bytes.count == exporterByteCount ? bytes : nil
+    }
+
     /// The Mac's Bonjour service, as named in the QR code.
     public static func endpoint(_ p: NearbyPairing) -> NWEndpoint {
         endpoint(serviceName: p.serviceName)

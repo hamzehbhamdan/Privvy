@@ -10,6 +10,7 @@ import Testing
 @Suite(.timeLimit(.minutes(3))) struct DeviceSyncNearbyAdversarialTests {
     typealias Rig = DeviceSyncNearbyTests.Rig
     typealias Outcome = NearbyListener.SessionOutcome
+    typealias Kind = NearbyInner.Kind
 
     static let wait = DeviceSyncNearbyTests.wait
     /// For waits that end as soon as their condition holds, so only a loaded machine ever uses the whole of it.
@@ -47,7 +48,7 @@ import Testing
             }
             #expect(error == .noAnswer) }
         }
-        /// A keyed session that sends `wire` and goes away.
+        /// A keyed session that skips the inner layer: it sends `wire` where the reply goes, and goes away.
         func keyed(sending wire: [Data], then close: Bool = true) -> @Sendable () async -> Void {
             { guard let channel = try? await NearbyPeers.keyedChannel(keys, to: endpoint) else {
                 Issue.record("the keyed connection should open")
@@ -55,6 +56,17 @@ import Testing
             }
             for chunk in wire { try? await channel.sendRaw(chunk) }
             if close { channel.close() } else { try? await Task.sleep(for: .milliseconds(200)); channel.close() } }
+        }
+        /// A keyed session that speaks the inner layer as `me` (its reply's MAC under `innerKeys`, the session's own
+        /// unless given), then runs `steps` and goes away.
+        func inner(as me: SyncDeviceID = acceptedPhone, innerKeys: NearbySessionKeys? = nil, then close: Bool = true,
+                   _ steps: @escaping @Sendable (InnerPeer) async throws -> Void) -> @Sendable () async -> Void {
+            { guard let peer = try? await InnerPeer.connect(keys, as: me, to: endpoint, innerKeys: innerKeys) else {
+                Issue.record("the inner layer should open")
+                return
+            }
+            try? await steps(peer)
+            if close { peer.close() } else { try? await Task.sleep(for: .milliseconds(200)); peer.close() } }
         }
         /// A connection with no TLS at all that sends `wire` and goes away.
         func plain(sending wire: Data) -> @Sendable () async -> Void {
@@ -85,8 +97,11 @@ import Testing
         let wrongRoleHello = NearbySessionHello(deviceID: duo.phone.deviceID, engineID: duo.phone.engineID, role: .mac)
 
         let goodHello = try NearbyPeers.framed(phoneHello.encoded())
+        let sayHello: @Sendable (InnerPeer) async throws -> Void = { try await $0.send(Kind.hello, phoneHello.encoded()) }
+        let thirdID = duo.third.deviceID
         let cap = NearbyFrame.maxPayloadBytes
-        func lengthPrefix(_ n: Int) -> Data { Data([UInt8((n >> 24) & 0xFF), UInt8((n >> 16) & 0xFF), UInt8((n >> 8) & 0xFF), UInt8(n & 0xFF)]) }
+        @Sendable func lengthPrefix(_ n: Int) -> Data { Data([UInt8((n >> 24) & 0xFF), UInt8((n >> 16) & 0xFF), UInt8((n >> 8) & 0xFF), UInt8(n & 0xFF)]) }
+        let versionThreeHello = newerHello
 
         let cases: [Case] = [
             Case(name: "another group's keys", expect: .failed, accepted: false,
@@ -102,30 +117,82 @@ import Testing
                  run: exchange(as: keys, hello: strangerHello)),
             Case(name: "a member's ID with the wrong role", expect: .refused, accepted: false,
                  run: exchange(as: keys, hello: wrongRoleHello)),
-            Case(name: "another protocol version", expect: .refused, accepted: false,
-                 run: keyed(sending: [try NearbyPeers.framed(newerHello)])),
-            Case(name: "zero-length hello", expect: .failed, accepted: false,
-                 run: keyed(sending: [lengthPrefix(0)])),
-            Case(name: "truncated hello", expect: .failed, accepted: false,
-                 run: keyed(sending: [lengthPrefix(100), Data(repeating: 0x7B, count: 10)])),
-            Case(name: "hello over its size cap", expect: .failed, accepted: false,
-                 run: keyed(sending: [lengthPrefix(NearbyFrame.maxHelloBytes + 1)], then: false)),
-            Case(name: "hello of version 2 and then random bytes", expect: .failed, accepted: false,
-                 run: keyed(sending: [lengthPrefix(300) + Data([2]) + NearbyPeers.bytes(seed: 1, count: 299)])),
-            Case(name: "a good hello with a byte after it", expect: .failed, accepted: false,
-                 run: keyed(sending: [try NearbyPeers.framed(phoneHello.encoded() + Data([0]))])),
-            Case(name: "the old JSON hello", expect: .refused, accepted: false,
-                 run: keyed(sending: [try NearbyPeers.framed(Data(#"{"deviceID":"phone-test","role":"phone","protocolVersion":1}"#.utf8))])),
-            Case(name: "hello that is a JSON array", expect: .refused, accepted: false,
-                 run: keyed(sending: [try NearbyPeers.framed(Data("[1,2,3]".utf8))])),
-            Case(name: "good hello, then nothing and a close", expect: .failed, accepted: true,
+            // Skipping the inner layer: whatever comes where the reply goes is refused.
+            Case(name: "a hello in the clear where the reply goes", expect: .failed, accepted: false,
                  run: keyed(sending: [goodHello])),
+            Case(name: "random bytes the size of a reply", expect: .failed, accepted: false,
+                 run: keyed(sending: [lengthPrefix(NearbyInner.replyBytes) + NearbyPeers.bytes(seed: 3, count: NearbyInner.replyBytes)])),
+            Case(name: "a reply over its size", expect: .failed, accepted: false,
+                 run: keyed(sending: [lengthPrefix(NearbyInner.replyBytes + 1)], then: false)),
+            // The inner layer's own refusals.
+            Case(name: "a reply under another epoch's inner key", expect: .failed, accepted: false,
+                 run: inner(innerKeys: behindSameKey, sayHello)),
+            Case(name: "a member's hello under another member's reply", expect: .failed, accepted: false,
+                 run: inner(as: thirdID, sayHello)),
+            Case(name: "a good hello in the clear after the reply", expect: .failed, accepted: false,
+                 run: inner { try await $0.sendRaw(goodHello) }),
+            Case(name: "a good hello sealed as a bundle", expect: .failed, accepted: false,
+                 run: inner { try await $0.send(Kind.bundle, phoneHello.encoded()) }),
+            Case(name: "a good hello with one byte of its frame flipped", expect: .failed, accepted: false,
+                 run: inner { peer in
+                     var frame = try peer.sealedFrame(Kind.hello, phoneHello.encoded())
+                     frame[frame.count - 3] ^= 0x01
+                     try await peer.sendRaw(frame)
+                 }),
+            // The hello itself, sealed.
+            Case(name: "another protocol version", expect: .refused, accepted: false,
+                 run: inner { try await $0.send(Kind.hello, versionThreeHello) }),
+            Case(name: "zero-length hello", expect: .failed, accepted: false,
+                 run: inner { try await $0.sendRaw(lengthPrefix(0)) }),
+            Case(name: "truncated hello", expect: .failed, accepted: false,
+                 run: inner { try await $0.sendRaw(lengthPrefix(100) + Data(repeating: 0x7B, count: 10)) }),
+            Case(name: "hello over its size cap", expect: .failed, accepted: false,
+                 run: inner(then: false) {
+                     try await $0.sendRaw(lengthPrefix(NearbyFrame.maxHelloBytes + NearbyInnerChannel.overhead + 1))
+                 }),
+            Case(name: "hello of version 2 and then random bytes", expect: .failed, accepted: false,
+                 run: inner { try await $0.send(Kind.hello, Data([2]) + NearbyPeers.bytes(seed: 1, count: 299)) }),
+            Case(name: "a good hello with a byte after it", expect: .failed, accepted: false,
+                 run: inner { try await $0.send(Kind.hello, phoneHello.encoded() + Data([0])) }),
+            Case(name: "the old JSON hello", expect: .refused, accepted: false,
+                 run: inner { try await $0.send(Kind.hello, Data(#"{"deviceID":"phone-test","role":"phone","protocolVersion":1}"#.utf8)) }),
+            Case(name: "hello that is a JSON array", expect: .refused, accepted: false,
+                 run: inner { try await $0.send(Kind.hello, Data("[1,2,3]".utf8)) }),
+            // After a good hello.
+            Case(name: "good hello, then nothing and a close", expect: .failed, accepted: true,
+                 run: inner(sayHello)),
+            Case(name: "good hello, then the same sealed hello again where the bundle goes", expect: .failed, accepted: true,
+                 run: inner { peer in
+                     let frame = try peer.sealedFrame(Kind.hello, phoneHello.encoded())
+                     try await peer.sendRaw(frame + frame)
+                 }),
+            Case(name: "good hello, then a bundle with one byte flipped", expect: .failed, accepted: true,
+                 run: inner { peer in
+                     try await sayHello(peer)
+                     var bundle = try peer.sealedFrame(Kind.bundle, Data("phone bundle".utf8))
+                     bundle[6] ^= 0x01
+                     try await peer.sendRaw(bundle)
+                 }),
+            Case(name: "good hello, then a bundle in the clear", expect: .failed, accepted: true,
+                 run: inner { peer in
+                     try await sayHello(peer)
+                     try await peer.sendRaw(try NearbyPeers.framed(Data("phone bundle in the clear".utf8)))
+                 }),
             Case(name: "good hello, then a bundle length over the cap", expect: .failed, accepted: true,
-                 run: keyed(sending: [goodHello, lengthPrefix(cap + 1)], then: false)),
+                 run: inner(then: false) { peer in
+                     try await sayHello(peer)
+                     try await peer.sendRaw(lengthPrefix(cap + 1))
+                 }),
             Case(name: "good hello, then a length of 0xDEADBEEF", expect: .failed, accepted: true,
-                 run: keyed(sending: [goodHello, Data([0xDE, 0xAD, 0xBE, 0xEF])], then: false)),
+                 run: inner(then: false) { peer in
+                     try await sayHello(peer)
+                     try await peer.sendRaw(Data([0xDE, 0xAD, 0xBE, 0xEF]))
+                 }),
             Case(name: "good hello, then a truncated bundle", expect: .failed, accepted: true,
-                 run: keyed(sending: [goodHello, lengthPrefix(1_000), Data(repeating: 1, count: 10)])),
+                 run: inner { peer in
+                     try await sayHello(peer)
+                     try await peer.sendRaw(lengthPrefix(1_000) + Data(repeating: 1, count: 10))
+                 }),
             Case(name: "no TLS: random bytes", expect: .failed, accepted: false,
                  run: plain(sending: NearbyPeers.bytes(seed: 2, count: 4_096))),
             Case(name: "no TLS: an HTTP request", expect: .failed, accepted: false,
@@ -169,12 +236,13 @@ import Testing
         let rig = try await Rig.start(duo.keys, hello: duo.macHello, outgoing: Data("mac bundle".utf8))
         defer { rig.listener.stop() }
 
-        let channel = try await NearbyPeers.keyedChannel(duo.keys, to: rig.endpoint)
-        defer { channel.close() }
-        try await channel.sendFrame(duo.phoneHello.encoded())
-        try await channel.sendFrame(Data())
-        #expect(try await channel.receiveFrame() == duo.macHello.encoded())
-        _ = try await channel.receiveFrame()
+        let peer = try await InnerPeer.connect(duo.keys, as: duo.phone.deviceID, to: rig.endpoint)
+        defer { peer.close() }
+        try await peer.send(Kind.hello, duo.phoneHello.encoded())
+        try await peer.send(Kind.bundle, Data())
+        let hello = try await peer.receive()
+        #expect(hello.kind == Kind.hello && hello.body == duo.macHello.encoded())
+        #expect(try await peer.receive().kind == Kind.bundle)
         #expect(await rig.outcomes.wait(for: 1, within: Self.patient) == [.delivered])
         #expect(rig.inbox.all.map(\.data) == [Data()])
         #expect(throws: DeviceSyncError.malformed) { try DeviceSyncCodec.decode(Data()) }
@@ -321,12 +389,12 @@ import Testing
         defer { rig.listener.stop() }
 
         // Eight exchanges that say hello and then never send their bundle.
-        var holders: [NearbyChannel] = []
+        var holders: [InnerPeer] = []
         defer { holders.forEach { $0.close() } }
         for _ in 0..<NearbyListener.maxSessions {
-            let channel = try await NearbyPeers.keyedChannel(duo.keys, to: rig.endpoint)
-            try await channel.sendFrame(duo.phoneHello.encoded())
-            holders.append(channel)
+            let peer = try await InnerPeer.connect(duo.keys, as: duo.phone.deviceID, to: rig.endpoint)
+            try await peer.send(Kind.hello, duo.phoneHello.encoded())
+            holders.append(peer)
         }
         #expect(await Self.eventually(within: Self.patient) { rig.outgoingCalls.value == NearbyListener.maxSessions })
         #expect(rig.listener.sessionCount == NearbyListener.maxSessions)
@@ -362,11 +430,11 @@ import Testing
                                       sessionTimeout: .seconds(30))
         defer { rig.listener.stop() }
 
-        // Half of a 2 MB bundle, then the socket closes.
-        let bundle = DeviceSyncNearbyTests.fakeBundle("half", size: 2_000_000)
-        let half = try await NearbyPeers.keyedChannel(duo.keys, to: rig.endpoint)
-        try await half.sendFrame(duo.phoneHello.encoded())
-        try await half.sendRaw(try NearbyFrame.header(for: bundle.count) + bundle.prefix(bundle.count / 2))
+        // Half of a 2 MB sealed bundle frame, then the socket closes.
+        let half = try await InnerPeer.connect(duo.keys, as: duo.phone.deviceID, to: rig.endpoint)
+        try await half.send(Kind.hello, duo.phoneHello.encoded())
+        let bundle = try half.sealedFrame(Kind.bundle, DeviceSyncNearbyTests.fakeBundle("half", size: 2_000_000))
+        try await half.sendRaw(bundle.prefix(bundle.count / 2))
         #expect(await Self.eventually { rig.outgoingCalls.value == 1 })
         half.close()
         #expect(await rig.outcomes.wait(for: 1, within: Self.patient) == [.failed])
@@ -400,21 +468,22 @@ import Testing
         let rig = try await Rig.start(duo.keys, hello: duo.macHello, outgoing: Data("mac bundle".utf8),
                                       sessionTimeout: .seconds(30))
         defer { rig.listener.stop() }
-        let bundle = DeviceSyncNearbyTests.fakeBundle("restart", size: 2_000_000)
+        let plain = DeviceSyncNearbyTests.fakeBundle("restart", size: 2_000_000)
 
         var endpoint = rig.endpoint
         for (round, stopFirst) in [false, true].enumerated() {
-            let channel = try await NearbyPeers.keyedChannel(duo.keys, to: endpoint)
-            defer { channel.close() }
-            try await channel.sendFrame(duo.phoneHello.encoded())
-            try await channel.sendRaw(try NearbyFrame.header(for: bundle.count) + bundle.prefix(bundle.count / 2))
+            let peer = try await InnerPeer.connect(duo.keys, as: duo.phone.deviceID, to: endpoint)
+            defer { peer.close() }
+            try await peer.send(Kind.hello, duo.phoneHello.encoded())
+            let bundle = try peer.sealedFrame(Kind.bundle, plain)
+            try await peer.sendRaw(bundle.prefix(bundle.count / 2))
             #expect(await Self.eventually { rig.outgoingCalls.value == 2 * round + 1 })
 
             if stopFirst { rig.listener.stop() }
             let port = try await rig.listener.start(advertise: false)
             endpoint = .hostPort(host: "127.0.0.1", port: port)
             // What is left of the bundle goes nowhere: the old session was dropped.
-            try? await channel.sendRaw(bundle.suffix(from: bundle.count / 2))
+            try? await peer.sendRaw(bundle.suffix(from: bundle.count / 2))
             #expect(await rig.outcomes.wait(for: 2 * round + 1, within: Self.patient).last == .failed, "round \(round)")
             #expect(rig.inbox.all.count == round, "round \(round): a half bundle was delivered")
 
