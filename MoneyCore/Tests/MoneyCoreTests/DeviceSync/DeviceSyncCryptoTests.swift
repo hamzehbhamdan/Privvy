@@ -32,7 +32,8 @@ import Testing
             .nearbyID: "3dd5e1f531fd7ac7e8541623d6ec7497d494640a247d4f70dc540b6f41a4835c",
             .nearbyInner: "d84c18cb696f2c4f4d64d9cf98dc624c5031fdf21db307627ca497da5b047fb4",
             .rekey: "dbf00c4048ba865e80227c3684acb4620635dcb4b45233372cbaa220b0846da6",
-            .recovery: "92addd480d2424ffb89eb661e682bc91b9e3a7ab680a3195a55a5ceac64ffd9f"]
+            .recovery: "92addd480d2424ffb89eb661e682bc91b9e3a7ab680a3195a55a5ceac64ffd9f",
+            .recoveryMAC: "6c997897e3549e4707535169138c1ee9bdb6ada07035e95214755969175f7556"]
         #expect(Set(SyncCrypto.Label.allCases) == Set(expected.keys))
         for (label, hex) in expected { #expect(SyncCrypto.derive(ikm, label).hex == hex) }
     }

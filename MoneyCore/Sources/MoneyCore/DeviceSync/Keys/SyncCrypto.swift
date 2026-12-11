@@ -14,9 +14,11 @@ public enum SyncCrypto {
 
     /// HKDF-SHA256 labels, each used for exactly one thing. `join-hpke` is reserved and unused: CryptoKit's HPKE PSK mode
     /// takes only Diffie-Hellman keys, not X-Wing's, so a join is base mode with a MAC under `join-mac` instead.
+    /// `recovery` is the one label used as an HPKE `info` prefix rather than in HKDF; `recovery-mac` keys the MAC on the
+    /// recovery seals, derived from the recovery seed.
     enum Label: String, CaseIterable {
         case joinTLS = "join-tls", joinMAC = "join-mac", bundle, commit, nearbyPSK = "nearby-psk", nearbyID = "nearby-id",
-             nearbyInner = "nearby-inner", rekey, recovery
+             nearbyInner = "nearby-inner", rekey, recovery, recoveryMAC = "recovery-mac"
 
         /// The UTF-8 of `finsync/v2/` followed by the label.
         var info: Data { Data(("finsync/v2/" + rawValue).utf8) }

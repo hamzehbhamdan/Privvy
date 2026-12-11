@@ -26,21 +26,24 @@ public struct BankLogin: Equatable, Sendable {
 /// tokens and cursors out of all sync code. Sync code only ever passes the payload along as opaque `Data`.
 ///
 /// Layout, big-endian, at most 1 MiB: the header `"FSRB"` ‖ `02` ‖ groupID[16] ‖ epoch u32 (25 bytes), then enc[1120]
-/// ‖ `long(ct)`. The plaintext is a count u16 (at most 64), then for each login `string(itemID)` (at most 128 bytes,
-/// a u8 length) ‖ the token with a u16 length (at most 512 bytes) ‖ a cursor flag u8 (0 or 1) ‖ when it's 1, the
-/// cursor with a u16 length (at most 4096 bytes). HPKE's `info` is `finsync/v2/recovery` ‖ the header, with no MAC.
+/// ‖ `long(ct)` ‖ mac[32]. The plaintext is a count u16 (at most 64), then for each login `string(itemID)` (at most 128
+/// bytes, a u8 length) ‖ the token with a u16 length (at most 512 bytes) ‖ a cursor flag u8 (0 or 1) ‖ when it's 1, the
+/// cursor with a u16 length (at most 4096 bytes). HPKE's `info` is `finsync/v2/recovery` ‖ the header. The MAC is
+/// HMAC-SHA256 over `info ‖ enc ‖ ct` under `RecoveryKey.macKey()`, as on the sync key's seal: knowing the recovery
+/// public key isn't enough to plant logins that a restore would take.
 public enum RecoveryBankLogins {
     static let magic = Data("FSRB".utf8)
     static let maxBytes = 1 << 20
     static let encBytes = 1120
+    static let macBytes = 32
     static let maxLogins = 64
     static let maxItemIDBytes = 128
     static let maxTokenBytes = 512
     static let maxCursorBytes = 4096
     /// The count and 64 logins at every cap.
     static let maxPlaintextBytes = 2 + maxLogins * (1 + maxItemIDBytes + 2 + maxTokenBytes + 1 + 2 + maxCursorBytes)
-    /// What's left of 1 MiB after the header, the encapsulated key and the ciphertext's length.
-    static let maxCiphertextBytes = maxBytes - RecoveryHeader.byteCount - encBytes - 4
+    /// What's left of 1 MiB after the header, the encapsulated key, the ciphertext's length and the MAC.
+    static let maxCiphertextBytes = maxBytes - RecoveryHeader.byteCount - encBytes - 4 - macBytes
 
     /// The login of every bank this device holds: each item that isn't a statement import and has a token in `vault`,
     /// with the item's cursor, in `items` order. An item without a token (or with an empty one) has nothing to seal.
@@ -54,44 +57,51 @@ public enum RecoveryBankLogins {
         return logins
     }
 
-    /// The logins sealed to the recovery public key, for this group and epoch. Over 64 logins, a field over its cap, the
-    /// same item twice, a group ID that isn't 16 bytes, epoch 0, or a key that isn't an X-Wing public key is
+    /// The logins sealed to the recovery public key, for this group and epoch, with a MAC under `macKey` (the recovery
+    /// key's `macKey()`, which the main keeps). Over 64 logins, a field over its cap, the same item twice, a group ID
+    /// that isn't 16 bytes, epoch 0, a key that isn't an X-Wing public key, or a MAC key that isn't 256 bits is
     /// `.malformed`, thrown before anything is sealed: tokens and cursors come from outside the app.
-    public static func seal(_ logins: [BankLogin], groupID: Data, epoch: UInt32,
-                            to recoveryPublicKey: Data) throws -> Data {
+    public static func seal(_ logins: [BankLogin], groupID: Data, epoch: UInt32, to recoveryPublicKey: Data,
+                            macKey: SymmetricKey) throws -> Data {
         let header = try RecoveryHeader(magic: magic, groupID: groupID, epoch: epoch)
         let recipient = try SyncGroup.recipient(recoveryPublicKey)
+        guard macKey.bitCount == macBytes * 8 else { throw DeviceSyncError.malformed }
         let sealed: HPKESealed
         do {
-            sealed = try SyncCrypto.seal(try plaintext(logins), to: recipient, info: header.info, macKey: nil)
+            sealed = try SyncCrypto.seal(try plaintext(logins), to: recipient, info: header.info, macKey: macKey)
         } catch let error as DeviceSyncError {
             throw error
         } catch {
             throw DeviceSyncError.malformed
         }
+        guard let mac = sealed.mac else { throw DeviceSyncError.malformed }
         var w = SyncWireWriter()
         w.fixed(header.encoded, count: RecoveryHeader.byteCount)
         w.fixed(sealed.enc, count: encBytes)
         w.long(sealed.ciphertext, max: maxCiphertextBytes)
+        w.fixed(mac, count: macBytes)
         return w.data
     }
 
-    /// Opens a payload with the recovery private key. It's parsed strictly first: over 1 MiB is refused before a byte
-    /// is read; another magic, a short or long field, epoch 0 or anything after the ciphertext is `.malformed`; and a
-    /// version other than 2 is `.unsupportedVersion` as soon as it's read. A header for another group than `groupID` is
-    /// `.forged`, and so is another key or any changed byte. The plaintext is read within its caps, strictly: anything
-    /// off the layout, or the same item twice, is `.malformed`.
+    /// Opens a payload with the recovery key, and gives back the logins with the epoch its header names (so a restore
+    /// can tell an older seal from the newest). It's parsed strictly first: over 1 MiB is refused before a byte is read;
+    /// another magic, a short or long field, epoch 0 or anything after the MAC is `.malformed`; and a version other
+    /// than 2 is `.unsupportedVersion` as soon as it's read. A header for another group than `groupID` is `.forged`.
+    /// Then the MAC, before HPKE is touched: one the recovery key's MAC key didn't make is `.forged`, and so is another
+    /// key or any changed byte. The plaintext is read within its caps, strictly: anything off the layout, or the same
+    /// item twice, is `.malformed`.
     public static func open(_ payload: Data, groupID: Data,
-                            with key: XWingMLKEM768X25519.PrivateKey) throws -> [BankLogin] {
+                            with key: RecoveryKey) throws -> (logins: [BankLogin], epoch: UInt32) {
         var r = try SyncWireReader(payload, maxBytes: maxBytes)
         let header = try RecoveryHeader.read(from: &r, magic: magic)
         let enc = try r.fixed(count: encBytes)
         let ciphertext = try r.long(max: maxCiphertextBytes)
+        let mac = try r.fixed(count: macBytes)
         try r.finish()
         guard header.groupID == groupID else { throw DeviceSyncError.forged }
-        let plain = try SyncCrypto.open(HPKESealed(enc: enc, ciphertext: ciphertext, mac: nil), with: key,
-                                        info: header.info, macKey: nil)
-        return try logins(decoding: plain)
+        let plain = try SyncCrypto.open(HPKESealed(enc: enc, ciphertext: ciphertext, mac: mac), with: key.privateKey(),
+                                        info: header.info, macKey: key.macKey())
+        return (try logins(decoding: plain), header.epoch)
     }
 
     // MARK: The plaintext

@@ -6,7 +6,8 @@ import Testing
 
 /// The recovery key (design §8): a 32-byte X-Wing seed written down as 13 groups of 4 Crockford characters and a
 /// 2-character checksum, and the two seals made to its public key: the group's sync key and main key (`SyncRecovery`),
-/// and each bank's login (`SyncRecoveryBanks`). Every token here is made up.
+/// and each bank's login (`SyncRecoveryBanks`). Each seal carries a MAC under a key derived from the recovery seed, which
+/// only the recovery key and the main device (which keeps that MAC key) can make. Every token here is made up.
 @Suite struct DeviceSyncRecoveryTests {
     let t0 = Date(timeIntervalSince1970: 1_800_000_000)
 
@@ -56,34 +57,59 @@ import Testing
         Dictionary(uniqueKeysWithValues: chunks.enumerated().map { (UInt32($0.offset), $0.element) })
     }
 
-    /// An X-Wing key whose seed is the sync key's bytes: what "opening with the sync key" would mean.
-    static func xwing(fromSyncKey key: SymmetricKey) throws -> XWingMLKEM768X25519.PrivateKey {
-        try XWingMLKEM768X25519.PrivateKey(seedRepresentation: key.withUnsafeBytes { Data($0) }, publicKey: nil)
+    /// A recovery key whose seed is the sync key's bytes: what "opening with the sync key" would mean.
+    static func recoveryKey(fromSyncKey key: SymmetricKey) throws -> RecoveryKey {
+        try RecoveryKey(seed: key.withUnsafeBytes { Data($0) })
     }
 
-    /// A `SyncRecoveryBanks` payload around any plaintext, sealed properly: for checking what's read after the seal.
-    static func banksPayload(plaintext: Data, groupID: Data, epoch: UInt32, to key: RecoveryKey) throws -> Data {
-        var header = SyncWireWriter()
-        header.fixed(Data("FSRB".utf8), count: 4)
-        header.u8(2)
-        header.fixed(groupID, count: 16)
-        header.u32(epoch)
-        let sealed = try SyncCrypto.seal(plaintext, to: key.privateKey().publicKey,
-                                         info: SyncCrypto.Label.recovery.info + header.data, macKey: nil)
+    /// A recovery seal's 25-byte header, written by hand: magic ‖ 02 ‖ groupID ‖ epoch.
+    static func header(_ magic: String, groupID: Data, epoch: UInt32) -> Data {
         var w = SyncWireWriter()
-        w.fixed(header.data, count: 25)
-        w.fixed(sealed.enc, count: 1120)
-        w.long(sealed.ciphertext, max: 1 << 20)
+        w.fixed(Data(magic.utf8), count: 4)
+        w.u8(2)
+        w.fixed(groupID, count: 16)
+        w.u32(epoch)
         return w.data
     }
 
-    /// The bytes a payload's seal opens to, read by hand: header[25] ‖ enc[1120] ‖ u32 length ‖ ct.
+    /// A `SyncRecoveryBanks` payload, written by hand: header ‖ enc ‖ `long(ct)` ‖ the MAC field.
+    static func banksLayout(header: Data, sealed: HPKESealed, mac: Data) -> Data {
+        var w = SyncWireWriter()
+        w.fixed(header, count: 25)
+        w.fixed(sealed.enc, count: 1120)
+        w.long(sealed.ciphertext, max: 1 << 20)
+        return w.data + mac
+    }
+
+    /// A `SyncRecoveryBanks` payload around any plaintext, sealed properly with the key's MAC: for checking what's read
+    /// after the seal.
+    static func banksPayload(plaintext: Data, groupID: Data, epoch: UInt32, to key: RecoveryKey) throws -> Data {
+        let header = Self.header("FSRB", groupID: groupID, epoch: epoch)
+        let sealed = try SyncCrypto.seal(plaintext, to: key.privateKey().publicKey,
+                                         info: SyncCrypto.Label.recovery.info + header, macKey: key.macKey())
+        return banksLayout(header: header, sealed: sealed, mac: try #require(sealed.mac))
+    }
+
+    /// A `SyncRecovery` payload's parts, read by hand: header[25] ‖ enc[1120] ‖ ct[2048] ‖ mac[32].
+    static func recoveryParts(_ payload: Data) -> (info: Data, sealed: HPKESealed) {
+        let header = Data(payload.prefix(25))
+        return (SyncCrypto.Label.recovery.info + header,
+                HPKESealed(enc: Data(payload[25..<1145]), ciphertext: Data(payload[1145..<3193]),
+                           mac: Data(payload.suffix(32))))
+    }
+
+    /// A `SyncRecoveryBanks` payload's parts, read by hand: header[25] ‖ enc[1120] ‖ u32 length ‖ ct ‖ mac[32].
+    static func banksParts(_ payload: Data) -> (info: Data, sealed: HPKESealed) {
+        let header = Data(payload.prefix(25))
+        return (SyncCrypto.Label.recovery.info + header,
+                HPKESealed(enc: Data(payload[25..<1145]), ciphertext: Data(payload[1149..<(payload.count - 32)]),
+                           mac: Data(payload.suffix(32))))
+    }
+
+    /// The bytes a logins payload's seal opens to, its MAC checked.
     static func banksPlaintext(_ payload: Data, key: RecoveryKey) throws -> Data {
-        let header = payload.prefix(25)
-        let enc = payload.dropFirst(25).prefix(1120)
-        let ct = payload.dropFirst(25 + 1120 + 4)
-        return try SyncCrypto.open(HPKESealed(enc: Data(enc), ciphertext: Data(ct), mac: nil), with: key.privateKey(),
-                                   info: SyncCrypto.Label.recovery.info + header, macKey: nil)
+        let parts = banksParts(payload)
+        return try SyncCrypto.open(parts.sealed, with: key.privateKey(), info: parts.info, macKey: key.macKey())
     }
 
     static func u16(_ n: Int) -> Data { Data([UInt8(n >> 8), UInt8(n & 0xFF)]) }
@@ -100,6 +126,10 @@ import Testing
         #expect(try k.publicKey() == Data(expected.publicKey.rawRepresentation))
         #expect(try k.publicKey().count == 1216)
         #expect(try k.privateKey().seedRepresentation == Data(0..<32))
+        // The MAC key: HKDF-SHA256 of the seed under `finsync/v2/recovery-mac`.
+        #expect(k.macKey().hex == "847f8fce11b7970db662f1cbaa23b46308e6ec9026b862e2dae34b75647e9b51")
+        #expect(k.macKey() == SyncCrypto.derive(SymmetricKey(data: Data(0..<32)), .recoveryMAC))
+        #expect(try RecoveryKey(typed: k.displayText).macKey() == k.macKey())
     }
 
     @Test func recoveryKeyLooseTypingAliases() throws {
@@ -207,8 +237,8 @@ import Testing
         let f = try fixture()
         let r = try RecoveryKey.make()
         let (g, _) = try f.g2.rekeyed(recoveryKey: r.publicKey(), signer: f.signer, now: t0 + 120)
-        let payload = try SyncRecoverySeal.seal(g)
-        #expect(payload.count == 25 + 1120 + 2048)
+        let payload = try SyncRecoverySeal.seal(g, macKey: r.macKey())
+        #expect(payload.count == 25 + 1120 + 2048 + 32)
 
         let opened = try SyncRecoverySeal.open(payload, key: r)
         #expect(opened.groupID == g.groupID)
@@ -226,8 +256,17 @@ import Testing
         }
         #expect(throws: DeviceSyncError.forged) { try SyncRecoverySeal.open(payload, key: RecoveryKey.make()) }
         // Nor the sync key itself, taken as a seed.
-        let syncKeyAsSeed = try RecoveryKey(seed: g.syncKey.withUnsafeBytes { Data($0) })
+        let syncKeyAsSeed = try Self.recoveryKey(fromSyncKey: g.syncKey)
         #expect(throws: DeviceSyncError.forged) { try SyncRecoverySeal.open(payload, key: syncKeyAsSeed) }
+        // The main keeps the MAC key, which makes seals but opens none: with it, a member's own key still can't.
+        let parts = Self.recoveryParts(payload)
+        #expect(try SyncCrypto.open(parts.sealed, with: r.privateKey(), info: parts.info, macKey: r.macKey())
+                == g.syncKey.withUnsafeBytes { Data($0) } + g.mainID.bytes + g.mainKey.mldsa + g.mainKey.ed25519)
+        for member in [f.a, f.b] {
+            #expect(throws: DeviceSyncError.forged) {
+                try SyncCrypto.open(parts.sealed, with: member.identity.privateKey(), info: parts.info, macKey: r.macKey())
+            }
+        }
         // The plaintext isn't in the clear.
         let keyBytes = g.syncKey.withUnsafeBytes { Data($0) }
         #expect(payload.range(of: keyBytes) == nil)
@@ -247,7 +286,7 @@ import Testing
         #expect(on.epoch == f.g2.epoch + 1)
         #expect(on.syncKey != f.g2.syncKey)
         #expect(on.recoveryKey == public1)
-        let previous = try SyncRecoverySeal.seal(on)
+        let previous = try SyncRecoverySeal.seal(on, macKey: r1.macKey())
 
         // A new recovery key: epoch + 1 and a new sync key.
         let (renewed, _) = try on.rekeyed(recoveryKey: public2, signer: f.signer, now: t0 + 180)
@@ -278,14 +317,15 @@ import Testing
         #expect(try BundleSeal.open(manifest: bundle.manifest, chunks: Self.indexed(bundle.chunks), group: renewed,
                                     after: nil).plaintext == plaintext)
         // The new seal opens with the new recovery key, to the new sync key.
-        #expect(try SyncRecoverySeal.open(SyncRecoverySeal.seal(renewed), key: r2).syncKey == renewed.syncKey)
+        #expect(try SyncRecoverySeal.open(SyncRecoverySeal.seal(renewed, macKey: r2.macKey()), key: r2).syncKey
+                == renewed.syncKey)
 
         // Off: a full rekey that clears it, and there's nothing to seal.
         let (off, _) = try renewed.rekeyed(recoveryKey: nil, signer: f.signer, now: t0 + 240)
         #expect(off.recoveryKey == nil)
         #expect(off.epoch == renewed.epoch + 1)
         #expect(off.syncKey != renewed.syncKey)
-        #expect(throws: DeviceSyncError.malformed) { try SyncRecoverySeal.seal(off) }
+        #expect(throws: DeviceSyncError.malformed) { try SyncRecoverySeal.seal(off, macKey: r2.macKey()) }
     }
 
     // MARK: The bank logins' seal
@@ -294,32 +334,45 @@ import Testing
         let f = try fixture()
         let r = try RecoveryKey.make()
         let (g, _) = try f.g2.rekeyed(recoveryKey: r.publicKey(), signer: f.signer, now: t0 + 120)
-        let payload = try RecoveryBankLogins.seal(Self.logins, groupID: g.groupID, epoch: g.epoch, to: r.publicKey())
+        let payload = try RecoveryBankLogins.seal(Self.logins, groupID: g.groupID, epoch: g.epoch, to: r.publicKey(),
+                                                  macKey: r.macKey())
         #expect(Self.logins.filter { $0.cursor != nil }.count == 2)
 
-        // Round trip, with the key as made and as typed back in.
-        #expect(try RecoveryBankLogins.open(payload, groupID: g.groupID, with: r.privateKey()) == Self.logins)
-        #expect(try RecoveryBankLogins.open(payload, groupID: g.groupID,
-                                            with: RecoveryKey(typed: r.displayText).privateKey()) == Self.logins)
-        #expect(try RecoveryBankLogins.open(RecoveryBankLogins.seal([], groupID: g.groupID, epoch: g.epoch,
-                                                                    to: r.publicKey()),
-                                            groupID: g.groupID, with: r.privateKey()) == [])
+        // Round trip, with the key as made and as typed back in. The header's epoch comes back with the logins.
+        let opened = try RecoveryBankLogins.open(payload, groupID: g.groupID, with: r)
+        #expect(opened.logins == Self.logins)
+        #expect(opened.epoch == g.epoch)
+        #expect(try RecoveryBankLogins.open(payload, groupID: g.groupID, with: RecoveryKey(typed: r.displayText)).logins
+                == Self.logins)
+        let none = try RecoveryBankLogins.seal([], groupID: g.groupID, epoch: g.epoch, to: r.publicKey(),
+                                               macKey: r.macKey())
+        #expect(try RecoveryBankLogins.open(none, groupID: g.groupID, with: r).logins == [])
 
         // Neither the sync key nor any member's key opens them, nor another recovery key.
         #expect(throws: DeviceSyncError.forged) {
-            try RecoveryBankLogins.open(payload, groupID: g.groupID, with: Self.xwing(fromSyncKey: g.syncKey))
+            try RecoveryBankLogins.open(payload, groupID: g.groupID, with: Self.recoveryKey(fromSyncKey: g.syncKey))
         }
         for member in [f.a, f.b] {
             #expect(throws: DeviceSyncError.forged) {
-                try RecoveryBankLogins.open(payload, groupID: g.groupID, with: member.identity.privateKey())
+                try RecoveryBankLogins.open(payload, groupID: g.groupID, with: RecoveryKey(seed: member.identity.seed))
             }
         }
         #expect(throws: DeviceSyncError.forged) {
-            try RecoveryBankLogins.open(payload, groupID: g.groupID, with: RecoveryKey.make().privateKey())
+            try RecoveryBankLogins.open(payload, groupID: g.groupID, with: RecoveryKey.make())
+        }
+        // The MAC key the main keeps opens nothing: with it, neither the sync key nor a member's key gets past HPKE.
+        let parts = Self.banksParts(payload)
+        let wrongKeys = [try XWingMLKEM768X25519.PrivateKey(seedRepresentation: g.syncKey.withUnsafeBytes { Data($0) },
+                                                            publicKey: nil),
+                         try f.a.identity.privateKey(), try f.b.identity.privateKey()]
+        for wrong in wrongKeys {
+            #expect(throws: DeviceSyncError.forged) {
+                try SyncCrypto.open(parts.sealed, with: wrong, info: parts.info, macKey: r.macKey())
+            }
         }
         // Another group's ID.
         #expect(throws: DeviceSyncError.forged) {
-            try RecoveryBankLogins.open(payload, groupID: Data(repeating: 0x42, count: 16), with: r.privateKey())
+            try RecoveryBankLogins.open(payload, groupID: Data(repeating: 0x42, count: 16), with: r)
         }
         // No token or cursor is in the clear.
         for login in Self.logins {
@@ -327,9 +380,9 @@ import Testing
             if let cursor = login.cursor { #expect(payload.range(of: Data(cursor.utf8)) == nil) }
         }
         // The two seals are kept apart: a sync-key seal isn't read as logins, nor the other way round.
-        let recovery = try SyncRecoverySeal.seal(g)
+        let recovery = try SyncRecoverySeal.seal(g, macKey: r.macKey())
         #expect(throws: DeviceSyncError.malformed) {
-            try RecoveryBankLogins.open(recovery, groupID: g.groupID, with: r.privateKey())
+            try RecoveryBankLogins.open(recovery, groupID: g.groupID, with: r)
         }
         #expect(throws: DeviceSyncError.malformed) { try SyncRecoverySeal.open(payload, key: r) }
     }
@@ -342,7 +395,7 @@ import Testing
         let r = try RecoveryKey.make()
         let logins = [login, BankLogin(itemID: "item-test-b", accessToken: "access-sandbox-test-token-bbbb", cursor: nil)]
         let payload = try RecoveryBankLogins.seal(logins, groupID: Data(repeating: 7, count: 16), epoch: 3,
-                                                  to: r.publicKey())
+                                                  to: r.publicKey(), macKey: r.macKey())
         var expected = Self.u16(2)
         expected += Data([11]) + Data("item-test-a".utf8)
         expected += Self.u16(30) + Data("access-sandbox-test-token-aaaa".utf8)
@@ -351,8 +404,8 @@ import Testing
         expected += Self.u16(30) + Data("access-sandbox-test-token-bbbb".utf8)
         expected += Data([0])
         #expect(try Self.banksPlaintext(payload, key: r) == expected)
-        // The rest of the payload is the header, the encapsulated key and the ciphertext's length.
-        #expect(payload.count == 25 + 1120 + 4 + expected.count + 16)
+        // The rest of the payload is the header, the encapsulated key, the ciphertext's length, HPKE's tag and the MAC.
+        #expect(payload.count == 25 + 1120 + 4 + expected.count + 16 + 32)
 
         // From a vault that also holds the app's Plaid keys, neither key reaches the payload or its plaintext.
         let vault = InMemoryVault()
@@ -361,7 +414,7 @@ import Testing
         try vault.setAccessToken("access-sandbox-test-token-aaaa", itemID: "item-test-a")
         let current = try RecoveryBankLogins.current(vault: vault, items: [Item(id: "item-test-a", institutionName: "Test")])
         let sealed = try RecoveryBankLogins.seal(current, groupID: Data(repeating: 7, count: 16), epoch: 3,
-                                                 to: r.publicKey())
+                                                 to: r.publicKey(), macKey: r.macKey())
         let plain = try Self.banksPlaintext(sealed, key: r)
         for needle in [clientID, secret] {
             #expect(plain.range(of: Data(needle.utf8)) == nil)
@@ -428,10 +481,11 @@ import Testing
 
     @Test func recoveryLoginsOverCapsThrowOnSeal() throws {
         let r = try RecoveryKey.make()
-        let groupID = Data(repeating: 1, count: 16), recoveryPublic = try r.publicKey()
-        func seal(_ logins: [BankLogin], groupID other: Data? = nil, epoch: UInt32 = 1,
-                  to key: Data? = nil) throws -> Data {
-            try RecoveryBankLogins.seal(logins, groupID: other ?? groupID, epoch: epoch, to: key ?? recoveryPublic)
+        let groupID = Data(repeating: 1, count: 16), recoveryPublic = try r.publicKey(), recoveryMAC = r.macKey()
+        func seal(_ logins: [BankLogin], groupID other: Data? = nil, epoch: UInt32 = 1, to key: Data? = nil,
+                  macKey: SymmetricKey? = nil) throws -> Data {
+            try RecoveryBankLogins.seal(logins, groupID: other ?? groupID, epoch: epoch, to: key ?? recoveryPublic,
+                                        macKey: macKey ?? recoveryMAC)
         }
         let ok = BankLogin(itemID: String(repeating: "i", count: 128), accessToken: String(repeating: "t", count: 512),
                            cursor: String(repeating: "c", count: 4096))
@@ -440,7 +494,7 @@ import Testing
         // At every cap, it seals and opens.
         let full = try seal(many)
         #expect(full.count <= 1 << 20)
-        #expect(try RecoveryBankLogins.open(full, groupID: groupID, with: r.privateKey()) == many)
+        #expect(try RecoveryBankLogins.open(full, groupID: groupID, with: r).logins == many)
 
         // Over any cap, it throws rather than trapping.
         let over = [
@@ -459,6 +513,8 @@ import Testing
         #expect(throws: DeviceSyncError.malformed) { try seal([ok], epoch: 0) }
         #expect(throws: DeviceSyncError.malformed) { try seal([ok], to: Data(count: 1216)) }
         #expect(throws: DeviceSyncError.malformed) { try seal([ok], to: recoveryPublic.dropLast()) }
+        // And a MAC key that isn't 256 bits.
+        #expect(throws: DeviceSyncError.malformed) { try seal([ok], macKey: SymmetricKey(size: .bits128)) }
     }
 
     @Test func recoveryLoginsCapsOnRead() throws {
@@ -466,7 +522,7 @@ import Testing
         let groupID = Data(repeating: 1, count: 16)
         func open(_ plain: Data) throws -> [BankLogin] {
             try RecoveryBankLogins.open(Self.banksPayload(plaintext: plain, groupID: groupID, epoch: 1, to: r),
-                                        groupID: groupID, with: r.privateKey())
+                                        groupID: groupID, with: r).logins
         }
         func login(_ id: String, _ token: String, cursor: Data? = nil) -> Data {
             var d = Data([UInt8(id.utf8.count)]) + Data(id.utf8) + Self.u16(token.utf8.count) + Data(token.utf8)
@@ -495,6 +551,104 @@ import Testing
         }
     }
 
+    // MARK: Forgery by someone with only the public key
+
+    /// Every member that has seen a roster knows the recovery public key, a removed one included. Sealing to it is
+    /// easy; what it can't make is the MAC, whose key comes from the recovery seed. Only the recovery key, and the main
+    /// that keeps that MAC key, can.
+    @Test func recoverySealRefusesForgeryByPublicKeyHolder() throws {
+        let f = try fixture()
+        let r = try RecoveryKey.make()
+        let recoveryPublic = try r.publicKey()
+        let (g, _) = try f.g2.rekeyed(recoveryKey: recoveryPublic, signer: f.signer, now: t0 + 120)
+        let real = try SyncRecoverySeal.seal(g, macKey: r.macKey())
+        #expect(try SyncRecoverySeal.open(real, key: r).syncKey == g.syncKey)
+
+        // The forger's own sync key and main key, under the real group's header.
+        let forger = try MainSigner.make()
+        var plain = SyncWireWriter()
+        plain.fixed(SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) }, count: 32)
+        plain.fixed(SyncDeviceID.random().bytes, count: 16)
+        plain.fixed(forger.publicKey.mldsa, count: 1952)
+        plain.fixed(forger.publicKey.ed25519, count: 32)
+        let header = Self.header("FSR2", groupID: g.groupID, epoch: g.epoch)
+        let info = SyncCrypto.Label.recovery.info + header
+        let recipient = try XWingMLKEM768X25519.PublicKey(rawRepresentation: recoveryPublic)
+
+        // Sealed with no MAC. The HPKE part alone is sound: the recovery key would open it. But with the MAC field
+        // empty it's forged, and without the field it isn't this layout at all.
+        let bare = try SyncCrypto.seal(plain.data, to: recipient, info: info, macKey: nil)
+        #expect(try SyncCrypto.open(bare, with: r.privateKey(), info: info, macKey: nil) == plain.data)
+        let unsigned = header + bare.enc + bare.ciphertext
+        #expect(unsigned.count + 32 == real.count)
+        #expect(throws: DeviceSyncError.forged) { try SyncRecoverySeal.open(unsigned + Data(count: 32), key: r) }
+        #expect(throws: DeviceSyncError.malformed) { try SyncRecoverySeal.open(unsigned, key: r) }
+        // The real seal's MAC, moved onto the forgery: forged, since it covers the header, enc and ciphertext.
+        #expect(throws: DeviceSyncError.forged) { try SyncRecoverySeal.open(unsigned + real.suffix(32), key: r) }
+
+        // Sealed with a MAC under a key of its own making.
+        let guessed = try SyncCrypto.seal(plain.data, to: recipient, info: info, macKey: SymmetricKey(size: .bits256))
+        let guessedMAC = try #require(guessed.mac)
+        #expect(throws: DeviceSyncError.forged) {
+            try SyncRecoverySeal.open(header + guessed.enc + guessed.ciphertext + guessedMAC, key: r)
+        }
+        // Or through the API: a group of its own that names the recovery public key, sealed with its own MAC key.
+        let me = try Self.device("Jordan's iPhone", .phone)
+        let (own1, _) = try SyncGroup.create(me: me.member, signer: forger, now: t0)
+        let (own, _) = try own1.rekeyed(recoveryKey: recoveryPublic, signer: forger, now: t0 + 60)
+        let throughAPI = try SyncRecoverySeal.seal(own, macKey: SymmetricKey(size: .bits256))
+        #expect(throws: DeviceSyncError.forged) { try SyncRecoverySeal.open(throughAPI, key: r) }
+        // With the MAC key from the recovery seed (the recovery key's holder, or the main), the same seal opens.
+        #expect(try SyncRecoverySeal.open(SyncRecoverySeal.seal(own, macKey: r.macKey()), key: r).syncKey == own.syncKey)
+    }
+
+    @Test func recoveryLoginsRefuseForgeryByPublicKeyHolder() throws {
+        let r = try RecoveryKey.make()
+        let recoveryPublic = try r.publicKey()
+        let groupID = Data(repeating: 0x33, count: 16)
+        let real = try RecoveryBankLogins.seal(Self.logins, groupID: groupID, epoch: 5, to: recoveryPublic,
+                                               macKey: r.macKey())
+        let opened = try RecoveryBankLogins.open(real, groupID: groupID, with: r)
+        #expect(opened.logins == Self.logins && opened.epoch == 5)
+
+        // The forger's logins: tokens of its own, for the real group and a newer epoch.
+        let planted = [BankLogin(itemID: "item-test-a", accessToken: "access-sandbox-test-token-planted", cursor: nil)]
+
+        // Through the API, with a MAC key of its own making: forged.
+        let throughAPI = try RecoveryBankLogins.seal(planted, groupID: groupID, epoch: 6, to: recoveryPublic,
+                                                     macKey: SymmetricKey(size: .bits256))
+        #expect(throws: DeviceSyncError.forged) { try RecoveryBankLogins.open(throughAPI, groupID: groupID, with: r) }
+
+        // Sealed with no MAC. HPKE alone would open it, but an empty MAC field is forged, and no field isn't the layout.
+        let header = Self.header("FSRB", groupID: groupID, epoch: 6)
+        let info = SyncCrypto.Label.recovery.info + header
+        let plain = try RecoveryBankLogins.plaintext(planted)
+        let bare = try SyncCrypto.seal(plain, to: XWingMLKEM768X25519.PublicKey(rawRepresentation: recoveryPublic),
+                                       info: info, macKey: nil)
+        #expect(try SyncCrypto.open(bare, with: r.privateKey(), info: info, macKey: nil) == plain)
+        let unsigned = Self.banksLayout(header: header, sealed: bare, mac: Data())
+        #expect(throws: DeviceSyncError.forged) {
+            try RecoveryBankLogins.open(unsigned + Data(count: 32), groupID: groupID, with: r)
+        }
+        #expect(throws: DeviceSyncError.malformed) { try RecoveryBankLogins.open(unsigned, groupID: groupID, with: r) }
+        // The real seal's MAC, moved onto the forgery: forged.
+        #expect(throws: DeviceSyncError.forged) {
+            try RecoveryBankLogins.open(unsigned + real.suffix(32), groupID: groupID, with: r)
+        }
+        // With a MAC under a key of its own making, written by hand: forged.
+        let guessed = try SyncCrypto.seal(plain, to: XWingMLKEM768X25519.PublicKey(rawRepresentation: recoveryPublic),
+                                          info: info, macKey: SymmetricKey(size: .bits256))
+        let forged = Self.banksLayout(header: header, sealed: guessed, mac: try #require(guessed.mac))
+        #expect(throws: DeviceSyncError.forged) { try RecoveryBankLogins.open(forged, groupID: groupID, with: r) }
+        // The sync-key seal's MAC can't be reused for the logins either: each covers its own magic.
+        let f = try fixture()
+        let (g, _) = try f.g2.rekeyed(recoveryKey: recoveryPublic, signer: f.signer, now: t0 + 120)
+        let recovery = try SyncRecoverySeal.seal(g, macKey: r.macKey())
+        #expect(throws: DeviceSyncError.forged) {
+            try RecoveryBankLogins.open(unsigned + recovery.suffix(32), groupID: groupID, with: r)
+        }
+    }
+
     // MARK: Layouts and parsing
 
     @Test func recoveryHeadersKnownAnswer() throws {
@@ -506,26 +660,30 @@ import Testing
         let g = SyncGroup(groupID: groupID, syncKey: SymmetricKey(size: .bits256), epoch: 7, members: [a.member],
                           mainID: a.id, mainKey: signer.publicKey, recoveryKey: recoveryPublic,
                           serviceName: "0123456789AB")
-        let recovery = try SyncRecoverySeal.seal(g)
+        let recovery = try SyncRecoverySeal.seal(g, macKey: r.macKey())
         #expect(recovery.prefix(25).hex == "4653523202" + String(repeating: "10", count: 16) + "00000007")
-        #expect(recovery.count == 3193)
-        let banks = try RecoveryBankLogins.seal(Self.logins, groupID: groupID, epoch: 7, to: recoveryPublic)
+        // header 25 ‖ enc 1120 ‖ ct 2048 ‖ mac 32.
+        #expect(recovery.count == 3225)
+        let banks = try RecoveryBankLogins.seal(Self.logins, groupID: groupID, epoch: 7, to: recoveryPublic,
+                                                macKey: r.macKey())
         #expect(banks.prefix(25).hex == "4653524202" + String(repeating: "10", count: 16) + "00000007")
 
         let opened = try SyncRecoverySeal.open(recovery, key: r)
         #expect(opened.groupID == groupID && opened.epoch == 7 && opened.syncKey == g.syncKey)
         #expect(opened.mainID == a.id && opened.mainKey == signer.publicKey)
-        #expect(try RecoveryBankLogins.open(banks, groupID: groupID, with: r.privateKey()) == Self.logins)
+        let openedBanks = try RecoveryBankLogins.open(banks, groupID: groupID, with: r)
+        #expect(openedBanks.logins == Self.logins && openedBanks.epoch == 7)
     }
 
     @Test func recoveryParsersAreStrict() throws {
         let f = try fixture()
         let r = try RecoveryKey.make()
         let (g, _) = try f.g2.rekeyed(recoveryKey: r.publicKey(), signer: f.signer, now: t0 + 120)
-        let recovery = try SyncRecoverySeal.seal(g)
-        let banks = try RecoveryBankLogins.seal(Self.logins, groupID: g.groupID, epoch: g.epoch, to: r.publicKey())
+        let recovery = try SyncRecoverySeal.seal(g, macKey: r.macKey())
+        let banks = try RecoveryBankLogins.seal(Self.logins, groupID: g.groupID, epoch: g.epoch, to: r.publicKey(),
+                                                macKey: r.macKey())
         let openRecovery = { (d: Data) in _ = try SyncRecoverySeal.open(d, key: r) }
-        let openBanks = { (d: Data) in _ = try RecoveryBankLogins.open(d, groupID: g.groupID, with: r.privateKey()) }
+        let openBanks = { (d: Data) in _ = try RecoveryBankLogins.open(d, groupID: g.groupID, with: r) }
 
         for (payload, open) in [(recovery, openRecovery), (banks, openBanks)] {
             func changed(_ at: Int, _ value: UInt8) -> Data {
@@ -548,8 +706,10 @@ import Testing
             #expect(throws: DeviceSyncError.malformed) { try open(payload.prefix(25)) }
             #expect(throws: DeviceSyncError.malformed) { try open(payload.dropLast()) }
             #expect(throws: DeviceSyncError.malformed) { try open(payload + Data([0])) }
-            // A flipped ciphertext byte doesn't authenticate.
+            // A flipped MAC byte, or ciphertext byte, doesn't authenticate.
             #expect(throws: DeviceSyncError.forged) { try open(changed(payload.count - 1, payload.last! ^ 0x80)) }
+            #expect(throws: DeviceSyncError.forged) { try open(changed(1150, payload[1150] ^ 0x01)) }
+            #expect(throws: DeviceSyncError.forged) { try open(payload.dropLast(32) + Data(count: 32)) }
         }
         // The logins' ciphertext length must match what's there.
         var longer = [UInt8](banks)
@@ -563,13 +723,13 @@ import Testing
         let f = try fixture()
         let r = try RecoveryKey(seed: Data(0..<32))
         let (g, _) = try f.g2.rekeyed(recoveryKey: r.publicKey(), signer: f.signer, now: t0 + 120)
-        let recovered = try SyncRecoverySeal.open(SyncRecoverySeal.seal(g), key: r)
+        let recovered = try SyncRecoverySeal.open(SyncRecoverySeal.seal(g, macKey: r.macKey()), key: r)
         let login = Self.logins[0]
 
         let seed = Data(0..<32), keyBytes = g.syncKey.withUnsafeBytes { Data($0) }
         let needles = [seed.hex, seed.hex.uppercased(), seed.base64EncodedString(), keyBytes.hex,
                        keyBytes.hex.uppercased(), keyBytes.base64EncodedString(), Self.knownText, "3RFG",
-                       login.accessToken, login.cursor!]
+                       login.accessToken, login.cursor!, r.macKey().hex, r.macKey().hex.uppercased()]
         let values: [Any] = [r, recovered, login]
         for value in values {
             #expect("\(value)" == "‹redacted›")
@@ -594,11 +754,11 @@ import Testing
     @Test func fuzzRecoveryParsers() throws {
         let f = try fixture()
         let r = try RecoveryKey.make()
-        let privateKey = try r.privateKey()
         let (g, _) = try f.g2.rekeyed(recoveryKey: r.publicKey(), signer: f.signer, now: t0 + 120)
         let typed = Data(r.displayText.utf8)
-        let recovery = try SyncRecoverySeal.seal(g)
-        let banks = try RecoveryBankLogins.seal(Self.logins, groupID: g.groupID, epoch: g.epoch, to: r.publicKey())
+        let recovery = try SyncRecoverySeal.seal(g, macKey: r.macKey())
+        let banks = try RecoveryBankLogins.seal(Self.logins, groupID: g.groupID, epoch: g.epoch, to: r.publicKey(),
+                                                macKey: r.macKey())
 
         var parsed = 0, refused = 0
         func check(_ i: Int, _ body: () throws -> Void) {
@@ -629,8 +789,8 @@ import Testing
         }
         for (i, bytes) in SyncFuzz.mutations(of: banks, seed: 0x7E_C0_4E_13, count: 3_000).enumerated() {
             check(i) {
-                let opened = try RecoveryBankLogins.open(bytes, groupID: g.groupID, with: privateKey)
-                #expect(opened == Self.logins, "mutation \(i)")
+                let opened = try RecoveryBankLogins.open(bytes, groupID: g.groupID, with: r)
+                #expect(opened.logins == Self.logins && opened.epoch == g.epoch, "mutation \(i)")
             }
         }
         #expect(parsed + refused == 9_000)

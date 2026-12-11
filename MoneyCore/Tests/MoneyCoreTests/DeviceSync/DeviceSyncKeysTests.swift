@@ -527,6 +527,7 @@ import Testing
         #expect(g.recoveryKey == recovery)
         #expect(g.serviceName == a3.serviceName)
         #expect(back.lastRecord == r3.encoded())
+        #expect(back.recoveryMAC == nil)
         #expect(back.encoded() == bytes)
 
         // What it rebuilt still works: the decoded signer makes the next epoch for the decoded group.
@@ -535,11 +536,55 @@ import Testing
 
         // A member's keyring (no signer, no record kept) and a fresh one (only the identity).
         let member = try SyncKeyring(decoding: SyncKeyring(identity: p.b.identity, group: p.b2).encoded())
-        #expect(member.signer == nil && member.lastRecord == nil)
+        #expect(member.signer == nil && member.lastRecord == nil && member.recoveryMAC == nil)
         #expect(member.group == p.b2 && member.group?.members == p.b2.members)
         #expect(member.group?.serviceName == p.b2.serviceName && member.group?.recoveryKey == nil)
         let fresh = try SyncKeyring(decoding: SyncKeyring(identity: p.b.identity).encoded())
         #expect(fresh.group == nil && fresh.signer == nil && fresh.identity.deviceID == p.b.id)
+    }
+
+    /// The main keeps the recovery seals' MAC key (from the recovery seed) beside its signer, so it can seal again
+    /// every epoch without the recovery key itself.
+    @Test func keyringRoundTripWithRecoveryMAC() throws {
+        let p = try pair()
+        let recovery = try RecoveryKey.make()
+        let (a3, r3) = try p.a2.rekeyed(recoveryKey: recovery.publicKey(), signer: p.signer, now: t0 + 120)
+        let keyring = SyncKeyring(identity: p.a.identity, signer: p.signer, recoveryMAC: recovery.macKey(), group: a3,
+                                  lastRecord: r3.encoded())
+        let bytes = keyring.encoded()
+        // Right after the signer: its flag at 53, the two seeds, then the MAC key's flag and its 32 bytes.
+        #expect(bytes[53] == 1)
+        #expect(bytes[118] == 1)
+        #expect(Data(bytes[119..<151]) == recovery.macKey().withUnsafeBytes { Data($0) })
+        #expect(bytes.count == SyncKeyring(identity: p.a.identity, signer: p.signer, group: a3,
+                                           lastRecord: r3.encoded()).encoded().count + 32)
+
+        let back = try SyncKeyring(decoding: bytes)
+        let mac = try #require(back.recoveryMAC)
+        #expect(mac == recovery.macKey())
+        #expect(back.signer?.publicKey == p.signer.publicKey && back.group == a3 && back.lastRecord == r3.encoded())
+        #expect(back.encoded() == bytes)
+        // The kept MAC key seals what the recovery key opens.
+        let g = try #require(back.group)
+        #expect(try SyncRecoverySeal.open(SyncRecoverySeal.seal(g, macKey: mac), key: recovery).syncKey == a3.syncKey)
+    }
+
+    /// Only the main holds the MAC key: a keyring with one and no signer isn't one this app writes.
+    @Test func keyringRecoveryMACWithoutSignerIsMalformed() throws {
+        let p = try pair()
+        let mac = try RecoveryKey.make().macKey()
+        let memberWithMAC = SyncKeyring(identity: p.b.identity, recoveryMAC: mac, group: p.b2).encoded()
+        #expect(throws: DeviceSyncError.malformed) { try SyncKeyring(decoding: memberWithMAC) }
+        let freshWithMAC = SyncKeyring(identity: p.b.identity, recoveryMAC: mac).encoded()
+        #expect(throws: DeviceSyncError.malformed) { try SyncKeyring(decoding: freshWithMAC) }
+
+        // The flag is 0 or 1. With no signer, it's the byte after the signer's flag.
+        let member = SyncKeyring(identity: p.b.identity, group: p.b2).encoded()
+        #expect(member[53] == 0 && member[54] == 0)
+        #expect(try SyncKeyring(decoding: member).recoveryMAC == nil)
+        var two = [UInt8](member)
+        two[54] = 2
+        #expect(throws: DeviceSyncError.malformed) { try SyncKeyring(decoding: Data(two)) }
     }
 
     @Test func keyringUnreadableIsNotNoGroup() throws {
@@ -582,8 +627,11 @@ import Testing
 
     @Test func keyTypesPrintNothingSecret() throws {
         let p = try pair()
-        let keyring = SyncKeyring(identity: p.a.identity, signer: p.signer, group: p.a2, lastRecord: p.r2.encoded())
-        let secrets = [p.a.identity.seed, p.signer.mldsaSeed, p.signer.ed25519Key, p.a2.syncKey.withUnsafeBytes { Data($0) }]
+        let mac = SymmetricKey(size: .bits256)
+        let keyring = SyncKeyring(identity: p.a.identity, signer: p.signer, recoveryMAC: mac, group: p.a2,
+                                  lastRecord: p.r2.encoded())
+        let secrets = [p.a.identity.seed, p.signer.mldsaSeed, p.signer.ed25519Key, p.a2.syncKey.withUnsafeBytes { Data($0) },
+                       mac.withUnsafeBytes { Data($0) }]
         #expect(secrets.allSatisfy { $0.count == 32 })
         let needles = secrets.flatMap { [$0.hex, $0.hex.uppercased(), $0.base64EncodedString()] }
 
@@ -648,9 +696,10 @@ import Testing
 
     @Test func fuzzKeyringParser() throws {
         let p = try pair()
-        let recovery = try XWingMLKEM768X25519.PrivateKey.generate().publicKey.rawRepresentation
-        let (a3, r3) = try p.a2.rekeyed(recoveryKey: recovery, signer: p.signer, now: t0 + 120)
-        let valid = SyncKeyring(identity: p.a.identity, signer: p.signer, group: a3, lastRecord: r3.encoded()).encoded()
+        let recovery = try RecoveryKey.make()
+        let (a3, r3) = try p.a2.rekeyed(recoveryKey: recovery.publicKey(), signer: p.signer, now: t0 + 120)
+        let valid = SyncKeyring(identity: p.a.identity, signer: p.signer, recoveryMAC: recovery.macKey(), group: a3,
+                                lastRecord: r3.encoded()).encoded()
         #expect(try SyncKeyring(decoding: valid).encoded() == valid)
 
         let mutations = SyncFuzz.mutations(of: valid, seed: 0x4B_E7_21_9C, count: 3_000)

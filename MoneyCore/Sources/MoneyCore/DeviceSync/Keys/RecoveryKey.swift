@@ -2,8 +2,9 @@ import CryptoKit
 import Foundation
 
 /// The recovery key (design §8): the 32-byte seed of an X-Wing key pair, made on the main device and shown once for the
-/// person to write down. Devices keep only its public key, in the group state; nothing keeps the key itself. It opens
-/// the sync key's seal (`SyncRecoverySeal`) and the bank logins' seal.
+/// person to write down. Devices keep only its public key, in the group state, and the main keeps the seals' MAC key
+/// (`macKey()`); nothing keeps the key itself. It opens the sync key's seal (`SyncRecoverySeal`) and the bank logins'
+/// seal.
 ///
 /// Written as Crockford's base32 (`0123456789ABCDEFGHJKMNPQRSTVWXYZ`), most significant bit first: the seed and 4 zero
 /// pad bits are 52 characters, shown as 13 groups of 4, then a 2-character checksum (the first 10 bits of the seed's
@@ -96,6 +97,13 @@ public struct RecoveryKey: Sendable {
     /// The X-Wing private key, rebuilt from the seed.
     public func privateKey() throws -> XWingMLKEM768X25519.PrivateKey {
         try XWingMLKEM768X25519.PrivateKey(seedRepresentation: seed, publicKey: nil)
+    }
+
+    /// The key of the MAC on both recovery seals: HKDF-SHA256 of the seed under `finsync/v2/recovery-mac`. Knowing the
+    /// public key is enough to seal to it, but not to make this MAC, so only the recovery key and the main device, which
+    /// keeps this key in its keyring to seal again every epoch, can make a seal that opens. It opens nothing itself.
+    public func macKey() -> SymmetricKey {
+        SyncCrypto.derive(SymmetricKey(data: seed), .recoveryMAC)
     }
 
     // MARK: Encoding

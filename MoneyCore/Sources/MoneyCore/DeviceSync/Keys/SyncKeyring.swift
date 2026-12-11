@@ -3,28 +3,36 @@ import Foundation
 import Security
 import Synchronization
 
-/// Everything sync keeps secret on a device, in one Keychain item: its identity, the signer (only on the main), the
-/// group once it has one, and, on the main, the newest epoch record it signed, kept so it can publish it again after a
-/// crash. Prints as "‹redacted›".
+/// Everything sync keeps secret on a device, in one Keychain item: its identity, the signer and the recovery seals' MAC
+/// key (both only on the main), the group once it has one, and, on the main, the newest epoch record it signed, kept so
+/// it can publish it again after a crash. Prints as "‹redacted›".
 ///
 /// Layout, big-endian:
 /// - `"FSK2"` ‖ `02` ‖ deviceID[16] ‖ x-wing seed[32];
 /// - a signer flag u8, then mldsa seed[32] ‖ ed25519[32] when set;
+/// - a recovery-MAC flag u8, then the MAC key[32] when set (only with a signer);
 /// - a group flag u8, then groupID[16] ‖ syncKey[32] ‖ epoch u32 ‖ mainID[16] ‖ the roster plaintext when set;
 /// - a last-record flag u8, then `long(record)` when set.
 public struct SyncKeyring: Sendable {
     static let magic = Data("FSK2".utf8)
     static let maxBytes = 512 * 1024
+    static let recoveryMACBytes = 32
 
     public var identity: DeviceIdentity
     public var signer: MainSigner?
+    /// On the main, while the recovery key is on: the recovery seals' MAC key (`RecoveryKey.macKey()`, 256 bits), so it
+    /// can seal again every epoch without the recovery key itself. Only the main holds it: a keyring with it and no
+    /// signer doesn't read back. A key of another size is a programming error.
+    public var recoveryMAC: SymmetricKey?
     public var group: SyncGroup?
     /// The newest epoch record this main signed, as its bytes.
     public var lastRecord: Data?
 
-    public init(identity: DeviceIdentity, signer: MainSigner? = nil, group: SyncGroup? = nil, lastRecord: Data? = nil) {
+    public init(identity: DeviceIdentity, signer: MainSigner? = nil, recoveryMAC: SymmetricKey? = nil,
+                group: SyncGroup? = nil, lastRecord: Data? = nil) {
         self.identity = identity
         self.signer = signer
+        self.recoveryMAC = recoveryMAC
         self.group = group
         self.lastRecord = lastRecord
     }
@@ -39,6 +47,12 @@ public struct SyncKeyring: Sendable {
             w.u8(1)
             w.fixed(signer.mldsaSeed, count: MainSigner.seedBytes)
             w.fixed(signer.ed25519Key, count: MainSigner.seedBytes)
+        } else {
+            w.u8(0)
+        }
+        if let recoveryMAC {
+            w.u8(1)
+            w.fixed(recoveryMAC.withUnsafeBytes { Data($0) }, count: Self.recoveryMACBytes)
         } else {
             w.u8(0)
         }
@@ -62,8 +76,8 @@ public struct SyncKeyring: Sendable {
     }
 
     /// Parses strictly, and only then rebuilds the keys from their seeds. Over 512 KiB is refused before a byte is read;
-    /// a version other than 2 is `.unsupportedVersion`; anything else off the layout (a flag other than 0 or 1, a group
-    /// whose main isn't a member, trailing bytes) is `.malformed`.
+    /// a version other than 2 is `.unsupportedVersion`; anything else off the layout (a flag other than 0 or 1, a
+    /// recovery MAC key without a signer, a group whose main isn't a member, trailing bytes) is `.malformed`.
     public init(decoding data: Data) throws {
         var r = try SyncWireReader(data, maxBytes: Self.maxBytes)
         guard try r.fixed(count: Self.magic.count) == Self.magic else { throw DeviceSyncError.malformed }
@@ -75,6 +89,12 @@ public struct SyncKeyring: Sendable {
         var signerKeys: (mldsa: Data, ed25519: Data)?
         if try Self.flag(&r) {
             signerKeys = (try r.fixed(count: MainSigner.seedBytes), try r.fixed(count: MainSigner.seedBytes))
+        }
+        var recoveryMAC: Data?
+        if try Self.flag(&r) {
+            // Only the main holds it.
+            guard signerKeys != nil else { throw DeviceSyncError.malformed }
+            recoveryMAC = try r.fixed(count: Self.recoveryMACBytes)
         }
         var groupParts: (groupID: Data, syncKey: Data, epoch: UInt32, mainID: SyncDeviceID, roster: SyncRoster)?
         if try Self.flag(&r) {
@@ -92,6 +112,7 @@ public struct SyncKeyring: Sendable {
 
         identity = try DeviceIdentity(deviceID: deviceID, seed: seed)
         signer = try signerKeys.map { try MainSigner(mldsaSeed: $0.mldsa, ed25519Key: $0.ed25519) }
+        self.recoveryMAC = recoveryMAC.map { SymmetricKey(data: $0) }
         group = try groupParts.map {
             try SyncGroup(groupID: $0.groupID, syncKey: SymmetricKey(data: $0.syncKey), epoch: $0.epoch,
                           mainID: $0.mainID, roster: $0.roster)
