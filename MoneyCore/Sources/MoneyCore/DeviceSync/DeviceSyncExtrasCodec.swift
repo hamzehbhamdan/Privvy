@@ -12,6 +12,8 @@ public enum DeviceSyncExtrasCodec {
     public static let monthsBackKey = "setting/compare.monthsBack"
     public static let dismissedPrefix = "dismissed/"
     public static let placeListPrefix = "placelist/"
+    /// The saved statement layouts' folder: templates and investment layouts.
+    public static let importFormatPrefix = "importformat/"
     public static let templatePrefix = "importformat/template/"
     public static let layoutPrefix = "importformat/layout/"
 

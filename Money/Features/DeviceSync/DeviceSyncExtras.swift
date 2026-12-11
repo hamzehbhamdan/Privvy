@@ -12,7 +12,7 @@ enum DeviceSyncExtras {
     /// The place lists' folder, as sync names it.
     static let placeLists = DeviceSyncExtrasCodec.placeListPrefix
     /// The saved statement formats' folder (templates and layouts), as sync names it.
-    static let importFormats = "importformat/"
+    static let importFormats = DeviceSyncExtrasCodec.importFormatPrefix
 
     /// iPhone: the files the place lists and statement formats are kept in (complete protection) can't be opened, or
     /// saved, while the phone is locked. Never on the Mac.
@@ -26,8 +26,10 @@ enum DeviceSyncExtras {
 
     /// The values now, as extras. A folder whose file can't be opened yet (a locked iPhone) is locked: the rest still
     /// syncs, nothing in it is sent, taken or stamped, and its stamps stay as they were (`SyncExtras.lockedFolders`),
-    /// so it never reads as "none" and deletes the lists on the other device. A damaged place-list file makes that
-    /// folder unknown instead.
+    /// so it never reads as "none" and deletes the lists on the other device. A folder that can't be read for any other
+    /// reason is unknown instead: a damaged place-list file, a statement-format library that's damaged or was set aside
+    /// (`ImportLibraryFile`), or a file that can't be opened while the device isn't locked (any Mac), which no unlock
+    /// would open, so a merge isn't held for it.
     static func collect(app: AppModel) async throws -> SyncExtras {
         let d = AppProfile.defaults
         var v = DeviceSyncExtrasCodec.Values()
@@ -42,7 +44,8 @@ enum DeviceSyncExtras {
         // Even lists already in memory count as locked: a merge's write to them couldn't be saved until the unlock.
         switch fileLock ? MerchantMatcher.SyncReadiness.notYet : await matcher.syncReadiness() {
         case .notYet:
-            locked.insert(placeLists)
+            // Asked again: the iPhone may have locked since.
+            if fileLock || filesLocked { locked.insert(placeLists) } else { unknown.insert(placeLists) }
         case .damaged:
             unknown.insert(placeLists)
         case .ready:
@@ -51,12 +54,14 @@ enum DeviceSyncExtras {
             }
         }
 
-        // Unreadable while unlocked (damaged) counts as locked too, as it stopped the whole cycle before.
-        if !fileLock, let library = ImportLibrary.loadForSync() {
+        switch ImportLibrary.readForSync(deviceLocked: fileLock || filesLocked) {
+        case .read(let library):
             v.templates = library.templates
             v.layouts = library.valueLayouts
-        } else {
+        case .locked:
             locked.insert(importFormats)
+        case .unknown:
+            unknown.insert(importFormats)
         }
         return SyncExtras(DeviceSyncExtrasCodec.encode(v), unknownFolders: unknown, lockedFolders: locked)
     }
@@ -83,7 +88,10 @@ enum DeviceSyncExtras {
         }
 
         guard !extras.unknownFolders.contains(importFormats) else { return }
-        guard !filesLocked, var library = ImportLibrary.loadForSync() else { throw DeviceSyncError.filesUnavailable }
+        // Locked or set aside since it was read: the journal settles it on a later cycle.
+        guard case .read(var library) = ImportLibrary.readForSync(deviceLocked: filesLocked) else {
+            throw DeviceSyncError.filesUnavailable
+        }
         let byName: (String, String) -> Bool = { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
         let templates = v.templates.sorted { byName($0.name, $1.name) }
         let layouts = v.layouts.sorted { byName($0.name, $1.name) }
