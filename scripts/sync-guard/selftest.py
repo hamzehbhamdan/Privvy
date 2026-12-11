@@ -98,11 +98,37 @@ BAD = [
     (DS, "dump(login)", "no-dump"),
     (CORE, "let m = Mirror(reflecting: login)", "no-dump"),
     (DS, "let s = String(reflecting: offer)", "no-dump"),
+    # Task 14 fix round 1
+    ("Money/Features/DeviceSync/ICloudRecords2.swift", "record.encryptedValues[payloadKey] = payload", "ck-sealed-only"),
+    ("Money/Features/DeviceSync/JoinCode.swift", 'public static let legacyPrefix = "FINSYNC1:"', "legacy-refused"),
+    (TRANSPORT, "let q = CKQuery(recordType: ICloudRecords2.legacyManifestType, predicate: p)", "legacy-refused"),
+    (DS, "let t = ICloudRecords2.legacyChunkType", "legacy-refused"),
+    (RECORDS2, 'static func attach(_ plain: Data, to record: CKRecord) { record.encryptedValues["bundle"] = plain }',
+     "ck-sealed-only"),
+    (RECORDS2, "public static func record(\n    plain: Data,\n    zoneID: CKRecordZone.ID\n) -> CKRecord {",
+     "ck-sealed-only"),
+    (RECORDS2, "public static func records(for sealed: SealedBundle, extra plain: Data, zoneID: CKRecordZone.ID) "
+               "-> [CKRecord] {", "ck-sealed-only"),
+    (RECORDS2, "private static func make(_ plain: Data) -> CKRecord {", "ck-sealed-only"),
+    (RECORDS2, "static func f<T>(_ x: T) -> CKRecord {", "ck-sealed-only"),
+    (RECOVERY_BANKS, 'let r = CKRecord(recordType: "SyncRecoveryBanks", recordID: id)', "ck-sealed-only"),
+    (RECOVERY_BANKS, 'r.encryptedValues["payload"] = plainTokens', "ck-sealed-only"),
+    (RECOVERY_BANKS, 'record["payload"] = plainTokens as CKRecordValue', "ck-plain-field"),
+    (DS, 'let label = "psk \\(nearbyPSK)"', "key-logging"),
+    (CORE, "print(mldsaSeed)", "key-logging"),
+    (CORE, 'let msg = "rotated \\(newSyncKey)"', "key-logging"),
+    (CORE, 'logger.error("bad \\(signingPrivateKey.rawRepresentation)")', "key-logging"),
+    (DS, "debugPrint(exportSecret)", "key-logging"),
+    (RECOVERY_APP, "dump(logins)", "no-dump"),
+    (RECOVERY_APP, 'print("\\(recoveryKey)")', "key-logging"),
+    (DS, "AppProfile.defaults.set(offer.secret, forKey: Self.joinKey)", "join-secret"),
+    (DS, "AppProfile.defaults.set(joinCode.text, forKey: k)", "join-secret"),
+    (DS, '@AppStorage("join.code") var code = ""', "join-secret"),
 ]
 
 # (path, code) that must pass every rule
 GOOD = [
-    (RECORDS2, 'record.encryptedValues["chunk0"] = data'),
+    (RECORDS2, "record.encryptedValues[payloadKey] = payload"),
     (RECORDS2, 'let data = record.encryptedValues["chunk0"] as? Data'),
     (DS, 'log.info("Merged \\(changes.count) changes in \\(elapsed) ms")'),
     (DS, 'log.error("Upload failed: \\((error as? CKError)?.code.rawValue ?? -1)")'),
@@ -155,6 +181,12 @@ GOOD = [
     # a key's name inside a Keychain account string or a func declaration is not a key value
     (CORE, 'static func plaidSecret(_ e: PlaidEnvironment) -> String { "plaid.\\(e.rawValue).secret" }'),
     (CORE, 'static func accessToken(_ itemID: String) -> String { "plaid.token.\\(itemID)" }'),
+    # Task 14 fix round 1
+    (DS, "let words = offer.secret.split(separator: \" \")"),
+    (DS, "AppProfile.defaults.set(true, forKey: Self.syncOnKey)"),
+    (RECORDS2, "public static func record(\n    epoch: Data,\n    groupID: Data,\n    zoneID: CKRecordZone.ID\n) "
+               "-> CKRecord {"),
+    (RECORDS2, "static func isHex(_ s: Substring, count: Int) -> Bool {"),
 ]
 
 failures = []
