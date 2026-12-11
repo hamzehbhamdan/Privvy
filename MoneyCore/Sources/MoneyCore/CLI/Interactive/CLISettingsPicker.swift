@@ -3,7 +3,12 @@
 import Foundation
 
 public struct CLISettingsPicker: Equatable, Sendable {
-    public enum Row: Int, CaseIterable, Sendable { case access, unlockFor, lockAfter, saveQuestions }
+    public enum Row: Int, CaseIterable, Sendable {
+        case access, unlockFor, lockAfter, saveQuestions
+
+        /// The `settings set` key that changes this row.
+        public var key: String { CLISettingsPicker.keys[rawValue] }
+    }
     public enum Outcome: Equatable, Sendable { case none, moved, save(key: String, value: String), close }
 
     public private(set) var row: Row

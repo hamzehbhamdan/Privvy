@@ -98,6 +98,20 @@ struct CLILineEditorTests {
         _ = e.handle(.down); #expect(e.text == "dra")
     }
 
+    @Test func setEndsAHistoryWalk() {
+        var e = CLILineEditor()
+        for line in ["one", "two"] { e.set(line); _ = e.handle(.enter) }
+        _ = e.handle(.up); #expect(e.text == "two")
+        e.set("/tx ")                                   // a menu entry filled in while walking
+        _ = e.handle(.down); #expect(e.text == "/tx ")  // nothing newer: the line stays as set
+        _ = e.handle(.up); #expect(e.text == "two")     // a fresh walk starts at the newest line
+        _ = e.handle(.down); #expect(e.text == "/tx ")  // and comes back to what was set
+        e.clear()
+        _ = e.handle(.up); #expect(e.text == "two")
+        e.clear()
+        _ = e.handle(.down); #expect(e.text == "")
+    }
+
     @Test func historyIsCappedAt500() {
         var e = CLILineEditor()
         for i in 0..<600 { e.set("line \(i)"); _ = e.handle(.enter) }

@@ -1,0 +1,93 @@
+// What the session prints above its box, besides the app's own tables: its header, the opening summary line, the echo
+// of what was typed, and its short notes. Text that came from the app, or was typed, is made safe here before any of
+// the session's own style codes go around it.
+import Foundation
+
+public enum CLISessionText {
+    /// `✻ Finances`, with a dim tag after it (`test profile`, or the demo's `made-up numbers`).
+    public static func header(tag: String?, color: Bool) -> String {
+        var spans = [CLISpan("✻ ", .bold), CLISpan("Finances", .bold)]
+        if let tag { spans.append(CLISpan("  " + tag, .dim)) }
+        return CLILine(spans: spans).printed(color: color)
+    }
+
+    /// The opening's one line: `  Net worth $23,580 · Free to spend $788 · $36/day · Rent due Dec 14`. Free to spend
+    /// needs a budget plan, and the per-day figure the budget's answer; the last part is the first item due that
+    /// isn't income, or `Nothing due`.
+    public static func summary(_ s: CLISummary, budget: CLIBudget?, locale: Locale, timeZone: TimeZone, now: Date,
+                               color: Bool) -> String {
+        func whole(_ cents: Int64) -> String { MoneyFormat.string(cents, showCents: false, locale: locale) }
+        var spans = [CLISpan("  Net worth "), CLISpan(whole(s.netWorthCents), .bold)]
+        if s.budgetPlanCents != nil, let free = s.freeToSpendCents {
+            spans += [CLISpan(" · Free to spend "), CLISpan(whole(free), .bold)]
+            if let budget { spans.append(CLISpan(" · \(whole(budget.safePerDayCents))/day")) }
+        }
+        let words = CLIWords(locale: locale, timeZone: timeZone, now: now)
+        if let due = s.upcoming.first(where: { $0.kind != UpcomingItem.Kind.income.rawValue }) {
+            spans.append(CLISpan(" · " + CLITable.clean(due.title) + " due " + words.day(due.day)))
+        } else {
+            spans.append(CLISpan(" · Nothing due"))
+        }
+        return CLILine(spans: spans).printed(color: color)
+    }
+
+    /// What was typed, after `› `. Each Character that could drive the terminal shows as `·`.
+    public static func echo(_ typed: String, color: Bool) -> String {
+        let shown = String(typed.map(CLIScreenText.drawable))
+        return CLILine(spans: [CLISpan("› ", .bold), CLISpan(shown)]).printed(color: color)
+    }
+
+    public static func stopped(color: Bool) -> String { note("Stopped.", color: color) }
+
+    /// A dim line of the session's own.
+    public static func note(_ text: String, color: Bool) -> String {
+        CLILine(CLITable.clean(text), .dim).printed(color: color)
+    }
+
+    /// A refusal or failure, on one line.
+    public static func failure(_ message: String, color: Bool) -> String {
+        CLILine(CLITable.clean(message), .bad).printed(color: color)
+    }
+
+    /// `Saved: CLI unlock lasts 7 days.`: the row changed by `key`, as the app's settings now have it.
+    public static func saved(key: String, in settings: CLISettings, color: Bool) -> String {
+        guard let row = CLISettingsPicker.Row.allCases.first(where: { $0.key == key }) else {
+            return CLILine("Saved.", .good).printed(color: color)
+        }
+        let picker = CLISettingsPicker(settings, row: row)
+        return CLILine("Saved: \(picker.label(row)) \(picker.value(row)).", .good).printed(color: color)
+    }
+
+    /// `✓ <look>. Switch any time with /look.`
+    public static func lookChosen(_ look: CLILook, color: Bool) -> String {
+        CLILine("✓ \(look.title). Switch any time with /look.").printed(color: color)
+    }
+
+    private static let keys: [(String, String)] = [
+        ("Enter", "Send the line; anything that isn't a /command is a question"),
+        ("Tab", "Fill in the highlighted command"),
+        ("↑ ↓", "This session's earlier lines, or move in the menu"),
+        ("← → ⌥← ⌥→", "Move by character or by word"),
+        ("Home End ⌃A ⌃E", "Start or end of the line"),
+        ("⌫ ⌃W ⌃U", "Delete a character, a word, or back to the start"),
+        ("Esc", "Close the menu, or stop what's running"),
+        ("Ctrl-C", "Clear the line; on an empty line, twice to quit"),
+        ("Ctrl-D", "Quit, on an empty line"),
+    ]
+
+    /// `/help`: every command, then the keys.
+    public static func help(color: Bool) -> String {
+        var lines = [CLILine("Commands", .bold)]
+        for entry in CLISessionCommands.menu {
+            lines.append(CLILine("  " + ("/" + entry.name).padding(toLength: 14, withPad: " ", startingAt: 0)
+                                 + entry.summary))
+        }
+        lines += [.blank, CLILine("Keys", .bold)]
+        let keyWidth = keys.map(\.0.count).max() ?? 0
+        for (key, does) in keys {
+            lines.append(CLILine("  " + key.padding(toLength: keyWidth + 2, withPad: " ", startingAt: 0) + does))
+        }
+        lines += [.blank, CLILine("/help <command> shows that command's options.", .dim)]
+        return lines.map { $0.printed(color: color) }.joined(separator: "\n")
+    }
+}

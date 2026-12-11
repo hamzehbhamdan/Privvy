@@ -118,22 +118,21 @@ public enum CLIDemo {
     // MARK: Inline
 
     private static func inlineScreen(_ s: Int, color: Bool) -> [String] {
-        func echo(_ text: String) -> String {
-            styled([CLISpan("› ", .bold), CLISpan(text)], color: color)
-        }
+        // The opening, the echo and the saved line are the real session's (CLISessionText).
+        func echo(_ text: String) -> String { CLISessionText.echo(text, color: color) }
         var scroll = [
-            styled([CLISpan("✻ ", .bold), CLISpan("Finances", .bold), CLISpan("  made-up numbers", .dim)], color: color),
-            styled([CLISpan("  Net worth "), CLISpan(Script.whole(Script.summary.netWorthCents), .bold),
-                    CLISpan(" · Free to spend "), CLISpan(Script.whole(Script.summary.freeToSpendCents ?? 0), .bold),
-                    CLISpan(" · \(Script.whole(Script.budget.safePerDayCents))/day · \(Script.nextBill)")],
-                   color: color),
+            CLISessionText.header(tag: "made-up numbers", color: color),
+            CLISessionText.summary(Script.summary, budget: Script.budget, locale: Script.locale,
+                                   timeZone: Script.timeZone, now: Script.now, color: color),
             "",
         ]
         if s >= Inline.thinking { scroll.append(echo(Script.question)) }
         if s >= Inline.answer { scroll += table(.answer(Script.answer), color: color) + [""] }
         if s >= Inline.budget { scroll += [echo("/budget")] + table(.budget(Script.budget), color: color) + [""] }
         if s >= Inline.saved {
-            scroll += [echo("/settings"), styled([CLISpan("Saved: CLI unlock lasts 7 days.", .good)], color: color), ""]
+            var saved = Script.settings
+            saved.unlockFor = CLIUnlockDuration.d7.rawValue
+            scroll += [echo("/settings"), CLISessionText.saved(key: "cli.unlock-for", in: saved, color: color), ""]
         }
 
         var screen = CLIInlineScreen()
@@ -229,18 +228,6 @@ public enum CLIDemo {
         /// The status line's clock: early on Dec 10 Chicago time, so "Unlocked until 3:14 AM" is later the same day.
         static let statusNow = Date(timeIntervalSince1970: 1_796_889_600)
         static let question = "how much did I spend last month?"
-
-        /// Dollars rounded to whole ones: "$23,580".
-        static func whole(_ cents: Int64) -> String {
-            let f = NumberFormatter()
-            f.locale = locale; f.numberStyle = .decimal; f.maximumFractionDigits = 0
-            return "$" + (f.string(from: NSNumber(value: (cents + 50) / 100)) ?? "")
-        }
-        /// "Rent due Dec 14", from the first bill coming up.
-        static var nextBill: String {
-            guard let bill = summary.upcoming.first(where: { $0.kind == "bill" }) else { return "" }
-            return "\(bill.title) due \(CLIWords(locale: locale, timeZone: timeZone, now: now).day(bill.day))"
-        }
 
         static let status = CLIStatus(profile: "real", demo: false, cliLocked: false,
                                       unlockedUntil: "2026-12-10T09:14:00Z", access: "read", unlockFor: "24h",

@@ -46,7 +46,7 @@ public enum CLISessionCommands {
 
     /// Options a session never takes: they belong to one-shot runs.
     private static let refused: Set<String> = ["--json", "--csv", "--save", "--test-profile", "--no-color", "-h",
-                                               "--help", "--look"]
+                                               "--help", "--look", "--version"]
     /// The table commands run through the one-shot parser.
     private static let tableCommands: Set<String> = ["summary", "accounts", "tx", "spending", "budget", "bills",
                                                      "networth", "cashflow", "investments"]
@@ -76,7 +76,11 @@ public enum CLISessionCommands {
             return command
         }
         guard tableCommands.contains(name) else { throw unknown(name) }
-        return .run(try CLIArgumentParser.parse([name] + rest, testProfile: false))
+        let invocation = try CLIArgumentParser.parse([name] + rest, testProfile: false)
+        // Only the table itself runs here: an option that turns it into another command (as `--version` would) is
+        // refused above, and anything else that slips through is refused here.
+        guard invocation.command.name == name else { throw CLIUsageError("`/\(name)` can't run that way in a session.") }
+        return .run(invocation)
     }
 
     private static func unknown(_ name: String) -> CLIUsageError {

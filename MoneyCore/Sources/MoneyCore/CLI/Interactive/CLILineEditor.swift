@@ -42,8 +42,16 @@ public struct CLILineEditor: Equatable, Sendable {
         return .edited
     }
 
-    /// Replaces the line (a recalled or completed one); the cursor goes to the end.
+    /// Replaces the line (a completed one, say); the cursor goes to the end. It ends any walk through history: the
+    /// next ↑ starts again from the newest line, and ↓ comes back to this one.
     public mutating func set(_ text: String) {
+        browsing = nil
+        draft = ""
+        load(text)
+    }
+
+    /// Shows `text` with the cursor at its end, leaving a history walk where it is.
+    private mutating func load(_ text: String) {
         self.text = text
         cursor = text.count
     }
@@ -118,18 +126,17 @@ public struct CLILineEditor: Equatable, Sendable {
             draft = text
             browsing = history.count - 1
         }
-        if let i = browsing { set(history[i]) }
+        if let i = browsing { load(history[i]) }
     }
 
     private mutating func newer() {
         guard let i = browsing else { return }
         if i + 1 < history.count {
             browsing = i + 1
-            set(history[i + 1])
+            load(history[i + 1])
         } else {
-            browsing = nil
-            set(draft)
-            draft = ""
+            let line = draft
+            set(line)
         }
     }
 }

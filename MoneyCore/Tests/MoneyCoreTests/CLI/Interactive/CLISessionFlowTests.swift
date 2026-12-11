@@ -1,0 +1,266 @@
+import Testing
+@testable import MoneyCore
+
+@Suite("CLI session flow")
+struct CLISessionFlowTests {
+    private typealias Flow = CLISessionFlow
+
+    private func request(_ op: CLIOp, interactive: Bool = false, _ args: CLIArgs = CLIArgs()) -> CLIRequest {
+        CLIRequest(v: CLICodec.version, op: op, interactive: interactive, args: args)
+    }
+    private var statusRequest: CLIRequest { request(.status) }
+    private var sendStatus: Flow.Effect { .send(statusRequest, mayLaunch: false) }
+
+    private func ok(_ op: CLIOp) -> CLIResponse {
+        CLIResponse(v: CLICodec.version, op: op, data: .locked(CLILocked()), error: nil)
+    }
+    private func refused(_ op: CLIOp, _ kind: CLIErrorKind, _ message: String) -> CLIResponse {
+        CLIResponse(v: CLICodec.version, op: op, data: nil, error: CLIError(kind: kind, message: message))
+    }
+    private func lockedRefusal(_ op: CLIOp) -> CLIResponse { refused(op, .locked, CLIError.lockedMessage) }
+    private func cancelled(_ op: CLIOp) -> CLIResponse { refused(op, .other, CLIError.cancelledMessage) }
+    private func status(unlockFor: String = "24h", locked: Bool = false) -> CLIStatus {
+        CLIStatus(profile: "test", demo: false, cliLocked: locked, unlockedUntil: nil, access: "read",
+                  unlockFor: unlockFor, lockAfter: "5m", saveQuestions: false, syncMode: "off",
+                  lastSyncWithIPhone: nil, engine: "apple")
+    }
+    private func statusResponse(_ s: CLIStatus) -> CLIResponse {
+        CLIResponse(v: CLICodec.version, op: .status, data: .status(s), error: nil)
+    }
+    private func ask(_ question: String, newChat: Bool? = nil) -> CLIRequest {
+        request(.ask, CLIArgs(question: question, newChat: newChat))
+    }
+
+    @Test func aTableIsSentQuietlyThenTheStatusIsRefreshed() {
+        var f = Flow()
+        #expect(f.isIdle && !f.isBusy && f.phase == .idle)
+        let args = CLIArgs(limit: 3)
+        #expect(f.start(.transactions, args) == [.send(request(.transactions, args), mayLaunch: true)])
+        #expect(f.isBusy && f.phase == .working && f.awaitingAnswer)
+        #expect(f.received(ok(.transactions)) == [.finished(.response(ok(.transactions))), sendStatus])
+        #expect(!f.isBusy && !f.isIdle && f.phase == .idle && f.awaitingAnswer)
+        let s = status()
+        #expect(f.received(statusResponse(s)) == [])
+        #expect(f.isIdle && !f.awaitingAnswer && f.status == s && f.running)
+    }
+
+    @Test func lockedIsAskedAgainWithTouchID() {
+        var f = Flow()
+        _ = f.start(.summary, CLIArgs())
+        #expect(f.received(lockedRefusal(.summary)) == [.send(request(.summary, interactive: true), mayLaunch: true)])
+        #expect(f.phase == .touchID && f.isBusy)
+        #expect(f.received(ok(.summary)) == [.finished(.response(ok(.summary))), sendStatus])
+        #expect(f.phase == .idle)
+    }
+
+    @Test func aTouchIDThatWasntConfirmedIsFinal() {
+        var f = Flow()
+        _ = f.start(.summary, CLIArgs())
+        _ = f.received(lockedRefusal(.summary))
+        let notConfirmed = refused(.summary, .locked, "Touch ID wasn't confirmed.")
+        #expect(f.received(notConfirmed) == [.finished(.response(notConfirmed)), sendStatus])
+        // Even the plain locked refusal isn't sent a third time.
+        var g = Flow()
+        _ = g.start(.summary, CLIArgs())
+        _ = g.received(lockedRefusal(.summary))
+        #expect(g.received(lockedRefusal(.summary)) == [.finished(.response(lockedRefusal(.summary))), sendStatus])
+    }
+
+    @Test func onlyOpsThatNeedTheUnlockAreAskedAgain() {
+        var f = Flow()
+        _ = f.start(.lock, CLIArgs())
+        #expect(f.received(lockedRefusal(.lock)) == [.finished(.response(lockedRefusal(.lock))), sendStatus])
+        // Another kind of refusal is the answer.
+        var g = Flow()
+        _ = g.start(.budget, CLIArgs())
+        let off = refused(.budget, .notAllowed, "Command-line access is off.")
+        #expect(g.received(off) == [.finished(.response(off)), sendStatus])
+    }
+
+    @Test func unlockAndSettingsSetAskForTouchIDAtOnce() {
+        var f = Flow()
+        #expect(f.start(.unlock, CLIArgs()) == [.send(request(.unlock, interactive: true), mayLaunch: true)])
+        #expect(f.phase == .touchID)
+        var g = Flow()
+        let args = CLIArgs(key: "cli.unlock-for", value: "7d")
+        #expect(g.start(.settingsSet, args) == [.send(request(.settingsSet, interactive: true, args), mayLaunch: true)])
+        #expect(g.phase == .touchID)
+    }
+
+    @Test func unlockUnderOffDoesntSayItsWaitingForTouchID() {
+        var f = Flow()
+        _ = f.keepalive()
+        _ = f.received(statusResponse(status(unlockFor: "off")))
+        #expect(f.start(.unlock, CLIArgs()) == [.send(request(.unlock, interactive: true), mayLaunch: true)])
+        #expect(f.phase == .working)
+    }
+
+    @Test func oneRequestOnTheWireAtATime() {
+        var f = Flow()
+        #expect(f.keepalive() == [sendStatus])
+        // A question while the keepalive is out waits for its answer rather than going out behind it.
+        #expect(f.start(.ask, CLIArgs(question: "hi")) == [])
+        #expect(f.isBusy && f.phase == .working)
+        #expect(f.keepalive() == [])
+        #expect(f.start(.budget, CLIArgs()) == [])   // and nothing else starts meanwhile
+        #expect(f.received(statusResponse(status())) == [.send(ask("hi", newChat: true), mayLaunch: true)])
+        #expect(f.keepalive() == [])
+        let answer = ok(.ask)
+        #expect(f.received(answer) == [.finished(.response(answer)), sendStatus])
+        #expect(f.keepalive() == [])                 // the refresh is still out
+        _ = f.received(statusResponse(status()))
+        #expect(f.keepalive() == [sendStatus])
+    }
+
+    @Test func aStartWhileBusyIsIgnored() {
+        var f = Flow()
+        _ = f.start(.summary, CLIArgs())
+        #expect(f.start(.budget, CLIArgs()) == [])
+        #expect(f.received(ok(.summary)) == [.finished(.response(ok(.summary))), sendStatus])
+    }
+
+    @Test func stoppingSendsTheCancelFrameOnce() {
+        var f = Flow()
+        _ = f.start(.ask, CLIArgs(question: "hi"))
+        #expect(f.cancel() == [.sendCancel])
+        #expect(f.cancel() == [])
+        #expect(f.received(cancelled(.ask)) == [.finished(.stopped), sendStatus])
+        #expect(!f.isBusy)
+        #expect(f.cancel() == [])
+    }
+
+    @Test func anAnswerThatWonTheRaceIsShown() {
+        var f = Flow()
+        _ = f.start(.ask, CLIArgs(question: "hi"))
+        _ = f.cancel()
+        let answer = ok(.ask)
+        #expect(f.received(answer) == [.finished(.response(answer)), sendStatus])
+    }
+
+    @Test func stoppingTheQuietSendNeverAsksForTouchID() {
+        var f = Flow()
+        _ = f.start(.summary, CLIArgs())
+        _ = f.cancel()
+        #expect(f.received(lockedRefusal(.summary)) == [.finished(.stopped), sendStatus])
+    }
+
+    @Test func stoppingTheTouchIDWait() {
+        var f = Flow()
+        _ = f.start(.summary, CLIArgs())
+        _ = f.received(lockedRefusal(.summary))
+        #expect(f.cancel() == [.sendCancel])
+        #expect(f.received(cancelled(.summary)) == [.finished(.stopped), sendStatus])
+    }
+
+    @Test func stoppingAQueuedRequestSendsNothing() {
+        var f = Flow()
+        _ = f.keepalive()
+        _ = f.start(.ask, CLIArgs(question: "hi"))
+        #expect(f.cancel() == [.finished(.stopped)])
+        #expect(!f.isBusy)
+        #expect(f.received(statusResponse(status())) == [])
+        // That question never went out, so the next one still starts the conversation.
+        #expect(f.start(.ask, CLIArgs(question: "again")) == [.send(ask("again", newChat: true), mayLaunch: true)])
+    }
+
+    @Test func theFirstQuestionAndNewStartAConversation() {
+        var f = Flow()
+        #expect(f.start(.ask, CLIArgs(question: "one")) == [.send(ask("one", newChat: true), mayLaunch: true)])
+        _ = f.received(ok(.ask)); _ = f.received(statusResponse(status()))
+        #expect(f.start(.ask, CLIArgs(question: "two")) == [.send(ask("two"), mayLaunch: true)])
+        _ = f.received(ok(.ask)); _ = f.received(statusResponse(status()))
+        f.newConversation()
+        #expect(f.start(.ask, CLIArgs(question: "three")) == [.send(ask("three", newChat: true), mayLaunch: true)])
+    }
+
+    @Test func afterALostConnectionTheNextQuestionSaysSoOnce() {
+        var f = Flow()
+        _ = f.start(.summary, CLIArgs()); _ = f.received(ok(.summary)); _ = f.received(statusResponse(status()))
+        _ = f.start(.ask, CLIArgs(question: "one")); _ = f.received(ok(.ask)); _ = f.received(statusResponse(status()))
+        f.connectionLost()
+        // A table doesn't carry the conversation, so it doesn't say anything.
+        #expect(f.start(.budget, CLIArgs()) == [.send(request(.budget), mayLaunch: true)])
+        _ = f.received(ok(.budget)); _ = f.received(statusResponse(status()))
+        #expect(f.start(.ask, CLIArgs(question: "two"))
+            == [.note(Flow.restartedNote), .send(ask("two", newChat: true), mayLaunch: true)])
+        _ = f.received(ok(.ask)); _ = f.received(statusResponse(status()))
+        #expect(f.start(.ask, CLIArgs(question: "three")) == [.send(ask("three"), mayLaunch: true)])
+        #expect(Flow.restartedNote == "Finances restarted, so this is a new conversation.")
+    }
+
+    @Test func aConnectionLostWhileAQuestionWaitsCountsForIt() {
+        var f = Flow()
+        _ = f.start(.ask, CLIArgs(question: "one")); _ = f.received(ok(.ask)); _ = f.received(statusResponse(status()))
+        _ = f.keepalive()
+        _ = f.start(.ask, CLIArgs(question: "two"))
+        // The keepalive's connection broke while the question waited behind it.
+        f.connectionLost()
+        #expect(f.failed(CLIError(kind: .unavailable, message: "x"))
+            == [.note(Flow.restartedNote), .send(ask("two", newChat: true), mayLaunch: true)])
+    }
+
+    @Test func noNoteWhenFinancesWasNeverReached() {
+        var f = Flow()
+        _ = f.keepalive()
+        _ = f.notRunning()
+        f.connectionLost()
+        #expect(f.start(.ask, CLIArgs(question: "hi")) == [.send(ask("hi", newChat: true), mayLaunch: true)])
+    }
+
+    @Test func aFailureEndsTheRequestWithNoRefresh() {
+        var f = Flow()
+        _ = f.start(.transactions, CLIArgs())
+        let error = CLIError(kind: .unavailable, message: "Couldn't reach Finances.")
+        #expect(f.failed(error) == [.finished(.failed(error))])
+        #expect(f.isIdle && f.phase == .idle)
+        // A failure with nothing out is ignored.
+        #expect(f.failed(error) == [])
+    }
+
+    @Test func aStoppedRequestThatFailsReportsTheFailure() {
+        var f = Flow()
+        _ = f.start(.ask, CLIArgs(question: "hi"))
+        _ = f.cancel()
+        let error = CLIError(kind: .unavailable, message: "Couldn't reach Finances.")
+        #expect(f.failed(error) == [.finished(.failed(error))])
+    }
+
+    @Test func theKeepaliveNeverLaunchesAndLearnsWhetherFinancesRuns() {
+        var f = Flow()
+        #expect(f.running)
+        #expect(f.keepalive() == [.send(statusRequest, mayLaunch: false)])
+        #expect(f.notRunning() == [])
+        #expect(!f.running && f.isIdle)
+        _ = f.keepalive()
+        _ = f.received(statusResponse(status()))
+        #expect(f.running)
+        _ = f.keepalive()
+        #expect(f.failed(CLIError(kind: .unavailable, message: "x")) == [])
+        #expect(!f.running && f.isIdle)
+    }
+
+    @Test func aQuestionWaitingBehindAFailedKeepaliveGoesOut() {
+        var f = Flow()
+        _ = f.keepalive()
+        _ = f.start(.ask, CLIArgs(question: "hi"))
+        // The keepalive found Finances not running; the question may start it.
+        #expect(f.notRunning() == [.send(ask("hi", newChat: true), mayLaunch: true)])
+        #expect(f.isBusy)
+    }
+
+    @Test func aRefusedStatusLeavesNoStaleLockState() {
+        var f = Flow()
+        _ = f.keepalive()
+        _ = f.received(statusResponse(status()))
+        #expect(f.status != nil)
+        _ = f.keepalive()
+        _ = f.received(refused(.status, .notAllowed, "Command-line access is off."))
+        #expect(f.status == nil && f.running)
+    }
+
+    @Test func aResponseWithNothingOutIsDropped() {
+        var f = Flow()
+        #expect(f.received(ok(.summary)) == [])
+        #expect(f.isIdle)
+    }
+}

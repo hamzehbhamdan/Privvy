@@ -28,7 +28,7 @@ struct CLISessionCommandTests {
     }
 
     @Test func refusedFlags() {
-        for flag in ["--json", "--csv", "--save", "--test-profile", "--no-color", "-h", "--help"] {
+        for flag in ["--json", "--csv", "--save", "--test-profile", "--no-color", "-h", "--help", "--version"] {
             #expect(throws: CLIUsageError("`\(flag)` doesn't apply in a session.")) {
                 try CLISessionCommands.parse("/tx \(flag) x")
             }
@@ -38,6 +38,22 @@ struct CLISessionCommandTests {
         }
         #expect(throws: CLIUsageError("`--json` doesn't apply in a session.")) {
             try CLISessionCommands.parse("/status --json")
+        }
+    }
+
+    @Test func onlyTableCommandsRun() throws {
+        // `--version` would turn `/tx` into `finances version`: refused like the other one-shot options.
+        #expect(throws: CLIUsageError("`--version` doesn't apply in a session.")) {
+            try CLISessionCommands.parse("/tx --version")
+        }
+        #expect(throws: CLIUsageError("`--version` doesn't apply in a session.")) {
+            try CLISessionCommands.parse("/summary --version")
+        }
+        for name in ["summary", "accounts", "tx", "spending", "budget", "bills", "networth", "cashflow", "investments"] {
+            guard case .run(let invocation) = try CLISessionCommands.parse("/\(name)") else {
+                Issue.record("/\(name) didn't run a table"); continue
+            }
+            #expect(invocation.command.name == name)
         }
     }
 

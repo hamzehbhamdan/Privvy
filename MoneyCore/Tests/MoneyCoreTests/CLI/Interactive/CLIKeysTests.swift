@@ -87,6 +87,32 @@ struct CLIKeysTests {
         #expect(d.feed(Array("def\u{1B}[201~".utf8)) == [.paste("abcdef")])
     }
 
+    @Test func pasteWithNoEndIsCapped() {
+        var d = CLIKeyDecoder()
+        #expect(d.feed(Array("\u{1B}[200~".utf8)) == [])
+        // 100,000 bytes of paste over many reads: past the cap they're dropped, not kept.
+        for _ in 0 ..< 100 { #expect(d.feed(Array(repeating: UInt8(ascii: "a"), count: 1_000)) == []) }
+        // The end marker, split over two reads, still ends the paste, and what follows is a key again.
+        #expect(d.feed(Array("\u{1B}[2".utf8)) == [])
+        #expect(d.feed(Array("01~x".utf8)) == [.paste(String(repeating: "a", count: CLIKeyDecoder.pasteCap)), .char("x")])
+        #expect(CLIKeyDecoder.pasteCap == 64 * 1024)
+    }
+
+    @Test func pasteCapNeverSplitsACharacter() {
+        // "é" is two bytes; after one "a" the cap falls in the middle of one, which is left out whole.
+        var d = CLIKeyDecoder()
+        let body = "a" + String(repeating: "é", count: 40_000)
+        let keys = d.feed(Array(("\u{1B}[200~" + body + "\u{1B}[201~").utf8))
+        #expect(keys == [.paste("a" + String(repeating: "é", count: (CLIKeyDecoder.pasteCap - 1) / 2))])
+    }
+
+    @Test func pasteUnderTheCapIsWhole() {
+        var d = CLIKeyDecoder()
+        let body = String(repeating: "ab\n", count: 10_000)
+        #expect(d.feed(Array(("\u{1B}[200~" + body).utf8)) == [])
+        #expect(d.feed(Array("\u{1B}[201~".utf8)) == [.paste(body)])
+    }
+
     @Test func unknownSequencesAreDropped() {
         #expect(decode("\u{1B}[99~a") == [.char("a")])
         #expect(decode("\u{1B}[201~a") == [.char("a")])

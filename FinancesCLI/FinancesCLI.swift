@@ -39,6 +39,9 @@ enum FinancesCLI {
         }
         let json = invocation.output == .json
 
+        // Bare `finances` with a person at a terminal opens the interactive session; anything else runs as before.
+        if invocation.isBare, let terminal = Terminal.open() { Interactive.run(invocation, terminal: terminal) }
+
         switch invocation.command {
         case .help(let topic):
             finish(stdout: CLIHelp.text(topic: topic, testProfile: hasTestProfile))
@@ -119,11 +122,10 @@ enum FinancesCLI {
     /// sent. Ends the program on any failure.
     static func connect(_ invocation: CLIInvocation, mayLaunch: Bool) -> CLIClientConnection {
         let json = invocation.output == .json
-        let connection: CLIClientConnection
         // `lock` never starts the app: with it not running, the command line is already locked.
-        switch Launcher.connect(testProfile: invocation.testProfile, mayLaunch: mayLaunch) {
-        case .connected(let c):
-            connection = c
+        switch attemptConnect(invocation, mayLaunch: mayLaunch) {
+        case .connected(let connection):
+            return connection
         case .notRunning:
             let payload = CLIPayload.locked(CLILocked())
             finish(stdout: json ? CLIFormat.render(payload, as: .json)
@@ -131,15 +133,26 @@ enum FinancesCLI {
         case .failed(let error):
             fail(error.kind, error.message, json: json)
         }
+    }
+
+    /// `connect` without ending the program: the connection once the app proved who it is, `notRunning` when it isn't
+    /// running and may not be started, or the failure to show.
+    static func attemptConnect(_ invocation: CLIInvocation, mayLaunch: Bool) -> Launcher.Outcome {
+        let connection: CLIClientConnection
+        switch Launcher.connect(testProfile: invocation.testProfile, mayLaunch: mayLaunch) {
+        case .connected(let c): connection = c
+        case .notRunning: return .notRunning
+        case .failed(let error): return .failed(error)
+        }
         let check = connection.checkServer(identifier: CLINames.appIdentifier)
         guard check.passed else {
             connection.close()
             if check.guestStatus == Launcher.codeChangedStatus || check.validityStatus == Launcher.codeChangedStatus {
-                fail(.appUpdated, Launcher.updatedMessage, json: json)
+                return .failed(CLIError(kind: .appUpdated, message: Launcher.updatedMessage))
             }
-            fail(.unavailable, Launcher.unreachableMessage, json: json)
+            return .failed(CLIError(kind: .unavailable, message: Launcher.unreachableMessage))
         }
-        return connection
+        return .connected(connection)
     }
 
     /// What a failed exchange means to the person.

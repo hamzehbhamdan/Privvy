@@ -12,6 +12,13 @@ public enum CLIKey: Equatable, Sendable {
 public struct CLIKeyDecoder: Sendable {
     private var buffer: [UInt8] = []
     private var inPaste = false
+    /// The open paste's bytes so far, never more than `pasteCap`. While a paste is open, `buffer` holds only what
+    /// might be the start of its end marker, so each read is scanned once.
+    private var pasted: [UInt8] = []
+
+    /// The most of one paste that is kept. A paste whose end marker doesn't come (or comes after this many bytes)
+    /// keeps its first `pasteCap` bytes, cut at a whole character; the rest is dropped as it arrives.
+    public static let pasteCap = 64 * 1024
 
     private static let esc: UInt8 = 0x1B
     private static let pasteEnd: [UInt8] = [0x1B, 0x5B, 0x32, 0x30, 0x31, 0x7E]   // ESC [ 2 0 1 ~
@@ -25,8 +32,16 @@ public struct CLIKeyDecoder: Sendable {
         var i = 0
         while i < buffer.count {
             if inPaste {
-                guard let end = Self.find(Self.pasteEnd, in: buffer, from: i) else { break }
-                keys.append(.paste(String(decoding: buffer[i ..< end], as: UTF8.self)))
+                guard let end = Self.find(Self.pasteEnd, in: buffer, from: i) else {
+                    // No end yet: keep back only what could begin the end marker; the rest is pasted text.
+                    let held = Self.markerStart(in: buffer, from: i)
+                    takePasted(buffer[i ..< buffer.count - held])
+                    i = buffer.count - held
+                    break
+                }
+                takePasted(buffer[i ..< end])
+                keys.append(.paste(Self.wholeCharacters(pasted)))
+                pasted = []
                 i = end + Self.pasteEnd.count
                 inPaste = false
                 continue
@@ -138,6 +153,31 @@ public struct CLIKeyDecoder: Sendable {
         if params.isEmpty { return .key(plain, length) }
         if params == "1;3" || params == "1;5" { return .key(word, length) }
         return .drop(length)
+    }
+
+    /// Adds to the open paste what fits under the cap; the rest is dropped.
+    private mutating func takePasted(_ bytes: ArraySlice<UInt8>) {
+        let room = Self.pasteCap - pasted.count
+        if room > 0 { pasted.append(contentsOf: bytes.prefix(room)) }
+    }
+
+    /// How many bytes at the end of `buffer` (from `start` on) could be the first part of the paste end marker.
+    private static func markerStart(in buffer: [UInt8], from start: Int) -> Int {
+        var n = min(pasteEnd.count - 1, buffer.count - start)
+        while n > 0, !buffer[(buffer.count - n)...].elementsEqual(pasteEnd.prefix(n)) { n -= 1 }
+        return n
+    }
+
+    /// The pasted bytes as text, leaving out a character the cap cut short at the end.
+    private static func wholeCharacters(_ bytes: [UInt8]) -> String {
+        var end = bytes.count
+        var lead = end - 1
+        while lead >= 0, end - lead < 4, bytes[lead] & 0xC0 == 0x80 { lead -= 1 }
+        if lead >= 0, bytes[lead] >= 0xC0 {
+            let length = bytes[lead] >= 0xF0 ? 4 : (bytes[lead] >= 0xE0 ? 3 : 2)
+            if end - lead < length { end = lead }
+        }
+        return String(decoding: bytes[..<end], as: UTF8.self)
     }
 
     private static func find(_ needle: [UInt8], in hay: [UInt8], from start: Int) -> Int? {
