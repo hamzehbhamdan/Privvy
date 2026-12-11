@@ -17,7 +17,7 @@ struct MacDeviceSyncSettings: View {
         let sync = app.deviceSync
         Form {
             Section {
-                ForEach(DeviceSyncChoice.all) { choice in
+                ForEach(DeviceSyncChoice.all(recoveryOn: sync.isRecoveryOn)) { choice in
                     DeviceSyncModeRow(choice: choice, selected: sync.mode == choice.mode,
                                       note: DeviceSyncChoice.note(for: choice.mode, sync: sync)) {
                         choose(choice.mode)
@@ -28,7 +28,9 @@ struct MacDeviceSyncSettings: View {
             } header: {
                 Text("Sync with iPhone")
             } footer: {
-                Text("Your iPhone links and refreshes your banks, and this Mac gets them from it. Categories, notes, rules and budgets you change on either one reach the other. Bank sign-ins and Plaid keys stay on your iPhone.")
+                // This Mac can't tell whether the iPhone's recovery key is on (with sync off it has no group), so the line
+                // says when the sign-ins go to iCloud.
+                Text("Your iPhone links and refreshes your banks, and this Mac gets them from it. Categories, notes, rules and budgets you change on either one reach the other. " + DeviceSyncWording.Keys.signInsOnIPhone)
                     .settingsFooter()
             }
             .disabled(app.isDemo)
@@ -71,7 +73,7 @@ struct MacDeviceSyncSettings: View {
                 Section {
                     DeviceSyncDevices(addDevice: { showCode(sync) }, leaveSync: { confirmOff = true })
                 } footer: {
-                    Text(DeviceSyncWording.Keys.encryptedNote).settingsFooter()
+                    Text(DeviceSyncWording.Keys.encryptedNote(recoveryOn: sync.isRecoveryOn)).settingsFooter()
                 }
             }
         }
@@ -184,6 +186,10 @@ private struct MacPairingCodeSheet: View {
         VStack(spacing: 16) {
             Text("Pair iPhone").font(.system(size: 17, weight: .semibold))
             DeviceSyncJoinCode(joined: joined, showNew: showNew)
+            Text(DeviceSyncWording.Keys.keepOpenWhileJoining)
+                .font(.system(size: 12)).foregroundStyle(Theme.muted)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

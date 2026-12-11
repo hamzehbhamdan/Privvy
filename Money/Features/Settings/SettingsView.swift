@@ -164,7 +164,12 @@ struct SettingsView: View {
             }
             }
             Callout {
-                Text("Your data stays on this phone. Plaid keys and bank sign-ins are kept in the Keychain and never leave the device. The app has no analytics.")
+                // With the recovery key on, the main's bank sign-ins also go to iCloud, sealed to it (design §8).
+                let sync = app.deviceSync
+                let signIns = sync.isMain && sync.isRecoveryOn
+                    ? DeviceSyncWording.Keys.signIns(recoveryOn: true, this: "phone")
+                    : "Plaid keys and bank sign-ins are kept in the Keychain and never leave the device."
+                Text(DeviceSyncWording.Keys.dataStays(this: "phone") + " " + signIns + " The app has no analytics.")
             }
         }
         .inlineTitle()

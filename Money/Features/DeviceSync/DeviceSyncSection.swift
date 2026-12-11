@@ -30,16 +30,20 @@ enum DeviceSyncID {
 /// The three ways to sync, in Settings' words.
 struct DeviceSyncChoice: Identifiable {
     let mode: DeviceSyncMode
+    /// The group's recovery key is on: the iCloud line says it opens the copy too.
+    var recoveryOn = false
     var id: DeviceSyncMode { mode }
 
-    static let all = DeviceSyncMode.allCases.map(DeviceSyncChoice.init)
+    static func all(recoveryOn: Bool) -> [DeviceSyncChoice] {
+        DeviceSyncMode.allCases.map { DeviceSyncChoice(mode: $0, recoveryOn: recoveryOn) }
+    }
 
     var title: String { mode.title }
 
     var detail: String? {
         switch mode {
         case .off: nil
-        case .iCloud: DeviceSyncWording.Keys.iCloudChoiceDetail
+        case .iCloud: DeviceSyncWording.Keys.iCloudChoiceDetail(recoveryOn: recoveryOn)
         case .nearby: "Directly between your iPhone and Mac. Nothing leaves them."
         }
     }
@@ -174,24 +178,45 @@ struct DeviceSyncSection: View {
     @State private var confirmUndo = false
     @State private var recovering = false
     @State private var restoring = false
+    @State private var confirmOff = false
 
-    static let info = "Your iPhone links and refreshes your banks, and your Mac gets them from it. Categories, notes, rules and budgets you change on either one reach the other. Bank sign-ins and Plaid keys never leave this phone.\n\nNearby needs Finances open on your Mac, on the same Wi-Fi or close by. " + DeviceSyncWording.Keys.iCloudInfo
+    /// The card's info. With the recovery key on, the bank sign-ins also go to iCloud, sealed to it (design §8).
+    static func info(recoveryOn: Bool) -> String {
+        "Your iPhone links and refreshes your banks, and your Mac gets them from it. Categories, notes, rules and budgets you change on either one reach the other. "
+            + DeviceSyncWording.Keys.signIns(recoveryOn: recoveryOn, this: "phone")
+            + "\n\nNearby needs Finances open on your Mac, on the same Wi-Fi or close by. "
+            + DeviceSyncWording.Keys.iCloudInfo(recoveryOn: recoveryOn)
+    }
+
+    /// What Off does on the main, if there's anything to say (`DeviceSyncWording.Keys.turnOffMainNote`).
+    private func offNote(_ sync: DeviceSyncController) -> String? {
+        guard sync.isOn, sync.isMain else { return nil }
+        return DeviceSyncWording.Keys.turnOffMainNote(otherAdded: sync.members.count > 1, recoveryOn: sync.isRecoveryOn,
+                                                      this: Device.model, other: sync.otherDevice)
+    }
 
     var body: some View {
         let sync = app.deviceSync
-        Card("Sync with Mac", info: Self.info) {
-            // "On" only once there's a Mac to sync with: Nearby without a pairing says "Not paired".
-            if let pill = DeviceSyncWording.headerPill(mode: sync.mode, isPaired: sync.isPaired) {
+        Card("Sync with Mac", info: Self.info(recoveryOn: sync.isRecoveryOn)) {
+            // "On" only once there's a Mac to sync with: Nearby without a pairing says "Not paired", and a device that
+            // needs one new scan says so, as the section does.
+            if let pill = DeviceSyncWording.headerPill(mode: sync.mode, isPaired: sync.isPaired,
+                                                       needsNewScan: sync.groupStatus == .needsNewScan) {
                 StatusTag(text: pill, tone: pill == "On" ? .good : .neutral)
             }
         } content: {
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 12) {
-                    ForEach(DeviceSyncChoice.all) { choice in
+                    ForEach(DeviceSyncChoice.all(recoveryOn: sync.isRecoveryOn)) { choice in
                         DeviceSyncModeRow(choice: choice, selected: sync.mode == choice.mode,
                                           note: DeviceSyncChoice.note(for: choice.mode, sync: sync)) {
                             guard choice.mode != sync.mode else { return }
-                            Task { await sync.setMode(choice.mode) }
+                            // Off on the main asks first, as the Mac's does: it closes the group.
+                            if choice.mode == .off, offNote(sync) != nil {
+                                confirmOff = true
+                            } else {
+                                Task { await sync.setMode(choice.mode) }
+                            }
                         } extra: {
                             EmptyView()
                         }
@@ -218,7 +243,7 @@ struct DeviceSyncSection: View {
                     // Join works in either mode: the devices, "Add a device…", "Pair again", Leave.
                     DeviceSyncDevices(addDevice: { scanning = true }, leaveSync: { confirmLeave = true })
                     if sync.mode == .iCloud && sync.isMain { recoveryRow(sync) }
-                    Text(DeviceSyncWording.Keys.encryptedNote)
+                    Text(DeviceSyncWording.Keys.encryptedNote(recoveryOn: sync.isRecoveryOn))
                         .font(Typography.tiny).foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -247,6 +272,11 @@ struct DeviceSyncSection: View {
         .deviceSyncOldCopyPrompt(active: !restoring)
         .confirmationDialog("Leave sync?", isPresented: $confirmLeave, titleVisibility: .visible) {
             Button("Leave", role: .destructive) { Task { await sync.leave() } }
+        }
+        .confirmationDialog("Turn off sync?", isPresented: $confirmOff, titleVisibility: .visible) {
+            Button("Turn off", role: .destructive) { Task { await sync.setMode(.off) } }
+        } message: {
+            Text(offNote(sync) ?? "")
         }
         .confirmationDialog("Undo the first sync?", isPresented: $confirmUndo, titleVisibility: .visible) {
             Button("Undo first sync", role: .destructive) { Task { await sync.undoFirstSync() } }

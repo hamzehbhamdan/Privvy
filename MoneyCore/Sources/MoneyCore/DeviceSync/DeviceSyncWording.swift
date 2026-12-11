@@ -100,10 +100,11 @@ public enum DeviceSyncWording {
     }
 
     /// The pill beside Sync's title: nil while off, "On" once there's something to sync with, "Not paired" while
-    /// Nearby waits for a pairing.
-    public static func headerPill(mode: DeviceSyncMode, isPaired: Bool) -> String? {
+    /// Nearby waits for a pairing, and "Needs a new scan" while the section says sync needs one (`needsNewScan`).
+    public static func headerPill(mode: DeviceSyncMode, isPaired: Bool, needsNewScan: Bool = false) -> String? {
         switch mode {
         case .off: nil
+        case _ where needsNewScan: "Needs a new scan"
         case .nearby where !isPaired: "Not paired"
         case .nearby, .iCloud: "On"
         }

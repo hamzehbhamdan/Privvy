@@ -151,6 +151,16 @@ import Testing
         #expect(DeviceSyncWording.headerPill(mode: .iCloud, isPaired: false) == "On")
     }
 
+    /// Final review, minor 6: while the section says "Sync needs one new scan…", the pill says the same, in either
+    /// mode, never "Not paired" or "On". Off still shows none.
+    @Test func theHeaderPillMatchesANeededNewScan() {
+        for mode in [DeviceSyncMode.nearby, .iCloud] {
+            #expect(DeviceSyncWording.headerPill(mode: mode, isPaired: false, needsNewScan: true) == "Needs a new scan")
+        }
+        #expect(DeviceSyncWording.headerPill(mode: .off, isPaired: false, needsNewScan: true) == nil)
+        #expect(DeviceSyncWording.headerPill(mode: .nearby, isPaired: false, needsNewScan: false) == "Not paired")
+    }
+
     /// A Delete all data that stopped part way after it turned sync off says so (m4); one that hadn't, doesn't.
     @Test func aStoppedDeleteAllSaysSyncWasTurnedOff() {
         let stopped = "Couldn't disconnect Test Bank. Nothing was deleted. Try again when you're online."
@@ -210,8 +220,9 @@ import Testing
         #expect(K.iCloudChoiceDetail == "Works anywhere. Encrypted on your devices with a key only your devices have. Apple can't read it.")
         #expect(K.iCloudInfo == "iCloud works anywhere, encrypted on your devices with a key only your devices have. Apple can't read it.")
         #expect(K.newRecoveryKeyOffer == "Make a new recovery key so you can restore again.")
+        // Final review, minor 5: the Mac's button reads "Pair iPhone…" or, needing a new scan, "Pair again".
         #expect(K.scannerInstruction
-            == "On your Mac, choose Pair iPhone in Settings \u{203A} Sync, then point this camera at its code.")
+            == "On your Mac, choose Pair iPhone or Pair again in Settings \u{203A} Sync. Point this camera at its code.")
         #expect(K.restoring == "Restoring\u{2026}")
         for s in [K.scanThis(onYour: "Mac"), K.newRecoveryKeyOffer, K.scannerInstruction] { #expect(isPlainSentence(s), "\(s)") }
     }
@@ -268,6 +279,99 @@ import Testing
         #expect(DeviceSyncWording.problem(for: DeviceSyncError.unsupportedVersion(3), during: .syncing,
                                           thisDevice: "iPhone", otherDevice: "Mac")
             == "Update Finances on your iPhone and Mac so they can sync.")
+    }
+
+    // MARK: Final review fix wave (2026-12-11)
+
+    /// The sentences of a line, each with its full stop.
+    func sentences(_ s: String) -> [String] {
+        let parts = s.components(separatedBy: ". ")
+        return parts.enumerated().map { i, part in i < parts.count - 1 ? part + "." : part }
+    }
+
+    /// I5: while the recovery key is on, the encryption line says the recovery key opens the iCloud copy too, never
+    /// "a key only your devices have". Off, it's design §12's line, word for word.
+    @Test func theEncryptionLineNamesTheRecoveryKeyWhileItsOn() {
+        typealias K = DeviceSyncWording.Keys
+        let on = "Encrypted on your devices. Only your devices and your recovery key can open it. Apple can't read it."
+        #expect(K.encryptedNoteWithRecovery == on)
+        #expect(K.encryptedNote(recoveryOn: true) == on)
+        #expect(K.encryptedNote(recoveryOn: false) == K.encryptedNote)
+        #expect(K.iCloudChoiceDetail(recoveryOn: true) == "Works anywhere. " + on)
+        #expect(K.iCloudChoiceDetail(recoveryOn: false) == K.iCloudChoiceDetail)
+        #expect(K.iCloudInfo(recoveryOn: true)
+            == "iCloud works anywhere, encrypted on your devices. Only your devices and your recovery key can open it. Apple can't read it.")
+        #expect(K.iCloudInfo(recoveryOn: false) == K.iCloudInfo)
+        #expect(isPlainSentence(on))
+        for s in [K.encryptedNote(recoveryOn: true), K.iCloudChoiceDetail(recoveryOn: true), K.iCloudInfo(recoveryOn: true)] {
+            #expect(!s.contains("only your devices have"), "\(s)")
+            #expect(s.hasSuffix("Apple can't read it."))
+        }
+    }
+
+    /// C1: no line says the bank sign-ins never leave while the recovery key is on, as the main then puts them in
+    /// iCloud, sealed to the key. The Plaid keys never leave either way. The Mac can't tell whether the key is on, so its
+    /// line says when they go. Each sentence is plain.
+    @Test func bankSignInsAreSaidToGoToICloudOnlyWithTheRecoveryKey() {
+        typealias K = DeviceSyncWording.Keys
+        #expect(K.signIns(recoveryOn: false, this: "phone") == "Bank sign-ins and Plaid keys never leave this phone.")
+        #expect(K.signIns(recoveryOn: true, this: "phone")
+            == "Plaid keys never leave this phone. Bank sign-ins also go to iCloud, sealed to your recovery key.")
+        #expect(K.signIns(recoveryOn: true, this: "Mac")
+            == "Plaid keys never leave this Mac. Bank sign-ins also go to iCloud, sealed to your recovery key.")
+        #expect(K.signInsOnIPhone
+            == "Plaid keys stay on your iPhone. Bank sign-ins do too, unless the recovery key is on: then a copy sealed to it goes to iCloud.")
+        #expect(K.dataStays(this: "phone") == "Your data stays on this phone unless you turn on sync.")
+        #expect(K.dataStays(this: "Mac") == "Your data stays on this Mac unless you turn on sync.")
+        #expect(!K.signIns(recoveryOn: true, this: "phone").contains("sign-ins and Plaid keys never leave"))
+        let lines = [K.signIns(recoveryOn: false, this: "phone"), K.signIns(recoveryOn: true, this: "phone"),
+                     K.signInsOnIPhone, K.dataStays(this: "Mac")]
+        for s in lines.flatMap(sentences) { #expect(isPlainSentence(s), "\(s)") }
+    }
+
+    /// I7 and minor 10: the restore says what it replaces, asks first when there's something to replace, and says why
+    /// it stopped in a sentence of its own, never the general "Couldn't sync".
+    @Test func theRestoreSaysWhatItReplacesAndWhyItStopped() {
+        typealias K = DeviceSyncWording.Keys
+        #expect(K.restoreReplaces(this: "iPhone") == "This replaces your data on this iPhone with your copy from iCloud.")
+        #expect(K.replacePrompt(this: "iPhone") == "Replace what's on this iPhone?")
+        #expect(K.restoreSignIn == "Sign in to iCloud, then try again.")
+        #expect(K.restoreCopyClosed == "Sync was turned off for that copy, or it was removed from iCloud. It can't be restored.")
+        #expect(K.restoreNoMainCopy(device: "iPhone") == "Your old iPhone's data isn't in iCloud, so it can't be restored.")
+        #expect(K.restoreUnavailable(this: "iPhone") == "Restore isn't available on this iPhone right now.")
+        #expect(K.iCloudUnreachable == "Couldn't reach iCloud. Try again later.")
+        let said = [K.restoreReplaces(this: "iPhone"), K.restoreSignIn, K.restoreCopyClosed,
+                    K.restoreNoMainCopy(device: "iPhone"), K.restoreUnavailable(this: "iPhone"), K.iCloudUnreachable]
+        for s in said {
+            #expect(isPlainSentence(s), "\(s)")
+            #expect(s != DeviceSyncWording.fallback && s != K.wrongRecoveryKey)
+        }
+    }
+
+    /// Minor 7: Off on the main says what happens, and only what's true: the other device stops getting changes once
+    /// it has been added, and a recovery key on stops working, its iCloud copy deleted. Nothing to say: no question.
+    @Test func offOnTheMainSaysWhatHappens() {
+        typealias K = DeviceSyncWording.Keys
+        #expect(K.turnOffMainNote(otherAdded: false, recoveryOn: false, this: "iPhone", other: "Mac") == nil)
+        #expect(K.turnOffMainNote(otherAdded: true, recoveryOn: false, this: "iPhone", other: "Mac")
+            == "Your Mac stops getting changes from this iPhone.")
+        #expect(K.turnOffMainNote(otherAdded: false, recoveryOn: true, this: "iPhone", other: "Mac")
+            == "Your recovery key stops working, and its copy in iCloud is deleted.")
+        let both = K.turnOffMainNote(otherAdded: true, recoveryOn: true, this: "iPhone", other: "Mac")
+        #expect(both == "Your Mac stops getting changes from this iPhone. Your recovery key stops working, and its copy in iCloud is deleted.")
+        for s in sentences(both ?? "") { #expect(isPlainSentence(s), "\(s)") }
+    }
+
+    /// Minor 17: the code that couldn't be drawn says so, and the Mac's code sheet says to keep Finances open.
+    @Test func theJoinCodeLinesAreSpecific() {
+        typealias K = DeviceSyncWording.Keys
+        #expect(K.codeNotShown == "Couldn't show the code. Close this and try again.")
+        #expect(K.keepOpenWhileJoining
+            == "Keep this Mac's Finances open while your iPhone connects. Show this code only to your own iPhone.")
+        for s in [K.codeNotShown, K.keepOpenWhileJoining] {
+            #expect(isPlainSentence(s), "\(s)")
+            #expect(s != DeviceSyncWording.fallback)
+        }
     }
 
     /// A join code with a newer prefix is a newer version, never "not a pairing code".

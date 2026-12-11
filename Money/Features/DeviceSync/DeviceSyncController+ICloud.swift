@@ -291,8 +291,10 @@ extension DeviceSyncController {
     }
 
     /// A manifest of this group in a newer format says to update (the neutral sentence: which device is older isn't
-    /// known from it), until a bundle opens again. v1 records under another engine ID than any member's are an older
-    /// Finances still syncing the old way: the line names the other device to update.
+    /// known from it), until a bundle opens again. v1 records under another engine ID than any member's are a device
+    /// that hasn't joined since the update: an older Finances still syncing the old way, or an updated one that hasn't
+    /// scanned again (its old records stay until it joins). The app can't tell which, so the line is the neutral
+    /// "Sync needs one new scan…" (final review, minor 14).
     func noteICloudVersions(_ t: ICloudTransport) {
         guard let g = keyring?.group, let state else { return }
         if let v = t.newerFormat(group: g.groupID) {
@@ -302,7 +304,7 @@ extension DeviceSyncController {
         }
         let members = Set(g.members.map(\.engineID)).union([state.deviceID])
         let oldOnes = t.legacyEngineIDs().subtracting(members)
-        let line = DeviceSyncWording.Keys.update(device: otherDevice)
+        let line = DeviceSyncWording.Keys.needsNewScan
         if !oldOnes.isEmpty {
             setProblem(line)
         } else if lastProblem == line {

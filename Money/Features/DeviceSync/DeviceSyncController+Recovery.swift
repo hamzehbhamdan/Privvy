@@ -1,3 +1,4 @@
+import CloudKit
 import Foundation
 import MoneyCore
 import os
@@ -12,12 +13,29 @@ extension DeviceSyncController {
     /// This device's group has a recovery key.
     var isRecoveryOn: Bool { keyring?.group?.recoveryKey != nil }
 
+    /// Why a restore stopped, where `DeviceSyncError` has no case that says it (final review, minor 10).
+    enum RestoreFailure: Error, Equatable {
+        /// No iCloud account is signed in.
+        case signedOut
+        /// No copy of the old main's data opened.
+        case noMainCopy
+
+        var sentence: String {
+            switch self {
+            case .signedOut: DeviceSyncWording.Keys.restoreSignIn
+            case .noMainCopy: DeviceSyncWording.Keys.restoreNoMainCopy(device: Device.model)
+            }
+        }
+    }
+
     /// "Restore with recovery key" is offered: on a device that can hold the bank links, with no group (a keyring that
     /// can't be read now is never "no group") and no bank linked here (the import replaces the store, and would leave a
     /// linked bank's token behind), with sync off or in iCloud mode. A device that may lead makes its group as soon as
     /// iCloud is on (carry 23), so in practice it runs from Off, as Task 13's simulation does, and turns iCloud on.
+    /// Never in the sync test profile, which is barred from iCloud.
     var canRestore: Bool {
-        guard canHoldBankLinks, mode != .nearby, let app, !app.isDemo, !app.hasBanksLinkedHere else { return false }
+        guard canHoldBankLinks, mode != .nearby, !AppProfile.isSyncTest, let app, !app.isDemo,
+              !app.hasBanksLinkedHere else { return false }
         if case .failure? = keyringRead { return false }
         return keyring?.group == nil
     }
@@ -119,7 +137,11 @@ extension DeviceSyncController {
         guard try currentKeyring()?.group == nil, canRestore else { throw DeviceSyncError.notInGroup }
         if wasOff {
             await checkICloud()
-            guard iCloudAvailable == true else { throw DeviceSyncError.connectionFailed }
+            if iCloudAvailable != true {
+                // Signed out says so; iCloud unavailable for any other reason is iCloud not reached.
+                if await ICloudTransport.accountStatus() == .noAccount { throw RestoreFailure.signedOut }
+                throw DeviceSyncError.connectionFailed
+            }
         }
         guard let t = ensureTransport(outsideICloudMode: true) else { throw DeviceSyncError.connectionFailed }
         try await t.fetchNow()
@@ -162,7 +184,7 @@ extension DeviceSyncController {
                   bundle.deviceID == member.engineID, bundle.role == member.role else { continue }
             if member.deviceID == recovered.mainID { mainBundle = bundle } else { others.append(bundle) }
         }
-        guard let mainBundle, mainBundle.role == role else { throw DeviceSyncError.notInGroup }
+        guard let mainBundle, mainBundle.role == role else { throw RestoreFailure.noMainCopy }
         let banks = pieces.lazy.compactMap { item -> Data? in
             if case .recoveryBanks(let d) = item { return d }
             return nil

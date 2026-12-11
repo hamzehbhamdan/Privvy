@@ -245,7 +245,7 @@ struct DeviceSyncJoinCode: View {
                         .accessibilityLabel("Pairing code")
                         .accessibilityIdentifier(DeviceSyncID.qrCode)
                 } else {
-                    Text(DeviceSyncWording.fallback).foregroundStyle(Theme.rust)
+                    Text(DeviceSyncWording.Keys.codeNotShown).foregroundStyle(Theme.rust)
                 }
                 Text(DeviceSyncWording.Keys.worksOnce(secondsLeft: code.secondsLeft))
                     .font(.system(size: 12).monospacedDigit()).foregroundStyle(Theme.muted)

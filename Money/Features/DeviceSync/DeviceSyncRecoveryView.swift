@@ -6,7 +6,7 @@ import SwiftUI
 //
 // The recovery key is a secret. It is shown once, on screen only: never copied, saved, logged or put in an
 // accessibility label beyond what VoiceOver reads to the person. What the screen holds of it lives in `@State` that is
-// cleared when the screen goes away , and the controller's copy is dropped then too
+// cleared when the screen goes away, and the controller's copy is dropped then too
 // (`discardPendingRecoveryKey`).
 
 extension DeviceSyncController {
@@ -156,7 +156,8 @@ struct DeviceSyncRecoveryView: View {
     }
 }
 
-/// "Restore with recovery key": type the key, and the old group's data and bank links come back on this iPhone.
+/// "Restore with recovery key": type the key, and the old group's data and bank links come back on this iPhone. The
+/// import replaces what's here (`StoreActor.importPayload`), so the sheet says so, and asks first when there's data here.
 struct DeviceSyncRestoreView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
@@ -165,12 +166,23 @@ struct DeviceSyncRestoreView: View {
     @State private var restored = false
     @State private var working = false
     @State private var error: String?
+    @State private var confirmReplace = false
+
+    /// Something here the import would replace: a bank, account, transaction, rule, budget, asset or merchant match.
+    private var hasData: Bool {
+        let l = app.ledger
+        return !(l.items.isEmpty && l.accounts.isEmpty && l.transactions.isEmpty && l.rules.isEmpty && l.budgets.isEmpty
+                 && l.manualAssets.isEmpty && l.merchantMap.isEmpty)
+    }
 
     var body: some View {
         let sync = app.deviceSync
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    Text(DeviceSyncWording.Keys.restoreReplaces(this: Device.model))
+                        .font(Typography.sub).foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                     TextField("Recovery key", text: $typed, axis: .vertical)
                         .font(.system(size: 15, design: .monospaced))
                         .autocaps(.characters)
@@ -180,7 +192,9 @@ struct DeviceSyncRestoreView: View {
                         .background(.white, in: .rect(cornerRadius: 10))
                         .privacySensitive()
                         .disabled(working)
-                    Button(DeviceSyncWording.Keys.restoreTitle) { restore(sync) }
+                    Button(DeviceSyncWording.Keys.restoreTitle) {
+                        if hasData { confirmReplace = true } else { restore(sync) }
+                    }
                         .buttonStyle(.pill)
                         .disabled(typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || working)
                         .accessibilityIdentifier(DeviceSyncID.restoreRow)
@@ -196,6 +210,10 @@ struct DeviceSyncRestoreView: View {
                     }
                 }
                 .padding(20)
+                .alert(DeviceSyncWording.Keys.replacePrompt(this: Device.model), isPresented: $confirmReplace) {
+                    Button("Replace", role: .destructive) { restore(sync) }
+                    Button("Cancel", role: .cancel) {}
+                }
             }
             .background(Theme.fill)
             .navigationTitle(DeviceSyncWording.Keys.restoreTitle)
@@ -232,13 +250,21 @@ struct DeviceSyncRestoreView: View {
         }
     }
 
-    /// A key that doesn't match says so; a newer version says to update; anything else is the general line (the
-    /// device sentences name the other device, which a restore doesn't have).
+    /// Why the restore stopped, in a sentence of its own: a key that doesn't match, no iCloud account, iCloud not
+    /// reached, a copy closed or gone, no copy of the old main's data, a restore not offered here any more, a newer
+    /// version, a locked iPhone. Anything else is the general line (the device sentences name the other device, which a
+    /// restore doesn't have).
     private static func sentence(for error: Error) -> String {
+        typealias K = DeviceSyncWording.Keys
+        if let failure = error as? DeviceSyncController.RestoreFailure { return failure.sentence }
+        if error is DeviceSyncController.ControllerError { return DeviceSyncController.sentence(for: error, during: .syncing) }
         switch error as? DeviceSyncError {
-        case .malformed?, .forged?: DeviceSyncWording.Keys.wrongRecoveryKey
-        case .unsupportedVersion?: DeviceSyncController.sentence(for: error, during: .syncing)
-        default: DeviceSyncWording.fallback
+        case .malformed?, .forged?: return K.wrongRecoveryKey
+        case .groupClosed?: return K.restoreCopyClosed
+        case .notInGroup?: return K.restoreUnavailable(this: Device.model)
+        case .connectionFailed?, .timedOut?: return K.iCloudUnreachable
+        case .unsupportedVersion?, .filesUnavailable?: return DeviceSyncController.sentence(for: error, during: .syncing)
+        default: return DeviceSyncWording.fallback
         }
     }
 }
