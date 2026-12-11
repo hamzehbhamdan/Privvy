@@ -171,4 +171,27 @@ struct CLIInlineScreenTests {
         let f = s.frame(width: 80, color: false)
         #expect(f.lines.last?.trimmingCharacters(in: .whitespaces) == "/ for commands")
     }
+
+    @Test func controlAndBidiCharactersAreNeverDrawn() {
+        let nasty = "\u{1B}[31mhi\tthere\u{9B}x\u{202E}y\u{2066}z"
+        for viaPaste in [false, true] {
+            var s = CLIInlineScreen()
+            if viaPaste { _ = s.handle(.paste(nasty)) } else { for c in nasty { _ = s.handle(.char(c)) } }
+            for width in [80, 30, 12] {
+                for color in [false, true] {
+                    let f = s.frame(width: width, color: color)
+                    let all = f.lines.joined()
+                    #expect(!all.contains("\u{9B}") && !all.contains("\u{202E}") && !all.contains("\u{2066}"))
+                    #expect(!all.contains("\t") && !all.contains("\u{1B}[31m"))
+                    for line in f.lines[0 ..< 3] { #expect(w(line) == width) }
+                    let col = f.cursorColumn ?? -1
+                    #expect(col > 0 && col < width - 1)
+                }
+            }
+        }
+        var s = CLIInlineScreen()
+        for c in "a\u{1B}b" { _ = s.handle(.char(c)) }
+        #expect(s.frame(width: 80, color: false).lines[1].hasPrefix("│ › a·b"))
+        #expect(s.frame(width: 80, color: false).cursorColumn == 7)
+    }
 }

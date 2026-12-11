@@ -94,6 +94,17 @@ public struct CLIInlineScreen: Equatable, Sendable {
 
     // MARK: Frame
 
+    /// A Character that holds a control scalar (C0, C1) or a bidi formatting scalar is drawn as "·", so what the
+    /// person typed can't carry a terminal code or reorder the line. One Character in, one out: the cursor holds.
+    private static func drawable(_ c: Character) -> Character {
+        let bidi: Set<UInt32> = [0x061C, 0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E,
+                                 0x2066, 0x2067, 0x2068, 0x2069]
+        let bad = c.unicodeScalars.contains {
+            $0.properties.generalCategory == .control || bidi.contains($0.value)
+        }
+        return bad ? "·" : c
+    }
+
     public func frame(width: Int, color: Bool) -> CLIFrame {
         guard width > 0 else { return CLIFrame(lines: []) }
         func printed(_ spans: [CLISpan]) -> String { CLILine(spans: spans).printed(color: color) }
@@ -126,7 +137,7 @@ public struct CLIInlineScreen: Equatable, Sendable {
 
         // " › " takes three columns after the border, and one is kept free before the right border.
         let room = width - 6
-        let chars = Array(editor.text)
+        let chars = Array(editor.text).map(Self.drawable)
         let start = max(0, editor.cursor - (room - 1))
         let shown = String(chars[start ..< min(chars.count, start + room)])
         let rule = String(repeating: "─", count: width - 2)
