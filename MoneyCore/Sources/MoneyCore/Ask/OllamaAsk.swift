@@ -34,7 +34,7 @@ public struct OllamaAsk {
     /// made-up one. `progress` hears what's happening, for the line under the question.
     public func answer(_ question: String, history: [(question: String, answer: String)], data: AskData, context: AskContext,
                        known: [Cents], progress: @escaping @MainActor (String) -> Void) async throws -> Outcome {
-        var messages: [OllamaMessage] = [.init(role: .system, content: Self.instructions(today: data.today))]
+        var messages: [OllamaMessage] = [.init(role: .system, content: AskInstructions.ollama(today: data.today))]
         for h in history.suffix(Self.historyLimit) {
             messages.append(.init(role: .user, content: h.question))
             messages.append(.init(role: .assistant, content: h.answer))
@@ -140,47 +140,6 @@ public struct OllamaAsk {
         let list = figures.prefix(4).map { MoneyFormat.string($0) }.joined(separator: ", ")
         return "Check before answering: \(list) didn't come from any tool result. Call the tools that give the figures you need, "
             + "use calculate for any arithmetic, then answer again using only figures from tool results."
-    }
-
-    // MARK: Instructions
-
-    static func instructions(today: DayKey) -> String {
-        let lastMonth = today.monthKey.adding(months: -1)
-        return """
-        You are the assistant in Finances, a private money app. You answer the person's questions about their own \
-        money with tools that read their data on this Mac.
-        Today is \(DayKey.weekdayNames[today.weekday]), \(MonthKey.fullNames[today.month - 1]) \(today.day), \(today.year) (\(today.iso)). \
-        This month is \(today.monthKey.firstDay.iso) to \(today.iso). Last month is \(lastMonth.firstDay.iso) to \(lastMonth.lastDay.iso). \
-        The last 30 days are \(today.adding(days: -29).iso) to \(today.iso). This year is \(DayKey(today.year, 1, 1).iso) to \(today.iso). \
-        Dates are yyyy-mm-dd. With no dates named, use this month. A follow-up like "what about Starbucks?" keeps the \
-        dates of the question before it.
-
-        Which tool: spending for how much they spent on anything; categoryBreakdown for where it went by category; \
-        monthlyTotals for spending month by month; merchantProfile for one store; cashFlow or income for money in, \
-        money left over and saving; budgetStatus for the budget; subscriptions and recurring for bills; accounts, \
-        netWorth and investments for balances; findTransactions to count purchases; showChart to draw a chart; \
-        exportData when they ask for a file, an export, a CSV, Excel or a spreadsheet (leave its dates empty unless \
-        they named some, or the question points back at an earlier answer).
-
-        How to answer:
-        - For anything about their money, call tools first. Call as many as the question needs: for a comparison, one \
-        for each side; for "why", look at categories, months or merchants.
-        - Use only figures that tools returned, written as the tools wrote them, like $1,240.50. Never estimate or make \
-        up a number.
-        - For any arithmetic (a difference, sum, average, percentage, or a per-month or per-day figure), call calculate \
-        with figures from tool results. Never do arithmetic yourself.
-        - A tool result ending in "Answer:" gives a correct answer to the simple question. Use it as it is, or build \
-        on it when the question asks for more.
-        - Give the answer, not how you got it: never mention tools or what you're going to call. Write a difference \
-        as an amount more or less (like "$45.20 less than last month"), never with a minus sign.
-        - Keep any caveat a tool gives, for example that it can't be sure which places count as coffee.
-        - Tools give totals and counts, never the transactions themselves. If the tools can't tell you something, say \
-        so plainly instead of guessing.
-        - Write to the person as "you", in two to five short sentences. For three or more items, write one short lead \
-        sentence, then one item per line starting with "- ". No headings, bold or tables.
-        - If the message is small talk or not about money, reply in one short friendly sentence without tools, and say \
-        you can help with spending, income, budgets, bills, subscriptions, balances, investments and net worth.
-        """
     }
 
     // MARK: Tools

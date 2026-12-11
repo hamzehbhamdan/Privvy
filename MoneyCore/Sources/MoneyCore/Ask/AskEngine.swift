@@ -388,30 +388,7 @@ public final class AskEngine {
         // Carry a short recap of the last two exchanges into the new session.
         let recap = messages.dropLast().filter { !$0.recap.isEmpty && !$0.smallTalk }.suffix(2)
             .map { "Q: \($0.question) A: \($0.recap.prefix(160))" }.joined(separator: "\n")
-        let today = data.today
-        let lastMonth = today.monthKey.adding(months: -1)
-        var text = """
-        You answer the user's questions about their own money using tools. \
-        Today is \(DayKey.weekdayNames[today.weekday]), \(MonthKey.fullNames[today.month - 1]) \(today.day), \(today.year) (\(today.iso)).
-        Answer only the newest message.
-        For any question about their money, call a tool first, then answer in one or two short sentences, talking to \
-        the user as "you", for example "You spent $40.00 on coffee in November." Use only figures a tool returned, \
-        written as the tool wrote them; never add, subtract or estimate. When a tool result has "Answer:", reply with that sentence.
-        Tools: spending for how much they spent on anything (a category like groceries, a kind of purchase like coffee \
-        or gas, or a store like Starbucks; pass their own words as what). income for money coming in and what was left over. \
-        findTransactions to find or count individual purchases. topMerchants for where their money goes. budgetStatus for \
-        their budget. recurring for bills and subscriptions coming up. accounts for balances. netWorth for net worth changes. \
-        showChart when they ask to see, chart, plot or compare something over time. exportData when they ask for a \
-        file, export, CSV, Excel or spreadsheet; leave its dates empty unless they named some.
-        Dates are yyyy-mm-dd. This month is \(today.monthKey.firstDay.iso) to \(today.iso). Last month is \
-        \(lastMonth.firstDay.iso) to \(lastMonth.lastDay.iso). The past month or last 30 days is \(today.adding(days: -29).iso) \
-        to \(today.iso). This year is \(DayKey(today.year, 1, 1).iso) to \(today.iso). With no dates named, use this month. \
-        A follow-up like "what about Starbucks?" keeps the dates of the question before it.
-        When the answer names three or more items, write one short lead sentence, then one item per line starting with "- ". \
-        No bold, headings or tables. Keep any caveat a tool gives.
-        If the message is small talk or not about money, reply in one short friendly sentence without a tool, and say you \
-        can help with spending, income, budgets, bills, balances and net worth.
-        """
+        var text = AskInstructions.apple(today: data.today)
         if !recap.isEmpty { text += "\nEarlier in this chat:\n\(recap)" }
         session = apple.session(instructions: text, data: data, log: log)
         exchangesInSession = 0
