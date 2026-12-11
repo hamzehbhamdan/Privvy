@@ -184,7 +184,7 @@ public enum CLIQueries {
         let ins = c.insights
         let name = args.history ?? "1y"
         let range = try netWorthRange(name)
-        let parts = ins.netWorthBreakdown()
+        let parts = NetWorthParts.build(ins)
         var change: CLINetWorthChange?
         // One day of history says nothing about change.
         if let ch = NetWorthSeries.change(ins.netWorthDays, over: range, today: c.today), ch.startDay != ch.endDay {
@@ -193,9 +193,10 @@ public enum CLIQueries {
         }
         let history = args.history == nil ? nil
             : ins.netWorthPoints(range: range).map { CLIDayValue(day: $0.day.iso, cents: $0.totalCents) }
-        return CLINetWorth(demo: c.demo, netWorthCents: ins.netWorthCents, checkingCents: parts.checking,
-                           savingsCents: parts.savings, cashCents: parts.cash, investmentsCents: parts.investments,
-                           owedCents: parts.owed, change: change, history: history)
+        return CLINetWorth(demo: c.demo, netWorthCents: ins.netWorthCents, checkingCents: parts.cents(.cash),
+                           savingsCents: parts.cents(.savings), cashCents: parts.cents(.otherAssets),
+                           investmentsCents: parts.cents(.investments), owedCents: parts.debtsCents,
+                           change: change, history: history)
     }
 
     // MARK: Cash flow

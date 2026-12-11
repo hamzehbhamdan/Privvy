@@ -70,6 +70,12 @@ struct MoneyRulesGoldenTests {
                            "investments 6648651 acc_401k,acc_ira", "otherAssets 1845000 \(manual),x_other",
                            "cards 256130 acc_harbor,acc_granite", "loans 1200000 x_loan"])
         #expect(p.totalCents == ins.netWorthCents)
+
+        // `finances networth` reads NetWorthParts: checking, savings, investments, other assets (`cashCents`), owed.
+        let n = try CLIQueries.netWorth(CLIContext(insights: ins, today: ins.today, demo: true, lastSyncWithIPhone: nil),
+                                        args: CLIArgs())
+        #expect([n.checkingCents, n.savingsCents, n.investmentsCents, n.cashCents, n.owedCents]
+                == [1_647_192, 3_508_334, 6_648_651, 1_845_000, 1_456_130])
     }
 
     // MARK: Category precedence

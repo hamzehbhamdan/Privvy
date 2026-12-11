@@ -261,13 +261,18 @@ public struct CLIDayValue: Codable, Sendable, Equatable {
     }
 }
 
+/// Net worth in Home's groups (`NetWorthParts`).
 public struct CLINetWorth: Codable, Sendable, Equatable {
     public var demo: Bool
     public var netWorthCents: Int64
+    /// Checking: bank accounts other than savings.
     public var checkingCents: Int64
+    /// Savings, money market and CDs.
     public var savingsCents: Int64
+    /// Other assets: manual assets and accounts of kind other. The name is kept for scripts that read it.
     public var cashCents: Int64
     public var investmentsCents: Int64
+    /// Credit cards and loans.
     public var owedCents: Int64
     public var change: CLINetWorthChange?
     public var history: [CLIDayValue]?

@@ -181,7 +181,7 @@ public enum CLIHelp {
             "networth": """
             Usage: finances networth [options]
 
-            Net worth now, split into checking, savings, cash, investments and what you owe.
+            Net worth now, grouped as on Home: checking, savings, investments, other assets and what you owe.
 
             Options:
               --history 1m|3m|6m|1y|all   Also show how it changed over that time

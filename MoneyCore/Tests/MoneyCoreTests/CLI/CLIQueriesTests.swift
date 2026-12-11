@@ -446,9 +446,9 @@ struct CLIQueriesTests {
     @Test func netWorthBreakdownAndChange() throws {
         let ins = Self.insights()
         let n = try CLIQueries.netWorth(Self.ctx(ins), args: CLIArgs())
-        let parts = ins.netWorthBreakdown()
+        let parts = NetWorthParts.build(ins)
         #expect(n.netWorthCents == ins.netWorthCents)
-        #expect(n.checkingCents == parts.checking && n.checkingCents == 577_700)
+        #expect(n.checkingCents == parts.cents(.cash) && n.checkingCents == 577_700)
         #expect(n.savingsCents == 1_000_000 && n.cashCents == 0 && n.investmentsCents == 3_000_000)
         #expect(n.owedCents == 20_000)
         #expect(n.change == CLINetWorthChange(range: "1y", startDay: "2025-12-06", startCents: 4_000_000,
@@ -464,6 +464,26 @@ struct CLIQueriesTests {
         for bad in ["2y", "week", ""] {
             #expect(throws: CLIQueryError.badRange(bad)) { try CLIQueries.netWorth(Self.ctx(ins), args: CLIArgs(history: bad)) }
         }
+    }
+
+    /// The groups are Home's: a manual asset and an account of kind other are both other assets, and `cashCents`
+    /// carries them.
+    @Test func netWorthGroupsAreHomes() throws {
+        let other = Account(id: "hsa", itemID: "i1", name: "Health Savings", kind: .other, currentCents: 45_000)
+        let loan = Account(id: "loan", itemID: "i1", name: "Car Loan", kind: .loan, currentCents: 600_000)
+        var ledger = Self.insights(accounts: Self.accounts + [other, loan]).ledger
+        ledger.manualAssets = [ManualAsset(name: "Car", valueCents: 1_800_000, updatedAt: Date(timeIntervalSince1970: 0))]
+        let ins = Insights(ledger: ledger, netWorthDays: Self.netWorthDays(), today: Self.today)
+        let n = try CLIQueries.netWorth(Self.ctx(ins), args: CLIArgs())
+        let parts = NetWorthParts.build(ins)
+        #expect(n.checkingCents == parts.cents(.cash) && n.checkingCents == 577_700)
+        #expect(n.savingsCents == parts.cents(.savings))
+        #expect(n.investmentsCents == parts.cents(.investments))
+        #expect(n.cashCents == parts.cents(.otherAssets) && n.cashCents == 1_845_000)
+        #expect(n.owedCents == parts.debtsCents && n.owedCents == 620_000)
+        #expect(n.checkingCents + n.savingsCents + n.investmentsCents + n.cashCents - n.owedCents == n.netWorthCents)
+        let a = CLIQueries.accounts(Self.ctx(ins), includeHidden: false)
+        #expect(a.netWorthCents == n.netWorthCents && a.debtsCents == n.owedCents)
     }
 
     @Test func netWorthChangeNilWithoutHistory() throws {

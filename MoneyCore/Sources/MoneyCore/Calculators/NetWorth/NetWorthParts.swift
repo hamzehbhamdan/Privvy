@@ -39,6 +39,9 @@ public struct NetWorthParts: Sendable, Equatable {
     /// Non-empty groups: credit cards, then loans.
     public var debts: [Group]
 
+    /// One group's total; 0 when it has no lines.
+    public func cents(_ kind: Group.Kind) -> Cents { (assets + debts).first { $0.kind == kind }?.cents ?? 0 }
+
     public var assetsCents: Cents { assets.reduce(0) { $0 + $1.cents } }
     public var debtsCents: Cents { debts.reduce(0) { $0 + $1.cents } }
     public var totalCents: Cents { assetsCents - debtsCents }

@@ -248,7 +248,7 @@ public enum CLIFormat {
             demo = p.demo
             lines = CLITable.pairs([
                 ("Net worth", m(p.netWorthCents)), ("Checking", m(p.checkingCents)), ("Savings", m(p.savingsCents)),
-                ("Cash", m(p.cashCents)), ("Investments", m(p.investmentsCents)), ("Owed", m(p.owedCents)),
+                ("Investments", m(p.investmentsCents)), ("Other assets", m(p.cashCents)), ("Owed", m(p.owedCents)),
             ])
             if let c = p.change {
                 lines.append(.blank)
