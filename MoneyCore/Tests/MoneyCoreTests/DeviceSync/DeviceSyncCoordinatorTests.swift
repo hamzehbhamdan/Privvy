@@ -232,4 +232,49 @@ struct DeviceSyncCoordinatorTests {
         phone.saveNotice(.removed)
         #expect(phone.saved?.groupNotice == .closed && phone.core.state == nil)
     }
+
+    /// An epoch record from the main. With no group, or one that doesn't decode, or not newer: ignored. Newer and the
+    /// main's: saved, in memory and in the Keychain. Signed by anyone else: dropped as forged, nothing saved. A removal
+    /// or a close: the notice is saved, and the keyring stays.
+    @Test func applyEpochFollowsTheMainAndStopsOnARemovalOrAClose() throws {
+        let time = SimTime()
+        let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: time)
+        try phone.createGroupIfLeading()
+        let mac = try SimDevice(label: "Mac A", role: .mac, deviceID: "sim-mac-a", time: time)
+        _ = mac.loadState()
+        var mk = try mac.keyringMakingIdentity()
+        var pk = try #require(phone.core.keyring)
+        let signer = try #require(pk.signer)
+        let (withMac, added) = try #require(pk.group).adding(mac.core.member(mk, engineID: "sim-mac-a",
+                                                                               joinedAt: time.clock),
+                                                               signer: signer, now: time.clock)
+        #expect(mac.core.applyEpoch(added.encoded()) == .ignored)
+        pk.group = withMac
+        try phone.saveKeyring(pk)
+        mk.group = withMac
+        try mac.saveKeyring(mk)
+
+        let (next, rekeyed) = try withMac.rekeyed(recoveryKey: nil, signer: signer, now: time.clock)
+        #expect(mac.core.applyEpoch(Data([1, 2, 3])) == .ignored)
+        #expect(mac.core.applyEpoch(rekeyed.encoded()) == .advanced(next))
+        #expect(mac.core.keyring?.group == next)
+        #expect(try mac.keyring.load()?.group == next)
+        #expect(mac.core.applyEpoch(rekeyed.encoded()) == .ignored)
+
+        let forged = try EpochRecord(kind: .closed, groupID: next.groupID, epoch: next.epoch + 1, mainID: next.mainID,
+                                     createdAt: time.clock, roster: nil, seals: [:],
+                                     signer: SimKeys.signer("Mac A#not the main"))
+        #expect(mac.core.applyEpoch(forged.encoded()) == .forged)
+        #expect(mac.saved?.groupNotice == nil && mac.core.keyring?.group == next)
+
+        let (_, removal) = try next.removing(mk.identity.deviceID, signer: signer, now: time.clock)
+        #expect(mac.core.applyEpoch(removal.encoded()) == .removed)
+        #expect(mac.saved?.groupNotice == .removed && mac.core.keyring?.group == next)
+
+        mac.core.changeOutside { $0.groupNotice = nil }
+        let close = try next.closing(signer: signer, now: time.clock)
+        #expect(mac.core.applyEpoch(close.encoded()) == .closed)
+        #expect(mac.saved?.groupNotice == .closed)
+        #expect(try mac.keyring.load()?.group == next)
+    }
 }

@@ -7,7 +7,7 @@ private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 
 /// The group: the keyring, where this device stands, the epochs the main makes (each saved before it's sent), Remove,
 /// Leave and Off's group step. The keyring as last read or written, the group a device that may lead starts, the
-/// main's rekey and the group's notice are `core`'s (`DeviceSyncCoordinator+Group.swift`).
+/// main's rekey, the epoch records it hears and the group's notice are `core`'s (`DeviceSyncCoordinator+Group.swift`).
 extension DeviceSyncController {
     // MARK: The keyring
 
@@ -115,28 +115,10 @@ extension DeviceSyncController {
     @discardableResult
     func rekey(recovery: RecoveryChange) throws -> EpochRecord { try core.rekey(recovery: recovery) }
 
-    /// One epoch record from the main, through `SyncGroup.accept`: a newer epoch is saved; a close or a removal is saved
-    /// as the notice and sync stops (the listener goes; the keyring stays, to name who closed it); a forgery is dropped.
+    /// One epoch record from the main, through `SyncGroup.accept` (`DeviceSyncCoordinator.applyEpoch`): a newer epoch
+    /// is saved; a close or a removal is saved as the notice and sync stops; a forgery is dropped.
     @discardableResult
-    func applyEpoch(_ payload: Data) -> EpochOutcome {
-        guard var k = try? currentKeyring(), let current = k.group, let record = try? EpochRecord(decoding: payload)
-        else { return .ignored }
-        let outcome = SyncGroup.accept(record, current: current, identity: k.identity)
-        switch outcome {
-        case .advanced(let g):
-            k.group = g
-            do { try saveKeyring(k) } catch { return .ignored }
-        case .closed:
-            saveNotice(.closed)
-        case .removed:
-            saveNotice(.removed)
-        case .forged:
-            log.error("sync epoch record dropped: forged")
-        case .ignored:
-            break
-        }
-        return outcome
-    }
+    func applyEpoch(_ payload: Data) -> EpochOutcome { core.applyEpoch(payload) }
 
     /// The notice is saved in the state, and sync stops: the listener goes (`DeviceSyncCoordinator.saveNotice`).
     func saveNotice(_ notice: GroupNotice) { core.saveNotice(notice) }

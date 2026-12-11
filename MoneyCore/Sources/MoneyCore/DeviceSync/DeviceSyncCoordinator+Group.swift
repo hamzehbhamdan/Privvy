@@ -4,7 +4,7 @@ import os
 private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 
 /// The group: the keyring as last read or written, the group a device that may lead starts, the main's rekey, and
-/// what the group says to this device.
+/// what the group says to this device (its epoch records, and the notice that stops sync).
 extension DeviceSyncCoordinator {
     // MARK: The keyring
 
@@ -141,6 +141,31 @@ extension DeviceSyncCoordinator {
     }
 
     // MARK: What the group says
+
+    /// One epoch record from the main, through `SyncGroup.accept`: a newer epoch is saved; a close or a removal is saved
+    /// as the notice and sync stops (the listener goes; the keyring stays, to name who closed it); a forgery is dropped.
+    /// Nothing without a readable keyring holding a group, or for a record that doesn't decode; an epoch whose keyring
+    /// can't be saved is left as if never heard (`.ignored`), to be heard again.
+    @discardableResult
+    public func applyEpoch(_ payload: Data) -> EpochOutcome {
+        guard var k = try? currentKeyring(), let current = k.group, let record = try? EpochRecord(decoding: payload)
+        else { return .ignored }
+        let outcome = SyncGroup.accept(record, current: current, identity: k.identity)
+        switch outcome {
+        case .advanced(let g):
+            k.group = g
+            do { try saveKeyring(k) } catch { return .ignored }
+        case .closed:
+            saveNotice(.closed)
+        case .removed:
+            saveNotice(.removed)
+        case .forged:
+            log.error("sync epoch record dropped: forged")
+        case .ignored:
+            break
+        }
+        return outcome
+    }
 
     /// The group said this device was removed, or that sync was turned off on the main: the notice is saved in the
     /// state, and sync stops (where this device stands is worked out again, and the listener goes). The keyring stays,

@@ -312,29 +312,25 @@ extension SimWorld {
         } else {
             body = try c.phone.open(c.mac.seal(kind: NearbyInner.Kind.epochRecord, record.encoded())).body
         }
-        try await applyEpoch(other(d), payload: body)
+        await applyEpoch(other(d), payload: body)
     }
 
     // MARK: Epochs
 
-    /// One epoch record through `SyncGroup.accept`: a newer epoch is saved (and the inbox pruned to it); a close or a
-    /// removal is saved as the notice and sync stops; a forgery is counted and dropped.
+    /// One epoch record through the coordinator's `applyEpoch`: a newer epoch is saved (and the inbox pruned to it, as
+    /// `applyICloudEpochs` does); a close or a removal is saved as the notice and sync stops; a forgery is counted and
+    /// dropped.
     @discardableResult
-    func applyEpoch(_ d: SimDevice, payload: Data) async throws -> EpochOutcome {
-        guard var k = try? d.keyring.load(), let current = k.group else { return .ignored }
-        guard let record = try? EpochRecord(decoding: payload) else { return .ignored }
-        let outcome = SyncGroup.accept(record, current: current, identity: k.identity)
+    func applyEpoch(_ d: SimDevice, payload: Data) async -> EpochOutcome {
+        let outcome = await d.core.applyEpoch(payload)
         switch outcome {
         case .advanced(let g):
-            k.group = g
-            try await save(k, on: d)
+            secrets.add(g.syncKey.withUnsafeBytes { Data($0) }, kind: "a sync key")
             await d.prune(keeping: g.groupID, members: Set(g.members.map(\.deviceID)))
             note("\(d.label) follows the group to epoch \(g.epoch)")
         case .closed:
-            await d.saveNotice(.closed)
             note("\(d.label) hears sync was turned off on the other device")
         case .removed:
-            await d.saveNotice(.removed)
             note("\(d.label) hears it was removed")
         case .forged:
             forged += 1
@@ -366,7 +362,7 @@ extension SimWorld {
         }
         await d.prune(keeping: g.groupID, members: Set(g.members.map(\.deviceID)))
         for case .epoch(let payload) in await d.inbox2.ready(group: hex) {
-            switch try await applyEpoch(d, payload: payload) {
+            switch await applyEpoch(d, payload: payload) {
             case .closed, .removed: return false
             default: break
             }
