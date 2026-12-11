@@ -114,6 +114,15 @@ struct AskToolsTests {
         }
     }
 
+    /// Each tool reads exactly the arguments it tells a model about, so a misspelled name can't go unnoticed.
+    @Test func everyToolReadsTheArgumentsItDeclares() async {
+        for tool in AskTool.all {
+            let arguments = AskTool.Arguments(json: [:])
+            _ = await tool.run(arguments, Self.data(), AskContext(), [])
+            #expect(arguments.read.withLock { $0 } == Set(tool.parameters.map(\.name)), "\(tool.name)")
+        }
+    }
+
     /// The person's own model gets every tool; Apple Intelligence the ten that fit its window.
     @Test func everyToolIsInBothLists() {
         #expect(OllamaAsk.tools.map(\.name) == AskTool.all.map(\.name))

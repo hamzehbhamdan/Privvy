@@ -1,5 +1,6 @@
 import Foundation
 import FoundationModels
+import Synchronization
 
 /// The names Ask's tools are called by, in a model's calls and in each result (`AskResult.tool`).
 public enum AskToolName {
@@ -50,14 +51,18 @@ public struct AskTool: Sendable {
         }
     }
 
-    /// A call's arguments as a model wrote them: missing text reads as empty, a missing number as the default.
-    struct Arguments: Sendable {
+    /// A call's arguments as a model wrote them: missing text reads as empty, a missing number as the default. Each
+    /// key a tool reads is noted, so the registry's tests hold every tool to its parameters.
+    final class Arguments: Sendable {
         let json: JSONValue
-        func text(_ key: String) -> String { json[key]?.string?.trimmingCharacters(in: .whitespaces) ?? "" }
+        let read = Mutex<Set<String>>([])
+        init(json: JSONValue) { self.json = json }
+        func text(_ key: String) -> String { value(key)?.string?.trimmingCharacters(in: .whitespaces) ?? "" }
         func whole(_ key: String, _ fallback: Int, _ range: ClosedRange<Int>) -> Int {
-            min(max(json[key]?.int ?? fallback, range.lowerBound), range.upperBound)
+            min(max(value(key)?.int ?? fallback, range.lowerBound), range.upperBound)
         }
-        func number(_ key: String) -> Double? { json[key]?.number }
+        func number(_ key: String) -> Double? { value(key)?.number }
+        private func value(_ key: String) -> JSONValue? { read.withLock { _ = $0.insert(key) }; return json[key] }
     }
 
     public let name: String
