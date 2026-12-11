@@ -18,6 +18,14 @@ DS_TEST = "MoneyCore/Tests/MoneyCoreTests/DeviceSync/ProbeTests.swift"
 APP = "Money/Features/Settings/Probe.swift"
 CORE = "MoneyCore/Sources/MoneyCore/Security/Probe.swift"
 MAC = "MoneyMac/App/Probe.swift"
+DSDIR = "MoneyCore/Sources/MoneyCore/DeviceSync/"
+RECORDS2 = DSDIR + "ICloudRecords2.swift"
+TRANSPORT = DSDIR + "ICloudTransport.swift"
+JOINCODE = DSDIR + "Keys/JoinCode.swift"
+KEYRING = DSDIR + "Keys/SyncKeyring.swift"
+RECOVERY_BANKS = "MoneyCore/Sources/MoneyCore/Security/RecoveryBankLogins.swift"
+RECOVERY_APP = "Money/App/AppModel+RecoveryLogins.swift"
+RECOVERY_CTL = "Money/Features/DeviceSync/DeviceSyncController+Recovery.swift"
 
 # (path, code, the rule that must fire)
 BAD = [
@@ -63,12 +71,39 @@ BAD = [
     (DS, 'let on = defaults.bool(forKey: "ollama.enabled")', "device-settings"),
     (DS, 'let locked = defaults.bool(forKey: "lock.enabled")', "device-settings"),
     (DS_APP, 'let demo = defaults.bool(forKey: "demo.active")', "device-settings"),
+    # Task 14: sealed iCloud data, keys, join codes and recovery logins
+    (DS, 'log.info("\\(syncKey)")', "key-logging"),
+    (CORE, 'print("restored \\(recoveryKey)")', "key-logging"),
+    (TRANSPORT, 'manifest.encryptedValues["x"] = plain', "ck-sealed-only"),
+    (DS, 'let r = CKRecord(recordType: "Bundle", recordID: id)', "ck-sealed-only"),
+    (RECORDS2, "public static func records(for plain: Data, zoneID: CKRecordZone.ID) -> [CKRecord] {", "ck-sealed-only"),
+    (RECOVERY_APP, "let s = credentials.plaidSecret", "recovery-logins"),
+    (RECOVERY_BANKS, 'let k = "plaid.client"', "recovery-logins"),
+    (DS, "struct JoinCode: Codable {", "key-files"),
+    (DS, "extension SyncKeyring: Encodable {}", "key-files"),
+    (DS, "try SyncKeyring.empty.bytes.write(to: url)", "key-files"),
+    (DS, "FileManager.default.createFile(atPath: p, contents: JoinCode.generate().bytes)", "key-files"),
+    (DS, 'let prefix = "FINSYNC1:"', "legacy-refused"),
+    (DS, 'let t = "SyncManifest"', "legacy-refused"),
+    (DS, 'let t = "SyncChunk"', "legacy-refused"),
+    (RECORDS2, 'let t = "SyncManifest"', "legacy-refused"),
+    (RECOVERY_CTL, "let t = login.accessToken", "secrets"),
+    (KEYRING, "q[kSecAttrSynchronizable as String] = kCFBooleanTrue", "keychain-sync"),
+    (KEYRING, "q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock", "keychain-device-only"),
+    (RECOVERY_BANKS, "q[kSecAttrSynchronizable as String] = kCFBooleanTrue", "keychain-sync"),
+    (RECOVERY_BANKS, "q[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlocked", "keychain-device-only"),
+    (DS, "UserDefaults.standard.set(offer.secret, forKey: k)", "join-secret"),
+    (DS, "try keychain.save(joinCode.secret)", "join-secret"),
+    (CORE, "dump(login)", "no-dump"),
+    (DS, "dump(login)", "no-dump"),
+    (CORE, "let m = Mirror(reflecting: login)", "no-dump"),
+    (DS, "let s = String(reflecting: offer)", "no-dump"),
 ]
 
 # (path, code) that must pass every rule
 GOOD = [
-    (DS, 'record.encryptedValues["chunk0"] = data'),
-    (DS, 'let data = record.encryptedValues["chunk0"] as? Data'),
+    (RECORDS2, 'record.encryptedValues["chunk0"] = data'),
+    (RECORDS2, 'let data = record.encryptedValues["chunk0"] as? Data'),
     (DS, 'log.info("Merged \\(changes.count) changes in \\(elapsed) ms")'),
     (DS, 'log.error("Upload failed: \\((error as? CKError)?.code.rawValue ?? -1)")'),
     (DS, "try data.write(to: url, options: .privateFile)"),
@@ -90,6 +125,36 @@ GOOD = [
     (DS_TEST, "let t = item.accessToken; print(t)"),
     ("MoneyMac/App/MacLinkPresenter.swift",
      ".failed(\"Linking a bank isn't available on the Mac yet.\")"),
+    # Task 14
+    (RECOVERY_BANKS, "let t = item.accessToken"),
+    (RECOVERY_APP, "let logins = try RecoveryBankLogins.open(sealed, with: recoveryKey)"),
+    (DS, 'log.info("Joined \\(members.count) members")'),
+    (DS, "let seed = SymmetricKey(size: .bits256)"),
+    (DS, "struct SyncGroup: Equatable, Sendable {"),
+    (DS, "struct SyncGroupStatus: Codable {"),
+    (DS, 'let t = "SyncManifest2"'),
+    (DS, 'let t = "SyncChunk2"'),
+    (JOINCODE, 'public static let legacyPrefix = "FINSYNC1:"'),
+    (JOINCODE, "if text.utf8.starts(with: legacyPrefix.utf8) { throw DeviceSyncError.unsupportedVersion(1) }"),
+    (RECORDS2, 'public static let legacyManifestType = "SyncManifest"'),
+    (RECORDS2, 'public static let legacyChunkType = "SyncChunk"'),
+    (RECORDS2, "public static func records(for sealed: SealedBundle, zoneID: CKRecordZone.ID) -> [CKRecord] {"),
+    (RECORDS2, "record.encryptedValues[payloadKey] = payload"),
+    (RECORDS2, "let record = CKRecord(recordType: type, recordID: CKRecord.ID(recordName: name, zoneID: zoneID))"),
+    # temporary allowances (Task 15 removes NearbyPairing's, Task 16 the v1 builders and their transport use)
+    (DSDIR + "NearbyPairing.swift", 'static let qrPrefix = "FINSYNC1:"'),
+    (DSDIR + "ICloudChunks.swift", 'static let manifestType = "SyncManifest"'),
+    (DSDIR + "ICloudChunks.swift", "chunk.encryptedValues[Field.index] = i"),
+    (DSDIR + "ICloudChunks.swift", "let manifest = CKRecord(recordType: manifestType, recordID: id)"),
+    (TRANSPORT, "item.encryptedValues[ICloudChunks.Field.generation]"),
+    (TRANSPORT, "target.encryptedValues[key] = value"),
+    (KEYRING, "add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly"),
+    (RECOVERY_BANKS, "add[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly"),
+    (CORE, "override var customMirror: Mirror { Mirror(self, children: [\"id\": id]) }"),
+    (CORE, "let count = logins.count"),
+    # a key's name inside a Keychain account string or a func declaration is not a key value
+    (CORE, 'static func plaidSecret(_ e: PlaidEnvironment) -> String { "plaid.\\(e.rawValue).secret" }'),
+    (CORE, 'static func accessToken(_ itemID: String) -> String { "plaid.token.\\(itemID)" }'),
 ]
 
 failures = []
