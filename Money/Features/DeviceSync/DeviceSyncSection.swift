@@ -2,8 +2,8 @@ import MoneyCore
 import SwiftUI
 
 // Settings › Sync on both devices. Views read the controller's state and change sync only through its actions:
-// setMode, turnOff, pair(qrString:), makePairing, unpair, syncNow, undoFirstSync (and checkICloud,
-// dismissFirstSyncMessage).
+// setMode, turnOff, scanned, showJoinCode, answerAdd, removeDevice, leave, unpair, syncNow, undoFirstSync (and
+// checkICloud, dismissFirstSyncMessage).
 
 /// Stable names for the sync controls, for UI checks.
 enum DeviceSyncID {

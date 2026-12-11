@@ -3,27 +3,21 @@ import Foundation
 import Network
 import Security
 
-/// How Nearby connections are made: TLS keyed with the pairing key (ECDHE-PSK), so only a device holding the key from the
-/// Mac's QR code completes the handshake, and each session has its own ephemeral keys (forward secrecy). Every byte is
-/// encrypted and authenticated; anything else is dropped.
+/// How Nearby connections are made: TLS keyed with a pre-shared key (ECDHE-PSK), so only a device holding the key
+/// completes the handshake, and each session has its own ephemeral keys (forward secrecy). A session is keyed with the
+/// group's keys for its epoch (`parameters(_ keys:)`), a join with its code's secret. Every byte is encrypted and
+/// authenticated; anything else is dropped.
 public enum NearbyTLS {
     public static let serviceType = "_finsync._tcp"
-    static let pskInfo = Data("finsync-psk-v1".utf8)
-
-    /// TLS with `TLS_ECDHE_PSK_WITH_CHACHA20_POLY1305_SHA256` only: each session's keys come from a fresh ephemeral
-    /// key exchange, authenticated by a key derived from the pairing key (the Mac's device ID is the identity), so a
-    /// recorded session stays unreadable even if the pairing key leaks later. Session resumption is off, so every
-    /// connection proves it holds the current key. Peer-to-peer Wi-Fi is allowed, so no router is needed.
-    public static func parameters(_ p: NearbyPairing) -> NWParameters {
-        parameters(psk: SymmetricKey(data: preSharedKey(for: p.key)), identity: Data(p.macDeviceID.utf8))
-    }
 
     /// The PSK identity of every join connection. The key, not the identity, tells one join from another.
     public static let joinIdentity = Data("finsync-join-v2".utf8)
 
-    /// The same TLS as `parameters(_:)`, keyed with `psk` exactly as given (no further HKDF) under `identity`: TLS 1.2
-    /// `TLS_ECDHE_PSK_WITH_CHACHA20_POLY1305_SHA256`, resumption and tickets off, peer-to-peer Wi-Fi allowed. A join
-    /// passes `derive(secret, .joinTLS)` and `joinIdentity`.
+    /// TLS 1.2 with `TLS_ECDHE_PSK_WITH_CHACHA20_POLY1305_SHA256` only, keyed with `psk` exactly as given (no further
+    /// HKDF) under `identity`: each session's keys come from a fresh ephemeral key exchange, authenticated by the PSK,
+    /// so a recorded session stays unreadable even if the key leaks later. Resumption and tickets are off, so every
+    /// connection proves it holds the current key. Peer-to-peer Wi-Fi is allowed, so no router is needed. A session
+    /// passes the group's keys (`parameters(_ keys:)`); a join passes `derive(secret, .joinTLS)` and `joinIdentity`.
     public static func parameters(psk: SymmetricKey, identity: Data) -> NWParameters {
         let tlsOptions = NWProtocolTLS.Options()
         let security = tlsOptions.securityProtocolOptions
@@ -79,20 +73,9 @@ public enum NearbyTLS {
         return bytes.count == exporterByteCount ? bytes : nil
     }
 
-    /// The Mac's Bonjour service, as named in the QR code.
-    public static func endpoint(_ p: NearbyPairing) -> NWEndpoint {
-        endpoint(serviceName: p.serviceName)
-    }
-
     /// The `_finsync._tcp` Bonjour service called `serviceName`, such as a join code's one-time service.
     public static func endpoint(serviceName: String) -> NWEndpoint {
         .service(name: serviceName, type: serviceType, domain: "local.", interface: nil)
-    }
-
-    /// HKDF-SHA256 of the pairing key, so the raw key is never used as the TLS key itself.
-    static func preSharedKey(for key: Data) -> Data {
-        let derived = HKDF<SHA256>.deriveKey(inputKeyMaterial: SymmetricKey(data: key), info: pskInfo, outputByteCount: 32)
-        return derived.withUnsafeBytes { Data($0) }
     }
 
     private static func dispatchData(_ data: Data) -> DispatchData {

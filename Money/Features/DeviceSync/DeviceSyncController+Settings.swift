@@ -7,7 +7,9 @@ private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 /// What Settings › Sync (and Delete all data, and removing a bank) call.
 extension DeviceSyncController {
     /// Turns sync on (iCloud or Nearby) or off. Choosing iCloud checks the account first and stays as it was if
-    /// there isn't one. Leaving one way for the other keeps what sync remembers.
+    /// there isn't one. Leaving one way for the other keeps what sync remembers, the group included (it's the same on
+    /// either transport, so switching needs no new join). Turning on from off, a device that may lead and has no group
+    /// creates one; any other waits to be added.
     func setMode(_ newMode: DeviceSyncMode) async {
         guard let app, !app.isDemo, newMode != mode else { return }
         guard newMode != .off else {
@@ -34,7 +36,7 @@ extension DeviceSyncController {
         if mode == .iCloud { await leaveICloud() }
         stopListener()
         guard loadState() != nil else {
-            setProblem(stateDamaged ? problem : ControllerError.notReady.errorDescription)
+            setProblem(stateDamaged ? lastProblem : ControllerError.notReady.errorDescription)
             gate.leave()
             return
         }
@@ -48,16 +50,20 @@ extension DeviceSyncController {
         setProblem(nil)
         strayDeviceSeen = false
         listsUnreadable = false
-        setPaired(newMode == .nearby && pairings.load() != nil)
         peerView = DeviceSyncPeerView()
+        reloadGroup()
+        if turningOn {
+            do { try createGroupIfLeading() } catch { failed(error, in: .group) }
+        }
         registerForPushIfNeeded()
         gate.leave()
         request { $0.exchange = true }
     }
 
     /// Stops syncing. In iCloud mode this device's records are removed first (if iCloud can't be reached, its local
-    /// files are deleted so a later turn-on starts clean). The pairing is forgotten and the state starts over, so
-    /// turning on again is a fresh first sync. `removeSyncedBanks` deletes, here only, what came from the other device.
+    /// files are deleted so a later turn-on starts clean). Then the group: on the main it closes, on a member it's Leave,
+    /// and the keys go (`leaveGroup`). The state starts over, so turning on again is a fresh first sync.
+    /// `removeSyncedBanks` deletes, here only, what came from the other device.
     func turnOff(removeSyncedBanks: Bool) async {
         guard let app, !app.isDemo else { return }
         guard await gate.enter() else { return }
@@ -65,6 +71,7 @@ extension DeviceSyncController {
         gate.leave()
     }
 
+    /// Every way to Off goes through here: Off and Leave, Delete all data, Undo first sync and an iCloud account switch.
     func turnOffHoldingGate(removeSyncedBanks: Bool, keepUndo: Bool) async {
         guard let app else { return }
         let received = state?.receivedItemIDs ?? []
@@ -73,10 +80,12 @@ extension DeviceSyncController {
         coalesce?.cancel()
         // While the mode still says iCloud, so the transport can be made to remove the records.
         if mode == .iCloud { await leaveICloud() }
+        // The group, while the mode still says how to reach the other device.
+        leaveGroup()
         saveMode(.off)
         stopListener()
-        pairings.delete()
-        setPaired(false)
+        endJoin()
+        joinProblem = nil
         peerGate.reset()
         dropInbox()
         peerView = DeviceSyncPeerView()
@@ -98,6 +107,7 @@ extension DeviceSyncController {
         setFirstSyncMessage(nil)
         setProblem(nil)
         listsUnreadable = false
+        refreshGroup()
         publish()
         if removeSyncedBanks && !received.isEmpty {
             try? await app.reload()
@@ -206,77 +216,10 @@ extension DeviceSyncController {
         return DeviceSyncPolicy.isPeersCopy(itemID, state: state ?? savedStateWhileOff())
     }
 
-    /// Forgets the Nearby pairing. Like turning sync off ("each device keeps what it has"): pairing again is a fresh
-    /// first sync. On the Mac, `removeSyncedBanks` also deletes, here only, what came from the iPhone.
+    /// Unpair: Off (on the main the group closes, on a member it's Leave). Turning on again is a fresh first sync. On
+    /// the Mac, `removeSyncedBanks` also deletes, here only, what came from the iPhone.
     func unpair(removeSyncedBanks: Bool = false) async {
         await turnOff(removeSyncedBanks: removeSyncedBanks)
-    }
-
-    /// Saves the pairing in the Keychain. A failure logs the OSStatus code only, never the pairing, key or IDs.
-    private func savePairing(_ pairing: NearbyPairing) throws {
-        do {
-            try pairings.save(pairing)
-        } catch {
-            if case VaultError.keychain(let status) = error {
-                log.error("Pairing save failed: \(Int(status), privacy: .public)")
-            }
-            throw error
-        }
-    }
-
-    /// Mac: a new pairing for the QR code. Only when the person asks for one. It changes nothing else: the iPhone
-    /// bound before (by iCloud or Nearby) is let go but remembered (`letPeerGo`), so that iPhone scanning the code
-    /// carries on where they were, and a different one gets a fresh first sync as it binds (`DeviceSyncApply`).
-    func makePairing() async throws -> NearbyPairing {
-        guard let app, !app.isDemo else { throw ControllerError.demo }
-        guard role == .mac else { throw ControllerError.wrongDevice }
-        guard let state = loadState() else { throw ControllerError.notReady }
-        let pairing = NearbyPairing.generate(macDeviceID: state.deviceID)
-        try savePairing(pairing)
-        setPaired(true)
-        peerGate.reset()
-        changeOutside { $0.letPeerGo() }
-        publish()
-        if mode == .nearby { request { $0.exchange = true } }
-        return pairing
-    }
-
-    /// iPhone: saves the pairing read from the Mac's QR code. A code from a different Mac than the one this iPhone
-    /// synced with (by iCloud or Nearby) starts sync over first (`startOverForNewPeer`): a fresh first sync, never a
-    /// quiet switch. The same Mac's code carries on where they were.
-    func pair(qrString: String) async throws {
-        guard let app, !app.isDemo else { throw ControllerError.demo }
-        guard role == .phone else { throw ControllerError.wrongDevice }
-        let pairing = try NearbyPairing(qrString: qrString)
-        guard let state = loadState() else { throw ControllerError.notReady }
-        if DeviceSyncPolicy.startsOverBeforePairing(state, with: pairing.macDeviceID) {
-            try await startOverForNewPeer()
-            guard loadState() != nil else { throw ControllerError.notReady }
-        }
-        // What came from another Mac is this iPhone's own before its first bundle to this one, so that bundle carries it.
-        if let current = loadState(), DeviceSyncPolicy.releasesCopies(current, binding: pairing.macDeviceID) {
-            changeOutside { $0.releaseCopies(notFrom: pairing.macDeviceID) }
-        }
-        try savePairing(pairing)
-        setPaired(true)
-        peerView = DeviceSyncPeerView()
-        cycles.resetRetries()
-        publish()
-        if mode == .nearby { request { $0.exchange = true; $0.userStarted = true } }
-    }
-
-    /// iPhone, pairing with a different Mac than the one it synced with: sync goes off (each device keeps what it has,
-    /// the old pairing and records are forgotten; what came from the old Mac becomes this iPhone's own as it binds the
-    /// new one), then Nearby comes back on, so the new pairing's first sync is a fresh one, with its undo copy and the
-    /// duplicate-category collapse. (`DeviceSyncApply` makes the same check as it
-    /// binds, so no path rebinds silently.)
-    private func startOverForNewPeer() async throws {
-        await turnOff(removeSyncedBanks: false)
-        // Sync was busy and nothing changed: it's as it was.
-        guard mode == .off else { throw ControllerError.busy }
-        await setMode(.nearby)
-        // Off, with the old pairing gone: say so.
-        guard mode == .nearby else { throw ControllerError.turnedOff }
     }
 
     func dismissFirstSyncMessage() { setFirstSyncMessage(nil) }

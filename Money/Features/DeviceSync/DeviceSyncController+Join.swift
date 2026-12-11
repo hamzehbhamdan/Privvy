@@ -1,0 +1,290 @@
+import Foundation
+import MoneyCore
+import Network
+import os
+
+private let log = Logger(subsystem: "com.example.money", category: "devicesync")
+
+/// Joining (design §4), in either sync mode, over its own direct connection: one device shows a code
+/// (`showJoinCode`), the other scans it (`scanned`). Whichever may lead is the main: it asks "Add '<name>'?"
+/// (`pendingAdd`, `answerAdd`) and saves the group with the new member before it answers. The code and its secret live
+/// only in memory, in the offer, and go once it's spent or runs out.
+extension DeviceSyncController {
+    /// This device's monotonic clock: the one an offer judges its expiry by, never the wall clock.
+    nonisolated static func uptime() -> Duration {
+        .nanoseconds(clock_gettime_nsec_np(CLOCK_MONOTONIC))
+    }
+
+    // MARK: Showing a code
+
+    /// Shows a code for the other device to scan (the Mac, or a device without a camera): a new offer, its listener
+    /// on Bonjour, and a countdown. A code shown before is taken down first.
+    func showJoinCode() async {
+        endJoin()
+        joinProblem = nil
+        guard let k = prepareJoin() else { return }
+        let offer = JoinOffer(deviceID: k.identity.deviceID, now: Date(), uptime: Self.uptime())
+        let token = UUID()
+        let listener = JoinListener(offer: offer, side: joinSide(k), uptime: { Self.uptime() }, onResult: { [weak self] result in
+            Task { @MainActor in await self?.joinEnded(result, token: token) }
+        })
+        joinOffer = offer
+        joinListener = listener
+        joinToken = token
+        tickJoinCode()
+        joinTicker = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled else { return }
+                self?.tickJoinCode()
+            }
+        }
+        do {
+            _ = try await listener.start(advertise: true)
+        } catch {
+            // A start that threw never reports: nothing waits for it.
+            guard joinToken == token else { return }
+            endJoin()
+            joinProblem = Self.sentence(for: error, during: .pairing)
+        }
+    }
+
+    /// The countdown: the code while it can be scanned; nil once it's taken or ran out. Taken (gone with time left),
+    /// it waits for the main until the join ends, past the code's expiry if need be: that session runs to its end.
+    private func tickJoinCode() {
+        guard let offer = joinOffer else { return }
+        let left = offer.secondsLeft(uptime: Self.uptime())
+        let shown = offer.code.map { (text: $0.text, secondsLeft: left) }
+        if shown?.text != joinCode?.text || shown?.secondsLeft != joinCode?.secondsLeft { joinCode = shown }
+        if shown == nil, left > 0, !joinWaiting { joinWaiting = true }
+    }
+
+    /// Takes down the code shown, its listener and countdown, and an "Add?" still asked. Nothing it ends reports.
+    func endJoin() {
+        joinToken = nil
+        joinTicker?.cancel()
+        joinTicker = nil
+        let listener = joinListener
+        joinListener = nil
+        joinOffer = nil
+        joinCode = nil
+        joinWaiting = false
+        listener?.stop()
+        answerAdd(false)
+    }
+
+    /// How a shown code's join ended (its listener reports once).
+    private func joinEnded(_ result: Result<JoinResult, Error>, token: UUID) async {
+        guard joinToken == token else { return }
+        endJoin()
+        switch result {
+        case .success(let joined):
+            // The device on the other end: the one it added, or the main that added this one.
+            let other: SyncDeviceID? = switch joined {
+            case .added(let m): m.deviceID
+            case .joined(let g): g.mainID
+            }
+            await joinSucceeded(joined, other: other, showed: true)
+        case .failure(let error):
+            if error is CancellationError { return }
+            // No one scanned it in time: the code's place says so ("Code expired · Show a new code").
+            if case DeviceSyncError.codeExpired = error {
+                joinProblem = DeviceSyncWording.Keys.codeExpired
+            } else {
+                joinProblem = Self.sentence(for: error, during: .pairing)
+            }
+            let code = Self.code(error)
+            log.notice("join ended, code \(code, privacy: .public)")
+        }
+    }
+
+    // MARK: Scanning a code
+
+    /// The text a camera read, or that was pasted (trimmed of whitespace and newlines first): joins the device showing
+    /// it, over its Bonjour service, in either sync mode. Replaces `pair(qrString:)`.
+    func scanned(_ text: String) async {
+        guard !scanning else { return }
+        joinProblem = nil
+        let code: JoinCode
+        do {
+            code = try JoinCode.parse(text.trimmingCharacters(in: .whitespacesAndNewlines))
+        } catch {
+            joinProblem = Self.sentence(for: error, during: .pairing)
+            return
+        }
+        guard let k = prepareJoin() else { return }
+        scanning = true
+        defer { scanning = false }
+        let result: JoinResult
+        do {
+            result = try await JoinClient.run(code: code, endpoint: NearbyTLS.endpoint(serviceName: code.serviceName),
+                                              side: joinSide(k))
+        } catch {
+            joinProblem = Self.sentence(for: error, during: .pairing)
+            let failureCode = Self.code(error)
+            log.notice("join failed, code \(failureCode, privacy: .public)")
+            return
+        }
+        await joinSucceeded(result, other: code.deviceID, showed: false)
+    }
+
+    // MARK: Both sides
+
+    /// Before a join: sync on, a readable keyring with this device's identity, and, on a device that may lead, its
+    /// group (made now if it has none). Nil, with the reason on `joinProblem`, if it can't go ahead.
+    private func prepareJoin() -> SyncKeyring? {
+        guard let app, !app.isDemo else {
+            joinProblem = ControllerError.demo.errorDescription
+            return nil
+        }
+        guard isOn else {
+            joinProblem = ControllerError.syncOff.errorDescription
+            return nil
+        }
+        guard loadState() != nil else {
+            joinProblem = ControllerError.notReady.errorDescription
+            return nil
+        }
+        do {
+            try createGroupIfLeading()
+            return try keyringMakingIdentity()
+        } catch {
+            failed(error, in: .join)
+            joinProblem = Self.sentence(for: error, during: .pairing)
+            return nil
+        }
+    }
+
+    /// This device's part: who it is, whether it leads, and on the main the person's "Add?" and the welcome.
+    private func joinSide(_ k: SyncKeyring) -> JoinSide {
+        let me = member(k, engineID: state?.deviceID ?? "", joinedAt: SyncStamp.baselineDate)
+        return JoinSide(identity: k.identity, me: me, mayLead: mayLead(k),
+                        confirm: { [weak self] m in await self?.askToAdd(m) ?? false },
+                        welcome: { [weak self] m in
+                            guard let self else { throw CancellationError() }
+                            return try await self.welcome(m)
+                        })
+    }
+
+    /// The main, asked to add `m`. Refused without asking: a group that's full (the device that stopped syncing is
+    /// removed first), and an engine ID another member already has (after a restore, the old iPhone shares the new
+    /// one's). The same device scanning again is let through (`adding` replaces it). The ask ends with Cancel if the
+    /// join's task is cancelled (the other device is gone).
+    private func askToAdd(_ m: SyncMember) async -> Bool {
+        guard let g = keyring?.group else { return false }
+        let full = g.member(m.deviceID) == nil && !g.mayAddDevice
+        let clash = g.members.contains { $0.deviceID != m.deviceID && $0.engineID == m.engineID }
+        guard !full, !clash else {
+            joinProblem = ControllerError.groupFull.errorDescription
+            return false
+        }
+        let ask = UUID()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in
+                guard !Task.isCancelled else { return c.resume(returning: false) }
+                answerAdd(false)
+                addAnswer = c
+                addAsk = ask
+                pendingAdd = m
+            }
+        } onCancel: {
+            Task { @MainActor [weak self] in
+                guard self?.addAsk == ask else { return }
+                self?.answerAdd(false)
+            }
+        }
+    }
+
+    /// The person's answer to "Add '<name>'?". Also ends an ask nobody answers any more.
+    func answerAdd(_ yes: Bool) {
+        let answer = addAnswer
+        addAnswer = nil
+        addAsk = nil
+        pendingAdd = nil
+        answer?.resume(returning: yes)
+    }
+
+    /// On the main, after Add: the group with the member in it, joined now, saved **before** the welcome goes, so no
+    /// device ever holds a group the main doesn't.
+    private func welcome(_ m: SyncMember) throws -> JoinWelcome {
+        guard var k = try currentKeyring(), let g = k.group, let signer = k.signer else { throw DeviceSyncError.notInGroup }
+        let joined = SyncMember(deviceID: m.deviceID, engineID: m.engineID, name: m.name, role: m.role,
+                                publicKey: m.publicKey, joinedAt: Date())
+        let (next, record) = try g.adding(joined, signer: signer, now: Date())
+        k.group = next
+        k.lastRecord = record.encoded()
+        try saveKeyring(k)
+        return JoinWelcome(mainKey: signer.publicKey, record: record)
+    }
+
+    /// After a join went through, on either side (the simulation's `join`): the notice, the old pairing and the
+    /// problem go; a device that joined keeps the group it got and no signer of its own. Then `afterJoin`: the shower
+    /// lets go of a binding to another device; the scanner starts its records over (keeping the group) if the shower is
+    /// another device than the one it synced with, and makes what came from any other device its own.
+    private func joinSucceeded(_ result: JoinResult, other otherID: SyncDeviceID?, showed: Bool) async {
+        // Sync went off while it ran: Off took the keys, and nothing of the join is kept.
+        guard isOn else { return }
+        // The group first, whatever runs: the main already holds it with this device in it.
+        let k: SyncKeyring
+        do {
+            guard var joined = try currentKeyring() else { throw DeviceSyncError.notInGroup }
+            if case .joined(let g) = result {
+                joined.group = g
+                joined.signer = nil
+                joined.recoveryMAC = nil
+                joined.lastRecord = nil
+            }
+            legacyPairings.delete()
+            hasLegacyPairing = false
+            oldMacSeen = false
+            try saveKeyring(joined)
+            k = joined
+        } catch {
+            failed(error, in: .join)
+            joinProblem = Self.sentence(for: error, during: .pairing)
+            return
+        }
+        joinProblem = nil
+        lastJoinedAt = Date()
+        defer {
+            refreshGroup()
+            publish()
+            request { $0.exchange = true; $0.userStarted = true }
+        }
+        guard await gate.enter() else { return }
+        defer { gate.leave() }
+        if state?.groupNotice != nil { changeOutside { $0.groupNotice = nil } }
+        setProblem(nil)
+        peerGate.reset()
+        peerView = DeviceSyncPeerView()
+        cycles.resetRetries()
+        guard let g = k.group, let otherID, let other = g.member(otherID), let s = loadState() else { return }
+        if showed {
+            if SyncGroupRules.afterJoin(state: s, other: other, showed: true) == .letPeerGo {
+                changeOutside { $0.letPeerGo() }
+            }
+        } else {
+            if SyncGroupRules.afterJoin(state: s, other: other, showed: false) == .startOver {
+                await startOverRecords()
+            }
+            // What came from another device is this one's own before its first bundle to this one.
+            if let current = loadState(), DeviceSyncPolicy.releasesCopies(current, binding: other.engineID) {
+                changeOutside { _ = $0.releaseCopies(notFrom: other.engineID) }
+            }
+        }
+    }
+
+    /// The scanner's start-over before anything is exchanged with another device than the one it synced with: Off and
+    /// On again, for the records only. The group, the keyring and the mode stay.
+    private func startOverRecords() async {
+        if mode == .iCloud { await leaveICloud() }
+        peerGate.reset()
+        dropInbox()
+        peerView = DeviceSyncPeerView()
+        strayDeviceSeen = false
+        resetState()
+        if let files { DeviceSyncUndo.delete(at: files.undo) }
+        AppProfile.defaults.removeObject(forKey: Self.undoStartedKey)
+        AppProfile.defaults.removeObject(forKey: Self.undoClockKey)
+    }
+}

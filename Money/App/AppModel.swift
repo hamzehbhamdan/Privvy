@@ -103,7 +103,7 @@ final class AppModel {
     static let dismissedSuggestionsKey = "rules.dismissed"
 
     /// Sync with the other device (iCloud or Nearby). Never runs in a demo.
-    let deviceSync = DeviceSyncController()
+    let deviceSync = DeviceSyncController(canHoldBankLinks: !Device.isMac)
     /// What sync reads and writes: always the real store and matcher, never the demo's.
     var syncedStore: StoreActor { realStore }
     var syncedMerchantMatcher: MerchantMatcher { realMatcher }

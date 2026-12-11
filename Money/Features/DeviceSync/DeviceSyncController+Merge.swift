@@ -260,21 +260,27 @@ extension DeviceSyncController {
     /// The extras were read: say so while the place lists can't be, and stop saying so once they can.
     func noteListsReadable(_ readable: Bool) {
         listsUnreadable = !readable
-        if !readable, problem == nil { setProblem(listsMessage) }
-        if readable, problem == listsMessage { setProblem(nil) }
+        if !readable, lastProblem == nil { setProblem(listsMessage) }
+        if readable, lastProblem == listsMessage { setProblem(nil) }
     }
 
-    func receiveFromPhone(_ hello: NearbyHello, _ data: Data) async {
-        guard case .bundle(let bundle) = await decode(data), bundle.deviceID == hello.deviceID, bundle.role == .phone
+    /// The member's bundle, under the engine ID and role its hello (checked against the roster) gave.
+    func receiveFromPhone(_ hello: NearbySessionHello, _ data: Data) async {
+        guard case .bundle(let bundle) = await decode(data), bundle.deviceID == hello.engineID, bundle.role == hello.role
         else { return }
         await deliver(bundle, waits: true)
     }
 
-    /// Queues a bundle for the merge. Only the other kind of device, and once bound only that device (carry 21). One
-    /// turned away is done with: its iCloud handover is acknowledged.
+    /// Queues a bundle for the merge. Only the other kind of device, once bound only that device (carry 21), and only
+    /// another member of this device's group, joined, by the engine ID and role the roster lists for it: nothing is
+    /// merged before a join, nor while the new scan is needed. One turned away is done with: its iCloud handover is
+    /// acknowledged.
     func deliver(_ bundle: DeviceSyncBundle, waits: Bool, handover: ICloudTransport.Handover? = nil) async {
         let bound = state?.peerDeviceID
-        guard isOn, bundle.role != role, bundle.deviceID != state?.deviceID, bound == nil || bundle.deviceID == bound else {
+        let member = SyncGroupRules.mayExchange(groupStatus)
+            && members.contains { $0.engineID == bundle.deviceID && $0.role == bundle.role }
+        guard isOn, member, bundle.role != role, bundle.deviceID != state?.deviceID,
+              bound == nil || bundle.deviceID == bound else {
             if let handover { transport?.acknowledge(handover) }
             return
         }

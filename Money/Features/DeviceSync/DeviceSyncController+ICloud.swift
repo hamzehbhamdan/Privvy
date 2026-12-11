@@ -57,15 +57,19 @@ extension DeviceSyncController {
             iCloudSignedOut = true
             setProblem("Sign in to iCloud to sync.")
         case .switchAccounts:
-            // Another Apple ID: its data is never merged into this one. Start over as a fresh first sync.
+            // Another Apple ID: its data is never merged into this one. Sync goes through Off (the group closes on the
+            // main, a member leaves; the records and the undo copy start over), then iCloud comes back on as a fresh
+            // first sync: a device that may lead makes a new group, and the other joins it with one scan.
             iCloudSignedOut = false
             guard await gate.enter() else { return }
-            dropInbox()
-            peerView = DeviceSyncPeerView()
-            strayDeviceSeen = false
-            resetState()
-            if let files { DeviceSyncUndo.delete(at: files.undo) }
-            AppProfile.defaults.removeObject(forKey: Self.undoStartedKey)
+            await turnOffHoldingGate(removeSyncedBanks: false, keepUndo: false)
+            if loadState() != nil {
+                saveMode(.iCloud)
+                reloadGroup()
+                do { try createGroupIfLeading() } catch { failed(error, in: .group) }
+                registerForPushIfNeeded()
+                publish()
+            }
             gate.leave()
             request { $0.exchange = true }
         @unknown default:

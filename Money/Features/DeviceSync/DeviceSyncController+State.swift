@@ -27,6 +27,9 @@ extension DeviceSyncController {
         case .unavailable:
             return nil
         }
+        // The upgrade: with the state read, whether this device is still on today's pairing
+        // (`DeviceSyncUpgrade.isLegacy`, with the real `hasGroup`) and so where it stands.
+        refreshGroup()
         publish()
         return state
     }

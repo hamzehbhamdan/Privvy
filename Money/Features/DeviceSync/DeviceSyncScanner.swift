@@ -62,6 +62,11 @@ struct DeviceSyncScanner: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
         }
+        .alert(sync.pendingAdd.map { DeviceSyncWording.Keys.addPrompt(name: $0.name) } ?? "",
+               isPresented: Binding(get: { sync.pendingAdd != nil }, set: { _ in })) {
+            Button("Add") { sync.answerAdd(true) }
+            Button("Cancel", role: .cancel) { sync.answerAdd(false) }
+        }
         .task { await checkCamera() }
         // Back from Settings with the camera allowed (or from anywhere): look again, unless it's already scanning.
         .onChange(of: scenePhase) { _, phase in
@@ -149,17 +154,20 @@ struct DeviceSyncScanner: View {
     }
     #endif
 
+    /// Joins the device showing the code (`scanned` trims it first). This iPhone, the main, asks "Add '<name>'?".
     private func pair(_ code: String) {
         guard !pairing else { return }
         pairing = true
         error = nil
         Task {
             defer { pairing = false }
-            do {
-                try await app.deviceSync.pair(qrString: code)
+            let sync = app.deviceSync
+            let joinedBefore = sync.lastJoinedAt
+            await sync.scanned(code)
+            if sync.lastJoinedAt != joinedBefore {
                 dismiss()
-            } catch {
-                self.error = DeviceSyncController.sentence(for: error, during: .pairing)
+            } else {
+                self.error = sync.joinProblem
                 // The same code can be scanned again.
                 attempt += 1
             }

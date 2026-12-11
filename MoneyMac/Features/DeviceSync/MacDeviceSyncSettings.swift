@@ -3,14 +3,14 @@ import MoneyCore
 import SwiftUI
 
 /// Finances › Settings › Sync: the iPhone's Sync with Mac card, for the Mac. The iPhone links and refreshes the banks;
-/// this Mac gets them from it, by iCloud or Nearby. Pairing shows a QR code for the iPhone to scan.
+/// this Mac gets them from it, by iCloud or Nearby. Pairing shows a join code for the iPhone to scan.
 struct MacDeviceSyncSettings: View {
     @Environment(AppModel.self) private var app
     @State private var confirmOff = false
     @State private var confirmUnpair = false
     @State private var confirmNewPhone = false
     @State private var confirmUndo = false
-    @State private var code: PairingCode?
+    @State private var showingCode = false
     @State private var error: String?
     /// The pane's height: the Settings window fits it, so the pairing sheet is never made taller than this.
     @State private var paneHeight: CGFloat = MacPairingCodeSheet.idealHeight
@@ -88,7 +88,10 @@ struct MacDeviceSyncSettings: View {
         }
         // Never taller than the window it's shown over (508 pt with Nearby chosen and not paired): what doesn't fit
         // scrolls, and the buttons stay pinned below (F3).
-        .sheet(item: $code) { MacPairingCodeSheet(code: $0).frame(width: 420, height: MacPairingCodeSheet.height(fitting: paneHeight)) }
+        .sheet(isPresented: $showingCode, onDismiss: { sync.endJoin() }) {
+            MacPairingCodeSheet(showNew: { Task { await sync.showJoinCode() } })
+                .frame(width: 420, height: MacPairingCodeSheet.height(fitting: paneHeight))
+        }
     }
 
     /// Turning sync off (or unpairing) on the Mac asks what happens to the banks that came from the iPhone.
@@ -123,8 +126,9 @@ struct MacDeviceSyncSettings: View {
                     .accessibilityIdentifier(DeviceSyncID.pair)
             }
         } else if sync.isPaired {
+            // Joined, and nothing synced with the iPhone yet.
             HStack(spacing: 8) {
-                Text("Waiting for your iPhone to scan the code.").foregroundStyle(Theme.muted)
+                Text(DeviceSyncWording.Keys.joined).foregroundStyle(Theme.muted)
                 Button(sync.hasSyncedBefore ? "Show New Code\u{2026}" : "Show New Code") { newCode(sync) }
                     .accessibilityIdentifier(DeviceSyncID.pair)
             }
@@ -143,22 +147,17 @@ struct MacDeviceSyncSettings: View {
     private func showCode(_ sync: DeviceSyncController) {
         error = nil
         Task {
-            do {
-                code = PairingCode(text: try await sync.makePairing().qrString)
-            } catch {
-                self.error = DeviceSyncController.sentence(for: error, during: .pairing)
+            await sync.showJoinCode()
+            if sync.joinCode != nil {
+                showingCode = true
+            } else {
+                error = sync.joinProblem
             }
         }
     }
 }
 
-/// A pairing's QR code, while its sheet shows. Only in memory.
-struct PairingCode: Identifiable {
-    let id = UUID()
-    let text: String
-}
-
-/// The QR code for the iPhone to scan. Closes by itself once the iPhone has connected.
+/// The join code for the iPhone to scan, with its countdown. Closes by itself once the iPhone has added this Mac.
 ///
 /// Fits any Settings window: its height is the pane's (`height(fitting:)`), at most `idealHeight`; the title, the
 /// instructions, the code and the note scroll in what's left, and the buttons sit below the scroll area, so Done and
@@ -166,7 +165,8 @@ struct PairingCode: Identifiable {
 private struct MacPairingCodeSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
-    let code: PairingCode
+    /// Shows a new code in place of one that ran out or didn't go through.
+    let showNew: () -> Void
     #if DEBUG
     @State private var copied = false
     #endif
@@ -194,27 +194,46 @@ private struct MacPairingCodeSheet: View {
                 .padding(.horizontal, 24)
                 .padding(.vertical, 14)
         }
-        .onChange(of: sync.peerName) { _, peer in if peer != nil { dismiss() } }
-        .onChange(of: sync.isPaired) { _, paired in if !paired { dismiss() } }
+        .onChange(of: sync.lastJoinedAt) { _, joined in if joined != nil { dismiss() } }
+        .onChange(of: sync.isOn) { _, on in if !on { dismiss() } }
     }
 
     private var details: some View {
-        VStack(spacing: 16) {
+        let sync = app.deviceSync
+        return VStack(spacing: 16) {
             Text("Pair iPhone").font(.system(size: 17, weight: .semibold))
             Text("On your iPhone, open Settings in Finances, choose Nearby under Sync with Mac, then tap Pair with Mac. Point it at this code.")
                 .font(.system(size: 13)).foregroundStyle(Theme.muted)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            if let image = DeviceSyncQRCode.image(for: code.text) {
-                Image(decorative: image, scale: 1)
-                    .interpolation(.none)
-                    .resizable()
-                    .frame(width: 240, height: 240)
-                    .accessibilityElement()
-                    .accessibilityLabel("Pairing code")
-                    .accessibilityIdentifier(DeviceSyncID.qrCode)
+            if let code = sync.joinCode {
+                if let image = DeviceSyncQRCode.image(for: code.text) {
+                    Image(decorative: image, scale: 1)
+                        .interpolation(.none)
+                        .resizable()
+                        .frame(width: 240, height: 240)
+                        .accessibilityElement()
+                        .accessibilityLabel("Pairing code")
+                        .accessibilityIdentifier(DeviceSyncID.qrCode)
+                } else {
+                    Text("Couldn't show the code. Close this and try again.").foregroundStyle(Theme.rust)
+                }
+                Text(DeviceSyncWording.Keys.worksOnce(secondsLeft: code.secondsLeft))
+                    .font(.system(size: 12).monospacedDigit()).foregroundStyle(Theme.muted)
+            } else if sync.joinWaiting {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text(DeviceSyncWording.Keys.waiting(for: "iPhone")).foregroundStyle(Theme.muted)
+                }
+                .frame(minHeight: 240)
             } else {
-                Text("Couldn't show the code. Close this and try again.").foregroundStyle(Theme.rust)
+                VStack(spacing: 10) {
+                    Text(sync.joinProblem ?? DeviceSyncWording.Keys.codeExpired).foregroundStyle(Theme.rust)
+                        .multilineTextAlignment(.center)
+                    Button("Show New Code", action: showNew)
+                        .accessibilityIdentifier(DeviceSyncID.pair)
+                }
+                .frame(minHeight: 240)
             }
             Text("Keep this Mac's Finances open while your iPhone connects. Anyone who scans this code can sync with this Mac, so show it only to your own iPhone.")
                 .font(.system(size: 11.5)).foregroundStyle(.secondary)
@@ -227,11 +246,14 @@ private struct MacPairingCodeSheet: View {
         HStack {
             #if DEBUG
             // Debug only: the code as text, for the Simulator (no camera).
+            // On this Mac's pasteboard only: never handed to other devices through Universal Clipboard.
             Button(copied ? "Copied" : "Copy pairing code") {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(code.text, forType: .string)
+                guard let joinCode = app.deviceSync.joinCode else { return }
+                NSPasteboard.general.prepareForNewContents(with: .currentHostOnly)
+                NSPasteboard.general.setString(joinCode.text, forType: .string)
                 copied = true
             }
+            .disabled(app.deviceSync.joinCode == nil)
             .accessibilityIdentifier(DeviceSyncID.copyCode)
             #endif
             Spacer()

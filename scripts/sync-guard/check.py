@@ -244,9 +244,7 @@ def check_ck_sealed_only(rel, text, lines, rule):
 # "FINSYNC1" and the v1 record types may appear only where the old formats are refused or deleted.
 LEGACY_ALLOWED = {
     # The refusal in JoinCode.swift compares against this one constant.
-    "FINSYNC1": {DSD + "Keys/JoinCode.swift": re.compile(r"^\s*public static let legacyPrefix = \"FINSYNC1:\"\s*$"),
-                 # TEMPORARY until Task 15 removes the v1 Nearby pairing code.
-                 DSD + "NearbyPairing.swift": re.compile(r"^\s*static let qrPrefix = \"FINSYNC1:\"\s*$")},
+    "FINSYNC1": {DSD + "Keys/JoinCode.swift": re.compile(r"^\s*public static let legacyPrefix = \"FINSYNC1:\"\s*$")},
     "SyncRecord": {
         # The v2 reader names the v1 types to return .legacy(recordName:) and to delete them.
         RECORDS2_PATH: re.compile(r"^\s*public static let legacy(Manifest|Chunk)Type = "

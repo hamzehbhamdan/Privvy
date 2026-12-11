@@ -49,6 +49,84 @@ import Testing
         #expect(rig.outgoingCalls.value == 2)
     }
 
+    /// Off on the main, with the other member's listener there: the main's close goes over a session on the group's
+    /// keys, as an epoch record in place of a bundle. The listener hands it over as received (it's checked against the
+    /// group there), merges nothing, and the close it carries is `.closed` for the member.
+    @Test func closingRecordReachesTheListener() async throws {
+        let signer = try MainSigner.make()
+        let phone = NearbyFixtureParts.parts.phone
+        let macIdentity = try DeviceIdentity.make()
+        let mac = SyncMember(deviceID: macIdentity.deviceID, engineID: "mac-engine", name: "Mac", role: .mac,
+                             publicKey: macIdentity.publicKey, joinedAt: Date(timeIntervalSince1970: 1_800_000_000))
+        let (alone, _) = try SyncGroup.create(me: phone, signer: signer, now: Date(timeIntervalSince1970: 1_800_000_000))
+        let (both, _) = try alone.adding(mac, signer: signer, now: Date(timeIntervalSince1970: 1_800_000_060))
+        let record = try both.closing(signer: signer, now: Date(timeIntervalSince1970: 1_800_000_120))
+        let keys = NearbySessionKeys(group: both)
+        let rig = try await Rig.start(keys, hello: NearbyDuo.hello(mac), outgoing: Self.fakeBundle("mac", size: 300_000))
+        defer { rig.listener.stop() }
+
+        try await NearbyClient.deliver(record: record.encoded(), keys: keys, endpoint: rig.endpoint,
+                                       hello: NearbyDuo.hello(phone), timeout: Self.wait)
+        #expect(await rig.outcomes.wait(for: 1) == [.delivered])
+        #expect(rig.inbox.all.isEmpty, "an epoch record is never merged as a bundle")
+        let got = try #require(rig.epochs.all.first)
+        #expect(rig.epochs.all.count == 1)
+        #expect(got.hello == NearbyDuo.hello(phone))
+        #expect(got.data == record.encoded())
+        #expect(SyncGroup.accept(try EpochRecord(decoding: got.data), current: both, identity: macIdentity) == .closed)
+
+        // A bundle still goes as before on the same listener.
+        let (hello, _) = try await NearbyClient.exchange(keys: keys, endpoint: rig.endpoint, hello: NearbyDuo.hello(phone),
+                                                         outgoing: Data("phone".utf8), timeout: Self.wait)
+        #expect(hello == NearbyDuo.hello(mac))
+        #expect(await rig.outcomes.wait(for: 2) == [.delivered, .delivered])
+        #expect(rig.inbox.all.count == 1)
+        #expect(rig.epochs.all.count == 1)
+    }
+
+    /// A close on keys the listener doesn't hold (another epoch) reaches no one: the handshake is refused, nothing is
+    /// handed over, and the main hears that the Mac was there and didn't answer.
+    @Test func closingRecordOnOtherKeysReachesNoOne() async throws {
+        let duo = NearbyDuo.make()
+        let rig = try await Rig.start(duo.at(epoch: 4, syncKey: NearbyDuo.randomKey()).keys, hello: duo.macHello,
+                                      outgoing: Data("mac".utf8))
+        defer { rig.listener.stop() }
+        let error = await Self.exchangeError {
+            try await NearbyClient.deliver(record: Data("record".utf8), keys: duo.keys, endpoint: rig.endpoint,
+                                           hello: duo.phoneHello, timeout: Self.wait)
+        }
+        #expect(error == .noAnswer)
+        #expect(await rig.outcomes.wait(for: 1) == [.failed])
+        #expect(rig.epochs.all.isEmpty)
+        #expect(rig.inbox.all.isEmpty)
+        #expect(rig.outgoingCalls.value == 0)
+
+        // A record over the epoch record's cap is refused before any connection is made.
+        let nowhere = NWEndpoint.hostPort(host: "127.0.0.1", port: 9)
+        await #expect(throws: DeviceSyncError.malformed) {
+            try await NearbyClient.deliver(record: Data(count: EpochRecord.maxBytes + 1), keys: duo.keys,
+                                           endpoint: nowhere, hello: duo.phoneHello, timeout: Self.wait)
+        }
+    }
+
+    /// A member that sends an "epoch record" over the record's cap (256 KiB) in place of a bundle: the listener never
+    /// hands it over, and the session fails.
+    @Test func oversizedEpochRecordIsNeverHandedOver() async throws {
+        let duo = NearbyDuo.make()
+        let rig = try await Rig.start(duo.keys, hello: duo.macHello, outgoing: Data("mac".utf8))
+        defer { rig.listener.stop() }
+        let channel = NearbyChannel(NWConnection(to: rig.endpoint, using: NearbyTLS.parameters(duo.keys)))
+        defer { channel.close() }
+        try await channel.open()
+        let wire = try await NearbyWire.connect(channel, me: duo.phoneHello.deviceID, keys: duo.keys)
+        try await wire.send(NearbyInner.Kind.hello, duo.phoneHello.encoded())
+        _ = try await wire.receive(NearbyInner.Kind.hello, limit: NearbySessionHello.maxBytes)
+        try await wire.send(NearbyInner.Kind.epochRecord, Data(count: EpochRecord.maxBytes + 1))
+        #expect(await rig.outcomes.wait(for: 1) == [.failed])
+        #expect(rig.epochs.all.isEmpty)
+        #expect(rig.inbox.all.isEmpty)
+    }
+
     @Test func oversizedOutgoingIsMalformed() async throws {
         let duo = NearbyDuo.make()
         // Refused before any connection is made: the endpoint doesn't even exist.
@@ -718,57 +796,6 @@ import Testing
 
     // MARK: Pairing
 
-    @Test func pairingQRRoundTripsAndRejectsGarbage() throws {
-        let pairing = NearbyPairing.generate(macDeviceID: "mac-test")
-        #expect(pairing.key.count == 32)
-        #expect(pairing.macDeviceID == "mac-test")
-        #expect(pairing.serviceName.wholeMatch(of: /Finances-[0-9a-f]{6}/) != nil)
-        let other = NearbyPairing.generate(macDeviceID: "mac-test")
-        #expect(other.key != pairing.key)
-
-        let qr = pairing.qrString
-        #expect(qr.hasPrefix("FINSYNC1:"))
-        let body = qr.dropFirst("FINSYNC1:".count)
-        #expect(!body.isEmpty)
-        #expect(body.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") })
-        #expect(try NearbyPairing(qrString: qr) == pairing)
-
-        // A realistic device ID (a UUID) stays far below the 4 KB cap.
-        let uuidPairing = NearbyPairing.generate(macDeviceID: UUID().uuidString)
-        #expect(uuidPairing.qrString.utf8.count < 512)
-        #expect(try NearbyPairing(qrString: uuidPairing.qrString) == uuidPairing)
-
-        func qrText(_ json: String) -> String { "FINSYNC1:" + Self.base64url(Data(json.utf8)) }
-        func json(id: String = "mac-test", name: String = "Finances-abc123", key: Data) -> String {
-            #"{"macDeviceID":"\#(id)","serviceName":"\#(name)","key":"\#(key.base64EncodedString())"}"#
-        }
-        let good = Data(repeating: 1, count: 32)
-        #expect(try NearbyPairing(qrString: qrText(json(key: good))).key == good)
-
-        let garbage = [
-            "",
-            "FINSYNC1:",
-            "FINSYNC2:" + qr.dropFirst("FINSYNC1:".count),
-            "finsync1:" + qr.dropFirst("FINSYNC1:".count),
-            String(qr.dropFirst("FINSYNC1:".count)),
-            "FINSYNC1:!!!not-base64!!!",
-            "FINSYNC1:\u{0301}AAAA",
-            "FINSYNC1:" + Self.base64url(Data("not json".utf8)),
-            qrText(#"{"macDeviceID":"mac-test"}"#),
-            qrText(json(key: Data(repeating: 1, count: 31))),
-            qrText(json(key: Data(repeating: 1, count: 33))),
-            qrText(json(key: Data())),
-            qrText(json(id: "", key: good)),
-            qrText(json(name: "", key: good)),
-            // Over 4 KB: refused before decoding, even when the content is otherwise a valid pairing.
-            qrText(json(id: String(repeating: "m", count: 5_000), key: good)),
-            "FINSYNC1:" + String(repeating: "A", count: 10_000),
-        ]
-        for text in garbage {
-            #expect(throws: DeviceSyncError.malformed) { try NearbyPairing(qrString: text) }
-        }
-    }
-
     /// The keyring holds one group: saving a newly joined group replaces the old one. After the main removes the Mac, a
     /// session on the Mac's old keys can't connect, and the group (two members) takes no third device.
     @Test func pairingKeepsOnlyOneDevice() async throws {
@@ -1076,6 +1103,8 @@ extension DeviceSyncNearbyTests {
         let listener: NearbyListener
         let endpoint: NWEndpoint
         let inbox: Inbox<NearbySessionHello>
+        /// Epoch records peers sent in place of a bundle.
+        let epochs: Inbox<NearbySessionHello>
         let outcomes: Outcomes
         let outgoingCalls: Counter
 
@@ -1086,16 +1115,18 @@ extension DeviceSyncNearbyTests {
                           handshakeTimeout: Duration = NearbyListener.defaultHandshakeTimeout,
                           readyTimeout: Duration = NearbyListener.defaultReadyTimeout) async throws -> Rig {
             let inbox = Inbox<NearbySessionHello>()
+            let epochs = Inbox<NearbySessionHello>()
             let outcomes = Outcomes()
             let calls = Counter()
             let listener = NearbyListener(keys: keys, hello: hello, acceptPeer: acceptPeer,
                                           outgoing: { calls.increment(); return outgoing },
-                                          onReceive: { await merge(); inbox.add($0, $1) }, sessionTimeout: sessionTimeout,
+                                          onReceive: { await merge(); inbox.add($0, $1) },
+                                          onEpoch: { epochs.add($0, $1) }, sessionTimeout: sessionTimeout,
                                           handshakeTimeout: handshakeTimeout, readyTimeout: readyTimeout,
                                           onSessionEnd: { outcomes.add($0) })
             let port = try await listener.start(advertise: false)
             return Rig(listener: listener, endpoint: .hostPort(host: "127.0.0.1", port: port), inbox: inbox,
-                       outcomes: outcomes, outgoingCalls: calls)
+                       epochs: epochs, outcomes: outcomes, outgoingCalls: calls)
         }
     }
 

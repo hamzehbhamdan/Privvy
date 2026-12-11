@@ -117,27 +117,3 @@ public struct NearbySessionHello: Equatable, Sendable {
         return member.engineID == engineID && member.role == role
     }
 }
-
-// MARK: One body for both ways of keying
-
-/// How a Nearby session is keyed: by the old pairing, or by the group's keys. Both share one listener and one client body;
-/// the old case goes with the old pairing.
-enum NearbyAuth: Sendable {
-    case legacy(NearbyPairing)
-    case keys(NearbySessionKeys)
-
-    func parameters() -> NWParameters {
-        switch self {
-        case .legacy(let pairing): NearbyTLS.parameters(pairing)
-        case .keys(let keys): NearbyTLS.parameters(keys)
-        }
-    }
-
-    /// The Bonjour name the listener advertises and the client looks for.
-    var serviceName: String {
-        switch self {
-        case .legacy(let pairing): pairing.serviceName
-        case .keys(let keys): keys.serviceName
-        }
-    }
-}

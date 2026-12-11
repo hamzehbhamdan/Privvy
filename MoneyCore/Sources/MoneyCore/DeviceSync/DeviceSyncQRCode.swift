@@ -2,7 +2,7 @@ import CoreImage
 import CoreImage.CIFilterBuiltins
 import Foundation
 
-/// The QR code the Mac shows for a pairing (Settings › Sync › Pair iPhone): `NearbyPairing.qrString`, drawn crisp.
+/// The QR code a device shows to add another to its group (Settings › Sync): a join code's `JoinCode.text`, drawn crisp.
 public enum DeviceSyncQRCode {
     /// Black modules on white, `scale` pixels each, with the standard margin. Nil for empty text, or if it couldn't be
     /// drawn.
