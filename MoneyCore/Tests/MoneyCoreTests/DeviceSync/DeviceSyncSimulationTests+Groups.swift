@@ -1,0 +1,655 @@
+import Foundation
+import Testing
+@testable import MoneyCore
+
+/// The two-device simulation on groups and sealed copies (Task 13): the update from today's pairing, removing and adding
+/// again, Off on the main, the recovery key and a restore with it, a Mac main, and the two iCloud orderings the review
+/// asked about. Each in both modes unless it only exists on iCloud.
+extension DeviceSyncSimulationTests {
+    /// Some of everything on both devices, joined and synced on `mode`. With `macLeads`, the Mac is the main.
+    static func groupWorld(_ mode: DeviceSyncMode, seed: UInt64 = 31, macLeads: Bool = false) async throws -> SimWorld {
+        let world = try await SimWorld(seed: seed, faults: .none)
+        if macLeads { await world.swapLeads() }
+        try await world.linkBank()
+        try await world.importNew(world.mac)
+        try await world.importNew(world.phone)
+        try await world.pairBoth(mode)
+        for _ in 0..<2 { try await world.roundTrip() }
+        return world
+    }
+
+    static func counts(_ d: SimDevice) async -> [Int] {
+        [await d.firstSyncs, await d.undoSaves, await d.sessionChanges]
+    }
+
+    // MARK: The update
+
+    /// Paired the old way, then updated: both show "needs one new scan" and exchange nothing until it's done. One
+    /// join carries on where they were: no first sync, no undo copy and no new session on either; every edit made
+    /// meanwhile survives; the old records and the old pairing go with the first new upload.
+    @Test(arguments: modes)
+    func upgradeKeepsEngineID(mode: DeviceSyncMode) async throws {
+        let world = try await SimWorld(seed: 41, faults: .none)
+        world.oldWay = true
+        try await world.linkBank()
+        try await world.importNew(world.mac)
+        try await world.importNew(world.phone)
+        try await world.pairBoth(mode)
+        try await world.roundTrip()
+        let phoneEngine = world.phone.deviceID, macEngine = world.mac.deviceID
+        #expect(await world.mac.saved?.peerDeviceID == phoneEngine)
+        if mode == .iCloud { #expect(Set(world.cloud.legacy.keys) == [phoneEngine, macEngine]) }
+
+        await world.update()
+        #expect(world.group(world.phone) == nil && world.group(world.mac) == nil)
+        #expect(await world.status(world.phone) == .needsNewScan)
+        #expect(await world.status(world.mac) == .needsNewScan)
+        let phoneBefore = await Self.counts(world.phone), macBefore = await Self.counts(world.mac)
+        for _ in 0..<5 {
+            world.advance(30)
+            try await world.editNote(world.phone)
+            try await world.editRule(world.mac)
+            try await world.editAccount(world.mac)
+            let merges = try await world.roundTrip()
+            #expect(merges.isEmpty, "a device that needs the new scan exchanged something")
+        }
+        #expect(world.cloud.pieces.isEmpty, "a device that needs the new scan uploaded")
+
+        await world.markEvent()
+        #expect(try await world.pairUp())
+        let phoneLegacy = await world.phone.legacyPairing, macLegacy = await world.mac.legacyPairing
+        #expect(!phoneLegacy && !macLegacy)
+        if mode == .iCloud {
+            try await world.iCloudCycle(world.phone)
+            #expect(world.cloud.legacy[phoneEngine] == nil, "the iPhone's old record outlived its first new upload")
+            #expect(world.cloud.legacy[macEngine] != nil)
+            try await world.iCloudCycle(world.mac)
+            #expect(world.cloud.legacy.isEmpty)
+            try await world.iCloudCycle(world.phone)
+            try await world.afterStep()
+        } else {
+            try await world.roundTrip()
+        }
+        #expect(await Self.counts(world.phone) == phoneBefore)
+        #expect(await Self.counts(world.mac) == macBefore)
+        #expect(await world.phone.saved?.deviceID == phoneEngine)
+        #expect(await world.mac.saved?.deviceID == macEngine)
+        #expect(world.group(world.phone)?.member(world.identity(world.mac))?.engineID == macEngine)
+        try await world.quiesce()
+        try await world.checkConverged()
+        #expect(await Self.counts(world.phone) == phoneBefore)
+        #expect(await Self.counts(world.mac) == macBefore)
+    }
+
+    // MARK: Members
+
+    /// The iPhone removes the Mac: a new epoch without it. On iCloud the Mac's next fetch says it was removed; on
+    /// Nearby it isn't answered (the keys moved on). A new code and scan add it again, with no first sync: the same
+    /// engine ID carries on.
+    @Test(arguments: modes)
+    func removeAndReAdd(mode: DeviceSyncMode) async throws {
+        let world = try await Self.groupWorld(mode)
+        let before = try #require(world.group(world.phone))
+        let firsts = [await world.phone.firstSyncs, await world.mac.firstSyncs]
+        let macEngine = world.mac.deviceID
+
+        try await world.removeOther(by: world.phone)
+        let after = try #require(world.group(world.phone))
+        #expect(after.epoch == before.epoch + 1 && after.members.count == 1)
+        if mode == .iCloud {
+            try await world.iCloudCycle(world.mac)
+            #expect(await world.mac.saved?.groupNotice == .removed)
+            #expect(await world.status(world.mac) == .removed)
+            #expect(await world.problemLine(world.mac) == DeviceSyncWording.Keys.needsAddingAgain(this: "Mac"))
+        } else {
+            #expect(await !world.nearbyReachable(world.phone, world.mac))
+            #expect(try await !world.nearbyExchange(world.phone, world.mac))
+        }
+        try await world.editNote(world.phone)
+        let merges = try await world.roundTrip()
+        #expect(merges.isEmpty, "a removed Mac still exchanged")
+
+        await world.markEvent()
+        await world.newCode(world.mac)
+        #expect(try await world.scan(world.phone, world.mac))
+        let readded = try #require(world.group(world.phone))
+        #expect(readded.epoch == before.epoch + 2 && readded.members.count == 2)
+        #expect(world.group(world.mac) == readded)
+        #expect(await world.status(world.mac) == .joined)
+        try await world.roundTrip()
+        try await world.quiesce()
+        try await world.checkConverged()
+        #expect([await world.phone.firstSyncs, await world.mac.firstSyncs] == firsts)
+        #expect(await world.mac.saved?.deviceID == macEngine)
+    }
+
+    /// Off on a member is Leave: its keyring goes and so do its own records in iCloud. The main still lists it (a
+    /// member that stopped syncing) and isn't told anything. Turning it on again and scanning a code takes the old
+    /// member out and adds it back. Off started its records over, as today, so that's one fresh first sync.
+    @Test(arguments: modes)
+    func offOnMemberIsLeave(mode: DeviceSyncMode) async throws {
+        let world = try await Self.groupWorld(mode)
+        let g = try #require(world.group(world.phone))
+        let left = world.identity(world.mac)
+        let firsts = await Self.counts(world.mac)
+        await world.markEvent()
+        try await world.turnOff(world.mac, removeSyncedBanks: false)
+        #expect(try world.mac.keyring.load() == nil)
+        #expect(!world.cloud.bundles(of: g.groupID).contains { $0.header.deviceID == left })
+        #expect(world.group(world.phone)?.member(left) != nil)
+        #expect(await world.phone.saved?.groupNotice == nil)
+        #expect(await world.status(world.phone) == .joined)
+
+        try await world.turnOn(world.mac, mode)
+        #expect(await world.status(world.mac) == .waitingToJoin)
+        #expect(try await world.pairUp())
+        let readded = try #require(world.group(world.phone))
+        #expect(readded.groupID == g.groupID && readded.members.count == 2 && readded.member(left) == nil)
+        try await world.quiesce()
+        try await world.checkConverged()
+        #expect(await Self.counts(world.mac)[0] == firsts[0] + 1)
+    }
+
+    /// Off on the main closes the group: the Mac learns it (iCloud's epoch record, or the open Nearby connection),
+    /// says so and stops. Turning on again makes a new group.
+    @Test(arguments: modes)
+    func offOnMainClosesGroup(mode: DeviceSyncMode) async throws {
+        let world = try await Self.groupWorld(mode)
+        let old = try #require(world.group(world.phone)).groupID
+        await world.markEvent()
+        try await world.turnOff(world.phone, removeSyncedBanks: false)
+        #expect(world.group(world.phone) == nil, "the keyring outlived Off")
+        if mode == .iCloud { try await world.iCloudCycle(world.mac) }
+        #expect(await world.mac.saved?.groupNotice == .closed)
+        #expect(await world.status(world.mac) == .closed)
+        #expect(await world.problemLine(world.mac) == "Sync was turned off on your iPhone.")
+        let merges = try await world.roundTrip()
+        #expect(merges.isEmpty)
+
+        try await world.turnOn(world.phone, mode)
+        let fresh = try #require(world.group(world.phone)).groupID
+        #expect(fresh != old)
+        try await world.pairUp()
+        try await world.quiesce()
+        try await world.checkConverged()
+        #expect(world.group(world.mac)?.groupID == fresh)
+        #expect(await world.mac.saved?.groupNotice == nil)
+    }
+
+    /// The Mac leads: the iPhone waits to be added, the join goes the other way round, and removing, adding again and
+    /// Off behave as with an iPhone main. The iPhone still owns the banks.
+    @Test(arguments: modes)
+    func macMainGroup(mode: DeviceSyncMode) async throws {
+        let world = try await Self.groupWorld(mode, macLeads: true)
+        let g = try #require(world.group(world.mac))
+        #expect(g.mainID == world.identity(world.mac) && g.members.count == 2)
+        #expect(world.group(world.phone) == g)
+        let macLeads = await world.mayLead(world.mac), phoneLeads = await world.mayLead(world.phone)
+        #expect(macLeads && !phoneLeads)
+        try await world.quiesce()
+        try await world.checkConverged()
+        let firsts = [await world.phone.firstSyncs, await world.mac.firstSyncs]
+
+        try await world.removeOther(by: world.mac)
+        #expect(world.group(world.mac)?.members.count == 1)
+        if mode == .iCloud {
+            try await world.iCloudCycle(world.phone)
+            #expect(await world.phone.saved?.groupNotice == .removed)
+        } else {
+            #expect(await !world.nearbyReachable(world.phone, world.mac))
+        }
+        await world.markEvent()
+        await world.newCode(world.mac)
+        #expect(try await world.scan(world.phone, world.mac))
+        #expect(world.group(world.phone) == world.group(world.mac))
+        try await world.quiesce()
+        try await world.checkConverged()
+        #expect([await world.phone.firstSyncs, await world.mac.firstSyncs] == firsts)
+
+        let old = try #require(world.group(world.mac)).groupID
+        await world.markEvent()
+        try await world.turnOff(world.mac, removeSyncedBanks: false)
+        if mode == .iCloud { try await world.iCloudCycle(world.phone) }
+        #expect(await world.phone.saved?.groupNotice == .closed)
+        #expect(await world.problemLine(world.phone) == "Sync was turned off on your Mac.")
+        try await world.turnOn(world.mac, mode)
+        #expect(try #require(world.group(world.mac)).groupID != old)
+        try await world.pairUp()
+        try await world.quiesce()
+        try await world.checkConverged()
+    }
+
+    // MARK: iCloud only
+
+    /// The recovery key: on, its two records are there; a new key is a new epoch, and the old seal opens a key that
+    /// no current bundle takes; off, both records go, and that's a new epoch too.
+    @Test func recoveryRotationRekeys() async throws {
+        let world = try await Self.groupWorld(.iCloud)
+        let e0 = try #require(world.group(world.phone)).epoch
+        let first = try await world.turnOnRecovery()
+        let g1 = try #require(world.group(world.phone))
+        #expect(g1.epoch == e0 + 1)
+        let oldSeal = try #require(world.cloud.recovery(of: g1.groupID))
+        #expect(world.cloud.recoveryBanks(of: g1.groupID) != nil)
+        try await world.roundTrip()
+
+        let second = try await world.newRecoveryKey()
+        let g2 = try #require(world.group(world.phone))
+        #expect(g2.epoch == e0 + 2)
+        try await world.roundTrip()
+        #expect(world.group(world.mac) == g2)
+        let newSeal = try #require(world.cloud.recovery(of: g2.groupID))
+        #expect(throws: DeviceSyncError.forged) { try SyncRecoverySeal.open(newSeal, key: first) }
+        #expect(try SyncRecoverySeal.open(newSeal, key: second).epoch == g2.epoch)
+
+        // The old seal still opens with the old key, to a key no bundle in iCloud now takes.
+        let recovered = try SyncRecoverySeal.open(oldSeal, key: first)
+        #expect(recovered.epoch == g1.epoch)
+        let bundles = world.cloud.bundles(of: g2.groupID)
+        try #require(!bundles.isEmpty)
+        for b in bundles {
+            for epoch in [recovered.epoch, g2.epoch] {
+                let stale = SyncGroup(groupID: recovered.groupID, syncKey: recovered.syncKey, epoch: epoch, members: g2.members,
+                                      mainID: g2.mainID, mainKey: g2.mainKey, recoveryKey: nil, serviceName: g2.serviceName)
+                #expect(throws: (any Error).self) { try BundleSeal.open(manifest: b.manifest, chunks: b.chunks, group: stale, after: nil) }
+            }
+        }
+
+        try await world.turnOffRecovery()
+        #expect(try #require(world.group(world.phone)).epoch == e0 + 3)
+        #expect(world.cloud.recovery(of: g2.groupID) == nil && world.cloud.recoveryBanks(of: g2.groupID) == nil)
+        try await world.quiesce()
+        try await world.checkConverged()
+        #expect(world.group(world.mac)?.epoch == e0 + 3)
+    }
+
+    /// Task 16, fix round 1 (I2, I3, Q1): iCloud refuses deletes while the Mac goes to Nearby with its record from
+    /// before the update still there (it never uploaded in the new format), and the main turns sync off with the
+    /// recovery key on. Nothing owed is dropped: the old record and the recovery copy stay owed through the switch and
+    /// Off, the person is told after a few tries, and both go on the next try that iCloud takes, with sync off.
+    @Test func deletesOwedInICloudGoOnALaterTry() async throws {
+        let world = try await Self.groupWorld(.iCloud)
+        _ = try await world.turnOnRecovery()
+        try await world.roundTrip()
+        let g = try #require(world.group(world.phone))
+        let hex = ICloudRecords2.hex(g.groupID)
+        try #require(world.cloud.recovery(of: g.groupID) != nil && world.cloud.recoveryBanks(of: g.groupID) != nil)
+        let macEngine = world.mac.deviceID
+        world.cloud.legacy[macEngine] = Data([1])
+
+        world.cloud.failingDeletes = true
+        try await world.turnOn(world.mac, .nearby)
+        try await world.turnOff(world.phone, removeSyncedBanks: false)
+        #expect(await world.phone.mode == .off)
+        #expect(world.cloud.recovery(of: g.groupID) != nil && world.cloud.recoveryBanks(of: g.groupID) != nil)
+        #expect(world.cloud.legacy[macEngine] != nil)
+        #expect(await world.phone.saved?.iCloudOwed.recoverySeals == [hex], "Off dropped the recovery copy's delete")
+        #expect(await world.mac.saved?.iCloudOwed.legacyEngines == [macEngine], "Nearby dropped the old record's delete")
+
+        for _ in 0..<ICloudOwedDeletes.tellAfter {
+            await world.settleOwed(world.phone)
+            await world.settleOwed(world.mac)
+        }
+        #expect(await world.phone.saved?.iCloudOwed.line == DeviceSyncWording.oldRecoveryCopyLeftInICloud)
+        #expect(await world.mac.saved?.iCloudOwed.line == DeviceSyncWording.oldDataLeftInICloud)
+
+        world.cloud.failingDeletes = false
+        await world.settleOwed(world.phone)
+        await world.settleOwed(world.mac)
+        #expect(world.cloud.recovery(of: g.groupID) == nil && world.cloud.recoveryBanks(of: g.groupID) == nil)
+        #expect(world.cloud.legacy[macEngine] == nil)
+        #expect(await world.phone.saved?.iCloudOwed.isEmpty == true)
+        #expect(await world.mac.saved?.iCloudOwed.isEmpty == true)
+        #expect(await world.phone.saved?.iCloudOwed.line == nil)
+        #expect(await world.mac.saved?.iCloudOwed.line == nil)
+
+        // Fix round 2 (N2): confirmed gone in this account, the old records are never owed here again, even while
+        // iCloud refuses deletes: back on iCloud and Off again, nothing is owed and no line shows.
+        world.cloud.failingDeletes = true
+        try await world.turnOn(world.mac, .iCloud)
+        try await world.turnOn(world.mac, .nearby)
+        try await world.turnOn(world.phone, .iCloud)
+        try await world.turnOff(world.phone, removeSyncedBanks: false)
+        #expect(await world.mac.saved?.iCloudOwed.isEmpty == true)
+        #expect(await world.phone.saved?.iCloudOwed.isEmpty == true)
+        #expect(await world.mac.saved?.iCloudOwed.line == nil)
+        #expect(await world.phone.saved?.iCloudOwed.line == nil)
+    }
+
+    /// The iPhone is lost; a new iPhone restores with the recovery key: the old main's data, its banks still linked
+    /// (their tokens in the new iPhone's vault), the Mac's bundle merged as the one first sync. The Mac joins the new
+    /// group by its code with no first sync of its own and none again on the iPhone. "Delete old copy" removes the old
+    /// group's records and nothing else.
+    @Test func restoreFromRecoveryKey() async throws {
+        let world = try await Self.groupWorld(.iCloud)
+        let key = try await world.turnOnRecovery()
+        try await world.linkBank()
+        try await world.roundTrip()
+        let lost = world.phone
+        let oldGroup = try #require(world.group(lost)).groupID
+        let banks = world.bankIDs(try await lost.export())
+        try #require(banks.count == 2)
+        let macFirsts = await world.mac.firstSyncs
+
+        await world.markEvent()
+        let plan = try await world.restoreOnNewPhone(typed: key.displayText)
+        let phone = world.phone
+        #expect(phone !== lost && phone.deviceID == lost.deviceID)
+        #expect(plan.keepLinked == Set(banks) && plan.relink == [])
+        let restored = try await phone.export()
+        let before = try await lost.export()
+        for id in banks {
+            #expect(try phone.vault.accessToken(itemID: id) == lost.vault.accessToken(itemID: id))
+            let item = try #require(restored.items.first { $0.id == id })
+            #expect(item.status == .ok && item.lastErrorCode == nil)
+            #expect(item.transactionsCursor == before.items.first { $0.id == id }?.transactionsCursor)
+        }
+        #expect(await phone.firstSyncs == 1, "the Mac's bundle merges as the restore's first sync")
+        let newGroup = try #require(world.group(phone)).groupID
+        #expect(newGroup != oldGroup)
+
+        #expect(try await world.pairUp())
+        try await world.quiesce()
+        try await world.checkConverged()
+        #expect(await phone.firstSyncs == 1, "a second first sync on the new iPhone")
+        #expect(await world.mac.firstSyncs == macFirsts, "a first sync on the Mac")
+        #expect(world.group(world.mac)?.groupID == newGroup)
+
+        let oldHex = ICloudRecords2.hex(oldGroup)
+        let others = world.cloud.names.filter { ICloudRecords2.recordNames(ofGroup: oldHex, among: [$0]).isEmpty }
+        #expect(world.cloud.names.count > others.count)
+        world.deleteOldCopy(oldGroup)
+        #expect(world.cloud.names == others)
+        try await world.quiesce()
+        try await world.checkConverged()
+    }
+
+    /// After the old copy is deleted, the old iPhone turns up: its next fetch says sync was turned off, and from then
+    /// on what it does stays on it (nothing reaches iCloud, the Mac or the new iPhone).
+    @Test func oldPhoneTurnsUpAfterRestore() async throws {
+        let world = try await Self.groupWorld(.iCloud)
+        let key = try await world.turnOnRecovery()
+        try await world.roundTrip()
+        let lost = world.phone
+        let oldGroup = try #require(world.group(lost)).groupID
+        await world.markEvent()
+        _ = try await world.restoreOnNewPhone(typed: key.displayText)
+        #expect(try await world.pairUp())
+        try await world.quiesce()
+        world.deleteOldCopy(oldGroup)
+        try await world.quiesce()
+        try await world.checkConverged()
+
+        let names = world.cloud.names
+        let macData = DeviceSyncMerge.digest(try await world.mac.export())
+        let phoneData = DeviceSyncMerge.digest(try await world.phone.export())
+        try await world.iCloudCycle(lost)
+        #expect(await lost.saved?.groupNotice == .closed)
+        #expect(await world.status(lost) == .closed)
+        try await world.refreshBanks(on: lost)
+        try await world.editNote(lost)
+        for _ in 0..<2 { try await world.iCloudCycle(lost) }
+        #expect(world.cloud.names == names, "the old iPhone wrote to iCloud")
+        try await world.roundTrip()
+        #expect(DeviceSyncMerge.digest(try await world.mac.export()) == macData)
+        #expect(DeviceSyncMerge.digest(try await world.phone.export()) == phoneData)
+    }
+
+    /// The same, when the old iPhone's next fetch is a full one (its change token expired, or it went to Nearby and
+    /// back): a full fetch shows no deletions, only that its group's epoch record isn't there. It published that record
+    /// before, so the group is closed. It puts nothing back: iCloud holds the new group's recovery seal only, and a
+    /// later restore finds exactly one.
+    /// The same, when CKSyncEngine refetched from the start on its own (the old iPhone's change token expired while it
+    /// was away): its fetch reports the zone's records and no deletion, and it can't tell that fetch from any other.
+    /// Before it puts anything in its group it looks the epoch record up by ID: gone, so the group is closed, and the
+    /// old copy's records never come back. Its keyring and state (and so its memory) are as it left them.
+    @Test func oldPhoneTurnsUpAfterRestoreWithAnExpiredChangeToken() async throws {
+        let world = try await Self.groupWorld(.iCloud)
+        let key = try await world.turnOnRecovery()
+        try await world.roundTrip()
+        let lost = world.phone
+        let oldGroup = try #require(world.group(lost)).groupID
+        await world.markEvent()
+        _ = try await world.restoreOnNewPhone(typed: key.displayText)
+        #expect(try await world.pairUp())
+        try await world.quiesce()
+        world.deleteOldCopy(oldGroup)
+        try await world.quiesce()
+        try await world.checkConverged()
+
+        let names = world.cloud.names
+        try await lost.relaunch()
+        await world.refetchFromScratchUnnoticed(lost)
+        try await world.editNote(lost)
+        try await world.iCloudCycle(lost)
+        #expect(await lost.saved?.groupNotice == .closed)
+        #expect(await world.status(lost) == .closed)
+        #expect(world.cloud.names == names, "the old iPhone put records back")
+        try await world.editNote(lost)
+        for _ in 0..<2 { try await world.iCloudCycle(lost) }
+        #expect(world.cloud.names == names, "the old iPhone wrote to iCloud")
+    }
+
+    /// The look-up never closes a group that's still there: after the same unnoticed refetch, a device whose epoch
+    /// record is in iCloud finds it, and syncs on.
+    @Test func anUnnoticedRefetchWithTheGroupStillThereSyncsOn() async throws {
+        let world = try await Self.groupWorld(.iCloud)
+        try await world.roundTrip()
+        for d in [world.phone, world.mac] {
+            try await d.relaunch()
+            await world.refetchFromScratchUnnoticed(d)
+        }
+        try await world.editNote(world.phone)
+        try await world.editNote(world.mac)
+        try await world.roundTrip()
+        try await world.quiesce()
+        #expect(await world.phone.saved?.groupNotice == nil)
+        #expect(await world.mac.saved?.groupNotice == nil)
+        try await world.checkConverged()
+    }
+
+    @Test(arguments: [false, true])
+    func oldPhoneTurnsUpAfterRestoreOnAFullFetch(viaNearby: Bool) async throws {
+        let world = try await Self.groupWorld(.iCloud)
+        let key = try await world.turnOnRecovery()
+        try await world.roundTrip()
+        let lost = world.phone
+        let oldGroup = try #require(world.group(lost)).groupID
+        await world.markEvent()
+        _ = try await world.restoreOnNewPhone(typed: key.displayText)
+        #expect(try await world.pairUp())
+        _ = try await world.turnOnRecovery()
+        let newGroup = try #require(world.group(world.phone)).groupID
+        try await world.quiesce()
+        world.deleteOldCopy(oldGroup)
+        try await world.quiesce()
+        try await world.checkConverged()
+
+        let names = world.cloud.names
+        if viaNearby {
+            try await world.turnOn(lost, .nearby)
+            try await world.turnOn(lost, .iCloud)
+        } else {
+            await lost.forgetPieces()
+        }
+        try await world.iCloudCycle(lost)
+        #expect(await lost.saved?.groupNotice == .closed)
+        #expect(await world.status(lost) == .closed)
+        #expect(world.cloud.names == names, "the old iPhone put records back")
+        let seals = world.cloud.pieces.filter { if case .recovery = $0 { return true } else { return false } }
+        #expect(seals.count == 1, "\(seals.count) recovery seals in iCloud")
+        #expect(world.cloud.recovery(of: newGroup) != nil && world.cloud.recovery(of: oldGroup) == nil)
+        try await world.editNote(lost)
+        for _ in 0..<2 { try await world.iCloudCycle(lost) }
+        #expect(world.cloud.names == names, "the old iPhone wrote to iCloud")
+        try await world.roundTrip()
+        try await world.checkConverged()
+    }
+
+    /// The main goes Nearby, iCloud, Nearby, iCloud. It made the group on Nearby, so iCloud gets its epoch record as it
+    /// first turns iCloud on. Back on iCloud later, a full fetch finds the record it published still there: nothing is
+    /// taken for closed, nothing is put back that's already there, and edits keep flowing both ways.
+    @Test func mainGoesNearbyAndICloudTwiceAndKeepsItsGroup() async throws {
+        let world = try await Self.groupWorld(.nearby)
+        let g = try #require(world.group(world.phone))
+        let firsts = [await Self.counts(world.phone), await Self.counts(world.mac)]
+        #expect(world.cloud.epochRecord(of: g.groupID) == nil)
+        for round in 0..<2 {
+            for d in [world.phone, world.mac] { try await world.turnOn(d, .iCloud) }
+            #expect(world.cloud.epoch(of: g.groupID) == g.epoch, "round \(round): iCloud's epoch record")
+            let e2 = world.cloud.names.filter { $0.hasPrefix(ICloudRecords2.epochPrefix) }
+            #expect(e2.count == 1)
+            try await world.editNote(world.phone)
+            try await world.editRule(world.mac)
+            #expect(!(try await world.roundTrip()).isEmpty, "round \(round): nothing merged on iCloud")
+            for d in [world.phone, world.mac] {
+                #expect(await d.saved?.groupNotice == nil, "round \(round): \(d.label)")
+                #expect(await world.status(d) == .joined, "round \(round): \(d.label)")
+            }
+            if round == 0 {
+                for d in [world.phone, world.mac] { try await world.turnOn(d, .nearby) }
+                try await world.editNote(world.mac)
+                #expect(!(try await world.roundTrip()).isEmpty, "nothing merged on Nearby")
+            }
+        }
+        #expect(world.group(world.phone) == g && world.group(world.mac) == g)
+        try await world.quiesce()
+        try await world.checkConverged()
+        #expect([await Self.counts(world.phone), await Self.counts(world.mac)] == firsts)
+    }
+
+    /// Review focus 3: the main saves epoch n + 1 and stops before publishing it. Its next cycle publishes it, and the
+    /// Mac follows.
+    @Test func mainRepublishesItsEpochAfterACrash() async throws {
+        let world = try await Self.groupWorld(.iCloud)
+        let e = try #require(world.group(world.phone)).epoch
+        try await world.rekey(world.phone, publish: false)
+        try await world.phone.relaunch()
+        #expect(world.group(world.phone)?.epoch == e + 1)
+        #expect(world.cloud.epoch(of: world.group(world.phone)!.groupID) == e)
+        try await world.iCloudCycle(world.mac)
+        #expect(world.group(world.mac)?.epoch == e)
+        try await world.iCloudCycle(world.phone)
+        #expect(world.cloud.epoch(of: world.group(world.phone)!.groupID) == e + 1)
+        try await world.iCloudCycle(world.mac)
+        #expect(world.group(world.mac)?.epoch == e + 1)
+        try await world.quiesce()
+        try await world.checkConverged()
+    }
+
+    /// Review focus 1: an epoch record and a bundle of that epoch reach the Mac. Landing first, the record is applied
+    /// before the bundle in the same fetch. Landing second, the Mac fetches the bundle alone first: it waits in the inbox
+    /// (R1) without moving the mark for its sender or counting as forged, and opens once the record comes. Either way
+    /// the Mac merges it in the cycle that has both.
+    @Test(arguments: [true, false])
+    func iCloudFetchAppliesEpochFirst(epochLandsFirst: Bool) async throws {
+        let world = try await Self.groupWorld(.iCloud)
+        let g = try #require(world.group(world.phone))
+        let e = g.epoch
+        try await world.editNote(world.phone)
+        try await world.rekey(world.phone, publish: false)
+        let forged = world.forged
+        if epochLandsFirst {
+            try await world.republish(world.phone)
+            try await world.upload(world.phone)
+        } else {
+            try await world.upload(world.phone)
+            let phoneID = world.identity(world.phone)
+            let header = try #require(world.cloud.bundles(of: g.groupID).first { $0.header.deviceID == phoneID }?.header)
+            #expect(header.epoch == e + 1)
+            let manifest = ICloudRecords2.manifestName(group: ICloudRecords2.hex(g.groupID), device: phoneID.hex)
+            let mark = await world.mac.inbox2.mark(for: header)
+            world.mergesThisStep = []
+            try await world.iCloudCycle(world.mac)
+            #expect(world.mergesThisStep.isEmpty, "the Mac merged a bundle of an epoch it doesn't have")
+            #expect(await world.mac.inbox2.pieces[manifest] != nil, "the bundle didn't wait in the inbox")
+            #expect(await world.mac.inbox2.mark(for: header) == mark, "the mark moved for a bundle that waits")
+            #expect(world.forged == forged)
+            #expect(world.group(world.mac)?.epoch == e)
+            try await world.republish(world.phone)
+        }
+        #expect(world.cloud.bundles(of: g.groupID).contains { $0.header.epoch == e + 1 })
+        world.mergesThisStep = []
+        try await world.iCloudCycle(world.mac)
+        #expect(!world.mergesThisStep.isEmpty, "the Mac didn't merge the new epoch's bundle")
+        #expect(world.group(world.mac)?.epoch == e + 1)
+        #expect(world.forged == forged)
+        try await world.quiesce()
+        try await world.checkConverged()
+    }
+
+    /// A bundle of a newer format in the group says to update both devices; it's never taken for broken or forged.
+    @Test func newerBundleVersionShowsUpdate() async throws {
+        let world = try await Self.groupWorld(.iCloud)
+        try await world.editNote(world.phone)
+        try await world.iCloudCycle(world.phone, fetch: false)
+        let g = try #require(world.group(world.phone))
+        world.cloud.bumpVersion(ofManifestFrom: world.identity(world.phone), group: g.groupID, to: 3)
+        let forged = world.forged
+        try await world.iCloudCycle(world.mac)
+        #expect(await world.mac.problem == .unsupportedVersion(3))
+        #expect(await world.problemLine(world.mac) == "Update Finances on your iPhone and Mac so they can sync.")
+        #expect(world.forged == forged)
+    }
+
+    // MARK: The secrets check
+
+    /// Every kind of secret the check looks for, planted where it looks: it's found.
+    @Test func checkSecretsFindsEveryKind() async throws {
+        for kind in SimWorld.PlantedSecret.allCases {
+            let world = try await Self.groupWorld(.iCloud)
+            _ = try await world.turnOnRecovery()
+            await world.newCode(world.mac)
+            try await world.checkSecrets()
+            try await world.plant(kind)
+            await #expect(throws: SimViolation.self, "\(kind) wasn't found") { try await world.checkSecrets() }
+        }
+        // Each form, whatever the key: base64 with "/" in it (escaped in JSON) and without, and the rest.
+        var book = SimSecretBook()
+        let slashes = Data(repeating: 0xFF, count: 32), plain = Data(repeating: 0x00, count: 32)
+        book.add(slashes, kind: "a sync key")
+        book.add(plain, kind: "a join secret")
+        struct Held: Encodable { let value: String }
+        for (secret, kind) in [(slashes, "a sync key"), (plain, "a join secret")] {
+            let forms = [secret.base64EncodedString(), secret.base64EncodedString().replacingOccurrences(of: "+", with: "-")
+                .replacingOccurrences(of: "/", with: "_"), secret.map { String(format: "%02x", $0) }.joined()]
+            for form in forms {
+                #expect(book.find(in: try JSONEncoder().encode(Held(value: form))) == kind, "\(form) in JSON wasn't found")
+                #expect(book.find(in: Data("x\(form)y".utf8)) == kind, "\(form) wasn't found")
+            }
+            #expect(book.find(in: Data(repeating: 1, count: 3) + secret + Data(repeating: 1, count: 3)) == kind)
+        }
+    }
+
+    // MARK: Found on groups
+
+    /// Found by `macLetGoThenSwitchedToICloudStartsOverOnceWithADifferentIPhone` on groups: an iPhone's first sync is
+    /// with a Mac's bundle without a session (a Mac a new code let go), dated by that Mac's last session. The Mac then
+    /// starts over as it binds this iPhone, and its new session's bundles are dated by its clock again: earlier. Those
+    /// must count from their own session's newest bundle, not the sessionless one's: otherwise the same bundle again
+    /// (and every newer one of the session dated before it) is taken for a stale one and never merged.
+    @Test func aSessionAfterBundlesWithoutOneCountsItsOwnNewest() async throws {
+        let world = try await SimWorld(seed: 11, faults: .none)
+        try await world.importNew(world.mac)
+        try await world.turnOn(world.phone, .iCloud)
+        let made = try await world.build(world.mac).bundle
+        let t = made.createdAt
+        var unsettled = made
+        unsettled.sessionID = nil
+        unsettled.createdAt = t.addingTimeInterval(5)
+        var first = made
+        first.sessionID = "session-new"
+        first.createdAt = t.addingTimeInterval(1)
+        var next = first
+        next.createdAt = t.addingTimeInterval(2)
+        for (b, what) in [(unsettled, "the bundle without a session"), (first, "the session's first bundle"),
+                          (first, "the same bundle again"), (next, "the session's next bundle")] {
+            await world.deliver(b, to: world.phone)
+            #expect(try await world.mergeArrived(world.phone) != nil, "\(what) wasn't merged")
+        }
+        var late = first
+        late.createdAt = t.addingTimeInterval(1.5)
+        await world.deliver(late, to: world.phone)
+        #expect(try await world.mergeArrived(world.phone) == nil, "a late bundle of the session was merged")
+    }
+}

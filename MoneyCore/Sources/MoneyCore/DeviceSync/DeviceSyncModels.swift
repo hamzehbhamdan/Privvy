@@ -95,8 +95,29 @@ public enum DeviceSyncError: Error, Equatable, Sendable {
     /// Nearby: the paired Mac was there (its service was seen, or it answered the handshake) but no session finished:
     /// the handshake failed or stalled, as with a pairing code the Mac has since replaced. `.connectionFailed` and
     /// `.timedOut` mean it wasn't found at all.
-    /// Last, so the codes the log carries for the others stay as they were.
+    /// After the others, so the codes the log carries for them stay as they were.
     case noAnswer
+
+    // Sync encryption (format 2). Appended in this order, after `noAnswer`, so every earlier log code stays as it was.
+    /// Didn't authenticate: a bad MAC, tag or signature, or a sender that isn't who it says. Dropped, never retried as
+    /// if it might work.
+    case forged
+    /// Older than what this device already has from that sender: skipped.
+    case stale
+    /// The join code was already spent by another connection.
+    case codeUsed
+    /// The join code ran out (judged only by the device that showed it).
+    case codeExpired
+    /// This device isn't in the group's current epoch: it has to be added again.
+    case notInGroup
+    /// The group was closed: sync was turned off on the other device.
+    case groupClosed
+    /// Paired the old way: one new scan sets up the new encryption.
+    case needsNewScan
+    /// The main device didn't add this one (Cancel).
+    case cancelled
+    /// Not an iPhone and a Mac: two iPhones or two Macs can't pair.
+    case wrongPair
 }
 
 /// Everything this device remembers between syncs. Holds no secrets.
@@ -134,6 +155,33 @@ public struct DeviceSyncState: Codable, Sendable {
     /// The undo copy the last merge that saved one wrote (`UndoCopy.id`). A copy that holds the one it replaced belongs
     /// to a saved merge only if this names it (`DeviceSyncApply.settleUndo`).
     public var undoCopyID: String?
+    /// Stored as text, so a value from a newer version (or none) reads as no notice instead of failing the whole file.
+    private var groupNoticeRaw: String?
+    /// The group (32 lowercase hex characters) whose epoch record this device put in iCloud, or saw there (design §6).
+    /// If a later fetch finds that record gone, the group was deleted with it: sync stops, and the main never puts it
+    /// back. Kept when leaving iCloud, so coming back checks it; it goes with the group. Optional, so older state files
+    /// still load.
+    public var epochSeenIn: String?
+    /// Stored optional and read leniently (`ICloudOwedDeletes.init(from:)`), so older state files still load.
+    private var iCloudOwedStored: ICloudOwedDeletes?
+    /// The main's group and epoch ("hex-epoch") whose recovery seals iCloud confirmed (final review, I4): until it names
+    /// the current one, the recovery row says the key isn't saved to iCloud yet. Cleared before every reseal. Kept
+    /// through a start-over, as the group is. Optional, so older state files still load.
+    public var recoverySealsSaved: String?
+
+    /// The iCloud deletes this device still owes (recovery seals, records from before the update), until the server
+    /// confirms each. Kept through a start-over (Off is when most are owed) and a mode switch.
+    public var iCloudOwed: ICloudOwedDeletes {
+        get { iCloudOwedStored ?? ICloudOwedDeletes() }
+        set { iCloudOwedStored = newValue == ICloudOwedDeletes() ? nil : newValue }
+    }
+
+    /// What the group said last that the person hasn't acted on: this device was removed, or sync was closed on the
+    /// other. Nil until then. Read leniently (`groupNoticeRaw`), so older state files still load.
+    public var groupNotice: GroupNotice? {
+        get { groupNoticeRaw.flatMap(GroupNotice.init(rawValue:)) }
+        set { groupNoticeRaw = newValue?.rawValue }
+    }
 
     public init(deviceID: String, role: DeviceRole) {
         self.deviceID = deviceID
@@ -151,6 +199,10 @@ public struct DeviceSyncState: Codable, Sendable {
         self.receivedFrom = nil
         self.peerBundleAt = nil
         self.undoCopyID = nil
+        self.groupNoticeRaw = nil
+        self.epochSeenIn = nil
+        self.iCloudOwedStored = nil
+        self.recoverySealsSaved = nil
     }
 
     /// Fresh records, as when sync is turned off, unpaired or undone: a new session and no stamps, binding or first
@@ -166,6 +218,10 @@ public struct DeviceSyncState: Codable, Sendable {
         fresh.receivedItemIDs = receivedItemIDs
         // A state from before `receivedFrom` was kept: the copies came from the device it synced with.
         fresh.receivedFrom = receivedItemIDs.isEmpty ? nil : (receivedFrom ?? peerDeviceID ?? lastPeerDeviceID)
+        // Deletes still owed in iCloud outlive the session: Off is when most of them are owed.
+        fresh.iCloudOwed = iCloudOwed
+        // So does what iCloud confirmed of the group's recovery seals: the group outlives a start-over.
+        fresh.recoverySealsSaved = recoverySealsSaved
         return fresh
     }
 

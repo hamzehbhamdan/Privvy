@@ -98,6 +98,10 @@ extension DeviceSyncPrivacyTests {
         "failureCode",
         // An Int: how many bundles merged while the iPhone was locked wait for the unlock.
         "heldCount",
+        // Ints: how many iCloud records a publish or a removal is still waiting on (Task 16).
+        "pendingCount", "leftCount",
+        // An Int: how many banks a restore with the recovery key left to sign in to again (Task 16).
+        "relinkCount",
     ]
 
     // MARK: Logs
@@ -151,15 +155,15 @@ extension DeviceSyncPrivacyTests {
             }
         }
         // The Nearby session logs (a real exchange, a refused one and a dropped one).
-        let pairing = NearbyPairing.generate(macDeviceID: "mac-test")
-        let macHello = NearbyHello(deviceID: "mac-test", role: .mac), phoneHello = NearbyHello(deviceID: "phone-test", role: .phone)
-        let rig = try await DeviceSyncNearbyTests.Rig.start(pairing, hello: macHello, outgoing: Data("Test Coffee bundle".utf8))
+        let duo = NearbyDuo.make()
+        let macHello = duo.macHello, phoneHello = duo.phoneHello
+        let rig = try await DeviceSyncNearbyTests.Rig.start(duo.keys, hello: macHello, outgoing: Data("Test Coffee bundle".utf8))
         defer { rig.listener.stop() }
-        _ = try await NearbyClient.exchange(pairing: pairing, endpoint: rig.endpoint, hello: phoneHello,
+        _ = try await NearbyClient.exchange(keys: duo.keys, endpoint: rig.endpoint, hello: phoneHello,
                                             outgoing: Data("Test Grocer bundle".utf8), timeout: .seconds(5))
         _ = await rig.outcomes.wait(for: 1)
-        let wrong = NearbyPairing.generate(macDeviceID: "mac-test")
-        _ = try? await NearbyClient.exchange(pairing: wrong, endpoint: rig.endpoint, hello: phoneHello, outgoing: Data(), timeout: .seconds(2))
+        let wrong = duo.otherGroup().keys
+        _ = try? await NearbyClient.exchange(keys: wrong, endpoint: rig.endpoint, hello: phoneHello, outgoing: Data(), timeout: .seconds(2))
         _ = await rig.outcomes.wait(for: 2)
         try await Task.sleep(for: .milliseconds(300))
 
@@ -240,7 +244,7 @@ extension DeviceSyncPrivacyTests {
         let journal = try #require(captured.withLock { $0 }, "the merge saved no journal")
         try journal.save(to: files.journal)
         written.append(files.journal)
-        try ICloudFiles.save(ICloudInbox(), to: files.directory.appendingPathComponent("ledger-test.plist"))
+        try ICloudFiles.save(ICloudInbox2(), to: files.directory.appendingPathComponent("ledger-test.plist"))
         try ICloudFiles.save(ICloudUploadLedger(), to: files.iCloudState)
         written += [files.directory.appendingPathComponent("ledger-test.plist"), files.iCloudState]
 

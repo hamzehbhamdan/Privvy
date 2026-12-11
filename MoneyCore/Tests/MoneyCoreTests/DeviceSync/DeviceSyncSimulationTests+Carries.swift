@@ -119,26 +119,30 @@ extension DeviceSyncSimulationTests {
         #expect(oldImports.isSubset(of: Set(try await world.mac.export().items.map(\.id))))
     }
 
-    /// m-c: an iPhone let in while the Mac was free waits its turn behind a running cycle; if the Mac bound another
-    /// iPhone meanwhile, it's turned away then, not let in to start the Mac over again.
-    @Test func phoneWaitingAtTheGateNeverRebindsAMacThatBoundAnotherMeanwhile() async throws {
+    /// m-c on groups: a second iPhone never gets as far as the Mac's gate, so the race m-c pinned (an iPhone let in
+    /// while the Mac was free, waiting its turn while the Mac bound another) can't happen. A code works once: iPhone B's
+    /// scan of the code iPhone A already spent is refused with `.codeUsed`. And a device not in the group's roster can't
+    /// open a Nearby session: iPhone B's exchange is refused before the Mac's listener lets anyone in or makes them
+    /// wait. The Mac stays bound to iPhone A. (`admissionIsDecidedAgainAfterTheWait` still pins the gate's own rule.)
+    @Test func aSecondPhoneWithASpentCodeNeverReachesTheMacsGate() async throws {
         let world = try await Self.syncedWorld(.nearby)
         let phoneB = world.phones[1]
         await world.newCode(world.mac)
-        try await world.scan(world.phone, world.mac)
+        #expect(try await world.scan(world.phone, world.mac), "iPhone A didn't spend the code")
         try await world.turnOn(phoneB, .nearby)
-        try await world.scan(phoneB, world.mac)
+        await phoneB.setProblem(nil)
+        let joined = try await world.scan(phoneB, world.mac)
+        #expect(!joined)
+        #expect(await phoneB.problem == .codeUsed, "iPhone B's scan of a spent code")
         await world.markEvent()
 
-        // iPhone B is let in first; while it waits, its hold runs out and iPhone A, the one the Mac synced with, goes
-        // through and binds the Mac again.
-        let wentThrough = try await world.nearbyExchange(phoneB, world.mac, duringWait: {
-            world.advance(NearbyPeerGate.holdFor + 1)
-            let through = try await world.nearbyExchange(world.phone, world.mac)
-            let bound = await world.mac.saved?.peerDeviceID
-            #expect(through && bound == world.phone.deviceID)
-        })
-        #expect(!wentThrough, "iPhone B was let in after the Mac bound iPhone A")
+        let roster = try #require(world.group(world.mac))
+        #expect(roster.member(world.identity(phoneB)) == nil, "iPhone B is in the Mac's group")
+        #expect(!(await world.nearbyReachable(phoneB, world.mac)), "iPhone B can open a session with the Mac")
+        var waited = false
+        let wentThrough = try await world.nearbyExchange(phoneB, world.mac, duringWait: { waited = true })
+        #expect(!wentThrough, "iPhone B's exchange with the Mac went through")
+        #expect(!waited, "iPhone B reached the Mac's gate")
         #expect(await world.mac.saved?.peerDeviceID == world.phone.deviceID)
         try await world.checkStartOvers()
     }
@@ -174,9 +178,9 @@ extension DeviceSyncSimulationTests {
         #expect(after.receivedItemIDs == fromPhone && after.receivedFrom == world.phone.deviceID)
     }
 
-    /// NEW-1 on iCloud: a Mac that let its iPhone go (a new code) and then moved to iCloud, where a different iPhone
-    /// syncs with it, starts over once as it binds that iPhone; the iPhone starts over once too (its first sync), not a
-    /// second time as the Mac's start-over reaches it. Either device may go first.
+    /// NEW-1 on iCloud: a Mac that showed a new code and then moved to iCloud, where a different iPhone joins it (the
+    /// join lets its old iPhone go), starts over once as it binds that iPhone; the iPhone starts over once too (its
+    /// first sync), not a second time as the Mac's start-over reaches it. Either device may go first.
     @Test(arguments: [true, false])
     func macLetGoThenSwitchedToICloudStartsOverOnceWithADifferentIPhone(macFirst: Bool) async throws {
         let world = try await Self.syncedWorld(.nearby)
@@ -187,7 +191,14 @@ extension DeviceSyncSimulationTests {
         world.phone = world.phones[1]
         try await world.linkBank()
         try await world.turnOn(world.phone, .iCloud)
-        if macFirst { try await world.iCloudCycle(world.mac) }
+        // On groups iCloud carries bundles only within the group, so iPhone B joins first (a Mac's cycle before that
+        // uploads into iPhone A's old group, which iPhone B can't read). Then either device goes first: its bundle is
+        // the only one in the group's iCloud when the other's first cycle comes.
+        #expect(try await world.pairUp(), "iPhone B didn't join the Mac")
+        let g = try #require(world.group(world.phone))
+        let first = macFirst ? world.mac : world.phone
+        try await world.iCloudCycle(first)
+        #expect(Set(world.cloud.bundles(of: g.groupID).map(\.header.deviceID)) == [world.identity(first)])
         try await world.afterStep()
         try await world.quiesce()
         try await world.checkConverged()

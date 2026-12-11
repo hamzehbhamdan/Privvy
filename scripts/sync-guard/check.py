@@ -33,7 +33,8 @@ HOOK_MARK = "device-sync-guard"
 
 GOALS = {
     "A1": "Anti-goal: bank or money data readable by Apple, a network observer or anyone but your two devices",
-    "A2": "Anti-goal: Plaid tokens, the client ID or the secret leaving the iPhone's Keychain",
+    "A2": "Plaid tokens are used on one device at a time, the main device; the only other copy is sealed to the "
+          "recovery key. The Plaid client ID and secret never leave the main device.",
     "A3": "Anti-goal: the Mac creating a Plaid Item (a duplicate link)",
     "A4": "Anti-goal: an edit silently lost, or demo data reaching real data",
     "A5": "Anti-goal: Nearby connecting to, or accepting data from, any device but the paired one",
@@ -70,6 +71,21 @@ def ds_test(p):
 
 def ds_app(p):
     return ds_src(p) and p.startswith(("Money/", "MoneyMac/"))
+
+
+def sec_src(p):
+    """Swift code in a Security folder (the recovery-login code lives there, outside DeviceSync)."""
+    return is_swift(p) and not in_tests(p) and "Security" in p.split("/")[:-1]
+
+
+RECOVERY_FILES = ("MoneyCore/Sources/MoneyCore/Security/RecoveryBankLogins.swift",
+                  "MoneyCore/Sources/MoneyCore/Security/RecoveryRestore.swift",
+                  "Money/App/AppModel+RecoveryLogins.swift")
+
+
+def key_src(p):
+    """Code that handles keys or tokens: DeviceSync, the Security folders and the recovery-login files."""
+    return ds_src(p) or sec_src(p) or p in RECOVERY_FILES
 
 
 def app_swift(p):
@@ -146,7 +162,162 @@ def check_project_yml(rel, text, lines, rule):
     return hits
 
 
+# ---- sealed-only CloudKit records, and the old formats that must stay refused
+
+DSD = "MoneyCore/Sources/MoneyCore/DeviceSync/"
+RECORDS2_PATH = DSD + "ICloudRecords2.swift"
+
+# Where encryptedValues[ and CKRecord(recordType: may appear, keyed by full repo path. ICloudRecords2.swift is the
+# only home (see check_records2): the v1 builders and their allowances went with Task 16.
+CK_ALLOWED = {}
+CK_PATTERN = re.compile(r"encryptedValues\[|CKRecord\(recordType:")
+CK_WRITE = re.compile(r"encryptedValues\[[^\]]*\]\s*=(?!=)")
+
+# ICloudRecords2.swift: the one place that writes a CKRecord, in `make`, from bytes that are already sealed.
+R2_MAKE_LINES = (
+    re.compile(r"^\s*let record = CKRecord\(recordType: type, recordID: CKRecord\.ID\(recordName: name, "
+               r"zoneID: zoneID\)\)\s*$"),
+    re.compile(r"^\s*record\.encryptedValues\[payloadKey\] = payload\s*$"),
+)
+# Every function there that returns a CKRecord must have exactly one of these headers (whole parameter list).
+R2_ZONE = r"zoneID: CKRecordZone\.ID"
+R2_BUILDERS = re.compile(
+    r"^func (records\(for sealed: SealedBundle, " + R2_ZONE + r"\) -> \[CKRecord\]|"
+    r"record\(epoch: Data, groupID: Data, " + R2_ZONE + r"\) -> CKRecord|"
+    r"record\(recovery: Data, groupID: Data, " + R2_ZONE + r"\) -> CKRecord|"
+    r"record\(recoveryBanks: Data, groupID: Data, " + R2_ZONE + r"\) -> CKRecord|"
+    # Moves the sealed payload of a record a builder above made onto the server's copy of it (its change tag), through
+    # `make` or the one `record.encryptedValues[payloadKey] = payload` line.
+    r"rebased\(_ fresh: CKRecord, onto base: CKRecord\?\) -> CKRecord|"
+    r"make\(_ type: String, _ name: String, _ payload: Data, _ zoneID: CKRecordZone\.ID\) -> CKRecord)\s*\{?$")
+FUNC_START = re.compile(r"\bfunc\b")
+
+
+def func_headers(lines):
+    """(first line number, header text joined up to its `{`) for each func, so wrapped signatures are seen whole."""
+    out = []
+    for n, line in enumerate(lines, 1):
+        m = FUNC_START.search(line)
+        if not m:
+            continue
+        text, k = line[m.start():].strip(), n
+        while "{" not in text and k < len(lines) and k - n < 12:
+            k += 1
+            text += " " + lines[k - 1].strip()
+        text = re.sub(r"\s+", " ", text.split("{")[0] + ("{" if "{" in text else "")).replace("( ", "(")
+        out.append((n, re.sub(r" \)", ")", text).strip()))
+    return out
+
+
+def check_records2(lines):
+    hits = []
+    for n, line in enumerate(lines, 1):
+        if "CKRecord(recordType:" in line:
+            if not any(rx.search(line) for rx in R2_MAKE_LINES):
+                hits.append(n)
+        elif CK_WRITE.search(line) and not any(rx.search(line) for rx in R2_MAKE_LINES):
+            hits.append(n)
+    for n, header in func_headers(lines):
+        returns_record = re.search(r"->\s*[^{]*\bCKRecord\b", header)
+        if returns_record and not R2_BUILDERS.search(header):
+            hits.append(n)
+    return sorted(set(hits))
+
+
+def check_ck_sealed_only(rel, text, lines, rule):
+    if rel == RECORDS2_PATH:
+        return check_records2(lines)
+    allow = CK_ALLOWED.get(rel)
+    return [n for n, line in enumerate(lines, 1)
+            if CK_PATTERN.search(line) and not (allow and allow.search(line))]
+
+
+# "FINSYNC1" and the v1 record types may appear only where the old formats are refused or deleted.
+LEGACY_ALLOWED = {
+    # The refusal in JoinCode.swift compares against this one constant.
+    "FINSYNC1": {DSD + "Keys/JoinCode.swift": re.compile(r"^\s*public static let legacyPrefix = \"FINSYNC1:\"\s*$")},
+    "SyncRecord": {
+        # The v2 reader names the v1 types to return .legacy(recordName:) and to delete them.
+        RECORDS2_PATH: re.compile(r"^\s*public static let legacy(Manifest|Chunk)Type = "
+                                  r"\"Sync(Manifest|Chunk)\"\s*$"),
+    },
+}
+LEGACY_PATTERNS = (("FINSYNC1", re.compile(r"FINSYNC1")),
+                   ("SyncRecord", re.compile(r"\"Sync(Manifest|Chunk)\"")))
+# The constants holding the v1 record types: used only to build .legacy pieces or to delete records.
+LEGACY_CONST = re.compile(r"\blegacy(Manifest|Chunk)Type\b")
+LEGACY_CONST_USE = re.compile(r"\.legacy\s*\(|[dD]elet")
+LEGACY_CONST_DECL = re.compile(r"^\s*public static let legacy(Manifest|Chunk)Type = ")
+
+
+def check_legacy_refused(rel, text, lines, rule):
+    hits = []
+    for n, line in enumerate(lines, 1):
+        for kind, rx in LEGACY_PATTERNS:
+            if rx.search(line):
+                allow = LEGACY_ALLOWED[kind].get(rel)
+                if not (allow and allow.search(line)):
+                    hits.append(n)
+                    break
+        else:
+            if LEGACY_CONST.search(line) and not LEGACY_CONST_USE.search(line) and \
+                    not (rel == RECORDS2_PATH and LEGACY_CONST_DECL.search(line)):
+                hits.append(n)
+    return hits
+
+
+# ---- keys never reach a log line
+
+# Key words at the start of an identifier or after a camelCase boundary (nearbyPSK, newSyncKey, mldsaSeed).
+KEY_IDENT = re.compile(r"[sS]yncKey|[sS]ecret|[sS]eed|[pP]sk|PSK|[iI]nnerKey|[bB]undleKey|[pP]rivateKey|"
+                       r"[rR]ecoveryKey|[sS]igner|[aA]ccessToken")
+KEY_LOG = re.compile(r"\bLogger\b|\bos_log\b|\bprint\s*\(|\bdebugPrint\s*\(|\bNSLog\b|\\\(")
+
+
+def code_and_interpolations(line):
+    """The line with the words of string literals blanked, so only code and \\( ... ) expressions remain.
+    A key's name inside a literal ("plaid.token.\\(id)", a Keychain account name) is not a key value. The
+    name in a func declaration is dropped for the same reason."""
+    out, i, n, in_str = [], 0, len(line), False
+    while i < n:
+        c = line[i]
+        if in_str:
+            if c == "\\" and line.startswith("(", i + 1):
+                depth, k = 0, i + 1
+                while k < n:
+                    depth += (line[k] == "(") - (line[k] == ")")
+                    if depth == 0:
+                        break
+                    k += 1
+                out.append(" " + line[i + 2:k] + " ")
+                i = k + 1
+                continue
+            if c == "\\":
+                i += 2
+                continue
+            if c == '"':
+                in_str = False
+        elif c == '"':
+            in_str = True
+        else:
+            out.append(c)
+        i += 1
+    return re.sub(r"\bfunc\s+\w+", "func", "".join(out))
+
+
+def check_key_logging(rel, text, lines, rule):
+    return [n for n, line in enumerate(lines, 1)
+            if KEY_LOG.search(line) and KEY_IDENT.search(code_and_interpolations(line))]
+
+
 # ---------------------------------------------------------------------------------------------- forbidden code
+
+# A join offer, code or secret on the same line as anything that stores it, in either order. The sinks include the
+# app's own `AppProfile.defaults.set(..., forKey:)` form and the SwiftUI storage wrappers.
+_JOIN_SUBJECT = r"(?i:join[._]?(?:offer|code|secret)|secret)"
+_JOIN_SINK = (r"\bsave\s*\(|\bUserDefaults\b|\bSecItemAdd\b|\bwrite\s*\(|\bdefaults\s*\.\s*set\s*\(|"
+              r"\.set\s*\([^)]*forKey|@AppStorage|@SceneStorage")
+JOIN_SECRET_PATTERN = r"%s.*(?:%s)|(?:%s).*%s" % (_JOIN_SUBJECT, _JOIN_SINK, _JOIN_SINK, _JOIN_SUBJECT)
 
 RULES = [
     dict(id="secrets", goal="A2", scope=ds_src,
@@ -190,10 +361,10 @@ RULES = [
                  r"PeerID)\b",
          message="Use Network.framework with the QR pairing key. MultipeerConnectivity connects to any nearby "
                  "device that gets accepted."),
-    dict(id="ck-asset", goal="A1", scope=ds_src, pattern=r"\bCKAsset\b",
+    dict(id="ck-asset", goal="A1", scope=key_src, pattern=r"\bCKAsset\b",
          message="CKAsset isn't covered by CloudKit's end-to-end encryption. Put the bundle, in chunks, in "
                  "record.encryptedValues."),
-    dict(id="ck-plain-field", goal="A1", scope=ds_src,
+    dict(id="ck-plain-field", goal="A1", scope=key_src,
          pattern=r"\b\w*[Rr]ecord\w*\s*\[[^\]]+\]\s*=(?!=)|"
                  r"\b\w*[Rr]ecord\w*\s*\.\s*(setValue|setObject|setValuesForKeys)\s*\(",
          message="Write CloudKit fields only through record.encryptedValues[...], so Apple can't read them."),
@@ -210,13 +381,43 @@ RULES = [
                  "encrypted."),
     dict(id="ats", goal="A1", scope=lambda p: p.endswith(".plist"), raw=True, pattern=r"NSAllowsArbitraryLoads",
          message="App Transport Security stays on."),
-    dict(id="keychain-sync", goal="A2", scope=app_swift, pattern=r"\bkSecAttrSynchronizable\b",
+    dict(id="keychain-sync", goal="A2", scope=lambda p: app_swift(p) or ds_src(p), pattern=r"\bkSecAttrSynchronizable\b",
          message="Keychain items stay on this device. A synchronizable item would copy Plaid keys or the pairing "
                  "key into iCloud Keychain."),
-    dict(id="keychain-device-only", goal="A2", scope=app_swift,
+    dict(id="keychain-device-only", goal="A2", scope=lambda p: app_swift(p) or ds_src(p),
          pattern=r"\bkSecAttrAccessible(?!\w*ThisDeviceOnly\b)[A-Z]\w*",
          message="Keychain items use a ...ThisDeviceOnly class, so they're never restored or moved to another "
                  "device."),
+    dict(id="recovery-logins", goal="A2", scope=lambda p: p in RECOVERY_FILES,
+         pattern=r"plaidSecret|plaidClientID|PlaidCredentials|plaidCredentials|\"plaid\.",
+         message="The recovery login files hold access tokens only. The Plaid client ID and secret never reach a "
+                 "sealed payload."),
+    dict(id="ck-sealed-only", goal="A1", scope=key_src, check=check_ck_sealed_only,
+         message="CloudKit records are built only in ICloudRecords2.swift, from a SealedBundle, an epoch or a "
+                 "recovery payload that is already sealed. No byte of a bank bundle reaches CloudKit unsealed."),
+    dict(id="key-logging", goal="A1", scope=key_src, check=check_key_logging,
+         message="A line that logs or interpolates must not name a key (syncKey, secret, seed, psk, innerKey, "
+                 "bundleKey, privateKey, recoveryKey, signer, accessToken). Keys never appear in logs or strings."),
+    dict(id="key-files", goal="A1", scope=ds_src,
+         pattern=r"(\bwrite\s*\(\s*to\s*:|\bFileManager\b).*\b(SyncKeyring|DeviceIdentity|MainSigner|SyncGroup|"
+                 r"RecoveryKey|JoinCode|JoinOffer)\b|"
+                 r"\b(SyncKeyring|DeviceIdentity|MainSigner|SyncGroup|RecoveryKey|JoinCode|JoinOffer)\b.*"
+                 r"(\bwrite\s*\(\s*to\s*:|\bFileManager\b)|"
+                 r"\b(struct|class|enum|actor|extension)\s+(SyncKeyring|DeviceIdentity|MainSigner|SyncGroup|"
+                 r"RecoveryKey|JoinCode|JoinOffer)\b[^{]*\b(Codable|Encodable)\b",
+         message="Key types never go to a file and never conform to Codable or Encodable. Keys live in the "
+                 "Keychain and nowhere else."),
+    dict(id="join-secret", goal="A5", scope=ds_src, pattern=JOIN_SECRET_PATTERN,
+         message="A join offer, join code or join secret is shown once and held in memory. It is never saved, "
+                 "not even in defaults or app storage."),
+    dict(id="legacy-refused", goal="A1", scope=ds_src, check=check_legacy_refused,
+         message="The old formats stay refused. \"FINSYNC1\" appears only as JoinCode's legacyPrefix, and "
+                 "\"SyncManifest\" and \"SyncChunk\" (not the 2 forms) only where v1 records are recognised "
+                 "as .legacy or deleted."),
+    dict(id="no-dump", goal="A2", scope=key_src,
+         pattern=r"(?<![\w])dump\s*\(|\bMirror\s*\(\s*reflecting\s*:|\bString\s*\(\s*reflecting\s*:",
+         message="No dump(...) and no Mirror-based printing: a Mirror shows every stored property, tokens and "
+                 "keys included."),
     dict(id="logging", goal="A1", scope=ds_src, pattern=r"(?<![.\w])(print|debugPrint|dump|NSLog)\s*\(",
          message="DeviceSync code doesn't print. Log only counts and timings, with Logger."),
     dict(id="log-data", goal="A1", scope=ds_src, check=check_log_lines,
@@ -260,6 +461,14 @@ REQUIRED_TESTS = [
     ("A3", "mergeNeverMovesBankOwnership", "after any merge the iPhone still owns its banks; the Mac never does"),
     ("N2", "pairingKeepsOnlyOneDevice", "pairing a new device replaces the old one; there's never a second peer"),
     ("N3", "bundleHoldsNoChatHistoryOrDeviceSettings", "the bundle carries no Ask chats and no device-only settings"),
+    ("A1", "bundleSealRejectsTampering", "a sealed bundle with any byte changed is rejected"),
+    ("A1", "bundleSealRefusesRollback", "a sealed bundle older than the newest one seen is refused"),
+    ("A5", "nearbyInnerLayerRejectsWrongKey", "the Nearby inner layer rejects a peer that has the wrong key"),
+    ("A2", "recoveryLoginsOpenOnlyWithRecoveryKey", "the sealed bank logins open only with the recovery key"),
+    ("N2", "epochSignedOnlyByMain", "an epoch record is accepted only when the main device signed it"),
+    ("A5", "joinCodeWorksOnce", "a join code works once and then never again"),
+    ("A4", "upgradeKeepsEngineID", "upgrading from the old format keeps the engine ID, so no edit is lost"),
+    ("A1", "legacyFormatsAreRefused", "the old v1 bundle, pairing and join formats are refused"),
 ]
 
 

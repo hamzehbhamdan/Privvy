@@ -180,24 +180,29 @@ extension DeviceSyncController {
         applying = true
     }
 
-    /// The bundles taken are done with (merged, or replaced by the one merged): iCloud counts them delivered from now
-    /// on (`ICloudTransport.acknowledge`), and their deliveries stop waiting.
+    /// The bundles taken are done with (merged, or replaced by the one merged): iCloud's rise to their marks and their
+    /// pieces go (`ICloudTransport.accept`, `consume`), and their deliveries stop waiting.
     func finishInbox(upTo count: Int) {
         let done = inbox.prefix(count)
         inbox.removeFirst(min(count, inbox.count))
-        for item in done { finish(item) }
+        for item in done { finish(item, merged: true) }
     }
 
-    /// Everything queued or held is let go (sync off, another iCloud account).
+    /// Everything queued or held is let go (sync off, another iCloud account). Nothing of it was merged: no mark moves
+    /// and iCloud's pieces stay, to be read again if sync comes back in the same group.
     func dropInbox() {
         let all = inbox + heldForUnlock
         inbox = []
         heldForUnlock = []
-        for item in all { finish(item) }
+        for item in all { finish(item, merged: false) }
     }
 
-    private func finish(_ item: Inbound) {
-        if let handover = item.handover { transport?.acknowledge(handover) }
+    /// The marks rise only after a merge ran, so `accepted` stays bounded by real members (carry 4).
+    private func finish(_ item: Inbound, merged: Bool) {
+        if merged, let header = item.header, let transport {
+            transport.accept(header)
+            transport.consume(header)
+        }
         item.waiter?.resume()
     }
 
@@ -223,29 +228,6 @@ extension DeviceSyncController {
             setProblem(Self.sentence(for: error, during: .syncing))
             return .newerVersion
         }
-    }
-
-    /// A bundle iCloud handed over. Acknowledged once merged (or replaced, or turned away); until then a relaunch hands
-    /// it over again. One from a newer version isn't: once this device is updated, the next launch merges it.
-    func receiveFromICloud(_ data: Data, handover: ICloudTransport.Handover) async {
-        guard isOn, mode == .iCloud else { transport?.acknowledge(handover); return }
-        let bundle: DeviceSyncBundle
-        switch await decode(data) {
-        case .bundle(let b): bundle = b
-        case .malformed: transport?.acknowledge(handover); return
-        case .newerVersion: return
-        }
-        if let state, DeviceSyncPolicy.isFromAnotherDevice(bundle, state: state) {
-            // Never merged, and never rebound on its own: the person chooses, by turning sync off and on.
-            strayDeviceSeen = true
-            setProblem(strayMessage)
-            log.notice("bundle from a device this one isn't bound to was ignored")
-            transport?.acknowledge(handover)
-            return
-        }
-        // Before binding, more bundles may follow (old installs): the newest is merged after a short quiet spell.
-        let unbound = state != nil && state?.peerDeviceID == nil
-        await deliver(bundle, waits: !unbound, handover: handover)
     }
 
     var strayMessage: String {
@@ -277,7 +259,7 @@ extension DeviceSyncController {
         let notes = [nil, listsMessage, layoutsMessage]
         if let lists { listsUnreadable = !lists }
         if let layouts { layoutsUnreadable = !layouts }
-        if notes.contains(problem) { setProblem(unreadableMessage) }
+        if notes.contains(lastProblem) { setProblem(unreadableMessage) }
     }
 
     /// A set-aside statement-format library (`ImportLibraryFile`) is unknown to sync until the state on disk (`saved`)
@@ -300,22 +282,24 @@ extension DeviceSyncController {
         request { $0.send = true }
     }
 
-    func receiveFromPhone(_ hello: NearbyHello, _ data: Data) async {
-        guard case .bundle(let bundle) = await decode(data), bundle.deviceID == hello.deviceID, bundle.role == .phone
+    /// The member's bundle, under the engine ID and role its hello (checked against the roster) gave.
+    func receiveFromPhone(_ hello: NearbySessionHello, _ data: Data) async {
+        guard case .bundle(let bundle) = await decode(data), bundle.deviceID == hello.engineID, bundle.role == hello.role
         else { return }
         await deliver(bundle, waits: true)
     }
 
-    /// Queues a bundle for the merge. Only the other kind of device, and once bound only that device (carry 21). One
-    /// turned away is done with: its iCloud handover is acknowledged.
-    func deliver(_ bundle: DeviceSyncBundle, waits: Bool, handover: ICloudTransport.Handover? = nil) async {
+    /// Queues a Nearby bundle for the merge. Only the other kind of device, once bound only that device (carry 21), and
+    /// only another member of this device's group, joined, by the engine ID and role the roster lists for it: nothing is
+    /// merged before a join, nor while the new scan is needed. (iCloud's are opened and queued by `takeICloudBundles`.)
+    func deliver(_ bundle: DeviceSyncBundle, waits: Bool) async {
         let bound = state?.peerDeviceID
-        guard isOn, bundle.role != role, bundle.deviceID != state?.deviceID, bound == nil || bundle.deviceID == bound else {
-            if let handover { transport?.acknowledge(handover) }
-            return
-        }
+        let member = SyncGroupRules.mayExchange(groupStatus)
+            && members.contains { $0.engineID == bundle.deviceID && $0.role == bundle.role }
+        guard isOn, member, bundle.role != role, bundle.deviceID != state?.deviceID,
+              bound == nil || bundle.deviceID == bound else { return }
         guard waits else {
-            inbox.append(Inbound(bundle: bundle, waiter: nil, handover: handover))
+            inbox.append(Inbound(bundle: bundle, waiter: nil))
             coalesce?.cancel()
             coalesce = Task { [weak self] in
                 try? await Task.sleep(for: .seconds(2))
@@ -325,7 +309,7 @@ extension DeviceSyncController {
             return
         }
         await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
-            inbox.append(Inbound(bundle: bundle, waiter: c, handover: handover))
+            inbox.append(Inbound(bundle: bundle, waiter: c))
             request { $0.merge = true }
         }
     }

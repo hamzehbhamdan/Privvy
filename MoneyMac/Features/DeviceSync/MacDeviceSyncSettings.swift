@@ -3,14 +3,12 @@ import MoneyCore
 import SwiftUI
 
 /// Finances › Settings › Sync: the iPhone's Sync with Mac card, for the Mac. The iPhone links and refreshes the banks;
-/// this Mac gets them from it, by iCloud or Nearby. Pairing shows a QR code for the iPhone to scan.
+/// this Mac gets them from it, by iCloud or Nearby. Joining shows a code for the iPhone to scan, in either mode.
 struct MacDeviceSyncSettings: View {
     @Environment(AppModel.self) private var app
     @State private var confirmOff = false
-    @State private var confirmUnpair = false
-    @State private var confirmNewPhone = false
     @State private var confirmUndo = false
-    @State private var code: PairingCode?
+    @State private var showingCode = false
     @State private var error: String?
     /// The pane's height: the Settings window fits it, so the pairing sheet is never made taller than this.
     @State private var paneHeight: CGFloat = MacPairingCodeSheet.idealHeight
@@ -19,30 +17,40 @@ struct MacDeviceSyncSettings: View {
         let sync = app.deviceSync
         Form {
             Section {
-                ForEach(DeviceSyncChoice.all) { choice in
+                ForEach(DeviceSyncChoice.all(recoveryOn: sync.isRecoveryOn)) { choice in
                     DeviceSyncModeRow(choice: choice, selected: sync.mode == choice.mode,
                                       note: DeviceSyncChoice.note(for: choice.mode, sync: sync)) {
                         choose(choice.mode)
                     } extra: {
-                        if choice.mode == .nearby && sync.mode == .nearby { pairing(sync) }
+                        EmptyView()
                     }
                 }
             } header: {
                 Text("Sync with iPhone")
             } footer: {
-                Text("Your iPhone links and refreshes your banks, and this Mac gets them from it. Categories, notes, rules and budgets you change on either one reach the other. Bank sign-ins and Plaid keys stay on your iPhone.")
+                // This Mac can't tell whether the iPhone's recovery key is on (with sync off it has no group), so the line
+                // says when the sign-ins go to iCloud.
+                Text("Your iPhone links and refreshes your banks, and this Mac gets them from it. Categories, notes, rules and budgets you change on either one reach the other. " + DeviceSyncWording.Keys.signInsOnIPhone)
                     .settingsFooter()
             }
             .disabled(app.isDemo)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(DeviceSyncID.mode)
 
-            if app.isDemo || sync.isOn || sync.canUndoFirstSync || error != nil || AppProfile.isSyncTest {
+            if app.isDemo || sync.isOn || sync.canUndoFirstSync || error != nil || AppProfile.isSyncTest
+                || sync.iCloudCleanupLine != nil || sync.problem != nil {
                 Section {
                     if app.isDemo {
                         Text("Sync pauses during the demo and picks up when it ends.").foregroundStyle(Theme.muted)
                     } else if sync.isOn {
                         DeviceSyncStatusLine()
+                    } else if let problem = sync.problem {
+                        // Sync is off: what stopped it from turning on.
+                        Text(problem).foregroundStyle(Theme.rust)
+                            .accessibilityIdentifier(DeviceSyncID.status)
+                    }
+                    if let line = sync.iCloudCleanupLine, !app.isDemo {
+                        Text(line).foregroundStyle(Theme.rust)
                     }
                     if let error {
                         Text(error).foregroundStyle(Theme.rust)
@@ -59,6 +67,15 @@ struct MacDeviceSyncSettings: View {
                     DeviceSyncTestProfileBanner()
                 }
             }
+
+            if sync.isOn && !app.isDemo {
+                // Join works in either mode: the devices, "Pair iPhone…", "Pair again", Leave sync….
+                Section {
+                    DeviceSyncDevices(addDevice: { showCode(sync) }, leaveSync: { confirmOff = true })
+                } footer: {
+                    Text(DeviceSyncWording.Keys.encryptedNote(recoveryOn: sync.isRecoveryOn)).settingsFooter()
+                }
+            }
         }
         .formStyle(.grouped)
         .fixedSize(horizontal: false, vertical: true)
@@ -71,16 +88,8 @@ struct MacDeviceSyncSettings: View {
         } message: {
             Text("Your iPhone keeps everything either way.")
         }
-        .confirmationDialog("Unpair your iPhone?", isPresented: $confirmUnpair) {
-            offChoices(sync)
-        } message: {
-            Text("Sync turns off. Your iPhone keeps everything either way.")
-        }
-        .confirmationDialog("Show a new pairing code?", isPresented: $confirmNewPhone) {
-            Button("Show Code") { showCode(sync) }
-        } message: {
-            Text("Pairing with a new iPhone starts sync over. Your data stays.")
-        }
+        // "Add?" shows over whichever is on top: the code sheet has its own.
+        .deviceSyncAddPrompt(active: !showingCode)
         .confirmationDialog("Undo the first sync?", isPresented: $confirmUndo) {
             Button("Undo First Sync", role: .destructive) { Task { await sync.undoFirstSync() } }
         } message: {
@@ -88,7 +97,10 @@ struct MacDeviceSyncSettings: View {
         }
         // Never taller than the window it's shown over (508 pt with Nearby chosen and not paired): what doesn't fit
         // scrolls, and the buttons stay pinned below (F3).
-        .sheet(item: $code) { MacPairingCodeSheet(code: $0).frame(width: 420, height: MacPairingCodeSheet.height(fitting: paneHeight)) }
+        .sheet(isPresented: $showingCode, onDismiss: { sync.endJoin() }) {
+            MacPairingCodeSheet(showNew: { Task { await sync.showJoinCode() } })
+                .frame(width: 420, height: MacPairingCodeSheet.height(fitting: paneHeight))
+        }
     }
 
     /// Turning sync off (or unpairing) on the Mac asks what happens to the banks that came from the iPhone.
@@ -105,60 +117,21 @@ struct MacDeviceSyncSettings: View {
         if mode == .off { confirmOff = true } else { Task { await sync.setMode(mode) } }
     }
 
-    /// Under Nearby: who it's paired with, or the way to pair. Once this Mac has synced with an iPhone (by iCloud or
-    /// Nearby), a new code asks first: the same iPhone scanning it carries on, a different one starts sync over.
-    @ViewBuilder private func pairing(_ sync: DeviceSyncController) -> some View {
-        if sync.isPaired, let peer = sync.peerName {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
-                    Text("Paired with \(peer)")
-                    Text("\u{00B7}").foregroundStyle(Theme.faint)
-                    Button("Unpair") { confirmUnpair = true }
-                        .buttonStyle(.link)
-                        .accessibilityIdentifier(DeviceSyncID.unpair)
-                }
-                Button("Pair a New iPhone\u{2026}") { newCode(sync) }
-                    .buttonStyle(.link)
-                    .font(.system(size: 11.5))
-                    .accessibilityIdentifier(DeviceSyncID.pair)
-            }
-        } else if sync.isPaired {
-            HStack(spacing: 8) {
-                Text("Waiting for your iPhone to scan the code.").foregroundStyle(Theme.muted)
-                Button(sync.hasSyncedBefore ? "Show New Code\u{2026}" : "Show New Code") { newCode(sync) }
-                    .accessibilityIdentifier(DeviceSyncID.pair)
-            }
-        } else {
-            // Synced before (an iPhone through iCloud, or one unpaired): asks first.
-            Button(sync.hasSyncedBefore ? "Pair iPhone\u{2026}" : "Pair iPhone") { newCode(sync) }
-                .accessibilityIdentifier(DeviceSyncID.pair)
-        }
-    }
-
-    /// A new code, asking first once this Mac has synced with an iPhone.
-    private func newCode(_ sync: DeviceSyncController) {
-        if sync.hasSyncedBefore { confirmNewPhone = true } else { showCode(sync) }
-    }
-
     private func showCode(_ sync: DeviceSyncController) {
         error = nil
         Task {
-            do {
-                code = PairingCode(text: try await sync.makePairing().qrString)
-            } catch {
-                self.error = DeviceSyncController.sentence(for: error, during: .pairing)
+            await sync.showJoinCode()
+            if sync.joinCode != nil {
+                showingCode = true
+            } else {
+                error = sync.joinProblem
             }
         }
     }
 }
 
-/// A pairing's QR code, while its sheet shows. Only in memory.
-struct PairingCode: Identifiable {
-    let id = UUID()
-    let text: String
-}
-
-/// The QR code for the iPhone to scan. Closes by itself once the iPhone has connected.
+/// The join code for the iPhone to scan, with its countdown. Says "Joined. Syncing…" and closes once the iPhone has
+/// added this Mac.
 ///
 /// Fits any Settings window: its height is the pane's (`height(fitting:)`), at most `idealHeight`; the title, the
 /// instructions, the code and the note scroll in what's left, and the buttons sit below the scroll area, so Done and
@@ -166,7 +139,9 @@ struct PairingCode: Identifiable {
 private struct MacPairingCodeSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
-    let code: PairingCode
+    /// Shows a new code in place of one that ran out, was cancelled or didn't go through.
+    let showNew: () -> Void
+    @State private var joined = false
     #if DEBUG
     @State private var copied = false
     #endif
@@ -194,30 +169,25 @@ private struct MacPairingCodeSheet: View {
                 .padding(.horizontal, 24)
                 .padding(.vertical, 14)
         }
-        .onChange(of: sync.peerName) { _, peer in if peer != nil { dismiss() } }
-        .onChange(of: sync.isPaired) { _, paired in if !paired { dismiss() } }
+        .onChange(of: sync.lastJoinedAt) { _, at in
+            guard at != nil else { return }
+            joined = true
+            Task {
+                try? await Task.sleep(for: .seconds(1.5))
+                dismiss()
+            }
+        }
+        .onChange(of: sync.isOn) { _, on in if !on { dismiss() } }
+        // "Add?" over this sheet: the main may be this Mac's own, so it's answered here.
+        .deviceSyncAddPrompt()
     }
 
     private var details: some View {
         VStack(spacing: 16) {
             Text("Pair iPhone").font(.system(size: 17, weight: .semibold))
-            Text("On your iPhone, open Settings in Finances, choose Nearby under Sync with Mac, then tap Pair with Mac. Point it at this code.")
-                .font(.system(size: 13)).foregroundStyle(Theme.muted)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            if let image = DeviceSyncQRCode.image(for: code.text) {
-                Image(decorative: image, scale: 1)
-                    .interpolation(.none)
-                    .resizable()
-                    .frame(width: 240, height: 240)
-                    .accessibilityElement()
-                    .accessibilityLabel("Pairing code")
-                    .accessibilityIdentifier(DeviceSyncID.qrCode)
-            } else {
-                Text("Couldn't show the code. Close this and try again.").foregroundStyle(Theme.rust)
-            }
-            Text("Keep this Mac's Finances open while your iPhone connects. Anyone who scans this code can sync with this Mac, so show it only to your own iPhone.")
-                .font(.system(size: 11.5)).foregroundStyle(.secondary)
+            DeviceSyncJoinCode(joined: joined, showNew: showNew)
+            Text(DeviceSyncWording.Keys.keepOpenWhileJoining)
+                .font(.system(size: 12)).foregroundStyle(Theme.muted)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -227,11 +197,14 @@ private struct MacPairingCodeSheet: View {
         HStack {
             #if DEBUG
             // Debug only: the code as text, for the Simulator (no camera).
+            // On this Mac's pasteboard only: never handed to other devices through Universal Clipboard.
             Button(copied ? "Copied" : "Copy pairing code") {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(code.text, forType: .string)
+                guard let joinCode = app.deviceSync.joinCode else { return }
+                NSPasteboard.general.prepareForNewContents(with: .currentHostOnly)
+                NSPasteboard.general.setString(joinCode.text, forType: .string)
                 copied = true
             }
+            .disabled(app.deviceSync.joinCode == nil)
             .accessibilityIdentifier(DeviceSyncID.copyCode)
             #endif
             Spacer()

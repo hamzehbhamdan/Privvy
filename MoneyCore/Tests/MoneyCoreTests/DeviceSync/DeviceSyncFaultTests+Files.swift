@@ -114,34 +114,40 @@ extension DeviceSyncFaultTests {
             #expect(DeviceSyncUndo.load(from: url) == nil, label)
 
         case .iCloudInbox:
-            try ICloudFiles.save(ICloudInbox(pieces: ["manifest-x": ICloudPiece(kind: .manifest, deviceID: "x", generation: 3)],
-                                             delivered: ["x": 2]), to: url)
+            var inbox = ICloudInbox2()
+            inbox.receive(.epoch(group: String(repeating: "a", count: 32), payload: Data([1, 2, 3])))
+            try ICloudFiles.save(inbox, to: url)
             try Self.write(Self.damaged(Data(contentsOf: url), damage, other: Self.otherPlist()), to: url)
-            let read = ICloudFiles.read(ICloudInbox.self, from: url)
+            let read = ICloudFiles.read(ICloudInbox2.self, from: url)
             #expect(read.isCorrupt, label)
             let started = ICloudBooks.startup(ledger: .loaded(ICloudUploadLedger(generation: 41)), inbox: read,
-                                              engineState: ICloudFileRead<Int>.missing)
+                                              engineState: ICloudFileRead<Int>.loaded(7))
             guard case .start(let books, let engine, let startedOver) = started else {
                 Issue.record(label)
                 return
             }
-            // Start over from nothing; the ledger decoded, so its generation number stays (it only grows).
+            // Start over with a full fetch; the ledger decoded, so its generation number stays (it only grows).
             #expect(startedOver && engine == nil && books.inbox.pieces.isEmpty && books.ledger.generation == 41, label)
 
         case .iCloudLedger:
-            try ICloudFiles.save(ICloudUploadLedger(generation: 41, uploadedSHA: Data([1, 2, 3]), uploadedChunkCount: 2,
-                                                    zoneReady: true, systemFields: [:]), to: url)
+            var ledger = ICloudUploadLedger(generation: 41)
+            ledger.zoneReady = true
+            ledger.serverNames = ["e2-" + String(repeating: "a", count: 32)]
+            try ICloudFiles.save(ledger, to: url)
             try Self.write(Self.damaged(Data(contentsOf: url), damage, other: Self.otherPlist()), to: url)
             let read = ICloudFiles.read(ICloudUploadLedger.self, from: url)
             #expect(read.isCorrupt, label)
-            let started = ICloudBooks.startup(ledger: read, inbox: .loaded(ICloudInbox()), engineState: ICloudFileRead<Int>.missing)
-            guard case .start(let books, _, let startedOver) = started else {
+            let started = ICloudBooks.startup(ledger: read, inbox: .loaded(ICloudInbox2()),
+                                              engineState: ICloudFileRead<Int>.loaded(7))
+            guard case .start(let books, let engine, let startedOver) = started else {
                 Issue.record(label)
                 return
             }
-            // Nothing decoded: the generation number starts again (the next one is at least the time in milliseconds).
-            #expect(startedOver && books.ledger.generation == 0 && !books.ledger.zoneReady, label)
-            #expect(books.ledger.nextGeneration(now: Self.t0) == Int(Self.t0.timeIntervalSince1970 * 1000), label)
+            // Nothing decoded: the names are gone (a full fetch brings them back), and the generation number starts again
+            // (the next one is at least the time in milliseconds).
+            #expect(startedOver && engine == nil && books.ledger.generation == 0 && !books.ledger.zoneReady, label)
+            #expect(books.ledger.serverNames.isEmpty, label)
+            #expect(books.ledger.nextGeneration(now: Self.t0) == UInt64(Self.t0.timeIntervalSince1970 * 1000), label)
 
         case .manifest:
             try Self.checkManifest(damage, label)
@@ -160,12 +166,11 @@ extension DeviceSyncFaultTests {
     // MARK: A bundle's manifest
 
     static func checkManifest(_ damage: Damage, _ label: Comment) throws {
-        let zone = ICloudChunks.zoneID()
+        let w = try DeviceSyncICloudV2Tests.world()
         var phone = DeviceSyncState(deviceID: "phone-1", role: .phone)
         let fx = DeviceSyncApplyTests()
         let bundle = fx.phoneBundle(fx.phonePayload(note: "phone note"), state: &phone, extras: [:], now: t0)
         var data = try DeviceSyncCodec.encode(bundle)
-        // Small chunks would need a big bundle; a manifest counts chunks the same way for one.
         switch damage {
         case .truncated:
             data = data.prefix(data.count / 2)
@@ -176,34 +181,39 @@ extension DeviceSyncFaultTests {
         case .empty:
             data = Data()
         }
-        // The records are made from the damaged bytes, so the manifest's own checks pass: it's the bundle that's bad.
-        let records = ICloudChunks.records(for: data, deviceID: "phone-1", role: .phone, generation: 5, zoneID: zone, now: t0)
-        let whole = ICloudChunks.assemble(records, deviceID: "phone-1")
-        if damage == .empty {
-            #expect(whole == nil, label)
-        } else {
-            let assembled = try #require(whole, label)
-            #expect(assembled.data == data, label)
-            // The bundle is refused, never half-read.
-            let refusal = DeviceSyncError.refusal { try DeviceSyncCodec.decode(assembled.data) }
-            switch damage {
-            case .wrongVersion: #expect(refusal == .unsupportedVersion(99), label)
-            default: #expect(refusal == .malformed, label)
-            }
+        // Sealed from the damaged bytes, so the seal's own checks pass: it's the bundle inside that's bad.
+        let sealed = try BundleSeal.seal(data, group: w.group, me: w.b.id, role: .mac, generation: 5, chunkBytes: 4096)
+        let chunks = Dictionary(uniqueKeysWithValues: sealed.chunks.enumerated().map { (UInt32($0.offset), $0.element) })
+        let opened = try BundleSeal.open(manifest: sealed.manifest, chunks: chunks, group: w.group, after: nil)
+        #expect(opened.plaintext == data, label)
+        // The bundle is refused, never half-read.
+        let refusal = DeviceSyncError.refusal { try DeviceSyncCodec.decode(opened.plaintext) }
+        switch damage {
+        case .wrongVersion: #expect(refusal == .unsupportedVersion(99), label)
+        default: #expect(refusal == .malformed, label)
         }
 
-        // A manifest whose own fields are damaged: a wrong hash, an impossible count, a missing field.
-        let good = ICloudChunks.records(for: try DeviceSyncCodec.encode(bundle), deviceID: "phone-1", role: .phone, generation: 5,
-                                        zoneID: zone, now: t0)
-        let manifest = try #require(good.first { $0.recordType == ICloudChunks.manifestType }, label)
-        let chunks = good.filter { $0.recordType == ICloudChunks.chunkType }
+        // A manifest that's damaged itself: cut short, garbage, a newer version, or empty. Nothing opens.
+        let good = try BundleSeal.seal(try DeviceSyncCodec.encode(bundle), group: w.group, me: w.b.id, role: .mac,
+                                       generation: 6, chunkBytes: 4096)
+        var manifest = good.manifest
         switch damage {
-        case .truncated: manifest.encryptedValues[ICloudChunks.Field.sha256] = Data(repeating: 7, count: 16)
-        case .garbage: manifest.encryptedValues[ICloudChunks.Field.sha256] = Data(repeating: 7, count: 32)
-        case .wrongVersion: manifest.encryptedValues[ICloudChunks.Field.chunkCount] = ICloudChunks.maxChunkCount + 1
-        case .empty: manifest.encryptedValues[ICloudChunks.Field.chunkCount] = 0
+        case .truncated: manifest = manifest.prefix(manifest.count / 2)
+        case .garbage: manifest = garbage()
+        case .wrongVersion: manifest[manifest.startIndex + BundleHeader.magic.count] = 99
+        case .empty: manifest = Data()
         }
-        #expect(ICloudChunks.assemble(chunks + [manifest], deviceID: "phone-1") == nil, label)
+        let goodChunks = Dictionary(uniqueKeysWithValues: good.chunks.enumerated().map { (UInt32($0.offset), $0.element) })
+        let headerRefusal = DeviceSyncError.refusal { try BundleSeal.header(ofManifest: manifest) }
+        let openRefusal = DeviceSyncError.refusal {
+            try BundleSeal.open(manifest: manifest, chunks: goodChunks, group: w.group, after: nil)
+        }
+        switch damage {
+        case .wrongVersion:
+            #expect(headerRefusal == .unsupportedVersion(99) && openRefusal == .unsupportedVersion(99), label)
+        default:
+            #expect(headerRefusal != nil && openRefusal != nil, label)
+        }
     }
 }
 

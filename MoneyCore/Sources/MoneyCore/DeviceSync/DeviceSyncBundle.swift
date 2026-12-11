@@ -198,13 +198,15 @@ extension DeviceSyncState {
     /// Delete all data, on or off: `items` is everything this device held. Each item it owns (on the iPhone its banks
     /// and the statements it imported, on a Mac its imports) gets an owner's removal, so the other device lets its
     /// copy go once they sync again; what it received from the other device is just deleted here. Then nothing else
-    /// is kept, only this device's ID and its owner removals (old and new): no stamps, binding, peer, session,
+    /// is kept, only this device's ID, its owner removals (old and new), and the iCloud deletes it still owes (the
+    /// Off before this owed them, and the person asked for everything gone): no stamps, binding, peer, session,
     /// first sync, claims or copies.
     public func afterDeletingAllData(items: [Item], now: Date) -> DeviceSyncState {
         var marked = self
         marked.recordRemovalsOfOwnedItemsGone(before: items, after: [], now: now)
         var fresh = DeviceSyncState(deviceID: deviceID, role: role)
         fresh.removals = marked.removals.filter { $0.value.deviceID == deviceID && $0.value.isByOwner }
+        fresh.iCloudOwed = iCloudOwed
         return fresh
     }
 }

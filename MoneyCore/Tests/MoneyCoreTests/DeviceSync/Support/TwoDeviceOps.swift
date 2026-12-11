@@ -243,6 +243,8 @@ extension SimWorld {
                         lastSyncAt: t, historyComplete: true)
         note("\(d.label) links \(item.id)")
         try await d.store.upsertItem(item)
+        // The access token goes to the Keychain only (the secrets check looks for it everywhere else).
+        try d.vault.setAccessToken(SimSecrets.token(n), itemID: item.id)
         var accounts = [Account(id: "acct-\(n)-1", itemID: item.id, name: "Test Checking", kind: .depository, subtype: "checking",
                                 currentCents: Cents(rng.int(1...999) * 100), balanceAsOf: t)]
         if rng.chance(0.4) {
@@ -271,6 +273,7 @@ extension SimWorld {
                                                                  price: 100, valueCents: 30_000)],
                                               securities: [security])
         }
+        try await bankLoginsChanged(d)
     }
 
     func plaidTxn(account: String) -> Transaction {
@@ -330,6 +333,8 @@ extension SimWorld {
         let id = rng.pick(banks)
         note("\(phone.label) unlinks \(id)")
         try await phone.store.deleteItem(id: id)
+        try phone.vault.removeAccessToken(itemID: id)
+        try await bankLoginsChanged(phone)
         await recordRemoval(phone, id)
     }
 
@@ -419,41 +424,57 @@ extension SimWorld {
         try await turnOff(d, removeSyncedBanks: rng.chance(0.3))
     }
 
-    /// Turns `d` on, on the other device's transport most of the time, pairing as needed for Nearby.
+    /// Turns `d` on, on the other device's transport most of the time, then joins them if they aren't (either mode).
     func turnOnOp(_ d: SimDevice) async throws {
         guard await d.mode == .off else { return }
         let otherMode = await other(d).mode
         let m: DeviceSyncMode = otherMode != .off && rng.chance(0.8) ? otherMode : (rng.chance(0.5) ? .iCloud : .nearby)
         try await turnOn(d, m)
-        if m == .nearby { try await pairUp() }
+        try await pairUp()
     }
 
+    /// The group is the same on either transport: switching needs no new join.
     func switchTransport(_ d: SimDevice) async throws {
         let current = await d.mode
         guard current != .off else { return }
         try await turnOn(d, current == .iCloud ? .nearby : .iCloud)
-        if current == .iCloud { try await pairUp() }
     }
 
-    /// Nearby needs the Mac's code on the iPhone: a new code if there's none, scanned if the iPhone lacks it.
-    func pairUp() async throws {
+    /// Both in one group, in either mode: when they aren't joined together, the Mac shows a code (a new one unless
+    /// one is live) and the iPhone scans it. Before the update, today's Nearby pairing.
+    @discardableResult
+    func pairUp() async throws -> Bool {
+        if oldWay { return try await pairUpTheOldWay() }
         let pm = await phone.mode, mm = await mac.mode
-        guard pm == .nearby || mm == .nearby else { return }
-        if mm == .nearby, await mac.code == nil {
+        guard pm != .off || mm != .off, await !joinedTogether() else { return false }
+        if mm != .off, await !codeIsLive(mac) {
             await markEvent()
             await newCode(mac)
         }
-        if pm == .nearby, mm == .nearby, let code = await mac.code, await phone.pairing != code {
-            await markEvent()
-            try await scan(phone, mac)
-        }
+        guard pm != .off, mm != .off else { return false }
+        await markEvent()
+        return try await scan(phone, mac)
     }
 
     func newCodeOp() async throws {
-        guard await mac.mode == .nearby else { return }
+        guard await mac.mode != .off else { return }
         await markEvent()
         await newCode(mac)
-        if rng.chance(0.7), await phone.mode == .nearby { try await scan(phone, mac) }
+        if rng.chance(0.7), await phone.mode != .off { try await scan(phone, mac) }
+    }
+
+    /// The main removes the other device (Settings › Devices › Remove).
+    func removeOp() async throws {
+        guard await joinedTogether(), let main = await mainDevice() else { return }
+        await markEvent()
+        try await removeOther(by: main)
+    }
+
+    /// The person adds the other device again (after a removal, a Leave or a close): a code, scanned.
+    func reAddOp() async throws {
+        guard await !joinedTogether() else { return }
+        note("the person adds the other device again")
+        try await pairUp()
     }
 
     /// The person moves to another iPhone (or Mac): the old one stops syncing, the new one is set up on the same
@@ -474,11 +495,11 @@ extension SimWorld {
         try await turnOn(next, m)
         if m == .nearby {
             if role == .phone { await newCode(mac) }
-            try await pairUp()
         } else {
             try await turnOff(staying, removeSyncedBanks: false)
             try await turnOn(staying, .iCloud)
         }
+        try await pairUp()
     }
 
     // MARK: One random step
@@ -515,7 +536,9 @@ extension SimWorld {
         case 815..<830: try await turnOffOp(d)
         case 830..<860: try await turnOnOp(d)
         case 860..<868: try await switchTransport(d)
-        case 868..<878: try await newCodeOp()
+        case 868..<873: try await newCodeOp()
+        case 873..<876: try await removeOp()
+        case 876..<878: try await reAddOp()
         case 878..<881: try await switchDevice(.phone)
         case 881..<884: try await switchDevice(.mac)
         case 884..<892:
@@ -682,10 +705,11 @@ extension SimWorld {
         return DeviceSyncMerge.fingerprint(p) ?? [:]
     }
 
-    /// Banks on the Mac from an iPhone it no longer syncs with.
+    /// Banks on the Mac from an iPhone it no longer syncs with. An iPhone restored with the recovery key carries on
+    /// the old one's engine ID and banks: those are its own.
     func strandedBanks(_ m: BackupPayload) -> Set<String> {
-        let mine = "plaid-\(tag(phone))-"
-        return Set(m.items.filter { !$0.isImported && !$0.id.hasPrefix(mine) }.map(\.id))
+        let mine = phones.filter { $0.deviceID == phone.deviceID }.map { "plaid-\(tag($0))-" }
+        return Set(m.items.filter { bank in !bank.isImported && !mine.contains { bank.id.hasPrefix($0) } }.map(\.id))
     }
 
     /// The iPhone's data as `checkConverged` compares it (the Mac's, once converged, is the same).

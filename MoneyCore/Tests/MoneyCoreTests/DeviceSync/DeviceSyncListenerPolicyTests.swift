@@ -355,11 +355,10 @@ import Testing
     /// afterwards exactly one listener is running, it serves, and the swap isn't reported as a failure (which would
     /// count one and restart it again).
     @Test func startingAStaleListenerAgainInPlaceIsSafe() async throws {
-        let pairing = NearbyPairing.generate(macDeviceID: "mac-test")
-        let macHello = NearbyHello(deviceID: "mac-test", role: .mac)
-        let phoneHello = NearbyHello(deviceID: "phone-test", role: .phone)
+        let duo = NearbyDuo.make()
+        let macHello = duo.macHello, phoneHello = duo.phoneHello
         let reports = Reports()
-        let listener = NearbyListener(pairing: pairing, hello: macHello, acceptPeer: { _ in true },
+        let listener = NearbyListener(keys: duo.keys, hello: macHello, acceptPeer: { _ in true },
                                       outgoing: { Data("mac".utf8) }, onReceive: { _, _ in },
                                       onFailure: { reports.add() })
         defer { listener.stop() }
@@ -379,7 +378,7 @@ import Testing
             #expect(await Self.eventually { listener.liveListenerCount == 1 },
                     "round \(round): \(listener.liveListenerCount) listeners running")
             #expect(listener.currentPort == port, "round \(round)")
-            let (hello, _) = try await NearbyClient.exchange(pairing: pairing,
+            let (hello, _) = try await NearbyClient.exchange(keys: duo.keys,
                                                              endpoint: .hostPort(host: "127.0.0.1", port: port),
                                                              hello: phoneHello, outgoing: Data("phone".utf8),
                                                              timeout: .seconds(5))

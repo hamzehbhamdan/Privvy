@@ -1,242 +1,280 @@
+import CloudKit
 import Foundation
 
-/// A whole bundle from another device, ready to hand to the app.
-struct ICloudDelivery: Sendable {
-    var deviceID: String
-    var generation: Int
-    var data: Data
-}
+/// What the transport keeps about the zone between launches (`-upload.bin`, version 2). Nothing in it is secret: record
+/// names are lowercase hex (group and device IDs, never an engine ID or a name, but for v1 names kept only to delete
+/// them), and system fields are CloudKit's ID and change tag.
+struct ICloudUploadLedger: Codable, Sendable, Equatable {
+    static let formatVersion = 2
 
-/// The other device's records that came in but don't make a whole bundle yet, and the generation last handed to the app
-/// for each device. It's kept on disk: CKSyncEngine fetches incrementally, so records fetched before a quit don't come
-/// again, and they're needed to finish the bundle after a relaunch. Once a bundle is delivered only its generation is
-/// kept, so the same generation is never delivered twice.
-struct ICloudInbox: Codable, Sendable {
-    /// By record name: one manifest and the chunks per device, each replaced by the newer copy of its record.
-    var pieces: [String: ICloudPiece] = [:]
-    var delivered: [String: Int] = [:]
-
-    /// Keeps another device's piece. This device's own records are ignored, and so is a piece of a generation already
-    /// delivered (the server's copy of that record is older than what was delivered, so anything held for it goes).
-    /// A record's generation is its version and only grows, so a copy older than the one held (it arrived late, after a
-    /// newer one) never takes its place: that would break a bundle that was whole.
-    mutating func receive(_ piece: ICloudPiece, ownDeviceID: String) {
-        guard piece.deviceID != ownDeviceID else { return }
-        if let done = delivered[piece.deviceID], piece.generation <= done {
-            pieces[piece.recordName] = nil
-            return
-        }
-        if let held = pieces[piece.recordName], held.generation > piece.generation { return }
-        pieces[piece.recordName] = piece
-    }
-
-    /// A record deleted on the server. A deleted manifest means that device took its records down (it turned sync
-    /// off), so everything held or remembered for it goes.
-    mutating func remove(recordName: String) {
-        pieces[recordName] = nil
-        if recordName.hasPrefix(ICloudChunks.manifestPrefix), let device = ICloudChunks.owner(ofRecordName: recordName) {
-            delivered[device] = nil
-            pieces = pieces.filter { $0.value.deviceID != device }
-        }
-    }
-
-    /// The first other device whose bundle is whole and newer than the one last delivered for it, and than the one
-    /// last handed over for it in this run (`handedOver`, by device).
-    func nextReady(ownDeviceID: String, handedOver: [String: Int] = [:]) -> ICloudDelivery? {
-        let devices = Set(pieces.values.map(\.deviceID)).subtracting([ownDeviceID]).sorted()
-        for device in devices {
-            let theirs = pieces.values.filter { $0.deviceID == device }
-            guard let whole = ICloudChunks.assemble(pieces: theirs, deviceID: device) else { continue }
-            if let done = delivered[device], whole.generation <= done { continue }
-            if let handed = handedOver[device], whole.generation <= handed { continue }
-            return ICloudDelivery(deviceID: device, generation: whole.generation, data: whole.data)
-        }
-        return nil
-    }
-
-    /// Remembers the generation as delivered and drops that device's pieces up to it.
-    mutating func markDelivered(deviceID: String, generation: Int) {
-        let done = max(delivered[deviceID] ?? generation, generation)
-        delivered[deviceID] = done
-        pieces = pieces.filter { $0.value.deviceID != deviceID || $0.value.generation > done }
-    }
-}
-
-extension ICloudInbox {
-    /// Every field decodes if present and takes its default otherwise, so a file written by an older version still
-    /// loads after a field is added. A field added later must decode the same way: synthesized decoding requires every
-    /// non-optional field, even one with a default, and a file that doesn't decode makes the transport start over.
-    init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        self.init()
-        pieces = try container.decodeIfPresent([String: ICloudPiece].self, forKey: .pieces) ?? [:]
-        delivered = try container.decodeIfPresent([String: Int].self, forKey: .delivered) ?? [:]
-    }
-}
-
-/// What this device remembers about its own uploads between launches.
-struct ICloudUploadLedger: Codable, Sendable {
-    /// The last generation number given out.
-    var generation = 0
-    /// SHA-256 of the last bundle whose every record the server confirmed.
-    var uploadedSHA: Data?
-    /// Chunk count of that bundle.
-    var uploadedChunkCount = 0
-    /// True once the server confirmed the sync zone exists.
+    /// The generation of this device's last sealed bundle. Only grows (`nextGeneration`), across wipes too.
+    var generation: UInt64 = 0
     var zoneReady = false
-    /// Each of this device's records known to be on the server, by name: its system fields (record ID and change tag),
-    /// so the next save updates it instead of colliding with it. Holds no field values.
+    /// This device's own records as the server last confirmed them: record name to system fields (ID and change tag),
+    /// so the next save of that name updates the server's copy instead of colliding with it.
     var systemFields: [String: Data] = [:]
+    /// The group device IDs (hex) this device uploaded bundles as: manifests and chunks under them are its own, never
+    /// kept in the inbox.
+    var ownDevices: Set<String> = []
+    /// Every record name in the zone as last known: fetched, saved or deleted by this device. Names only. A full fetch
+    /// replaces it with what that fetch saw, so a record deleted while this device wasn't fetching is gone from it.
+    var serverNames: Set<String> = []
 
-    /// The next generation: above the last one, and at least the current time in milliseconds, so it keeps growing even
-    /// if this file is lost (the other device delivers only generations newer than the last it delivered).
-    func nextGeneration(now: Date) -> Int {
-        max(generation + 1, Int((now.timeIntervalSince1970 * 1000).rounded(.down)))
+    init(generation: UInt64 = 0) { self.generation = generation }
+
+    /// Milliseconds since 1970, or one more than the last, whichever is greater.
+    func nextGeneration(now: Date) -> UInt64 {
+        max(generation + 1, UInt64(max(0, (now.timeIntervalSince1970 * 1000).rounded(.down))))
     }
 
-    /// Indices of this device's chunk records that may be on the server but are past the end of a bundle of `newCount`
-    /// chunks: left over from the last finished generation, one still being sent, or one that never finished.
-    func leftoverChunkIndices(deviceID: String, newCount: Int, inFlightCount: Int) -> [Int] {
-        let known = systemFields.keys.compactMap { ICloudChunks.parseChunkName($0) }
-            .filter { $0.deviceID == deviceID }.map { $0.index + 1 }.max() ?? 0
-        let bound = max(uploadedChunkCount, inFlightCount, known)
-        return bound > newCount ? Array(newCount..<bound) : []
+    /// This device's manifest and chunk records (v2, under any of its own device IDs), by name.
+    func ownBundleNames() -> Set<String> {
+        Set(serverNames.union(systemFields.keys).filter { name in
+            switch ICloudRecords2.parse(name: name) {
+            case .manifest(_, let d)?, .chunk(_, let d, _)?: ownDevices.contains(d)
+            default: false
+            }
+        })
     }
 }
 
 extension ICloudUploadLedger {
-    /// Every field decodes if present and takes its default otherwise, so a file written by an older version still
-    /// loads after a field is added. A field added later must decode the same way (see `ICloudInbox.init(from:)`).
+    /// Version 2 decodes strictly on its version, leniently on the rest. A v1 ledger (no version) or another version
+    /// throws, so the transport starts over from a full fetch, keeping only the generation (`ICloudBooks.startup`).
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.init()
-        generation = try container.decodeIfPresent(Int.self, forKey: .generation) ?? 0
-        uploadedSHA = try container.decodeIfPresent(Data.self, forKey: .uploadedSHA)
-        uploadedChunkCount = try container.decodeIfPresent(Int.self, forKey: .uploadedChunkCount) ?? 0
+        guard try container.decodeIfPresent(Int.self, forKey: .version) == Self.formatVersion else {
+            throw DecodingError.dataCorruptedError(forKey: .version, in: container, debugDescription: "not version 2")
+        }
+        generation = try container.decodeIfPresent(UInt64.self, forKey: .generation) ?? 0
         zoneReady = try container.decodeIfPresent(Bool.self, forKey: .zoneReady) ?? false
         systemFields = try container.decodeIfPresent([String: Data].self, forKey: .systemFields) ?? [:]
+        ownDevices = try container.decodeIfPresent(Set<String>.self, forKey: .ownDevices) ?? []
+        serverNames = try container.decodeIfPresent(Set<String>.self, forKey: .serverNames) ?? []
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(Self.formatVersion, forKey: .version)
+        try container.encode(generation, forKey: .generation)
+        try container.encode(zoneReady, forKey: .zoneReady)
+        try container.encode(systemFields, forKey: .systemFields)
+        try container.encode(ownDevices, forKey: .ownDevices)
+        try container.encode(serverNames, forKey: .serverNames)
+    }
+
+    private enum CodingKeys: String, CodingKey { case version, generation, zoneReady, systemFields, ownDevices, serverNames }
+
+    /// Reads just the generation of a ledger file that doesn't decode as version 2 (a v1 one), so starting over keeps it.
+    static func generation(inUndecodable data: Data) -> UInt64? {
+        guard let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+              let n = plist["generation"] as? NSNumber, n.int64Value >= 0 else { return nil }
+        return UInt64(n.int64Value)
     }
 }
 
-/// What the transport keeps between launches (ledger and inbox), plus two rules about them: when whole bundles may be
-/// handed to the app, and when the CKSyncEngine state may be saved.
+/// Everything the transport keeps in memory, and which of it is on disk.
 struct ICloudBooks: Sendable {
     var ledger = ICloudUploadLedger()
-    var inbox = ICloudInbox()
-    /// Closed from the start of each engine until it finished a fetch. CKSyncEngine checks the account before its first
-    /// fetch, so an inbox kept from an account that was switched away while the app was quit is forgotten (on its
-    /// `.accountChange`) before anything in it could be delivered.
+    var inbox = ICloudInbox2()
+    /// False until the running engine finished a fetch (so it has checked the iCloud account): nothing is listed
+    /// before.
     private(set) var deliveryOpen = false
-    /// False while the inbox in memory holds pieces its file doesn't, because a write failed.
+    /// Whether the inbox as held is on disk: the engine state, whose change token moves past every record fetched, is
+    /// saved only then.
     private(set) var inboxOnDisk = true
-    /// The generation last handed to the app in this run, by device, not yet acknowledged: it isn't handed over again
-    /// in this run. Never on disk, so a relaunch hands it over again (at-least-once): until the app acknowledges a
-    /// bundle (merged, or replaced by a newer one), it may hold it only in memory.
-    private(set) var handedOver: [String: Int] = [:]
+    /// The engine started with no saved state, so its first fetch reads the whole zone.
+    private(set) var fullFetchPending = false
+    /// A full fetch finished and the caller hasn't taken that news yet (`takeFullFetch`).
+    private(set) var fullFetchDone = false
+    /// The names a pending full fetch saw so far.
+    private(set) var seen: Set<String> = []
+    /// The groups (hex) whose epoch record a fetch, a confirmed save or a look-up reported since the last fetch began
+    /// or this device's last upload: true there, false deleted. In memory only: a launch starts with none. When its
+    /// change token expires, CKSyncEngine fetches the zone again from the start on its own, and that fetch reports no
+    /// deletions: a record deleted meanwhile is only not reported. So before anything goes into a group not heard of,
+    /// its epoch record is looked up by ID (`ICloudTransport.lookUpEpochRecord`).
+    private(set) var epochHeard: [String: Bool] = [:]
 
-    /// How to start from the three files (ledger, inbox, CKSyncEngine state):
-    /// - Any file there but not readable yet (an iPhone not unlocked since it started): wait, and let the next call try
-    ///   again, rather than start over and lose what a moment's wait would give back.
-    /// - Otherwise, any file read but not decodable (damaged, or written in a form this version can't read): start over
-    ///   from nothing, as if no file existed. Retrying can't fix it. All three go together: a fresh inbox behind the old
-    ///   change token would never see the records fetched before. Only a decoded ledger's generation number is kept.
-    /// - Otherwise start from what loaded; a missing file starts fresh.
-    static func startup<State>(ledger: ICloudFileRead<ICloudUploadLedger>, inbox: ICloudFileRead<ICloudInbox>,
-                               engineState: ICloudFileRead<State>) -> ICloudStartup<State> {
+    /// Decides from the files read whether the transport may start. Any file there but unreadable now (an iPhone not
+    /// unlocked since it started) means wait: nothing starts and nothing is deleted. A file that doesn't decode (damaged,
+    /// or the v1 ledger) means start over from nothing but the generation, with a full fetch.
+    static func startup<State>(ledger: ICloudFileRead<ICloudUploadLedger>, inbox: ICloudFileRead<ICloudInbox2>,
+                               engineState: ICloudFileRead<State>,
+                               keptGeneration: UInt64? = nil) -> ICloudStartup<State> {
         if ledger.isUnavailable || inbox.isUnavailable || engineState.isUnavailable { return .wait }
         var books = ICloudBooks()
         if ledger.isCorrupt || inbox.isCorrupt || engineState.isCorrupt {
-            books.ledger.generation = ledger.value?.generation ?? 0
+            books.ledger.generation = ledger.value?.generation ?? keptGeneration ?? 0
+            books.inbox = inbox.value?.keepingMarksOnly() ?? ICloudInbox2()
             return .start(books: books, engineState: nil, startedOver: true)
         }
         books.ledger = ledger.value ?? ICloudUploadLedger()
-        books.inbox = inbox.value ?? ICloudInbox()
-        return .start(books: books, engineState: engineState.value, startedOver: false)
+        books.inbox = inbox.value ?? ICloudInbox2()
+        // With no saved engine state the first fetch reads the whole zone, and what it doesn't see is gone. A missing
+        // ledger or inbox next to a saved engine state (whose change token is past what they held) is read the same way:
+        // an incremental fetch would never bring back the names and pieces they held.
+        let fresh = engineState.value == nil || ledger.value == nil || inbox.value == nil
+        return .start(books: books, engineState: fresh ? nil : engineState.value, startedOver: false)
     }
 
-    mutating func engineStarted() { deliveryOpen = false }
-    mutating func fetchFinished() { deliveryOpen = true }
-
-    /// The next whole bundle to hand over, once the delivery gate is open: one not handed over yet in this run.
-    func nextDelivery(ownDeviceID: String) -> ICloudDelivery? {
-        deliveryOpen ? inbox.nextReady(ownDeviceID: ownDeviceID, handedOver: handedOver) : nil
+    mutating func engineStarted(fresh: Bool) {
+        deliveryOpen = false
+        fullFetchPending = fresh
+        seen = []
     }
 
-    /// The app has this generation now, maybe only in memory: not handed over again in this run.
-    mutating func handedOver(deviceID: String, generation: Int) {
-        handedOver[deviceID] = max(handedOver[deviceID] ?? generation, generation)
+    /// A record of the zone came in (or this device saved one): known from now on.
+    mutating func saw(_ name: String) {
+        ledger.serverNames.insert(name)
+        if fullFetchPending { seen.insert(name) }
+        heard(name, there: true)
     }
 
-    /// The app is done with this generation (merged, or replaced by a newer one): it's delivered, and its pieces go.
-    /// Older generations of that device count as delivered too.
-    mutating func acknowledge(deviceID: String, generation: Int) {
-        inbox.markDelivered(deviceID: deviceID, generation: generation)
+    /// A record of the zone was deleted.
+    mutating func gone(_ name: String) {
+        ledger.serverNames.remove(name)
+        ledger.systemFields[name] = nil
+        seen.remove(name)
+        inbox.remove(recordName: name)
+        heard(name, there: false)
+    }
+
+    private mutating func heard(_ name: String, there: Bool) {
+        if case .epoch(let group)? = ICloudRecords2.parse(name: name) { epochHeard[group] = there }
+    }
+
+    /// A fetch begins: what the epoch records are is heard again from it.
+    mutating func fetchStarting() { epochHeard = [:] }
+
+    /// This device uploads a bundle: the next thing it puts in a group checks the group's epoch record again.
+    mutating func uploading() { epochHeard = [:] }
+
+    /// Whether the zone holds `group`'s epoch record: unknown until a fetch finished since the engine started, or since
+    /// a sign-out or reset forgot everything (a deleted zone opens delivery on purpose: then it's known to be absent).
+    func epochPresence(ofGroup group: String) -> EpochRecordPresence {
+        guard deliveryOpen else { return .unknown }
+        return ledger.serverNames.contains(ICloudRecords2.epochPrefix + group) ? .there : .absent
+    }
+
+    /// The engine finished a fetch. After a full one, every name it didn't see (nor this device saved meanwhile) is
+    /// gone from the zone: dropped from the names and the inbox.
+    mutating func fetchFinished() {
+        deliveryOpen = true
+        guard fullFetchPending else { return }
+        for name in ledger.serverNames.subtracting(seen) {
+            ledger.serverNames.remove(name)
+            ledger.systemFields[name] = nil
+        }
+        for name in inbox.pieces.keys where !seen.contains(name) { inbox.remove(recordName: name) }
+        fullFetchPending = false
+        fullFetchDone = true
+        seen = []
+    }
+
+    /// Whether a full fetch finished since this was last asked.
+    mutating func takeFullFetch() -> Bool {
+        defer { fullFetchDone = false }
+        return fullFetchDone
     }
 
     mutating func inboxWritten(_ succeeded: Bool) { inboxOnDisk = succeeded }
 
-    /// Saving the engine state moves its change token past every record fetched so far. That's only safe once the
-    /// pieces among them are on disk too, or a relaunch would never fetch them again.
     var engineStateMaySave: Bool { inboxOnDisk }
 
-    /// After a sign-out, an account switch or a deleted zone nothing kept is valid any more, except the generation
-    /// number, which only grows.
+    /// After a sign-out, an account switch or a deleted zone: nothing is kept but the generation, which only grows, and
+    /// the rollback marks, which never go down. The next engine starts with a full fetch.
     mutating func forgetAll() {
         let generation = ledger.generation
+        let marks = inbox.keepingMarksOnly()
         self = ICloudBooks()
         ledger.generation = generation
+        inbox = marks
     }
 }
 
-/// What `ICloudBooks.startup` decided.
 enum ICloudStartup<State> {
-    /// A file is there but can't be read yet: start nothing.
     case wait
-    /// Start from these books and engine state. `startedOver`: a file didn't decode, so all three are to be deleted.
     case start(books: ICloudBooks, engineState: State?, startedOver: Bool)
 }
 
-/// The transport's three files as read at startup, and what to do with them.
+/// The result of reading the files at engine start, with what each read found, for the log (kinds and codes only).
 struct ICloudOpening<State> {
     var startup: ICloudStartup<State>
-    /// For logs: status words and error codes, never contents.
     var ledger: (kind: String, code: Int)
     var inbox: (kind: String, code: Int)
     var engineState: (kind: String, code: Int)
 }
 
-/// Rules for what goes up, kept pure so they're testable without CloudKit.
+/// The rules for sending this device's records, pure so they're tested without CloudKit.
 enum ICloudSending {
-    /// How many times a record that failed without CKSyncEngine retrying it (its pending change dropped) is queued
-    /// again before it waits for the next `upload`. Keeps a failure that repeats, such as a full iCloud, from looping.
+    /// How many times a record CKSyncEngine dropped after a failure it doesn't retry is queued again for one upload.
     static let maxFailures = 3
 
-    /// Whether a batch may carry the manifest: it must be of the generation being uploaded, and every chunk of that
-    /// generation not yet confirmed saved must be in the same batch with that same generation (read from each record,
-    /// not trusted from its name).
-    static func manifestMayGo(manifestGeneration: Int?, snapshotGeneration: Int, unsavedChunks: Set<String>,
-                              batch: [(name: String, generation: Int?)]) -> Bool {
-        guard let generation = manifestGeneration, generation == snapshotGeneration else { return false }
-        let sameGeneration = Set(batch.compactMap { $0.generation == generation ? $0.name : nil })
-        return unsavedChunks.isSubset(of: sameGeneration)
+    /// A manifest goes only in a batch that holds every unsaved chunk of the same upload, so the other device never
+    /// sees a manifest whose chunks aren't all there. Every record of a batch comes from one snapshot of the upload.
+    static func manifestMayGo(unsavedChunks: Set<String>, batch: Set<String>) -> Bool {
+        unsavedChunks.isSubset(of: batch)
     }
 
-    /// Records of the bundle being uploaded that aren't confirmed saved and no longer pending, to queue again.
-    /// CKSyncEngine keeps pending changes as a set of record IDs without versions, so a pending save can vanish under
-    /// a newer bundle: an older copy's save completed under the same ID, a batch built before the newer upload removed
-    /// it, or a failure CKSyncEngine doesn't retry dropped it. Records past `maxFailures` wait for the next upload.
+    /// The unsaved records that are no longer pending (CKSyncEngine dropped them after a failure it doesn't retry),
+    /// unless they failed too often.
     static func savesToRequeue(unsaved: Set<String>, pendingSaves: Set<String>, failures: [String: Int]) -> Set<String> {
         unsaved.subtracting(pendingSaves).filter { (failures[$0] ?? 0) < maxFailures }
     }
 }
 
-/// What reading one of the transport's files gave.
+/// The deletes whose send failed for good (final review, I1). CKSyncEngine drops a pending delete after a failure it
+/// doesn't retry, so "no longer pending" alone would count it as done: a delete is confirmed only if it's no longer
+/// pending and its last send didn't fail for good. Names only (lowercase hex record names), never record contents.
+struct ICloudFailedDeletes: Sendable {
+    /// What a failed delete's code means.
+    enum Outcome: Equatable {
+        /// The record, or its zone, isn't there: the delete's job is done.
+        case gone
+        /// CKSyncEngine keeps the delete pending and sends it again.
+        case retried
+        /// Dropped: the delete didn't happen.
+        case failed
+    }
+
+    /// The codes CKSyncEngine keeps pending and retries by itself.
+    static let retriedCodes: Set<CKError.Code> = [.networkFailure, .networkUnavailable, .zoneBusy, .serviceUnavailable,
+                                                  .notAuthenticated, .operationCancelled, .requestRateLimited,
+                                                  .batchRequestFailed]
+
+    private(set) var names: Set<String> = []
+
+    /// These names are about to be asked again: an earlier failure no longer speaks for them.
+    mutating func asking(_ asked: Set<String>) { names.subtract(asked) }
+
+    /// A send failed for `name` with `code`: what it means, kept if it failed for good.
+    mutating func failed(_ name: String, code: CKError.Code) -> Outcome {
+        switch code {
+        case .unknownItem, .zoneNotFound: return .gone
+        case _ where Self.retriedCodes.contains(code): return .retried
+        default:
+            names.insert(name)
+            return .failed
+        }
+    }
+
+    /// A send deleted `name`.
+    mutating func deleted(_ name: String) { names.remove(name) }
+
+    /// The deletes asked for are confirmed: none is pending (`pendingLeft`), and none failed for good.
+    func confirms(_ asked: Set<String>, pendingLeft: Int) -> Bool {
+        pendingLeft == 0 && names.isDisjoint(with: asked)
+    }
+}
+
+/// One file as read.
 enum ICloudFileRead<Value> {
-    /// No file: start fresh.
     case missing
-    /// The file is there but couldn't be read, such as an iPhone not unlocked since it started.
+    /// There, but can't be read now (an iPhone not unlocked since it started).
     case unavailable(code: Int)
-    /// Read but not decodable.
+    /// Read, but doesn't decode.
     case corrupt(code: Int)
     case loaded(Value)
 
@@ -255,7 +293,6 @@ enum ICloudFileRead<Value> {
         return false
     }
 
-    /// For logs: a status word, never contents.
     var kind: String {
         switch self {
         case .missing: "missing"
@@ -275,9 +312,7 @@ enum ICloudFileRead<Value> {
 
 extension ICloudFileRead: Sendable where Value: Sendable {}
 
-/// The transport's files: binary property lists with the store's protection class (readable once the device has been
-/// unlocked after it started, so a push that wakes the app in the background can still read them), excluded from
-/// backup.
+/// The transport's files: binary plists with the store's protection class, excluded from backup.
 enum ICloudFiles {
     static func save<T: Encodable>(_ value: T, to url: URL) throws {
         let encoder = PropertyListEncoder()
@@ -294,7 +329,6 @@ enum ICloudFiles {
         classify(type) { try Data(contentsOf: url) }
     }
 
-    /// Tells a missing file apart from one that's there but can't be read or decoded.
     static func classify<T: Decodable>(_ type: T.Type, reading read: () throws -> Data) -> ICloudFileRead<T> {
         let data: Data
         do {
@@ -322,31 +356,31 @@ enum ICloudFiles {
         try? FileManager.default.removeItem(at: url)
     }
 
-    /// Deletes the three files a transport for `stateURL` keeps.
     static func removeAll(stateURL: URL) {
         remove(stateURL)
         remove(sibling(of: stateURL, "upload"))
         remove(sibling(of: stateURL, "inbox"))
     }
 
-    /// Reads the files next to `stateURL` and decides how to start (`ICloudBooks.startup`); on a start over, deletes
-    /// all three. Books already in memory (`books`) are used as they are, and then only the engine state is read.
+    /// Reads the three files (the ledger and inbox only the first time, `books` nil) and decides. On a start-over the
+    /// files are deleted here, before anything new is written.
     static func open<State: Decodable>(stateURL: URL, engineState: State.Type,
                                        books: ICloudBooks?) -> ICloudOpening<State> {
+        let ledgerURL = sibling(of: stateURL, "upload")
         let ledger: ICloudFileRead<ICloudUploadLedger> = books.map { .loaded($0.ledger) }
-            ?? read(ICloudUploadLedger.self, from: sibling(of: stateURL, "upload"))
-        let inbox: ICloudFileRead<ICloudInbox> = books.map { .loaded($0.inbox) }
-            ?? read(ICloudInbox.self, from: sibling(of: stateURL, "inbox"))
+            ?? read(ICloudUploadLedger.self, from: ledgerURL)
+        let inbox: ICloudFileRead<ICloudInbox2> = books.map { .loaded($0.inbox) }
+            ?? read(ICloudInbox2.self, from: sibling(of: stateURL, "inbox"))
         let state = read(State.self, from: stateURL)
-        let startup = ICloudBooks.startup(ledger: ledger, inbox: inbox, engineState: state)
+        let kept = ledger.isCorrupt ? (try? Data(contentsOf: ledgerURL)).flatMap(ICloudUploadLedger.generation) : nil
+        let startup = ICloudBooks.startup(ledger: ledger, inbox: inbox, engineState: state, keptGeneration: kept)
         if case .start(_, _, true) = startup { removeAll(stateURL: stateURL) }
         return ICloudOpening(startup: startup, ledger: (ledger.kind, ledger.code ?? 0), inbox: (inbox.kind, inbox.code ?? 0),
                              engineState: (state.kind, state.code ?? 0))
     }
 
-    /// Writes `books` in place of the ledger and inbox files after a wipe (sign-out, account switch, deleted zone).
-    /// Each old file is deleted first, so a write that fails leaves no file, which reads as empty, rather than the old
-    /// one with another account's records. Returns the error code of each write that failed.
+    /// Deletes the ledger and inbox files, then writes `books`' (so a relaunch can't load the old ones even if a write
+    /// fails). Returns the error codes of writes that failed.
     static func replaceBooks(with books: ICloudBooks, ledgerURL: URL, inboxURL: URL,
                              save: (any Encodable, URL) throws -> Void = { try ICloudFiles.save($0, to: $1) })
         -> (ledgerError: Int?, inboxError: Int?) {
@@ -359,7 +393,6 @@ enum ICloudFiles {
         return (ledgerError, inboxError)
     }
 
-    /// A file next to the CKSyncEngine state file: `device-sync-ckstate.bin` gives `device-sync-ckstate-<suffix>.bin`.
     static func sibling(of stateURL: URL, _ suffix: String) -> URL {
         let base = stateURL.deletingPathExtension().lastPathComponent
         return stateURL.deletingLastPathComponent().appendingPathComponent("\(base)-\(suffix).bin")

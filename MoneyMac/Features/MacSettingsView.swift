@@ -321,7 +321,12 @@ private struct MacDataSettings: View {
                 }
             }
             Section {
-                Text("Your data stays on this Mac. Plaid keys and bank sign-ins are kept in the Keychain and never leave the device. Finances has no analytics.")
+                // With the recovery key on, the main's bank sign-ins also go to iCloud, sealed to it (design §8).
+                let sync = app.deviceSync
+                let signIns = sync.isMain && sync.isRecoveryOn
+                    ? DeviceSyncWording.Keys.signIns(recoveryOn: true, this: "Mac")
+                    : "Plaid keys and bank sign-ins are kept in the Keychain and never leave the device."
+                Text(DeviceSyncWording.Keys.dataStays(this: "Mac") + " " + signIns + " Finances has no analytics.")
                     .foregroundStyle(Theme.muted)
             }
         }
