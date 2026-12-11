@@ -246,7 +246,9 @@ public enum JoinResult: Equatable, Sendable {
 ///    `refused(.expired)` and both sides end with `.codeUsed` or `.codeExpired`. Fresh, it sends
 ///    `open(showerLeads: mayLead)`.
 /// 2. If both may lead, or neither may, the scanner sends `refused(.wrongPair)` and both end with `.wrongPair`.
-/// 3. The guest (the shower when it doesn't lead, else the scanner) sends its `request`.
+/// 3. The guest (the shower when it doesn't lead, else the scanner) sends its `request`. A scanner that leads takes
+///    it only from the device the code names: a request from any other device ID is refused with `refused(.cancelled)`
+///    and ends the leader with `.forged`, before anyone is asked.
 /// 4. The leader asks `confirm`. On Cancel it sends `refused(.cancelled)` and both end with `.cancelled`. On Add it gets
 ///    `welcome` for the member, which saves its new group, and sends it sealed (`JoinProtocol.sealWelcome`).
 /// 5. The guest opens it (`JoinProtocol.openWelcome`) and ends with `.joined`; the leader ends with `.added`.
@@ -268,7 +270,7 @@ public enum JoinDriver {
         }
         let open = JoinProtocol.encode(.open(showerLeads: s.mayLead))
         try await channel.send(open)
-        return s.mayLead ? try await lead(s, code: code, open: open, channel: channel)
+        return s.mayLead ? try await lead(s, code: code, open: open, guest: nil, channel: channel)
                          : try await follow(s, code: code, open: open, channel: channel)
     }
 
@@ -278,7 +280,7 @@ public enum JoinDriver {
         switch try JoinProtocol.decode(open) {
         case .open(let showerLeads):
             guard showerLeads != s.mayLead else { try await refuse(.wrongPair, on: channel) }
-            return s.mayLead ? try await lead(s, code: code, open: open, channel: channel)
+            return s.mayLead ? try await lead(s, code: code, open: open, guest: code.deviceID, channel: channel)
                              : try await follow(s, code: code, open: open, channel: channel)
         case .refused(let reason):
             throw reason.error
@@ -287,8 +289,9 @@ public enum JoinDriver {
         }
     }
 
-    /// Steps 3 to 5 on the leader.
-    private static func lead(_ s: JoinSide, code: JoinCode, open: Data,
+    /// Steps 3 to 5 on the leader. `guest` is the device ID the request must carry: on a scanner that leads, the
+    /// device the code names, since that device showed it. Nil on a shower that leads, whose guest isn't in the code.
+    private static func lead(_ s: JoinSide, code: JoinCode, open: Data, guest: SyncDeviceID?,
                              channel: some JoinChannel) async throws -> JoinResult {
         let requestBytes = try await channel.receive(maxBytes: JoinProtocol.maxMessageBytes)
         let request: JoinRequest
@@ -300,8 +303,13 @@ public enum JoinDriver {
         case .open, .welcome:
             throw DeviceSyncError.malformed
         }
-        // Before anyone is asked: a key the welcome can be sealed to, and never this device's own ID (adding it would
-        // replace the main in its own group).
+        // Before anyone is asked: the device the code names, if it names the guest (else the request isn't tied to the
+        // code that was shown: the guest hears "cancelled", and the leader ends with `.forged`).
+        if let guest, request.member.deviceID != guest {
+            try await refuse(.cancelled, on: channel, ending: .forged)
+        }
+        // A key the welcome can be sealed to, and never this device's own ID (adding it would replace the main in its
+        // own group).
         _ = try SyncGroup.recipient(request.member.publicKey)
         guard request.member.deviceID != s.identity.deviceID else { throw DeviceSyncError.malformed }
         guard await s.confirm(request.member) else { try await refuse(.cancelled, on: channel) }
@@ -337,9 +345,11 @@ public enum JoinDriver {
         }
     }
 
-    /// Tells the other side, then ends with the refusal's error. The refusal is best-effort: the join ends either way.
-    private static func refuse(_ reason: JoinRefusal, on channel: some JoinChannel) async throws -> Never {
+    /// Tells the other side, then ends with `error`, the refusal's own unless given. The refusal is best-effort: the
+    /// join ends either way.
+    private static func refuse(_ reason: JoinRefusal, on channel: some JoinChannel,
+                               ending error: DeviceSyncError? = nil) async throws -> Never {
         try? await channel.send(JoinProtocol.encode(.refused(reason)))
-        throw reason.error
+        throw error ?? reason.error
     }
 }

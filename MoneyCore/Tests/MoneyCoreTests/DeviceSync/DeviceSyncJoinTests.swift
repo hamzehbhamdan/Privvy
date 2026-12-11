@@ -408,6 +408,39 @@ import Testing
         }
     }
 
+    @Test func scannerLeaderRefusesRequestFromAnotherDevice() async throws {
+        // The phone leads and scans: its guest must be the device the code names. Two ways it isn't: another device
+        // answered at the code's service (the code names someone else), or the request changed on the way.
+        let renamed: @Sendable (Data) -> Data = { bytes in
+            guard case .request(let r)? = try? JoinProtocol.decode(bytes) else { return bytes }
+            let m = r.member
+            return JoinProtocol.encode(.request(JoinRequest(member: SyncMember(
+                deviceID: .random(), engineID: m.engineID, name: m.name, role: m.role, publicKey: m.publicKey,
+                joinedAt: m.joinedAt))))
+        }
+        for changedOnTheWay in [false, true] {
+            let phone = try Device("Jordan's iPhone", .phone, leads: true)
+            let mac = try Device("Jordan's MacBook Pro", .mac, leads: false)
+            let before = try #require(phone.group)
+            let named = changedOnTheWay ? mac.id : SyncDeviceID.random()
+            let unchanged: @Sendable (Data) -> Data = { $0 }
+            let alter = changedOnTheWay ? renamed : unchanged
+            let offer = JoinOffer(deviceID: named, now: Self.t0, uptime: Self.u0)
+
+            let ended = await Self.join(shower: mac, offer: offer, scanner: phone, code: try Self.scanned(offer),
+                                        alter: alter)
+
+            // The leader ends with forged; the guest hears only "cancelled".
+            #expect(ended.scanner == .failure(.forged), "changed on the way: \(changedOnTheWay)")
+            #expect(ended.shower == .failure(.cancelled), "changed on the way: \(changedOnTheWay)")
+            // Nobody was asked, and the leader's group is as it was.
+            #expect(phone.asked.isEmpty)
+            let after = try #require(phone.group)
+            #expect(after == before && after.syncKey == before.syncKey && after.members.map(\.deviceID) == [phone.id])
+            #expect(mac.group == nil)
+        }
+    }
+
     @Test func spentOrExpiredCodeIsRefusedByTheShower() async throws {
         let phone = try Device("Jordan's iPhone", .phone, leads: true)
         let mac = try Device("Jordan's MacBook Pro", .mac, leads: false)
