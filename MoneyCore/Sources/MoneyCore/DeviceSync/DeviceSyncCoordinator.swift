@@ -29,6 +29,9 @@ public protocol DeviceSyncScreen: AnyObject {
     func stateFileWasFoundDamaged()
     /// The keyring was saved: where this device stands in its group is worked out again.
     func groupWasChanged()
+    /// The state changed outside a cycle (a removal, the group's notice, a new pairing): what the screen shows from it
+    /// is worked out again.
+    func stateWasChanged()
 }
 
 /// This device's transports, as the group's keys change.
@@ -83,6 +86,8 @@ public final class DeviceSyncCoordinator {
     @ObservationIgnored public weak var storage: (any DeviceSyncStorage)?
     @ObservationIgnored public weak var screen: (any DeviceSyncScreen)?
     @ObservationIgnored public weak var transports: (any DeviceSyncTransports)?
+    /// One cycle or action at a time on this device. A change made outside one while it runs is kept for its commit.
+    @ObservationIgnored public let gate = DeviceSyncSerialGate()
 
     /// The state as last read or written here.
     @ObservationIgnored public var state: DeviceSyncState?

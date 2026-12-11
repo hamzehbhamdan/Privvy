@@ -55,6 +55,19 @@ extension DeviceSyncCoordinator {
         saveState()
     }
 
+    /// A change to the state made outside a cycle (a removal, the group's notice, a new pairing): made on the state in
+    /// memory and saved now. While a cycle holds the gate it's also kept, so it goes back on top of the state that
+    /// cycle commits (worked out from a snapshot taken before it). Nothing while the state isn't loaded.
+    public func changeOutside(_ change: @escaping (inout DeviceSyncState) -> Void) {
+        guard var s = state else { return }
+        change(&s)
+        state = s
+        outsideSeq += 1
+        if gate.isBusy { outside.append((outsideSeq, change)) }
+        saveState()
+        screen?.stateWasChanged()
+    }
+
     /// Saves the current state in the background, in order with every other save.
     public func saveState() {
         guard let state else { return }

@@ -186,4 +186,28 @@ struct DeviceSyncCoordinatorTests {
         #expect(phone.saved?.receivedItemIDs == ["item-2"] && phone.core.state?.receivedItemIDs == ["item-2"])
         #expect(phone.saved?.sessionID != ahead.sessionID && phone.core.state?.sessionID == phone.saved?.sessionID)
     }
+
+    /// A change made outside a cycle is made on the state in memory and saved at once. While a cycle holds the gate
+    /// it's also kept, numbered, to go back on top of what that cycle commits. With no state loaded nothing changes.
+    @Test func changeOutsideSavesAtOnceAndKeepsTheChangeWhileACycleRuns() async throws {
+        let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
+        phone.core.changeOutside { $0.groupNotice = .removed }
+        #expect(phone.saved == nil && phone.core.state == nil && phone.core.outsideSeq == 0)
+
+        _ = phone.loadState()
+        let writes = phone.version(.state)
+        phone.core.changeOutside { $0.groupNotice = .removed }
+        #expect(phone.saved?.groupNotice == .removed && phone.core.state?.groupNotice == .removed)
+        #expect(phone.version(.state) == writes + 1)
+        #expect(phone.core.outsideSeq == 1 && phone.core.outside.isEmpty)
+
+        #expect(await phone.core.gate.enter())
+        phone.core.changeOutside { $0.groupNotice = .closed }
+        #expect(phone.saved?.groupNotice == .closed && phone.version(.state) == writes + 2)
+        #expect(phone.core.outsideSeq == 2 && phone.core.outside.map(\.seq) == [2])
+        var committed = DeviceSyncState(deviceID: "sim-iphone-a", role: .phone)
+        for entry in phone.core.outside { entry.change(&committed) }
+        #expect(committed.groupNotice == .closed)
+        phone.core.gate.leave()
+    }
 }

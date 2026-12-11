@@ -208,6 +208,8 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     func groupWasChanged() {}
 
+    func stateWasChanged() {}
+
     func bootstrap() async throws { try await store.bootstrap() }
 
     // MARK: Sync's files
@@ -497,10 +499,9 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         listenerKeys = nil
     }
 
+    /// After a join (the controller's `joinSucceeded`): a notice goes, through the coordinator's `changeOutside`.
     func clearNotice() {
-        guard var s = saved, s.groupNotice != nil else { return }
-        s.groupNotice = nil
-        saveState(s)
+        if core.state?.groupNotice != nil { core.changeOutside { $0.groupNotice = nil } }
     }
 
     // The inbox, as the transport keeps it.

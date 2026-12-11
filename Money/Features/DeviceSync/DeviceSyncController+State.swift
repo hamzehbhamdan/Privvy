@@ -34,6 +34,8 @@ extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
 
     func groupWasChanged() { refreshGroup() }
 
+    func stateWasChanged() { publish() }
+
     /// With sync off: the state as saved, read without making one (sync was never on here) and without calling a
     /// damaged one out (that's for when sync runs). Nil if there's none to use.
     func savedStateWhileOff() -> DeviceSyncState? {
@@ -76,15 +78,9 @@ extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
         return s
     }
 
-    func changeOutside(_ change: @escaping (inout DeviceSyncState) -> Void) {
-        guard var s = state else { return }
-        change(&s)
-        state = s
-        outsideSeq += 1
-        if gate.isBusy { outside.append((outsideSeq, change)) }
-        saveState()
-        publish()
-    }
+    /// A change made outside a cycle, saved now and kept for a running cycle's commit
+    /// (`DeviceSyncCoordinator.changeOutside`).
+    func changeOutside(_ change: @escaping (inout DeviceSyncState) -> Void) { core.changeOutside(change) }
 
     /// Saves the current state in the background, in order with every other save (`DeviceSyncCoordinator.saveState`).
     func saveState() { core.saveState() }

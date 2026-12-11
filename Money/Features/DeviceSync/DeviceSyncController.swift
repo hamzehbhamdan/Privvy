@@ -234,7 +234,8 @@ final class DeviceSyncController {
     @ObservationIgnored var pathRestart: Task<Void, Never>?
     @ObservationIgnored var pathMonitor: NWPathMonitor?
     @ObservationIgnored var nearbyTimeout = DeviceSyncController.nearbyTimeout
-    @ObservationIgnored let gate = DeviceSyncSerialGate()
+    /// One cycle or action at a time: `core`'s, which keeps the changes made outside a cycle while one runs.
+    var gate: DeviceSyncSerialGate { core.gate }
     @ObservationIgnored var peerView = DeviceSyncPeerView()
     @ObservationIgnored var peerGate = NearbyPeerGate()
     @ObservationIgnored var inbox: [Inbound] = []
