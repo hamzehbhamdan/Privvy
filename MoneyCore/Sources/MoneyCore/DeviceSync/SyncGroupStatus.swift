@@ -27,11 +27,12 @@ public enum GroupNotice: String, Codable, Sendable {
 
 /// Whether a device is still on today's pairing, from before the update.
 public enum DeviceSyncUpgrade {
-    /// A pre-update pairing exists, or the state names a peer (bound, or let go by a new code) but there is no
-    /// keyring group: it synced the old way and needs one new scan.
-    public static func isLegacy(state: DeviceSyncState?, hasLegacyPairing: Bool) -> Bool {
+    /// A pre-update pairing is still held (§9: each device keeps it until it has joined), or the state names a peer
+    /// (bound, or let go by a new code) and there is no keyring group: it synced the old way and needs one new scan.
+    /// With a group, the peer in the state is only the engine ID carried over, so only the pairing counts.
+    public static func isLegacy(state: DeviceSyncState?, hasLegacyPairing: Bool, hasGroup: Bool) -> Bool {
         if hasLegacyPairing { return true }
-        guard let state else { return false }
+        guard let state, !hasGroup else { return false }
         return state.peerDeviceID != nil || state.lastPeerDeviceID != nil
     }
 }

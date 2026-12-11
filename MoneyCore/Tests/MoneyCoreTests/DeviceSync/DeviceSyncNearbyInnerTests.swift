@@ -506,6 +506,20 @@ import Testing
         }
     }
 
+    /// A longer version-3 offer from the listener reaches the client's version check over a real connection: the client
+    /// ends with `.unsupportedVersion(3)`, not `.malformed` or a refused frame. (The listener's reply side can't be shown
+    /// the same way: its outcome only says `.failed`, never which error.)
+    @Test func clientSeesALongerFutureOfferAsUnsupportedVersion() async throws {
+        let duo = NearbyDuo.make()
+        let server = try await FutureOfferServer.start(keys: duo.keys, offer: Data([3]) + Data(repeating: 5, count: 2_000))
+        defer { server.stop() }
+        let error = await DeviceSyncNearbyTests.exchangeError {
+            _ = try await NearbyClient.exchange(keys: duo.keys, endpoint: server.endpoint, hello: duo.phoneHello,
+                                                outgoing: Data("x".utf8), timeout: Self.patient)
+        }
+        #expect(error == .unsupportedVersion(3))
+    }
+
     // MARK: Helpers
 
     /// A listener's and a connector's channel, after an offer, a reply and an accept.
@@ -576,5 +590,44 @@ final class ExporterServer: Sendable {
     func stop() {
         listener.cancel()
         held.withLock { $0.forEach { $0.cancel() }; $0.removeAll() }
+    }
+}
+
+/// A TLS listener on loopback, keyed like a real one, that sends `offer` as its first frame on each connection.
+final class FutureOfferServer: Sendable {
+    private let listener: NWListener
+    private let held = Mutex<[NearbyChannel]>([])
+    let endpoint: NWEndpoint
+
+    private init(listener: NWListener, endpoint: NWEndpoint) {
+        self.listener = listener
+        self.endpoint = endpoint
+    }
+
+    static func start(keys: NearbySessionKeys, offer: Data) async throws -> FutureOfferServer {
+        let parameters = NearbyTLS.parameters(keys)
+        parameters.requiredInterfaceType = .loopback
+        let listener = try NWListener(using: parameters)
+        let queue = DispatchQueue(label: "nearby-tests.future-offer-server")
+        let box = Mutex<FutureOfferServer?>(nil)
+        listener.newConnectionHandler = { connection in
+            guard let server = box.withLock({ $0 }) else { return connection.cancel() }
+            let channel = NearbyChannel(connection)
+            server.held.withLock { $0.append(channel) }
+            connection.stateUpdateHandler = { state in
+                guard case .ready = state else { return }
+                Task { try? await channel.sendFrame(offer) }
+            }
+            connection.start(queue: queue)
+        }
+        let port = try await NearbyPeers.startLoopbackListener(listener, queue: queue)
+        let server = FutureOfferServer(listener: listener, endpoint: .hostPort(host: "127.0.0.1", port: port))
+        box.withLock { $0 = server }
+        return server
+    }
+
+    func stop() {
+        listener.cancel()
+        held.withLock { $0.forEach { $0.close() }; $0.removeAll() }
     }
 }

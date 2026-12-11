@@ -117,7 +117,7 @@ import Testing
             rec("SyncChunk2", "c2-\(g)-\(d)-03", ok), rec("SyncChunk2", "c2-\(g)-\(d)-128", ok),
             rec("SyncChunk2", "c2-\(g)-\(d)--1", ok), rec("SyncChunk2", "c2-\(g)-\(d)", ok),
             rec("SyncManifest2", "m2-\(g)", ok), rec("SyncManifest2", "m2-\(g)-\(d)-0", ok),
-            rec("SyncManifest2", "m2-\(g)-\(d)", Data(count: 175)),
+            rec("SyncManifest2", "m2-\(g)-\(d)", Data(count: 64 * 1024 + 1)),
             rec("SyncChunk2", "c2-\(g)-\(d)-0", Data(count: 1_000_021)),
             rec("SyncEpoch", "e2-\(g)", Data(count: 256 * 1024 + 1)),
             rec("SyncRecovery", "r2-\(g)", Data(count: 4097)),
@@ -125,6 +125,11 @@ import Testing
         ]
         for r in bad { #expect(ICloudRecords2.piece(from: r) == nil, "\(r.recordType) \(r.recordID.recordName)") }
         #expect(ICloudRecords2.piece(from: rec("SyncManifest2", "m2-\(g)-\(d)", Data(count: 174))) != nil)
+        // A longer manifest (a newer version's) is read, so `header(ofManifest:)` can say "update": 300 bytes of version 3.
+        let v3 = Data([0x46, 0x53, 0x42, 0x32, 3]) + Data(count: 295)
+        #expect(ICloudRecords2.piece(from: rec("SyncManifest2", "m2-\(g)-\(d)", v3))
+                == .manifest(group: g, device: d, payload: v3))
+        #expect(throws: DeviceSyncError.unsupportedVersion(3)) { try BundleSeal.header(ofManifest: v3) }
         #expect(ICloudRecords2.piece(from: rec("SyncChunk2", "c2-\(g)-\(d)-0", Data(count: 1_000_020))) != nil)
     }
 

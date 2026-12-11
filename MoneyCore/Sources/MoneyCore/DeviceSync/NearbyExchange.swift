@@ -214,6 +214,9 @@ enum NearbyWire: Sendable {
         }
     }
 
+    /// The offer and the reply are read up to `NearbyInner.maxReadBytes`, not their version-2 sizes: a longer message from
+    /// a newer version reaches the parser's version check and says "update". Version 2 stays exact in the parser.
+    ///
     /// The listener's side of the inner layer, right after the suite check: sends a fresh offer as `me`, reads the
     /// reply, and keys the channel (the MAC is checked before anything is decapsulated). The offer's key pair goes when
     /// this returns.
@@ -221,14 +224,14 @@ enum NearbyWire: Sendable {
         guard let exporter = NearbyTLS.exporter(channel.connection) else { throw DeviceSyncError.connectionFailed }
         let offer = try NearbyInner.Offer(me: me)
         try await channel.sendFrame(offer.message)
-        let reply = try await channel.receiveFrame(limit: NearbyInner.replyBytes)
+        let reply = try await channel.receiveFrame(limit: NearbyInner.maxReadBytes)
         return .inner(channel, LockedInnerChannel(try offer.accept(reply, keys: keys, exporter: exporter)))
     }
 
     /// The connector's side: reads the listener's offer, replies as `me`, and keys the channel.
     static func connect(_ channel: NearbyChannel, me: SyncDeviceID, keys: NearbySessionKeys) async throws -> NearbyWire {
         guard let exporter = NearbyTLS.exporter(channel.connection) else { throw DeviceSyncError.connectionFailed }
-        let offer = try await channel.receiveFrame(limit: NearbyInner.offerBytes)
+        let offer = try await channel.receiveFrame(limit: NearbyInner.maxReadBytes)
         let (reply, inner) = try NearbyInner.connect(offer: offer, me: me, keys: keys, exporter: exporter)
         try await channel.sendFrame(reply)
         return .inner(channel, LockedInnerChannel(inner))

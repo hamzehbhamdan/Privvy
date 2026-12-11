@@ -144,16 +144,37 @@ import Testing
 
     @Test func legacyIsAPairingOrAPeerWithoutAGroup() throws {
         typealias U = DeviceSyncUpgrade
-        #expect(U.isLegacy(state: nil, hasLegacyPairing: true))
-        #expect(!U.isLegacy(state: nil, hasLegacyPairing: false))
+        #expect(U.isLegacy(state: nil, hasLegacyPairing: true, hasGroup: false))
+        #expect(U.isLegacy(state: nil, hasLegacyPairing: true, hasGroup: true))
+        #expect(!U.isLegacy(state: nil, hasLegacyPairing: false, hasGroup: false))
         let fresh = DeviceSyncState(deviceID: "d", role: .mac)
-        #expect(!U.isLegacy(state: fresh, hasLegacyPairing: false))
+        #expect(!U.isLegacy(state: fresh, hasLegacyPairing: false, hasGroup: false))
         var bound = fresh
         bound.peerDeviceID = "x"
-        #expect(U.isLegacy(state: bound, hasLegacyPairing: false))
         var letGo = fresh
         letGo.lastPeerDeviceID = "x"
-        #expect(U.isLegacy(state: letGo, hasLegacyPairing: false))
+        for s in [bound, letGo] {
+            // A peer and no group: the old way.
+            #expect(U.isLegacy(state: s, hasLegacyPairing: false, hasGroup: false))
+            // A peer and a group: only a pairing still held makes it legacy.
+            #expect(!U.isLegacy(state: s, hasLegacyPairing: false, hasGroup: true))
+            #expect(U.isLegacy(state: s, hasLegacyPairing: true, hasGroup: true))
+        }
+    }
+
+    /// The main device removes its only other member: a group of one, peer history left, no old pairing. It's alone,
+    /// and iCloud keeps uploading.
+    @Test func mainAloneAfterRemovalStillUploads() throws {
+        let g = try groups()
+        var state = DeviceSyncState(deviceID: "phone-1", role: .phone)
+        state.peerDeviceID = g.mac.member.engineID
+        let legacy = DeviceSyncUpgrade.isLegacy(state: state, hasLegacyPairing: false, hasGroup: g.alone.group != nil)
+        #expect(!legacy)
+        let s = status(.iCloud, .success(g.alone), legacy: legacy, mayLead: true)
+        #expect(s == .alone)
+        #expect(SyncGroupRules.mayUpload(s, mode: .iCloud))
+        // With the old pairing still held, the same device needs the scan.
+        #expect(DeviceSyncUpgrade.isLegacy(state: state, hasLegacyPairing: true, hasGroup: true))
     }
 
     // MARK: The state file

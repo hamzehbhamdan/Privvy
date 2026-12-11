@@ -57,13 +57,13 @@ public enum ICloudRecords2 {
     static let recoveryBanksPrefix = "rb2-"
 
     /// Payload caps by type, each read before the payload is kept.
-    /// - Manifest: exactly the sealed manifest's 174 bytes at most.
+    /// - Manifest: 174 bytes at version 2; read up to 64 KiB so a newer, longer one reaches the version check.
     /// - Chunk: `BundleSeal.chunkBytes` of plaintext is 750,000, but a bundle may use chunks up to 1,000,000 plus the
     ///   4-byte index and 16-byte tag.
     /// - Epoch: `EpochRecord`'s own cap, 256 KiB.
     /// - Recovery (the sync key sealed to the recovery public key): a few KiB, 4 KiB.
     /// - Recovery banks (each bank's login sealed to the recovery public key): 512 KiB, under CloudKit's 1 MB.
-    public static let maxManifestBytes = 174
+    public static let maxManifestBytes = BundleSeal.maxManifestReadBytes
     public static let maxChunkBytes = 1_000_020
     public static let maxEpochBytes = 256 * 1024
     public static let maxRecoveryBytes = 4 * 1024
