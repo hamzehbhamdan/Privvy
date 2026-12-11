@@ -18,12 +18,13 @@ public enum CLIDemo {
                    changed = 54, touchID = 55, saved = 56, count = 57
     }
 
-    /// The Full-screen demo's steps: 0…4 move down Summary … Budget; 5 moves to the Ask box; 6…37 type the question;
-    /// 38…48 think; 49 shows the answer; 50 goes back to the list; 51 opens Settings; 52 changes the value; 53 waits
-    /// for Touch ID; 54 says it's saved.
+    /// The Full-screen demo's steps: 0…4 move down Summary … Budget; 5 opens the Budget pane; 6 scrolls it one line
+    /// (the table is 13 lines in a 12-row pane, so this shows the last one); 7 moves to the Ask box; 8…39 type the
+    /// question; 40…50 think; 51 shows the answer; 52 goes back to the list; 53 opens Settings; 54 changes the
+    /// value; 55 waits for Touch ID; 56 says it's saved.
     private enum Full {
-        static let ask = 5, typed = 6, thinking = 38, answer = 49, list = 50, settings = 51, changed = 52,
-                   touchID = 53, saved = 54, count = 55
+        static let pane = 5, scrolled = 6, ask = 7, typed = 8, thinking = 40, answer = 51, list = 52, settings = 53,
+                   changed = 54, touchID = 55, saved = 56, count = 57
     }
 
     public static func steps(_ look: CLILook) -> Int {
@@ -63,6 +64,7 @@ public enum CLIDemo {
             case 2: return 1300
             case 3: return 1100
             case 4: return 1900
+            case Full.pane, Full.scrolled: return 700
             case Full.ask: return 500
             case Full.typed ..< Full.thinking: return 45
             case Full.thinking ..< Full.answer: return 120
@@ -95,22 +97,22 @@ public enum CLIDemo {
     /// The first `n` Characters.
     private static func typed(_ text: String, _ n: Int) -> String { String(text.prefix(n)) }
 
-    private static func table(_ payload: CLIPayload, color: Bool) -> [String] {
-        let text = CLIFormat.render(payload, as: .table, locale: Data.locale, color: color, now: Data.now,
-                                    timeZone: Data.timeZone)
+    private static func table(_ payload: CLIPayload, color: Bool, width: Int? = nil) -> [String] {
+        let text = CLIFormat.render(payload, as: .table, locale: Script.locale, color: color, now: Script.now,
+                                    timeZone: Script.timeZone, width: width)
         var lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
         if lines.last == "" { lines.removeLast() }
         return lines
     }
 
     private static func status(_ activity: CLIActivity) -> String {
-        CLIStatusLine.text(Data.status, running: true, activity: activity, now: Data.statusNow,
-                           timeZone: Data.timeZone, locale: Data.locale)
+        CLIStatusLine.text(Script.status, running: true, activity: activity, now: Script.statusNow,
+                           timeZone: Script.timeZone, locale: Script.locale)
             .replacingOccurrences(of: "\u{202F}", with: " ").replacingOccurrences(of: "\u{A0}", with: " ")
     }
 
     private static func fixed(_ lines: [String]) -> [String] {
-        (0 ..< height).map { CLIScreenText.pad($0 < lines.count ? lines[$0] : "", to: width) }
+        (0 ..< height).map { CLIScreenText.pad(CLIScreenText.clip($0 < lines.count ? lines[$0] : "", to: width), to: width) }
     }
 
     // MARK: Inline
@@ -121,13 +123,15 @@ public enum CLIDemo {
         }
         var scroll = [
             styled([CLISpan("✻ ", .bold), CLISpan("Finances", .bold), CLISpan("  made-up numbers", .dim)], color: color),
-            styled([CLISpan("  Net worth "), CLISpan("$23,580", .bold), CLISpan(" · Free to spend "),
-                    CLISpan("$788", .bold), CLISpan(" · $36/day · Rent due Dec 14")], color: color),
+            styled([CLISpan("  Net worth "), CLISpan(Script.whole(Script.summary.netWorthCents), .bold),
+                    CLISpan(" · Free to spend "), CLISpan(Script.whole(Script.summary.freeToSpendCents ?? 0), .bold),
+                    CLISpan(" · \(Script.whole(Script.budget.safePerDayCents))/day · \(Script.nextBill)")],
+                   color: color),
             "",
         ]
-        if s >= Inline.thinking { scroll.append(echo(Data.question)) }
-        if s >= Inline.answer { scroll += table(.answer(Data.answer), color: color) + [""] }
-        if s >= Inline.budget { scroll += [echo("/budget")] + table(.budget(Data.budget), color: color) + [""] }
+        if s >= Inline.thinking { scroll.append(echo(Script.question)) }
+        if s >= Inline.answer { scroll += table(.answer(Script.answer), color: color) + [""] }
+        if s >= Inline.budget { scroll += [echo("/budget")] + table(.budget(Script.budget), color: color) + [""] }
         if s >= Inline.saved {
             scroll += [echo("/settings"), styled([CLISpan("Saved: CLI unlock lasts 7 days.", .good)], color: color), ""]
         }
@@ -135,12 +139,12 @@ public enum CLIDemo {
         var screen = CLIInlineScreen()
         var activity = CLIActivity.ready
         switch s {
-        case 1 ..< Inline.thinking: screen.editor.set(typed(Data.question, s))
+        case 1 ..< Inline.thinking: screen.editor.set(typed(Script.question, s))
         case Inline.thinking ..< Inline.answer: activity = .working(spin: s - Inline.thinking)
         case Inline.typingB ..< Inline.budget: screen.editor.set(typed("/b", s - Inline.typingB + 1))
         case Inline.typingSe ..< Inline.picker: screen.editor.set(typed("/se", min(3, s - Inline.typingSe + 1)))
         case Inline.picker ... Inline.touchID:
-            var picker = CLISettingsPicker(Data.settings, row: .unlockFor)
+            var picker = CLISettingsPicker(Script.settings, row: .unlockFor)
             if s >= Inline.changed { _ = picker.handle(.right) }
             screen.picker = picker
             if s == Inline.touchID { activity = .note("Touch ID: touch the sensor on your Mac to save") }
@@ -160,16 +164,18 @@ public enum CLIDemo {
         var screen = CLIFullScreen()
         screen.title = "Finances · made-up numbers"
         screen.lockText = status(.ready).components(separatedBy: " · ").first ?? ""
-        switch s {
-        case 0 ..< Full.ask: screen.selected = s
-        default: screen.selected = 4
-        }
         var activity = CLIActivity.ready
         switch s {
-        case 0 ..< Full.ask: break
+        case 0 ..< Full.pane: screen.selected = s
+        case Full.pane ..< Full.ask:
+            screen.selected = 4
+            screen.focus = .pane
+            screen.scroll = s - Full.pane
         case Full.ask ..< Full.thinking:
+            screen.selected = 4
+            screen.scroll = 1
             screen.focus = .ask
-            screen.editor.set(typed(Data.question, s - Full.ask))
+            screen.editor.set(typed(Script.question, s - Full.ask))
         case Full.thinking ..< Full.answer:
             screen.selected = 9
             screen.focus = .ask
@@ -180,7 +186,7 @@ public enum CLIDemo {
         case Full.list: screen.selected = 9
         default:
             screen.selected = 10
-            var picker = CLISettingsPicker(Data.settings, row: .unlockFor)
+            var picker = CLISettingsPicker(Script.settings, row: .unlockFor)
             if s >= Full.changed { _ = picker.handle(.right); screen.focus = .pane }
             screen.picker = picker
             if s == Full.touchID { activity = .note("Touch ID: touch the sensor on your Mac to save") }
@@ -192,23 +198,30 @@ public enum CLIDemo {
     }
 
     /// The right-hand pane's lines for the selected view (Settings draws its own picker).
+    /// Each line has one space in front (the session puts one after the border) and tables are fitted to the rest.
     private static func fullContent(_ view: Int, _ s: Int, color: Bool) -> [String] {
+        let room = paneWidth - 1
+        let lines: [String]
         switch view {
-        case 0: return table(.summary(Data.summary), color: color)
-        case 1: return table(.accounts(Data.accounts), color: color)
-        case 2: return table(.transactions(Data.transactions), color: color)
-        case 3: return table(.spending(Data.spending), color: color)
-        case 4: return table(.budget(Data.budget), color: color)
+        case 0: lines = table(.summary(Script.summary), color: color, width: room)
+        case 1: lines = table(.accounts(Script.accounts), color: color, width: room)
+        case 2: lines = table(.transactions(Script.transactions), color: color, width: room)
+        case 3: lines = table(.spending(Script.spending), color: color, width: room)
+        case 4: lines = table(.budget(Script.budget), color: color, width: room)
         case 9:
-            let ask = styled([CLISpan("› ", .bold), CLISpan(Data.question)], color: color)
-            return s >= Full.answer ? [ask, ""] + table(.answer(Data.answer), color: color) : [ask]
-        default: return []
+            let ask = styled([CLISpan("› ", .bold), CLISpan(Script.question)], color: color)
+            lines = s >= Full.answer ? [ask, ""] + table(.answer(Script.answer), color: color) : [ask]
+        default: lines = []
         }
+        return lines.map { " " + $0 }
     }
+
+    /// The right-hand pane of a 78-column Full screen: the width less the border, the list and the rule.
+    private static let paneWidth = 78 - 3 - 15
 
     // MARK: The made-up data (everything the demo shows comes from here)
 
-    private enum Data {
+    enum Script {
         static let locale = Locale(identifier: "en_US")
         static let timeZone = TimeZone(identifier: "America/Chicago")!
         /// The fixed clock for every table: 2026-12-09T18:00:00Z.
@@ -216,6 +229,18 @@ public enum CLIDemo {
         /// The status line's clock: early on Dec 10 Chicago time, so "Unlocked until 3:14 AM" is later the same day.
         static let statusNow = Date(timeIntervalSince1970: 1_796_889_600)
         static let question = "how much did I spend last month?"
+
+        /// Dollars rounded to whole ones: "$23,580".
+        static func whole(_ cents: Int64) -> String {
+            let f = NumberFormatter()
+            f.locale = locale; f.numberStyle = .decimal; f.maximumFractionDigits = 0
+            return "$" + (f.string(from: NSNumber(value: (cents + 50) / 100)) ?? "")
+        }
+        /// "Rent due Dec 14", from the first bill coming up.
+        static var nextBill: String {
+            guard let bill = summary.upcoming.first(where: { $0.kind == "bill" }) else { return "" }
+            return "\(bill.title) due \(CLIWords(locale: locale, timeZone: timeZone, now: now).day(bill.day))"
+        }
 
         static let status = CLIStatus(profile: "real", demo: false, cliLocked: false,
                                       unlockedUntil: "2026-12-10T09:14:00Z", access: "read", unlockFor: "24h",
@@ -255,7 +280,7 @@ public enum CLIDemo {
                            amountCents: cents, category: category, categoryID: category, pending: false, note: nil)
         }
         static let transactions = CLITransactions(
-            demo: false, from: "2026-12-01", to: "2026-12-09", count: 5, matched: 37, truncated: true,
+            demo: false, from: "2026-12-01", to: "2026-12-09", count: 5, matched: 41, truncated: true,
             spendingCents: 121_240, incomeCents: 210_000,
             transactions: [tx("t1", "2026-12-09", "Corner Café", "Drinks & dining", -475),
                            tx("t2", "2026-12-08", "Green Grocer", "Groceries", -6_420),
@@ -267,10 +292,10 @@ public enum CLIDemo {
             CLISpendingRow(key: name, name: name, cents: cents, previousCents: previous, changeCents: cents - previous)
         }
         static let spending = CLISpending(
-            demo: false, month: "2026-12", by: "category", totalCents: 121_240, previousTotalCents: 107_965,
+            demo: false, month: "2026-12", by: "category", totalCents: 121_240, previousTotalCents: 128_462,
             rows: [row("Groceries", 21_340, 19_810), row("Drinks & dining", 6_420, 8_015),
                    row("Shopping", 9_210, 4_500), row("Household", 28_810, 27_640),
-                   row("Everything else", 55_460, 48_000)])
+                   row("Everything else", 55_460, 68_497)])
 
         static let budget = CLIBudget(
             demo: false, month: "2026-12", planCents: 200_000, spentCents: 121_240, billsDueCents: 0,

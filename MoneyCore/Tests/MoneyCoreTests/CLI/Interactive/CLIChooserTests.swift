@@ -153,14 +153,24 @@ struct CLIChooserTests {
         }
     }
 
-    @Test func everyDelayIsPositive() {
-        for look in CLILook.allCases {
-            for step in 0 ..< CLIDemo.steps(look) { #expect(CLIDemo.delay(look, step: step) > .zero) }
+    /// The mock's timing, as (how many steps, milliseconds each), phase by phase.
+    private static let inlineTiming: [(Int, Int)] = [
+        (1, 1000), (32, 45), (11, 120), (1, 1600), (2, 350), (1, 1000), (1, 2300), (3, 300), (1, 800), (1, 1300),
+        (1, 1000), (1, 1700), (1, 2800),
+    ]
+    private static let fullTiming: [(Int, Int)] = [
+        (1, 1500), (1, 1100), (1, 1300), (1, 1100), (1, 1900), (1, 700), (1, 700), (1, 500), (32, 45), (11, 120),
+        (1, 2200), (1, 600), (1, 1300), (1, 1000), (1, 1600), (1, 2800),
+    ]
+
+    @Test func everyDelayMatchesTheMocksTiming() {
+        for (look, timing) in [(CLILook.inline, Self.inlineTiming), (.full, Self.fullTiming)] {
+            let expected = timing.flatMap { Array(repeating: $0.1, count: $0.0) }
+            #expect(CLIDemo.steps(look) == expected.count)
+            for (step, ms) in expected.enumerated() {
+                #expect(CLIDemo.delay(look, step: step) == .milliseconds(ms), "\(look) step \(step)")
+            }
         }
-        #expect(CLIDemo.delay(.inline, step: 0) == .milliseconds(1000))
-        #expect(CLIDemo.delay(.inline, step: 1) == .milliseconds(45))
-        #expect(CLIDemo.delay(.full, step: 0) == .milliseconds(1500))
-        #expect(CLIDemo.delay(.full, step: CLIDemo.steps(.full) - 1) == .milliseconds(2800))
     }
 
     @Test func inlineDemoTypesAnswersShowsBudgetAndSavesASetting() {
@@ -200,6 +210,167 @@ struct CLIChooserTests {
         let summary = CLIDemo.screen(.full, step: 0, color: false).joined(separator: "\n")
         #expect(summary.contains("$23,580.12") && summary.contains("Rent") && summary.contains("▸ Summary"))
         #expect(CLIDemo.screen(.inline, step: 1, color: false).joined().contains("› h"))
+    }
+
+    // MARK: Equality with the real frames
+
+    private let budgetNow = Date(timeIntervalSince1970: 1_796_839_200)
+
+    private func fullWith(_ configure: (inout CLIFullScreen) -> Void) -> [String] {
+        var f = CLIFullScreen()
+        f.title = "Finances · made-up numbers"
+        f.lockText = "Unlocked until 3:14 AM"
+        configure(&f)
+        return f.frame(width: 78, height: 19, color: false, enforceMinimum: false).lines
+    }
+
+    private func budgetPane() -> [String] {
+        CLIFormat.render(.budget(CLIDemo.Script.budget), as: .table, locale: CLIDemo.Script.locale,
+                         now: CLIDemo.Script.now, timeZone: CLIDemo.Script.timeZone, width: 59)
+            .split(separator: "\n", omittingEmptySubsequences: false).dropLast().map { " " + $0 }
+    }
+
+    @Test func inlineStepsEndInTheRealInlineFrame() {
+        let status = CLIStatusLine.text(CLIDemo.Script.status, running: true, activity: .ready,
+                                        now: CLIDemo.Script.statusNow, timeZone: CLIDemo.Script.timeZone,
+                                        locale: CLIDemo.Script.locale)
+            .replacingOccurrences(of: "\u{202F}", with: " ")
+        var typing = CLIInlineScreen()
+        typing.editor.set("how much")
+        typing.status = status
+        let screen = CLIDemo.screen(.inline, step: 8, color: false)
+        #expect(Array(screen[3 ..< 7]) == typing.frame(width: 78, color: false).lines.map { CLIScreenText.pad($0, to: 78) })
+
+        var picking = CLIInlineScreen()
+        picking.picker = CLISettingsPicker(CLIDemo.Script.settings, row: .unlockFor)
+        _ = picking.picker?.handle(.right)
+        picking.status = CLIStatusLine.text(CLIDemo.Script.status, running: true, activity: .note("Touch ID: touch the sensor on your Mac to save"),
+                                            now: CLIDemo.Script.statusNow, timeZone: CLIDemo.Script.timeZone,
+                                            locale: CLIDemo.Script.locale)
+        let touch = CLIDemo.screen(.inline, step: 55, color: false)
+        #expect(Array(touch.suffix(8)) == picking.frame(width: 78, color: false).lines.map { CLIScreenText.pad($0, to: 78) })
+    }
+
+    @Test func fullStepsAreTheRealFullFrame() {
+        // Step 6: Budget, its pane open and scrolled one line.
+        #expect(CLIDemo.screen(.full, step: 6, color: false) == fullWith {
+            $0.selected = 4; $0.focus = .pane; $0.scroll = 1; $0.content = budgetPane()
+        })
+        // Step 20: typing in the Ask box over the scrolled Budget.
+        #expect(CLIDemo.screen(.full, step: 20, color: false) == fullWith {
+            $0.selected = 4; $0.focus = .ask; $0.scroll = 1; $0.content = budgetPane()
+            $0.editor.set(String(CLIDemo.Script.question.prefix(13)))
+        })
+        // Step 45: thinking in the Ask view (spinner frame 5).
+        #expect(CLIDemo.screen(.full, step: 45, color: false) == fullWith {
+            $0.selected = 9; $0.focus = .ask; $0.activity = .working(spin: 5)
+            $0.content = [" › " + CLIDemo.Script.question]
+        })
+    }
+
+    // MARK: Full-screen phases
+
+    @Test func fullAskTypingThinkingAndSavedPhases() {
+        let text = { (step: Int) in CLIDemo.screen(.full, step: step, color: false).joined(separator: "\n") }
+        // Ask: focus moves to the box (step 7), then one character per step.
+        #expect(text(7).contains("Enter asks · Esc goes back to the list"))
+        for n in [1, 13, 32] {
+            let line = CLIDemo.screen(.full, step: 7 + n, color: false)[16]
+            #expect(line.hasPrefix("│ › " + String(CLIDemo.Script.question.prefix(n))), "typed \(n)")
+        }
+        // Thinking: Ask view, one spinner frame per step.
+        for step in 40 ... 50 {
+            let t = text(step)
+            #expect(t.contains("▸ Ask") && t.contains("Thinking…  Esc stops it"), "step \(step)")
+            #expect(t.contains(String(CLIStatusLine.spinnerFrames[(step - 40) % 10]) + " Thinking…"))
+        }
+        #expect(text(51).contains("You spent $1,284.62 in November, across 37 purchases."))
+        #expect(!text(51).contains("Thinking"))
+        // Settings: opens, changes, waits for Touch ID, saves.
+        #expect(text(53).contains("‹ 24 hours ›") && text(53).contains("▸ Settings"))
+        #expect(text(54).contains("‹ 7 days ›"))
+        #expect(text(55).contains("Touch ID: touch the sensor on your Mac to save"))
+        #expect(text(56).contains("Saved: CLI unlock lasts 7 days.") && text(56).contains("‹ 7 days ›"))
+    }
+
+    @Test func fullBudgetShowsTheOverPaceRowOnlyAfterTheScroll() {
+        let before = CLIDemo.screen(.full, step: 5, color: false).joined(separator: "\n")
+        let after = CLIDemo.screen(.full, step: 6, color: false).joined(separator: "\n")
+        #expect(!before.contains("Shopping"))
+        #expect(after.contains("Shopping") && after.contains("-$32.10") && after.contains("Over pace"))
+        // Every Budget step keeps the Status column of its table.
+        #expect(before.contains("Status"))
+    }
+
+    @Test func madeUpFiguresAgree() {
+        let spending = CLIDemo.screen(.full, step: 3, color: false).joined(separator: "\n")
+        #expect(spending.contains("$1,284.62"))          // last month's total is November's, as the answer says
+        #expect(spending.contains("$1,212.40"))
+        #expect(CLIDemo.Script.transactions.matched != 37)
+        let header = CLIDemo.screen(.inline, step: 0, color: false)[1]
+        #expect(header.contains("$23,580") && header.contains("$788") && header.contains("$36/day")
+            && header.contains("Rent due Dec 14"))
+    }
+
+    // MARK: Golden frames (colour off)
+
+    @Test func goldenChooserAtTheAnswerStep() {
+        let lines = CLIChooser().frame(step: 44, width: 84, height: 30, color: false).lines
+        let expected: [String] = [
+            "Welcome to finances. How should it look?",
+            "",
+            "  ❯ Inline, like Claude Code        Full screen ",
+            "",
+            " ╭─ Preview ──────────────────────────────────────────────────────────────────────╮",
+            " │ ✻ Finances  made-up numbers                                                    │",
+            " │   Net worth $23,580 · Free to spend $788 · $36/day · Rent due Dec 14           │",
+            " │                                                                                │",
+            " │ › how much did I spend last month?                                             │",
+            " │ You spent $1,284.62 in November, across 37 purchases.                          │",
+            " │                                                                                │",
+            " │ Sources                                                                        │",
+            " │   - All spending: Nov 1–30 · 37 purchases ($1,284.62)                          │",
+            " │                                                                                │",
+            " │ Answered by Apple Intelligence.                                                │",
+            " │                                                                                │",
+            " │ ╭────────────────────────────────────────────────────────────────────────────╮ │",
+            " │ │ ›                                                                          │ │",
+            " │ ╰────────────────────────────────────────────────────────────────────────────╯ │",
+            " │   Unlocked until 3:14 AM · Apple Intelligence · / for commands                 │",
+            " │                                                                                │",
+            " │                                                                                │",
+            " │                                                                                │",
+            " │                                                                                │",
+            " ╰────────────────────────────────────────────────────────────────────────────────╯",
+            "",
+            "  ←→ switch · Enter choose · change it later with /look",
+        ]
+        #expect(lines == expected)
+    }
+
+    @Test func goldenFullBudgetAfterTheScroll() {
+        let expected: [String] = [
+            "┌────────────────────────────────────────────────────────────────────────────┐",
+            "│ Finances · made-up numbers                          Unlocked until 3:14 AM │",
+            "├───────────────┬────────────────────────────────────────────────────────────┤",
+            "│  Summary      │ Plan           $2,000.00                                   │",
+            "│  Accounts     │ Spent          $1,212.40                                   │",
+            "│  Transactions │ Bills due      $0.00                                       │",
+            "│  Spending     │ Free to spend  $787.60                                     │",
+            "│▸ Budget       │ Safe per day   $35.80                                      │",
+            "│  Bills        │ Status         On track                                    │",
+            "│  Net worth    │ Days left      22                                          │",
+            "│  Cash flow    │                                                            │",
+            "│  Investments  │ Category          Target    Spent     Left  Status         │",
+            "│  Ask          │ Groceries        $300.00  $213.40   $86.60  On track       │",
+            "│  Settings     │ Drinks & dining   $80.00   $64.20   $15.80  Close          │",
+            "│               │ Shopping          $60.00   $92.10  -$32.10  Over pace      │",
+            "├───────────────┴────────────────────────────────────────────────────────────┤",
+            "│ › Ask anything…                                                            │",
+            "└────────────────────────────────────────────────────────────────────────────┘",
+            "  ↑↓ PgUp PgDn scroll · ← back to the list                                    ",
+        ]
+        #expect(CLIDemo.screen(.full, step: 6, color: false) == expected)
     }
 
     @Test func fullDemoScreenFitsWithoutTheMinimumSizeCheck() {

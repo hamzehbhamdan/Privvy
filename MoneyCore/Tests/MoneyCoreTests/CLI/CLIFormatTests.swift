@@ -414,3 +414,64 @@ extension CLISamples {
         fatalError()
     }
 }
+
+@Suite("CLI tables fitted to a width")
+struct CLIFormatFitTests {
+    private func render(_ type: String, width: Int?) -> String {
+        let payload = CLISamples.payloads.first { $0.type == type }!.payload
+        return CLIFormat.render(payload, as: .table, locale: Locale(identifier: "en_US"),
+                                now: Date(timeIntervalSince1970: 1_796_839_200),
+                                timeZone: TimeZone(identifier: "America/Chicago")!, width: width)
+    }
+
+    struct Case: CustomTestStringConvertible, Sendable {
+        var type: String, first: String, answer: String, dropped: String
+        var testDescription: String { type }
+    }
+
+    /// The table type, its first column, its answer column, and the column that goes first.
+    static let cases = [
+        Case(type: "accounts", first: "Name", answer: "Balance", dropped: "Account"),
+        Case(type: "transactions", first: "Date", answer: "Amount", dropped: "Account"),
+        Case(type: "spending", first: "Category", answer: "Change", dropped: "Last month"),
+        Case(type: "budget", first: "Category", answer: "Status", dropped: "Projected"),
+        Case(type: "bills", first: "Merchant", answer: "Typical", dropped: "Kind"),
+        Case(type: "investments", first: "Account", answer: "Value", dropped: "Name"),
+        Case(type: "summary", first: "Due", answer: "Amount", dropped: "Kind"),
+    ]
+
+    @Test(arguments: cases)
+    func tightWidthDropsColumnsButKeepsFirstAndAnswer(_ c: Case) {
+        let header = { (text: String) in text.split(separator: "\n").first { $0.hasPrefix(c.first) && $0.contains(c.answer) }.map(String.init) }
+        let full = header(render(c.type, width: nil))!
+        #expect(full.contains(c.dropped))
+        let tight = header(render(c.type, width: 24))!
+        #expect(!tight.contains(c.dropped), "\(c.type): \(tight)")
+        #expect(tight.hasPrefix(c.first) && tight.contains(c.answer), "\(c.type): \(tight)")
+    }
+
+    @Test(arguments: cases)
+    func atWidth61NoTableLineIsWider(_ c: Case) {
+        let text = render(c.type, width: 61)
+        let h = text.split(separator: "\n").first { $0.hasPrefix(c.first) && $0.contains(c.answer) }!
+        #expect(CLIScreenText.width(String(h)) <= 61)
+        #expect(h.contains(c.answer))
+    }
+
+    @Test(arguments: CLISamples.payloads.map(\.type))
+    func widthNilIsUnchanged(_ type: String) {
+        let payload = CLISamples.payloads.first { $0.type == type }!.payload
+        let locale = Locale(identifier: "en_US")
+        let a = CLIFormat.render(payload, as: .table, locale: locale, color: true, now: Date(timeIntervalSince1970: 0),
+                                 timeZone: .gmt)
+        let b = CLIFormat.render(payload, as: .table, locale: locale, color: true, now: Date(timeIntervalSince1970: 0),
+                                 timeZone: .gmt, width: nil)
+        #expect(a == b)
+    }
+
+    @Test func aWideEnoughWidthDropsNothing() {
+        for type in ["budget", "accounts", "transactions"] {
+            #expect(render(type, width: 300) == render(type, width: nil))
+        }
+    }
+}
