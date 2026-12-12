@@ -201,9 +201,32 @@ public struct KeychainSyncKeyringStore: SyncKeyringStore {
         guard added == errSecSuccess else { throw Self.failure(added) }
     }
 
+    /// Deletes the keyring, and with it the first sync format's pairing item (`deleteOldPairing`), so Off, Leave and
+    /// Delete all data leave none of sync's Keychain items.
     public func delete() throws {
+        deleteOldPairing()
         let status = SecItemDelete(query as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else { throw Self.failure(status) }
+    }
+
+    /// The account of the item the first sync format kept its Nearby pairing in (a pairing key and the Mac's service
+    /// name), under this same service. Nothing reads it any more.
+    public static let oldPairingAccount = "nearby.pairing"
+
+    /// That item, by name.
+    var oldPairingQuery: [String: Any] {
+        [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: Self.oldPairingAccount,
+            kSecUseDataProtectionKeychain as String: true,
+        ]
+    }
+
+    /// Deletes the first sync format's pairing item if it's there, by name, never reading it. Also tried at every
+    /// launch; one that can't be deleted yet (an iPhone not unlocked since it started) waits for the next.
+    public func deleteOldPairing() {
+        _ = SecItemDelete(oldPairingQuery as CFDictionary)
     }
 
     /// Not readable or writable yet (before the first unlock) is `.filesUnavailable`; anything else is the status.

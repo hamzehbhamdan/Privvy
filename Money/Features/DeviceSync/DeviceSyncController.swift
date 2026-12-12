@@ -299,6 +299,9 @@ final class DeviceSyncController {
         if app.isDemo { paused = true; return }
         // iCloud deletes still owed are tried at every launch, with sync off too.
         Task { await settleICloudDeletes(now: true) }
+        // So is deleting the first sync format's pairing item: nothing reads it.
+        let keyrings = AppProfile.keyringStore()
+        Task.detached(priority: .utility) { keyrings.deleteOldPairing() }
         activate(reach: !inBackground)
     }
 
