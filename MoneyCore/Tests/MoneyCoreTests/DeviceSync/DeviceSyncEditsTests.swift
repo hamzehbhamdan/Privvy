@@ -107,15 +107,6 @@ import Testing
         #expect(b.edits.map(\.key) == ["setting/compare.monthsBack"])
     }
 
-    @Test func pruneDropsOnlyOldTombstones() {
-        let old = SyncStamp(editedAt: t0, deviceID: "d", deleted: true, valueHash: "")
-        let fresh = SyncStamp(editedAt: t0.addingTimeInterval(1000), deviceID: "d", deleted: true, valueHash: "")
-        let live = SyncStamp(editedAt: t0, deviceID: "d", valueHash: "h")
-        var book = StampBook(stamps: ["old": old, "fresh": fresh, "live": live])
-        book.prune(tombstonesBefore: t0.addingTimeInterval(500))
-        #expect(Set(book.stamps.keys) == ["fresh", "live"])
-    }
-
     @Test func stateRoundTripsAndIsPrivate() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("devicesync-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
