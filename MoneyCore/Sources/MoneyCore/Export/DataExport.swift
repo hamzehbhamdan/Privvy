@@ -283,17 +283,8 @@ public struct DataExport: Sendable {
         ], rows: rows)
     }
 
-    static func often(_ c: Cadence) -> String {
-        switch c {
-        case .weekly: "Weekly"
-        case .biweekly: "Every 2 weeks"
-        case .semimonthly: "Twice a month"
-        case .monthly: "Monthly"
-        case .quarterly: "Quarterly"
-        case .yearly: "Yearly"
-        case .unknown: "Irregular"
-        }
-    }
+    /// The app's words for a cadence, except that a file says what an unknown one is.
+    static func often(_ c: Cadence) -> String { c == .unknown ? "Irregular" : c.label }
 
     // MARK: Summary and file
 
