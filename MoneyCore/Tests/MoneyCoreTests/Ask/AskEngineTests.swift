@@ -266,21 +266,64 @@ struct AskEngineTests {
         #expect(cleared.sources == fresh.sources)
     }
 
+    /// Apple Intelligence that keeps what each session it opens was asked, one list per session. `reply` gets the
+    /// session's number, from 0.
+    struct Sessions: AskAppleModel {
+        final class Asked { var lists: [[String]] = [] }
+        let asked = Asked()
+        var reply: @MainActor (_ session: Int, _ prompt: String) async throws -> Void = { _, _ in }
+        var isAvailable: Bool { true }
+
+        func session(instructions: String, run: @escaping AskToolRunner) -> any AskAppleSession {
+            asked.lists.append([])
+            let asked = asked, n = asked.lists.count - 1, reply = reply
+            return Apple { prompt, call in
+                asked.lists[n].append(prompt)
+                try await reply(n, prompt)
+                await call(AskEngineTests.lastMonthsIncome)
+                return "You took in $3,000.00 in November."
+            }.session(instructions: instructions, run: run)
+        }
+    }
+
     /// A chat cleared while the person's own model works, which then fails, gives Apple Intelligence nothing to answer:
     /// no session is left holding the cleared question, and the new chat's first question starts its own.
     @Test func aChatClearedBeforeAppleIntelligencesTurnLeavesItNoSession() async throws {
         final class Holder { var engine: AskEngine? }
         let holder = Holder()
-        var heard: [String] = []
-        let engine = AskEngine(apple: AskInstructionsTests.Heard { heard.append($0) })
+        let apple = Sessions()
+        let engine = AskEngine(apple: apple)
         holder.engine = engine
         defer { holder.engine = nil }
         let local = Local(down: "Ollama stopped", client: Script(answer: ""), loading: { holder.engine?.reset() })
         _ = await engine.ask("How much did I earn last month?", insights: insights, local: local)
         #expect(engine.messages.isEmpty)
-        #expect(heard.isEmpty)
+        #expect(apple.asked.lists.isEmpty)
         _ = await engine.ask("How much did I spend last month?", insights: insights)
-        #expect(heard == [AskInstructions.apple(today: insights.today)])
+        #expect(apple.asked.lists == [["How much did I spend last month?"]])
+    }
+
+    /// A conversation too long for the model's window starts again in a new session, which answers. A chat cleared
+    /// while the full one answered starts none: the next chat's first question opens its own.
+    @Test func aFullSessionStartsAgainUnlessTheChatWasCleared() async throws {
+        let full = Sessions { n, _ in if n == 0 { throw AskModelError.contextFull } }
+        let answered = try #require(await AskEngine(apple: full).ask("How much did I earn last month?", insights: insights))
+        #expect(answered.provenance == .appleModel)
+        #expect(full.asked.lists == [["How much did I earn last month?"], ["How much did I earn last month?"]])
+
+        final class Holder { var engine: AskEngine? }
+        let holder = Holder()
+        let cleared = Sessions { n, _ in
+            if n == 0 { holder.engine?.reset(); throw AskModelError.contextFull }
+        }
+        let engine = AskEngine(apple: cleared)
+        holder.engine = engine
+        defer { holder.engine = nil }
+        _ = await engine.ask("How much did I earn last month?", insights: insights)
+        #expect(engine.messages.isEmpty)
+        #expect(cleared.asked.lists == [["How much did I earn last month?"]])
+        _ = await engine.ask("How much did I spend last month?", insights: insights)
+        #expect(cleared.asked.lists.last == ["How much did I spend last month?"])
     }
 
     /// A short follow-up keeps the dates of the answer before it.
