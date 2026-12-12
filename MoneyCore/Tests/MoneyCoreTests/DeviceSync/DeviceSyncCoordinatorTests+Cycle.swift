@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 @testable import MoneyCore
 
@@ -74,6 +75,31 @@ extension DeviceSyncCoordinatorTests {
         await mac.core.runCycle(DeviceSyncWork(exchange: true))
         let g = try #require(mac.core.keyring?.group)
         #expect(mac.listenerKeys?.psk == NearbySessionKeys(group: g).psk)
+    }
+
+    /// A removal made in the app while a cycle holds the gate and merges, after the cycle took its snapshot, is saved
+    /// at once and goes back on top of what the merge commits: neither the removal nor the merge is lost.
+    @Test func aRemovalMadeDuringAMergeIsKeptOnTopOfItsCommit() async throws {
+        let (phone, bundle) = try await Self.bundleFromTheMac()
+        phone.core.queue(bundle)
+        let savedMidway = Mutex<DeviceSyncState?>(nil)
+        phone.setMergeAttempt {
+            await phone.core.recordRemoval(itemID: "item-gone")
+            let saved = await phone.saved
+            savedMidway.withLock { $0 = saved }
+        }
+        #expect(await phone.core.gate.enter())
+        let outcome = await phone.core.runCycle(DeviceSyncWork(merge: true))
+        phone.core.gate.leave()
+        guard case .merged = outcome else {
+            Issue.record("not merged")
+            return
+        }
+        let midway = savedMidway.withLock { $0 }
+        #expect(midway?.removals["item-gone"] != nil && midway?.firstSyncAt == nil)
+        for s in [phone.core.state, phone.saved] {
+            #expect(s?.removals["item-gone"]?.byOwner == true && s?.firstSyncAt != nil)
+        }
     }
 
     /// What arrived waits in the coordinator until a merge is done with it. A delivery that waits for its merge (the
