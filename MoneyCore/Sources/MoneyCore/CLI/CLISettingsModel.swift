@@ -5,10 +5,10 @@ import Foundation
 /// The base level of command-line access. The CLI can lower it but never raise it; only the Mac's Settings can.
 public enum CLIAccessLevel: String, Sendable, Equatable, CaseIterable {
     case off, read
-    /// Room for a later round; not selectable yet.
+    /// Reserved for write access; not selectable.
     case readWrite = "read-write"
 
-    /// The levels Settings offers this round.
+    /// The levels Settings offers.
     public static let selectable: [CLIAccessLevel] = [.off, .read]
 
     /// The name Settings shows.
@@ -107,7 +107,7 @@ public struct CLISettingsModel: Sendable, Equatable {
     /// Fails closed:
     /// - a missing item, unreadable data, or anything but a JSON object loads as all defaults
     /// - a missing or bad field loads as that field's default
-    /// - an access level Settings can't select (`read-write` this round) loads as off
+    /// - an access level Settings can't select (`read-write`) loads as off
     public static func load(from store: any CLISettingsStore) -> CLISettingsModel {
         decode((try? store.read()) ?? nil)
     }

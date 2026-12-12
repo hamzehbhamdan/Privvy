@@ -1,6 +1,6 @@
 // The local socket between `finances` and the Mac app, on real sockets in the temp folder: the peer check gate, many
 // exchanges on one connection, cancellation when the client hangs up, timeouts, and the socket file's lifecycle. The
-// code-signing verifier itself is exercised end to end in Task 10; here the gate is a test double. Every wait is
+// code-signing verifier has its own tests (CLIPeerTests); here the gate is a test double. Every wait is
 // bounded, so a bug fails a test within seconds instead of hanging the suite. Test code never removes a file.
 #if os(macOS)
 import Darwin

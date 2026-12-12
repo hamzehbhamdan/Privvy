@@ -2,8 +2,8 @@ import Foundation
 import Testing
 @testable import MoneyCore
 
-/// Fixes from the code review: upcoming window, paid card statements, budget pace for overdue bills, side income,
-/// pending paychecks, future search periods, normalizer memo, widget ids.
+/// Edge cases across the numbers: the upcoming window, paid card statements, budget pace for overdue bills, side
+/// income, pending paychecks, future search periods, normalizer memo, widget ids.
 @Suite struct ReviewFixTests {
     func insights(_ ledger: Ledger, today: DayKey) -> Insights {
         Insights(ledger: ledger, netWorthDays: [], today: today)

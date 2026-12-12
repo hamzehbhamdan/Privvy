@@ -23,7 +23,7 @@ import Testing
     }
 
     /// Dollars become cents in one place: rounded to the cent, and nil for what cents can't hold, such as a budget
-    /// typed with 20 digits, which used to stop the app.
+    /// typed with 20 digits.
     @Test func dollarsToCents() {
         #expect(Cents(dollars: 1_250.5) == 125_050)
         #expect(Cents(dollars: 0.125) == 13)
