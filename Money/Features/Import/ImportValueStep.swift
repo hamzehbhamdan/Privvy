@@ -51,7 +51,7 @@ struct ImportValueStep: View {
                 VStack(alignment: .leading, spacing: 12) {
                     if model.figure(model.form.closingID) != nil {
                         if model.valueMatched == nil || model.valuePicksChanged {
-                            labeled("Layout name") {
+                            importField("Layout name") {
                                 TextField("e.g. Summit 401(k)", text: $model.form.layoutName)
                                     .autocaps(.words)
                             }
@@ -59,7 +59,7 @@ struct ImportValueStep: View {
                             Text("Layout: \(model.form.layoutName)").font(Typography.sub).foregroundStyle(Theme.muted)
                         }
                     }
-                    labeled("Account") {
+                    importField("Account") {
                         Picker("Account", selection: $model.form.accountChoice) {
                             ForEach(app.investmentAccounts) { a in Text(a.name).tag(a.id) }
                             Text("New investment account").tag("new")
@@ -68,7 +68,7 @@ struct ImportValueStep: View {
                         .tint(Theme.accent)
                     }
                     if model.form.accountChoice == "new" {
-                        labeled("Account name") {
+                        importField("Account name") {
                             TextField(model.form.layoutName.isEmpty ? "e.g. Summit 401(k)" : model.form.layoutName,
                                       text: $model.form.newAccountName)
                                 .autocaps(.words)
@@ -91,16 +91,6 @@ struct ImportValueStep: View {
             }
             .buttonStyle(.pill)
             .disabled(model.saving)
-        }
-    }
-
-    private func labeled<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(Typography.tiny).foregroundStyle(Theme.muted)
-            content()
-                .padding(.horizontal, 12).padding(.vertical, 9)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.fill, in: .rect(cornerRadius: 10))
         }
     }
 }

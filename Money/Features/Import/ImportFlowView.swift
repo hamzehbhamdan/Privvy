@@ -423,14 +423,14 @@ private struct ImportCheckStep: View {
             Card("Save as") {
                 VStack(alignment: .leading, spacing: 12) {
                     if model.isNewTemplate || model.edited {
-                        labeled("Layout name") {
+                        importField("Layout name") {
                             TextField("e.g. Northwind Bank Checking", text: $model.templateName)
                                 .autocaps(.words)
                         }
                     } else {
                         Text("Layout: \(model.templateName)").font(Typography.sub).foregroundStyle(Theme.muted)
                     }
-                    labeled("Account") {
+                    importField("Account") {
                         Picker("Account", selection: $model.accountChoice) {
                             ForEach(app.importedAccounts) { a in Text(a.name).tag(a.id) }
                             Text("New account").tag("new")
@@ -439,7 +439,7 @@ private struct ImportCheckStep: View {
                         .tint(Theme.accent)
                     }
                     if model.accountChoice == "new" {
-                        labeled("Account name") {
+                        importField("Account name") {
                             TextField("e.g. Northwind Bank Checking", text: $model.newAccountName)
                                 .autocaps(.words)
                         }
@@ -462,15 +462,16 @@ private struct ImportCheckStep: View {
             .buttonStyle(.pill)
         }
     }
+}
 
-    private func labeled<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(Typography.tiny).foregroundStyle(Theme.muted)
-            content()
-                .padding(.horizontal, 12).padding(.vertical, 9)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.fill, in: .rect(cornerRadius: 10))
-        }
+/// A caption over a filled field, as the import forms lay out their names and accounts.
+func importField<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
+    VStack(alignment: .leading, spacing: 4) {
+        Text(title).font(Typography.tiny).foregroundStyle(Theme.muted)
+        content()
+            .padding(.horizontal, 12).padding(.vertical, 9)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.fill, in: .rect(cornerRadius: 10))
     }
 }
 
