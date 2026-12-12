@@ -364,4 +364,29 @@ extension DeviceSyncCoordinatorTests {
         await phone.core.settleICloudDeletes(now: false)
         #expect(tries() == 3 && !phone.core.settlingDeletes && phone.core.settleTriedAt == phone.core.environment.now())
     }
+
+    /// A transport made only for the deletes owed (none was running) stops after the try, with sync off and nothing
+    /// holding the gate. One that something holding the gate may have taken meanwhile (a restore, a turn on) is kept,
+    /// and so is one that was already running, or one made in iCloud mode.
+    @Test func settleICloudDeletesStopsOnlyATransportItMadeOutsideICloud() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
+        let phone = world.phone
+        let hex = ICloudRecords2.hex(try #require(world.group(phone)).groupID)
+        phone.core.changeOutside { $0.iCloudOwed.owe(.recoverySeals, hex, in: SimWorld.account) }
+        phone.iCloudStopped = true
+        await phone.core.settleICloudDeletes(now: true)
+        #expect(phone.iCloudStops == 0)
+
+        phone.setMode(.off)
+        #expect(await phone.core.gate.enter())
+        await phone.core.settleICloudDeletes(now: true)
+        phone.core.gate.leave()
+        #expect(phone.iCloudStops == 0)
+        await phone.core.settleICloudDeletes(now: true)
+        #expect(phone.iCloudStops == 1)
+
+        phone.iCloudStopped = false
+        await phone.core.settleICloudDeletes(now: true)
+        #expect(phone.iCloudStops == 1 && phone.core.state?.iCloudOwed.isEmpty == true)
+    }
 }
