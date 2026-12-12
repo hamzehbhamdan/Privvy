@@ -494,8 +494,9 @@ import Testing
         let keys = Set(bundle.edits.map(\.key))
         #expect(keys.isDisjoint(with: Planted.deviceOnly.keys), "device-only edits in the bundle: \(keys.intersection(Planted.deviceOnly.keys))")
         // Of the settings, only the three shared ones go.
-        let sharedSettings = Set(SyncedSetting.allCases.map(\.extraKey))
-        for key in keys where key.hasPrefix("setting/") { #expect(sharedSettings.contains(key), "\(key) isn't a shared setting") }
+        for key in keys where key.hasPrefix("setting/") {
+            #expect(EditKeys.sharedSettingKeys.contains(key), "\(key) isn't a shared setting")
+        }
         // The values, by scan, across the whole run in both directions (what the iPhone's own undo copy keeps is the
         // harness's raw extras, so the iPhone's local files stay out of this one).
         try await Self.drive(world, deviceOnly: true)

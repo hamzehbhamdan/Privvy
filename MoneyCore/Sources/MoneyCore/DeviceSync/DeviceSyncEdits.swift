@@ -15,9 +15,7 @@ public enum EditKeys {
     public static func snapshot(accountID: String, dayRaw: Int) -> String { "snapshot/\(accountID)/\(dayRaw)" }
 
     /// The shared settings that travel. Matched exactly: "setting/compare.monthsBackX" stays on its device.
-    public static let sharedSettingKeys: Set<String> = [
-        "setting/investments.backfillPrices", "setting/investments.compareSP500", "setting/compare.monthsBack",
-    ]
+    public static let sharedSettingKeys = Set(SyncedSetting.allCases.map(\.extraKey))
 
     /// Folders whose every key travels (dismissed suggestions, place lists, import formats). Matched as prefixes, so
     /// each ends in "/".
