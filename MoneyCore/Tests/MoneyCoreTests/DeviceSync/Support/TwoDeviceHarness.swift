@@ -245,8 +245,8 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     nonisolated let time: SimTime
     var identities: Int { keyCount.identities }
     var signers: Int { keyCount.signers }
-    /// Sync's steps on this device, as the app runs them (`DeviceSyncCoordinator`).
-    let core: DeviceSyncCoordinator
+    /// Sync's steps on this device, as the app runs them (`DeviceSyncCoordinator`). A relaunch makes a new one.
+    private(set) var core: DeviceSyncCoordinator
     /// The world this device is in: the controller's steps the harness still mirrors run there (its iCloud, Nearby and
     /// recovery steps), called from the coordinator's hooks. Nil for a device on its own.
     weak var world: SimWorld?
@@ -285,11 +285,15 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
             deviceName: label)
         core = DeviceSyncCoordinator(role: role, canHoldBankLinks: role == .phone, keyrings: keyring,
                                      environment: environment)
-        core.host = self
-        core.storage = self
-        core.screen = self
-        core.transports = self
-        core.cycleHost = self
+        wire(core)
+    }
+
+    private func wire(_ c: DeviceSyncCoordinator) {
+        c.host = self
+        c.storage = self
+        c.screen = self
+        c.transports = self
+        c.cycleHost = self
     }
 
     // MARK: The coordinator's host, storage, screen and transports
@@ -324,6 +328,10 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     var failNextStateSave = false
 
     func deleteJournalFile() throws { setJournal(nil) }
+
+    func journalFileExists() -> Bool { journal != nil }
+
+    func readJournalFile() -> DeviceSyncJournal? { journal }
 
     /// The mode survives a relaunch in the coordinator's memory, which `relaunch` keeps.
     /// The mode as the app keeps it for the next launch: a relaunch reads it back.
@@ -509,21 +517,21 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         return try await store.applySyncedPayload(p, ifUnchangedSince: mark)
     }
 
-    /// The app quits and opens again: memory goes (the coordinator's all of it), files stay (read back through their
-    /// codecs), and the mode is the one kept for the next launch. The code shown is gone with the memory; the
-    /// listener starts again from the keyring. As the app launches: with sync on the state is read (`activate`), and
-    /// the keyring is read as it becomes active.
-    func relaunch() throws {
-        core.mode = keptMode
-        core.state = nil
-        core.stateDamaged = false
-        core.outside = []
-        core.outsideSeq = 0
-        core.keyringRead = nil
-        peerView = DeviceSyncPeerView()
+    /// The app quits and opens again: a new coordinator, with the mode kept for the next launch (all of the old one's
+    /// memory goes, its gate, peer view and Nearby gate included), and the controller memory the harness models goes
+    /// too (the problem line, the code shown, the inbox, the bundles held for an unlock, the epochs heard). Files and
+    /// the Keychain stay, the files read back through their codecs. Then the app's launch: an apply cut short is
+    /// settled first (`settleAtLaunch`), Settings' undo offer is worked out (`undoOffered`), and with sync on the
+    /// state, the keyring, the listener and a group made at launch follow (`activate`); with sync off the keyring is
+    /// read as the app becomes active.
+    func relaunch() async throws {
+        let fresh = DeviceSyncCoordinator(role: role, canHoldBankLinks: core.canHoldBankLinks, keyrings: keyring,
+                                          environment: core.environment, mode: keptMode)
+        wire(fresh)
+        core = fresh
+        problem = nil
         inbox = []
         heldForUnlock = []
-        gate = NearbyPeerGate()
         offer = nil
         shownCode = nil
         epochHeard = [:]
@@ -534,7 +542,9 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         if let j = journal { journal = try d.decode(DeviceSyncJournal.self, from: SimSecrets.json(j)) }
         inbox2 = try d.decode(ICloudInbox2.self, from: SimSecrets.json(inbox2))
         for f in SimFile.allCases { versions[f, default: 0] += 1 }
-        if mode != .off { _ = core.loadState() }
+        _ = await core.settleAtLaunch()
+        _ = core.undoOffered()
+        guard !core.activate() else { return }
         core.reloadKeyring()
         restartListener()
     }

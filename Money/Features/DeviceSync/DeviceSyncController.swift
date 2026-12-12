@@ -310,19 +310,15 @@ final class DeviceSyncController {
     }
 
     /// At launch, before anything recomputes: an apply the app stopped in the middle of is settled first, so the items
-    /// it brought count as received (and keep their categories) from the first recompute on.
+    /// it brought count as received (and keep their categories) from the first recompute on
+    /// (`DeviceSyncCoordinator.settleAtLaunch`).
     func settleAtLaunch(app: AppModel) async {
-        guard !started, isOn, !app.isDemo, let files, FileManager.default.fileExists(atPath: files.journal.path) else { return }
+        guard !started, isOn, !app.isDemo, journalFileExists() else { return }
         self.app = app
-        if canRun, await gate.enter() {
-            let settled = await settle()
-            gate.leave()
-            if settled { return }
-        }
         // It can't be settled yet (a locked iPhone): the items that merge brought count as received meanwhile, for as
         // long as its journal is there (`publish` keeps them).
-        if let journal = try? DeviceSyncJournal.read(from: files.journal) {
-            cutShortReceived = journal.after.receivedItemIDs
+        if let received = await core.settleAtLaunch() {
+            cutShortReceived = received
             receivedItemIDs.formUnion(cutShortReceived)
         }
     }
@@ -347,13 +343,11 @@ final class DeviceSyncController {
         activate()
     }
 
+    /// Sync on, at launch or once the demo ends: the state, the keyring and the group (a device that may lead starts
+    /// its group at launch too, unless sync has to be set up again here: `DeviceSyncCoordinator.activate`), then the
+    /// push registration and, unless `reach` is false, an exchange.
     func activate(reach: Bool = true) {
-        guard isOn, let app, !app.isDemo else { return }
-        loadState()
-        reloadGroup()
-        // A device that may lead starts its group at launch too, not only when sync is turned on (carry 23), unless
-        // sync has to be set up again here.
-        do { try createGroupAtLaunch() } catch { failed(error, in: .group) }
+        guard core.activate() else { return }
         registerForPushIfNeeded()
         if reach { request { $0.exchange = true } }
     }

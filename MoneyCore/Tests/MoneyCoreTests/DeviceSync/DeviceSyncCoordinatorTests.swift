@@ -75,7 +75,7 @@ struct DeviceSyncCoordinatorTests {
     /// engine ID, another session, no binding or first sync, the copies it received still the other device's; the
     /// journal of an apply cut short and the changes kept for a running cycle go with the old records. A file holding
     /// another role's records keeps only its engine ID and the iCloud deletes still owed.
-    @Test func resetStateStartsTheRecordsOverAndDropsTheJournal() throws {
+    @Test func resetStateStartsTheRecordsOverAndDropsTheJournal() async throws {
         let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
         phone.resetState()
         #expect(phone.saved == nil)
@@ -103,7 +103,7 @@ struct DeviceSyncCoordinatorTests {
         other.sessionID = "session-2"
         other.iCloudOwed.owe(.ownBundles, "sim-mac-a", in: "an account")
         phone.saveState(other)
-        try phone.relaunch()
+        try await phone.relaunch()
         phone.resetState()
         let mine = try #require(phone.saved)
         #expect(mine.role == .phone && mine.deviceID == "sim-mac-a" && mine.sessionID != "session-2")
@@ -154,7 +154,7 @@ struct DeviceSyncCoordinatorTests {
 
     /// The state is read once and then kept. Missing: a fresh state with this device's engine ID, saved. Another
     /// role's: nothing is loaded, and sync stops until it's turned off and on.
-    @Test func loadStateReadsOnceMakesAMissingOneAndStopsOnAnotherRoles() throws {
+    @Test func loadStateReadsOnceMakesAMissingOneAndStopsOnAnotherRoles() async throws {
         let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
         let s = try #require(phone.core.loadState())
         #expect(s.deviceID == "sim-iphone-a" && s.role == .phone && phone.saved?.sessionID == s.sessionID)
@@ -162,7 +162,7 @@ struct DeviceSyncCoordinatorTests {
         #expect(phone.core.loadState()?.sessionID == s.sessionID && phone.version(.state) == writes)
 
         phone.saveState(DeviceSyncState(deviceID: "sim-mac-a", role: .mac))
-        try phone.relaunch()
+        try await phone.relaunch()
         #expect(phone.core.loadState() == nil && phone.core.stateDamaged && phone.core.state == nil)
         #expect(phone.saved?.role == .mac)
     }
@@ -171,7 +171,7 @@ struct DeviceSyncCoordinatorTests {
     /// failure, never "no group": no group is started and no identity is made over it. A read puts right a keyring
     /// holding a recovery MAC key without its group's recovery key (dropped), or a group that ended in its own close
     /// (let go, keeping the identity).
-    @Test func keyringReadsFailWithoutMakingOneAndPutRightWhatTheyRead() throws {
+    @Test func keyringReadsFailWithoutMakingOneAndPutRightWhatTheyRead() async throws {
         let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
         phone.keyring.failLoads = true
         #expect(throws: DeviceSyncError.filesUnavailable) { try phone.createGroupIfLeading() }
@@ -183,14 +183,14 @@ struct DeviceSyncCoordinatorTests {
 
         k.recoveryMAC = try RecoveryKey.make().macKey()
         try phone.keyring.save(k)
-        try phone.relaunch()
+        try await phone.relaunch()
         #expect(phone.core.keyring?.recoveryMAC == nil && phone.core.keyring?.group?.groupID == g.groupID)
         #expect(try phone.keyring.load()?.recoveryMAC == nil)
 
         k.recoveryMAC = nil
         k.lastRecord = try g.closing(signer: try #require(k.signer), now: Date(timeIntervalSince1970: 1_800_000_100)).encoded()
         try phone.keyring.save(k)
-        try phone.relaunch()
+        try await phone.relaunch()
         #expect(phone.core.keyring?.group == nil && phone.core.keyring?.identity.deviceID == k.identity.deviceID)
         #expect(try phone.keyring.load()?.group == nil && phone.core.keyring?.lastRecord == nil)
     }
@@ -244,7 +244,7 @@ struct DeviceSyncCoordinatorTests {
 
     /// The group's notice is saved in the state, and the listener is restarted (the simulation's stops at a notice);
     /// the keyring stays, to name who closed the group. With no state loaded nothing is saved.
-    @Test func saveNoticeSavesItAndStopsTheListener() throws {
+    @Test func saveNoticeSavesItAndStopsTheListener() async throws {
         let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
         try phone.createGroupIfLeading()
         let g = try #require(phone.core.keyring?.group)
@@ -257,7 +257,7 @@ struct DeviceSyncCoordinatorTests {
         #expect(phone.listenerKeys == nil)
         #expect(try phone.keyring.load()?.group?.groupID == g.groupID)
 
-        try phone.relaunch()
+        try await phone.relaunch()
         #expect(phone.listenerKeys == nil)
         phone.core.state = nil
         phone.saveNotice(.removed)
@@ -312,7 +312,7 @@ struct DeviceSyncCoordinatorTests {
     /// A removal made here. Sync never on: nothing is recorded, on or off. On: recorded, an item received from the
     /// other device as not the owner's. Off: read from the saved state without making one, and only an item this
     /// device owns; a saved state of another role is left alone.
-    @Test func recordRemovalRecordsOnlyWhereSyncWasOn() throws {
+    @Test func recordRemovalRecordsOnlyWhereSyncWasOn() async throws {
         let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
         phone.core.recordRemoval(itemID: "item-1")
         phone.setMode(.nearby)
@@ -327,7 +327,7 @@ struct DeviceSyncCoordinatorTests {
         #expect(phone.saved?.removals["item-1"]?.byOwner == true && phone.saved?.removals["item-2"]?.byOwner == false)
 
         phone.setMode(.off)
-        try phone.relaunch()
+        try await phone.relaunch()
         #expect(phone.core.state == nil)
         phone.core.recordRemoval(itemID: "item-3")
         phone.core.recordRemoval(itemID: "item-2")
@@ -336,7 +336,7 @@ struct DeviceSyncCoordinatorTests {
         #expect(phone.saved?.removals.count == 3 && phone.saved?.removals["item-5"] == nil)
 
         phone.saveState(DeviceSyncState(deviceID: "sim-mac-a", role: .mac))
-        try phone.relaunch()
+        try await phone.relaunch()
         phone.core.recordRemoval(itemID: "item-4")
         #expect(phone.saved?.role == .mac && phone.saved?.removals.isEmpty == true && phone.core.state == nil)
     }
@@ -344,7 +344,7 @@ struct DeviceSyncCoordinatorTests {
     /// Delete all data, sync off by then. Never on: nothing recorded. Done: only this device's ID and its owner's
     /// removals stay, read from the saved state. Stopped by a bank that couldn't go: the records stay, with an owner's
     /// removal of each bank that went.
-    @Test func deletedAllDataKeepsOnlyWhatTheOtherDeviceNeeds() throws {
+    @Test func deletedAllDataKeepsOnlyWhatTheOtherDeviceNeeds() async throws {
         let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
         let bank = Item(id: "item-1", institutionName: "Test Bank")
         phone.core.deletedAllData(DeviceSyncDeleteAll(held: [bank], removed: ["item-1"], failed: [], storeError: nil))
@@ -354,7 +354,7 @@ struct DeviceSyncCoordinatorTests {
         s.peerDeviceID = "sim-mac-a"
         s.sessionID = "session-1"
         phone.saveState(s)
-        try phone.relaunch()
+        try await phone.relaunch()
         let stopped = DeviceSyncDeleteAll(held: [bank, Item(id: "item-2", institutionName: "Test Bank")],
                                           removed: ["item-1"], failed: [Item(id: "item-2", institutionName: "Test Bank")],
                                           storeError: nil)
@@ -367,14 +367,14 @@ struct DeviceSyncCoordinatorTests {
         #expect(after.removals["item-1"]?.byOwner == true && phone.core.state?.removals["item-1"] != nil)
 
         phone.saveState(DeviceSyncState(deviceID: "sim-mac-a", role: .mac))
-        try phone.relaunch()
+        try await phone.relaunch()
         phone.core.deletedAllData(DeviceSyncDeleteAll(held: [bank], removed: ["item-1"], failed: [], storeError: nil))
         #expect(phone.saved?.role == .mac && phone.saved?.removals.isEmpty == true && phone.core.state == nil)
     }
 
     /// A backup replaced the store's items. Never on: nothing recorded. On or off: each item this device owned that the
     /// backup doesn't hold gets an owner's removal; a statement the Mac imported and sent, or one still held, doesn't.
-    @Test func restoredBackupRecordsTheOwnedItemsItDropped() throws {
+    @Test func restoredBackupRecordsTheOwnedItemsItDropped() async throws {
         let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
         let mine = Item(id: "item-1", institutionName: "Test Bank"), kept = Item(id: "item-2", institutionName: "Test Bank")
         let theirs = Item(id: "import:3", institutionName: "Test Import")
@@ -389,13 +389,13 @@ struct DeviceSyncCoordinatorTests {
         #expect(phone.saved?.removals.keys.sorted() == ["item-1"] && phone.saved?.removals["item-1"]?.byOwner == true)
 
         phone.setMode(.off)
-        try phone.relaunch()
+        try await phone.relaunch()
         let other = Item(id: "item-4", institutionName: "Test Bank")
         phone.core.restoredBackup(before: [kept, other], after: [kept])
         #expect(phone.saved?.removals.keys.sorted() == ["item-1", "item-4"])
 
         phone.saveState(DeviceSyncState(deviceID: "sim-mac-a", role: .mac))
-        try phone.relaunch()
+        try await phone.relaunch()
         phone.core.restoredBackup(before: [kept, other], after: [])
         #expect(phone.saved?.role == .mac && phone.saved?.removals.isEmpty == true && phone.core.state == nil)
     }
@@ -429,7 +429,7 @@ struct DeviceSyncCoordinatorTests {
         phone.core.gate.leave()
 
         phone.saveState(DeviceSyncState(deviceID: "sim-mac-a", role: .mac))
-        try phone.relaunch()
+        try await phone.relaunch()
         _ = phone.core.loadState()
         #expect(phone.core.takeSnapshot() == nil)
     }
@@ -458,7 +458,7 @@ struct DeviceSyncCoordinatorTests {
         #expect(try await !phone.core.settle())
         phone.core.cycleHost = phone
         phone.saveState(DeviceSyncState(deviceID: "sim-mac-a", role: .mac))
-        try phone.relaunch()
+        try await phone.relaunch()
         #expect(try await !phone.core.settle())
     }
 
@@ -545,14 +545,14 @@ struct DeviceSyncCoordinatorTests {
         #expect(phone.heard == [.stateSaved, .stateWasChanged, .groupWasChanged, .listenerRestarted])
 
         phone.saveState(DeviceSyncState(deviceID: "sim-mac-a", role: .mac))
-        try phone.relaunch()
+        try await phone.relaunch()
         phone.heard = []
         _ = phone.core.loadState()
         #expect(phone.heard == [.stateFileWasFoundDamaged])
     }
 
     /// A cycle runs only with sync on, the app letting it, and the state file readable as this device's.
-    @Test func aCycleRunsOnlyWithSyncOnAndItsStateReadable() throws {
+    @Test func aCycleRunsOnlyWithSyncOnAndItsStateReadable() async throws {
         let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
         #expect(!phone.core.canRun)
         phone.setMode(.nearby)
@@ -562,7 +562,7 @@ struct DeviceSyncCoordinatorTests {
         phone.appMayRunCycle = true
 
         phone.saveState(DeviceSyncState(deviceID: "sim-mac-a", role: .mac))
-        try phone.relaunch()
+        try await phone.relaunch()
         #expect(phone.core.stateDamaged && !phone.core.canRun)
     }
 

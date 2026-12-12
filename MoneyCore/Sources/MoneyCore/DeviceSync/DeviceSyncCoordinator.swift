@@ -39,6 +39,10 @@ public protocol DeviceSyncStorage: AnyObject {
     @discardableResult func saveStateFile(_ state: DeviceSyncState) -> Task<Void, Error>
     /// Deletes the journal of an apply cut short. One that isn't there is already deleted.
     func deleteJournalFile() throws
+    /// Whether the journal of an apply cut short is there.
+    func journalFileExists() -> Bool
+    /// The journal of an apply cut short, as it reads now; nil if there's none or it can't be read.
+    func readJournalFile() -> DeviceSyncJournal?
     /// Keeps the mode for the next launch.
     func keepModeForNextLaunch(_ mode: DeviceSyncMode)
     /// The first sync's undo copy is over: it's deleted, and so is the note of an undo that didn't finish. With

@@ -40,7 +40,7 @@ extension DeviceSyncCoordinatorTests {
             #expect(phone.keptMode == mode)
         }
         #expect(phone.identities == 1 && phone.signers == 1 && phone.undoCopyDeletes == deletes + [false])
-        try phone.relaunch()
+        try await phone.relaunch()
         #expect(phone.mode == .nearby)
 
         let other = try SimDevice(label: "Mac A", role: .mac, deviceID: "sim-mac-a", time: SimTime())

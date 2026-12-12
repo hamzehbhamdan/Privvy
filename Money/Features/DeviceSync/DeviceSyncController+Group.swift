@@ -98,9 +98,6 @@ extension DeviceSyncController {
     /// (`DeviceSyncCoordinator.createGroupIfLeading`).
     func createGroupIfLeading() throws { try core.createGroupIfLeading() }
 
-    /// **At launch:** the same, unless sync has to be set up again here (`DeviceSyncCoordinator.createGroupAtLaunch`).
-    func createGroupAtLaunch() throws { try core.createGroupAtLaunch() }
-
     func member(_ k: SyncKeyring, engineID: String, joinedAt: Date) -> SyncMember {
         core.member(k, engineID: engineID, joinedAt: joinedAt)
     }

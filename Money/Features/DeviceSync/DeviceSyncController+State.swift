@@ -22,6 +22,14 @@ extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
         if let files { try DeviceSyncJournal.delete(at: files.journal) }
     }
 
+    func journalFileExists() -> Bool {
+        files.map { FileManager.default.fileExists(atPath: $0.journal.path) } ?? false
+    }
+
+    func readJournalFile() -> DeviceSyncJournal? {
+        files.flatMap { try? DeviceSyncJournal.read(from: $0.journal) }
+    }
+
     func keepModeForNextLaunch(_ mode: DeviceSyncMode) {
         AppProfile.defaults.set(mode.rawValue, forKey: Self.modeKey)
     }

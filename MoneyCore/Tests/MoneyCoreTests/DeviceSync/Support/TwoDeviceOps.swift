@@ -553,6 +553,8 @@ extension SimWorld {
         case 910..<925:
             note("\(d.label) relaunches")
             try await d.relaunch()
+            let failures = await d.takeFailures()
+            if !failures.isEmpty { throw fail("\(d.label) relaunched with steps that failed: \(failures)") }
         case 925..<945:
             let s: TimeInterval = rng.chance(0.3) ? 0 : TimeInterval(rng.int(-300...300))
             skews[d.label] = s
