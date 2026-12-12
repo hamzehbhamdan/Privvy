@@ -349,7 +349,8 @@ private struct AccountsStatementsCard: View {
         } content: {
             VStack(alignment: .leading, spacing: 10) {
                 Button("Import a statement", action: pick).buttonStyle(.pillGhost).disabled(app.isDemo)
-                if !templates.isEmpty || !valueLayouts.isEmpty {
+                // The person's own, synced: a demo neither shows them nor forgets them.
+                if !app.isDemo, !templates.isEmpty || !valueLayouts.isEmpty {
                     Text("Saved layouts").font(Typography.tiny).foregroundStyle(Theme.muted)
                     ForEach(templates) { t in
                         HStack {

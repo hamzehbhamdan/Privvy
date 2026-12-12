@@ -47,10 +47,11 @@ struct AskView: View {
         // Chats that couldn't be read at launch (the phone was locked) are read now.
         .onAppear { app.askHistory.loadIfNeeded() }
         .onDisappear { app.ollama.release(.ask) }
-        // Starting or ending the demo: its chats and the real ones never mix.
+        // Starting or ending the demo: its chats and place lists and the real ones never mix.
         .onChange(of: app.isDemo) {
             model.reset()
             showingHistory = false
+            reviewing = nil
         }
         #if DEBUG
         .task {

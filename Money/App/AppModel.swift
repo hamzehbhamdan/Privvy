@@ -64,8 +64,11 @@ final class AppModel {
     let ollama = OllamaRuntime()
     /// Every merchant with its totals, rebuilt on each reload.
     private(set) var merchants: [MerchantSummary] = []
-    /// Rule suggestions the user said "Not now" to, by merchant key.
-    private(set) var dismissedSuggestions: Set<String> = Set(AppProfile.defaults.stringArray(forKey: AppModel.dismissedSuggestionsKey) ?? [])
+    /// Rule suggestions the user said "Not now" to, by merchant key: the saved ones, and during a demo the demo's too.
+    private(set) var dismissedSuggestions = AppModel.savedDismissedSuggestions
+    private static var savedDismissedSuggestions: Set<String> {
+        Set(AppProfile.defaults.stringArray(forKey: dismissedSuggestionsKey) ?? [])
+    }
     /// Weekly recap and alert switches (Settings → Notifications).
     private(set) var notificationPrefs = NotificationPrefs.load()
     /// Set when iOS has notifications for Money turned off, so Settings can say where to turn them on.
@@ -761,6 +764,7 @@ final class AppModel {
     private func switchSession(to new: LedgerSession) {
         session = new
         AppProfile.defaults.set(new.isDemo, forKey: Self.demoKey)
+        dismissedSuggestions = Self.savedDismissedSuggestions
         clearShownState()
     }
 
@@ -978,15 +982,17 @@ final class AppModel {
         return rules.filter { $0.id != rule.id && merchantKinds.contains($0.matchKind) && $0.matchValue == rule.matchValue }
     }
 
+    /// Saved and synced, except in a demo, whose dismissals go when it ends.
     func dismissSuggestion(_ merchant: String) {
         dismissedSuggestions.insert(merchant)
+        guard !isDemo else { return }
         AppProfile.defaults.set(Array(dismissedSuggestions), forKey: Self.dismissedSuggestionsKey)
         deviceSync.noteLocalChange()
     }
 
     /// Sync: the dismissed suggestions as the other device has them too.
     func replaceDismissedSuggestions(_ merchants: Set<String>) {
-        guard merchants != Set(AppProfile.defaults.stringArray(forKey: Self.dismissedSuggestionsKey) ?? []) else { return }
+        guard merchants != Self.savedDismissedSuggestions else { return }
         dismissedSuggestions = merchants
         if merchants.isEmpty {
             AppProfile.defaults.removeObject(forKey: Self.dismissedSuggestionsKey)
