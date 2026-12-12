@@ -4,7 +4,7 @@ import Testing
 
 /// Edge cases across the numbers: the upcoming window, paid card statements, budget pace for overdue bills, side
 /// income, pending paychecks, future search periods, normalizer memo, widget ids.
-@Suite struct ReviewFixTests {
+@Suite struct NumbersEdgeCaseTests {
     func insights(_ ledger: Ledger, today: DayKey) -> Insights {
         Insights(ledger: ledger, netWorthDays: [], today: today)
     }

@@ -290,7 +290,7 @@ final class AppModel {
         let raw = defaults.string(forKey: Self.legacyModeKey)
         defaults.removeObject(forKey: Self.legacyModeKey)
         let items = try await realStore.loadItems()
-        // A store can hold the made-up banks without a saved Demo choice (Debug builds didn't save it), so look for them too.
+        // The made-up banks are looked for too: a store can hold them with no Demo choice saved.
         let demoInstitutions = Set(SyntheticBank.allInstitutions.map(\.id))
         let hasDemoItems = items.contains { demoInstitutions.contains($0.institutionID ?? "") }
         guard hasDemoItems || (raw != nil && raw != PlaidMode.production.rawValue) else { return }
