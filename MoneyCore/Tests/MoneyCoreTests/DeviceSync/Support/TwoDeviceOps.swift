@@ -230,7 +230,7 @@ extension SimWorld {
         guard !txns.isEmpty else { return }
         let result = Categorizer.categorize(txns, rules: p.rules, merchantMap: p.merchantMap)
         note("\(d.label) categorizes its rows")
-        try await d.store.applyCategorization(result.assignments)
+        try await d.store.applyCategorization(result.assignments, ifHandSetIs: nil)
     }
 
     // MARK: The iPhone's banks

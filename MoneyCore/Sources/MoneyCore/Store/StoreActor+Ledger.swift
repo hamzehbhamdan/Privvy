@@ -59,7 +59,7 @@ extension StoreActor: LedgerStore {
 
     /// `Categorizer` decides which rows keep a hand-set category; this only refuses stale writes (`LedgerStore`).
     public func applyCategorization(_ results: [String: (CategoryID, CategorySource)],
-                                    ifHandSetIs handSet: [String: CategoryID]? = nil) throws {
+                                    ifHandSetIs handSet: [String: CategoryID]?) throws {
         try write {
             let rows = try txnsByID(Array(results.keys))
             for (id, value) in results {

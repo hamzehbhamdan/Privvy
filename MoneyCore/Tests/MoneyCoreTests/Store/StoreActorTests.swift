@@ -111,7 +111,7 @@ struct StoreActorTests {
     @Test func categorizationWritesWhatItIsGiven() async throws {
         let s = try await StoreFx.seeded()
         try await s.applyTransactionSync(itemID: "item1", added: [StoreFx.txn("p")], modified: [], removedIDs: [], nextCursor: "c")
-        try await s.applyCategorization(["p": (.dining, .rule), "gone": (.dining, .rule)])
+        try await s.applyCategorization(["p": (.dining, .rule), "gone": (.dining, .rule)], ifHandSetIs: nil)
         let t = try #require(try await s.loadLedger().transactions.first)
         #expect(t.categoryID == .dining && t.categorySource == .rule && t.userCategoryID == nil)
     }
@@ -157,7 +157,7 @@ struct StoreActorTests {
     @Test func noteEditKeepsCategoryAndCanClear() async throws {
         let s = try await StoreFx.seeded()
         try await s.applyTransactionSync(itemID: "item1", added: [StoreFx.txn("n")], modified: [], removedIDs: [], nextCursor: "c")
-        try await s.applyCategorization(["n": (.dining, .rule)])
+        try await s.applyCategorization(["n": (.dining, .rule)], ifHandSetIs: nil)
         try await s.setTransactionNote(id: "n", note: "with Sam")
         var t = try #require(try await s.loadLedger().transactions.first)
         #expect(t.note == "with Sam" && t.categoryID == .dining && t.categorySource == .rule && t.userCategoryID == nil)
