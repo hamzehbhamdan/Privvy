@@ -472,21 +472,20 @@ final class DeviceSyncController {
     static var filesUnavailableMessage: String { sentence(for: DeviceSyncError.filesUnavailable, during: .syncing) }
 
     // MARK: Writers of the state Settings shows
+    // setProblem, countAsReceived, publish and setFirstSyncMessage are DeviceSync's own; views call
+    // setMode/turnOff/scanned/showJoinCode/syncNow/undoFirstSync.
 
-    /// For DeviceSync's own use; views call setMode/turnOff/scanned/showJoinCode/syncNow/undoFirstSync.
     func setProblem(_ text: String?) {
         lastProblem = text
     }
 
     /// Just before a merge reaches the store: the items it brings count as received from here on, so a recompute
     /// that runs meanwhile leaves their categories alone.
-    /// For DeviceSync's own use; views call setMode/turnOff/scanned/showJoinCode/syncNow/undoFirstSync.
     func countAsReceived(_ ids: Set<String>) {
         guard isOn else { return }
         receivedItemIDs.formUnion(ids)
     }
 
-    /// For DeviceSync's own use; views call setMode/turnOff/scanned/showJoinCode/syncNow/undoFirstSync.
     func publish() {
         lastSyncedAt = state?.lastSyncAt
         peerName = state?.peerDeviceID == nil ? nil : otherDevice
@@ -536,7 +535,6 @@ final class DeviceSyncController {
         iCloudAvailable = await ICloudTransport.accountStatus() == .available
     }
 
-    /// For DeviceSync's own use; views call setMode/turnOff/scanned/showJoinCode/syncNow/undoFirstSync.
     func setFirstSyncMessage(_ message: String?) {
         firstSyncMessage = message
         if let message {
