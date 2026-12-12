@@ -256,7 +256,7 @@ extension SimWorld {
     }
 
     /// The close on Nearby (the coordinator's `leaveGroup` asks for it): only over a connection that can be made now
-    /// (both on Nearby, on the same keys).
+    /// (both on Nearby, on the same keys), then the other device's coordinator `receiveEpoch`.
     func deliverClosing(_ record: EpochRecord, from d: SimDevice) async throws {
         note("\(d.label) closes the group")
         guard await nearbyReachable(phone, mac) else { note("the close reached no one"); return }
@@ -267,34 +267,10 @@ extension SimWorld {
         } else {
             body = try c.phone.open(c.mac.seal(kind: NearbyInner.Kind.epochRecord, record.encoded())).body
         }
-        await applyEpoch(other(d), payload: body)
+        await other(d).core.receiveEpoch(body)
     }
 
     // MARK: Epochs
-
-    /// One epoch record through the coordinator's `applyEpoch`: a newer epoch is saved (and the inbox pruned to it, as
-    /// `applyICloudEpochs` does); a close or a removal is saved as the notice and sync stops; a forgery is counted and
-    /// dropped.
-    @discardableResult
-    func applyEpoch(_ d: SimDevice, payload: Data) async -> EpochOutcome {
-        let outcome = await d.core.applyEpoch(payload)
-        switch outcome {
-        case .advanced(let g):
-            secrets.add(g.syncKey.withUnsafeBytes { Data($0) }, kind: "a sync key")
-            await d.iCloud.prune(keeping: g.groupID, members: Set(g.members.map(\.deviceID)))
-            note("\(d.label) follows the group to epoch \(g.epoch)")
-        case .closed:
-            note("\(d.label) hears sync was turned off on the other device")
-        case .removed:
-            note("\(d.label) hears it was removed")
-        case .forged:
-            refused += 1
-            note("\(d.label) drops a forged epoch record")
-        case .ignored:
-            break
-        }
-        return outcome
-    }
 
     /// The coordinator's `publishEpoch`, which may fail: then the run stops.
     func publishEpoch(_ d: SimDevice) async throws {

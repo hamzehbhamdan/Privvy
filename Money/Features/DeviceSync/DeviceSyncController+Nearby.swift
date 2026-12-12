@@ -194,12 +194,10 @@ extension DeviceSyncController: DeviceSyncTransports {
         listenerPolicy.stopped()
     }
 
-    /// An epoch record the main sent in place of a bundle (its close, on Off): checked against the group
-    /// (`SyncGroup.accept`) and saved, in turn with the cycles.
+    /// An epoch record the main sent in place of a bundle (its close, on Off): applied
+    /// (`DeviceSyncCoordinator.receiveEpoch`), then shown.
     func receiveEpoch(_ data: Data) async {
-        guard await gate.enter() else { return }
-        defer { gate.leave() }
-        applyEpoch(data)
+        await core.receiveEpoch(data)
         publish()
     }
 }

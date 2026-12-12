@@ -186,4 +186,21 @@ extension DeviceSyncCoordinatorTests {
         mac.setMode(.off)
         #expect(!mac.core.takesICloudBundle(bundle))
     }
+
+    /// The main's close over Nearby is applied in turn with the cycles: it waits while one holds the gate, then the
+    /// notice is saved and sync stops, the keyring kept to name who closed it.
+    @Test func receiveEpochAppliesTheCloseInTurnWithTheCycles() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.nearby)
+        let (phone, mac) = (world.phone, world.mac)
+        let k = try #require(phone.core.keyring), g = try #require(k.group)
+        let close = try g.closing(signer: try #require(k.signer), now: world.now(phone))
+        #expect(await mac.core.gate.enter())
+        let received = Task { await mac.core.receiveEpoch(close.encoded()) }
+        for _ in 0..<1000 where mac.core.gate.waitingCount == 0 { await Task.yield() }
+        #expect(mac.core.gate.waitingCount == 1 && mac.saved?.groupNotice == nil)
+        mac.core.gate.leave()
+        await received.value
+        #expect(mac.saved?.groupNotice == .closed && !mac.core.gate.isBusy)
+        #expect(mac.core.keyring?.group?.groupID == g.groupID)
+    }
 }

@@ -102,14 +102,6 @@ extension DeviceSyncController {
     @discardableResult
     func rekey(recovery: RecoveryChange) throws -> EpochRecord { try core.rekey(recovery: recovery) }
 
-    /// One epoch record from the main, through `SyncGroup.accept` (`DeviceSyncCoordinator.applyEpoch`): a newer epoch
-    /// is saved; a close or a removal is saved as the notice and sync stops; a forgery is dropped.
-    @discardableResult
-    func applyEpoch(_ payload: Data) -> EpochOutcome { core.applyEpoch(payload) }
-
-    /// The notice is saved in the state, and sync stops: the listener goes (`DeviceSyncCoordinator.saveNotice`).
-    func saveNotice(_ notice: GroupNotice) { core.saveNotice(notice) }
-
     // MARK: Remove and Leave
 
     /// The main removes a device (one that stopped syncing included): a new epoch without it, saved first. In iCloud it

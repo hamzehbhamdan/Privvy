@@ -189,6 +189,14 @@ extension DeviceSyncCoordinator {
         return outcome
     }
 
+    /// An epoch record the main sent over Nearby in place of a bundle (its close, on Off): applied in turn with the
+    /// cycles.
+    public func receiveEpoch(_ payload: Data) async {
+        guard await gate.enter() else { return }
+        defer { gate.leave() }
+        applyEpoch(payload)
+    }
+
     /// The group said this device was removed, or that sync was turned off on the main: the notice is saved in the
     /// state, and sync stops (where this device stands is worked out again, and the listener goes). The keyring stays,
     /// to name who closed the group. Nothing is saved while the state isn't loaded.
