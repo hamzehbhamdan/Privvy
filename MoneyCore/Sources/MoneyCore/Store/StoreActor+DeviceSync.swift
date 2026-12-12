@@ -5,13 +5,11 @@ import SwiftData
 /// Where a save came from. Sync sends what's saved here, but never back what a merge wrote: that came from the other
 /// device.
 public enum StoreSaveOrigin: Sendable, Equatable {
-    /// The person, or a bank refresh: anything but the two below.
+    /// The person, a bank refresh or a recompute: anything but a merge.
     case user
     /// Sync's writes of what came from another device: what it merged (`applySyncedPayload`), or a restore from the
     /// recovery copy.
     case merge
-    /// `Recompute`'s own writes: categories, transfers, history, net worth days.
-    case recompute
 
     /// Whether the save is a change made here, for the other device to get.
     public var startsASend: Bool { self != .merge }
