@@ -152,12 +152,14 @@ final class AppModel {
             let saved = await Task.detached(priority: .userInitiated) { DeviceSyncController.receivedItemsInBackground() }.value
             return saved.union(self?.deviceSync.receivedItemIDs ?? [])
         }, pipeline: makePipeline)
-        // A demo left on shows as one (empty until `performLoad` builds it), never the real data.
+        session = real
+        // A demo left on shows as one (empty until `performLoad` builds it), never the real data. One whose store can't
+        // be made leaves the real data showing, and the choice off.
         var demo = AppProfile.defaults.bool(forKey: Self.demoKey)
         #if DEBUG
         demo = demo || ProcessInfo.processInfo.arguments.contains("-demo")
         #endif
-        session = demo ? (try? LedgerSession(demoWith: makePipeline)) ?? real : real
+        if demo { switchSession(to: (try? LedgerSession(demoWith: makePipeline)) ?? real) }
     }
 
     /// A session's pipeline (`LedgerSession.MakePipeline`), showing its numbers here.
