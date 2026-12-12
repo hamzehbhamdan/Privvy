@@ -1089,16 +1089,17 @@ final class AppModel {
         return url
     }
 
+    /// Restores into the person's store (Settings offers it only outside a demo).
     func importBackup(from url: URL, password: String) async throws {
-        let store = session.store, demo = isDemo
+        guard !isDemo else { show("End the demo first."); return }
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
         let data = try Data(contentsOf: url)
         let payload = try await Task.detached { try BackupCodec.decode(data, password: password) }.value
-        let before = demo ? [] : try await store.loadItems()
-        try await store.importPayload(payload)
+        let before = try await real.store.loadItems()
+        try await real.store.importPayload(payload)
         // What this device owned and the backup doesn't hold: the other device lets its copy go.
-        if !demo { deviceSync.restoredBackup(before: before, after: try await store.loadItems()) }
+        deviceSync.restoredBackup(before: before, after: try await real.store.loadItems())
         try await reload()
         show("Backup restored. Sign in to each bank again to resume syncing.")
     }
