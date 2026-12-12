@@ -21,6 +21,12 @@ extension DeviceSyncController {
     /// iCloud is on), nothing is linked here, there's no group, and the keyring has been read (not before the first
     /// unlock).
     var canOfferRestore: Bool { mode == .off && canRestore && keyringIsRead }
+
+    /// What Settings › Sync shows under the mode choices, the same on either device.
+    func settingsRows(isDemo: Bool) -> DeviceSyncSettingsRows {
+        DeviceSyncSettingsRows(isDemo: isDemo, isOn: isOn, problem: problem, cleanupLine: iCloudCleanupLine,
+                               canUndoFirstSync: canUndoFirstSync)
+    }
 }
 
 extension View {

@@ -424,4 +424,24 @@ import Testing
         #expect(throws: DeviceSyncError.malformed) { try JoinCode.parse("FINSYNCX:AAAA") }
         #expect(throws: DeviceSyncError.malformed) { try JoinCode.parse("FINSYNC3") }
     }
+
+    /// Settings › Sync's lines under the mode choices, in every case, as both screens showed them: the demo says only
+    /// that sync pauses; on, the status line and the devices; off, what stopped it; the iCloud cleanup line and Undo
+    /// first sync whenever they're there, but never in the demo. The Mac leaves the section out with nothing to show.
+    @Test(arguments: [false, true], [false, true])
+    func settingsRowsShowWhatBothScreensShowed(isDemo: Bool, isOn: Bool) {
+        let problems: [String?] = [nil, "Couldn't turn on sync."]
+        let cleanups: [String?] = [nil, DeviceSyncWording.oldDataLeftInICloud]
+        for problem in problems { for cleanup in cleanups { for canUndo in [false, true] {
+            let rows = DeviceSyncSettingsRows(isDemo: isDemo, isOn: isOn, problem: problem, cleanupLine: cleanup,
+                                              canUndoFirstSync: canUndo)
+            let status: DeviceSyncSettingsRows.Status? =
+                if isDemo { .demo } else if isOn { .on } else if let problem { .problem(problem) } else { nil }
+            #expect(rows.status == status)
+            #expect(rows.cleanupLine == (isDemo ? nil : cleanup))
+            #expect(rows.showsDevices == (isOn && !isDemo))
+            #expect(rows.offersUndo == (canUndo && !isDemo))
+            #expect(rows.isEmpty == !(isDemo || isOn || canUndo || cleanup != nil || problem != nil))
+        } } }
+    }
 }

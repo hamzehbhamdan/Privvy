@@ -13,6 +13,9 @@ public enum DeviceSyncWording {
     /// For anything without a sentence of its own.
     public static let fallback = "Couldn't sync. Try again later."
 
+    /// Settings › Sync while the demo is on (`DeviceSyncSettingsRows`).
+    public static let pausedForDemo = "Sync pauses during the demo and picks up when it ends."
+
     /// While folders of synced values kept outside the store can't be read on this `device`
     /// (`SyncExtras.unreadableFolders`): which isn't syncing, the place lists first. Nil when none.
     public static func unreadable(_ folders: Set<String>, device: String) -> String? {
