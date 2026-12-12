@@ -1,6 +1,6 @@
 import Foundation
 
-/// The restore with the recovery key on a new device (design §8; carries 9-14).
+/// The restore with the recovery key on a new device (design §8).
 extension DeviceSyncCoordinator {
     /// Why a restore stopped, where `DeviceSyncError` has no case that says it.
     public enum RestoreFailure: Error, Equatable, Sendable {

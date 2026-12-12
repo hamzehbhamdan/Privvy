@@ -96,7 +96,7 @@ public enum DeviceSyncRestore {
     ///
     /// `extras` are the values the app wrote outside the store (`extras(fromMainBundle:now:)`, all of them or none):
     /// they keep the main's stamps as payload values do. Leave it empty if they weren't written. `owed` is the
-    /// restoring device's list of iCloud deletes still owed, carried over (fix round 2, N1).
+    /// restoring device's list of iCloud deletes still owed, carried over.
     public static func initialState(fromMainBundle b: DeviceSyncBundle, now: Date, extras: [String: Data] = [:],
                                     owed: ICloudOwedDeletes = ICloudOwedDeletes()) -> DeviceSyncState {
         let (payload, adopted, _) = restored(b, now: now)
@@ -123,7 +123,7 @@ public enum DeviceSyncRestore {
         return state
     }
 
-    /// The restore's state, carrying on the old main's engine ID and session (carry 9): the stamps the restore gave the
+    /// The restore's state, carrying on the old main's engine ID and session: the stamps the restore gave the
     /// fresh engine ID (values the bundle didn't stamp) are this engine's.
     public static func continuing(_ s: DeviceSyncState, from b: DeviceSyncBundle) -> DeviceSyncState {
         var out = s

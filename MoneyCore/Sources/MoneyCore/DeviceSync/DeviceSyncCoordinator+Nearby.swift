@@ -33,8 +33,8 @@ extension DeviceSyncCoordinator {
     /// The iPhone's Nearby cycle: connects to the Mac in its group and swaps bundles (`DeviceSyncTransports.exchange`).
     /// A local change only connects when the Mac lacks something; `anyExchange` (launch, activation, Sync now) always
     /// does, to fetch the Mac's changes. Nothing is exchanged before it's joined. Gone through, the bundle counts as
-    /// sent (`peerView`), the retries start over, the screen hears of it, and the Mac's bundle comes back if it's the one the Mac's hello
-    /// names. Nil when nothing was tried; the error when the exchange failed.
+    /// sent (`peerView`), the retries start over, the screen hears of it, and the Mac's bundle comes back if it's the
+    /// one the Mac's hello names. Nil when nothing was tried; the error when the exchange failed.
     func exchangeWithMac(anyExchange: Bool) async -> Result<DeviceSyncBundle?, Error>? {
         guard SyncGroupRules.mayExchange(groupStatus()), let k = keyring, let g = k.group, let transports else {
             return nil

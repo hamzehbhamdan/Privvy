@@ -10,7 +10,6 @@ extension DeviceSyncController: DeviceSyncCycleHost {
         guard let app, app.phase == .ready, !paused else { return false }
         return !(mode == .iCloud && core.iCloudSignedOut)
     }
-
 }
 
 /// Merging what arrived, and the deliveries that queue it.
