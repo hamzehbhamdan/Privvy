@@ -7,7 +7,9 @@ extension DeviceSyncCoordinator {
         /// Nothing was merged: a cycle can't run now, the task was cancelled, the state can't be loaded, or no bundle
         /// counts (the arrived ones were let go).
         case nothing
-        /// Merged and applied, from `remote`. The first `taken` arrived bundles are done with.
+        /// Merged and applied, from `remote`. The app has reloaded if the merge changed something, `remote` counts as
+        /// received from the other device (`peerView`), and the first `taken` arrived bundles are let go, or held for
+        /// the unlock if the merge met locked folders.
         case merged(DeviceSyncMerged, remote: DeviceSyncBundle, taken: Int)
         /// The merge failed: the bundles stay queued, and are tried again on the next cycle. If the store was written,
         /// the journal brings everything else in line first.
@@ -49,7 +51,9 @@ extension DeviceSyncCoordinator {
     /// Merges the one bundle that counts (the bound device's newest; before binding, the newest or first) and applies
     /// it, through `DeviceSyncApply` (undo copy, journal, store, state, extras, in that order). Worked out again from a
     /// fresh export if something was saved here meanwhile (an edit or an extra), so it's never overwritten. With no
-    /// bundle that counts, the arrived ones are let go.
+    /// bundle that counts, the arrived ones are let go. Merged, the app reloads first if the merge changed something;
+    /// only then does the bundle count as received and are the bundles taken let go (`finishInbox`), or, if the merge
+    /// met locked folders (a locked iPhone), held for a merge again after the unlock (`holdForUnlock`).
     public func mergeArrived() async -> MergeOutcome {
         for _ in 1...5 {
             guard canRun, !Task.isCancelled, let cycleHost, let (snapshot, seq) = takeSnapshot() else { return .nothing }
@@ -70,6 +74,13 @@ extension DeviceSyncCoordinator {
             guard case .merged(let merged) = result else {
                 cycleHost.mergeWillBeRedone()
                 continue
+            }
+            if merged.changed { await host?.reloadAfterSync() }
+            peerView.received(remote)
+            if merged.lockedFolders.isEmpty {
+                cycleHost.finishInbox(upTo: taken)
+            } else {
+                cycleHost.holdForUnlock(upTo: taken)
             }
             return .merged(merged, remote: remote, taken: taken)
         }

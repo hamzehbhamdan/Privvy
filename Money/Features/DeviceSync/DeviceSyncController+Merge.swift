@@ -36,8 +36,8 @@ extension DeviceSyncController: DeviceSyncCycleHost {
 
 /// Merging what arrived, and the deliveries that queue it.
 extension DeviceSyncController {
-    /// The coordinator's `mergeArrived`, then what the app does with it. Merged: the app reloads if the merge changed
-    /// something, the bundles taken are let go (or held for the unlock if the phone was locked), and the problem line
+    /// The coordinator's `mergeArrived` (merged, the app reloads if the merge changed something, then the bundles taken
+    /// are let go, or held for the unlock if the phone was locked), then what the screen shows: the problem line
     /// clears. A merge that fails (the store couldn't be written, or something kept being saved here meanwhile) is
     /// asked for again on the queue's merge backoff, and from the second failure in a row the person is told.
     func mergeArrived() async {
@@ -53,20 +53,10 @@ extension DeviceSyncController {
         case .putOff:
             log.notice("merge put off: edits kept landing")
             mergeFailed(nil)
-        case .merged(let merged, let remote, let taken):
-            if merged.changed {
-                try? await app.reload()
-                await app.recompute()
-            }
+        case .merged(let merged, _, _):
             applying = false
-            peerView.received(remote)
             cycles.mergeWentThrough()
-            if merged.lockedFolders.isEmpty {
-                filesReadThisCycle = true
-                finishInbox(upTo: taken)
-            } else {
-                holdForUnlock(upTo: taken)
-            }
+            if merged.lockedFolders.isEmpty { filesReadThisCycle = true }
             clearProblem()
             // The merge's state is on disk (`commitNow`).
             endLayoutsSetAside(after: merged.state)

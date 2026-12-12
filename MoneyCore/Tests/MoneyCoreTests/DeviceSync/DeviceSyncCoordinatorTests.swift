@@ -568,8 +568,8 @@ struct DeviceSyncCoordinatorTests {
 
     /// A merge of what arrived. Sync off: nothing, and the bundle stays. Bound to another device, so no bundle counts:
     /// nothing, and the bundle is let go. The other device's bundle: merged and applied, the state saved through
-    /// commitNow (memory and file alike), and the bundles taken left for the caller to let go. An edit saved while the
-    /// merge is worked out: the merge is redone, and the edit kept.
+    /// commitNow (memory and file alike), and the bundles taken let go. An edit saved while the merge is worked out:
+    /// the merge is redone, and the edit kept.
     @Test func mergeArrivedMergesTheBundleThatCountsAndRedoesAfterAnEdit() async throws {
         let time = SimTime()
         let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: time)
@@ -609,7 +609,7 @@ struct DeviceSyncCoordinatorTests {
             Issue.record("not merged")
             return
         }
-        #expect(remote.deviceID == "sim-mac-a" && taken == 1 && merged.isFirstSync && phone.inbox.count == 1)
+        #expect(remote.deviceID == "sim-mac-a" && taken == 1 && merged.isFirstSync && phone.inbox.isEmpty)
         #expect(phone.takeMergeNotes() == ["iPhone A merge redone: an edit landed"])
         #expect(phone.saved?.peerDeviceID == "sim-mac-a" && same(phone.core.state, phone.saved))
         #expect(phone.heard.suffix(2) == [.stateWasChanged, .stateSaved])

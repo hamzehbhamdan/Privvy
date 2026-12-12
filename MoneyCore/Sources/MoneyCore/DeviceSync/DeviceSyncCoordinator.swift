@@ -140,6 +140,9 @@ public protocol DeviceSyncCycleHost: AnyObject {
     var arrivedBundles: [DeviceSyncBundle] { get }
     /// The first `count` arrived bundles are done with (merged, or replaced by the one merged): let go.
     func finishInbox(upTo count: Int)
+    /// The first `count` arrived bundles were merged while locked folders couldn't be read: they're kept,
+    /// unacknowledged, to be merged again once the iPhone is unlocked, and their deliveries stop waiting.
+    func holdForUnlock(upTo count: Int)
     /// The store, the extras, the undo copy and the journal as `DeviceSyncApply` reads and writes them for one step of a
     /// cycle, the state saved through `commitNow(_:since: seq)`. Each read or write keeps the isolation it's made with:
     /// the files' are made off the main actor.

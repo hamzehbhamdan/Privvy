@@ -195,6 +195,8 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     var inbox: [DeviceSyncBundle] = []
     /// Bundles merged while the phone was locked, as the controller holds them.
     var heldForUnlock: [DeviceSyncBundle] = []
+    /// The folders a merge finds locked (an iPhone before its first unlock): none unless a test sets them.
+    var lockedFolders: Set<String> = []
     /// This device's clock, ahead (+) or behind (-) the true time.
     var skew: TimeInterval = 0
     /// A backup this device exported earlier, for "restore from backup".
@@ -309,8 +311,11 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     func deleteReceivedItem(id: String) async throws { try await store.deleteItem(id: id) }
 
-    /// The simulation keeps nothing worked out from the store.
-    func reloadAfterSync() async {}
+    /// The simulation keeps nothing worked out from the store. Each reload notes how many bundles were waiting then.
+    func reloadAfterSync() async { inboxAtReload.append(inbox.count) }
+
+    /// How many arrived bundles were waiting at each reload after sync, in order.
+    private(set) var inboxAtReload: [Int] = []
 
     func readStateFile() -> DeviceSyncStateRead? { saved.map { .loaded($0) } ?? .missing }
 
@@ -582,7 +587,7 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         DeviceSyncIO(
             exportStore: { try await self.exportWithMark() },
             writeStore: { try await self.writeStore($0, $1) },
-            readExtras: { SyncExtras(await self.extras) },
+            readExtras: { SyncExtras(await self.extras, lockedFolders: await self.lockedFolders) },
             writeExtras: { await self.writeExtras($0) },
             saveState: { await self.saveState($0) },
             undoExists: { await self.undo != nil },
@@ -687,7 +692,6 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     }
     func needsSend(_ b: DeviceSyncBundle) -> Bool { peerView.needsSend(b) }
     func sent(_ b: DeviceSyncBundle) { peerView.sent(b) }
-    func received(_ b: DeviceSyncBundle) { peerView.received(b) }
     func enqueue(_ b: DeviceSyncBundle) { inbox.append(b) }
     func dropInbox() {
         inbox = []
@@ -703,8 +707,9 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     func finishInbox(upTo n: Int) { inbox.removeFirst(min(n, inbox.count)) }
 
-    /// As the controller's: the bundles merged while locked are kept, to merge again after the unlock. The simulation
-    /// has no locked folders, so none is held and no unlock merges them again.
+    /// As the controller's: the bundles merged while locked are kept, to merge again after the unlock. The simulation's
+    /// runs have no locked folders (only a test sets `lockedFolders`), so none is held there and no unlock merges them
+    /// again.
     func holdForUnlock(upTo n: Int) {
         heldForUnlock.append(contentsOf: inbox.prefix(n))
         inbox.removeFirst(min(n, inbox.count))

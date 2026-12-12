@@ -367,10 +367,8 @@ final class SimWorld: @unchecked Sendable {
             return nil
         case .failed(let error):
             throw error
-        case .merged(let merged, let remote, let taken):
-            await d.received(remote)
+        case .merged(let merged, let remote, _):
             if merged.isFirstSync { await d.firstSyncMerged() }
-            if merged.lockedFolders.isEmpty { await d.finishInbox(upTo: taken) } else { await d.holdForUnlock(upTo: taken) }
             lastMerged[d.label] = remote
             mergesThisStep.append(merged)
             note("\(d.label) merged \(remote.deviceID) (\(merged.changed ? "changed" : "no change")\(merged.isFirstSync ? ", first sync" : ""))")
