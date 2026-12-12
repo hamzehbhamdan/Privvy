@@ -20,6 +20,8 @@ final class AppModel {
     private(set) var insights: Insights
     /// Bumps each time `insights` is replaced. Ask starts a new model session when it changes.
     private(set) var insightsVersion = 0
+    /// A sync, a bank's removal, Delete all data, a restore or a demo starting is under way, and the screens say
+    /// "Syncing…". None of them starts while another runs.
     private(set) var isSyncing = false
     /// True while a bank link sheet is open or finishing, so a second tap can't start another session.
     private(set) var isLinking = false
@@ -211,7 +213,11 @@ final class AppModel {
             rebuildEngine()
             if isDemo {
                 phase = .ready
-                if await enterDemo() { return }
+                // The screens say "Syncing…" while it builds.
+                isSyncing = true
+                let built = await enterDemo()
+                isSyncing = false
+                if built { return }
                 // The demo wouldn't build: go back to the real data instead of sitting on an empty demo.
                 switchSession(to: real)
             }
@@ -703,25 +709,28 @@ final class AppModel {
             show("Wait for the sync to finish, then try again.")
             return
         }
-        // Taken once, as the bank is: what follows the removal never follows the screen into or out of a demo.
-        let store = session.store, demo = isDemo
+        // Busy until it's done, so no demo starts meanwhile. The session is taken once, as the bank is: sync's record
+        // and the recompute follow the data the bank was removed from, never the screen into or out of a demo.
+        isSyncing = true
+        defer { isSyncing = false }
+        let s: LedgerSession = session
         do {
             switch ownership(of: id).removal(plaidHere: plaidHere) {
             case .onIPhone:
                 show("Do this on your iPhone.")
                 return
             case .here:
-                try await store.deleteItem(id: id)
+                try await s.store.deleteItem(id: id)
             case .atPlaid:
                 guard let engine else { show(Self.missingKeys); return }
                 try await engine.removeItem(id: id)
             }
             // The other device removes it too (never for the demo's banks).
-            if !demo {
+            if !s.isDemo {
                 deviceSync.recordRemoval(itemID: id)
                 await deviceSync.bankLoginsChanged()
             }
-            await recompute()
+            await s.pipeline.recompute()
         } catch {
             show(error.localizedDescription)
         }
@@ -735,6 +744,11 @@ final class AppModel {
     /// The real numbers leave the screen first; demo mode starts only once the demo is built.
     func startDemo() async {
         guard !isDemo, !isBuildingDemo, !isSyncing else { return }
+        // Busy before the first wait, until the demo shows or the real data is back: no sync, bank removal, Delete all
+        // or restore starts meanwhile, nor a second demo.
+        isBuildingDemo = true
+        isSyncing = true
+        defer { isBuildingDemo = false; isSyncing = false }
         // Sync stops first (a cycle under way finishes): the demo's data never syncs.
         await deviceSync.pause()
         await real.pipeline.settled()
@@ -775,18 +789,15 @@ final class AppModel {
     }
 
     /// Builds a demo session (`LedgerSession.fillDemo`). Demo mode (the session on screen, and the saved choice)
-    /// switches on only when it's ready; on failure nothing has changed.
+    /// switches on only when it's ready; on failure nothing has changed. The caller says it's busy meanwhile.
     private func enterDemo() async -> Bool {
-        isBuildingDemo = true
-        isSyncing = true
-        defer { isBuildingDemo = false; isSyncing = false }
         do {
             let demo = try LedgerSession(demoWith: makePipeline)
             let sp500 = await PriceHistory.shared.cachedCloses(for: [PriceHistory.sp500])[PriceHistory.sp500] ?? []
             try await demo.fillDemo(today: today, sp500: sp500)
             await real.pipeline.settled()
             switchSession(to: demo)
-            await recompute()
+            await demo.pipeline.recompute()
             return true
         } catch {
             show("Demo data failed to load: \(error.localizedDescription)")
@@ -1089,6 +1100,10 @@ final class AppModel {
     /// Restores into the person's store (Settings offers it only outside a demo), and says how it went.
     func importBackup(from url: URL, password: String) async {
         guard !isDemo else { show("End the demo first."); return }
+        guard !isSyncing else { show("Wait for the sync to finish, then try again."); return }
+        // Busy until it's done, so no demo starts meanwhile: sync's record of what the backup dropped is kept.
+        isSyncing = true
+        defer { isSyncing = false }
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
         do {
@@ -1124,9 +1139,10 @@ final class AppModel {
         let plaidHere = plaidHere
         let linked = DeviceSyncDeleteAll.banksToDisconnect(ledger.items) { ownership(of: $0).mayRefresh(plaidHere: plaidHere) }
         let syncWasOn = deviceSync.isOn
-        await deviceSync.turnOff(removeSyncedBanks: false)
+        // Busy before the first wait, so no demo starts meanwhile: sync's records of what went are kept.
         isSyncing = true
         defer { isSyncing = false }
+        await deviceSync.turnOff(removeSyncedBanks: false)
         // A recompute under way (the background refresh's) finishes first, so it can't write back after the delete.
         await real.pipeline.settled()
         // Stopped part way: sync is off by now (with Nearby, the pairing is gone), so the message says so.

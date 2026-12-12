@@ -400,6 +400,28 @@ struct DeviceSyncCoordinatorTests {
         #expect(phone.saved?.role == .mac && phone.saved?.removals.isEmpty == true && phone.core.state == nil)
     }
 
+    /// The app asks for a removal's record only for its own data, as it decided when the removal began. A demo on
+    /// screen by the time the record is made doesn't stop it, on or off: the Mac lets its copy go.
+    @Test func removalsAreRecordedEvenOnceADemoShows() async throws {
+        let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
+        phone.setMode(.nearby)
+        _ = phone.loadState()
+        phone.isDemo = true
+        phone.core.recordRemoval(itemID: "item-1")
+        phone.core.restoredBackup(before: [Item(id: "item-2", institutionName: "Test Bank")], after: [])
+        #expect(phone.saved?.removals.keys.sorted() == ["item-1", "item-2"])
+        #expect(phone.saved?.removals.values.allSatisfy { $0.byOwner == true } == true)
+
+        phone.isDemo = false
+        phone.setMode(.off)
+        try await phone.relaunch()
+        _ = phone.core.savedStateWhileOff()
+        phone.isDemo = true
+        phone.core.deletedAllData(DeviceSyncDeleteAll(held: [Item(id: "item-3", institutionName: "Test Bank")],
+                                                      removed: ["item-3"], failed: [], syncing: [], storeError: nil))
+        #expect(phone.saved?.removals["item-3"]?.byOwner == true)
+    }
+
     /// A cycle's snapshot starts the changes kept for it over. Its commit puts back on top only the changes made after
     /// the snapshot, and saves; commitNow returns once saved. With another role's records there's no snapshot.
     @Test func aCycleCommitsWithTheChangesMadeOutsideItOnTop() async throws {

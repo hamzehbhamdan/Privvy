@@ -102,8 +102,9 @@ extension DeviceSyncCoordinator {
     /// device owns (its banks on the iPhone, the statements it imported), delivered once sync is on
     /// again: only the owner can say an item is gone. Its removal of the other device's data isn't kept while off: each
     /// keeps what it has. Nothing is recorded where sync was never on, nor with sync on before the state is loaded.
+    /// The app calls it only for a removal of its own data, never a demo's, as it decided when the removal began: a
+    /// demo on screen by now doesn't stop it.
     public func recordRemoval(itemID: String) {
-        guard let host, !host.isDemo else { return }
         let now = environment.now()
         if isOn {
             guard state != nil else { return }
@@ -117,17 +118,18 @@ extension DeviceSyncCoordinator {
     /// Delete all data ran (sync was turned off first; `DeviceSyncDeleteAll`). Done: the records keep only this
     /// device's ID and an owner's removal of each item it held and owned, so the other device lets its copies go once
     /// they sync again. Stopped by a bank that couldn't be removed: an owner's removal of each bank already removed.
-    /// Nothing is recorded where sync was never on.
+    /// Nothing is recorded where sync was never on. Like `recordRemoval`, never asked of a demo.
     public func deletedAllData(_ outcome: DeviceSyncDeleteAll) {
-        guard let host, !host.isDemo, (isOn ? state : savedStateWhileOff()) != nil else { return }
+        guard (isOn ? state : savedStateWhileOff()) != nil else { return }
         let now = environment.now()
         changeOutside { $0 = outcome.syncState(from: $0, now: now) }
     }
 
     /// A backup replaced the store's items (`before`, then `after`): each item this device owned that's gone gets an
     /// owner's removal, on or off, so the other device lets its copy go. Nothing is recorded where sync was never on.
+    /// Like `recordRemoval`, never asked of a demo.
     public func restoredBackup(before: [Item], after: [Item]) {
-        guard let host, !host.isDemo, (isOn ? state : savedStateWhileOff()) != nil else { return }
+        guard (isOn ? state : savedStateWhileOff()) != nil else { return }
         let now = environment.now()
         changeOutside { $0.recordRemovalsOfOwnedItemsGone(before: before, after: after, now: now) }
     }
