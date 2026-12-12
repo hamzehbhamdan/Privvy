@@ -49,7 +49,7 @@ import Testing
         #expect(real.supportDirectory(base: base) == base)
         #expect(real.storeURL(base: base) == base.appendingPathComponent("Money", isDirectory: true)
             .appendingPathComponent("Money.store"))
-        #expect(real.syncFiles(base: base).directory == base)
+        #expect(DeviceSyncFiles(directory: real.supportDirectory(base: base)).directory == base)
         #expect(real.defaultsSuiteName == nil)
 
         // The same store the app has always opened.
@@ -57,7 +57,7 @@ import Testing
                                                   appropriateFor: nil, create: false)
         #expect(real.storeURL(base: support) == (try MoneyContainer.defaultStoreURL()))
         // The same sync files the app has always used.
-        #expect(real.syncFiles(base: support).directory == (try DeviceSyncFiles.standard()).directory)
+        #expect(real.supportDirectory(base: support) == (try DeviceSyncFiles.standard()).directory)
     }
 
     @Test func testProfileKeepsEverythingApart() {
@@ -69,12 +69,13 @@ import Testing
         #expect(test.storeURL(base: base) == folder.appendingPathComponent("Money.store"))
         #expect(test.storeURL(base: base) != real.storeURL(base: base))
 
-        // Every sync file (state, undo copy, CloudKit state and its siblings, journal) is in the test folder.
-        let files = test.syncFiles(base: base)
+        // Every sync file (state, undo copy, CloudKit state and its siblings, journal) is in the test folder, as the
+        // app makes them (`AppProfile.deviceSyncFiles`).
+        let files = DeviceSyncFiles(directory: test.supportDirectory(base: base))
         for url in [files.state, files.undo, files.iCloudState, files.journal] {
             #expect(url.deletingLastPathComponent() == folder)
         }
-        let realFiles = real.syncFiles(base: base)
+        let realFiles = DeviceSyncFiles(directory: real.supportDirectory(base: base))
         #expect(Set([files.state, files.undo, files.iCloudState, files.journal])
             .isDisjoint(with: [realFiles.state, realFiles.undo, realFiles.iCloudState, realFiles.journal]))
 
