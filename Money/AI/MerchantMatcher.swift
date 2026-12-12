@@ -236,9 +236,12 @@ actor MerchantMatcher: MerchantMatching {
         var kind: String
     }
 
+    // Capped at a batch's size. Without a cap a batch of one merchant ran on: Apple's model wrote verdicts numbered up
+    // to 612 until its context was full, about 190 s, and the batch failed (Ask eval, judge probe). Capped, it ends
+    // in 4 to 8 s. The 20 is `batchSize`.
     @Generable
     struct DescribedList {
-        @Guide(description: "One entry per merchant, in order")
+        @Guide(description: "One entry per merchant, in order", .maximumCount(20))
         var merchants: [Described]
     }
 
@@ -251,7 +254,7 @@ actor MerchantMatcher: MerchantMatching {
 
     @Generable
     struct Verdicts {
-        @Guide(description: "One verdict per merchant, in order")
+        @Guide(description: "One verdict per merchant, in order", .maximumCount(20))
         var verdicts: [Verdict]
     }
 
