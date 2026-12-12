@@ -520,8 +520,6 @@ struct AskToolsTests {
         #expect(r.sentence.hasPrefix(d.money(-39_599)), "\(r.sentence)")
         #expect(r.detail.hasPrefix("Headline: free to spend \(d.money(-39_599))."), "\(r.detail)")
         #expect(r.source?.figures.contains(-39_599) == true)
-        let under = d.budgetStatus(month: "thisMonth", figure: "overUnder")
-        #expect(under.headline?.label == "over plan" && under.headline?.value == .money(39_599))
     }
 
     /// A figure off the list means no headline and today's sentence, never a refusal.
@@ -589,37 +587,86 @@ struct AskToolsTests {
         #expect(AskTool.calculate("2+2", known: []).headline?.value == .money(400))
     }
 
-    /// Each tool, given each of its figures, leads with it, and the amount is one the source stands behind.
-    @Test func everyFigureGivesAHeadlineThatChecks() async {
-        let figures: [String: [String]] = [
-            "budgetStatus": ["free", "spent", "plan", "overUnder"], "income": ["in", "left", "spent"],
-            "spending": ["total", "count", "average"], "findTransactions": ["total", "count"],
-            "accounts": ["netWorth", "cash", "owed", "invested"], "netWorth": ["now", "change"],
-            "recurring": ["total", "next"], "subscriptions": ["perMonth", "perYear"],
-            "merchantProfile": ["total", "thisMonth", "lastMonth", "average"],
-            "monthlyTotals": ["average", "latest", "highest", "lowest"],
-            "cashFlow": ["leftAverage", "inAverage", "spentAverage"], "investments": ["total", "change"],
+    /// Every figure of every tool, against what the fixture holds. The numbers are the ones its own sentences state
+    /// (see `calls`): plan $700.00, spent $80.00, projected $1,196.28; accounts and net worth as listed; Streamly
+    /// $15.99 and Landlord $1,000.00; Whole Foods $120.00 over 3 purchases; months of $20.00, $100.00 and $80.00.
+    @Test func everyFigureIsTheFixturesOwnNumber() async {
+        typealias H = AskHeadline
+        let table: [(tool: String, args: [String: JSONValue], figure: String, want: H)] = [
+            ("budgetStatus", ["month": "thisMonth"], "free", .money(-39_599, "free to spend")),
+            ("budgetStatus", ["month": "thisMonth"], "spent", .money(8_000, "spent so far")),
+            ("budgetStatus", ["month": "thisMonth"], "plan", .money(70_000, "planned for the month")),
+            ("budgetStatus", ["month": "thisMonth"], "overUnder", .money(119_628 - 70_000, "projected over plan")),
+            ("income", ["period": "thisMonth"], "in", .money(300_000, "came in")),
+            ("income", ["period": "thisMonth"], "left", .money(292_000, "left after spending")),
+            ("income", ["period": "thisMonth"], "spent", .money(8_000, "spent")),
+            ("spending", ["period": "thisMonth"], "total", .money(8_000, "spent")),
+            ("spending", ["period": "thisMonth"], "count", .count(3, "purchases")),
+            ("spending", ["period": "thisMonth"], "average", .money(2_666, "average purchase")),
+            ("findTransactions", ["period": "allTime"], "total", .money(20_000, "total")),
+            ("findTransactions", ["period": "allTime"], "count", .count(10, "transactions")),
+            ("accounts", [:], "netWorth", .money(4_557_700, "net worth")),
+            ("accounts", [:], "cash", .money(500_000 + 77_700 + 1_000_000, "in checking and savings")),
+            ("accounts", [:], "owed", .money(20_000, "owed on cards and loans")),
+            ("accounts", [:], "invested", .money(3_000_000, "invested")),
+            ("netWorth", ["range": "1Y"], "now", .money(4_557_700, "net worth now")),
+            ("netWorth", ["range": "1Y"], "change", .money(4_557_700 - 4_000_000, "change in net worth")),
+            ("recurring", ["window": "next30Days"], "total", .money(1_599 + 100_000, "due")),
+            ("recurring", ["window": "next30Days"], "next", .money(1_599, "due next, Streamly on Dec 9")),
+            ("subscriptions", [:], "perMonth", .money(101_599, "a month")),
+            ("subscriptions", [:], "perYear", .money(101_599 * 12, "a year")),
+            ("merchantProfile", ["name": "Whole Foods"], "total", .money(12_000, "spent in all")),
+            ("merchantProfile", ["name": "Whole Foods"], "thisMonth", .money(4_000, "spent this month so far")),
+            ("merchantProfile", ["name": "Whole Foods"], "lastMonth", .money(6_000, "spent last month")),
+            ("merchantProfile", ["name": "Whole Foods"], "average", .money(4_000, "average purchase")),
+            ("monthlyTotals", ["months": 3], "average", .money((2_000 + 10_000) / 2, "a month on average")),
+            ("monthlyTotals", ["months": 3], "latest", .money(8_000, "spent this month so far")),
+            ("monthlyTotals", ["months": 3], "highest", .money(10_000, "in the highest month")),
+            ("monthlyTotals", ["months": 3], "lowest", .money(2_000, "in the lowest month")),
+            ("cashFlow", ["months": 3], "leftAverage", .money(880_000 / 3, "a month left over on average")),
+            ("cashFlow", ["months": 3], "inAverage", .money(300_000, "a month came in on average")),
+            ("cashFlow", ["months": 3], "spentAverage", .money(20_000 / 3, "a month spent on average")),
+            ("investments", [:], "total", .money(3_000_000, "invested in all")),
+            ("investments", [:], "change", .money(50_000, "change in the last 30 days")),
         ]
-        let base: [String: [String: JSONValue]] = [
-            "merchantProfile": ["name": "Whole Foods"], "monthlyTotals": ["months": 3], "cashFlow": ["months": 3],
-            "netWorth": ["range": "1Y"], "findTransactions": ["period": "allTime"],
-        ]
-        for (tool, names) in figures {
-            for name in names {
-                var args = base[tool] ?? [:]
-                args["figure"] = .string(name)
-                let r = await AskTool.run(tool, arguments: .object(args), data: Self.data(), context: AskContext())
-                guard let h = r.headline else {
-                    // Only a figure this fixture can't give: investments' change (one reading), the rest must give one.
-                    #expect(tool == "investments" && name == "change", "\(tool) \(name)")
-                    continue
-                }
-                #expect(r.sentence.hasPrefix(h.text + " "), "\(tool) \(name): \(r.sentence)")
-                #expect(r.detail.hasPrefix("Headline: \(h.label) \(h.text).\n"), "\(tool) \(name)")
-                if case .money(let c) = h.value {
-                    #expect(r.source?.figures.contains(c) == true || AnswerCheck.amounts(in: r.detail).contains(c), "\(tool) \(name)")
-                }
-            }
+        for row in table {
+            var args = row.args
+            args["figure"] = .string(row.figure)
+            let r = await AskTool.run(row.tool, arguments: .object(args), data: Self.data(), context: AskContext())
+            let name = "\(row.tool) \(row.figure)"
+            #expect(r.headline == row.want, "\(name): \(String(describing: r.headline))")
+            #expect(r.sentence.hasPrefix(row.want.text + " " + row.want.label + "."), "\(name): \(r.sentence)")
+            #expect(r.detail.hasPrefix("Headline: \(row.want.label) \(row.want.text).\n"), Comment(rawValue: name))
+            if case .money(let c) = row.want.value { #expect(r.source?.figures.contains(c) == true, Comment(rawValue: name)) }
         }
+    }
+
+    /// A month in progress is over or under by what's projected, a finished one by what was spent; the headline
+    /// never disagrees with the sentence's own verdict.
+    @Test func overUnderFollowsTheMonthsVerdict() {
+        let now = Self.data().budgetStatus(month: "thisMonth", figure: "overUnder")
+        #expect(now.headline == .money(119_628 - 70_000, "projected over plan"))
+        #expect(now.sentence.contains("over pace"))
+        #expect(now.source?.figures.contains(49_628) == true)
+        let last = Self.data().budgetStatus(month: "lastMonth", figure: "overUnder")
+        let plan = Self.data().insights.budget(month: MonthKey(year: 2026, month: 11)).summary
+        #expect(last.headline == .money(abs(plan.spentCents - plan.planTotalCents),
+                                        plan.spentCents > plan.planTotalCents ? "over plan" : "under plan"))
+        #expect(last.headline?.label == "under plan" && last.headline?.value == .money(10_000), "\(String(describing: last.headline))")
+        #expect(last.sentence.contains("on track") && !last.sentence.contains("over pace"), "\(last.sentence)")
+        #expect(last.source?.figures.contains(10_000) == true)
+    }
+
+    /// When investments are tracked only part of the range, the change is of cash and debts, and says so.
+    @Test func cashOnlyChangeSaysCashAndDebts() {
+        let base = CLIQueriesTests.insights()
+        var days = base.netWorthDays
+        days[0].investmentsSource = .none
+        days[0].investmentsCents = nil
+        let d = AskData(insights: Insights(ledger: base.ledger, netWorthDays: days, today: base.today))
+        let r = d.netWorth(range: "1Y", figure: "change")
+        // Cash at the end, less cash at the start: (4,557,700 - 3,000,000) - (4,000,000 - 2,500,000).
+        #expect(r.headline == .money(57_700, "change in cash and debts"), "\(String(describing: r.headline))")
+        #expect(r.sentence.contains("your cash and debts went up"), "\(r.sentence)")
     }
 }

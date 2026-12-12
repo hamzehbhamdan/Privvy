@@ -534,13 +534,16 @@ public struct AskData: Sendable {
         if !over.isEmpty { sentence += " Over pace: \(over.joined(separator: ", "))." }
         let figures = [s.spentCents, s.planTotalCents, s.projectedTotalCents, s.freeToSpendCents]
             + b.lines.flatMap { [$0.targetCents, $0.spentCents, $0.projectedCents] }
-        // Over or under the plan is the free-to-spend figure read by its sign: a negative one is the amount over.
+        // Over or under the plan follows the sentence's own verdict: a month in progress by what's projected, a finished
+        // month by what was spent.
+        let inProgress = m >= today.monthKey
+        let gap = (inProgress ? s.projectedTotalCents : s.spentCents) - s.planTotalCents
+        let word = inProgress ? "projected " : ""
         let headline: AskHeadline? = switch figureChoice(figure, from: AskTool.budgetFigures) {
         case "free": .money(s.freeToSpendCents, "free to spend")
         case "spent": .money(s.spentCents, "spent so far")
         case "plan": .money(s.planTotalCents, "planned for the month")
-        case "overUnder":
-            s.freeToSpendCents < 0 ? .money(-s.freeToSpendCents, "over plan") : .money(s.freeToSpendCents, "under plan")
+        case "overUnder": .money(abs(gap), gap > 0 ? "\(word)over plan" : "\(word)under plan")
         default: nil
         }
         return AskResult(tool: AskToolName.budgetStatus,
@@ -566,7 +569,7 @@ public struct AskData: Sendable {
         let dir = c.deltaCents >= 0 ? "up" : "down"
         let headline: AskHeadline? = switch figureChoice(figure, from: AskTool.netWorthFigures) {
         case "now": .money(c.endCents, "net worth now")
-        case "change": .money(c.deltaCents, "change in net worth")
+        case "change": .money(c.deltaCents, c.cashOnly && c.investmentsSince != nil ? "change in cash and debts" : "change in net worth")
         default: nil
         }
         let span = DayRange(c.startDay, c.endDay).shortLabel(today: today)
