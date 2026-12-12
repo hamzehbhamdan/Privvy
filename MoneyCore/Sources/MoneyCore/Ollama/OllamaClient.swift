@@ -146,6 +146,8 @@ public enum OllamaError: Error, Equatable, LocalizedError {
     /// A cloud model: Finances refuses to send money questions off this computer.
     case remoteModel(String)
     case timedOut
+    /// The answer reached its length cap (`ChatOptions.maxTokens`) before it ended: a model that ran on.
+    case answerTooLong
     case http(Int, String)
     case badResponse
 
@@ -155,6 +157,7 @@ public enum OllamaError: Error, Equatable, LocalizedError {
         case .modelMissing(let m): "\(m) isn't installed in Ollama."
         case .remoteModel(let m): "\(m) runs on Ollama's servers, so Finances won't use it."
         case .timedOut: "The model took too long to answer."
+        case .answerTooLong: "Its answer ran on too long, so it was stopped."
         case .http(let code, let message): message.isEmpty ? "Ollama answered with an error (\(code))." : message
         case .badResponse: "Ollama's answer couldn't be read."
         }
@@ -183,12 +186,17 @@ public struct OllamaClient: Sendable {
         /// For models that can think: false answers sooner.
         public var think: Bool?
         public var timeout: TimeInterval
+        /// The most tokens one reply may have (Ollama's `num_predict`). A reply that reaches it throws
+        /// `OllamaError.answerTooLong`, so a model that runs on stops in seconds, not at the timeout. Nil: no cap.
+        public var maxTokens: Int?
 
-        public init(temperature: Double = 0.2, contextTokens: Int = 16_384, think: Bool? = nil, timeout: TimeInterval = 300) {
+        public init(temperature: Double = 0.2, contextTokens: Int = 16_384, think: Bool? = nil, timeout: TimeInterval = 300,
+                    maxTokens: Int? = nil) {
             self.temperature = temperature
             self.contextTokens = contextTokens
             self.think = think
             self.timeout = timeout
+            self.maxTokens = maxTokens
         }
     }
 
@@ -274,20 +282,29 @@ public struct OllamaClient: Sendable {
         try Self.refuseRemote(model)
         let body = Self.chatBody(model: model, messages: messages, tools: tools, format: format, options: options)
         let data = try await send("api/chat", body: body, timeout: options.timeout)
-        guard let message = try? JSONDecoder().decode(ChatResponse.self, from: data).message else { throw OllamaError.badResponse }
-        return message
+        guard let response = try? JSONDecoder().decode(ChatResponse.self, from: data) else { throw OllamaError.badResponse }
+        if response.doneReason == "length" { throw OllamaError.answerTooLong }
+        return response.message
     }
 
-    private struct ChatResponse: Decodable { var message: OllamaMessage }
+    private struct ChatResponse: Decodable {
+        var message: OllamaMessage
+        /// "stop" when the model ended its reply, "length" when it hit `num_predict`.
+        var doneReason: String?
+        enum CodingKeys: String, CodingKey { case message, doneReason = "done_reason" }
+    }
 
     static func chatBody(model: String, messages: [OllamaMessage], tools: [OllamaTool], format: JSONValue?,
                          options: ChatOptions) -> JSONValue {
+        var settings: [String: JSONValue] = ["temperature": .number(options.temperature),
+                                             "num_ctx": .number(Double(options.contextTokens))]
+        if let cap = options.maxTokens { settings["num_predict"] = .number(Double(cap)) }
         var body: [String: JSONValue] = [
             "model": .string(model),
             "messages": .array(messages.map(json)),
             "stream": false,
             "keep_alive": .string(keepAlive),
-            "options": ["temperature": .number(options.temperature), "num_ctx": .number(Double(options.contextTokens))],
+            "options": .object(settings),
         ]
         if !tools.isEmpty { body["tools"] = .array(tools.map(\.json)) }
         if let format { body["format"] = format }

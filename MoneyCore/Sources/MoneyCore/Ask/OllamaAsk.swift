@@ -21,6 +21,19 @@ public struct OllamaAsk {
     /// Times the model is asked to fix an answer whose figures didn't come from a tool, before giving up on it.
     static let maxCorrections = 2
 
+    /// The most tokens one reply may have. Answers run about 30 tokens a round at the median and 215 at p99, the
+    /// longest about 300 (Ask eval, llama3.1:8b); llama3.1 sometimes ran on past 7,000 until the 300 s timeout. A
+    /// reply that reaches the cap ends the model's turn (`OllamaError.answerTooLong`), and Ask answers another way.
+    static let maxAnswerTokens = 600
+    /// With reasoning on, the reasoning counts too.
+    static let maxThinkingTokens = 4_096
+
+    /// How Ask talks to the model: a little randomness, room for the tools and a few exchanges, and a capped reply.
+    static func options(think: Bool?) -> OllamaClient.ChatOptions {
+        OllamaClient.ChatOptions(temperature: 0.2, contextTokens: 16_384, think: think, timeout: 300,
+                                 maxTokens: think == true ? maxThinkingTokens : maxAnswerTokens)
+    }
+
     struct Outcome {
         var text: String
         var results: [AskResult]
@@ -44,7 +57,7 @@ public struct OllamaAsk {
         var trace = AskTrace()
         let offered = only.map { set in Self.tools.filter { set.contains($0.name) } } ?? Self.tools
         let offeredNames = Set(offered.map(\.name))
-        let options = OllamaClient.ChatOptions(temperature: 0.2, contextTokens: 16_384, think: think, timeout: 300)
+        let options = Self.options(think: think)
         for round in 0...Self.maxRounds {
             await progress(round == 0 ? "Thinking it through" : "Working it out")
             // The last round gets no tools, so the model answers with what it has.
