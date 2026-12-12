@@ -163,8 +163,10 @@ public protocol DeviceSyncICloudSide: AnyObject {
     func iCloudForRestore() async throws -> any DeviceSyncICloud
     /// This device's own bundles come down from iCloud, and the iCloud transport stops.
     func leaveICloud() async
-    /// A group's recovery seals must go from iCloud: owed (saved, with the account they're in) first, then tried now.
-    func oweRecoverySeals(of groupID: Data) async
+    /// The iCloud transport running now, if there's one; none is made.
+    var iCloudRunning: (any DeviceSyncICloud)? { get }
+    /// `t`, made outside iCloud mode for the deletes owed, stops if it's still the one running.
+    func stopICloud(_ t: any DeviceSyncICloud)
     /// The main's close of its group, into iCloud as the group's epoch record through the transport still running;
     /// never into a group already stopped, nor one deleted from iCloud (it would put its record back). A failure is
     /// logged.
@@ -229,21 +231,32 @@ public struct DeviceSyncEnvironment: Sendable {
     public var makeSigner: @MainActor () throws -> MainSigner
     /// This device's kind as the group lists it ("iPhone", "Mac").
     public var deviceName: String
+    /// The iCloud account signed in, opaque, or nil if it can't be had now. Only to tell one account from another
+    /// (`ICloudOwedDeletes`); never logged.
+    public var iCloudAccount: @MainActor () async -> String?
+    /// An iCloud account is signed in and can be reached now.
+    public var iCloudReachable: @MainActor () async -> Bool
 
     public init(now: @escaping @MainActor () -> Date, newEngineID: @escaping @MainActor () -> String,
                 makeIdentity: @escaping @MainActor () throws -> DeviceIdentity,
-                makeSigner: @escaping @MainActor () throws -> MainSigner, deviceName: String) {
+                makeSigner: @escaping @MainActor () throws -> MainSigner, deviceName: String,
+                iCloudAccount: @escaping @MainActor () async -> String?,
+                iCloudReachable: @escaping @MainActor () async -> Bool) {
         self.now = now
         self.newEngineID = newEngineID
         self.makeIdentity = makeIdentity
         self.makeSigner = makeSigner
         self.deviceName = deviceName
+        self.iCloudAccount = iCloudAccount
+        self.iCloudReachable = iCloudReachable
     }
 
-    /// The device's own clock, new random IDs and keys.
+    /// The device's own clock, new random IDs and keys, and the iCloud account CloudKit reports.
     public static func live(deviceName: String) -> DeviceSyncEnvironment {
         DeviceSyncEnvironment(now: { Date() }, newEngineID: { UUID().uuidString }, makeIdentity: { try DeviceIdentity.make() },
-                              makeSigner: { try MainSigner.make() }, deviceName: deviceName)
+                              makeSigner: { try MainSigner.make() }, deviceName: deviceName,
+                              iCloudAccount: { await ICloudTransport.accountName() },
+                              iCloudReachable: { await ICloudTransport.accountStatus() == .available })
     }
 }
 
@@ -299,6 +312,16 @@ public final class DeviceSyncCoordinator {
     @ObservationIgnored public var pendingRecoveryKey: RecoveryKey?
     /// A restore's import, from 0 to 1, while it runs; nil otherwise. Observed: the restore screen shows it.
     public internal(set) var restoreProgress: Double?
+    /// Signed out of iCloud while sync runs over it, as the transport reported, and the account signed out of (with
+    /// sync off too): deletes owed meanwhile belong to it.
+    @ObservationIgnored public var iCloudSignedOut = false
+    @ObservationIgnored public var signedOutFrom: String?
+    /// While an account switch turns sync off: the account switched from, which the deletes owed meanwhile belong to.
+    @ObservationIgnored public var switchedFromAccount: String?
+    /// The owed iCloud deletes are being tried, another try was asked for meanwhile, and when the last one ran.
+    @ObservationIgnored var settlingDeletes = false
+    @ObservationIgnored var settleAgain = false
+    @ObservationIgnored var settleTriedAt: Date?
 
     /// `mode` is the one kept from the last run.
     public init(role: DeviceRole, canHoldBankLinks: Bool, keyrings: any SyncKeyringStore,

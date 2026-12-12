@@ -141,9 +141,6 @@ final class SimICloud: DeviceSyncICloud {
         return world.cloud.removeBundles(of: device)
     }
 
-    /// The one iCloud account both devices are signed in to.
-    static func accountName() async -> String? { SimWorld.account }
-
     // MARK: What CKSyncEngine and the transport's files do
 
     /// CKSyncEngine's own refetch after its change token expired: the zone from the start and no deletions, in a fetch

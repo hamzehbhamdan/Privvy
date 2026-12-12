@@ -139,7 +139,6 @@ final class DeviceSyncController {
     @ObservationIgnored var started = false
     /// A demo is on (`start`, `pause`) until `resume`: no trigger asks for a cycle meanwhile.
     @ObservationIgnored var paused = false
-    @ObservationIgnored var iCloudSignedOut = false
     /// A bundle came through iCloud from a device of the other kind that this one isn't bound to.
     @ObservationIgnored var strayDeviceSeen = false
     /// The folders of synced values that can't be read here, as the last reads found them
@@ -159,16 +158,6 @@ final class DeviceSyncController {
     /// Beside the store: the real profile's, or the sync test profile's (`AppProfile`).
     @ObservationIgnored lazy var files: DeviceSyncFiles? = try? AppProfile.deviceSyncFiles()
     @ObservationIgnored var transport: ICloudTransport?
-    /// The owed iCloud deletes are being tried (`settleICloudDeletes`).
-    @ObservationIgnored var settlingDeletes = false
-    /// A try was asked for while one ran: another follows it.
-    @ObservationIgnored var settleAgain = false
-    /// When the owed iCloud deletes were last tried on an activation or a cycle, this run.
-    @ObservationIgnored var settleTriedAt: Date?
-    /// While an account switch turns sync off: the account switched from, which the deletes owed meanwhile belong to.
-    @ObservationIgnored var switchedFromAccount: String?
-    /// The account signed out of (while `iCloudSignedOut`): deletes owed meanwhile (Off) belong to it.
-    @ObservationIgnored var signedOutFrom: String?
     /// Old copies the person chose to keep, not offered again this run (group IDs in hex).
     @ObservationIgnored var oldCopiesKept: Set<String> = []
     @ObservationIgnored var listener: NearbyListener?
@@ -261,7 +250,7 @@ final class DeviceSyncController {
         refreshUndo()
         if app.isDemo { paused = true; return }
         // iCloud deletes still owed are tried at every launch, with sync off too.
-        Task { await settleICloudDeletes(now: true) }
+        Task { await core.settleICloudDeletes(now: true) }
         // So is deleting the first sync format's pairing item: nothing reads it.
         let keyrings = AppProfile.keyringStore()
         Task.detached(priority: .utility) { keyrings.deleteOldPairing() }
@@ -337,7 +326,7 @@ final class DeviceSyncController {
 
     private func becameActive() {
         cycles.inFront = true
-        Task { await settleICloudDeletes(now: false) }
+        Task { await core.settleICloudDeletes(now: false) }
         readKeyringIfNeeded()
         guard isOn, !paused, app != nil else { return }
         cycles.resetRetries()
@@ -430,7 +419,7 @@ final class DeviceSyncController {
                    await core.sendThroughICloud(t, work), work.anyExchange {
                     noteOldCopies(t)
                 }
-                await settleICloudDeletes(now: false)
+                await core.settleICloudDeletes(now: false)
             case (.nearby, .phone): await exchangeWithMac(work)
             case (.nearby, .mac): if work.anyExchange { await core.listen() }
             default: break
@@ -503,7 +492,9 @@ final class DeviceSyncController {
         receivedItemIDs = received
         refreshUndo()
         refreshGroup()
-        refreshCleanupLine()
+        // The plain line about deletes still owed after a few tries (`ICloudOwedDeletes.line`).
+        let line = state?.iCloudOwed.line
+        if iCloudCleanupLine != line { iCloudCleanupLine = line }
     }
 
     /// Whether Settings offers Undo first sync (`DeviceSyncCoordinator.undoOffered`): for 7 days after the first sync

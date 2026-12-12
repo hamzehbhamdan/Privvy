@@ -119,9 +119,9 @@ extension DeviceSyncCoordinatorTests {
 
         phone.heard = []
         await phone.core.republishIfNeeded(phone.iCloud)
-        #expect(world.cloud.epoch(of: g.groupID) == g.epoch && !phone.heard.contains(.recoverySealsOwed))
+        #expect(world.cloud.epoch(of: g.groupID) == g.epoch && world.cloud.recovery(of: g.groupID) != nil)
         await phone.core.republishIfNeeded(phone.iCloud)
-        #expect(phone.heard.contains(.recoverySealsOwed) && world.cloud.recovery(of: g.groupID) == nil)
+        #expect(world.cloud.recovery(of: g.groupID) == nil && phone.saved?.iCloudOwed.isEmpty == true)
     }
 
     /// The bundle goes up when the other device lacks something in it, or the epoch moved since the last upload (a
@@ -299,7 +299,7 @@ extension DeviceSyncCoordinatorTests {
     /// once iCloud confirms it; what's owed in another account is left, and this device's own bundle stays while it's in
     /// iCloud (its next upload replaces it). While iCloud refuses deletes they stay and the try counts, and a transport
     /// that stopped meanwhile confirms nothing.
-    @Test func tryOwedDeletesTakesWhatsOwedHereEachOnItsOwn() async throws {
+    @Test func settleICloudDeletesTakesWhatsOwedHereEachOnItsOwn() async throws {
         typealias Item = ICloudOwedDeletes.Item
         let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
         _ = try await world.turnOnRecovery()
@@ -318,18 +318,46 @@ extension DeviceSyncCoordinatorTests {
         try #require(world.cloud.recovery(of: g.groupID) != nil)
 
         world.cloud.failingDeletes = true
-        await phone.core.tryOwedDeletes(in: here, transport: { phone.iCloud }, isRunning: { _ in true })
+        await phone.core.settleICloudDeletes()
         #expect(phone.core.state?.iCloudOwed.items == [seals, own, elsewhere])
         #expect(phone.core.state?.iCloudOwed.failedTries == 1 && phone.core.state?.iCloudOwed.elsewhere == [.recoverySeals])
         #expect(world.cloud.recovery(of: g.groupID) != nil)
 
         world.cloud.failingDeletes = false
-        await phone.core.tryOwedDeletes(in: here, transport: { phone.iCloud }, isRunning: { _ in false })
+        phone.iCloudStopped = true
+        await phone.core.settleICloudDeletes()
         #expect(world.cloud.recovery(of: g.groupID) == nil && world.cloud.recoveryBanks(of: g.groupID) == nil)
         #expect(phone.core.state?.iCloudOwed.items == [seals, own, elsewhere], "confirmed by a transport that stopped")
-        await phone.core.tryOwedDeletes(in: here, transport: { phone.iCloud }, isRunning: { _ in true })
+        phone.iCloudStopped = false
+        await phone.core.settleICloudDeletes()
         #expect(phone.core.state?.iCloudOwed.items == [own, elsewhere])
         #expect(phone.core.state?.iCloudOwed.failedTries == 0)
         #expect(world.cloud.bundles(of: g.groupID).contains { $0.header.deviceID.hex == own.id })
+    }
+
+    /// An activation or a cycle tries the deletes owed at most once a minute; just owed, a launch or a sign-in tries
+    /// them at once. In a demo nothing is tried.
+    @Test func settleICloudDeletesWaitsAMinuteUnlessAskedNow() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
+        let phone = world.phone
+        let hex = ICloudRecords2.hex(try #require(world.group(phone)).groupID)
+        phone.core.changeOutside { $0.iCloudOwed.owe(.recoverySeals, hex, in: SimWorld.account) }
+        world.cloud.failingDeletes = true
+        let tries = { phone.core.state?.iCloudOwed.failedTries ?? -1 }
+        phone.isDemo = true
+        await phone.core.settleICloudDeletes()
+        #expect(tries() == 0)
+        phone.isDemo = false
+
+        await phone.core.settleICloudDeletes(now: false)
+        #expect(tries() == 1)
+        world.advance(59)
+        await phone.core.settleICloudDeletes(now: false)
+        #expect(tries() == 1)
+        await phone.core.settleICloudDeletes()
+        #expect(tries() == 2)
+        world.advance(60)
+        await phone.core.settleICloudDeletes(now: false)
+        #expect(tries() == 3 && !phone.core.settlingDeletes && phone.core.settleTriedAt == phone.core.environment.now())
     }
 }

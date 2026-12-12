@@ -151,7 +151,7 @@ extension DeviceSyncCoordinator {
             case .epoch, .bundle: false
             }
         }
-        if g.recoveryKey == nil, sealsThere { await transports?.oweRecoverySeals(of: g.groupID) }
+        if g.recoveryKey == nil, sealsThere { await oweRecoverySeals(of: g.groupID) }
     }
 
     /// This device's bundle, sealed for the group's current epoch with the next generation, if the other device lacks
@@ -166,7 +166,7 @@ extension DeviceSyncCoordinator {
         if state.iCloudOwed.ownBundleDevices.contains(me.hex) {
             // This device's bundle left behind when it stopped using iCloud is owed: this upload replaces it under the
             // same names, so it's no longer to go in this account (owed in another, it still goes there).
-            guard let account = await type(of: t).accountName() else { return }
+            guard let account = await environment.iCloudAccount() else { return }
             changeOutside { $0.iCloudOwed.withdraw(bundlesOf: me.hex, in: account) }
         }
         let (role, data, chunkBytes) = (role, built.data, t.chunkBytes(for: built.data.count))
@@ -279,7 +279,7 @@ extension DeviceSyncCoordinator {
         // be told now, nothing goes up this time.
         let hex = ICloudRecords2.hex(g.groupID)
         if state?.iCloudOwed.recoverySeals.contains(hex) == true {
-            guard let account = await type(of: t).accountName() else {
+            guard let account = await environment.iCloudAccount() else {
                 cycleHost?.recoverySeals(saved: false)
                 return
             }
@@ -321,20 +321,105 @@ extension DeviceSyncCoordinator {
         (isOn ? loadState() : savedStateWhileOff())?.iCloudOwed
     }
 
-    /// One try of every iCloud delete owed in `account`, the one signed in, and of those owed in no known account, each
-    /// on its own: one that fails never skips another. What's owed in another account is left. `transport` is asked
-    /// for only once there's something to try. A delete counts only if `isRunning` says that transport still runs and
-    /// the account read again after it is still `account`: a switch while it ran ran it in the new one.
-    public func tryOwedDeletes(in account: String, transport: () -> (any DeviceSyncICloud)?,
-                               isRunning: (any DeviceSyncICloud) -> Bool) async {
+    /// The recovery seals of `groupID` must go: owed (saved) first, then tried now. If sync's records can't be read,
+    /// so it can't be kept owed, it's tried once now instead.
+    func oweRecoverySeals(of groupID: Data) async {
+        if await owe(.recoverySeals, ICloudRecords2.hex(groupID)) {
+            await settleICloudDeletes()
+        } else if let t = transports?.iCloud(evenIfOff: false) {
+            do {
+                try await t.publish(recovery: nil, banks: nil, groupID: groupID)
+            } catch {
+                let code = (error as NSError).code
+                log.error("icloud recovery seals not deleted, and not kept owed, code \(code, privacy: .public)")
+            }
+        }
+    }
+
+    /// This device's own bundles that leaving iCloud couldn't delete: owed (saved), and tried on the next launch,
+    /// activation or cycle, with a transport made for them (the one that failed is gone, its files deleted).
+    public func oweOwnBundles(of devices: Set<String>) async {
+        for device in devices.sorted() { _ = await owe(.ownBundles, device) }
+    }
+
+    /// Saves a delete as owed, without trying it yet; false if sync's records can't be read. It's owed in the account
+    /// it's in: the one switched from during an account switch, the one signed out of while signed out, else the one
+    /// this device last synced in (`ICloudOwedDeletes.lastAccount`), else the one signed in now. The account synced in
+    /// comes before the one signed in: after a switch not yet reported, the one signed in is the new one, which never
+    /// held the records. If none is known, it's owed in no known account (and only found records confirm it).
+    private func owe(_ kind: ICloudOwedDeletes.Item.Kind, _ id: String) async -> Bool {
+        guard let s = loadState() else {
+            log.error("icloud delete couldn't be saved as owed: sync's records can't be read")
+            return false
+        }
+        var account = switchedFromAccount ?? (iCloudSignedOut ? signedOutFrom : nil) ?? s.iCloudOwed.lastAccount
+        if account == nil { account = await environment.iCloudAccount() }
+        guard state != nil else { return false }
+        changeOutside { $0.iCloudOwed.owe(kind, id, in: account) }
+        return true
+    }
+
+    /// The account this device syncs in, as the transport reports it (a sign-in, a switch once its Off is done), or
+    /// as first learned with iCloud on. Kept opaque in the state file; never logged.
+    public func usedICloudAccount(_ account: String) {
+        guard loadState() != nil, state?.iCloudOwed.lastAccount != account else { return }
+        changeOutside { $0.iCloudOwed.usedAccount(account) }
+    }
+
+    /// With iCloud on and no account learned yet (a device updated from before this was kept): the one signed in.
+    /// An account already learned changes only through the transport's sign-in or switch, never here, so a switch not
+    /// yet reported can't move it.
+    public func learnICloudAccount() async {
+        guard mode == .iCloud, !iCloudSignedOut, loadState()?.iCloudOwed.lastAccount == nil,
+              let account = await environment.iCloudAccount(), mode == .iCloud, !iCloudSignedOut,
+              state?.iCloudOwed.lastAccount == nil else { return }
+        usedICloudAccount(account)
+    }
+
+    /// At most this often on an activation or a cycle, in seconds.
+    static let settleInterval: TimeInterval = 60
+
+    /// Tries every delete still owed: `now` at once (just owed, a launch, a sign-in), otherwise (an activation, a
+    /// cycle) at most once a minute. One asked for while a try runs follows it, so a delete owed meanwhile (Off during
+    /// a launch's try) is tried too. Without an iCloud account, or in another account than the one they're owed in,
+    /// nothing is tried and they wait. Logs op names and counts or codes only, never a group or engine ID.
+    public func settleICloudDeletes(now: Bool = true) async {
+        guard let host, !host.isDemo, owedICloudDeletes()?.isEmpty == false else { return }
+        guard !settlingDeletes else {
+            settleAgain = true
+            return
+        }
+        if !now, let tried = settleTriedAt, environment.now().timeIntervalSince(tried) < Self.settleInterval { return }
+        settlingDeletes = true
+        defer { settlingDeletes = false }
+        repeat {
+            settleAgain = false
+            settleTriedAt = environment.now()
+            await tryOwedDeletes()
+        } while settleAgain
+    }
+
+    /// One try of every iCloud delete owed in the account signed in, and of those owed in no known account, each on its
+    /// own: one that fails never skips another. What's owed in another account is left. Without an account that can be
+    /// reached, nothing is tried and the try counts. The running transport is used, or one made for them only once
+    /// there's something to try, which stops after unless something holding the gate (a restore, a turn on) took it
+    /// meanwhile. A delete counts only if that transport still runs and the account read again after it is the same:
+    /// a switch while it ran ran it in the new one.
+    private func tryOwedDeletes() async {
         guard owedICloudDeletes()?.isEmpty == false else { return }
+        guard await environment.iCloudReachable(), let account = await environment.iCloudAccount() else {
+            changeOutside { $0.iCloudOwed.tryFailed() }
+            log.notice("icloud deletes still owed: no iCloud account can be reached now")
+            return
+        }
         var items: [ICloudOwedDeletes.Item] = []
         changeOutside { items = $0.iCloudOwed.toTry(in: account) }
         if let left = state?.iCloudOwed.items.count, left > items.count {
             let leftCount = left - items.count
             log.notice("icloud deletes owed in another iCloud account: \(leftCount) left")
         }
-        guard !items.isEmpty, let t = transport() else { return }
+        let made = transports?.iCloudRunning == nil
+        guard !items.isEmpty, let t = transports?.iCloud(evenIfOff: true) else { return }
         var failures = 0
         for item in items {
             // Withdrawn meanwhile (the key on again, an upload again): its records are new ones now.
@@ -343,8 +428,9 @@ extension DeviceSyncCoordinator {
             if item.kind == .ownBundles, mode == .iCloud, item.id == keyring?.identity.deviceID.hex { continue }
             do {
                 let found = try await deleteOwed(item, with: t)
-                let accountAfter = await type(of: t).accountName()
-                if isRunning(t), ICloudOwedDeletes.confirms(item, in: account, found: found, accountAfter: accountAfter) {
+                let accountAfter = await environment.iCloudAccount()
+                if t === transports?.iCloudRunning,
+                   ICloudOwedDeletes.confirms(item, in: account, found: found, accountAfter: accountAfter) {
                     changeOutside { $0.iCloudOwed.confirmed(item, in: account) }
                 } else {
                     failures += 1
@@ -364,6 +450,7 @@ extension DeviceSyncCoordinator {
             let leftCount = failures
             log.notice("icloud deletes still owed: \(leftCount) not confirmed")
         }
+        if made, mode != .iCloud, !gate.isBusy { transports?.stopICloud(t) }
     }
 
     /// Deletes `item`'s records in the account signed in. True if records were there: for one owed in no known

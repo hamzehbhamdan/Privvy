@@ -494,13 +494,13 @@ final class SimWorld: @unchecked Sendable {
 
     /// One iCloud cycle, as the controller's runs it: the coordinator's `sendThroughICloud` while this device may upload
     /// (with `fetch`, an exchange: the fetch and its epoch records first), then the deletes still owed in iCloud
-    /// (`settleOwed`), then the merge of what arrived. A step that failed stops the run.
+    /// (`settleICloudDeletes`, at most once a minute), then the merge of what arrived. A step that failed stops the run.
     func iCloudCycle(_ d: SimDevice, fetch: Bool = true) async throws {
         guard await d.mode == .iCloud else { return }
         if SyncGroupRules.mayUpload(await d.core.groupStatus(), mode: .iCloud) {
             await d.core.sendThroughICloud(d.iCloud, DeviceSyncWork(exchange: fetch, send: true))
         }
-        await settleOwed(d)
+        await d.core.settleICloudDeletes(now: false)
         let failures = await d.takeFailures()
         if !failures.isEmpty { throw fail("\(d.label)'s iCloud cycle has steps that failed: \(failures)") }
         if await !d.inbox.isEmpty { try await mergeArrived(d) }

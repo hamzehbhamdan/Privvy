@@ -258,7 +258,7 @@ extension DeviceSyncCoordinator {
             screen?.failed(error, in: .group)
             return false
         }
-        await transports?.oweRecoverySeals(of: g.groupID)
+        await oweRecoverySeals(of: g.groupID)
         await publishNewEpoch()
         return true
     }
@@ -326,7 +326,7 @@ extension DeviceSyncCoordinator {
     public func leaveGroup(publishClose: Bool) async {
         if var k = try? currentKeyring(), let g = k.group, let signer = k.signer, g.mainID == k.identity.deviceID {
             // A closed group can't be restored (`DeviceSyncRestore.roster`): its recovery seals go.
-            if g.recoveryKey != nil { await transports?.oweRecoverySeals(of: g.groupID) }
+            if g.recoveryKey != nil { await oweRecoverySeals(of: g.groupID) }
             do {
                 let record = try g.closing(signer: signer, now: environment.now())
                 k.lastRecord = record.encoded()

@@ -130,7 +130,7 @@ final class SimMergeStart: Sendable {
 enum SimHeard: Equatable {
     case stateSaved, stateWasLoaded, stateFileWasFoundDamaged, groupWasChanged, stateWasChanged, listenerRestarted
     case listenerStopped, syncWasTurnedOn, leftICloud, syncIsTurningOff, syncWasTurnedOff, joinsStopped
-    case recoverySealsOwed, recoverySeals(saved: Bool), closePublished, closeDelivered
+    case recoverySeals(saved: Bool), closePublished, closeDelivered
     case failed(DeviceSyncCoordinator.Phase)
     case undoCopyGone, undoNotFinished(savesKeptLanding: Bool), undoWasChanged
     case addRefused(SyncGroupRules.AddRefusal), strayDeviceForgotten, strayBundleIgnored
@@ -279,7 +279,7 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
             newEngineID: { deviceID },
             makeIdentity: { SimKeys.identity("\(label)#\(keyCount.nextIdentity())") },
             makeSigner: { SimKeys.signer("\(label)#\(keyCount.nextSigner())") },
-            deviceName: label)
+            deviceName: label, iCloudAccount: { SimWorld.account }, iCloudReachable: { true })
         core = DeviceSyncCoordinator(role: role, canHoldBankLinks: role == .phone, keyrings: keyring,
                                      environment: environment)
         iCloud = SimICloud(label: label, now: { time.now(label) })
@@ -878,16 +878,16 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     /// The one account the world's devices share is always signed in.
     func iCloudForRestore() async throws -> any DeviceSyncICloud { iCloud }
 
+    /// The transport runs from the start, unless a test stopped it (an account change replaces it in the app).
+    var iCloudRunning: (any DeviceSyncICloud)? { iCloudStopped ? nil : iCloud }
+    var iCloudStopped = false
+
+    func stopICloud(_ t: any DeviceSyncICloud) {}
+
     /// The world's `leaveICloud` (the controller's, mirrored there).
     func leaveICloud() async {
         heard.append(.leftICloud)
         await world?.leaveICloud(self)
-    }
-
-    /// The world's `owe`: the controller's `oweRecoverySeals`.
-    func oweRecoverySeals(of groupID: Data) async {
-        heard.append(.recoverySealsOwed)
-        await world?.owe(self, .recoverySeals, ICloudRecords2.hex(groupID))
     }
 
     /// The world's `publishClose` (the iCloud transport's publish, after the coordinator's `groupStillInICloud`).

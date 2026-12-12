@@ -401,14 +401,14 @@ extension DeviceSyncSimulationTests {
         #expect(await world.phone.saved?.iCloudOwed.recoverySeals == [hex], "Off dropped the recovery copy's delete")
 
         for _ in 0..<ICloudOwedDeletes.tellAfter {
-            await world.settleOwed(world.phone)
-            await world.settleOwed(world.mac)
+            await world.phone.core.settleICloudDeletes()
+            await world.mac.core.settleICloudDeletes()
         }
         #expect(await world.phone.saved?.iCloudOwed.line == DeviceSyncWording.oldRecoveryCopyLeftInICloud)
 
         world.cloud.failingDeletes = false
-        await world.settleOwed(world.phone)
-        await world.settleOwed(world.mac)
+        await world.phone.core.settleICloudDeletes()
+        await world.mac.core.settleICloudDeletes()
         #expect(world.cloud.recovery(of: g.groupID) == nil && world.cloud.recoveryBanks(of: g.groupID) == nil)
         #expect(await world.phone.saved?.iCloudOwed.isEmpty == true)
         #expect(await world.mac.saved?.iCloudOwed.isEmpty == true)

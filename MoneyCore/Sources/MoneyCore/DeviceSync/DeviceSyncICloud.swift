@@ -28,8 +28,6 @@ public protocol DeviceSyncICloud: AnyObject {
     func newerFormat(group: Data) -> Int?
     func recoverySealsFound(groupID: Data) async throws -> Bool
     @discardableResult func removeBundles(device: String) async throws -> Int
-    /// The signed-in account, opaque, or nil if it can't be had now. Never logged.
-    static func accountName() async -> String?
 }
 
 extension DeviceSyncICloud {

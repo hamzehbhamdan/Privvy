@@ -143,8 +143,8 @@ extension DeviceSyncCoordinatorTests {
             await main.core.leaveGroup(publishClose: publishing)
             let close: [SimHeard] = publishing ? [.closePublished] : []
             // The seals are owed, then tried and confirmed at once: each a change to the state, saved.
-            let owed: [SimHeard] = [.recoverySealsOwed, .stateSaved, .stateWasChanged, .stateSaved, .stateWasChanged,
-                                    .stateSaved, .stateWasChanged]
+            let owed: [SimHeard] = [.stateSaved, .stateWasChanged, .stateSaved, .stateWasChanged, .stateSaved,
+                                    .stateWasChanged]
             #expect(main.heard == owed + close + [.stateSaved, .stateWasChanged, .groupWasChanged, .listenerRestarted])
             #expect(world.cloud.recovery(of: g.groupID) == nil && main.saved?.iCloudOwed.isEmpty == true)
             let record = try EpochRecord(decoding: try #require(world.cloud.epochRecord(of: g.groupID)))

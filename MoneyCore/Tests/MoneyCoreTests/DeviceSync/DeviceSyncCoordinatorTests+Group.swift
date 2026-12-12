@@ -68,7 +68,7 @@ extension DeviceSyncCoordinatorTests {
         let off = try #require(world.group(phone))
         #expect(off.epoch == on.epoch + 1 && off.recoveryKey == nil)
         #expect(try phone.keyring.load()?.recoveryMAC == nil)
-        #expect(phone.heard.contains(.recoverySealsOwed) && world.cloud.recovery(of: off.groupID) == nil)
+        #expect(world.cloud.recovery(of: off.groupID) == nil && phone.saved?.iCloudOwed.isEmpty == true)
         #expect(world.cloud.epoch(of: off.groupID) == off.epoch && !phone.core.gate.isBusy)
     }
 

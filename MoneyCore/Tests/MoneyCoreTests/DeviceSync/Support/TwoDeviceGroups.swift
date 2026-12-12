@@ -275,21 +275,6 @@ extension SimWorld {
 
     // MARK: Deletes still owed in iCloud (Task 16, fix round 1)
 
-    /// The controller's `oweRecoverySeals`: saved as owed in the state first (`changeOutside`), in the one account both
-    /// devices use, then tried at once.
-    @MainActor func owe(_ d: SimDevice, _ kind: ICloudOwedDeletes.Item.Kind, _ id: String) async {
-        _ = d.loadState()
-        d.core.changeOutside { $0.iCloudOwed.owe(kind, id, in: Self.account) }
-        await settleOwed(d)
-    }
-
-    /// `settleICloudDeletes`, on a launch, an activation, a cycle or a sign-in, with sync off too: the coordinator's
-    /// `tryOwedDeletes` in the one account both devices use. While deletes fail (`SimCloud.failingDeletes`), they stay
-    /// owed and the try is counted.
-    @MainActor func settleOwed(_ d: SimDevice) async {
-        await d.core.tryOwedDeletes(in: Self.account, transport: { d.iCloud }, isRunning: { $0 === d.iCloud })
-    }
-
     /// The one iCloud account both devices are signed in to.
     static let account = "the simulation's account"
 

@@ -32,11 +32,15 @@ extension DeviceSyncController {
                                 })
         transport = t
         core.iCloudRun = ICloudRun()
-        if mode == .iCloud { Task { await learnICloudAccount() } }
+        if mode == .iCloud { Task { await core.learnICloudAccount() } }
         return t
     }
 
     func iCloud(evenIfOff: Bool) -> (any DeviceSyncICloud)? { ensureTransport(outsideICloudMode: evenIfOff) }
+
+    var iCloudRunning: (any DeviceSyncICloud)? { transport }
+
+    func stopICloud(_ t: any DeviceSyncICloud) { if transport === t { transport = nil } }
 
     func iCloudForRestore() async throws -> any DeviceSyncICloud {
         if mode == .off {
@@ -57,14 +61,14 @@ extension DeviceSyncController {
         guard mode == .iCloud else {
             switch change {
             case .signIn(let current):
-                signedOutFrom = nil
-                usedICloudAccount(current.recordName)
-                await settleICloudDeletes(now: true)
+                core.signedOutFrom = nil
+                core.usedICloudAccount(current.recordName)
+                await core.settleICloudDeletes(now: true)
             case .signOut(let previous):
-                signedOutFrom = previous.recordName
+                core.signedOutFrom = previous.recordName
             case .switchAccounts(_, let current):
-                signedOutFrom = nil
-                usedICloudAccount(current.recordName)
+                core.signedOutFrom = nil
+                core.usedICloudAccount(current.recordName)
             @unknown default:
                 break
             }
@@ -72,15 +76,15 @@ extension DeviceSyncController {
         }
         switch change {
         case .signIn(let current):
-            iCloudSignedOut = false
-            signedOutFrom = nil
-            usedICloudAccount(current.recordName)
+            core.iCloudSignedOut = false
+            core.signedOutFrom = nil
+            core.usedICloudAccount(current.recordName)
             setProblem(nil)
             cycles.request { $0.exchange = true }
-            await settleICloudDeletes(now: true)
+            await core.settleICloudDeletes(now: true)
         case .signOut(let previous):
-            iCloudSignedOut = true
-            signedOutFrom = previous.recordName
+            core.iCloudSignedOut = true
+            core.signedOutFrom = previous.recordName
             setProblem("Sign in to iCloud to sync.")
         case .switchAccounts:
             // Another Apple ID: its data is never merged into this one. CloudKit already writes to the new account, so
@@ -88,16 +92,16 @@ extension DeviceSyncController {
             // members could never see it). Sync goes through Off (the group closes on the main, a member leaves; the
             // records and the undo copy start over), then iCloud comes back on as a fresh first sync: a device that may
             // lead makes a new group, and the other waits to be added with one scan.
-            iCloudSignedOut = false
+            core.iCloudSignedOut = false
             log.notice("icloud account switched: the close isn't published into the new account")
             guard await gate.enter() else { return }
             // What Off owes in iCloud (the recovery seals, this device's own bundles) is the old account's.
-            if case .switchAccounts(let previous, _) = change { switchedFromAccount = previous.recordName }
+            if case .switchAccounts(let previous, _) = change { core.switchedFromAccount = previous.recordName }
             await core.turnOff(removeSyncedBanks: false, keepUndo: false, publishClose: false)
-            switchedFromAccount = nil
+            core.switchedFromAccount = nil
             if core.loadState() != nil {
                 // From here on this device syncs in the new account.
-                if case .switchAccounts(_, let current) = change { usedICloudAccount(current.recordName) }
+                if case .switchAccounts(_, let current) = change { core.usedICloudAccount(current.recordName) }
                 core.saveMode(.iCloud)
                 reloadGroup()
                 do { try core.createGroupIfLeading() } catch { failed(error, in: .group) }
@@ -137,7 +141,7 @@ extension DeviceSyncController {
             log.error("icloud bundles not removed, code \(code, privacy: .public)")
             if let files { ICloudTransport.deleteLocalFiles(stateURL: files.iCloudState) }
             // Owed, so they're never left behind: tried on the next launch, activation or cycle (final review, minor 1).
-            await oweOwnBundles(of: devices)
+            await core.oweOwnBundles(of: devices)
         }
     }
 

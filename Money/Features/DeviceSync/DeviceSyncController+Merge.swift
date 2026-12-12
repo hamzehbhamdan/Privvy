@@ -8,7 +8,7 @@ private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 extension DeviceSyncController: DeviceSyncCycleHost {
     var appMayRunCycle: Bool {
         guard let app, app.phase == .ready, !paused else { return false }
-        return !(mode == .iCloud && iCloudSignedOut)
+        return !(mode == .iCloud && core.iCloudSignedOut)
     }
 
     var arrivedBundles: [DeviceSyncBundle] { inbox.map(\.bundle) }
@@ -26,7 +26,7 @@ extension DeviceSyncController: DeviceSyncCycleHost {
             if userStarted { setProblem("iCloud couldn't be reached. Try again later.") }
             return
         }
-        if state?.iCloudOwed.lastAccount == nil { await learnICloudAccount() }
+        if state?.iCloudOwed.lastAccount == nil { await core.learnICloudAccount() }
         if userStarted { clearProblem() }
     }
 
@@ -47,7 +47,7 @@ extension DeviceSyncController: DeviceSyncCycleHost {
         cycles.resetRetries()
         cycles.mergeWentThrough()
         listenerPolicy.resetFailures()
-        iCloudSignedOut = false
+        core.iCloudSignedOut = false
         strayDeviceSeen = false
     }
 }
