@@ -45,6 +45,18 @@ extension DeviceSyncCoordinatorTests {
         #expect(try other.keyring.load() == nil)
     }
 
+    /// Leaving iCloud when the main's recovery key can't be turned off: the device stays on iCloud, and in the
+    /// two-device runs that stops the run, with what failed.
+    @Test func stayingOnICloudStopsTheRun() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
+        _ = try await world.turnOnRecovery()
+        let main = world.phone
+        main.keyring.failSaves = true
+        let error = await #expect(throws: SimViolation.self) { try await world.turnOn(main, .nearby) }
+        #expect(error?.description.contains("turning the recovery key off to leave iCloud") == true)
+        #expect(main.mode == .iCloud && main.takeFailures().isEmpty)
+    }
+
     /// Off on the main, on iCloud: no cycle is asked for, then the group step goes first (`leaveGroup`, while the mode
     /// still says iCloud: the close is published only when asked), then this device's iCloud bundles come down, then
     /// everything else starts over. The mode is off, the listener and the join codes stop, the Nearby gate, the inbox and the peer
@@ -87,9 +99,10 @@ extension DeviceSyncCoordinatorTests {
 
     /// Off's group step. The main on Nearby with a member: the close is saved as its last record, then delivered (the
     /// member saves the notice), then the keyring goes and the listener moves; a Mac main delivers its close the same
-    /// way, and the iPhone says sync was turned off on the Mac. A member: nothing is sent, the keyring goes. The main on iCloud with the recovery key on: its seals are owed (and deleted) first; the close goes into
-    /// iCloud only when asked; the memory of the record seen there goes. A keyring that can't be deleted is saved with
-    /// the identity alone, and if that fails too it's read again next time.
+    /// way, and the iPhone says sync was turned off on the Mac. A member: nothing is sent, the keyring goes. The main
+    /// on iCloud with the recovery key on: its seals are owed (and deleted) first; the close goes into iCloud only when
+    /// asked; the memory of the record seen there goes. A keyring that can't be deleted is saved with the identity
+    /// alone, and if that fails too it's read again next time.
     @Test func leaveGroupClosesOnTheMainAndLeavesOnAMember() async throws {
         let nearby = try await DeviceSyncSimulationTests.groupWorld(.nearby)
         let (phone, mac) = (nearby.phone, nearby.mac)

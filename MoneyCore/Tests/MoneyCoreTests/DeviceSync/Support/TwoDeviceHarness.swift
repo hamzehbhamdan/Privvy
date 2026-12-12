@@ -351,6 +351,11 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         failures.append("\(phase.rawValue): \(error)")
     }
 
+    /// A step a hook ran through the world failed.
+    func recordFailure(_ what: String) {
+        failures.append(what)
+    }
+
     func takeFailures() -> [String] {
         defer { failures = [] }
         return failures

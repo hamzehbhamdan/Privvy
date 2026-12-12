@@ -181,6 +181,8 @@ final class SimWorld: @unchecked Sendable {
     /// the state loaded; turning on from off, an undo copy left over deleted and a group started by a device that may
     /// lead). A group started on the way adds its sync key to the secrets. Turning iCloud on, the main publishes its
     /// epoch record through `republish`'s check (`publishOnTurningOn`), as the cycle that follows does: never blindly.
+    /// Staying on iCloud because the recovery key couldn't be turned off stops the run: in the simulation that rekey
+    /// fails only on a broken step.
     func turnOn(_ d: SimDevice, _ m: DeviceSyncMode) async throws {
         let current = await d.mode
         guard m != current else { return }
@@ -189,8 +191,8 @@ final class SimWorld: @unchecked Sendable {
         let before = group(d)?.groupID
         switch await d.core.turnOn(m) {
         case .stayed:
-            note("\(d.label) stays on iCloud: its recovery key couldn't be turned off")
-            return
+            let failures = await d.takeFailures()
+            throw fail("\(d.label) stayed on iCloud: its recovery key couldn't be turned off: \(failures)")
         case .notReady:
             Issue.record(Comment(rawValue: "seed \(seed): \(d.label) can't load its state to turn sync on"))
             return
@@ -210,7 +212,7 @@ final class SimWorld: @unchecked Sendable {
         do {
             try await rekey(d, recovery: .off, publish: true)
         } catch {
-            note("\(d.label) couldn't turn its recovery key off: \(error)")
+            await d.recordFailure("turning the recovery key off to leave iCloud: \(error)")
             return false
         }
         return true
