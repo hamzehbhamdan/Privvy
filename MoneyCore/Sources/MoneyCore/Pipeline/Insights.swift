@@ -170,22 +170,22 @@ public struct Insights: Sendable {
     }
 
     /// The saved plan for the month, or a default drafted by the builder (trim 15%, saving the gap to take-home).
-    public func plan(for month: MonthKey) -> BudgetPlan {
+    /// `inputs`: the month's, when the caller has them.
+    public func plan(for month: MonthKey, inputs: BudgetInputs? = nil) -> BudgetPlan {
         if let saved = ledger.budgets.first(where: { $0.month == month }) { return saved }
-        return plan(for: month, inputs: budgetInputs(month: month))
-    }
-
-    /// Same as `plan(for:)` when the caller already has the month's inputs.
-    public func plan(for month: MonthKey, inputs: BudgetInputs) -> BudgetPlan {
-        if let saved = ledger.budgets.first(where: { $0.month == month }) { return saved }
+        let inputs = inputs ?? budgetInputs(month: month)
         let built = BudgetEngine.build(inputs, options: BuilderOptions(incomeCents: inputs.takeHomeCents, trimPercent: 0.15,
                                                                       protected: [.fitness, .software]))
         return BudgetPlan(month: month, lines: built.lines, createdBy: .builder)
     }
 
-    public func budget(month: MonthKey) -> BudgetMonth {
+    public func budget(month: MonthKey) -> BudgetMonth { budgetParts(month: month).budget }
+
+    /// A month's budget with what it's built from: the month's inputs and its plan.
+    public func budgetParts(month: MonthKey) -> (inputs: BudgetInputs, plan: BudgetPlan, budget: BudgetMonth) {
         let inputs = budgetInputs(month: month)
-        return BudgetEngine.evaluate(inputs, plan: plan(for: month, inputs: inputs).lines)
+        let plan = plan(for: month, inputs: inputs)
+        return (inputs, plan, BudgetEngine.evaluate(inputs, plan: plan.lines))
     }
 
     // MARK: Lookups

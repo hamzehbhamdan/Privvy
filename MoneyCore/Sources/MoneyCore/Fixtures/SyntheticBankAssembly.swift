@@ -20,18 +20,7 @@ extension SyntheticBankBuilder {
 
     func assemble() -> SyntheticBank {
         let holdings = makeHoldings()
-        let institutions = [
-            SyntheticBank.Institution(id: SyntheticBank.InstitutionIDs.lakeshore, name: "Lakeshore Bank",
-                                      itemID: "item_lakeshore", accountIDs: [Ids.checking, Ids.savings]),
-            SyntheticBank.Institution(id: SyntheticBank.InstitutionIDs.granite, name: "Granite Card",
-                                      itemID: "item_granite", accountIDs: [Ids.graniteCard]),
-            SyntheticBank.Institution(id: SyntheticBank.InstitutionIDs.harbor, name: "Harbor Rewards",
-                                      itemID: "item_harbor", accountIDs: [Ids.harborCard]),
-            SyntheticBank.Institution(id: SyntheticBank.InstitutionIDs.summit, name: "Summit 401(k)",
-                                      itemID: "item_summit", accountIDs: [Ids.retirement401k]),
-            SyntheticBank.Institution(id: SyntheticBank.InstitutionIDs.northpoint, name: "Northpoint IRA",
-                                      itemID: "item_northpoint", accountIDs: [Ids.ira])
-        ]
+        let institutions = SyntheticBank.allInstitutions
         func sorted(_ accountIDs: [String]) -> [PlaidTransaction] {
             accountIDs.flatMap { transactions[$0] ?? [] }.sorted { ($0.date, $0.transactionId) < ($1.date, $1.transactionId) }
         }

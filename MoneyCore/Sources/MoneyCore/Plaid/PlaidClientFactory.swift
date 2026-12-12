@@ -55,13 +55,11 @@ public enum PlaidClientFactory {
     @discardableResult
     public static func linkDemoInstitutions(engine: SyncEngine) async throws -> [Item] {
         var linked: [Item] = []
-        let names = ["ins_lakeshore": "Lakeshore Bank", "ins_granite": "Granite Card", "ins_harbor": "Harbor Rewards",
-                     "ins_summit": "Summit 401(k)", "ins_northpoint": "Northpoint IRA"]
-        for id in ["ins_lakeshore", "ins_granite", "ins_harbor", "ins_summit", "ins_northpoint"] {
-            let name = names[id] ?? id
-            let publicToken = try await engine.api.sandboxCreatePublicToken(institutionID: id, products: ["transactions"])
+        for bank in SyntheticBank.allInstitutions {
+            let publicToken = try await engine.api.sandboxCreatePublicToken(institutionID: bank.id, products: ["transactions"])
             do {
-                linked.append(try await engine.completeLink(publicToken: publicToken, institutionID: id, institutionName: name))
+                linked.append(try await engine.completeLink(publicToken: publicToken, institutionID: bank.id,
+                                                            institutionName: bank.name))
             } catch SyncError.duplicateInstitution {
                 continue
             }

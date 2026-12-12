@@ -285,7 +285,7 @@ final class AppModel {
         defaults.removeObject(forKey: Self.legacyModeKey)
         let items = try await realStore.loadItems()
         // Debug builds used to default to Demo without saving the choice, so also look for the made-up banks.
-        let demoInstitutions: Set<String> = ["ins_lakeshore", "ins_granite", "ins_harbor", "ins_summit", "ins_northpoint"]
+        let demoInstitutions = Set(SyntheticBank.allInstitutions.map(\.id))
         let hasDemoItems = items.contains { demoInstitutions.contains($0.institutionID ?? "") }
         guard hasDemoItems || (raw != nil && raw != PlaidMode.production.rawValue) else { return }
         for item in items { try? vault.removeAccessToken(itemID: item.id) }
@@ -408,10 +408,8 @@ final class AppModel {
         let ins = insights
         Task {
             let snap = await Task.detached(priority: .utility) {
-                let inputs = ins.budgetInputs(month: month)
-                let plan = ins.plan(for: month)
-                return BudgetSnapshot(generation: gen, inputs: inputs, plan: plan,
-                                      budget: BudgetEngine.evaluate(inputs, plan: plan.lines))
+                let (inputs, plan, budget) = ins.budgetParts(month: month)
+                return BudgetSnapshot(generation: gen, inputs: inputs, plan: plan, budget: budget)
             }.value
             if budgetLoading[month] == gen { budgetLoading[month] = nil }
             guard gen == budgetGeneration else { return }

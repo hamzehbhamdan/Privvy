@@ -16,7 +16,9 @@ import Testing
         let engine = try PlaidClientFactory.make(mode: .demo, store: store, vault: vault,
                                                  now: { Self.noon }, demoToday: Self.today)
         let items = try await PlaidClientFactory.linkDemoInstitutions(engine: engine)
-        #expect(items.count == 5)
+        // The demo links the synthetic bank's own institutions, by its names.
+        #expect(items.map(\.institutionName) == SyntheticBank.allInstitutions.map(\.name))
+        #expect(items.map(\.institutionID) == SyntheticBank.allInstitutions.map(\.id))
 
         let report = await engine.syncAll(mode: .full)
         #expect(report.storeError == nil)

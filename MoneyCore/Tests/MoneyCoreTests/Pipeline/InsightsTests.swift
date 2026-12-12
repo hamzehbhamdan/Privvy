@@ -21,6 +21,10 @@ import Testing
     @Test func budgetSummaryAddsUp() async throws {
         let insights = try await Self.demoInsights()
         let month = insights.budget(month: insights.currentMonth)
+        // The screens' budget (inputs and plan with it) is the same month.
+        let parts = insights.budgetParts(month: insights.currentMonth)
+        #expect(parts.budget.lines.map(\.targetCents) == month.lines.map(\.targetCents))
+        #expect(parts.plan.lines == insights.plan(for: insights.currentMonth).lines && parts.plan.createdBy == .builder)
         #expect(!month.lines.isEmpty)
         #expect(month.summary.planTotalCents == month.lines.reduce(0) { $0 + $1.targetCents })
         #expect(month.summary.daysInMonth == 31)

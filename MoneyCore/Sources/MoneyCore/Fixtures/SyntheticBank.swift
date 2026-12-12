@@ -55,6 +55,17 @@ public struct SyntheticBank: Sendable, Equatable {
         public static let northpoint = "ins_northpoint"
     }
 
+    /// The made-up banks, in the order the demo links them.
+    public static let allInstitutions = [
+        Institution(id: InstitutionIDs.lakeshore, name: "Lakeshore Bank", itemID: "item_lakeshore",
+                    accountIDs: [AccountIDs.checking, AccountIDs.savings]),
+        Institution(id: InstitutionIDs.granite, name: "Granite Card", itemID: "item_granite", accountIDs: [AccountIDs.graniteCard]),
+        Institution(id: InstitutionIDs.harbor, name: "Harbor Rewards", itemID: "item_harbor", accountIDs: [AccountIDs.harborCard]),
+        Institution(id: InstitutionIDs.summit, name: "Summit 401(k)", itemID: "item_summit",
+                    accountIDs: [AccountIDs.retirement401k]),
+        Institution(id: InstitutionIDs.northpoint, name: "Northpoint IRA", itemID: "item_northpoint", accountIDs: [AccountIDs.ira]),
+    ]
+
     public static let defaultSeed: UInt64 = 0x4D6F_6E65_79
 
     public let today: DayKey
