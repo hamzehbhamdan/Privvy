@@ -173,7 +173,7 @@ Rules:
 | `HistoryCheck` | account, day, knownCents, rebuiltCents, diffCents, anchorSource (live, assets, statement), checkedAt |
 | `NetWorthDay` | day (unique), totalCents, cashCents (bank + card + manual), investmentsCents (optional), investmentsSource (reading, carried, estimated, none) |
 | `ManualAsset` | id, name, valueCents, includeInNetWorth, updatedAt |
-| `BudgetMonth` (v1.1) | month (`yyyy-MM`), totalCents, savingsGoalCents, createdBy (builder, user, model) |
+| `BudgetMonth` (v1.1) | month (`yyyy-MM`), savingsGoalCents, createdBy (builder, user, model); the plan total is the sum of its lines |
 | `BudgetLine` (v1.1) | month, categoryID, targetCents, note |
 | `Quote` (v2) | symbol, priceCents, changeCents, changePercent, asOfDay |
 

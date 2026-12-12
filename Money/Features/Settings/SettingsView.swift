@@ -347,7 +347,6 @@ private struct SettingsDeleteSheet: View {
 
 // MARK: Notifications
 
-/// Weekly recap and alerts. Everything is worked out on this phone after each sync; no server sends these.
 extension AppModel {
     /// A notification setting, for a Settings control: changing it saves the preferences.
     func notificationBinding<V>(_ path: WritableKeyPath<NotificationPrefs, V>) -> Binding<V> {
@@ -368,6 +367,7 @@ extension AppModel {
     }
 }
 
+/// Weekly recap and alerts. Everything is worked out on this phone after each sync; no server sends these.
 private struct SettingsNotificationsCard: View {
     @Environment(AppModel.self) private var app
     @Environment(\.openURL) private var openURL
