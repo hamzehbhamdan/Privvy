@@ -563,7 +563,8 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     nonisolated func writeStore(_ p: BackupPayload, _ mark: UInt64) async throws -> Bool {
         if let edit = storeAccess.takeEdit() { try await edit(store) }
         let written = try await store.applySyncedPayload(p, ifUnchangedSince: mark)
-        // An edit landed since the export: nothing was written, and the merge is worked out again.
+        // An edit landed since the export: nothing was written, and the merge is worked out again. (Redone because the
+        // extras changed, it doesn't come here: an edit armed stays armed for the next write.)
         if !written { await noteDuringMerge("\(label) merge redone: an edit landed") }
         return written
     }

@@ -263,13 +263,10 @@ final class DeviceSyncController {
         installObservers()
         // What's saved in the store is sent, but never back what sync wrote from the other device. So is a place list
         // the person saves or forgets.
-        let saved: @Sendable (StoreSaveOrigin) -> Void = { [weak self] origin in
-            guard origin.startsASend else { return }
-            Task { @MainActor in self?.noteLocalChange() }
-        }
         let listsChanged: @Sendable () -> Void = { [weak self] in
             Task { @MainActor in self?.noteLocalChange() }
         }
+        let saved: @Sendable (StoreSaveOrigin) -> Void = { if $0.startsASend { listsChanged() } }
         let store = app.syncedStore, matcher = app.syncedMerchantMatcher
         Task {
             await store.setOnSave(saved)

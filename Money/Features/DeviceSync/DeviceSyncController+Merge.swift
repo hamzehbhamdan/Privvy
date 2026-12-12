@@ -236,9 +236,9 @@ extension DeviceSyncController {
     /// The extras were read: say so while a folder can't be, and stop saying so once it can. A locked one (an iPhone)
     /// says nothing either way. Any other problem showing stays.
     func noteReadable(_ read: SyncExtras) {
-        let notes = [nil] + DeviceSyncExtras.folders.map { DeviceSyncWording.unreadable([$0], device: Device.model) }
+        let shown = unreadableMessage
         unreadableFolders = unreadableFolders.intersection(read.lockedFolders).union(read.unreadableFolders)
-        if notes.contains(lastProblem) { setProblem(unreadableMessage) }
+        if lastProblem == shown { setProblem(unreadableMessage) }
     }
 
     /// Damaged place lists (`MerchantMatchFile`) and a set-aside statement-format library (`ImportLibraryFile`) are
