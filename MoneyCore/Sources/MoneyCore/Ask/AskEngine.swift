@@ -288,27 +288,23 @@ public final class AskEngine {
         // A guess about which places count says so, in the tools' own words: the model doesn't get to drop that.
         let plain = results.filter { $0.chart == nil && $0.source != nil }
         let combined = results.contains { $0.chart == nil && !$0.verbatim }
-        if ownModel, combined, plain.contains(where: \.verbatim) {
-            let text = Self.repaired(text, results: results)
-            let known = knownFigures + results.flatMap { AnswerCheck.amounts(in: $0.detail) + AnswerCheck.amounts(in: $0.sentence) }
-            if !text.isEmpty, AnswerCheck.unsupported(in: text, known: known).isEmpty {
-                var seen = Set<String>()
-                let guesses = results.compactMap(\.guess).filter { seen.insert($0).inserted }
-                return ([text] + guesses.map { "Which places count as \($0) is my best guess. " + AskResult.reviewBelow })
-                    .joined(separator: "\n")
-            }
+        let text = Self.repaired(text, results: results)
+        let known = knownFigures + results.flatMap { AnswerCheck.amounts(in: $0.detail) + AnswerCheck.amounts(in: $0.sentence) }
+        if ownModel, combined, plain.contains(where: \.verbatim),
+           !text.isEmpty, AnswerCheck.unsupported(in: text, known: known).isEmpty {
+            var seen = Set<String>()
+            let guesses = results.compactMap(\.guess).filter { seen.insert($0).inserted }
+            return ([text] + guesses.map { "Which places count as \($0) is my best guess. " + AskResult.reviewBelow })
+                .joined(separator: "\n")
         }
         if plain.contains(where: \.verbatim) {
             var seen = Set<String>()
             return plain.map(\.sentence).filter { seen.insert($0).inserted }.joined(separator: "\n")
         }
-        let text = Self.repaired(text, results: results)
-        let known = knownFigures + results.flatMap { AnswerCheck.amounts(in: $0.detail) + AnswerCheck.amounts(in: $0.sentence) }
         if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, AnswerCheck.unsupported(in: text, known: known).isEmpty {
             return text
         }
-        let sentences = results.filter { $0.chart == nil && $0.source != nil }.map(\.sentence)
-        return sentences.isEmpty ? nil : sentences.joined(separator: "\n")
+        return plain.isEmpty ? nil : plain.map(\.sentence).joined(separator: "\n")
     }
 
     /// Sources whose figures the answer mentions; all of them (up to 3) when it mentions none.
