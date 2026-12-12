@@ -99,6 +99,9 @@ public final class DeviceSyncCoordinator {
     /// The keyring as last read or written (nil before the first read, or after a read failed: read again).
     /// Observed: Settings' restore row waits on it (an iPhone's first unlock).
     public var keyringRead: Result<SyncKeyring?, Error>?
+    /// Off, or the transport sync runs over. Observed: Settings shows it. The app keeps it for the next launch.
+    public var mode: DeviceSyncMode = .off
+    public var isOn: Bool { mode != .off }
 
     public init(role: DeviceRole, canHoldBankLinks: Bool, keyrings: any SyncKeyringStore,
                 environment: DeviceSyncEnvironment) {

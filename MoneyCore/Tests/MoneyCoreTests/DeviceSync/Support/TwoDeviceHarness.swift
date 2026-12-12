@@ -112,8 +112,8 @@ final class SimStoreAccess: Sendable {
 }
 
 /// One device as the app runs it for sync: its store (in memory), its extras, sync's files (state, undo copy, journal),
-/// its Keychain (the keyring, and on an iPhone its banks' tokens), its coordinator, and what the controller keeps in
-/// memory (mode, the code it shows, inbox, peer view, the Nearby gate and listener). The coordinator's host, storage,
+/// its Keychain (the keyring, and on an iPhone its banks' tokens), its coordinator (with the mode), and what the
+/// controller keeps in memory (the code it shows, inbox, peer view, the Nearby gate and listener). The coordinator's host, storage,
 /// screen and transports: it reads and writes this device's files and keyring.
 @MainActor
 final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, DeviceSyncTransports {
@@ -133,7 +133,11 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     private(set) var undo: UndoCopy?
     private(set) var journal: DeviceSyncJournal?
 
-    var mode: DeviceSyncMode = .off
+    /// The coordinator's mode (which the app keeps for the next launch).
+    var mode: DeviceSyncMode {
+        get { core.mode }
+        set { core.mode = newValue }
+    }
     var gate = NearbyPeerGate()
     var peerView = DeviceSyncPeerView()
     var inbox: [DeviceSyncBundle] = []

@@ -289,7 +289,7 @@ final class SimWorld {
     /// The coordinator's `recordRemoval`: on, any removal; off, only of what this device owns, and only if sync was
     /// ever set up.
     func recordRemoval(_ d: SimDevice, _ itemID: String) async {
-        await d.core.recordRemoval(itemID: itemID, isOn: d.mode != .off)
+        await d.core.recordRemoval(itemID: itemID)
     }
 
     /// `AppModel.deleteAllData` as far as sync and the store go: sync off, the store emptied and seeded, the dismissed
@@ -308,7 +308,7 @@ final class SimWorld {
         guard outcome.deletedEverything else { throw fail("\(d.label) couldn't delete all data") }
         try await d.store.bootstrap()
         await d.editExtras { $0.dismissed = []; $0.placeLists = [:] }
-        await d.core.deletedAllData(outcome, isOn: d.mode != .off)
+        await d.core.deletedAllData(outcome)
     }
 
     /// `AppModel.importBackup`: the store becomes the backup (Plaid items need a relink); sync's records stay, plus the
@@ -320,7 +320,7 @@ final class SimWorld {
         try await d.store.importPayload(b)
         // The coordinator's `restoredBackup`: what this device owned and no longer holds gets its owner's removal.
         let after = try await d.export().items
-        await d.core.restoredBackup(before: before, after: after, isOn: d.mode != .off)
+        await d.core.restoredBackup(before: before, after: after)
     }
 
     // MARK: The controller: cycles

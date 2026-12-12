@@ -98,11 +98,11 @@ extension DeviceSyncCoordinator {
 
     // MARK: Removals made here
 
-    /// A bank or imported statement was removed here: the other device removes it too. With sync off (`isOn` false),
-    /// only what this device owns (its banks on the iPhone, the statements it imported), delivered once sync is on
+    /// A bank or imported statement was removed here: the other device removes it too. With sync off, only what this
+    /// device owns (its banks on the iPhone, the statements it imported), delivered once sync is on
     /// again: only the owner can say an item is gone. Its removal of the other device's data isn't kept while off: each
     /// keeps what it has. Nothing is recorded where sync was never on, nor with sync on before the state is loaded.
-    public func recordRemoval(itemID: String, isOn: Bool) {
+    public func recordRemoval(itemID: String) {
         guard let host, !host.isDemo else { return }
         let now = environment.now()
         if isOn {
@@ -118,7 +118,7 @@ extension DeviceSyncCoordinator {
     /// device's ID and an owner's removal of each item it held and owned, so the other device lets its copies go once
     /// they sync again. Stopped by a bank that couldn't be removed: an owner's removal of each bank already removed.
     /// Nothing is recorded where sync was never on.
-    public func deletedAllData(_ outcome: DeviceSyncDeleteAll, isOn: Bool) {
+    public func deletedAllData(_ outcome: DeviceSyncDeleteAll) {
         guard let host, !host.isDemo, (isOn ? state : savedStateWhileOff()) != nil else { return }
         let now = environment.now()
         changeOutside { $0 = outcome.syncState(from: $0, now: now) }
@@ -126,7 +126,7 @@ extension DeviceSyncCoordinator {
 
     /// A backup replaced the store's items (`before`, then `after`): each item this device owned that's gone gets an
     /// owner's removal, on or off, so the other device lets its copy go. Nothing is recorded where sync was never on.
-    public func restoredBackup(before: [Item], after: [Item], isOn: Bool) {
+    public func restoredBackup(before: [Item], after: [Item]) {
         guard let host, !host.isDemo, (isOn ? state : savedStateWhileOff()) != nil else { return }
         let now = environment.now()
         changeOutside { $0.recordRemovalsOfOwnedItemsGone(before: before, after: after, now: now) }

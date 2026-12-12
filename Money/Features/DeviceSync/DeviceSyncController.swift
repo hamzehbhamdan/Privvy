@@ -53,8 +53,9 @@ final class DeviceSyncController {
     // MARK: State for Settings (views read it; it changes only through `setMode`, `turnOff` and the other actions,
     // and the writers below)
 
-    private(set) var mode: DeviceSyncMode = DeviceSyncController.savedMode()
-    var isOn: Bool { mode != .off }
+    /// The coordinator's: set only through `saveMode`, which keeps it for the next launch.
+    var mode: DeviceSyncMode { core.mode }
+    var isOn: Bool { core.isOn }
     /// When a merge with the other device was last saved. Only a merge counts, never a send or a fetch.
     private(set) var lastSyncedAt: Date?
     /// "iPhone" or "Mac" once this device is bound to the other one. Never a device's own name.
@@ -271,6 +272,7 @@ final class DeviceSyncController {
     init(canHoldBankLinks: Bool) {
         core = DeviceSyncCoordinator(role: Device.isMac ? .mac : .phone, canHoldBankLinks: canHoldBankLinks,
                                      keyrings: AppProfile.keyringStore(), environment: .live(deviceName: Device.model))
+        core.mode = Self.savedMode()
         core.storage = self
         core.screen = self
         core.transports = self
@@ -541,7 +543,7 @@ final class DeviceSyncController {
 
     /// For DeviceSync's own use; views call setMode/turnOff/scanned/showJoinCode/syncNow/undoFirstSync.
     func saveMode(_ m: DeviceSyncMode) {
-        mode = m
+        core.mode = m
         AppProfile.defaults.set(m.rawValue, forKey: Self.modeKey)
     }
 

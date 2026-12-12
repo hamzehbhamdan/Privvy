@@ -283,28 +283,30 @@ struct DeviceSyncCoordinatorTests {
     /// device owns; a saved state of another role is left alone.
     @Test func recordRemovalRecordsOnlyWhereSyncWasOn() throws {
         let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
-        phone.core.recordRemoval(itemID: "item-1", isOn: false)
-        phone.core.recordRemoval(itemID: "item-1", isOn: true)
+        phone.core.recordRemoval(itemID: "item-1")
+        phone.setMode(.nearby)
+        phone.core.recordRemoval(itemID: "item-1")
         #expect(phone.saved == nil && phone.core.state == nil)
 
         var s = phone.loadState()
         s.receivedItemIDs = ["item-2", "item-5"]
         phone.saveState(s)
-        phone.core.recordRemoval(itemID: "item-1", isOn: true)
-        phone.core.recordRemoval(itemID: "item-2", isOn: true)
+        phone.core.recordRemoval(itemID: "item-1")
+        phone.core.recordRemoval(itemID: "item-2")
         #expect(phone.saved?.removals["item-1"]?.byOwner == true && phone.saved?.removals["item-2"]?.byOwner == false)
 
+        phone.setMode(.off)
         try phone.relaunch()
         #expect(phone.core.state == nil)
-        phone.core.recordRemoval(itemID: "item-3", isOn: false)
-        phone.core.recordRemoval(itemID: "item-2", isOn: false)
-        phone.core.recordRemoval(itemID: "item-5", isOn: false)
+        phone.core.recordRemoval(itemID: "item-3")
+        phone.core.recordRemoval(itemID: "item-2")
+        phone.core.recordRemoval(itemID: "item-5")
         #expect(phone.saved?.removals["item-3"]?.byOwner == true && phone.core.state?.removals["item-3"] != nil)
         #expect(phone.saved?.removals.count == 3 && phone.saved?.removals["item-5"] == nil)
 
         phone.saveState(DeviceSyncState(deviceID: "sim-mac-a", role: .mac))
         try phone.relaunch()
-        phone.core.recordRemoval(itemID: "item-4", isOn: false)
+        phone.core.recordRemoval(itemID: "item-4")
         #expect(phone.saved?.role == .mac && phone.saved?.removals.isEmpty == true && phone.core.state == nil)
     }
 
@@ -314,8 +316,7 @@ struct DeviceSyncCoordinatorTests {
     @Test func deletedAllDataKeepsOnlyWhatTheOtherDeviceNeeds() throws {
         let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
         let bank = Item(id: "item-1", institutionName: "Test Bank")
-        phone.core.deletedAllData(DeviceSyncDeleteAll(held: [bank], removed: ["item-1"], failed: [], storeError: nil),
-                                  isOn: false)
+        phone.core.deletedAllData(DeviceSyncDeleteAll(held: [bank], removed: ["item-1"], failed: [], storeError: nil))
         #expect(phone.saved == nil && phone.core.state == nil)
 
         var s = phone.loadState()
@@ -326,19 +327,17 @@ struct DeviceSyncCoordinatorTests {
         let stopped = DeviceSyncDeleteAll(held: [bank, Item(id: "item-2", institutionName: "Test Bank")],
                                           removed: ["item-1"], failed: [Item(id: "item-2", institutionName: "Test Bank")],
                                           storeError: nil)
-        phone.core.deletedAllData(stopped, isOn: false)
+        phone.core.deletedAllData(stopped)
         #expect(phone.saved?.peerDeviceID == "sim-mac-a" && phone.saved?.removals.keys.sorted() == ["item-1"])
 
-        phone.core.deletedAllData(DeviceSyncDeleteAll(held: [bank], removed: ["item-1"], failed: [], storeError: nil),
-                                  isOn: false)
+        phone.core.deletedAllData(DeviceSyncDeleteAll(held: [bank], removed: ["item-1"], failed: [], storeError: nil))
         let after = try #require(phone.saved)
         #expect(after.deviceID == "sim-iphone-a" && after.peerDeviceID == nil && after.sessionID != "session-1")
         #expect(after.removals["item-1"]?.byOwner == true && phone.core.state?.removals["item-1"] != nil)
 
         phone.saveState(DeviceSyncState(deviceID: "sim-mac-a", role: .mac))
         try phone.relaunch()
-        phone.core.deletedAllData(DeviceSyncDeleteAll(held: [bank], removed: ["item-1"], failed: [], storeError: nil),
-                                  isOn: false)
+        phone.core.deletedAllData(DeviceSyncDeleteAll(held: [bank], removed: ["item-1"], failed: [], storeError: nil))
         #expect(phone.saved?.role == .mac && phone.saved?.removals.isEmpty == true && phone.core.state == nil)
     }
 
@@ -348,23 +347,25 @@ struct DeviceSyncCoordinatorTests {
         let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
         let mine = Item(id: "item-1", institutionName: "Test Bank"), kept = Item(id: "item-2", institutionName: "Test Bank")
         let theirs = Item(id: "import:3", institutionName: "Test Import")
-        phone.core.restoredBackup(before: [mine], after: [], isOn: false)
+        phone.core.restoredBackup(before: [mine], after: [])
         #expect(phone.saved == nil && phone.core.state == nil)
 
         var s = phone.loadState()
         s.receivedItemIDs = ["import:3"]
         phone.saveState(s)
-        phone.core.restoredBackup(before: [mine, kept, theirs], after: [kept], isOn: true)
+        phone.setMode(.nearby)
+        phone.core.restoredBackup(before: [mine, kept, theirs], after: [kept])
         #expect(phone.saved?.removals.keys.sorted() == ["item-1"] && phone.saved?.removals["item-1"]?.byOwner == true)
 
+        phone.setMode(.off)
         try phone.relaunch()
         let other = Item(id: "item-4", institutionName: "Test Bank")
-        phone.core.restoredBackup(before: [kept, other], after: [kept], isOn: false)
+        phone.core.restoredBackup(before: [kept, other], after: [kept])
         #expect(phone.saved?.removals.keys.sorted() == ["item-1", "item-4"])
 
         phone.saveState(DeviceSyncState(deviceID: "sim-mac-a", role: .mac))
         try phone.relaunch()
-        phone.core.restoredBackup(before: [kept, other], after: [], isOn: false)
+        phone.core.restoredBackup(before: [kept, other], after: [])
         #expect(phone.saved?.role == .mac && phone.saved?.removals.isEmpty == true && phone.core.state == nil)
     }
 
