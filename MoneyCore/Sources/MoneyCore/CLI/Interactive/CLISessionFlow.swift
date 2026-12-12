@@ -5,8 +5,8 @@
 //   goes again, this time letting the app ask for Touch ID (`unlock` and `settings set` always ask);
 // - after a stop, the one response that follows ends the request: an answer that won the race is shown as it is;
 // - `lock` never starts Finances (as the one-shot `lock`); with Finances not running it's answered as already locked;
-// - `status` after every request, as the keepalive when the session is idle, and when Finances says its lock changed;
-//   none ever starts Finances;
+// - `status` after every request, and as the keepalive when the session is idle (every few seconds while the status
+//   says Locked, so an unlock made elsewhere shows); neither ever starts Finances;
 // - after a lost connection the next question starts a new conversation, saying so once: that Finances restarted when
 //   it went away, or that the connection was lost when it may not have;
 // - a request stopped while Finances is still being reached never went out, and leaves the conversation as it was;
@@ -45,6 +45,10 @@ public struct CLISessionFlow: Equatable, Sendable {
 
     /// How long the session waits for the person before it sends `status` to keep the connection.
     public static let keepaliveInterval: Duration = .seconds(60)
+    /// The wait while the status says Locked, so an unlock made elsewhere (Touch ID in the window, another `finances`)
+    /// shows within it. 3 s is about the time it takes to get back to the terminal, and each look is cheap: `status`
+    /// never asks for Touch ID, and Finances' access check only reads, so it uses nothing up.
+    public static let lockedKeepaliveInterval: Duration = .seconds(3)
 
     /// The app's last `status`, for the status line; nil until one came, or after one was refused.
     public private(set) var status: CLIStatus?
@@ -73,8 +77,6 @@ public struct CLISessionFlow: Equatable, Sendable {
     private var queued: CLIRequest?
     /// The cancel frame went out for the person's request on the wire.
     private var stopping = false
-    /// The lock changed while the session's own `status` was out: another goes after it.
-    private var statusAgain = false
     /// The next question starts a new conversation.
     private var newChat = true
     /// What the next question says about the conversation starting over.
@@ -95,6 +97,10 @@ public struct CLISessionFlow: Equatable, Sendable {
     public var isIdle: Bool { wire == .none && queued == nil }
     /// Something is out, so the engine watches the connection for its answer.
     public var awaitingAnswer: Bool { wire != .none }
+    /// How long the keepalive waits now: the short wait while the status line says Locked.
+    public var keepaliveWait: Duration {
+        running && status?.cliLocked == true ? Self.lockedKeepaliveInterval : Self.keepaliveInterval
+    }
 
     private var isUserOnWire: Bool {
         if case .user = wire { return true }
@@ -157,14 +163,6 @@ public struct CLISessionFlow: Equatable, Sendable {
         return [.send(Self.statusRequest, mayLaunch: false)]
     }
 
-    /// Finances said the command line's lock changed (`CLINames.lockNotice`): `status` now, as the keepalive, so the
-    /// status line shows it at once. One already out may have been answered before the change, so another follows it;
-    /// the person's request, out or waiting, is followed by one anyway.
-    public mutating func lockChanged() -> [Effect] {
-        if wire == .status { statusAgain = true }
-        return keepalive()
-    }
-
     // MARK: What happened
 
     /// The answer to the request on the wire.
@@ -176,8 +174,7 @@ public struct CLISessionFlow: Equatable, Sendable {
             wire = .none
             answered()
             if case .status(let s)? = response.data { status = s } else { status = nil }
-            defer { statusAgain = false }
-            return queued == nil && statusAgain ? keepalive() : sendQueued()
+            return sendQueued()
         case .user(let request):
             answered()
             if !stopping, !request.interactive, request.op.needsUnlock, response.error?.mayAskForTouchID == true {

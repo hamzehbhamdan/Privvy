@@ -315,39 +315,29 @@ struct CLISessionFlowTests {
         #expect(f.running)
     }
 
-    /// Finances says its lock changed (an unlock in its window or from another `finances`): the status goes now, not
-    /// at the next keepalive, so the status line shows the unlock at once.
-    @Test func aLockChangeAsksForTheStatusAtOnce() {
+    /// While the status line says Locked, the keepalive looks every few seconds, so an unlock made elsewhere (Touch ID
+    /// in the window, another `finances`) shows within them; otherwise it waits a minute. It's the same `status`, which
+    /// never asks for Touch ID.
+    @Test func theKeepaliveLooksOftenWhileLocked() {
         var f = Flow()
-        let locked = status(locked: true), unlocked = status()
+        #expect(f.keepaliveWait == Flow.keepaliveInterval)
         _ = f.keepalive()
-        _ = f.received(statusResponse(locked))
-        #expect(f.lockChanged() == [sendStatus])
-        #expect(f.received(statusResponse(unlocked)) == [])
-        #expect(f.status == unlocked && f.isIdle)
-
-        // A status already out may have been answered before the change: another follows it, once.
+        _ = f.received(statusResponse(status(locked: true)))
+        #expect(f.keepaliveWait == Flow.lockedKeepaliveInterval)
+        #expect(Flow.lockedKeepaliveInterval <= .seconds(5) && Flow.keepaliveInterval == .seconds(60))
+        #expect(f.keepalive() == [sendStatus])
+        _ = f.received(statusResponse(status()))
+        #expect(f.keepaliveWait == Flow.keepaliveInterval)
         _ = f.keepalive()
-        #expect(f.lockChanged() == [])
-        #expect(f.received(statusResponse(locked)) == [sendStatus])
-        #expect(f.received(statusResponse(unlocked)) == [])
-        #expect(f.status == unlocked && f.isIdle)
+        _ = f.received(statusResponse(status(unlockFor: "off")))
+        #expect(f.keepaliveWait == Flow.keepaliveInterval)
 
-        // The person's request out, or waiting behind a status: the status after it covers the change.
-        _ = f.start(.summary, CLIArgs())
-        #expect(f.lockChanged() == [])
-        #expect(f.received(ok(.summary)) == [.finished(.response(ok(.summary))), sendStatus])
-        _ = f.received(statusResponse(unlocked))
-        for lockFirst in [false, true] {
-            _ = f.keepalive()
-            if lockFirst { #expect(f.lockChanged() == []) }
-            _ = f.start(.summary, CLIArgs())
-            if !lockFirst { #expect(f.lockChanged() == []) }
-            #expect(f.received(statusResponse(locked)) == [.send(request(.summary), mayLaunch: true)])
-            #expect(f.received(ok(.summary)) == [.finished(.response(ok(.summary))), sendStatus])
-            #expect(f.received(statusResponse(unlocked)) == [])
-            #expect(f.isIdle && f.status == unlocked)
-        }
+        // Locked, then Finances quit: the status line says it isn't running, not Locked.
+        _ = f.keepalive()
+        _ = f.received(statusResponse(status(locked: true)))
+        _ = f.keepalive()
+        _ = f.notRunning()
+        #expect(f.keepaliveWait == Flow.keepaliveInterval)
     }
 
     @Test func aStatusThatFailsSaysWhyAndDoesntCallFinancesStopped() {

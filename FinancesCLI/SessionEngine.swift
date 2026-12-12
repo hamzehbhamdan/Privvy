@@ -8,7 +8,6 @@
 import Darwin
 import Foundation
 import MoneyCore
-import notify
 
 final class SessionEngine {
     enum Event {
@@ -53,9 +52,6 @@ final class SessionEngine {
     private var flushAt: ContinuousClock.Instant?
     /// When the terminal last sent bytes.
     private var lastInputAt: ContinuousClock.Instant = .now
-    /// Readable when Finances posts that the command line's lock changed; -1 if it can't be watched, and then the
-    /// keepalive brings the change within a minute.
-    private let lockNotice: Int32
 
     private static let escapeWait: Duration = .milliseconds(50)
     /// After a connection is lost, the keepalive looks again this soon, to learn whether Finances is still running.
@@ -67,9 +63,6 @@ final class SessionEngine {
     init(invocation: CLIInvocation, terminal: Terminal) {
         self.invocation = invocation
         self.terminal = terminal
-        var fd: Int32 = -1, token: Int32 = 0
-        let name = CLINames.lockNotice(testProfile: invocation.testProfile)
-        lockNotice = notify_register_file_descriptor(name, &fd, 0, &token) == NOTIFY_STATUS_OK ? fd : -1
     }
 
     /// The person's request is waiting or out (one at a time).
@@ -115,7 +108,7 @@ final class SessionEngine {
             if flow.awaitingAnswer, let deadline = answerDeadline, now >= deadline {
                 perform(lose(.timedOut))
             } else if flow.isIdle, now >= keepaliveAt {
-                keepaliveAt = now + CLISessionFlow.keepaliveInterval
+                keepaliveAt = now + flow.keepaliveWait
                 perform(flow.keepalive())
                 if events.isEmpty { return .tick }
             }
@@ -135,8 +128,7 @@ final class SessionEngine {
             let socket = connection?.descriptor ?? -1
             var fds = [pollfd(fd: STDIN_FILENO, events: Int16(POLLIN), revents: 0),
                        pollfd(fd: terminal.wakeDescriptor, events: Int16(POLLIN), revents: 0),
-                       pollfd(fd: socket, events: Int16(POLLIN), revents: 0),
-                       pollfd(fd: lockNotice, events: Int16(POLLIN), revents: 0)]
+                       pollfd(fd: socket, events: Int16(POLLIN), revents: 0)]
             let n = poll(&fds, nfds_t(fds.count), Self.milliseconds(until: wake))
             if n < 0 {
                 if errno == EINTR { continue }
@@ -156,12 +148,6 @@ final class SessionEngine {
             if socket >= 0, fds[2].revents & ready != 0 {
                 readConnection()
                 return events.isEmpty ? .tick : events.removeFirst()
-            }
-            if fds[3].revents & Int16(POLLIN) != 0 {
-                // Each notice is the token, 4 bytes; read them all, then ask for the status now.
-                var notices = [UInt8](repeating: 0, count: 64)
-                _ = notices.withUnsafeMutableBytes { Darwin.read(lockNotice, $0.baseAddress, $0.count) }
-                perform(flow.lockChanged())
             }
         }
     }
@@ -193,8 +179,9 @@ final class SessionEngine {
             return
         }
         answerDeadline = nil
-        keepaliveAt = .now + CLISessionFlow.keepaliveInterval
         perform(flow.received(response))
+        // After the flow has the answer: a status that says Locked shortens the wait.
+        keepaliveAt = .now + flow.keepaliveWait
     }
 
     // MARK: Performing the flow's effects
@@ -282,11 +269,11 @@ final class SessionEngine {
             perform(flow.connected(fresh: fresh))
             perform(transmit(next.request, on: c))
         case .notRunning:
-            keepaliveAt = .now + CLISessionFlow.keepaliveInterval
             perform(flow.notRunning())
+            keepaliveAt = .now + flow.keepaliveWait
         case .failed(let error):
-            keepaliveAt = .now + CLISessionFlow.keepaliveInterval
             perform(flow.failed(error))
+            keepaliveAt = .now + flow.keepaliveWait
         }
     }
 

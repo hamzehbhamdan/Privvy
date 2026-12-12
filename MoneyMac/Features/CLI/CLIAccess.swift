@@ -2,7 +2,6 @@
 // socket server asks it about every request; Settings and Lock Finances change it.
 import Foundation
 import MoneyCore
-import notify
 import os
 
 private let log = Logger(subsystem: "com.example.money", category: "cli")
@@ -94,17 +93,14 @@ final class CLIAccess {
         refresh()
     }
 
-    /// Re-reads the unlock state from the policy. Only writes what changed, so views don't redraw for nothing. A
-    /// change is posted (`CLINames.lockNotice`), so an open `finances` session shows it at once.
+    /// Re-reads the unlock state from the policy. Only writes what changed, so views don't redraw for nothing.
     func refresh() {
         let now = ContinuousClock.now
         let unlocked = policy.isUnlocked(now: now)
         let until = policy.unlockedUntil(now: now)
-        let changed = unlocked != isUnlocked || until != unlockedUntil
         if unlocked != isUnlocked { isUnlocked = unlocked }
         if until != unlockedUntil { unlockedUntil = until }
         scheduleExpiry(unlocked: unlocked, until: until)
-        if changed { notify_post(CLINames.lockNotice(testProfile: AppProfile.isSyncTest)) }
     }
 
     /// Wakes once when the timed unlock should have run out, as the policy reports it. Left alone while that time

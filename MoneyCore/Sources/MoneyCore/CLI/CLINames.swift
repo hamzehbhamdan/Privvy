@@ -38,13 +38,6 @@ public enum CLINames {
         testProfile ? "finances-test.instance.lock" : "finances.instance.lock"
     }
 
-    /// The Darwin notification Finances posts when the command line's lock changes (an unlock, a lock, the unlock
-    /// running out), so an open session asks for `status` at once. It carries nothing but its name, and says nothing
-    /// `status` doesn't.
-    public static func lockNotice(testProfile: Bool) -> String {
-        testProfile ? "\(group).test.lock-changed" : "\(group).lock-changed"
-    }
-
     /// A lock file's path: beside the socket, in the group container.
     public static func lockPath(container: URL, name: String) -> String {
         container.appendingPathComponent(name).path
