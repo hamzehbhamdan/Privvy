@@ -324,10 +324,11 @@ public final class AskEngine {
     }
 
     /// A reply with no words in it (the model sometimes answers "- $82.98") becomes the tool's own sentence,
-    /// which is built from the same numbers.
+    /// which is built from the same numbers. A result with no source (an error, or `calculate`'s workings) is never
+    /// that sentence: the reply is then checked as it stands.
     static func repaired(_ text: String, results: [AskResult]) -> String {
         let words = text.split { !$0.isLetter }.filter { $0.count > 1 }
-        let plain = results.filter { $0.chart == nil }
+        let plain = results.filter { $0.chart == nil && $0.source != nil }
         guard words.count < 2, plain.count == 1 else { return text }
         return plain[0].sentence
     }

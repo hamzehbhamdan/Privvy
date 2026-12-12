@@ -182,6 +182,19 @@ struct AskEngineTests {
         #expect(a.text == Self.incomeSentence)
     }
 
+    /// A tool's error is never shown, not even for a reply too short for anything else to stand in: the answer is
+    /// the one the same reply gets when no tool was called.
+    @Test func aToolErrorNeverStandsInForAWordlessReply() async throws {
+        let outOfRange = OllamaToolCall(name: "findTransactions", arguments: ["words": "coffee", "minDollars": .number(1e300)])
+        for reply in ["Sorry.", "$0"] {
+            let erred = try #require(await AskEngine(apple: Apple { _, call in await call(outOfRange); return reply })
+                .ask("Find my coffee purchases", insights: insights))
+            let quiet = try #require(await AskEngine(apple: Apple { _, _ in reply }).ask("Find my coffee purchases", insights: insights))
+            #expect(!erred.text.contains("out of range"), "\(reply)")
+            #expect(erred.text == quiet.text && erred.provenance == quiet.provenance, "\(reply)")
+        }
+    }
+
     @Test func theirModelsMadeUpFigureIsNotShown() async throws {
         let engine = AskEngine(apple: Self.noModel)
         let local = Local(client: Script(answer: "You have $123.45 left."))
