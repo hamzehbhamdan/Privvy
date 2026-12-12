@@ -229,6 +229,78 @@ struct AskEngineTests {
         #expect(a.note == "Gemma's answer had figures that didn't come from your data, so it isn't shown.")
     }
 
+    // MARK: The trace (for the Ask eval; the app never reads it)
+
+    @Test func traceRecordsOwnModelCalls() async throws {
+        let engine = AskEngine(apple: Self.noModel)
+        let reply = "You took in $3,000.00 in November."
+        let local = Local(client: Script(call: Self.lastMonthsIncome, answer: reply))
+        _ = try #require(await engine.ask("How much did I earn last month?", insights: insights, local: local))
+        #expect(engine.lastTrace.calls.map(\.tool) == ["income"])
+        let call = try #require(engine.lastTrace.calls.first)
+        #expect(call.figures.contains(300_000) && !call.refused && !call.skipped)
+        #expect(call.arguments.contains("2026-11-01"))
+        #expect(engine.lastTrace.modelText == reply)
+        #expect(engine.lastTrace.replaced == nil)
+        #expect(engine.lastTrace.rounds == 2)
+    }
+
+    @Test func traceNotesMadeUpFigure() async throws {
+        let engine = AskEngine(apple: Self.noModel)
+        let local = Local(client: Script(call: Self.lastMonthsIncome, answer: "You have $123.45 left."))
+        _ = await engine.ask("How much did I earn last month?", insights: insights, local: local)
+        #expect(engine.lastTrace.replaced == .madeUpFigure)
+        #expect(engine.lastTrace.modelText == "You have $123.45 left.")
+    }
+
+    @Test func traceNotesNoModelAnswer() async throws {
+        let engine = AskEngine(apple: Self.noModel)
+        let local = Local(client: Script(answer: ""))
+        _ = await engine.ask("How much did I spend last month?", insights: insights, local: local)
+        #expect(engine.lastTrace.replaced == .noModelAnswer)
+    }
+
+    @Test func traceStartsOverWithEachQuestion() async throws {
+        let engine = AskEngine(apple: Self.noModel)
+        let local = Local(client: Script(call: Self.lastMonthsIncome, answer: "You took in $3,000.00 in November."))
+        _ = await engine.ask("How much did I earn last month?", insights: insights, local: local)
+        _ = await engine.ask("hi", insights: insights, local: local)
+        #expect(engine.lastTrace == AskTrace())
+    }
+
+    final class Offers: @unchecked Sendable {
+        private let lock = NSLock()
+        private var items: [[String]] = []
+        var value: [[String]] { lock.lock(); defer { lock.unlock() }; return items }
+        func add(_ x: [String]) { lock.lock(); items.append(x); lock.unlock() }
+    }
+
+    /// Records the tools Ollama is offered.
+    final class Spy: OllamaChatting, @unchecked Sendable {
+        private let seen = Offers()
+        var offered: [[String]] { seen.value }
+        func reply(model: String, messages: [OllamaMessage], tools: [OllamaTool], options: OllamaClient.ChatOptions) async throws
+            -> OllamaMessage {
+            seen.add(tools.map(\.name))
+            return OllamaMessage(role: .assistant, content: "Nothing to add.")
+        }
+    }
+
+    @Test func onlyToolsLimitsWhatOllamaSees() async throws {
+        let engine = AskEngine(apple: Self.noModel)
+        engine.onlyTools = ["income"]
+        let spy = Spy()
+        _ = await engine.ask("How much did I earn last month?", insights: insights, local: Local(client: spy))
+        #expect(spy.offered.first == ["income"])
+    }
+
+    @Test func withoutOnlyToolsOllamaSeesEveryTool() async throws {
+        let engine = AskEngine(apple: Self.noModel)
+        let spy = Spy()
+        _ = await engine.ask("How much did I earn last month?", insights: insights, local: Local(client: spy))
+        #expect(spy.offered.first == AskTool.all.map(\.name))
+    }
+
     // MARK: The chat so far
 
     /// Apple Intelligence starts a new session after six exchanges, so its window never fills.

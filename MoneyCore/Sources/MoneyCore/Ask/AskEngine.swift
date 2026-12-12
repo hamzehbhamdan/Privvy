@@ -60,6 +60,10 @@ public final class AskEngine {
     private var started = Date()
     /// What the person's own model is doing, for the line under the question ("Adding up your spending").
     public private(set) var progress: String?
+    /// What happened inside the last question, for the Ask eval. The app never reads it.
+    @ObservationIgnored public private(set) var lastTrace = AskTrace()
+    /// Offers the person's own model only these tools, when set. For the Ask eval's oracle runs; nil in the app.
+    @ObservationIgnored public var onlyTools: Set<String>? = nil
 
     private let apple: any AskAppleModel
     private var session: (any AskAppleSession)?
@@ -101,6 +105,7 @@ public final class AskEngine {
         let before = messages.last
         messages.append(message)
         thinking = true
+        lastTrace = AskTrace()
         defer { thinking = false; progress = nil }
         let data = AskData(insights: insights, matcher: matcher)
         // A sync or edit since the session began means its tools hold old numbers: start over.
@@ -233,7 +238,7 @@ public final class AskEngine {
             data.engine = .ollama(model)
             let history = messages.dropLast().filter { !$0.recap.isEmpty && !$0.pending && !$0.smallTalk }
                 .map { (question: $0.question, answer: $0.recap) }
-            let asker = OllamaAsk(model: model, think: think, client: local.client)
+            let asker = OllamaAsk(model: model, think: think, client: local.client, only: onlyTools)
             // The one period a question names wins over the model's dates (small models get "this month" wrong),
             // unless the question compares periods and needs both.
             let range = OllamaAsk.comparesPeriods(question) ? nil : named
@@ -241,17 +246,23 @@ public final class AskEngine {
                                                  context: AskContext(question: question, range: range, previous: previousQuestion),
                                                  known: knownFigures) { [weak self] in self?.progress = $0 }
             progress = nil
+            lastTrace = outcome.trace
+            lastTrace.modelText = outcome.text.isEmpty ? nil : outcome.text
             guard !outcome.text.isEmpty else {
+                lastTrace.replaced = .noModelAnswer
                 note("\(name) didn't finish an answer, so this one was worked out another way.")
                 return .failed
             }
             guard let text = checked(outcome.text, results: outcome.results, ownModel: true) else {
+                lastTrace.replaced = .madeUpFigure
                 note("\(name)'s answer had figures that didn't come from your data, so it isn't shown.")
                 return .failed
             }
+            if text != outcome.text { lastTrace.replaced = .madeUpFigure }
             return .answered(text, outcome.results, model: model)
         } catch {
             progress = nil
+            lastTrace.replaced = .noModelAnswer
             note("\(name) couldn't answer: \(error.localizedDescription)")
             return .failed
         }

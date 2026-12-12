@@ -11,6 +11,8 @@ public struct OllamaAsk {
     /// For a model that can reason first: whether it should. Nil for models that can't.
     let think: Bool?
     let client: any OllamaChatting
+    /// Only these tools are offered, when set (the Ask eval's oracle runs). Nil in the app: every tool.
+    var only: Set<String>? = nil
 
     /// Tool rounds before the model must answer with what it has.
     static let maxRounds = 8
@@ -22,6 +24,8 @@ public struct OllamaAsk {
     struct Outcome {
         var text: String
         var results: [AskResult]
+        /// The calls it made and the rounds it took, for the Ask eval.
+        var trace = AskTrace()
     }
 
     /// `known` is every figure the chat's tools have produced so far, so `calculate` can tell a real figure from a
@@ -37,33 +41,37 @@ public struct OllamaAsk {
         var results: [AskResult] = []
         var figures = known
         var corrections = 0
+        var trace = AskTrace()
+        let offered = only.map { set in Self.tools.filter { set.contains($0.name) } } ?? Self.tools
+        let offeredNames = Set(offered.map(\.name))
         let options = OllamaClient.ChatOptions(temperature: 0.2, contextTokens: 16_384, think: think, timeout: 300)
         for round in 0...Self.maxRounds {
             await progress(round == 0 ? "Thinking it through" : "Working it out")
             // The last round gets no tools, so the model answers with what it has.
-            let tools = round < Self.maxRounds ? Self.tools : []
+            let tools = round < Self.maxRounds ? offered : []
             Self.trace("round \(round): asking")
             let reply = try await client.reply(model: model, messages: messages, tools: tools, options: options)
+            trace.rounds += 1
             Self.trace("round \(round): \(reply.toolCalls?.map(\.function.name).joined(separator: ", ") ?? "answer")")
             var calls = reply.toolCalls ?? []
-            if calls.isEmpty, !tools.isEmpty, let written = OllamaToolCall.writtenAsText(reply.content, tools: Self.toolNames) { calls = [written] }
+            if calls.isEmpty, !tools.isEmpty, let written = OllamaToolCall.writtenAsText(reply.content, tools: offeredNames) { calls = [written] }
             guard !calls.isEmpty, !tools.isEmpty else {
                 // Without the workings a small model leaves in: a call written out, talk about tools, a pasted result.
                 let text = AnswerCheck.withoutWorkings(OllamaClient.withoutThinking(reply.content), tools: Self.toolNames)
                 // JSON on its own isn't an answer.
-                if text.hasPrefix("["), JSONValue.parse(text) != nil { return Outcome(text: "", results: results) }
+                if text.hasPrefix("["), JSONValue.parse(text) != nil { return Outcome(text: "", results: results, trace: trace) }
                 // It looked things up, then left nothing but workings, or answered as if the question were small talk
                 // (llama3.1 copies the instructions' "I can help with..." line): ask again, then give up so another
                 // answer is used.
                 if !results.isEmpty, text.isEmpty || Self.isSmallTalkReply(text) {
-                    guard corrections < Self.maxCorrections, round < Self.maxRounds else { return Outcome(text: "", results: results) }
+                    guard corrections < Self.maxCorrections, round < Self.maxRounds else { return Outcome(text: "", results: results, trace: trace) }
                     corrections += 1
                     Self.trace("answer ignored the tool results; asking again")
                     messages.append(.init(role: .assistant, content: reply.content))
                     messages.append(.init(role: .user, content: "Answer my question from the tool results above, in one or two sentences."))
                     continue
                 }
-                if text.isEmpty { return Outcome(text: "", results: results) }
+                if text.isEmpty { return Outcome(text: "", results: results, trace: trace) }
                 // It looked this question up but answered with figures from an earlier answer only (a small model may
                 // repeat the last reply): ask again.
                 let fresh = results.filter { $0.source != nil }.flatMap { AnswerCheck.amounts(in: $0.detail) }
@@ -84,7 +92,7 @@ public struct OllamaAsk {
                     messages.append(.init(role: .user, content: Self.correction(unsupported)))
                     continue
                 }
-                return Outcome(text: text, results: results)
+                return Outcome(text: text, results: results, trace: trace)
             }
             messages.append(.init(role: .assistant, content: reply.content, toolCalls: calls))
             for call in calls.prefix(6) {
@@ -93,11 +101,13 @@ public struct OllamaAsk {
                                           known: figures)
                 Self.trace("\(call.function.name) \(call.function.arguments.jsonText)\(r.isError ? " refused" : "")")
                 results.append(r)
+                trace.calls.append(.init(tool: call.function.name, arguments: call.function.arguments.jsonText, detail: r.detail,
+                                         figures: (r.source?.figures ?? []) + AnswerCheck.amounts(in: r.detail), refused: r.isError))
                 figures += AnswerCheck.amounts(in: r.detail) + AnswerCheck.amounts(in: r.sentence)
                 messages.append(.init(role: .tool, content: r.detail, toolName: call.function.name))
             }
         }
-        return Outcome(text: "", results: results)
+        return Outcome(text: "", results: results, trace: trace)
     }
 
     /// Debug builds: what the loop is doing (tool names and timings, never data), for checks run from Terminal.
