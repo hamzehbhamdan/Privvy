@@ -47,7 +47,7 @@ struct AskToolsTests {
         Call("merchantProfile", ["name": "Whole Foods"],
              detail: "Whole Foods (category Groceries), all time: $120.00 spent across 3 purchases; average purchase $40.00; first purchase October 2026; most recent purchase December 2026; this month so far $40.00 (1 purchase); last month $60.00 (1 purchase). Answer: You've spent $120.00 at Whole Foods in all, across 3 purchases, $40.00 on average; $40.00 this month so far and $60.00 last month.",
              sentence: "You've spent $120.00 at Whole Foods in all, across 3 purchases, $40.00 on average. This month so far it's $40.00, and last month $60.00. Your purchases there are first in October 2026, most recent in December 2026. It's filed under Groceries."),
-        Call("findTransactions", ["words": "whole foods", "category": "", "period": "allTime", "minDollars": 30],
+        Call("findTransactions", ["words": "whole foods", "category": "", "period": "allTime", "amount": 29.99, "compare": "over"],
              detail: "2 transactions match whole foods over $30.00 in all your history (all dates), $100.00 in all. Answer: I found 2 transactions for whole foods over $30.00 in all your history, $100.00 in all.",
              sentence: "I found 2 transactions for whole foods over $30.00 in all your history, $100.00 in all. The most recent:\n- Dec 2 Whole Foods $40.00\n- Nov 10 Whole Foods $60.00"),
         Call("budgetStatus", ["month": "thisMonth"],
@@ -121,7 +121,7 @@ struct AskToolsTests {
     /// Dollars nothing can count (one cent past what whole cents hold, too) make a bad request, never a crash.
     @Test(arguments: uncountable + [.number(92_233_720_368_547_758.08)])
     func dollarsTooBigToCountAreRefused(_ dollars: JSONValue) async {
-        #expect(Self.numberArguments(dollars: true).map(\.key) == ["minDollars", "maxDollars"])
+        #expect(Self.numberArguments(dollars: true).map(\.key) == ["amount"])
         for (tool, key) in Self.numberArguments(dollars: true) {
             let r = await AskTool.run(tool, arguments: [key: dollars], data: Self.data(), context: AskContext())
             #expect(r.detail == "Error: \(key) is out of range", "\(tool) \(dollars)")
@@ -142,7 +142,7 @@ struct AskToolsTests {
     /// Big numbers that can be counted work as before: dollars just inside what cents hold find nothing above them, and a
     /// whole number past the tool's range is brought into it.
     @Test func bigNumbersThatCanBeCountedStillWork() async {
-        let find = await AskTool.run("findTransactions", arguments: ["words": "", "minDollars": 9e16], data: Self.data(),
+        let find = await AskTool.run("findTransactions", arguments: ["words": "", "amount": 9e16, "compare": "over"], data: Self.data(),
                                      context: AskContext())
         #expect(!find.detail.hasPrefix("Error"))
         let many = await AskTool.run("monthlyTotals", arguments: ["months": 1e18], data: Self.data(), context: AskContext())
@@ -203,7 +203,9 @@ struct AskToolsTests {
         }
         let find = try #require(AskTool.named["findTransactions"]).ollama.parameters
         #expect(find["required"] == ["category", "period", "words"])
-        #expect(find["properties"]?["minDollars"] == ["type": "number", "description": "Smallest amount in dollars; omit for none"])
+        #expect(find["properties"]?["amount"] == ["type": "number", "description": "An amount in dollars; omit for none"])
+        #expect(find["properties"]?["compare"]?["enum"] == ["over", "under", "about", "exactly"])
+        #expect(find["properties"]?["minDollars"] == nil && find["properties"]?["maxDollars"] == nil)
         let netWorth = try #require(AskTool.named["netWorth"]).ollama.parameters
         #expect(netWorth["properties"]?["range"]
             == ["type": "string", "enum": ["1W", "1M", "3M", "6M", "1Y", "all"], "description": "Range: 1W, 1M, 3M, 6M, 1Y or all"])
@@ -318,6 +320,50 @@ struct AskToolsTests {
                                            context: AskContext(question: "How much did I spend in October?", range: october))
         #expect(r.sentence == "You spent $20.00 in October, in one purchase.")
         #expect(r.range == october)
+    }
+
+    // MARK: Amounts
+
+    /// The question's own amount and direction win over what the model wrote.
+    @Test func questionAmountBeatsModel() async {
+        let r = await AskTool.run("findTransactions", arguments: ["words": "", "category": "", "period": "allTime", "amount": 50, "compare": "under"],
+                                  data: Self.data(), context: AskContext(question: "purchases over $100 last month"))
+        #expect(r.source?.detail.contains("over $100.01") == true, "\(r.source?.detail ?? "")")
+        #expect(r.sentence.contains("over $100.01") && !r.sentence.contains("under"), "\(r.sentence)")
+    }
+
+    /// "About" is within 10%: $40.00 matches $36.00 and $44.00, not $35.99.
+    @Test func aboutMeansTenPercent() async {
+        let txns = [CLIQueriesTests.txn("a", DayKey(2026, 12, 2), 3_600, merchant: "Shop", category: .groceries),
+                    CLIQueriesTests.txn("b", DayKey(2026, 12, 3), 4_400, merchant: "Shop", category: .groceries),
+                    CLIQueriesTests.txn("c", DayKey(2026, 12, 4), 3_599, merchant: "Shop", category: .groceries),
+                    CLIQueriesTests.txn("d", DayKey(2026, 12, 5), 4_401, merchant: "Shop", category: .groceries)]
+        let data = AskData(insights: CLIQueriesTests.insights(transactions: txns))
+        let r = await AskTool.run("findTransactions", arguments: ["words": "", "category": "", "period": "allTime", "amount": 40, "compare": "about"],
+                                  data: data, context: AskContext())
+        #expect(r.sentence.hasPrefix("I found 2 transactions"), "\(r.sentence)")
+        #expect(r.source?.figures == [8_000])
+        #expect(r.sentence.contains("within 10% of $40.00"), "\(r.sentence)")
+    }
+
+    /// An amount with no `compare` means exactly that amount.
+    @Test func noCompareMeansExactly() async {
+        let r = await AskTool.run("findTransactions", arguments: ["words": "", "category": "", "period": "allTime", "amount": 40],
+                                  data: Self.data(), context: AskContext())
+        #expect(r.sentence.hasPrefix("I found 1 transaction"), "\(r.sentence)")
+        #expect(r.source?.figures == [4_000])
+        for compare in ["over", "under"] {
+            let o = await AskTool.run("findTransactions", arguments: ["words": "", "category": "", "period": "allTime", "amount": 40, "compare": .string(compare)],
+                                      data: Self.data(), context: AskContext())
+            #expect(o.source?.figures != [4_000], Comment(rawValue: compare))
+        }
+    }
+
+    /// With no period named, the model is told to search all history, whatever the shared dates instruction says.
+    @Test func findTransactionsPeriodDescriptionSaysAllTime() throws {
+        let period = try #require(AskTool.named["findTransactions"]?.parameters.first { $0.name == "period" })
+        #expect(period.description.contains("use allTime unless the person named a period"))
+        #expect(!period.description.contains("use thisMonth"))
     }
 
     /// "Each month" averages the full months: June to November income is $6,000.00 over 6 months.

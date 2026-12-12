@@ -150,6 +150,7 @@ public struct AskTool: Sendable {
 
 extension AskTool {
     private static let periodNames = AskChoices.periods.map(\.name)
+    private static let compareNames = ["over", "under", "about", "exactly"]
     private static let perNames = ["total", "month"]
     private static let monthNames = ["thisMonth", "lastMonth"]
     private static let windowNames = ["next7Days", "next30Days", "next60Days"]
@@ -201,12 +202,14 @@ extension AskTool {
                 description: "Finds and counts individual transactions by store or purchase words, category, amount and period. Gives the count and the total.",
                 parameters: [Parameter("words", .text, "Store or purchase words, lowercase; empty for none"),
                              Parameter("category", .text, "Category name; empty for any"),
-                             Parameter("minDollars", .number, "Smallest amount in dollars; omit for none", optional: true),
-                             Parameter("maxDollars", .number, "Largest amount in dollars; omit for none", optional: true),
-                             period],
+                             Parameter("amount", .number, "An amount in dollars; omit for none", optional: true),
+                             Parameter("compare", .choice(compareNames),
+                                       "How to read the amount: over, under, about (within 10%) or exactly; omit for exactly", optional: true),
+                             Parameter("period", .choice(periodNames),
+                                       "The period: use allTime unless the person named a period. " + AskChoices.periods.map { "\($0.name) (\($0.about))" }.joined(separator: "; ") + ".")],
                 onDevice: true, progress: "Adding up your spending") { a, data, ctx, _ in
-            await data.findTransactions(words: a.text("words"), category: a.text("category"), minCents: a.dollars("minDollars"),
-                                        maxCents: a.dollars("maxDollars"), period: a.choice("period", in: periodNames), context: ctx)
+            await data.findTransactions(words: a.text("words"), category: a.text("category"), amount: a.dollars("amount"),
+                                        compare: a.choice("compare", in: compareNames), period: a.choice("period", in: periodNames), context: ctx)
         },
         AskTool(name: AskToolName.budgetStatus,
                 description: "The person's budget for a month: plan, spent, projected, free to spend and each category's status.",

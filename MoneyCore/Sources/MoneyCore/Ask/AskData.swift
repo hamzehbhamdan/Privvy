@@ -339,7 +339,9 @@ public struct AskData: Sendable {
     /// Finds individual transactions (spec 8.4 extension) with the list's search (`TransactionFilter`), so over counted
     /// accounts only; the model only picks filters. `merchants` limits it to the places a phrase covers ("coffee" is
     /// every coffee shop, not only rows with the word).
-    func findTransactions(query q: TransactionQuery, merchants: [MerchantCandidate]? = nil, phrase: String? = nil) -> AskResult {
+    /// `within`: the amount an "about" search is around; the sentence says "within 10% of $X" instead of a range.
+    func findTransactions(query q: TransactionQuery, merchants: [MerchantCandidate]? = nil, phrase: String? = nil,
+                          within: Cents? = nil) -> AskResult {
         let result = TransactionFilter(query: q, places: merchants.map { Set($0.map(\.key)) }).run(insights, today: today)
         let range = q.period?.range(today: today)
         var what: [String] = []
@@ -348,8 +350,10 @@ public struct AskData: Sendable {
         what += q.categoryIDs.map { insights.category($0).name }
         let title = what.isEmpty ? "Transactions" : what.joined(separator: " · ")
         var filters: [String] = []
-        if let lo = q.minCents { filters.append("over \(money(lo))") }
-        if let hi = q.maxCents { filters.append("under \(money(hi))") }
+        if let within { filters.append("within 10% of \(money(within))") } else {
+            if let lo = q.minCents { filters.append("over \(money(lo))") }
+            if let hi = q.maxCents { filters.append("under \(money(hi))") }
+        }
         let when = range.map { $0.phrase(today: today) } ?? "in all your history"
         let about = ([title.lowercased()] + filters).joined(separator: " ")
         let incomeOnly = result.incomeCents > 0 && result.spendingCents == 0
@@ -375,8 +379,12 @@ public struct AskData: Sendable {
                          sentence: sentence, range: range)
     }
 
-    /// `period`: empty (or "allTime") searches all dates. The question's own dates win over it.
-    func findTransactions(words: String, category: String?, minCents: Cents?, maxCents: Cents?,
+    /// The model picks words, a category, an amount and how to read it (`compare`: over, under, about or exactly; an
+    /// amount alone means exactly) and a period; code turns them into cents and dates. The question is read too
+    /// (`QueryParser`, merged by `QueryMerge`), and what it names wins: its amounts, direction and category, and its
+    /// dates (`ctx.range`). Its leftover words are not a purchase, so only the model's words are searched.
+    /// `period`: empty (or "allTime") searches all dates.
+    func findTransactions(words: String, category: String?, amount: Cents?, compare: String = "",
                           period: String = "", context ctx: AskContext = .init()) async -> AskResult {
         var q = TransactionQuery(text: words.trimmingCharacters(in: .whitespaces).lowercased())
         if let category, !category.isEmpty {
@@ -386,26 +394,40 @@ public struct AskData: Sendable {
             default: break
             }
         }
-        if let r = ctx.range {
-            q.period = .between(r)
-        } else if AskChoices.match(period, in: ["allTime"]) == nil, let r = AskChoices.range(period: period, today: today, firstDay: nil) {
+        if AskChoices.match(period, in: ["allTime"]) == nil, let r = AskChoices.range(period: period, today: today, firstDay: nil) {
             q.period = .between(r)
         }
-        if let m = minCents, m >= 0 { q.minCents = m }
-        if let m = maxCents, m >= 0 { q.maxCents = m }
-        return await findTransactions(query: q)
+        var around: Cents?
+        if let a = amount, a >= 0 {
+            switch AskChoices.match(compare, in: ["over", "under", "about", "exactly"]) ?? "exactly" {
+            case "over": q.minCents = a + 1
+            case "under": q.maxCents = max(a - 1, 0)
+            case "about":
+                q.minCents = Cents((Double(a) * 0.9).rounded()); q.maxCents = Cents((Double(a) * 1.1).rounded()); around = a
+            default: q.minCents = a; q.maxCents = a
+            }
+        }
+        let modelQuery = q
+        if !ctx.question.trimmingCharacters(in: .whitespaces).isEmpty {
+            var parsed = QueryParser.parse(ctx.question, today: today, categories: categories)
+            parsed.text = ""
+            q = QueryMerge.combine(parsed: parsed, model: q, request: ctx.question, accounts: insights.ledger.accounts)
+        }
+        if let r = ctx.range { q.period = .between(r) }
+        if q.minCents != modelQuery.minCents || q.maxCents != modelQuery.maxCents { around = nil }
+        return await findTransactions(query: q, within: around)
     }
 
     /// Runs a query whose words may name a kind of purchase: "coffee" finds every coffee shop's rows. Words that
     /// cover no merchant (a note, part of a name) search the text as typed.
-    func findTransactions(query: TransactionQuery) async -> AskResult {
+    func findTransactions(query: TransactionQuery, within: Cents? = nil) async -> AskResult {
         var q = query
-        guard !q.text.isEmpty else { return findTransactions(query: q, merchants: nil) }
+        guard !q.text.isEmpty else { return findTransactions(query: q, merchants: nil, within: within) }
         let phrase = q.text
         let found = await merchants(for: phrase, in: q.period?.range(today: today)).merchants
-        guard !found.isEmpty else { return findTransactions(query: q, merchants: nil) }
+        guard !found.isEmpty else { return findTransactions(query: q, merchants: nil, within: within) }
         q.text = ""
-        return findTransactions(query: q, merchants: found, phrase: phrase)
+        return findTransactions(query: q, merchants: found, phrase: phrase, within: within)
     }
 
     func topMerchants(period: String = "", limit: Int, context ctx: AskContext = .init()) -> AskResult {

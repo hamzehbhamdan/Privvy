@@ -209,7 +209,7 @@ struct AskEngineTests {
     /// A tool's error is never shown, not even for a reply too short for anything else to stand in: the answer is
     /// the one the same reply gets when no tool was called.
     @Test func aToolErrorNeverStandsInForAWordlessReply() async throws {
-        let outOfRange = OllamaToolCall(name: "findTransactions", arguments: ["words": "coffee", "minDollars": .number(1e300)])
+        let outOfRange = OllamaToolCall(name: "findTransactions", arguments: ["words": "coffee", "amount": .number(1e300)])
         for reply in ["Sorry.", "$0"] {
             let erred = try #require(await AskEngine(apple: Apple { _, call in await call(outOfRange); return reply })
                 .ask("Find my coffee purchases", insights: insights))
@@ -221,7 +221,7 @@ struct AskEngineTests {
 
     /// An empty reply from Apple Intelligence is no answer, after a tool's error too: the keyword reading answers.
     @Test func anEmptyReplyIsNoAnswer() async throws {
-        let outOfRange = OllamaToolCall(name: "findTransactions", arguments: ["words": "coffee", "minDollars": .number(1e300)])
+        let outOfRange = OllamaToolCall(name: "findTransactions", arguments: ["words": "coffee", "amount": .number(1e300)])
         for call in [nil, outOfRange] {
             let engine = AskEngine(apple: Apple { _, run in if let call { await run(call) }; return " " })
             let a = try #require(await engine.ask("How much did I earn last month?", insights: insights))
