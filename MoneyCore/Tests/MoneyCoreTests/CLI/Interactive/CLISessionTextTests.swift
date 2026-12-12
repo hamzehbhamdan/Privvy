@@ -254,7 +254,8 @@ struct CLISessionTextTests {
             let plain = { (s: String) in s.replacingOccurrences(of: "\u{1B}\\[[0-9;]*m", with: "",
                                                                  options: .regularExpression) }
             #expect(words(lines.map(plain)) == words(plain(whole).split(separator: "\n").map(String.init)))
-            #expect(lines.count > whole.split(separator: "\n").count)
+            // More lines than the answer has, blank ones included (without the empty one after its last break).
+            #expect(lines.count > whole.split(separator: "\n", omittingEmptySubsequences: false).count - 1)
         }
     }
 
