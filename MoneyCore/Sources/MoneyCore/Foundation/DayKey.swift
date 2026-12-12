@@ -11,8 +11,10 @@ extension Cents {
     public init?(dollars: Double) { self.init(exactly: (dollars * 100).rounded()) }
 
     /// Dollars as typed: "1,000", "$12", "1000.5", "-3", "+3", "(12.00)" (negative), "12,50" (a decimal comma: a comma
-    /// before the last one or two digits, with no point). Read exactly, never through `Double`; a third decimal rounds
-    /// half up, away from zero. Nil for empty text, anything else that isn't an amount, or more than 15 whole digits.
+    /// before the last one or two digits, or at the end, with no point). Read exactly, never through `Double`; a third
+    /// decimal rounds half up, away from zero. Nil for empty text, anything else that isn't an amount, more than 15
+    /// whole digits, or an amount that could be read two ways: a comma after the point ("1.000,50") or commas that don't
+    /// group thousands ("1,2,3", ",500"), so a field shows it as not an amount instead of saving another number.
     public init?(dollars text: String) {
         var s = text.trimmingCharacters(in: .whitespacesAndNewlines)
         var negative = false
@@ -23,13 +25,15 @@ extension Cents {
         s = s.replacingOccurrences(of: "$", with: "").replacingOccurrences(of: " ", with: "")
         if s.hasPrefix("-") { negative.toggle(); s.removeFirst() }
         else if s.hasPrefix("+") { s.removeFirst() }
-        if !s.contains("."), let comma = s.lastIndex(of: ","), (1...2).contains(s.distance(from: comma, to: s.endIndex) - 1) {
+        if let point = s.firstIndex(of: "."), s[point...].contains(",") { return nil }
+        if !s.contains("."), let comma = s.lastIndex(of: ","), (0...2).contains(s.distance(from: comma, to: s.endIndex) - 1) {
             s.replaceSubrange(comma...comma, with: ".")
         }
-        s = s.replacingOccurrences(of: ",", with: "")
         let parts = s.split(separator: ".", omittingEmptySubsequences: false)
         guard parts.count <= 2 else { return nil }
-        let whole = parts[0], frac = parts.count == 2 ? Array(parts[1]) : []
+        let groups = parts[0].split(separator: ",", omittingEmptySubsequences: false)
+        guard groups.count == 1 || (!groups[0].isEmpty && groups.dropFirst().allSatisfy { $0.count == 3 }) else { return nil }
+        let whole = groups.joined(), frac = parts.count == 2 ? Array(parts[1]) : []
         guard whole.allSatisfy(\.isASCIIDigit), frac.allSatisfy(\.isASCIIDigit), !(whole.isEmpty && frac.isEmpty),
               whole.count <= 15 else { return nil }
         var cents = (Int64(whole.isEmpty ? "0" : whole) ?? 0) * 100

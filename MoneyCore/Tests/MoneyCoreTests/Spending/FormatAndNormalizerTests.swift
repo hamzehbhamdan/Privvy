@@ -74,6 +74,17 @@ import Foundation
         #expect(Cents(dollars: "1,") == 100)
     }
 
+    /// An amount that could be read two ways is not an amount (the field shows it as invalid), never a wrong number:
+    /// a comma after the point, or commas that don't group thousands. The other readings stay as they were.
+    @Test func refusesAnAmountThatReadsTwoWays() {
+        let cases: [(String, Cents?)] = [
+            ("1.000,50", nil), ("1,2,3", nil), (",500", nil), ("1.5,0", nil), ("12,34,567", nil), ("1,0000", nil),
+            ("1,000", 100_000), ("1,00", 100), ("1,5", 150), ("1,000,00", 100_000), ("-1,000", -100_000),
+            ("$1,000.5", 100_050), (" 12 ", 1_200), ("(-5)", 500), ("1,234,567.89", 123_456_789), (",50", 50),
+        ]
+        for (text, cents) in cases { #expect(Cents(dollars: text) == cents, "\(text)") }
+    }
+
     /// Amounts that get added up are not negative and under $100 million.
     @Test func summedAmountsHaveALimit() {
         #expect(Cents(summedDollars: "99,999,999.99") == 9_999_999_999)
@@ -87,7 +98,8 @@ import Foundation
     /// takes no negative amount refuses one rather than reading it another way.
     @Test func typedDollarsReadTheSameEverywhere() throws {
         let cases: [(String, Cents?)] = [("1,000", 100_000), ("1000.5", 100_050), ("$12", 1_200), ("-3", -300),
-                                         ("1.999", 200), ("", nil), ("junk", nil), ("12,50", 1_250), (" 7 ", 700)]
+                                         ("1.999", 200), ("", nil), ("junk", nil), ("12,50", 1_250), (" 7 ", 700),
+                                         ("1.000,50", nil), ("1,2,3", nil)]
         let cats = Category.seed
         for (text, cents) in cases {
             let notNegative = cents.flatMap { $0 >= 0 ? $0 : nil }
