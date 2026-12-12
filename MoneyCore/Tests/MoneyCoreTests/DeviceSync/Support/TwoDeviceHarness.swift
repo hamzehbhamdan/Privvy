@@ -126,7 +126,8 @@ final class SimMergeStart: Sendable {
 enum SimHeard: Equatable {
     case stateSaved, stateWasLoaded, stateFileWasFoundDamaged, groupWasChanged, stateWasChanged, listenerRestarted
     case listenerStopped, syncWasTurnedOn, leftICloud, syncIsTurningOff, syncWasTurnedOff, joinsStopped
-    case leftGroup(publishClose: Bool)
+    case recoverySealsOwed, closePublished, closeDelivered
+    case failed(DeviceSyncCoordinator.Phase)
 }
 
 /// A device's last store export and the edit armed for its next store write, read and written from any thread.
@@ -341,8 +342,14 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         problem = nil
     }
 
-    /// What failed in a step a hook ran (hooks can't throw), since the world last looked: the world stops the run.
+    /// What failed in a step a hook ran (hooks can't throw), or a step the coordinator logs and goes on from, since the
+    /// world last looked: the world stops the run.
     private(set) var failures: [String] = []
+
+    func failed(_ error: Error, in phase: DeviceSyncCoordinator.Phase) {
+        heard.append(.failed(phase))
+        failures.append("\(phase.rawValue): \(error)")
+    }
 
     func takeFailures() -> [String] {
         defer { failures = [] }
@@ -727,13 +734,26 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         await world?.leaveICloud(self)
     }
 
-    /// The world's `leaveGroup` (the controller's, mirrored there). The simulation always publishes the main's close.
-    func leaveGroup(publishClose: Bool) async {
-        heard.append(.leftGroup(publishClose: publishClose))
+    /// The world's `owe` (the controller's `oweRecoverySeals`, mirrored there).
+    func oweRecoverySeals(of groupID: Data) async {
+        heard.append(.recoverySealsOwed)
+        await world?.owe(self, .recoverySeals, ICloudRecords2.hex(groupID))
+    }
+
+    /// The world's `publishClose` (the iCloud transport's publish, after the controller's `groupStillInICloud`).
+    func publishClose(_ record: EpochRecord, groupID: Data) async {
+        heard.append(.closePublished)
+        await world?.publishClose(record, groupID: groupID, from: self)
+    }
+
+    /// The world's `deliverClosing`: the simulation's Nearby reaches the other device whichever one sends, while both
+    /// are on Nearby on the same keys.
+    func deliverClose(_ record: EpochRecord, group: SyncGroup, hello: NearbySessionHello) async {
+        heard.append(.closeDelivered)
         do {
-            try await world?.leaveGroup(self)
+            try await world?.deliverClosing(record, from: self)
         } catch {
-            failures.append("leaving the group: \(error)")
+            failures.append("delivering the close: \(error)")
         }
     }
 

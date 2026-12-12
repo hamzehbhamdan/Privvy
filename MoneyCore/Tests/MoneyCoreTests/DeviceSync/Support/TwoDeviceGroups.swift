@@ -1,9 +1,9 @@
 import Foundation
 @testable import MoneyCore
 
-/// The group layer of the simulation: keyrings, the join, epochs, the sealed iCloud copy, the Nearby inner layer, Off
-/// and Leave, the recovery key and a restore with it. Each device's coordinator runs the steps it has (SPEC, "How sync
-/// is tested"); the harness mirrors the controller's others here, each named in its comment.
+/// The group layer of the simulation: keyrings, the join, epochs, the sealed iCloud copy, the Nearby inner layer, how
+/// Off's close goes out, the recovery key and a restore with it. Each device's coordinator runs the steps it has (SPEC,
+/// "How sync is tested"); the harness mirrors the controller's others here, each named in its comment.
 extension SimWorld {
     // MARK: The keyring
 
@@ -279,35 +279,20 @@ extension SimWorld {
         if publish { try await publishEpoch(d) }
     }
 
-    // MARK: Off's group step
+    // MARK: Off's close
 
-    /// **Off's group step** (the controller's `leaveGroup`, which the coordinator's `turnOff` calls through its
-    /// hook first): on the main, the group closes: `closing()` goes out as iCloud's epoch record, or on Nearby over an
-    /// open connection to the other device if there is one. On a member it's Leave. Either way the keyring goes; this
-    /// device's iCloud bundles come down after (`leaveICloud`, by the device IDs it uploaded as).
-    func leaveGroup(_ d: SimDevice) async throws {
-        guard let k = try? d.keyring.load() else { return }
-        if let g = k.group, let signer = k.signer, g.mainID == k.identity.deviceID {
-            // A closed group can't be restored: its recovery seals go, owed in their own step whatever the close does.
-            if g.recoveryKey != nil { await owe(d, .recoverySeals, ICloudRecords2.hex(g.groupID)) }
-            let record = try g.closing(signer: signer, now: now(d))
-            note("\(d.label) closes the group")
-            switch await d.mode {
-            // Never into a group already stopped, nor one deleted from iCloud (it would put its record back).
-            case .iCloud: if await groupStillInICloud(d) { cloud.publish(epoch: record.encoded(), group: g.groupID) }
-            case .nearby: try await deliverClosing(record, from: d)
-            case .off: break
-            }
-        } else if k.group != nil {
-            note("\(d.label) leaves the group")
-        }
-        await d.setEpochPublishedIn(nil)
-        try await d.deleteKeyring()
-        await d.restartListener()
+    /// The main's close into iCloud (the coordinator's `leaveGroup` asks for it): published as the group's epoch
+    /// record, unless the group is no longer there (`groupStillInICloud`).
+    func publishClose(_ record: EpochRecord, groupID: Data, from d: SimDevice) async {
+        note("\(d.label) closes the group")
+        guard await groupStillInICloud(d) else { return }
+        cloud.publish(epoch: record.encoded(), group: groupID)
     }
 
-    /// The close on Nearby: only over a connection that can be made now (both on Nearby, on the same keys).
+    /// The close on Nearby (the coordinator's `leaveGroup` asks for it): only over a connection that can be made now
+    /// (both on Nearby, on the same keys).
     func deliverClosing(_ record: EpochRecord, from d: SimDevice) async throws {
+        note("\(d.label) closes the group")
         guard await nearbyReachable(phone, mac) else { note("the close reached no one"); return }
         var c = try await innerChannels(phone, mac)
         let body: Data

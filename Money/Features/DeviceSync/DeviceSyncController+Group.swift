@@ -5,9 +5,10 @@ import os
 
 private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 
-/// The group: the keyring, where this device stands, the epochs the main makes (each saved before it's sent), Remove,
-/// Leave and Off's group step. The keyring as last read or written, the group a device that may lead starts, the
-/// main's rekey, the epoch records it hears and the group's notice are `core`'s (`DeviceSyncCoordinator+Group.swift`).
+/// The group: the keyring, where this device stands, the epochs the main makes (each saved before it's sent), Remove
+/// and Leave, and how Off's close goes out. The keyring as last read or written, where this device stands, the group a
+/// device that may lead starts, the main's rekey, the epoch records it hears, the group's notice and Off's group step
+/// are `core`'s (`DeviceSyncCoordinator+Group.swift`).
 extension DeviceSyncController {
     // MARK: The keyring
 
@@ -46,17 +47,13 @@ extension DeviceSyncController {
 
     // MARK: Where this device stands
 
-    /// `groupStatus`, `members`, `isMain` and the group's line, from the keyring as last read and the state (its notice,
-    /// and whether sync has to be set up again: `SyncGroupRules.needsSettingUpAgain`, with the real `hasGroup`, so a
-    /// main left alone in a group of one isn't).
+    /// `groupStatus` (`DeviceSyncCoordinator.groupStatus`), `members`, `isMain` and the group's line, from the keyring
+    /// as last read and the state.
     func refreshGroup() {
-        let read: Result<SyncKeyring?, Error> = keyringRead ?? .success(nil)
         let k = keyring
         let group = k?.group
+        let status = core.groupStatus()
         let saved = state ?? (isOn ? nil : savedStateWhileOff())
-        let setUpAgain = SyncGroupRules.needsSettingUpAgain(state: saved, hasGroup: group != nil)
-        let status = SyncGroupRules.status(mode: mode, keyring: read, setUpAgain: setUpAgain, notice: saved?.groupNotice,
-                                           mayLead: mayLead(k))
         if groupStatus != status { groupStatus = status }
         let listed = (group?.members ?? []).sorted { a, b in
             a.deviceID == group?.mainID || (b.deviceID != group?.mainID && a.joinedAt < b.joinedAt)
@@ -166,64 +163,26 @@ extension DeviceSyncController {
         await turnOff(removeSyncedBanks: false)
     }
 
-    // MARK: Off
+    // MARK: Off's close
 
-    /// **Off's group step.** On the main the group closes: its recovery seals (if the key is on) are owed for deletion
-    /// first, in their own step, so nothing about the close can skip them (`oweRecoverySeals`: kept until iCloud
-    /// confirms, after leaving iCloud too, and in the old account after a switch). `closing()` is saved as its last
-    /// record (as every epoch it makes), then goes out: in iCloud as the group's epoch record, through the transport
-    /// still running (unless the account was switched: CloudKit would write it into the new account), and on Nearby to
-    /// the other device if it can be reached now. On a member it's Leave. Either way the keyring goes. If the keyring
-    /// can't be deleted, it's saved without the group, its signer, last record and recovery MAC key, so nothing can
-    /// resume the closed group (carry 20).
-    func leaveGroup(publishClose: Bool = true) async {
-        if var k = try? currentKeyring(), let g = k.group, let signer = k.signer, g.mainID == k.identity.deviceID {
-            // A closed group can't be restored (`DeviceSyncRestore.roster`): its recovery seals go.
-            if g.recoveryKey != nil { await oweRecoverySeals(of: g.groupID) }
-            do {
-                let record = try g.closing(signer: signer, now: Date())
-                k.lastRecord = record.encoded()
-                try keyrings.save(k)
-                // Never into a group already stopped, nor one deleted from iCloud (it would put its record back).
-                if publishClose, mode == .iCloud, let t = transport ?? ensureTransport(), await groupStillInICloud(t) {
-                    do {
-                        try await t.publish(epoch: record.encoded(), groupID: g.groupID)
-                    } catch {
-                        failed(error, in: .group)
-                    }
-                }
-                if mode == .nearby, groupStatus == .joined, let state {
-                    deliverClosing(record, group: g, me: k.identity.deviceID, engineID: state.deviceID)
-                }
-            } catch {
-                failed(error, in: .group)
-            }
-        }
-        let identity = (try? currentKeyring())?.identity
+    /// Off on the main, in iCloud (`DeviceSyncCoordinator.leaveGroup`): its close goes up as the group's epoch record,
+    /// through the transport still running, unless sync stopped or the group was deleted from iCloud.
+    func publishClose(_ record: EpochRecord, groupID: Data) async {
+        guard let t = transport ?? ensureTransport(), await groupStillInICloud(t) else { return }
         do {
-            try keyrings.delete()
-            keyringRead = .success(nil)
+            try await t.publish(epoch: record.encoded(), groupID: groupID)
         } catch {
             failed(error, in: .group)
-            if let identity, (try? keyrings.save(SyncKeyring(identity: identity))) != nil {
-                keyringRead = .success(SyncKeyring(identity: identity))
-            } else {
-                keyringRead = nil
-            }
         }
-        if state?.epochSeenIn != nil { changeOutside { $0.epochSeenIn = nil } }
-        refreshGroup()
-        restartListener()
     }
 
-    /// The close on Nearby, from the main whichever kind it is, best-effort and in the background so Off never waits
-    /// on a device that isn't there: on the keys of the epoch it closes, signed before the keyring goes, to the group's
-    /// Nearby service. The other device checks it (`SyncGroup.accept`) and shows "Sync was turned off on your iPhone."
-    /// (or "your Mac"). Only a Mac listens on that service, so from a Mac it reaches no iPhone; the app never makes a
-    /// Mac the main (`canHoldBankLinks`).
-    private func deliverClosing(_ record: EpochRecord, group: SyncGroup, me: SyncDeviceID, engineID: String) {
+    /// The close on Nearby (`DeviceSyncCoordinator.leaveGroup`), from the main whichever kind it is, best-effort and in
+    /// the background so Off never waits on a device that isn't there: on the keys of the epoch it closes, signed
+    /// before the keyring goes, to the group's Nearby service. The other device checks it (`SyncGroup.accept`) and
+    /// shows "Sync was turned off on your iPhone." (or "your Mac"). Only a Mac listens on that service, so from a Mac it
+    /// reaches no iPhone; the app never makes a Mac the main (`canHoldBankLinks`).
+    func deliverClose(_ record: EpochRecord, group: SyncGroup, hello: NearbySessionHello) async {
         let keys = NearbySessionKeys(group: group)
-        let hello = NearbySessionHello(deviceID: me, engineID: engineID, role: role)
         let payload = record.encoded()
         Task.detached(priority: .utility) {
             do {

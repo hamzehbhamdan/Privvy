@@ -45,9 +45,9 @@ extension DeviceSyncCoordinatorTests {
         #expect(try other.keyring.load() == nil)
     }
 
-    /// Off on the main, on iCloud: no cycle is asked for, then the group step goes first (`leaveGroup`, the
-    /// transports' own, while the mode still says iCloud), then this device's iCloud bundles come down, then everything
-    /// else starts over. The mode is off, the listener and the join codes stop, the Nearby gate, the inbox and the peer
+    /// Off on the main, on iCloud: no cycle is asked for, then the group step goes first (`leaveGroup`, while the mode
+    /// still says iCloud: the close is published only when asked), then this device's iCloud bundles come down, then
+    /// everything else starts over. The mode is off, the listener and the join codes stop, the Nearby gate, the inbox and the peer
     /// view are forgotten, the records start over with the engine ID kept, and the undo copy goes. Removing the synced
     /// banks deletes what came from the other device, here only. With the undo copy kept and no close published (an
     /// account switch), the copy and the banks stay, and the group step is told not to publish.
@@ -68,8 +68,9 @@ extension DeviceSyncCoordinatorTests {
             phone.heard = []
 
             await phone.core.turnOff(removeSyncedBanks: removing, keepUndo: !removing, publishClose: removing)
-            let first: [SimHeard] = [.leftGroup(publishClose: removing), .leftICloud, .syncIsTurningOff, .listenerStopped,
-                                     .joinsStopped]
+            let close: [SimHeard] = removing ? [.closePublished] : []
+            let first: [SimHeard] = close + [.groupWasChanged, .listenerRestarted, .leftICloud, .syncIsTurningOff,
+                                             .listenerStopped, .joinsStopped]
             #expect(Array(phone.heard.prefix(first.count)) == first)
             #expect(phone.heard.last == .syncWasTurnedOff)
             #expect(phone.mode == .off && phone.problem == nil && phone.inbox.isEmpty && phone.listenerKeys == nil)
@@ -82,5 +83,60 @@ extension DeviceSyncCoordinatorTests {
             let items = try await phone.export().items.map(\.id)
             #expect(items.contains("item-1") && items.contains("import:1") == !removing)
         }
+    }
+
+    /// Off's group step. The main on Nearby with a member: the close is saved as its last record, then delivered (the
+    /// member saves the notice), then the keyring goes and the listener moves. A member: nothing is sent, the keyring
+    /// goes. The main on iCloud with the recovery key on: its seals are owed (and deleted) first; the close goes into
+    /// iCloud only when asked; the memory of the record seen there goes. A keyring that can't be deleted is saved with
+    /// the identity alone, and if that fails too it's read again next time.
+    @Test func leaveGroupClosesOnTheMainAndLeavesOnAMember() async throws {
+        let nearby = try await DeviceSyncSimulationTests.groupWorld(.nearby)
+        let (phone, mac) = (nearby.phone, nearby.mac)
+        phone.heard = []
+        await phone.core.leaveGroup(publishClose: true)
+        #expect(phone.heard == [.closeDelivered, .groupWasChanged, .listenerRestarted])
+        #expect(mac.saved?.groupNotice == .closed)
+        #expect(try phone.keyring.load() == nil && phone.core.keyringIsRead && phone.core.keyring == nil)
+        #expect(phone.mode == .nearby && phone.listenerKeys == nil)
+        mac.heard = []
+        await mac.core.leaveGroup(publishClose: true)
+        #expect(mac.heard == [.groupWasChanged, .listenerRestarted])
+        #expect(try mac.keyring.load() == nil)
+
+        for publishing in [false, true] {
+            let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
+            let main = world.phone
+            _ = try await world.turnOnRecovery()
+            let g = try #require(world.group(main))
+            #expect(world.cloud.recovery(of: g.groupID) != nil)
+            main.core.changeOutside { $0.epochSeenIn = ICloudRecords2.hex(g.groupID) }
+            main.heard = []
+            await main.core.leaveGroup(publishClose: publishing)
+            let close: [SimHeard] = publishing ? [.closePublished] : []
+            #expect(main.heard == [.recoverySealsOwed] + close + [.stateSaved, .stateWasChanged, .groupWasChanged,
+                                                                  .listenerRestarted])
+            #expect(world.cloud.recovery(of: g.groupID) == nil && main.saved?.iCloudOwed.isEmpty == true)
+            let record = try EpochRecord(decoding: try #require(world.cloud.epochRecord(of: g.groupID)))
+            #expect((record.kind == .closed) == publishing)
+            #expect(main.saved?.epochSeenIn == nil && main.core.state?.epochSeenIn == nil)
+            #expect(try main.keyring.load() == nil)
+        }
+
+        let world = try await DeviceSyncSimulationTests.groupWorld(.nearby)
+        let main = world.phone
+        let identity = try #require(main.core.keyring).identity.deviceID
+        main.keyring.failDeletes = true
+        main.heard = []
+        await main.core.leaveGroup(publishClose: true)
+        #expect(main.heard == [.closeDelivered, .failed(.group), .groupWasChanged, .listenerRestarted])
+        let kept = try #require(try main.keyring.load())
+        #expect(kept.identity.deviceID == identity && kept.group == nil && kept.signer == nil && kept.lastRecord == nil)
+        #expect(main.core.keyring?.identity.deviceID == identity && main.core.keyring?.group == nil)
+        #expect(main.takeFailures().count == 1)
+
+        main.keyring.failSaves = true
+        await main.core.leaveGroup(publishClose: true)
+        #expect(main.core.keyringRead == nil && main.takeFailures().count == 1)
     }
 }

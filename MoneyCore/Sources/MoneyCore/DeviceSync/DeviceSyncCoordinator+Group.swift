@@ -3,8 +3,9 @@ import os
 
 private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 
-/// The group: the keyring as last read or written, the group a device that may lead starts, the main's rekey, and
-/// what the group says to this device (its epoch records, and the notice that stops sync).
+/// The group: the keyring as last read or written, where this device stands, the group a device that may lead starts,
+/// the main's rekey, what the group says to this device (its epoch records, and the notice that stops sync), and Off's
+/// group step.
 extension DeviceSyncCoordinator {
     // MARK: The keyring
 
@@ -89,6 +90,17 @@ extension DeviceSyncCoordinator {
     /// This device may lead a join: the main of its group, or no group and it can hold the bank links.
     public func mayLead(_ k: SyncKeyring?) -> Bool {
         SyncGroupRules.mayLead(canHoldBankLinks: canHoldBankLinks, keyring: k)
+    }
+
+    /// Where this device stands in its group (`SyncGroupRules.status`), from the keyring as last read and the state
+    /// (as saved, with sync off): its notice, and whether sync has to be set up again (`needsSettingUpAgain`, with the
+    /// real `hasGroup`, so a main left alone in a group of one isn't).
+    public func groupStatus() -> SyncGroupStatus {
+        let k = keyring
+        let saved = state ?? (isOn ? nil : savedStateWhileOff())
+        let setUpAgain = SyncGroupRules.needsSettingUpAgain(state: saved, hasGroup: k?.group != nil)
+        return SyncGroupRules.status(mode: mode, keyring: keyringRead ?? .success(nil), setUpAgain: setUpAgain,
+                                     notice: saved?.groupNotice, mayLead: mayLead(k))
     }
 
     // MARK: Epochs the main makes
@@ -190,5 +202,49 @@ extension DeviceSyncCoordinator {
     public func member(_ k: SyncKeyring, engineID: String, joinedAt: Date) -> SyncMember {
         SyncMember(deviceID: k.identity.deviceID, engineID: engineID, name: environment.deviceName, role: role,
                    publicKey: k.identity.publicKey, joinedAt: joinedAt)
+    }
+
+    // MARK: Off's group step
+
+    /// **Off's group step.** On the main the group closes: its recovery seals (if the key is on) are owed for deletion
+    /// first, in their own step, so nothing about the close can skip them (kept until iCloud confirms, after leaving
+    /// iCloud too, and in the old account after a switch). `closing()` is saved as its last record (as every epoch it
+    /// makes), then goes out: in iCloud as the group's epoch record, through the transport still running, only with
+    /// `publishClose` (an account switch doesn't: CloudKit would write it into the new account); on Nearby to the
+    /// other member, whichever kind the main is, while the group has one. On a member it's Leave. Either way the
+    /// keyring goes. If it can't be deleted, it's saved without the group, its signer, last record and recovery MAC
+    /// key, so nothing can resume the closed group. The memory of the group's epoch record seen in iCloud goes too.
+    public func leaveGroup(publishClose: Bool) async {
+        if var k = try? currentKeyring(), let g = k.group, let signer = k.signer, g.mainID == k.identity.deviceID {
+            // A closed group can't be restored (`DeviceSyncRestore.roster`): its recovery seals go.
+            if g.recoveryKey != nil { await transports?.oweRecoverySeals(of: g.groupID) }
+            do {
+                let record = try g.closing(signer: signer, now: environment.now())
+                k.lastRecord = record.encoded()
+                try keyrings.save(k)
+                if publishClose, mode == .iCloud { await transports?.publishClose(record, groupID: g.groupID) }
+                if mode == .nearby, groupStatus() == .joined, let state {
+                    let hello = NearbySessionHello(deviceID: k.identity.deviceID, engineID: state.deviceID, role: role)
+                    await transports?.deliverClose(record, group: g, hello: hello)
+                }
+            } catch {
+                screen?.failed(error, in: .group)
+            }
+        }
+        let identity = (try? currentKeyring())?.identity
+        do {
+            try keyrings.delete()
+            keyringRead = .success(nil)
+        } catch {
+            screen?.failed(error, in: .group)
+            if let identity, (try? keyrings.save(SyncKeyring(identity: identity))) != nil {
+                keyringRead = .success(SyncKeyring(identity: identity))
+            } else {
+                keyringRead = nil
+            }
+        }
+        if state?.epochSeenIn != nil { changeOutside { $0.epochSeenIn = nil } }
+        screen?.groupWasChanged()
+        transports?.restartListener()
     }
 }

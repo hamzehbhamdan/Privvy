@@ -45,8 +45,8 @@ extension DeviceSyncCoordinator {
 
     /// Off, with the gate held: every way to Off goes through here (Off and Leave, Delete all data, Undo first sync,
     /// an iCloud account switch, which doesn't publish the main's close). No cycle is asked for any more. The group
-    /// goes first (the transports' `leaveGroup`), while the mode still says how to reach the other device and the
-    /// iCloud transport is still there to publish the main's close; then this device's iCloud bundles come down. The
+    /// goes first (`leaveGroup`), while the mode still says how to reach the other device and the iCloud transport is
+    /// still there to publish the main's close; then this device's iCloud bundles come down. The
     /// mode is saved as off, the listener and the join codes stop, the Nearby gate, the inbox, the peer view and what
     /// the cycles learned are forgotten. `removeSyncedBanks` deletes, here only, what came from the other device (no
     /// removal stamp: it keeps them). The state starts over, so turning on again is a fresh first sync; the undo copy
@@ -55,7 +55,7 @@ extension DeviceSyncCoordinator {
         guard let host else { return }
         let received = state?.receivedItemIDs ?? []
         cycleHost?.stopAskingForCycles()
-        await transports?.leaveGroup(publishClose: publishClose)
+        await leaveGroup(publishClose: publishClose)
         if mode == .iCloud { await transports?.leaveICloud() }
         screen?.syncIsTurningOff()
         saveMode(.off)

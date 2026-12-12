@@ -507,9 +507,7 @@ final class DeviceSyncController {
     }
 
     /// The step a cycle failed in, for the log.
-    enum Phase: String {
-        case build, merge, upload, fetch, listener, undo, group, join
-    }
+    typealias Phase = DeviceSyncCoordinator.Phase
 
     /// Logs an error with its step and code only. A damaged journal stops sync like a damaged state does.
     func failed(_ error: Error, in phase: Phase) {

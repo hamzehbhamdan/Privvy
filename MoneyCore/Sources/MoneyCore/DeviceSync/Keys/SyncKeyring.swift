@@ -242,6 +242,7 @@ public final class MemorySyncKeyringStore: SyncKeyringStore {
         var keyring: SyncKeyring?
         var failLoads: Bool
         var failSaves = false
+        var failDeletes = false
     }
 
     private let state: Mutex<State>
@@ -275,7 +276,16 @@ public final class MemorySyncKeyringStore: SyncKeyringStore {
         }
     }
 
+    /// Deletes throw and keep the keyring, as a Keychain that refused the delete.
+    public var failDeletes: Bool {
+        get { state.withLock { $0.failDeletes } }
+        set { state.withLock { $0.failDeletes = newValue } }
+    }
+
     public func delete() throws {
-        state.withLock { $0.keyring = nil }
+        try state.withLock { s in
+            if s.failDeletes { throw DeviceSyncError.filesUnavailable }
+            s.keyring = nil
+        }
     }
 }

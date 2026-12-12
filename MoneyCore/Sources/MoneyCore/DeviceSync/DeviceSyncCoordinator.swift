@@ -51,6 +51,9 @@ public protocol DeviceSyncScreen: AnyObject {
     /// Sync is off and its records started over: the first sync's message, the problem and the notes about files
     /// that couldn't be read go, and what the screen shows is worked out again.
     func syncWasTurnedOff()
+    /// A step failed: logged with its phase and code only. A damaged journal stops sync like a damaged state does;
+    /// files that can't be read until an unlock say so.
+    func failed(_ error: Error, in phase: DeviceSyncCoordinator.Phase)
 }
 
 /// This device's transports, as the group's keys change.
@@ -66,9 +69,15 @@ public protocol DeviceSyncTransports: AnyObject {
     func turnRecoveryOffToLeaveICloud() async -> Bool
     /// This device's own bundles come down from iCloud, and the iCloud transport stops.
     func leaveICloud() async
-    /// Off's group step: on the main the group closes, and its close goes out over the transport the mode still names
-    /// (into iCloud only with `publishClose`); on a member it's Leave. The keyring goes either way.
-    func leaveGroup(publishClose: Bool) async
+    /// A group's recovery seals must go from iCloud: owed (saved, with the account they're in) first, then tried now.
+    func oweRecoverySeals(of groupID: Data) async
+    /// The main's close of its group, into iCloud as the group's epoch record through the transport still running;
+    /// never into a group already stopped, nor one deleted from iCloud (it would put its record back). A failure is
+    /// logged.
+    func publishClose(_ record: EpochRecord, groupID: Data) async
+    /// The main's close of its group, to the other device over Nearby: best-effort, on the keys of the epoch it
+    /// closes, and Off never waits on a device that isn't there.
+    func deliverClose(_ record: EpochRecord, group: SyncGroup, hello: NearbySessionHello) async
     /// The join code shown, and the listeners of codes already spent, stop; the join's line goes.
     func stopJoins()
 }
@@ -185,5 +194,10 @@ public final class DeviceSyncCoordinator {
     public func saveMode(_ m: DeviceSyncMode) {
         mode = m
         storage?.keepModeForNextLaunch(m)
+    }
+
+    /// The step a cycle or an action failed in, for the log.
+    public enum Phase: String, Sendable {
+        case build, merge, upload, fetch, listener, undo, group, join
     }
 }

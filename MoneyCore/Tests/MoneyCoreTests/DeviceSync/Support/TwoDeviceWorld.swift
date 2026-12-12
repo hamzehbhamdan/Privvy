@@ -216,12 +216,13 @@ final class SimWorld: @unchecked Sendable {
         return true
     }
 
-    /// Off: the coordinator's `turnOff`. Its hooks run the harness's group step first (`leaveGroup`: on the main it
-    /// closes, on a member it's Leave, and the keyring goes either way), then `leaveICloud`; then everything else starts
-    /// over.
+    /// Off: the coordinator's `turnOff` (its group step first, `leaveGroup`: on the main it closes, on a member it's
+    /// Leave, and the keyring goes either way; then `leaveICloud`; then everything else starts over). The main's memory
+    /// of the epoch record it published goes with the group.
     func turnOff(_ d: SimDevice, removeSyncedBanks: Bool, keepUndo: Bool = false) async throws {
         note("\(d.label) sync off\(removeSyncedBanks ? ", removing the other device's data" : "")")
         await d.core.turnOff(removeSyncedBanks: removeSyncedBanks, keepUndo: keepUndo, publishClose: true)
+        await d.setEpochPublishedIn(nil)
         let failures = await d.takeFailures()
         if !failures.isEmpty { throw fail("\(d.label) turned sync off with steps that failed: \(failures)") }
     }
