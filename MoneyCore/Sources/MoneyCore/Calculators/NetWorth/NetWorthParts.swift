@@ -1,7 +1,7 @@
 import Foundation
 
-/// What today's net worth is made of: every counted account and manual asset, grouped under assets and debts,
-/// plus money on its way between accounts. The lines always add up to `Insights.netWorthCents`.
+/// What today's net worth is made of: every counted account and manual asset, grouped under assets and debts. The
+/// lines always add up to `Insights.netWorthCents`.
 public struct NetWorthParts: Sendable, Equatable {
     public struct Line: Sendable, Equatable, Identifiable {
         /// Account id, or the manual asset's snapshot id.

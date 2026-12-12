@@ -67,7 +67,7 @@ SwiftUI views
        ├─ StoreActor (@ModelActor over the SwiftData ModelContainer)
        ├─ SyncEngine (actor)
        │    └─ PlaidAPI (protocol) → LivePlaidAPI | MockPlaidAPI | later BrokerPlaidAPI
-       ├─ AI (actor, v1.2): Categorizer · BudgetAdvisor · AskAgent → FoundationModels
+       ├─ AI (actor, v1.2): Categorizer · BudgetAdvisor · AskEngine → FoundationModels
        └─ Secrets (Keychain wrapper)
 ```
 

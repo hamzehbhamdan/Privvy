@@ -8,7 +8,9 @@ public enum ItemOwnership: Equatable, Sendable {
     case imported
     /// A bank linked on this device: its Plaid sign-in is in this device's Keychain.
     case linkedHere
-    /// A bank with no sign-in here: the other device's (the iPhone's, on the Mac).
+    /// A bank with no Plaid sign-in in this device's Keychain: the other device's (the iPhone's, on the Mac), or one
+    /// whose sign-in this device no longer has. Removing it never reaches Plaid, so a bank that lost its sign-in on the
+    /// iPhone stays connected at Plaid after it's removed.
     case othersCopy
 
     /// `signedInHere`: this device's Keychain holds the bank's Plaid sign-in, which alone makes a bank this device's
