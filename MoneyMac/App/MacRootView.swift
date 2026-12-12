@@ -7,7 +7,6 @@ import UniformTypeIdentifiers
 struct MacRootView: View {
     @Environment(AppModel.self) private var app
     @Environment(AppLock.self) private var lock
-    @Environment(MacRouter.self) private var router
 
     var body: some View {
         Group {

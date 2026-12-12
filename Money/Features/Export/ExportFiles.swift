@@ -1,6 +1,5 @@
 import Foundation
 import MoneyCore
-import UniformTypeIdentifiers
 #if os(iOS)
 import UIKit
 #endif
@@ -32,14 +31,6 @@ enum ExportFiles {
         for dir in dirs {
             let made = (try? dir.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast
             if age == nil || made < cutoff { try? fm.removeItem(at: dir) }
-        }
-    }
-
-    static func contentType(_ request: ExportRequest) -> UTType {
-        switch request.fileExtension {
-        case "xlsx": UTType("org.openxmlformats.spreadsheetml.sheet") ?? .spreadsheet
-        case "zip": .zip
-        default: .commaSeparatedText
         }
     }
 }

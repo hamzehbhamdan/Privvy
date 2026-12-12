@@ -9,8 +9,6 @@ enum Fmt {
 
     static func compact(_ cents: Cents) -> String { MoneyFormat.compact(cents) }
 
-    static let monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-
     /// "Dec 4"
     static func short(_ d: DayKey) -> String { d.shortTitle }
     /// "Dec 9", with the year when it isn't this year ("Dec 9, 2024").

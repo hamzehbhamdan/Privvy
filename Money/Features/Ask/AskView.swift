@@ -323,40 +323,6 @@ struct AskView: View {
     }
 }
 
-/// Wrapping row of small chips.
-struct AskFlowLayout: Layout {
-    var spacing: CGFloat = 6
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        arrange(proposal.width ?? 300, subviews).size
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let r = arrange(bounds.width, subviews)
-        for (i, p) in r.origins.enumerated() {
-            // Propose the measured (width-capped) size so a long chip wraps instead of running off the card.
-            subviews[i].place(at: CGPoint(x: bounds.minX + p.x, y: bounds.minY + p.y), proposal: ProposedViewSize(r.sizes[i]))
-        }
-    }
-
-    private func arrange(_ width: CGFloat, _ subviews: Subviews) -> (size: CGSize, origins: [CGPoint], sizes: [CGSize]) {
-        var x: CGFloat = 0, y: CGFloat = 0, rowH: CGFloat = 0, maxW: CGFloat = 0
-        var origins: [CGPoint] = []
-        var sizes: [CGSize] = []
-        for s in subviews {
-            var sz = s.sizeThatFits(.init(width: width, height: nil))
-            sz.width = min(sz.width, width)
-            sizes.append(sz)
-            if x > 0, x + sz.width > width { x = 0; y += rowH + spacing; rowH = 0 }
-            origins.append(CGPoint(x: x, y: y))
-            x += sz.width + spacing
-            rowH = max(rowH, sz.height)
-            maxW = max(maxW, x - spacing)
-        }
-        return (CGSize(width: maxW, height: y + rowH), origins, sizes)
-    }
-}
-
 #if DEBUG
 extension AskView {
     /// `-askQuestion 1,2` (1 to 4) auto-sends suggestions, for simulator screenshots.

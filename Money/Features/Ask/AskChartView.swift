@@ -7,7 +7,6 @@ import SwiftUI
 struct AskChartView: View {
     let chart: AskChart
     @State private var selectedLabel: String?
-    @State private var selectedDate: Date?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
