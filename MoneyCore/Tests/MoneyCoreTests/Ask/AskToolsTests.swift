@@ -23,40 +23,40 @@ struct AskToolsTests {
 
     /// One call per tool, as a model would make it, for a question whose own words name nothing.
     static let calls: [Call] = [
-        Call("spending", ["what": "", "from": "2026-12-01", "to": "2026-12-06"],
+        Call("spending", ["what": "", "period": "thisMonth", "per": "total"],
              detail: "Spending this month (2026-12-01 to 2026-12-06): $80.00 across 3 purchases. By category: Groceries $55.00; Drinks & dining $25.00. Answer: You spent $80.00 this month, across 3 purchases.",
              sentence: "You spent $80.00 this month, across 3 purchases."),
-        Call("spending", ["what": "groceries", "from": "2026-11-01", "to": "2026-11-30"],
+        Call("spending", ["what": "groceries", "period": "lastMonth", "per": "total"],
              detail: "Spending on groceries in November (2026-11-01 to 2026-11-30): $60.00 across 1 purchase. Answer: You spent $60.00 on groceries in November, in one purchase.",
              sentence: "You spent $60.00 on groceries in November, in one purchase."),
-        Call("spending", ["what": "Blue Bottle", "from": "2026-10-01", "to": "2026-12-06"],
-             detail: "Spending on Blue Bottle in the last 67 days (2026-10-01 to 2026-12-06): $55.00 across 2 purchases. Places: Blue Bottle $55.00. Answer: I can't be sure I found every Blue Bottle purchase. Here's what you spent in the last 67 days at the place I matched to Blue Bottle:\n- Blue Bottle: $55.00\nReview the list to make it exact.",
-             sentence: "I can't be sure I found every Blue Bottle purchase. Here's what you spent in the last 67 days at the place I matched to Blue Bottle:\n- Blue Bottle: $55.00\nReview the list to make it exact."),
-        Call("income", ["from": "2026-11-01", "to": "2026-11-30"],
+        Call("spending", ["what": "Blue Bottle", "period": "thisYear", "per": "total"],
+             detail: "Spending on Blue Bottle this year (2026-01-01 to 2026-12-06): $55.00 across 2 purchases. Places: Blue Bottle $55.00. Answer: I can't be sure I found every Blue Bottle purchase. Here's what you spent this year at the place I matched to Blue Bottle:\n- Blue Bottle: $55.00\nReview the list to make it exact.",
+             sentence: "I can't be sure I found every Blue Bottle purchase. Here's what you spent this year at the place I matched to Blue Bottle:\n- Blue Bottle: $55.00\nReview the list to make it exact."),
+        Call("income", ["period": "lastMonth", "per": "total"],
              detail: "Income in November (2026-11-01 to 2026-11-30): $3,000.00 across 1 deposit; spending $100.00; left over +$2,900.00. By type: Salary $3,000.00. Answer: You took in $3,000.00 in November, in one deposit, and $2,900.00 was left after spending $100.00.",
              sentence: "You took in $3,000.00 in November, in one deposit, and $2,900.00 was left after spending $100.00."),
-        Call("categoryBreakdown", ["from": "2026-11-01", "to": "2026-11-30"],
+        Call("categoryBreakdown", ["period": "lastMonth"],
              detail: "Spending by category in November (2026-11-01 to 2026-11-30): Groceries $60.00 (60%); Drinks & dining $30.00 (30%); Household $10.00 (10%). Total $100.00. Answer: You spent $100.00 in November. The biggest category was Groceries at $60.00, 60% of it.",
              sentence: "Where your spending went in November, $100.00 in all:\n- Groceries $60.00 (60%)\n- Drinks & dining $30.00 (30%)\n- Household $10.00 (10%)"),
         Call("monthlyTotals", ["what": "", "months": 3],
              detail: "Spending by month, over the last 3 months (2026-10-01 to 2026-12-06): October 2026 $20.00; November 2026 $100.00; December 2026 (so far) $80.00. Average of the 2 complete months: $60.00. Highest: November 2026 $100.00. Lowest: October 2026 $20.00. Answer: Spending averaged $60.00 a month over the 2 complete months, highest in November 2026 ($100.00) and lowest in October 2026 ($20.00).",
              sentence: "Your spending by month, over the last 3 months:\n- October 2026: $20.00\n- November 2026: $100.00\n- December 2026 (so far): $80.00\nAverage of the 2 complete months: $60.00. Highest: November 2026 $100.00. Lowest: October 2026 $20.00."),
-        Call("topMerchants", ["from": "2026-10-01", "to": "2026-12-06", "limit": 3],
-             detail: "Top merchants in the last 67 days (2026-10-01 to 2026-12-06): Whole Foods $120.00 (3 purchases); Blue Bottle $55.00 (2 purchases); Trader Joe's $15.00 (1 purchase).",
-             sentence: "Where your money went in the last 67 days:\n- Whole Foods $120.00\n- Blue Bottle $55.00\n- Trader Joe's $15.00"),
+        Call("topMerchants", ["period": "thisYear", "limit": 3],
+             detail: "Top merchants this year (2026-01-01 to 2026-12-06): Whole Foods $120.00 (3 purchases); Blue Bottle $55.00 (2 purchases); Trader Joe's $15.00 (1 purchase).",
+             sentence: "Where your money went this year:\n- Whole Foods $120.00\n- Blue Bottle $55.00\n- Trader Joe's $15.00"),
         Call("merchantProfile", ["name": "Whole Foods"],
              detail: "Whole Foods (category Groceries), all time: $120.00 spent across 3 purchases; average purchase $40.00; first purchase October 2026; most recent purchase December 2026; this month so far $40.00 (1 purchase); last month $60.00 (1 purchase). Answer: You've spent $120.00 at Whole Foods in all, across 3 purchases, $40.00 on average; $40.00 this month so far and $60.00 last month.",
              sentence: "You've spent $120.00 at Whole Foods in all, across 3 purchases, $40.00 on average. This month so far it's $40.00, and last month $60.00. Your purchases there are first in October 2026, most recent in December 2026. It's filed under Groceries."),
-        Call("findTransactions", ["words": "whole foods", "category": "", "from": "", "to": "", "minDollars": 30],
+        Call("findTransactions", ["words": "whole foods", "category": "", "period": "allTime", "minDollars": 30],
              detail: "2 transactions match whole foods over $30.00 in all your history (all dates), $100.00 in all. Answer: I found 2 transactions for whole foods over $30.00 in all your history, $100.00 in all.",
              sentence: "I found 2 transactions for whole foods over $30.00 in all your history, $100.00 in all. The most recent:\n- Dec 2 Whole Foods $40.00\n- Nov 10 Whole Foods $60.00"),
-        Call("budgetStatus", ["month": "2026-12"],
+        Call("budgetStatus", ["month": "thisMonth"],
              detail: "Budget for December 2026. Plan $700.00, spent $80.00, projected $1,196.28, over pace, free to spend -$395.99.\nDrinks & dining: target $200.00, spent $25.00, projected $54.92, on track\nGroceries: target $500.00, spent $55.00, projected $125.37, on track",
              sentence: "For December 2026 you've spent $80.00 of your $700.00 plan and are over pace. Over pace: Household, Entertainment."),
         Call("cashFlow", ["months": 3],
              detail: "Cash flow over the last 3 months (2026-10-01 to 2026-12-06): October 2026: in $3,000.00, spent $20.00, $2,980.00 left; November 2026: in $3,000.00, spent $100.00, $2,900.00 left; December 2026 (so far): in $3,000.00, spent $80.00, $2,920.00 left. Total in $9,000.00, spent $200.00, left over $8,800.00; per month on average left over $2,933.33. Answer: Over the last 3 months you took in $9,000.00 and spent $200.00, leaving $8,800.00. That's $2,933.33 a month left over on average.",
              sentence: "Money in and out over the last 3 months:\n- October 2026: in $3,000.00, spent $20.00, $2,980.00 left\n- November 2026: in $3,000.00, spent $100.00, $2,900.00 left\n- December 2026 (so far): in $3,000.00, spent $80.00, $2,920.00 left\nOver the last 3 months you took in $9,000.00 and spent $200.00, leaving $8,800.00. That's $2,933.33 a month left over on average."),
-        Call("recurring", ["upcomingDays": 30],
+        Call("recurring", ["window": "next30Days"],
              detail: "Upcoming through 2027-01-04: Dec 9 Streamly $15.99 (bill); Dec 20 Landlord $1,000.00 (bill); Jan 1, 2027 Paycheck $3,000.00 (expected income). Payments total $1,015.99.",
              sentence: "In the next 30 days (through Jan 4, 2027), 2 payments are due, totaling $1,015.99:\n- Streamly $15.99 on Dec 9\n- Landlord $1,000.00 on Dec 20"),
         Call("subscriptions", [:],
@@ -132,7 +132,7 @@ struct AskToolsTests {
     /// A whole number nothing can count (one past the largest, too) makes a bad request, never a crash.
     @Test(arguments: uncountable + [.number(9_223_372_036_854_775_808.0)])
     func wholeNumbersTooBigToCountAreRefused(_ n: JSONValue) async {
-        #expect(Self.numberArguments(dollars: false).count == 4)
+        #expect(Self.numberArguments(dollars: false).count == 3)
         for (tool, key) in Self.numberArguments(dollars: false) {
             let r = await AskTool.run(tool, arguments: [key: n], data: Self.data(), context: AskContext())
             #expect(r.detail == "Error: \(key) is out of range", "\(tool) \(n)")
@@ -202,11 +202,11 @@ struct AskToolsTests {
             #expect(schema["required"] == .array(tool.parameters.filter { !$0.optional }.map(\.name).sorted().map { .string($0) }))
         }
         let find = try #require(AskTool.named["findTransactions"]).ollama.parameters
-        #expect(find["required"] == ["category", "from", "to", "words"])
+        #expect(find["required"] == ["category", "period", "words"])
         #expect(find["properties"]?["minDollars"] == ["type": "number", "description": "Smallest amount in dollars; omit for none"])
         let netWorth = try #require(AskTool.named["netWorth"]).ollama.parameters
         #expect(netWorth["properties"]?["range"]
-            == ["type": "string", "enum": ["1W", "1M", "3M", "6M", "1Y", "all"], "description": "Range"])
+            == ["type": "string", "enum": ["1W", "1M", "3M", "6M", "1Y", "all"], "description": "Range: 1W, 1M, 3M, 6M, 1Y or all"])
     }
 
     /// Apple Intelligence is told every on-device tool: each one's arguments can be described to it, in order, with
@@ -223,7 +223,7 @@ struct AskToolsTests {
         #expect(try schema(#require(AskTool.named["topMerchants"]))?["properties"]?["limit"]
             == ["type": "integer", "minimum": 1, "maximum": 10, "description": "How many merchants, 1 to 10"])
         #expect(try schema(#require(AskTool.named["netWorth"]))?["properties"]?["range"]
-            == ["type": "string", "enum": ["1W", "1M", "3M", "6M", "1Y", "all"], "description": "Range"])
+            == ["type": "string", "enum": ["1W", "1M", "3M", "6M", "1Y", "all"], "description": "Range: 1W, 1M, 3M, 6M, 1Y or all"])
     }
 
     // MARK: Balances
@@ -301,11 +301,109 @@ struct AskToolsTests {
     }
 
     @Test func aReviewedListIsStatedPlainly() async {
-        let r = await Self.data(matcher: ReviewedCoffee()).spending(what: "coffee", from: "2026-10-01", to: "2026-12-06")
-        #expect(r.sentence == "You spent $55.00 on coffee in the last 67 days, across 2 purchases. That's about $27.50 a month over 2 months.")
+        let r = await Self.data(matcher: ReviewedCoffee()).spending(what: "coffee", period: "thisYear")
+        #expect(r.sentence == "You spent $55.00 on coffee this year, across 2 purchases. That's about $5.00 a month over 11 months.")
         #expect(r.guess == nil)
         #expect(r.verbatim)
         #expect(r.source?.note == "Your coffee list")
         #expect(r.source?.review?.reviewed == true)
+    }
+
+    // MARK: Choices, not typed dates
+
+    /// A question that names its own dates wins over the period the model picked.
+    @Test func questionDatesBeatPeriod() async {
+        let october = DayRange(DayKey(2026, 10, 1), DayKey(2026, 10, 31))
+        let r = await Self.data().spending(what: "", period: "lastMonth",
+                                           context: AskContext(question: "How much did I spend in October?", range: october))
+        #expect(r.sentence == "You spent $20.00 in October, in one purchase.")
+        #expect(r.range == october)
+    }
+
+    /// "Each month" averages the full months: June to November income is $6,000.00 over 6 months.
+    @Test func incomePerMonthAveragesFullMonths() {
+        let r = Self.data().income(period: "last6Months", per: "month")
+        #expect(r.sentence.contains(MoneyFormat.string(600_000 / 6)), "\(r.sentence)")
+        #expect(r.sentence.contains("6 months"), "\(r.sentence)")
+        #expect(r.range == DayRange(DayKey(2026, 6, 1), DayKey(2026, 11, 30)))
+        for amount in AnswerCheck.amounts(in: r.sentence) {
+            #expect(r.source?.figures.contains(amount) == true, "\(amount)")
+        }
+    }
+
+    /// With no full month in the period, the last full month is used, and the answer says so.
+    @Test func perMonthThisMonthFallsBack() async {
+        let r = await Self.data().spending(what: "", period: "thisMonth", per: "month")
+        #expect(r.sentence.hasPrefix("December isn't over, so this is November."), "\(r.sentence)")
+        #expect(r.sentence.contains("$100.00") && r.sentence.contains("November 2026"), "\(r.sentence)")
+        #expect(r.range == DayRange(DayKey(2026, 11, 1), DayKey(2026, 11, 30)))
+        for amount in AnswerCheck.amounts(in: r.sentence) {
+            #expect(r.source?.figures.contains(amount) == true, "\(amount)")
+        }
+    }
+
+    @Test func recurringReadsDaysFromQuestion() {
+        let r = Self.data().recurring(window: "next60Days", context: AskContext(question: "what's due in the next 14 days"))
+        #expect(r.sentence.hasPrefix("In the next 14 days (through Dec 19)"), "\(r.sentence)")
+    }
+
+    @Test func recurringWindowDefaultsToThirtyDays() async {
+        let none = await AskTool.run("recurring", arguments: [:], data: Self.data(), context: AskContext())
+        let odd = await AskTool.run("recurring", arguments: ["window": "soon"], data: Self.data(), context: AskContext())
+        let sixty = await AskTool.run("recurring", arguments: ["window": " Next60Days "], data: Self.data(), context: AskContext())
+        #expect(none.sentence.hasPrefix("In the next 30 days"))
+        #expect(odd.sentence == none.sentence)
+        #expect(sixty.sentence.hasPrefix("In the next 60 days"))
+    }
+
+    @Test func budgetLastMonthChoice() {
+        let r = Self.data().budgetStatus(month: "lastMonth")
+        #expect(r.sentence.hasPrefix("For November 2026"), "\(r.sentence)")
+        #expect(Self.data().budgetStatus(month: "2026-11").sentence == r.sentence)
+        #expect(Self.data().budgetStatus(month: "").sentence.hasPrefix("For December 2026"))
+    }
+
+    /// A value off the list reads as left out: this month, never a refusal.
+    @Test func valuesOffTheListMeanTheDefault() async {
+        let standard = await AskTool.run("spending", arguments: ["what": "", "period": "thisMonth", "per": "total"],
+                                         data: Self.data(), context: AskContext())
+        for period in ["free to spend", "October 2026", " thisMonth ", "THISMONTH"] {
+            let r = await AskTool.run("spending", arguments: ["what": "", "period": .string(period), "per": "whenever"],
+                                      data: Self.data(), context: AskContext())
+            #expect(r.sentence == standard.sentence, "\(period)")
+        }
+        let last = await AskTool.run("spending", arguments: ["what": "", "period": " Last Month "], data: Self.data(), context: AskContext())
+        #expect(last.sentence == "You spent $100.00 in November, across 3 purchases.")
+    }
+
+    /// No tool takes typed dates but the file one; every choice's description names every value.
+    @Test func toolsTakeChoicesNotDates() {
+        for tool in AskTool.all where tool.name != "exportData" {
+            #expect(!tool.parameters.contains { $0.name == "from" || $0.name == "to" }, "\(tool.name)")
+        }
+        for tool in AskTool.all {
+            for p in tool.parameters {
+                guard case .choice(let values) = p.kind else { continue }
+                for v in values { #expect(p.description.contains(v), "\(tool.name).\(p.name) names \(v)") }
+            }
+        }
+        for name in ["spending", "income", "categoryBreakdown", "topMerchants", "findTransactions"] {
+            let p = AskTool.named[name]?.parameters.first { $0.name == "period" }
+            #expect(p?.kind == .choice(AskChoices.periods.map(\.name)), "\(name)")
+            #expect(p?.optional == false, "\(name)")
+        }
+        for name in ["spending", "income"] {
+            #expect(AskTool.named[name]?.parameters.first { $0.name == "per" }?.kind == .choice(["total", "month"]))
+        }
+    }
+
+    /// Every period name is answered by the tools that take one.
+    @Test func everyPeriodRuns() async {
+        for period in AskChoices.periods.map(\.name) {
+            for tool in ["spending", "income", "categoryBreakdown", "topMerchants", "findTransactions"] {
+                let r = await AskTool.run(tool, arguments: ["period": .string(period)], data: Self.data(), context: AskContext())
+                #expect(!r.isError, "\(tool) \(period)")
+            }
+        }
     }
 }

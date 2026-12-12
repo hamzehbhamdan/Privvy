@@ -22,11 +22,11 @@ public enum AskFallback {
         }
         if has("due", "upcoming", "coming up", "bill", "next week", "subscription") {
             let days = has("month") ? 30 : has("2 week", "two week") ? 14 : 7
-            let r = data.recurring(upcomingDays: days)
+            let r = data.recurring(days: days)
             return (r.sentence, [r])
         }
         if has("budget", "on track", "pace") {
-            let r = data.budgetStatus(month: data.today.monthKey.string, context: ctx)
+            let r = data.budgetStatus(month: "thisMonth", context: ctx)
             return (r.sentence, [r])
         }
         if has("show", "find", "list", "search", "transactions", "purchases from", "charges from") {
@@ -38,7 +38,7 @@ public enum AskFallback {
             }
         }
         if has("top merchant", "biggest", "most at", "where do i spend", "where did", "where does") {
-            let r = data.topMerchants(from: "", to: "", limit: 5, context: ctx)
+            let r = data.topMerchants(period: "", limit: 5, context: ctx)
             return (r.sentence, [r])
         }
         if has("balance", "account", "how much do i have") {
@@ -46,11 +46,11 @@ public enum AskFallback {
             return (r.sentence, [r])
         }
         if has("earn", "income", "made", "paycheck", "got paid", "salary", "save", "saved", "left over") {
-            let r = data.income(from: "", to: "", context: ctx)
+            let r = data.income(period: "", context: ctx)
             return (r.sentence, [r])
         }
         if has("spend", "spent", "cost", "paid", "pay on", "pay for", "what about", "how about") {
-            let r = await data.spending(what: "", from: "", to: "", context: ctx)
+            let r = await data.spending(what: "", period: "", context: ctx)
             return (r.sentence, [r])
         }
         return nil

@@ -28,8 +28,8 @@ extension AskData {
 
     /// Spending by category over a range, biggest first, each with its share of the total. Same classified rows as
     /// the Spending screens (`spendingByCategory`, `totalSpending`).
-    func categoryBreakdown(from: String, to: String, context ctx: AskContext = .init()) -> AskResult {
-        let r = dates(from, to, ctx)
+    func categoryBreakdown(period: String = "", context ctx: AskContext = .init()) -> AskResult {
+        let r = dates(period: period, ctx)
         let when = r.phrase(today: today)
         let total = insights.summary.totalSpending(range: r)
         let rows = insights.summary.spendingByCategory(range: r).filter { $0.value > 0 }

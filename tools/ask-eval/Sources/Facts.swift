@@ -39,12 +39,12 @@ enum Facts {
         for b in ins.bills { Swift.print("  \(b.merchant) \(money(b.typicalCents)) \(b.cadence) sub=\(b.isSubscription) active=\(b.isActive) dir=\(b.direction) next=\(b.nextDay?.iso ?? "-")") }
         for b in ins.incomeStreams { Swift.print("  income: \(b.merchant) \(money(b.typicalCents)) \(b.cadence) next=\(b.nextDay?.iso ?? "-")") }
         Swift.print("\nSentences:")
-        for r in [data.subscriptions(), data.recurring(upcomingDays: 7), data.recurring(upcomingDays: 30),
+        for r in [data.subscriptions(), data.recurring(window: "next7Days"), data.recurring(window: "next30Days"),
                   data.budgetStatus(month: m.string), data.budgetStatus(month: m.adding(months: -1).string),
                   data.netWorth(range: "1Y"), data.netWorth(range: "1M"), data.investments(),
-                  data.cashFlow(months: 6), data.income(from: "", to: ""),
-                  data.categoryBreakdown(from: m.adding(months: -1).firstDay.iso, to: m.adding(months: -1).lastDay.iso),
-                  data.topMerchants(from: m.adding(months: -1).firstDay.iso, to: m.adding(months: -1).lastDay.iso, limit: 5)] {
+                  data.cashFlow(months: 6), data.income(period: "thisMonth"),
+                  data.categoryBreakdown(period: "lastMonth"),
+                  data.topMerchants(period: "lastMonth", limit: 5)] {
             Swift.print("  [\(r.tool)] \(r.detail)\n")
         }
     }

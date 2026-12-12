@@ -188,7 +188,7 @@ struct SpendingOnIntent: AppIntent {
         let ins = try await IntentAnswers.insights(app)
         let range = period.range(today: ins.today)
         let data = AskData(insights: ins, matcher: app.merchantMatcher)
-        let r = await data.spending(what: subject.id, from: range.start.iso, to: range.end.iso, context: AskContext(range: range))
+        let r = await data.spending(what: subject.id, context: AskContext(range: range))
         let cents = AnswerCheck.amounts(in: r.source?.value ?? "").first ?? 0
         let said = r.spoken
         return .result(value: Double(cents) / 100, dialog: "\(said)")

@@ -19,7 +19,7 @@ enum AskInstructions {
         their budget. recurring for bills and subscriptions coming up. accounts for balances. netWorth for net worth changes. \
         showChart when they ask to see, chart, plot or compare something over time. exportData when they ask for a \
         file, export, CSV, Excel or spreadsheet; leave its dates empty unless they named some.
-        \(dates(today))
+        \(appleDates)
         \(lists) \(caveats)
         \(smallTalk("spending, income, budgets, bills, balances and net worth"))
         """
@@ -30,7 +30,7 @@ enum AskInstructions {
         """
         You are the assistant in Finances, a private money app. You answer the person's questions about their own \
         money with tools that read their data on this Mac.
-        \(Self.today(today)) \(dates(today))
+        \(Self.today(today)) \(dates)
 
         Which tool: spending for how much they spent on anything; categoryBreakdown for where it went by category; \
         monthlyTotals for spending month by month; merchantProfile for one store; cashFlow or income for money in, \
@@ -65,15 +65,14 @@ enum AskInstructions {
         "Today is \(DayKey.weekdayNames[today.weekday]), \(MonthKey.fullNames[today.month - 1]) \(today.day), \(today.year) (\(today.iso))."
     }
 
-    /// The date ranges a question may name, as `QueryParser` reads them.
-    static func dates(_ today: DayKey) -> String {
-        let lastMonth = today.monthKey.adding(months: -1)
-        return "Dates are yyyy-mm-dd. This month is \(today.monthKey.firstDay.iso) to \(today.iso). "
-            + "Last month is \(lastMonth.firstDay.iso) to \(lastMonth.lastDay.iso). "
-            + "The past month or last 30 days is \(today.adding(days: -29).iso) to \(today.iso). "
-            + "This year is \(DayKey(today.year, 1, 1).iso) to \(today.iso). With no dates named, use this month. "
-            + "A follow-up like \"what about Starbucks?\" keeps the dates of the question before it."
-    }
+    /// How a model names a time: a choice from each tool's list, never typed dates.
+    static let dates = "Pick a period from the tool's list instead of writing dates: code turns it into exact dates. "
+        + "Dates the person names are used as they wrote them. \"Each month\" or \"per month\" means per: month. "
+        + "With no period named, use thisMonth. A follow-up like \"what about Starbucks?\" keeps the period of the question before it."
+
+    /// The same, in a sentence for Apple Intelligence's small window.
+    static let appleDates = "Pick the period from each tool's list, not dates; dates the person names are used as they "
+        + "wrote them, and \"each month\" or \"per month\" means per: month."
 
     static let lists = "For three or more items, write one short lead sentence, then one item per line starting with \"- \". "
         + "No headings, bold or tables."

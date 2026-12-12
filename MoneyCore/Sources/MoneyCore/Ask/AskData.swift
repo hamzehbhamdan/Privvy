@@ -33,17 +33,46 @@ public struct AskData: Sendable {
         return DayRange(a, b)
     }
 
-    /// The question's own dates, else the model's, else this month. Never past today. A month the model wrote
-    /// as the 1st to the 1st of the next month ("last month" as Nov 1 to Dec 1) is that month.
-    func dates(_ from: String, _ to: String, _ ctx: AskContext) -> DayRange {
-        if let r = ctx.range { return r }
-        guard var r = range(from, to) else { return DayRange(today.monthKey.firstDay, today) }
-        if r.start.day == 1, r.end.day == 1, r.end.monthKey == r.start.monthKey.adding(months: 1) {
-            r = DayRange(r.start, r.start.monthKey.lastDay)
-        }
+    /// The first day anything was spent or received, for "allTime".
+    var firstDay: DayKey? { insights.summary.rows.map(\.txn.day).min() }
+
+    /// The question's own dates, else the period the model picked, else this month. Never past today.
+    func dates(period: String, _ ctx: AskContext) -> DayRange {
+        let named = ctx.range ?? AskChoices.range(period: period, today: today, firstDay: period.isEmpty ? nil : firstDay)
+        guard var r = named else { return DayRange(today.monthKey.firstDay, today) }
         if r.end > today { r = DayRange(min(r.start, today), today) }
         return r
     }
+
+    /// What "per month" covers: the full months inside a range, or, when there are none, last month, with a few
+    /// words on why ("December isn't over, so this is November.").
+    struct PerMonth {
+        var range: DayRange
+        var months: Int
+        /// "June to November 2026".
+        var span: String
+        /// Empty, or a sentence with its trailing space.
+        var lead: String
+    }
+
+    func perMonth(_ r: DayRange) -> PerMonth {
+        let full = AskChoices.fullMonths(in: r, today: today)
+        func name(_ m: MonthKey) -> String { MonthKey.fullNames[m.month - 1] }
+        func span(_ a: MonthKey, _ b: MonthKey) -> String {
+            if a == b { return a.title }
+            return a.year == b.year ? "\(name(a)) to \(b.title)" : "\(a.title) to \(b.title)"
+        }
+        if let first = full.first, let last = full.last {
+            return PerMonth(range: DayRange(first.firstDay, last.lastDay), months: full.count, span: span(first, last), lead: "")
+        }
+        let last = today.monthKey.previous
+        let why = r.end.monthKey == today.monthKey ? "\(name(today.monthKey)) isn't over" : "That's less than a full month"
+        return PerMonth(range: DayRange(last.firstDay, last.lastDay), months: 1, span: last.title,
+                        lead: "\(why), so this is \(name(last)). ")
+    }
+
+    /// "1 month", "6 months".
+    func months(_ n: Int) -> String { "\(n) \(n == 1 ? "month" : "months")" }
 
     func bad(_ tool: String, _ why: String) -> AskResult {
         AskResult(tool: tool, source: nil, detail: "Error: \(why)", sentence: "I couldn't read that request (\(why)).")
@@ -128,10 +157,14 @@ public struct AskData: Sendable {
         }
     }
 
-    public func spending(what: String, from: String, to: String, context ctx: AskContext = .init()) async -> AskResult {
-        let r = dates(from, to, ctx)
+    /// `per: "month"` states the average of the full months in the period; `figure` is read from Task 10 on.
+    public func spending(what: String, period: String = "", per: String = "total", figure: String = "",
+                         context ctx: AskContext = .init()) async -> AskResult {
+        var r = dates(period: period, ctx)
+        let basis = AskChoices.match(per, in: ["total", "month"]) == "month" ? perMonth(r) : nil
+        if let basis { r = basis.range }
         let subject = resolveSubject(what: what, question: ctx.question)
-        if case .phrase(let p) = subject { return await spending(phrase: p, what: what, in: r, context: ctx) }
+        if case .phrase(let p) = subject { return await spending(phrase: p, what: what, in: r, per: basis, context: ctx) }
         let s = insights.summary.spending(on: subject, in: r)
         let when = r.phrase(today: today)
         let on: String, title: String, icon: String
@@ -144,10 +177,15 @@ public struct AskData: Sendable {
             (on, title, icon) = ("", "", "tag")
         }
         var sentence: String
+        var average: [Cents] = []
         if s.cents == 0, s.count == 0 {
             sentence = "You didn't spend anything\(on) \(when)."
         } else if s.cents < 0 {
             sentence = "Refunds\(on) came to \(money(-s.cents)) more than purchases \(when)."
+        } else if let basis {
+            let avg = s.cents / Cents(basis.months)
+            average = [avg]
+            sentence = basis.lead + "You spent about \(money(avg)) a month\(on), averaged over \(months(basis.months)) (\(basis.span))."
         } else {
             sentence = "You spent \(money(s.cents))\(on) \(when)"
             sentence += s.count == 1 ? ", in one purchase." : ", across \(count(s.count, "purchase"))."
@@ -169,7 +207,7 @@ public struct AskData: Sendable {
             source: AskSource(icon: icon, title: title,
                               detail: "\(r.shortLabel(today: today)) · \(count(s.count, "purchase"))",
                               value: money(s.cents),
-                              figures: [s.cents] + (s.monthlyAverageCents.map { [$0] } ?? []) + s.merchants.map(\.cents)),
+                              figures: [s.cents] + average + (s.monthlyAverageCents.map { [$0] } ?? []) + s.merchants.map(\.cents)),
             detail: "Spending\(on) \(when) (\(r.start.iso) to \(r.end.iso)): \(money(s.cents)) across \(count(s.count, "purchase")).\(extra) Answer: \(sentence)",
             sentence: sentence, range: r)
     }
@@ -190,7 +228,8 @@ public struct AskData: Sendable {
     /// - the person's own list, or a store by its name: the total, plainly;
     /// - the model's guess: says it can't be sure it found everything, lists each place with its amount, and offers
     ///   the list for review. It never states a guess as a fact.
-    private func spending(phrase p: String, what: String, in r: DayRange, context ctx: AskContext) async -> AskResult {
+    private func spending(phrase p: String, what: String, in r: DayRange, per basis: PerMonth?,
+                          context ctx: AskContext) async -> AskResult {
         let shown = written(p, what: what, question: ctx.question)
         let found = await merchants(for: p, written: shown, in: r)
         let m = found.match
@@ -205,11 +244,16 @@ public struct AskData: Sendable {
         let total = money(s.cents)
         let purchases = s.count == 1 ? "in one purchase" : "across \(count(s.count, "purchase"))"
         var sentence: String
+        var average: [Cents] = []
         if m.certain {
             if s.cents == 0, s.count == 0 {
                 sentence = store ? "I didn't find any purchases at \(name) \(when)." : "You didn't spend anything \(on) \(when)."
             } else if s.cents < 0 {
                 sentence = "Refunds \(on) came to \(money(-s.cents)) more than purchases \(when)."
+            } else if let basis {
+                let avg = s.cents / Cents(basis.months)
+                average = [avg]
+                sentence = basis.lead + "You spent about \(money(avg)) a month \(on), averaged over \(months(basis.months)) (\(basis.span))."
             } else {
                 sentence = "You spent \(total) \(on) \(when), \(purchases)."
                 if let avg = s.monthlyAverageCents, let months = s.fullMonths, avg > 0 {
@@ -244,7 +288,7 @@ public struct AskData: Sendable {
             source: AskSource(icon: store ? "storefront" : "tag", title: title,
                               detail: "\(r.shortLabel(today: today)) · \(count(s.count, "purchase"))",
                               value: total, note: note,
-                              figures: [s.cents] + (s.monthlyAverageCents.map { [$0] } ?? []) + places.map(\.cents)
+                              figures: [s.cents] + average + (s.monthlyAverageCents.map { [$0] } ?? []) + places.map(\.cents)
                                   + found.suggested.map(\.cents),
                               review: review),
             detail: "Spending \(on) \(when) (\(r.start.iso) to \(r.end.iso)): \(total) across \(count(s.count, "purchase"))."
@@ -254,15 +298,25 @@ public struct AskData: Sendable {
 
     // MARK: Income
 
-    func income(from: String, to: String, context ctx: AskContext = .init()) -> AskResult {
-        let r = dates(from, to, ctx)
+    func income(period: String = "", per: String = "total", figure: String = "", context ctx: AskContext = .init()) -> AskResult {
+        var r = dates(period: period, ctx)
+        let basis = AskChoices.match(per, in: ["total", "month"]) == "month" ? perMonth(r) : nil
+        if let basis { r = basis.range }
         let when = r.phrase(today: today)
         let lines = insights.summary.income(range: r).filter { $0.cents > 0 }
         let flow = insights.summary.cashFlow(range: r)
         let deposits = lines.reduce(0) { $0 + $1.count }
         var sentence: String
+        var average: [Cents] = []
         if flow.income <= 0 {
             sentence = "No income came in \(when)."
+        } else if let basis {
+            let n = Cents(basis.months)
+            let (avgIn, avgSpent, avgNet) = (flow.income / n, flow.spending / n, flow.net / n)
+            average = [avgIn, avgSpent, avgNet]
+            sentence = basis.lead + "You took in about \(money(avgIn)) a month, averaged over \(months(basis.months)) (\(basis.span))"
+            sentence += avgNet >= 0 ? ", and about \(money(avgNet)) a month was left after spending \(money(avgSpent)) a month."
+                                    : ", and spent about \(money(-avgNet)) a month more than that (\(money(avgSpent)) a month in all)."
         } else {
             sentence = "You took in \(money(flow.income)) \(when)"
             sentence += deposits == 1 ? ", in one deposit" : ", across \(count(deposits, "deposit"))"
@@ -275,7 +329,7 @@ public struct AskData: Sendable {
             tool: AskToolName.income,
             source: AskSource(icon: "arrow.down.circle", title: "Income",
                               detail: "\(r.shortLabel(today: today)) · \(count(deposits, "deposit"))",
-                              value: money(flow.income), figures: [flow.income, flow.spending, flow.net] + lines.map(\.cents)),
+                              value: money(flow.income), figures: [flow.income, flow.spending, flow.net] + average + lines.map(\.cents)),
             detail: "Income \(when) (\(r.start.iso) to \(r.end.iso)): \(money(flow.income)) across \(count(deposits, "deposit")); spending \(money(flow.spending)); left over \(money(flow.net, signed: true)).\(types) Answer: \(sentence)",
             sentence: sentence, range: r)
     }
@@ -321,8 +375,9 @@ public struct AskData: Sendable {
                          sentence: sentence, range: range)
     }
 
+    /// `period`: empty (or "allTime") searches all dates. The question's own dates win over it.
     func findTransactions(words: String, category: String?, minCents: Cents?, maxCents: Cents?,
-                          from: String, to: String, context ctx: AskContext = .init()) async -> AskResult {
+                          period: String = "", context ctx: AskContext = .init()) async -> AskResult {
         var q = TransactionQuery(text: words.trimmingCharacters(in: .whitespaces).lowercased())
         if let category, !category.isEmpty {
             switch SpendingSubject.resolve(category, categories: categories) {
@@ -333,11 +388,8 @@ public struct AskData: Sendable {
         }
         if let r = ctx.range {
             q.period = .between(r)
-        } else if !from.isEmpty || !to.isEmpty {
-            guard range(from.isEmpty ? "2000-01-01" : from, to.isEmpty ? today.iso : to) != nil else {
-                return bad(AskToolName.findTransactions, "dates must be yyyy-mm-dd")
-            }
-            q.period = .between(dates(from.isEmpty ? "2000-01-01" : from, to.isEmpty ? today.iso : to, ctx))
+        } else if AskChoices.match(period, in: ["allTime"]) == nil, let r = AskChoices.range(period: period, today: today, firstDay: nil) {
+            q.period = .between(r)
         }
         if let m = minCents, m >= 0 { q.minCents = m }
         if let m = maxCents, m >= 0 { q.maxCents = m }
@@ -356,8 +408,8 @@ public struct AskData: Sendable {
         return findTransactions(query: q, merchants: found, phrase: phrase)
     }
 
-    func topMerchants(from: String, to: String, limit: Int, context ctx: AskContext = .init()) -> AskResult {
-        let r = dates(from, to, ctx)
+    func topMerchants(period: String = "", limit: Int, context ctx: AskContext = .init()) -> AskResult {
+        let r = dates(period: period, ctx)
         let when = r.phrase(today: today)
         let top = insights.summary.topMerchants(range: r, limit: min(max(limit, 1), 10))
         guard !top.isEmpty else {
@@ -378,11 +430,16 @@ public struct AskData: Sendable {
 
     // MARK: Budget, net worth, bills, balances
 
-    public func budgetStatus(month: String, context ctx: AskContext = .init()) -> AskResult {
+    /// `month`: thisMonth or lastMonth (empty is this month), or yyyy-mm from code. `figure` is read from Task 10 on.
+    public func budgetStatus(month: String = "", figure: String = "", context ctx: AskContext = .init()) -> AskResult {
         // A question about one month ("last month", "in October") decides the month.
         let named = ctx.range.flatMap { r in r.start.monthKey == r.end.monthKey ? r.start.monthKey : nil }
-        guard let m = named ?? MonthKey(string: month.trimmingCharacters(in: .whitespaces)) else {
-            return bad(AskToolName.budgetStatus, "month must be yyyy-mm")
+        let chosen = AskChoices.match(month, in: ["thisMonth", "lastMonth"])
+        let picked: MonthKey? = chosen == "lastMonth" ? today.monthKey.previous
+            : chosen == "thisMonth" || month.trimmingCharacters(in: .whitespaces).isEmpty ? today.monthKey
+            : MonthKey(string: month.trimmingCharacters(in: .whitespaces))
+        guard let m = named ?? picked else {
+            return bad(AskToolName.budgetStatus, "month must be thisMonth, lastMonth or yyyy-mm")
         }
         let b = insights.budget(month: m)
         func status(_ s: BudgetStatus) -> String {
@@ -431,8 +488,14 @@ public struct AskData: Sendable {
                          sentence: "Over \(label) your net worth went from \(money(c.startCents)) to \(money(c.endCents)), \(dir) \(money(abs(c.deltaCents))). The low was \(money(c.minCents)) and the high \(money(c.maxCents)).")
     }
 
-    func recurring(upcomingDays: Int) -> AskResult {
-        let days = min(max(upcomingDays, 1), 60)
+    /// `window`: next7Days, next30Days or next60Days (empty is 30). Days the question names win over it.
+    func recurring(window: String = "", figure: String = "", context ctx: AskContext = .init()) -> AskResult {
+        let chosen = AskChoices.match(window, in: ["next7Days", "next30Days", "next60Days"]).flatMap(AskChoices.windowDays)
+        return recurring(days: AskChoices.daysAhead(in: ctx.question) ?? chosen ?? 30)
+    }
+
+    func recurring(days wanted: Int) -> AskResult {
+        let days = min(max(wanted, 1), 60)
         let items = insights.upcoming(days: days)
         let end = today.adding(days: days - 1)
         let span = "next \(days) day\(days == 1 ? "" : "s")"

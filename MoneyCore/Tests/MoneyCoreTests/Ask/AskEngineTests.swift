@@ -73,7 +73,7 @@ struct AskEngineTests {
         }
     }
 
-    static let lastMonthsIncome = OllamaToolCall(name: "income", arguments: ["from": "2026-11-01", "to": "2026-11-30"])
+    static let lastMonthsIncome = OllamaToolCall(name: "income", arguments: ["period": "lastMonth", "per": "total"])
     static let incomeSentence = "You took in $3,000.00 in November, in one deposit, and $2,900.00 was left after spending $100.00."
 
     // MARK: Who answers
@@ -240,7 +240,8 @@ struct AskEngineTests {
         #expect(AskEngine.repaired("$191.88", results: [subscriptions, yearly]) == "$191.88")
         #expect(AskEngine(apple: Self.noModel).checked("$191.88", results: [subscriptions, yearly], ownModel: true) == "$191.88")
         #expect(AskEngine.repaired("$191.88", results: [yearly]) == "$191.88")
-        let nothingDue = await AskTool.run("recurring", arguments: ["upcomingDays": 1], data: data, context: AskContext())
+        let nothingDue = await AskTool.run("recurring", arguments: [:], data: data,
+                                             context: AskContext(question: "what's due in the next 1 day"))
         #expect(nothingDue.source == nil && !nothingDue.isError)
         #expect(AskEngine.repaired("None.", results: [nothingDue]) == "Nothing is due in the next 1 day.")
     }
@@ -263,7 +264,7 @@ struct AskEngineTests {
         #expect(engine.lastTrace.calls.map(\.tool) == ["income"])
         let call = try #require(engine.lastTrace.calls.first)
         #expect(call.figures.contains(300_000) && !call.refused && !call.skipped)
-        #expect(call.arguments.contains("2026-11-01"))
+        #expect(call.arguments.contains("lastMonth"))
         #expect(engine.lastTrace.modelText == reply)
         #expect(engine.lastTrace.replaced == nil)
         #expect(engine.lastTrace.rounds == 2)
@@ -352,7 +353,7 @@ struct AskEngineTests {
     @Test func aChatClearedWhileAnsweringStartsClean() async throws {
         final class Holder { var engine: AskEngine?; var resets = 1 }
         let holder = Holder()
-        let thisMonth = OllamaToolCall(name: "income", arguments: ["from": "2026-12-01", "to": "2026-12-06"])
+        let thisMonth = OllamaToolCall(name: "income", arguments: ["period": "thisMonth", "per": "total"])
         func model() -> Apple {
             Apple { prompt, call in
                 if prompt == "and income?" { await call(thisMonth); return "Done." }
@@ -505,14 +506,14 @@ struct AskEngineTests {
 
     @Test func checkedKeepsAnAnswerWhoseFiguresCameFromTheTools() {
         let engine = AskEngine(apple: Self.noModel)
-        let income = AskToolsTests.data().income(from: "2026-11-01", to: "2026-11-30")
+        let income = AskToolsTests.data().income(period: "lastMonth")
         #expect(engine.checked("You took in $3,000.00 in November and kept $2,900.00.", results: [income])
             == "You took in $3,000.00 in November and kept $2,900.00.")
     }
 
     @Test func checkedRefusesAFigureNoToolGave() {
         let engine = AskEngine(apple: Self.noModel)
-        let income = AskToolsTests.data().income(from: "2026-11-01", to: "2026-11-30")
+        let income = AskToolsTests.data().income(period: "lastMonth")
         // The tool's own sentence stands in for the model's words.
         #expect(engine.checked("You took in $3,500.00 in November.", results: [income]) == Self.incomeSentence)
         // With no tool to stand in, nothing is shown.
@@ -522,7 +523,7 @@ struct AskEngineTests {
     // MARK: A guess stays a guess
 
     static func blueBottleGuess() async -> AskResult {
-        await AskToolsTests.data().spending(what: "Blue Bottle", from: "2026-10-01", to: "2026-12-06")
+        await AskToolsTests.data().spending(what: "Blue Bottle", context: AskContext(range: DayRange(DayKey(2026, 10, 1), DayKey(2026, 12, 6))))
     }
 
     static let blueBottleSentence = "I can't be sure I found every Blue Bottle purchase. Here's what you spent in the last 67 days "
@@ -535,7 +536,7 @@ struct AskEngineTests {
         #expect(guess.verbatim && guess.guess == "Blue Bottle")
         #expect(engine.checked("You spent $55.00 on Blue Bottle.", results: [guess]) == Self.blueBottleSentence)
         // With another tool's figures too, Apple Intelligence's words still give way to every tool's sentence.
-        let income = AskToolsTests.data().income(from: "2026-11-01", to: "2026-11-30")
+        let income = AskToolsTests.data().income(period: "lastMonth")
         #expect(engine.checked("You spent $55.00 at Blue Bottle and took in $3,000.00.", results: [guess, income])
             == Self.blueBottleSentence + "\n" + Self.incomeSentence)
         // The person's own model, with nothing else to combine, gets the tool's sentence too.
@@ -546,7 +547,7 @@ struct AskEngineTests {
     @Test func theirModelsCombinedAnswerSaysWhatIsAGuess() async {
         let engine = AskEngine(apple: Self.noModel)
         let guess = await Self.blueBottleGuess()
-        let income = AskToolsTests.data().income(from: "2026-11-01", to: "2026-11-30")
+        let income = AskToolsTests.data().income(period: "lastMonth")
         let text = "You spent $55.00 at Blue Bottle and took in $3,000.00 in November."
         #expect(engine.checked(text, results: [guess, income], ownModel: true)
             == text + "\nWhich places count as Blue Bottle is my best guess. Review the list below to make it exact.")
@@ -560,7 +561,7 @@ struct AskEngineTests {
     /// A figure said to the dollar may round, one in thousands may round to the thousand; anything else must match.
     @Test func checkedAllowsTheRoundingPeopleUse() {
         let engine = AskEngine(apple: Self.noModel)
-        let income = AskToolsTests.data().income(from: "2026-11-01", to: "2026-11-30")
+        let income = AskToolsTests.data().income(period: "lastMonth")
         for text in ["You took in $3,000 in November.", "You took in $3K in November.", "You took in $3,000.00 in November."] {
             #expect(engine.checked(text, results: [income]) == text)
         }
@@ -582,7 +583,7 @@ struct AskEngineTests {
     /// over, and an answer saying $2,900.00 short passes. This pins that gap so closing it is a deliberate change.
     @Test func checkedDoesNotReadSigns() {
         let engine = AskEngine(apple: Self.noModel)
-        let income = AskToolsTests.data().income(from: "2026-11-01", to: "2026-11-30")
+        let income = AskToolsTests.data().income(period: "lastMonth")
         #expect(income.detail.contains("left over +$2,900.00"))
         for text in ["You ended November -$2,900.00.", "You were $2,900.00 short in November."] {
             #expect(engine.checked(text, results: [income]) == text)
@@ -658,9 +659,9 @@ struct AskSiriTests {
         // Every answer that guesses which places count, alone: spending and monthly totals with places and with none, and
         // the person's own model naming its guess beside another tool.
         let data = AskToolsTests.data()
-        let guesses = [await AskEngineTests.blueBottleGuess(), await data.spending(what: "tea", from: "2026-11-01", to: "2026-11-30"),
+        let guesses = [await AskEngineTests.blueBottleGuess(), await data.spending(what: "tea", period: "lastMonth"),
                        await data.monthlyTotals(what: "Blue Bottle", months: 3), await data.monthlyTotals(what: "tea", months: 3)]
-        let income = data.income(from: "2026-11-01", to: "2026-11-30")
+        let income = data.income(period: "lastMonth")
         let named = try #require(AskEngine(apple: AskEngineTests.noModel).checked(
             "You spent $55.00 at Blue Bottle and took in $3,000.00 in November.", results: [guesses[0], income], ownModel: true))
         #expect(guesses.allSatisfy { $0.guess != nil })

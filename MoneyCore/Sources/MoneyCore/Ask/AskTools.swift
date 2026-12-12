@@ -69,6 +69,8 @@ public struct AskTool: Sendable {
         let read = Mutex<Set<String>>([])
         init(json: JSONValue) { self.json = json }
         func text(_ key: String) -> String { value(key)?.string?.trimmingCharacters(in: .whitespaces) ?? "" }
+        /// A choice as the list spells it ("Last Month " is "lastMonth"); empty when it isn't on the list.
+        func choice(_ key: String, in names: [String]) -> String { AskChoices.match(text(key), in: names) ?? "" }
         func whole(_ key: String, _ fallback: Int, _ range: ClosedRange<Int>) -> Int {
             min(max(value(key)?.int ?? fallback, range.lowerBound), range.upperBound)
         }
@@ -147,26 +149,34 @@ public struct AskTool: Sendable {
 // MARK: - The tools
 
 extension AskTool {
-    private static let first = Parameter("from", .text, "First day, yyyy-mm-dd")
-    private static let last = Parameter("to", .text, "Last day, yyyy-mm-dd")
+    private static let periodNames = AskChoices.periods.map(\.name)
+    private static let perNames = ["total", "month"]
+    private static let monthNames = ["thisMonth", "lastMonth"]
+    private static let windowNames = ["next7Days", "next30Days", "next60Days"]
+
+    /// The period a tool covers, picked from the list; code turns the name into dates.
+    private static let period = Parameter("period", .choice(periodNames),
+                                          "The period: " + AskChoices.periods.map { "\($0.name) (\($0.about))" }.joined(separator: "; ") + ".")
+    private static let per = Parameter("per", .choice(perNames), "total: the whole period; month: average full month")
 
     public static let all: [AskTool] = [
         AskTool(name: AskToolName.spending,
-                description: "How much the person spent over a date range, in total or on one thing: a category (groceries), a kind of purchase (coffee, gas) or a store (Starbucks). Gives the total, the number of purchases and, for a kind of purchase, the places it counted.",
+                description: "How much the person spent over a period, in total or on one thing: a category (groceries), a kind of purchase (coffee, gas) or a store (Starbucks). Gives the total, the number of purchases and, for a kind of purchase, the places it counted.",
                 parameters: [Parameter("what", .text, "What it was spent on, in the person's own words: groceries, coffee, gas, Starbucks. Empty for all spending."),
-                             first, last],
+                             period, per],
                 onDevice: true, progress: "Adding up your spending") { a, data, ctx, _ in
-            await data.spending(what: a.text("what"), from: a.text("from"), to: a.text("to"), context: ctx)
+            await data.spending(what: a.text("what"), period: a.choice("period", in: periodNames),
+                                per: a.choice("per", in: perNames), context: ctx)
         },
         AskTool(name: AskToolName.income,
-                description: "Money that came in over a date range (pay, interest, other deposits), with spending and what was left over.",
-                parameters: [first, last], onDevice: true, progress: "Looking at money in and out") { a, data, ctx, _ in
-            data.income(from: a.text("from"), to: a.text("to"), context: ctx)
+                description: "Money that came in over a period (pay, interest, other deposits), with spending and what was left over.",
+                parameters: [period, per], onDevice: true, progress: "Looking at money in and out") { a, data, ctx, _ in
+            data.income(period: a.choice("period", in: periodNames), per: a.choice("per", in: perNames), context: ctx)
         },
         AskTool(name: AskToolName.categoryBreakdown,
-                description: "Spending by category over a date range, biggest first, with each category's share of the total.",
-                parameters: [first, last], onDevice: false, progress: "Adding up your spending") { a, data, ctx, _ in
-            data.categoryBreakdown(from: a.text("from"), to: a.text("to"), context: ctx)
+                description: "Spending by category over a period, biggest first, with each category's share of the total.",
+                parameters: [period], onDevice: false, progress: "Adding up your spending") { a, data, ctx, _ in
+            data.categoryBreakdown(period: a.choice("period", in: periodNames), context: ctx)
         },
         AskTool(name: AskToolName.monthlyTotals,
                 description: "Spending per month for the last N months (the current month so far), on everything, a category or a kind of purchase, with the average, highest and lowest full month.",
@@ -176,10 +186,10 @@ extension AskTool {
             await data.monthlyTotals(what: a.text("what"), months: a.whole("months", 6, 1...24), context: ctx)
         },
         AskTool(name: AskToolName.topMerchants,
-                description: "The stores and merchants the person spent the most at over a date range.",
-                parameters: [first, last, Parameter("limit", .integer(1...10), "How many merchants, 1 to 10")],
+                description: "The stores and merchants the person spent the most at over a period.",
+                parameters: [period, Parameter("limit", .integer(1...10), "How many merchants, 1 to 10")],
                 onDevice: true, progress: "Adding up your spending") { a, data, ctx, _ in
-            data.topMerchants(from: a.text("from"), to: a.text("to"), limit: a.whole("limit", 5, 1...10), context: ctx)
+            data.topMerchants(period: a.choice("period", in: periodNames), limit: a.whole("limit", 5, 1...10), context: ctx)
         },
         AskTool(name: AskToolName.merchantProfile,
                 description: "Everything about the person's spending at one store or merchant: total, purchases, average purchase, first and most recent purchase, this month and last month, and its category.",
@@ -188,22 +198,21 @@ extension AskTool {
             data.merchantProfile(name: a.text("name"))
         },
         AskTool(name: AskToolName.findTransactions,
-                description: "Finds and counts individual transactions by store or purchase words, category, amount and dates. Gives the count and the total.",
+                description: "Finds and counts individual transactions by store or purchase words, category, amount and period. Gives the count and the total.",
                 parameters: [Parameter("words", .text, "Store or purchase words, lowercase; empty for none"),
                              Parameter("category", .text, "Category name; empty for any"),
                              Parameter("minDollars", .number, "Smallest amount in dollars; omit for none", optional: true),
                              Parameter("maxDollars", .number, "Largest amount in dollars; omit for none", optional: true),
-                             Parameter("from", .text, "First day, yyyy-mm-dd; empty for no limit"),
-                             Parameter("to", .text, "Last day, yyyy-mm-dd; empty for today")],
+                             period],
                 onDevice: true, progress: "Adding up your spending") { a, data, ctx, _ in
             await data.findTransactions(words: a.text("words"), category: a.text("category"), minCents: a.dollars("minDollars"),
-                                        maxCents: a.dollars("maxDollars"), from: a.text("from"), to: a.text("to"), context: ctx)
+                                        maxCents: a.dollars("maxDollars"), period: a.choice("period", in: periodNames), context: ctx)
         },
         AskTool(name: AskToolName.budgetStatus,
                 description: "The person's budget for a month: plan, spent, projected, free to spend and each category's status.",
-                parameters: [Parameter("month", .text, "Month as yyyy-mm")],
+                parameters: [Parameter("month", .choice(monthNames), "thisMonth or lastMonth")],
                 onDevice: true, progress: "Checking your budget") { a, data, ctx, _ in
-            data.budgetStatus(month: a.text("month"), context: ctx)
+            data.budgetStatus(month: a.choice("month", in: monthNames), context: ctx)
         },
         AskTool(name: AskToolName.cashFlow,
                 description: "Income, spending and what was left over for each of the last N months (the current month so far), and in total.",
@@ -213,9 +222,9 @@ extension AskTool {
         },
         AskTool(name: AskToolName.recurring,
                 description: "Bills, subscriptions, card payments and expected paychecks coming up in the next N days.",
-                parameters: [Parameter("upcomingDays", .integer(1...60), "Days ahead, 1 to 60")],
-                onDevice: true, progress: "Looking at your bills") { a, data, _, _ in
-            data.recurring(upcomingDays: a.whole("upcomingDays", 30, 1...60))
+                parameters: [Parameter("window", .choice(windowNames), "How far ahead: next7Days, next30Days or next60Days; the default is next30Days")],
+                onDevice: true, progress: "Looking at your bills") { a, data, ctx, _ in
+            data.recurring(window: a.choice("window", in: windowNames), context: ctx)
         },
         AskTool(name: AskToolName.subscriptions,
                 description: "Every subscription and recurring bill the app tracks, with each one's usual amount, how often it comes, and what they come to per month.",
@@ -228,7 +237,7 @@ extension AskTool {
         },
         AskTool(name: AskToolName.netWorth,
                 description: "Net worth at the start and end of a range, the change, and the lowest and highest values.",
-                parameters: [Parameter("range", .choice(["1W", "1M", "3M", "6M", "1Y", "all"]), "Range")],
+                parameters: [Parameter("range", .choice(["1W", "1M", "3M", "6M", "1Y", "all"]), "Range: 1W, 1M, 3M, 6M, 1Y or all")],
                 onDevice: true, progress: "Reading your balances") { a, data, _, _ in
             data.netWorth(range: a.text("range").isEmpty ? "1M" : a.text("range"))
         },
@@ -239,9 +248,9 @@ extension AskTool {
         },
         AskTool(name: AskToolName.showChart,
                 description: "Shows the person a chart of spending, income, net worth or investments. Use when they ask to see, chart, plot, compare or track something over time.",
-                parameters: [Parameter("subject", .choice(["spending", "income", "net worth", "investments"]), "What to chart"),
-                             Parameter("by", .choice(["month", "week", "day", "category", "merchant"]), "Split by"),
-                             Parameter("period", .choice(AskData.chartPeriods), "Period"),
+                parameters: [Parameter("subject", .choice(["spending", "income", "net worth", "investments"]), "What to chart: spending, income, net worth or investments"),
+                             Parameter("by", .choice(["month", "week", "day", "category", "merchant"]), "Split by: month, week, day, category or merchant"),
+                             Parameter("period", .choice(AskData.chartPeriods), "Period: " + AskData.chartPeriods.joined(separator: ", ")),
                              Parameter("category", .text, "Category id or name; empty for all"),
                              Parameter("merchant", .text, "Merchant name; empty for all"),
                              Parameter("title", .text, "Short title, under 6 words")],
@@ -253,7 +262,7 @@ extension AskTool {
         AskTool(name: AskToolName.exportData,
                 description: "Makes a CSV or Excel file of the person's transactions, accounts, holdings, investment activity, net worth or bills, filtered by words, category, account, investment and dates. The app shows the file under the answer for them to save or share; the tool says how many rows it holds and their total.",
                 parameters: [Parameter("what", .text, "What to export: transactions, accounts, holdings, investment activity, net worth, bills, or everything"),
-                             Parameter("format", .choice(["csv", "excel"]), "File format"),
+                             Parameter("format", .choice(["csv", "excel"]), "File format: csv or excel"),
                              Parameter("words", .text, "Store or purchase words, lowercase; empty for none"),
                              Parameter("category", .text, "Category name; empty for any"),
                              Parameter("account", .text, "Account name, last 4 digits or kind like checking or credit card; empty for all accounts"),

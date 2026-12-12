@@ -394,7 +394,7 @@ public final class AskEngine {
     public func refresh(_ id: UUID, review: AskReview, insights: Insights, matcher: (any MerchantMatching)?,
                         history: (any AskChatSaving)? = nil) async {
         let data = AskData(insights: insights, matcher: matcher)
-        let r = await data.spending(what: review.phrase, from: review.range.start.iso, to: review.range.end.iso,
+        let r = await data.spending(what: review.phrase,
                                     context: AskContext(question: review.question, range: review.range))
         guard let i = messages.firstIndex(where: { $0.id == id }), let source = r.source else { return }
         remember([r], for: id)
