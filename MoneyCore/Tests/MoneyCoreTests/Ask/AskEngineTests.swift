@@ -42,14 +42,16 @@ struct AskEngineTests {
 
     static let noModel = Apple(isAvailable: false)
 
-    /// The person's own model: `prepare` fails with `down`, else the client's script answers.
+    /// The person's own model: `prepare` runs `loading`, then fails with `down`, else the client's script answers.
     struct Local: AskLocalModel {
         var usable = true
         var name = "Gemma"
         var down: String? = nil
         var client: any OllamaChatting
+        var loading: (@MainActor () -> Void)? = nil
 
         func prepare() async throws -> (model: String, think: Bool?) {
+            loading?()
             if let down { throw Down(reason: down) }
             return ("gemma4:26b", nil)
         }
@@ -223,6 +225,23 @@ struct AskEngineTests {
         let cleared = try #require(await engine.ask("and income?", insights: insights))
         let fresh = try #require(await AskEngine(apple: model()).ask("and income?", insights: insights))
         #expect(cleared.sources == fresh.sources)
+    }
+
+    /// A chat cleared while the person's own model works, which then fails, gives Apple Intelligence nothing to answer:
+    /// no session is left holding the cleared question, and the new chat's first question starts its own.
+    @Test func aChatClearedBeforeAppleIntelligencesTurnLeavesItNoSession() async throws {
+        final class Holder { var engine: AskEngine? }
+        let holder = Holder()
+        var heard: [String] = []
+        let engine = AskEngine(apple: AskInstructionsTests.Heard { heard.append($0) })
+        holder.engine = engine
+        defer { holder.engine = nil }
+        let local = Local(down: "Ollama stopped", client: Script(answer: ""), loading: { holder.engine?.reset() })
+        _ = await engine.ask("How much did I earn last month?", insights: insights, local: local)
+        #expect(engine.messages.isEmpty)
+        #expect(heard.isEmpty)
+        _ = await engine.ask("How much did I spend last month?", insights: insights)
+        #expect(heard == [AskInstructions.apple(today: insights.today)])
     }
 
     /// A short follow-up keeps the dates of the answer before it.

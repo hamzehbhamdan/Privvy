@@ -141,7 +141,7 @@ public final class AskEngine {
         } else if !wantsFile, let r = await AskFallback.chart(question, data: data), let chart = r.chart {
             // A plain chart request: draw it and describe it from the same numbers, so the words can't disagree.
             answer = AskAnswer(text: r.sentence, provenance: .computed, recap: r.sentence, charts: [chart], note: note)
-        } else if apple.isAvailable, let r = await askApple(question, data: data, range: range),
+        } else if apple.isAvailable, let r = await askApple(question, for: id, data: data, range: range),
                   let text = Self.exportAnswer(r.results) ?? (wantsFile ? nil : checked(r.text, results: r.results)) {
             remember(r.results, for: id)
             answer = AskAnswer(text: text, provenance: .appleModel, recap: Self.recap(text, results: r.results),
@@ -366,8 +366,12 @@ public final class AskEngine {
 
     // MARK: Apple Intelligence
 
-    private func askApple(_ question: String, data: AskData, range: DayRange?) async -> (text: String, results: [AskResult])? {
+    /// Nil when the chat was cleared before or while Apple Intelligence answered: no session is kept that holds the
+    /// cleared question, so the next chat's first question starts its own.
+    private func askApple(_ question: String, for message: UUID, data: AskData,
+                          range: DayRange?) async -> (text: String, results: [AskResult])? {
         for attempt in 0..<2 {
+            guard messages.contains(where: { $0.id == message }) else { session = nil; return nil }
             if session == nil || exchangesInSession >= Self.maxExchangesPerSession || attempt > 0 {
                 startSession(data: data)
             }
@@ -376,6 +380,7 @@ public final class AskEngine {
             log.context = AskContext(question: question, range: range, previous: previousQuestion)
             do {
                 let text = try await session.respond(to: question)
+                guard messages.contains(where: { $0.id == message }) else { self.session = nil; return nil }
                 exchangesInSession += 1
                 return (text, log.drain())
             } catch AskModelError.contextFull {
