@@ -21,10 +21,6 @@ public actor SyncEngine {
     /// Consecutive not-ready results per item (drives `BackoffPolicy`). In memory: it only matters while the app is open.
     var notReadyAttempts: [String: Int] = [:]
 
-    /// Items being synced right now. The actor is reentrant at every `await`, so without this two runs on one item
-    /// could overlap and the later save would overwrite the newer cursor and status.
-    var inFlight: Set<String> = []
-
     /// - Parameters:
     ///   - now: injected clock; the engine never calls `Date()` itself.
     ///   - sleep: injected so tests don't wait out rate-limit backoff.
@@ -110,13 +106,22 @@ public actor SyncEngine {
 
     struct DeadlineReached: Error {}
 
+    /// One sync of an item at a time, whichever engine runs it (`SyncStore.beginItemSync`): two runs on one item would
+    /// each apply the pages they fetched from the same cursor, and the later save would put back an older cursor, status
+    /// or a pending row the newer pages had replaced.
     private func syncItem(_ original: Item, mode: SyncMode, deadline: Date?,
                           onlyAccounts: Set<String>? = nil) async -> (ItemSyncOutcome, Bool) {
-        guard inFlight.insert(original.id).inserted else {
+        guard await store.beginItemSync(original.id) else {
             return (ItemSyncOutcome(itemID: original.id, institutionName: original.institutionName,
                                     result: .failed(message: "Already syncing. Try again in a moment."), newTransactions: 0), false)
         }
-        defer { inFlight.remove(original.id) }
+        let result = await syncClaimed(original, mode: mode, deadline: deadline, onlyAccounts: onlyAccounts)
+        await store.endItemSync(original.id)
+        return result
+    }
+
+    private func syncClaimed(_ original: Item, mode: SyncMode, deadline: Date?,
+                             onlyAccounts: Set<String>?) async -> (ItemSyncOutcome, Bool) {
         var item = original
         var progress = ItemProgress()
         func outcome(_ result: ItemSyncResult) -> ItemSyncOutcome {

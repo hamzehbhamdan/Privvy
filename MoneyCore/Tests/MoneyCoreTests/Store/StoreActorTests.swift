@@ -374,6 +374,8 @@ private struct EditedBeforeCategorizing: LedgerStore, SyncStore {
     func loadNetWorthDays() async throws -> [NetWorthDay] { try await base.loadNetWorthDays() }
     func deleteAll() async throws { try await base.deleteAll() }
 
+    func beginItemSync(_ itemID: String) async -> Bool { await base.beginItemSync(itemID) }
+    func endItemSync(_ itemID: String) async { await base.endItemSync(itemID) }
     func loadItems() async throws -> [Item] { try await base.loadItems() }
     func upsertItem(_ item: Item) async throws { try await base.upsertItem(item) }
     func deleteItem(id: String) async throws { try await base.deleteItem(id: id) }

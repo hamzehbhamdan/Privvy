@@ -69,6 +69,11 @@ public actor StoreActor: SyncStore {
 
     // MARK: SyncStore
 
+    /// Items a Plaid sync is under way for (`beginItemSync`).
+    private var syncingItems: Set<String> = []
+    public func beginItemSync(_ itemID: String) -> Bool { syncingItems.insert(itemID).inserted }
+    public func endItemSync(_ itemID: String) { syncingItems.remove(itemID) }
+
     public func loadItems() throws -> [Item] {
         try modelContext.fetch(FetchDescriptor<ItemModel>(sortBy: [SortDescriptor(\.institutionName), SortDescriptor(\.id)])).map(\.domain)
     }

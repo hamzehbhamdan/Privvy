@@ -85,6 +85,43 @@ struct SyncRobustnessTests {
         #expect(try await engine.sync(itemID: item.id).result == .success)
     }
 
+    /// The app's engine and the background refresh's write one store: while one is inside a bank's page loop, the other's
+    /// sync of that bank is refused, so each row is applied once and the cursor saved is the loop's last.
+    @Test func twoEnginesNeverSyncOneBankAtOnce() async throws {
+        let mock = MockPlaidAPI(today: TestWorld.today)
+        let store = InMemorySyncStore()
+        let vault = InMemoryVault()
+        let gate = SleepGate()
+        let utc = TimeZone(identifier: "UTC")!
+        let app = SyncEngine(api: mock, store: store, vault: vault, now: { TestWorld.noon }, sleep: { _ in await gate.wait() },
+                             timeZone: utc)
+        let background = SyncEngine(api: mock, store: store, vault: vault, now: { TestWorld.noon }, sleep: { _ in },
+                                    timeZone: utc)
+        let token = try await mock.sandboxCreatePublicToken(institutionID: "ins_lakeshore", products: ["transactions"])
+        let item = try await app.completeLink(publicToken: token, institutionID: "ins_lakeshore", institutionName: "Lakeshore")
+
+        // The app's full sync waits out a rate limit inside the transactions loop; the background refresh runs meanwhile.
+        await mock.enqueueFailure(.rateLimited, on: .transactionsSync)
+        let first = Task { await app.syncAll(mode: .full) }
+        while !(await gate.isWaiting) { await Task.yield() }
+        let refused = await background.syncAll(mode: .light)
+        guard case .failed(let message) = try #require(refused.outcomes.only).result else {
+            Issue.record("expected the background refresh to be refused"); return
+        }
+        #expect(message.contains("Already syncing"))
+        await gate.release()
+        #expect(try #require(await first.value.outcomes.only).result == .success)
+
+        let calls = await store.applyCalls.filter { $0.itemID == item.id }
+        let added = calls.flatMap(\.added)
+        #expect(!added.isEmpty && Set(added).count == added.count)
+        let saved = try #require(await store.loadItems().first { $0.id == item.id })
+        #expect(saved.transactionsCursor == calls.last?.cursor)
+        // Once it's done, the other engine syncs the bank from that cursor and finds nothing new.
+        let after = await background.syncAll(mode: .light)
+        #expect(after.outcomes.only?.result == .success && after.newTransactions == 0)
+    }
+
     @Test func emptyInvestmentAnswerKeepsStoredTrades() async throws {
         let rig = TestWorld.rig()
         _ = try await TestWorld.link(rig, "ins_summit")
