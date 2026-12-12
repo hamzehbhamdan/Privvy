@@ -29,7 +29,7 @@ extension DeviceSyncController: DeviceSyncTransports {
             peerView.sent(built.bundle)
             cycles.resetRetries()
             clearProblem()
-            if case .bundle(let bundle) = await decode(data), bundle.deviceID == macHello.engineID,
+            if case .bundle(let bundle) = await core.decode(data), bundle.deviceID == macHello.engineID,
                bundle.role == macHello.role {
                 inbox.append(Inbound(bundle: bundle, waiter: nil))
             }

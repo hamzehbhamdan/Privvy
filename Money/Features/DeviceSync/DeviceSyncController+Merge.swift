@@ -22,7 +22,6 @@ extension DeviceSyncController: DeviceSyncCycleHost {
     func stopAskingForCycles() {
         debounce?.cancel()
         cycles.cancelRetry()
-        coalesce?.cancel()
     }
 
     func cyclesStartAfresh() {
@@ -211,28 +210,6 @@ extension DeviceSyncController {
 
     // MARK: Deliveries
 
-    enum Decoded {
-        case bundle(DeviceSyncBundle)
-        /// Not a bundle: dropped.
-        case malformed
-        /// Made by a newer version of Finances: this one can't read it until it's updated.
-        case newerVersion
-    }
-
-    /// Validated before anything is written: a bundle that doesn't decode is dropped, the state untouched. One from a
-    /// newer version of Finances says so (m8): updating is the only fix.
-    func decode(_ data: Data) async -> Decoded {
-        do {
-            return .bundle(try await Task.detached(priority: .utility) { try DeviceSyncCodec.decode(data) }.value)
-        } catch {
-            let code = Self.code(error)
-            log.error("bundle dropped, code \(code, privacy: .public)")
-            guard case DeviceSyncError.unsupportedVersion = error else { return .malformed }
-            setProblem(Self.sentence(for: error, during: .syncing))
-            return .newerVersion
-        }
-    }
-
     var strayMessage: String {
         "Another \(otherDevice) is syncing through iCloud. To sync with it instead, turn sync off and on again."
     }
@@ -285,32 +262,11 @@ extension DeviceSyncController {
         request { $0.send = true }
     }
 
-    /// The member's bundle, under the engine ID and role its hello (checked against the roster) gave.
+    /// The member's bundle, under the engine ID and role its hello (checked against the roster) gave, if the
+    /// coordinator takes it (`DeviceSyncCoordinator.receiveFromPhone`): queued for the merge, and the session waits
+    /// until it's merged or let go.
     func receiveFromPhone(_ hello: NearbySessionHello, _ data: Data) async {
-        guard case .bundle(let bundle) = await decode(data), bundle.deviceID == hello.engineID, bundle.role == hello.role
-        else { return }
-        await deliver(bundle, waits: true)
-    }
-
-    /// Queues a Nearby bundle for the merge. Only the other kind of device, once bound only that device (carry 21), and
-    /// only another member of this device's group, joined, by the engine ID and role the roster lists for it: nothing is
-    /// merged before a join. (iCloud's are opened and queued by `takeICloudBundles`.)
-    func deliver(_ bundle: DeviceSyncBundle, waits: Bool) async {
-        let bound = state?.peerDeviceID
-        let member = SyncGroupRules.mayExchange(groupStatus)
-            && members.contains { $0.engineID == bundle.deviceID && $0.role == bundle.role }
-        guard isOn, member, bundle.role != role, bundle.deviceID != state?.deviceID,
-              bound == nil || bundle.deviceID == bound else { return }
-        guard waits else {
-            inbox.append(Inbound(bundle: bundle, waiter: nil))
-            coalesce?.cancel()
-            coalesce = Task { [weak self] in
-                try? await Task.sleep(for: .seconds(2))
-                guard !Task.isCancelled else { return }
-                self?.request { $0.merge = true }
-            }
-            return
-        }
+        guard let bundle = await core.receiveFromPhone(hello, data) else { return }
         await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
             inbox.append(Inbound(bundle: bundle, waiter: c))
             request { $0.merge = true }

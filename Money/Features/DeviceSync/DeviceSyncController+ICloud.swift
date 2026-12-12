@@ -280,7 +280,7 @@ extension DeviceSyncController {
             }
             if newerFormatSeen { newerFormatSeen = false; clearProblem() }
             let bundle: DeviceSyncBundle
-            switch await decode(opened.plaintext) {
+            switch await core.decode(opened.plaintext) {
             case .bundle(let b): bundle = b
             case .malformed: t.consume(header); continue
             // An updated app reads it: left in the inbox.
@@ -296,9 +296,9 @@ extension DeviceSyncController {
         }
     }
 
-    /// Queues a member's opened bundle for the merge at the end of this cycle, under the rules `deliver` keeps: the
-    /// other kind of device, once bound only that device. One turned away is consumed (the keyring was read: this runs
-    /// only then).
+    /// Queues a member's opened bundle for the merge at the end of this cycle, under the rules Nearby's keep too
+    /// (`DeviceSyncCoordinator.takesNearbyBundle`): the other kind of device, once bound only that device. One turned
+    /// away is consumed (the keyring was read: this runs only then).
     private func queueFromICloud(_ bundle: DeviceSyncBundle, header: BundleHeader, transport t: ICloudTransport) {
         let bound = state?.peerDeviceID
         guard isOn, bundle.role != role, bundle.deviceID != state?.deviceID,

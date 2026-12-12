@@ -350,20 +350,23 @@ final class SimWorld: @unchecked Sendable {
         return prepared
     }
 
-    /// A bundle arrives on the transport `d` is on: over iCloud `queueFromICloud`, otherwise Nearby's `deliver`.
-    func deliver(_ b: DeviceSyncBundle, to d: SimDevice) async {
+    /// A bundle arrives on the transport `d` is on: over iCloud `queueFromICloud`, otherwise Nearby's. True if it was
+    /// queued for the merge.
+    @discardableResult
+    func deliver(_ b: DeviceSyncBundle, to d: SimDevice) async -> Bool {
         if await d.mode == .iCloud {
-            await queueFromICloud(b, to: d)
+            return await queueFromICloud(b, to: d)
         } else {
-            await deliverNearby(b, to: d)
+            return await deliverNearby(b, to: d)
         }
     }
 
-    /// Nearby's `deliver`: only the other kind of device, and once bound only that device.
-    func deliverNearby(_ b: DeviceSyncBundle, to d: SimDevice) async {
-        guard await d.mode != .off, b.role != d.role, b.deviceID != d.deviceID else { return }
-        if let peer = await d.saved?.peerDeviceID, b.deviceID != peer { return }
+    /// A bundle over Nearby goes to the merge if the coordinator takes it (`takesNearbyBundle`).
+    @discardableResult
+    func deliverNearby(_ b: DeviceSyncBundle, to d: SimDevice) async -> Bool {
+        guard await d.core.takesNearbyBundle(b) else { return false }
         await d.enqueue(b)
+        return true
     }
 
     /// The coordinator's `mergeArrived`, then what the controller does with a merge: the bundles taken are let go (or
@@ -443,21 +446,13 @@ final class SimWorld: @unchecked Sendable {
             note("\(p.label) couldn't reach \(m.label)")
             return false
         }
-        var channels: (phone: NearbyInnerChannel, mac: NearbyInnerChannel)? = try await innerChannels(p, m)
+        var c = try await innerChannels(p, m)
         if rng.chance(faults.dropExchange / 2) { note("exchange dropped before the hello"); return false }
-        var phoneEngine = p.deviceID
-        var phoneMember: SyncMember?, macMember: SyncMember?
-        if var c = channels {
-            guard let (pm, mm) = try await swapHellos(p, m, &c) else {
-                note("\(m.label) refused \(p.label)'s hello")
-                return false
-            }
-            channels = c
-            phoneEngine = pm.engineID
-            phoneMember = pm
-            macMember = mm
+        guard let (heard, answer) = try await swapHellos(p, m, &c) else {
+            note("\(m.label) refused \(p.label)'s hello")
+            return false
         }
-        guard try await admitPhone(m, phoneID: phoneEngine, duringWait: duringWait) else {
+        guard try await admitPhone(m, phoneID: heard.engineID, duringWait: duringWait) else {
             note("\(m.label) refused \(p.label)")
             return false
         }
@@ -468,17 +463,13 @@ final class SimWorld: @unchecked Sendable {
         let phoneMerges = !rng.chance(faults.loseDelivery / 2)
         let macMerges = !rng.chance(faults.loseDelivery / 2)
         await p.sent(mine.bundle)
-        var replyData = reply.data, mineData = mine.data
-        if var c = channels {
-            replyData = try c.phone.open(c.mac.seal(kind: NearbyInner.Kind.bundle, reply.data)).body
-            mineData = try c.mac.open(c.phone.seal(kind: NearbyInner.Kind.bundle, mine.data)).body
+        let replyData = try c.phone.open(c.mac.seal(kind: NearbyInner.Kind.bundle, reply.data)).body
+        let mineData = try c.mac.open(c.phone.seal(kind: NearbyInner.Kind.bundle, mine.data)).body
+        if let b = try? DeviceSyncCodec.decode(replyData), b.deviceID == answer.engineID, b.role == answer.role {
+            await p.enqueue(b)
         }
-        let macEngine = macMember?.engineID ?? m.deviceID, macRole = macMember?.role ?? .mac
-        let phoneRole = phoneMember?.role ?? .phone
-        if let b = try? DeviceSyncCodec.decode(replyData), b.deviceID == macEngine, b.role == macRole { await p.enqueue(b) }
-        if let b = try? DeviceSyncCodec.decode(mineData), b.deviceID == phoneEngine, b.role == phoneRole {
-            await deliverNearby(b, to: m)
-        }
+        // The Mac's `receiveFromPhone`: the bundle the coordinator takes is queued for the merge.
+        if let b = await m.core.receiveFromPhone(heard, mineData) { await m.enqueue(b) }
         let macFirst = macMergesFirst ?? rng.chance(0.5)
         if macFirst, macMerges { try await mergeArrived(m) }
         if phoneMerges { try await mergeArrived(p) } else { await p.dropInbox(); note("\(p.label) quit before merging") }
@@ -513,16 +504,18 @@ final class SimWorld: @unchecked Sendable {
 
     /// `queueFromICloud`: a member's opened bundle goes to the merge from the other kind of device, and once bound only
     /// from that device; one from another device than the bound one is a stray.
-    func queueFromICloud(_ b: DeviceSyncBundle, to d: SimDevice) async {
-        guard await d.mode == .iCloud else { return }
+    @discardableResult
+    func queueFromICloud(_ b: DeviceSyncBundle, to d: SimDevice) async -> Bool {
+        guard await d.mode == .iCloud else { return false }
         if let s = await d.saved, DeviceSyncPolicy.isFromAnotherDevice(b, state: s) {
             strays += 1
             note("\(d.label) ignores a bundle from \(b.deviceID)")
-            return
+            return false
         }
-        guard b.role != d.role, b.deviceID != d.deviceID else { return }
-        if let peer = await d.saved?.peerDeviceID, b.deviceID != peer { return }
+        guard b.role != d.role, b.deviceID != d.deviceID else { return false }
+        if let peer = await d.saved?.peerDeviceID, b.deviceID != peer { return false }
         await d.enqueue(b)
+        return true
     }
 
     func flushCloud() {
@@ -581,7 +574,8 @@ final class SimWorld: @unchecked Sendable {
     }
 
     /// The bundle this device merged last, delivered again, twice: once as the realistic duplicate (after whatever
-    /// this device did since), once more.
+    /// this device did since), once more. Only while its transport still takes it: Nearby takes one only from a member
+    /// of the group, joined (`takesNearbyBundle`), so after a removal or a close nothing arrives.
     ///
     /// The first may bring back one thing only: the sender's own items (and their rows) as the bundle has them, where
     /// this device dropped or changed them without the owner's removal (a backup restored here). Any bundle from their
@@ -604,7 +598,11 @@ final class SimWorld: @unchecked Sendable {
             let before = try await d.export()
             var expected = await d.loadState()
             DeviceSyncApply.observe(&expected, payload: before, extras: await d.extras, now: now(d))
-            await deliver(b, to: d)
+            guard await deliver(b, to: d) else {
+                guard n == 0 else { throw fail("\(d.label): the same bundle \(delivery) wasn't taken") }
+                note("\(d.label) doesn't take it")
+                return
+            }
             guard let merged = try await mergeArrived(d) else { throw fail("\(d.label): the same bundle \(delivery) wasn't merged") }
             let after = try await d.export()
             let parents = EditKeys.parents(before), accounts = Set(before.accounts.map(\.id))

@@ -100,6 +100,9 @@ public protocol DeviceSyncScreen: AnyObject {
     func addWasRefused(_ refusal: SyncGroupRules.AddRefusal, joining m: SyncMember)
     /// The records start over for another device: the note about another device syncing goes.
     func strayDeviceIsForgotten()
+    /// A bundle arrived from a newer version of Finances (`DeviceSyncError.unsupportedVersion`): updating is the only
+    /// fix, and the problem line says so.
+    func bundleNeedsNewerVersion(_ error: Error)
 }
 
 /// This device's transports, as the group's keys change.
@@ -150,8 +153,7 @@ public protocol DeviceSyncCycleHost: AnyObject {
     /// Something was saved here while a merge was worked out (an edit or an extra), so nothing was written: it's worked
     /// out again from a fresh export.
     func mergeWillBeRedone()
-    /// No cycle is asked for any more: a change waiting to be sent, a retry and a merge waiting for more deliveries
-    /// are let go.
+    /// No cycle is asked for any more: a change waiting to be sent and a retry are let go.
     func stopAskingForCycles()
     /// Everything that arrived, queued or held, is let go unmerged: no mark moves, and a delivery waiting stops.
     func dropInbox()

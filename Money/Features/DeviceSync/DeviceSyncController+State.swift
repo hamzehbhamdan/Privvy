@@ -101,6 +101,8 @@ extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
 
     func strayDeviceIsForgotten() { strayDeviceSeen = false }
 
+    func bundleNeedsNewerVersion(_ error: Error) { setProblem(Self.sentence(for: error, during: .syncing)) }
+
     func syncIsTurningOff() {
         oldCopyPrompt = nil
         offerNewRecoveryKey = false

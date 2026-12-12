@@ -582,20 +582,21 @@ extension SimWorld {
     }
 
     /// The hellos, sealed both ways: each must be a member of the other's group with its engine ID and role, from the
-    /// device the channel was keyed with. Nil when either isn't.
-    func swapHellos(_ p: SimDevice, _ m: SimDevice,
-                    _ c: inout (phone: NearbyInnerChannel, mac: NearbyInnerChannel)) async throws -> (SyncMember, SyncMember)? {
+    /// device the channel was keyed with. The iPhone's as the Mac heard it and the Mac's as the iPhone heard it; nil
+    /// when either isn't a member's.
+    func swapHellos(_ p: SimDevice, _ m: SimDevice, _ c: inout (phone: NearbyInnerChannel, mac: NearbyInnerChannel))
+        async throws -> (heard: NearbySessionHello, answer: NearbySessionHello)? {
         guard let pg = group(p), let lk = await m.listenerKeys else { return nil }
         let mine = NearbySessionHello(deviceID: identity(p), engineID: p.deviceID, role: p.role)
         let theirs = NearbySessionHello(deviceID: identity(m), engineID: m.deviceID, role: m.role)
         let heard = try NearbySessionHello(decoding: c.mac.open(c.phone.seal(kind: NearbyInner.Kind.hello, mine.encoded())).body)
         let answer = try NearbySessionHello(decoding: c.phone.open(c.mac.seal(kind: NearbyInner.Kind.hello, theirs.encoded())).body)
-        guard heard.matches(lk.group), heard.deviceID == c.mac.peer, let phoneMember = lk.group.member(heard.deviceID),
-              answer.matches(pg), answer.deviceID == c.phone.peer, let macMember = pg.member(answer.deviceID) else {
+        guard heard.matches(lk.group), heard.deviceID == c.mac.peer, answer.matches(pg), answer.deviceID == c.phone.peer
+        else {
             forged += 1
             return nil
         }
-        return (phoneMember, macMember)
+        return (heard, answer)
     }
 
     // MARK: The recovery key (iCloud only)

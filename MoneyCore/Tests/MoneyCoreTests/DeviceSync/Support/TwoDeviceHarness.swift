@@ -412,6 +412,9 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     func strayDeviceIsForgotten() { heard.append(.strayDeviceForgotten) }
 
+    /// The problem line says to update, as the controller's does.
+    func bundleNeedsNewerVersion(_ error: Error) { problem = error as? DeviceSyncError }
+
     /// The person's "Add?" on the main, as the controller asks it: refused without asking when the coordinator's
     /// `checkAdd` says so, and otherwise the person says Add.
     func confirmAdd(_ m: SyncMember) -> Bool {

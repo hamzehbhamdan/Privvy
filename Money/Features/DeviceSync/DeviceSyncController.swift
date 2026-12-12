@@ -248,7 +248,6 @@ final class DeviceSyncController {
                                                                canRun: { [weak self] in self?.canRun ?? false },
                                                                cycle: { [weak self] work in await self?.cycle(work) })
     @ObservationIgnored var debounce: Task<Void, Never>?
-    @ObservationIgnored var coalesce: Task<Void, Never>?
     @ObservationIgnored var saveChain: Task<Void, Error>?
     @ObservationIgnored var observers: [NSObjectProtocol] = []
     /// The three shared settings as last seen, so a change to one of them (and nothing else) is sent.
@@ -458,7 +457,7 @@ final class DeviceSyncController {
         if work.anyExchange || work.send {
             switch (mode, role) {
             // iCloud keeps a copy only in a group (alone or joined), never while waiting to join or to be set up
-            // again; what it fetches merges only from a member (`deliver`).
+            // again; what it fetches merges only from a member (`takeICloudBundles`).
             case (.iCloud, _):
                 if SyncGroupRules.mayUpload(groupStatus, mode: .iCloud) { await sendThroughICloud(work) }
                 await settleICloudDeletes(now: false)
