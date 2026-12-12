@@ -43,7 +43,7 @@ public enum RulePreview {
             samples.append(r)
             if r.txn.userCategoryID != nil {
                 handSet += 1
-            } else if Categorizer.winningRule(saved, for: r.txn, merchant: merchant)?.id != rule.id {
+            } else if Categorizer.winningRule(inOrder: saved, for: r.txn, merchant: merchant)?.id != rule.id {
                 shadowed += 1
             } else if r.categoryID != rule.categoryID {
                 changed += 1

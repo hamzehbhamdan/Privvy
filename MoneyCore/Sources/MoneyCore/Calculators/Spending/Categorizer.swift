@@ -70,7 +70,6 @@ public enum Categorizer {
              categoryID: category, priority: priority)
     }
 
-    /// A rule with its merchant text normalized once, so it isn't redone for every transaction.
     /// The order rules are tried in, first match winning: lower priority number first, and between equal priorities
     /// the one with the lower id, so the order never depends on how the rules were listed or fetched.
     public static func order(_ rules: [Rule]) -> [Rule] {
@@ -79,10 +78,16 @@ public enum Categorizer {
 
     /// The rule that categorizes `t` (`order`), if any. The row's hand-set category, when it has one, still wins over it.
     public static func winningRule(_ rules: [Rule], for t: Transaction, merchant: String? = nil) -> Rule? {
-        let merchant = merchant ?? MerchantNormalizer.normalize(t)
-        return order(rules).first { matches($0, t, merchant: merchant) }
+        winningRule(inOrder: order(rules), for: t, merchant: merchant)
     }
 
+    /// `winningRule` over rules already in `order`, for asking about many rows without sorting for each.
+    public static func winningRule(inOrder rules: [Rule], for t: Transaction, merchant: String? = nil) -> Rule? {
+        let merchant = merchant ?? MerchantNormalizer.normalize(t)
+        return rules.first { matches($0, t, merchant: merchant) }
+    }
+
+    /// A rule with its merchant text normalized once, so it isn't redone for every transaction.
     private struct PreparedRule {
         var rule: Rule
         var merchant: String
