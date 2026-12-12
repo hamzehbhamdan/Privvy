@@ -93,8 +93,6 @@ final class DeviceSyncController {
     /// Whether iCloud confirmed the recovery seals of the group's current epoch (final review, I4): the recovery row
     /// says "not saved to iCloud yet" until it has. Only the main seals; another device can't tell, so it's true there.
     var recoverySaved = true
-    /// This device can hold the bank links (not a Mac), so it leads a group: it's the main of any group it makes.
-    var canHoldBankLinks: Bool { core.canHoldBankLinks }
     /// The join code this device shows, and its seconds left. Nil once it's taken (`joinWaiting`), once it ran out
     /// (`joinProblem` says "Code expired · Show a new code"), or when none is shown.
     var joinCode: (text: String, secondsLeft: Int)?
@@ -156,22 +154,12 @@ final class DeviceSyncController {
         get { core.state }
         set { core.state = newValue }
     }
-    var stateDamaged: Bool {
-        get { core.stateDamaged }
-        set { core.stateDamaged = newValue }
-    }
     /// This cycle: a build committed or a merge went through (the files could be read).
     @ObservationIgnored var filesReadThisCycle = false
     /// This cycle: something couldn't be read until an unlock.
     @ObservationIgnored var filesUnreadableThisCycle = false
     /// Beside the store: the real profile's, or the sync test profile's (`AppProfile`).
     @ObservationIgnored lazy var files: DeviceSyncFiles? = try? AppProfile.deviceSyncFiles()
-    /// The keyring as last read or written (nil before the first read, or after a read failed: read again).
-    /// Observed: Settings' restore row waits on it (an iPhone's first unlock).
-    var keyringRead: Result<SyncKeyring?, Error>? {
-        get { core.keyringRead }
-        set { core.keyringRead = newValue }
-    }
     @ObservationIgnored var transport: ICloudTransport?
     /// The owed iCloud deletes are being tried (`settleICloudDeletes`).
     @ObservationIgnored var settlingDeletes = false
@@ -215,18 +203,13 @@ final class DeviceSyncController {
     @ObservationIgnored var nearbyTimeout = DeviceSyncController.nearbyTimeout
     /// One cycle or action at a time: `core`'s, which keeps the changes made outside a cycle while one runs.
     var gate: DeviceSyncSerialGate { core.gate }
-    /// What the other device was last sent and has (`core`'s).
-    var peerView: DeviceSyncPeerView {
-        get { core.peerView }
-        set { core.peerView = newValue }
-    }
     @ObservationIgnored var inbox: [Inbound] = []
     /// Bundles merged while the phone was locked, to merge again once it's unlocked (`holdForUnlock`).
     @ObservationIgnored var heldForUnlock: [Inbound] = []
     /// The cycles, one at a time through `gate`: what's asked for, their numbers (so Sync now waits for its own and a
     /// background deadline stops just its own), and the backoff of failed exchanges.
     @ObservationIgnored lazy var cycles = DeviceSyncCycleQueue(gate: gate,
-                                                               canRun: { [weak self] in self?.canRun ?? false },
+                                                               canRun: { [weak self] in self?.core.canRun ?? false },
                                                                cycle: { [weak self] work in await self?.cycle(work) })
     @ObservationIgnored var saveChain: Task<Void, Error>?
     @ObservationIgnored var observers: [NSObjectProtocol] = []
@@ -323,7 +306,7 @@ final class DeviceSyncController {
     func activate(reach: Bool = true) {
         guard core.activate() else { return }
         registerForPushIfNeeded()
-        if reach { request { $0.exchange = true } }
+        if reach { cycles.request { $0.exchange = true } }
     }
 
     private func installObservers() {
@@ -353,7 +336,7 @@ final class DeviceSyncController {
         readKeyringIfNeeded()
         guard isOn, !paused, app != nil else { return }
         cycles.resetRetries()
-        request { $0.exchange = true }
+        cycles.request { $0.exchange = true }
     }
 
     /// iPhone: the phone was unlocked, so the extras' files can be read again. What waited (a delivery, a change, a
@@ -362,9 +345,9 @@ final class DeviceSyncController {
         readKeyringIfNeeded()
         guard isOn, !paused, app != nil else { return }
         // The keyring couldn't be read while locked: it can now.
-        if !keyringIsRead { reloadGroup() }
+        if !core.keyringIsRead { reloadGroup() }
         cycles.resetRetries()
-        request { $0.exchange = true; $0.merge = true }
+        cycles.request { $0.exchange = true; $0.merge = true }
     }
 
     /// One of the three shared settings changed here (any other default is ignored). Compared once the code that
@@ -411,17 +394,10 @@ final class DeviceSyncController {
         await cycles.requestInBackground(deadline: deadline)
     }
 
-    /// Asks for a cycle (`DeviceSyncCycleQueue.request`).
-    func request(_ add: (inout DeviceSyncWork) -> Void) {
-        cycles.request(add)
-    }
-
-    var canRun: Bool { core.canRun }
-
     // MARK: One cycle
 
     private func cycle(_ work: DeviceSyncWork) async {
-        guard canRun, loadState() != nil else { return }
+        guard core.canRun, core.loadState() != nil else { return }
         isSyncing = true
         filesReadThisCycle = false
         filesUnreadableThisCycle = false
@@ -432,7 +408,7 @@ final class DeviceSyncController {
             if filesReadThisCycle, !filesUnreadableThisCycle, lastProblem == Self.filesUnavailableMessage { clearProblem() }
         }
         // A keyring that couldn't be read (a locked iPhone) is read again.
-        if !keyringIsRead { reloadGroup() }
+        if !core.keyringIsRead { reloadGroup() }
         // An apply cut short (the app quit mid-merge) is settled before anything reads the stamps.
         guard await settle() else { return }
         // Unlocked now: what was merged while locked is merged again, so the folders it couldn't take come in.
@@ -479,7 +455,7 @@ final class DeviceSyncController {
     func failed(_ error: Error, in phase: Phase) {
         let code = Self.code(error)
         if error is DeviceSyncJournal.Damaged {
-            stateDamaged = true
+            core.stateDamaged = true
             setProblem(Self.damagedMessage)
             log.error("sync journal damaged")
             return
@@ -501,9 +477,6 @@ final class DeviceSyncController {
     func setProblem(_ text: String?) {
         lastProblem = text
     }
-
-    /// For DeviceSync's own use; views call setMode/turnOff/scanned/showJoinCode/syncNow/undoFirstSync.
-    func saveMode(_ m: DeviceSyncMode) { core.saveMode(m) }
 
     /// Just before a merge reaches the store: the items it brings count as received from here on, so a recompute
     /// that runs meanwhile leaves their categories alone.

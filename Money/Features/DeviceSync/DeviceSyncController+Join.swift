@@ -280,7 +280,7 @@ extension DeviceSyncController {
         defer {
             refreshGroup()
             publish()
-            request { $0.exchange = true; $0.userStarted = true }
+            cycles.request { $0.exchange = true; $0.userStarted = true }
         }
         guard await gate.enter() else { return }
         defer { gate.leave() }

@@ -151,7 +151,7 @@ extension DeviceSyncController {
             },
             saveState: { @MainActor [weak self] s in
                 guard let self else { throw ControllerError.notReady }
-                try await self.commitNow(s, since: seq)
+                try await self.core.commitNow(s, since: seq)
             },
             undoExists: {
                 guard let files else { return false }
@@ -258,7 +258,7 @@ extension DeviceSyncController {
             log.notice("place lists damaged: sync let go of them")
             letGo = true
         }
-        if letGo { request { $0.send = true } }
+        if letGo { cycles.request { $0.send = true } }
     }
 
     /// The member's bundle, under the engine ID and role its hello (checked against the roster) gave, if the
@@ -268,7 +268,7 @@ extension DeviceSyncController {
         guard let bundle = await core.receiveFromPhone(hello, data) else { return }
         await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
             inbox.append(Inbound(bundle: bundle, waiter: c))
-            request { $0.merge = true }
+            cycles.request { $0.merge = true }
         }
     }
 }

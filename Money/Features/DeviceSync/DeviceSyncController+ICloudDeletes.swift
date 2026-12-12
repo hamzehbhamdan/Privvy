@@ -42,29 +42,29 @@ extension DeviceSyncController {
     /// comes before the one signed in: after a switch not yet reported, the one signed in is the new one, which never
     /// held the records. If none is known, it's owed in no known account (and only found records confirm it).
     private func owe(_ kind: OwedKind, _ id: String) async -> Bool {
-        guard let s = loadState() else {
+        guard let s = core.loadState() else {
             log.error("icloud delete couldn't be saved as owed: sync's records can't be read")
             return false
         }
         var account = switchedFromAccount ?? (iCloudSignedOut ? signedOutFrom : nil) ?? s.iCloudOwed.lastAccount
         if account == nil { account = await ICloudTransport.accountName() }
         guard state != nil else { return false }
-        changeOutside { $0.iCloudOwed.owe(kind, id, in: account) }
+        core.changeOutside { $0.iCloudOwed.owe(kind, id, in: account) }
         return true
     }
 
     /// The account this device syncs in, as the transport reports it (a sign-in, a switch once its Off is done), or
     /// as first learned with iCloud on. Kept opaque in the state file; never logged.
     func usedICloudAccount(_ account: String) {
-        guard loadState() != nil, state?.iCloudOwed.lastAccount != account else { return }
-        changeOutside { $0.iCloudOwed.usedAccount(account) }
+        guard core.loadState() != nil, state?.iCloudOwed.lastAccount != account else { return }
+        core.changeOutside { $0.iCloudOwed.usedAccount(account) }
     }
 
     /// With iCloud on and no account learned yet (a device updated from before this was kept): the one signed in.
     /// An account already learned changes only through the transport's sign-in or switch, never here, so a switch not
     /// yet reported can't move it.
     func learnICloudAccount() async {
-        guard mode == .iCloud, !iCloudSignedOut, loadState()?.iCloudOwed.lastAccount == nil,
+        guard mode == .iCloud, !iCloudSignedOut, core.loadState()?.iCloudOwed.lastAccount == nil,
               let account = await ICloudTransport.accountName(), mode == .iCloud, !iCloudSignedOut,
               state?.iCloudOwed.lastAccount == nil else { return }
         usedICloudAccount(account)
@@ -98,7 +98,7 @@ extension DeviceSyncController {
     private func tryOwedDeletes() async {
         guard core.owedICloudDeletes()?.isEmpty == false else { return }
         guard await ICloudTransport.accountStatus() == .available, let account = await ICloudTransport.accountName() else {
-            changeOutside { $0.iCloudOwed.tryFailed() }
+            core.changeOutside { $0.iCloudOwed.tryFailed() }
             log.notice("icloud deletes still owed: no iCloud account can be reached now")
             return
         }

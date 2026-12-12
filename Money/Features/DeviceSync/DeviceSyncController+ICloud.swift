@@ -27,7 +27,7 @@ extension DeviceSyncController {
                                     Task { @MainActor in await self?.accountChanged(change) }
                                 },
                                 onArrival: { [weak self] in
-                                    Task { @MainActor in self?.request { $0.exchange = true } }
+                                    Task { @MainActor in self?.cycles.request { $0.exchange = true } }
                                 })
         transport = t
         core.iCloudRun = ICloudRun()
@@ -61,7 +61,7 @@ extension DeviceSyncController {
             signedOutFrom = nil
             usedICloudAccount(current.recordName)
             setProblem(nil)
-            request { $0.exchange = true }
+            cycles.request { $0.exchange = true }
             await settleICloudDeletes(now: true)
         case .signOut(let previous):
             iCloudSignedOut = true
@@ -78,19 +78,19 @@ extension DeviceSyncController {
             guard await gate.enter() else { return }
             // What Off owes in iCloud (the recovery seals, this device's own bundles) is the old account's.
             if case .switchAccounts(let previous, _) = change { switchedFromAccount = previous.recordName }
-            await turnOffHoldingGate(removeSyncedBanks: false, keepUndo: false, publishClose: false)
+            await core.turnOff(removeSyncedBanks: false, keepUndo: false, publishClose: false)
             switchedFromAccount = nil
-            if loadState() != nil {
+            if core.loadState() != nil {
                 // From here on this device syncs in the new account.
                 if case .switchAccounts(_, let current) = change { usedICloudAccount(current.recordName) }
-                saveMode(.iCloud)
+                core.saveMode(.iCloud)
                 reloadGroup()
-                do { try createGroupIfLeading() } catch { failed(error, in: .group) }
+                do { try core.createGroupIfLeading() } catch { failed(error, in: .group) }
                 registerForPushIfNeeded()
                 publish()
             }
             gate.leave()
-            request { $0.exchange = true }
+            cycles.request { $0.exchange = true }
         @unknown default:
             break
         }

@@ -13,14 +13,14 @@ extension DeviceSyncController {
     /// "Add a device…" is offered: sync is on, this device may lead (the main, or an iPhone with no group yet) and the
     /// group isn't full. A full group still lets the person remove an entry (a member's detail), so the list stays.
     var mayAddDevice: Bool {
-        guard isOn, groupStatus == .alone || groupStatus == .joined, mayLead(keyring) else { return false }
+        guard isOn, groupStatus == .alone || groupStatus == .joined, core.mayLead(keyring) else { return false }
         return keyring?.group?.mayAddDevice ?? true
     }
 
     /// "Restore with recovery key" is offered: sync is off (a device that can hold bank links makes its group as soon as
     /// iCloud is on), nothing is linked here, there's no group, and the keyring has been read (not before the first
     /// unlock).
-    var canOfferRestore: Bool { mode == .off && canRestore && keyringIsRead }
+    var canOfferRestore: Bool { mode == .off && canRestore && core.keyringIsRead }
 
     /// What Settings › Sync shows under the mode choices, the same on either device.
     func settingsRows(isDemo: Bool) -> DeviceSyncSettingsRows {

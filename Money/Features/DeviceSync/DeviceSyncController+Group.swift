@@ -24,24 +24,13 @@ extension DeviceSyncController {
     /// unlock): no transport, listener or cycle starts, and nothing is written. Works with sync off, so the restore row
     /// can tell "no group" from "can't read yet". A failure stays a failure and is read again on unlock.
     func readKeyringIfNeeded() {
-        if case .success? = keyringRead { return }
+        if case .success? = core.keyringRead { return }
         guard let app, !app.isDemo else { return }
         core.reloadKeyring()
         refreshGroup()
     }
 
-    /// The keyring as last read or written; read now if it wasn't, or couldn't be
-    /// (`DeviceSyncCoordinator.currentKeyring`).
-    func currentKeyring() throws -> SyncKeyring? { try core.currentKeyring() }
-
-    /// Saves the keyring (`DeviceSyncCoordinator.saveKeyring`); the listener moves to the group's keys of now.
-    func saveKeyring(_ k: SyncKeyring) throws { try core.saveKeyring(k) }
-
-    var keyringIsRead: Bool { core.keyringIsRead }
-
     var keyring: SyncKeyring? { core.keyring }
-
-    func mayLead(_ k: SyncKeyring?) -> Bool { core.mayLead(k) }
 
     // MARK: Where this device stands
 
@@ -51,7 +40,7 @@ extension DeviceSyncController {
         let k = keyring
         let group = k?.group
         let status = core.groupStatus()
-        let saved = state ?? (isOn ? nil : savedStateWhileOff())
+        let saved = state ?? (isOn ? nil : core.savedStateWhileOff())
         if groupStatus != status { groupStatus = status }
         let listed = (group?.members ?? []).sorted { a, b in
             a.deviceID == group?.mainID || (b.deviceID != group?.mainID && a.joinedAt < b.joinedAt)
@@ -90,18 +79,6 @@ extension DeviceSyncController {
         return main.role == .phone ? "iPhone" : "Mac"
     }
 
-    // MARK: Epochs the main makes
-
-    /// **Turning on, and joining:** a device that may lead and has no group creates one
-    /// (`DeviceSyncCoordinator.createGroupIfLeading`).
-    func createGroupIfLeading() throws { try core.createGroupIfLeading() }
-
-    typealias RecoveryChange = DeviceSyncCoordinator.RecoveryChange
-
-    /// A full rekey on the main, saved before anything is published (`DeviceSyncCoordinator.rekey`).
-    @discardableResult
-    func rekey(recovery: RecoveryChange) throws -> EpochRecord { try core.rekey(recovery: recovery) }
-
     // MARK: Remove and Leave
 
     /// The main removes a device (one that stopped syncing included): a new epoch without it, saved first. In iCloud it
@@ -112,8 +89,8 @@ extension DeviceSyncController {
         guard await gate.enter() else { return }
         defer { gate.leave() }
         do {
-            guard var k = try currentKeyring(), let g = k.group, let signer = k.signer, g.mainID == k.identity.deviceID
-            else {
+            guard var k = try core.currentKeyring(), let g = k.group, let signer = k.signer,
+                  g.mainID == k.identity.deviceID else {
                 setProblem(DeviceSyncWording.Keys.addOrRemoveOnMain(device: mainDevice))
                 return
             }
@@ -121,7 +98,7 @@ extension DeviceSyncController {
             let (next, record) = try g.removing(id, signer: signer, now: Date())
             k.group = next
             k.lastRecord = record.encoded()
-            try saveKeyring(k)
+            try core.saveKeyring(k)
             setProblem(nil)
         } catch {
             failed(error, in: .group)
@@ -136,7 +113,7 @@ extension DeviceSyncController {
     func publishNewEpoch() async {
         guard mode == .iCloud, let t = ensureTransport() else { return }
         await core.publishEpoch(t)
-        request { $0.send = true }
+        cycles.request { $0.send = true }
     }
 
     /// A member leaves its group: sync goes off on it and its keys go (Off on a member is Leave). The main removes it

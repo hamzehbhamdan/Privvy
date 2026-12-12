@@ -36,12 +36,12 @@ extension DeviceSyncController {
         case .stayed:
             break
         case .notReady:
-            setProblem(stateDamaged ? lastProblem : ControllerError.notReady.errorDescription)
+            setProblem(core.stateDamaged ? lastProblem : ControllerError.notReady.errorDescription)
         case .on(let groupError):
             if let groupError { failed(groupError, in: .group) }
             registerForPushIfNeeded()
             gate.leave()
-            request { $0.exchange = true }
+            cycles.request { $0.exchange = true }
             return
         }
         gate.leave()
@@ -54,15 +54,8 @@ extension DeviceSyncController {
     func turnOff(removeSyncedBanks: Bool) async {
         guard let app, !app.isDemo else { return }
         guard await gate.enter() else { return }
-        await turnOffHoldingGate(removeSyncedBanks: removeSyncedBanks, keepUndo: false)
+        await core.turnOff(removeSyncedBanks: removeSyncedBanks, keepUndo: false, publishClose: true)
         gate.leave()
-    }
-
-    /// Off and Leave, Delete all data and an iCloud account switch (which doesn't publish the main's close: CloudKit
-    /// would put it in the new account) go through here; Undo first sync calls the same step from its own
-    /// (`DeviceSyncCoordinator.turnOff`).
-    func turnOffHoldingGate(removeSyncedBanks: Bool, keepUndo: Bool, publishClose: Bool = true) async {
-        await core.turnOff(removeSyncedBanks: removeSyncedBanks, keepUndo: keepUndo, publishClose: publishClose)
     }
 
     /// Puts back what this device had before the first sync, and turns sync off, while Settings offers it
@@ -93,7 +86,7 @@ extension DeviceSyncController {
     func isPeersCopy(_ itemID: String) -> Bool {
         guard let app, !app.isDemo else { return false }
         if isOn && receivedItemIDs.contains(itemID) { return true }
-        return DeviceSyncPolicy.isPeersCopy(itemID, state: state ?? savedStateWhileOff())
+        return DeviceSyncPolicy.isPeersCopy(itemID, state: state ?? core.savedStateWhileOff())
     }
 
     /// Unpair: Off (on the main the group closes, on a member it's Leave). Turning on again is a fresh first sync. On

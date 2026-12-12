@@ -45,7 +45,7 @@ struct DeviceSyncScanner: View {
                         HStack(spacing: 8) {
                             ProgressView()
                             // The main says Add? on its own screen (below); a device that isn't the main waits for it.
-                            Text(sync.mayLead(sync.keyring) ? "Pairing\u{2026}" : DeviceSyncWording.Keys.waiting(for: sync.otherDevice))
+                            Text(sync.core.mayLead(sync.keyring) ? "Pairing\u{2026}" : DeviceSyncWording.Keys.waiting(for: sync.otherDevice))
                                 .font(Typography.sub).foregroundStyle(Theme.muted)
                         }
                     }

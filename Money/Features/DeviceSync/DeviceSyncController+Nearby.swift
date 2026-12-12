@@ -107,7 +107,7 @@ extension DeviceSyncController: DeviceSyncTransports {
         listenerRetry = Task { [weak self] in
             try? await Task.sleep(for: .seconds(delay))
             guard !Task.isCancelled else { return }
-            self?.request { $0.exchange = true }
+            self?.cycles.request { $0.exchange = true }
         }
     }
 
@@ -127,7 +127,7 @@ extension DeviceSyncController: DeviceSyncTransports {
         pathRestart?.cancel()
         listenerPolicy.needsRestart()
         listenerRetry?.cancel()
-        request { $0.exchange = true }
+        cycles.request { $0.exchange = true }
     }
 
     #if os(macOS)
@@ -173,7 +173,7 @@ extension DeviceSyncController: DeviceSyncTransports {
         let wanted = core.listenable?.1
         guard listenerGroup != wanted || (wanted == nil && listener != nil) else { return }
         if listener != nil { stopListener() }
-        if wanted != nil, canRun { request { $0.exchange = true } }
+        if wanted != nil, core.canRun { cycles.request { $0.exchange = true } }
     }
 
     func makeListener(_ group: SyncGroup, me: NearbySessionHello) -> NearbyListener {
