@@ -95,6 +95,9 @@ final class AppModel {
     /// False when the Keychain can't be used, so linking is refused (a bank link couldn't be kept).
     private let keychainUsable: Bool
     private var demoContainer: ModelContainer?
+    /// Builds and shows the numbers of the store on screen. The real store's also runs the background bank refresh.
+    @ObservationIgnored private var pipeline: LedgerPipeline!
+    @ObservationIgnored private var realPipeline: LedgerPipeline!
 
     /// Old builds kept a Demo/Sandbox/Production choice here; only Production remains.
     nonisolated static let legacyModeKey = "plaid.mode"
@@ -143,6 +146,26 @@ final class AppModel {
         keychainUsable = AppProfile.isSyncTest || KeychainVault.isUsable()
         vault = keychainUsable && !AppProfile.isSyncTest ? KeychainVault() : InMemoryVault()
         insights = Insights(ledger: Ledger(), netWorthDays: [], today: DayKey.today())
+        realPipeline = makePipeline(realStore, demo: false)
+        pipeline = realPipeline
+    }
+
+    /// The demo's pipeline keeps no record of its recomputes and never uses the tickers' prices.
+    private func makePipeline(_ source: StoreActor, demo: Bool) -> LedgerPipeline {
+        let hooks = LedgerPipeline.Hooks(
+            received: { [weak self] in
+                guard let self, !demo else { return [] }
+                // Rows the other device owns keep the categories they came with: the items sync holds as its, and the
+                // ones it saved, which are all there is before sync starts (a background refresh at launch).
+                return deviceSync.receivedItemIDs.union(DeviceSyncController.receivedItemsInBackground())
+            },
+            prices: { ledger in await AppModel.marketPrices(ledger: ledger, isDemo: demo) },
+            publish: { [weak self] pass in await self?.apply(pass, from: source) },
+            failed: { [weak self] error in
+                log.error("Recompute failed")
+                self?.show("Couldn't update the numbers: \(error.localizedDescription)")
+            })
+        return LedgerPipeline(store: source, defaults: demo ? nil : AppProfile.defaults, hooks: hooks)
     }
 
     var today: DayKey { DayKey.today() }
@@ -263,35 +286,32 @@ final class AppModel {
         try await realStore.bootstrap()
     }
 
-    /// Reloads the ledger and recomputes insights off the main actor.
-    /// `loaded` is a ledger the caller just read from the store (the recompute pipeline's), so it isn't read twice.
-    /// Overlapping reloads: only the newest one's result is shown.
-    func reload(loaded: Ledger? = nil) async throws {
-        reloadGeneration += 1
-        let generation = reloadGeneration
-        let store = store
-        let today = today
-        let (ledger, days): (Ledger, [NetWorthDay])
-        if let loaded {
-            (ledger, days) = (loaded, try await store.loadNetWorthDays())
-        } else {
-            (ledger, days) = try await (store.loadLedger(), store.loadNetWorthDays())
-        }
-        let (fresh, merchantList) = await Task.detached(priority: .userInitiated) {
-            let ins = Insights(ledger: ledger, netWorthDays: days, today: today)
-            // Same rows as the lists: hidden and uncounted accounts stay out of merchant totals.
-            return (ins, MerchantDirectory.build(rows: ins.countedRows))
-        }.value
-        guard generation == reloadGeneration else { return }
+    /// Reads the store on screen and shows it, with no recompute (`LedgerPipeline.load`).
+    func reload() async throws {
+        try await pipeline.load()
+    }
+
+    /// Shows a pass's numbers when they're the store on screen's: never the real store's while a demo shows or builds,
+    /// so the widgets keep the demo's numbers too. A pass the background refresh ran leaves Apple Intelligence, prices
+    /// and sync to the app's next own pass.
+    private func apply(_ pass: LedgerPipeline.Pass, from source: StoreActor) async {
+        func shown() -> Bool { source === store && !(source === realStore && (isDemo || isBuildingDemo)) }
+        guard shown() else { return }
+        let fresh = pass.insights
+        // Same rows as the lists: hidden and uncounted accounts stay out of merchant totals.
+        let merchantList = await Task.detached(priority: .userInitiated) { MerchantDirectory.build(rows: fresh.countedRows) }.value
+        guard shown() else { return }
         insights = fresh
         insightsVersion += 1
         merchants = merchantList
+        if let needsModel = pass.needsModel { needsModelMerchants = needsModel }
         budgetGeneration += 1
         for month in Set(recentBudgetMonths).union([fresh.currentMonth, fresh.currentMonth.previous]) { startBudget(month) }
-        let mapped = Set(ledger.merchantMap.filter { $0.source != .model }.map(\.normalizedMerchant))
+        let mapped = Set(fresh.ledger.merchantMap.filter { $0.source != .model }.map(\.normalizedMerchant))
         aiReview.removeAll { mapped.contains($0.normalizedMerchant) }
         updateWidgets()
         Task { await notify() }
+        guard !pass.background else { return }
         // Siri phrases name the person's own categories ("how much did I spend on groceries"); never merchants. Not
         // the sync test profile's made-up ones.
         if !AppProfile.isSyncTest { MoneyShortcuts.updateAppShortcutParameters() }
@@ -303,14 +323,18 @@ final class AppModel {
         // Something may have changed: sync sends it if the other device lacks it (ignored in a demo, and during a
         // merge's own reload).
         deviceSync.noteLocalChange()
+        if pass.needsModel != nil {
+            Task { await categorizeWithModel() }
+            Task { await refreshPrices() }
+        }
     }
 
     // MARK: Notifications
 
     /// Reschedules the weekly recap and shows new alerts from the current numbers. Never for demo data, nor in the
-    /// sync test profile.
+    /// sync test profile. A background refresh notifies before the app has loaded.
     func notify() async {
-        guard !isDemo, !AppProfile.isSyncTest, phase == .ready, !ledger.accounts.isEmpty else { return }
+        guard !isDemo, !AppProfile.isSyncTest, !ledger.accounts.isEmpty else { return }
         await MoneyNotifier.update(insights: insights, prefs: notificationPrefs)
     }
 
@@ -354,7 +378,6 @@ final class AppModel {
     }
 
     private(set) var budgetCache: [MonthKey: BudgetSnapshot] = [:]
-    private var reloadGeneration = 0
     /// Months a screen asked for lately; only these (plus this and last month) are rebuilt after a reload.
     private var recentBudgetMonths: [MonthKey] = []
     private var budgetGeneration = 0
@@ -404,90 +427,42 @@ final class AppModel {
     /// Writes the widget snapshot (aggregates only) to the App Group and asks WidgetKit to reload. The sync test
     /// profile leaves the widgets (and the snapshot they read) as the real profile left them.
     func updateWidgets() {
-        guard !AppProfile.isSyncTest else { return }
+        guard !AppProfile.isSyncTest, let url = WidgetSnapshotFile.defaultURL else { return }
         let insights = insights, isDemo = mode == .demo, enabled = widgetsEnabled
         // Built and written off the main actor, one after another so an older snapshot never lands last.
         let previous = widgetTask
         widgetTask = Task.detached(priority: .utility) {
             await previous?.value
-            Self.writeWidgetSnapshot(insights: insights, isDemo: isDemo, enabled: enabled)
+            if enabled && !insights.ledger.items.isEmpty {
+                do {
+                    try WidgetSnapshotFile.write(WidgetSnapshot.make(insights: insights, isDemo: isDemo, now: Date()), to: url)
+                } catch {
+                    log.error("Widget snapshot write failed")
+                }
+            } else {
+                WidgetSnapshotFile.delete(at: url)
+            }
+            WidgetCenter.shared.reloadAllTimelines()
         }
     }
     private var widgetTask: Task<Void, Never>?
 
-    nonisolated static func writeWidgetSnapshot(insights: Insights, isDemo: Bool, enabled: Bool) {
-        guard let url = WidgetSnapshotFile.defaultURL else { return }
-        if enabled && !insights.ledger.items.isEmpty {
-            do {
-                try WidgetSnapshotFile.write(WidgetSnapshot.make(insights: insights, isDemo: isDemo, now: Date()), to: url)
-            } catch {
-                log.error("Widget snapshot write failed")
-            }
-        } else {
-            WidgetSnapshotFile.delete(at: url)
-        }
-        WidgetCenter.shared.reloadAllTimelines()
-    }
-
-    private static let recomputeVersionKey = "recompute.version"
-    private static let recomputeDayKey = "recompute.day"
-
-    /// True when stored results came from an older pipeline or an earlier day (history needs today's point),
-    /// and there's something to compute.
+    /// The real numbers are out of date (`LedgerPipeline.isStale`), and there's something to compute.
     private var needsRecomputeOnLaunch: Bool {
-        guard !isDemo, !ledger.accounts.isEmpty else { return false }
-        let d = AppProfile.defaults
-        return d.integer(forKey: Self.recomputeVersionKey) != Recompute.version
-            || d.string(forKey: Self.recomputeDayKey) != today.description
+        !isDemo && !ledger.accounts.isEmpty && realPipeline.isStale
     }
 
-    private var recomputeTask: Task<Void, Never>?
-    private var recomputeDirty = false
-
-    /// Runs the post-sync pipeline, then reloads. One run at a time: a call that arrives during a run asks for
-    /// one more pass afterwards (so it sees its own edit) and waits for it.
+    /// Recomputes the store on screen and shows it (`LedgerPipeline.recompute`): a call during a pass waits for one
+    /// more, which sees its edit.
     func recompute() async {
-        if let recomputeTask {
-            recomputeDirty = true
-            await recomputeTask.value
-            return
-        }
-        let task = Task {
-            repeat {
-                recomputeDirty = false
-                await recomputeOnce()
-            } while recomputeDirty
-            recomputeTask = nil
-        }
-        recomputeTask = task
-        await task.value
-    }
-
-    private func recomputeOnce() async {
-        do {
-            let prices = await Self.marketPrices(ledger: insights.ledger, isDemo: isDemo)
-            // Rows the other device owns keep the categories they came with.
-            let received: Set<String> = isDemo ? [] : deviceSync.receivedItemIDs
-            let (ledger, summary) = try await Recompute.run(store: store, today: today, now: Date(), prices: prices,
-                                                            keepCategoriesForItems: received)
-            if !isDemo {
-                AppProfile.defaults.set(Recompute.version, forKey: Self.recomputeVersionKey)
-                AppProfile.defaults.set(today.description, forKey: Self.recomputeDayKey)
-            }
-            needsModelMerchants = summary.needsModel
-            try await reload(loaded: ledger)
-            Task { await categorizeWithModel() }
-            Task { await refreshPrices() }
-        } catch {
-            show("Couldn't update the numbers: \(error.localizedDescription)")
-        }
+        await pipeline.recompute()
     }
 
     // MARK: Prices
 
     /// Cached daily closes for the investment backfill: held tickers (when allowed, never in a demo) and the S&P 500.
     /// Reads the cache only; `refreshPrices` does the network.
-    nonisolated static func marketPrices(ledger: Ledger, isDemo: Bool) async -> MarketPrices {
+    private nonisolated static func marketPrices(ledger: Ledger, isDemo: Bool) async -> MarketPrices {
         let useTickers = PriceHistory.backfillEnabled && !isDemo
         let tickers = useTickers ? InvestmentBackfill.tickersNeedingPrices(holdings: ledger.holdings, securities: ledger.securities) : [:]
         let cache = await PriceHistory.shared.cachedCloses(for: Array(Set(tickers.values)) + [PriceHistory.sp500])
@@ -533,8 +508,7 @@ final class AppModel {
         }
         isSyncing = true
         defer { isSyncing = false }
-        let report = await engine.syncAll(mode: .full)
-        await recompute()
+        let report = await pipeline.refresh(engine, mode: .full)
         let failed = report.outcomes.filter { if case .success = $0.result { false } else { true } }
         if let first = failed.first {
             show("\(first.institutionName): \(message(for: first.result))")
@@ -556,8 +530,7 @@ final class AppModel {
         guard ledger.items.contains(where: { !$0.isImported }) else { show("No linked accounts to download."); return }
         isSyncing = true
         defer { isSyncing = false }
-        let report = await engine.syncAll(mode: .rebuild)
-        await recompute()
+        let report = await pipeline.refresh(engine, mode: .rebuild)
         let failed = report.outcomes.filter { if case .success = $0.result { false } else { true } }
         if let first = failed.first {
             show("\(first.institutionName): \(message(for: first.result))")
@@ -629,30 +602,13 @@ final class AppModel {
         guard let store = await app.backgroundRefreshStore else { return false }
         let vault: any SecretVault = KeychainVault()
         guard let engine = try? PlaidClientFactory.make(mode: .production, store: store, vault: vault) else { return false }
-        let report = await engine.syncAll(mode: .light, deadline: deadline)
-        // During a demo the widgets keep the demo numbers; real totals return when the demo ends.
-        let demoShowing = AppProfile.defaults.bool(forKey: demoKey)
-        if !demoShowing, Date() < deadline.addingTimeInterval(-3) {
-            let today = DayKey.today()
-            let current = (try? await store.loadLedger()) ?? Ledger()
-            let prices = await marketPrices(ledger: current, isDemo: false)
-            // Rows the Mac owns (its imports) keep the categories they came with.
-            let received = DeviceSyncController.receivedItemsInBackground()
-            if let (ledger, _) = try? await Recompute.run(store: store, today: today, now: Date(), prices: prices,
-                                                         keepCategoriesForItems: received),
-               let days = try? await store.loadNetWorthDays() {
-                let enabled = AppProfile.defaults.object(forKey: widgetsKey) as? Bool ?? true
-                let insights = Insights(ledger: ledger, netWorthDays: days, today: today)
-                writeWidgetSnapshot(insights: insights, isDemo: false, enabled: enabled)
-                if !ledger.accounts.isEmpty {
-                    await MoneyNotifier.update(insights: insights, prefs: NotificationPrefs.load())
-                }
-            }
-        }
+        // The real store's pipeline, as the Sync button's: during a demo the numbers are rebuilt but not shown, and the
+        // widgets keep the demo's.
+        let report = await app.realPipeline.refresh(engine, mode: .light, deadline: deadline)
         let ok = report.storeError == nil
         // Sync after the refresh, in the time left (spec: upload and fetch, or a Nearby try). Its outcome never changes
         // the refresh's.
-        if ok, !demoShowing, DeviceSyncController.savedMode() != .off {
+        if ok, !AppProfile.defaults.bool(forKey: demoKey), DeviceSyncController.savedMode() != .off {
             await app.syncAfterBackgroundRefresh(deadline: deadline)
         }
         return ok
@@ -782,7 +738,7 @@ final class AppModel {
         guard !isDemo, !isBuildingDemo, !isSyncing else { return }
         // Sync stops first (a cycle under way finishes): the demo's data never syncs.
         await deviceSync.pause()
-        await recomputeTask?.value
+        await realPipeline.settled()
         clearShownState()
         if await enterDemo() {
             show("Demo on. Your real data is hidden, not changed.")
@@ -809,15 +765,14 @@ final class AppModel {
     private func leaveDemoState() {
         isDemo = false
         AppProfile.defaults.set(false, forKey: Self.demoKey)
-        reloadGeneration += 1
         store = realStore
+        pipeline = realPipeline
         demoContainer = nil
         resetDerivedState()
     }
 
     /// Empties what the screens show, so numbers from the other store never linger while one loads.
     private func clearShownState() {
-        reloadGeneration += 1
         insights = Insights(ledger: Ledger(), netWorthDays: [], today: today)
         insightsVersion += 1
         budgetGeneration += 1
@@ -842,13 +797,13 @@ final class AppModel {
             try await demoStore.setManualAssetValue(id: cash.id, day: today.adding(days: -70), valueCents: 180_000, replacing: nil)
             try await demoStore.setManualAssetValue(id: cash.id, day: today.adding(days: -25), valueCents: 150_000, replacing: nil)
             try await addDemoInvestmentHistory(demoStore)
-            await recomputeTask?.value
+            await realPipeline.settled()
             demoContainer = container
             store = demoStore
+            pipeline = makePipeline(demoStore, demo: true)
             engine = nil
             isDemo = true
             AppProfile.defaults.set(true, forKey: Self.demoKey)
-            reloadGeneration += 1
             resetDerivedState()
             await recompute()
             return true
@@ -1259,8 +1214,8 @@ final class AppModel {
         realAskHistory.removeAll()
         let defaults = AppProfile.defaults
         defaults.removeObject(forKey: Self.dismissedSuggestionsKey)
-        defaults.removeObject(forKey: Self.recomputeVersionKey)
-        defaults.removeObject(forKey: Self.recomputeDayKey)
+        defaults.removeObject(forKey: LedgerPipeline.versionKey)
+        defaults.removeObject(forKey: LedgerPipeline.dayKey)
         dismissedSuggestions = []
         recentBudgetMonths = []
         resetDerivedState()

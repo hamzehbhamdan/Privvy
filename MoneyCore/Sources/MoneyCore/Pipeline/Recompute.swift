@@ -25,10 +25,12 @@ public enum Recompute {
     /// `keepCategoriesForItems`: items (banks, imported statements) another device owns (sync). Their rows keep the
     /// category they came with, and their merchants aren't offered to the model; transfers, duplicates and net worth
     /// still cover them. Their accounts are found in the ledger loaded here, so an account a merge just wrote counts.
+    /// `prices`: cached closes for the investment backfill, for the ledger loaded here.
     public static func run(store: some LedgerStore & SyncStore, today: DayKey, now: Date,
-                           prices: MarketPrices = MarketPrices(),
+                           prices: @Sendable (Ledger) async -> MarketPrices = { _ in MarketPrices() },
                            keepCategoriesForItems receivedItems: Set<String> = []) async throws -> (Ledger, Summary) {
         var ledger = try await store.loadLedger()
+        let prices = await prices(ledger)
         var summary = Summary()
 
         // 1. Categorize. `Categorizer` decides every row, including keeping a category the user set by hand.
