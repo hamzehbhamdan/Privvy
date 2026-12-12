@@ -282,7 +282,7 @@ extension DeviceSyncMergeTests {
                 }
             }
         case 7:   // statement balances on bank accounts (imported accounts take none)
-            let bankAccounts = p.accounts.filter { !$0.itemID.hasPrefix(Item.importPrefix) }
+            let bankAccounts = p.accounts.filter { !Item.isImported($0.itemID) }
             if let i = index(bankAccounts.count) {
                 let account = bankAccounts[i].id, day = DayKey(2026, 12, rng.int(1...3))
                 let held = p.snapshots.first { $0.accountID == account && $0.day == day }

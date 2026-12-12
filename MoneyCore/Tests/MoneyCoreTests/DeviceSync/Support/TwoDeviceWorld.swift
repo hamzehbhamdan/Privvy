@@ -658,7 +658,7 @@ final class SimWorld: @unchecked Sendable {
         let afterBanks = Set(after.items.filter { !$0.isImported }.map(\.id))
         let gone = beforeBanks.subtracting(afterBanks)
         if d.role == .mac {
-            if let owned = DeviceSyncBundle.owned(items: after.items, state: s).keys.first(where: { !$0.hasPrefix(Item.importPrefix) }) {
+            if let owned = DeviceSyncBundle.owned(items: after.items, state: s).keys.first(where: { !Item.isImported($0) }) {
                 throw fail("\(d.label) owns Plaid item \(owned) after a merge")
             }
             let sent = Set(remote.owned.keys)

@@ -754,7 +754,7 @@ extension SimWorld {
         // 4. Ownership: one owner for every statement both hold; the Mac never owns a bank.
         let ps = await phone.loadState(), ms = await mac.loadState()
         let phoneOwns = DeviceSyncBundle.owned(items: p.items, state: ps), macOwns = DeviceSyncBundle.owned(items: m.items, state: ms)
-        if let bank = macOwns.keys.first(where: { !$0.hasPrefix(Item.importPrefix) }) { throw fail("the Mac owns bank \(bank)") }
+        if let bank = macOwns.keys.first(where: { !Item.isImported($0) }) { throw fail("the Mac owns bank \(bank)") }
         for item in p.items where item.isImported && m.items.contains(where: { $0.id == item.id }) {
             let owners = (phoneOwns[item.id] != nil ? 1 : 0) + (macOwns[item.id] != nil ? 1 : 0)
             if owners != 1 { throw fail("\(item.id) has \(owners) owners") }

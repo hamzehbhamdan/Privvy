@@ -66,13 +66,8 @@ public enum EditKeys {
     /// "manual:<id>" account, as `.live` readings), or a statement balance on an account that wasn't imported. Every
     /// other snapshot is a bank row.
     public static func isEditSnapshot(_ s: BalanceSnapshot, importedAccountIDs: Set<String>) -> Bool {
-        isManualAssetValue(s) || s.source == .assets || (s.source == .statement && !importedAccountIDs.contains(s.accountID))
+        s.isManualAssetValue || s.source == .assets || (s.source == .statement && !importedAccountIDs.contains(s.accountID))
     }
-
-    /// A value of a manual asset: a snapshot of its account, `ManualAsset.snapshotAccountID`.
-    static func isManualAssetValue(_ s: BalanceSnapshot) -> Bool { s.accountID.hasPrefix(manualAssetPrefix) }
-
-    static let manualAssetPrefix = "manual:"
 
     private static func set(_ out: inout [String: Data], _ key: String, _ value: Data?) {
         if let value { out[key] = value }
@@ -149,7 +144,7 @@ public enum EditKeys {
             return .asset(a)
         case .snapshot(let accountID, let dayRaw):
             guard let s = read(BalanceSnapshot.self, data), s.accountID == accountID, s.day.raw == dayRaw,
-                  isManualAssetValue(s) || s.source == .assets || s.source == .statement else { return nil }
+                  s.isManualAssetValue || s.source == .assets || s.source == .statement else { return nil }
             return .snapshot(s)
         case .extra:
             return .raw(data)
@@ -257,7 +252,7 @@ public struct StampBook: Codable, Sendable {
         let middle = parts[1...(parts.count - 2)].joined(separator: "/")
         switch parts[0] {
         case "txn", "account": return parts[0] + "/" + middle
-        case "snapshot": return middle.hasPrefix(EditKeys.manualAssetPrefix) ? nil : "account/" + middle
+        case "snapshot": return middle.hasPrefix(ManualAsset.snapshotAccountPrefix) ? nil : "account/" + middle
         default: return nil
         }
     }

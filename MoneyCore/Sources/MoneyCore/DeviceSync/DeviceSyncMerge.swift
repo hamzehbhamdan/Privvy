@@ -58,7 +58,7 @@ public enum DeviceSyncMerge {
 
         // Only the iPhone owns banks: a Mac's claim on a non-imported item means nothing.
         var remote = remote
-        if remote.role == .mac { remote.owned = remote.owned.filter { $0.key.hasPrefix(Item.importPrefix) } }
+        if remote.role == .mac { remote.owned = remote.owned.filter { Item.isImported($0.key) } }
 
         let localOwned = DeviceSyncBundle.owned(items: local.payload.items, state: local.state)
         let removed = applyRemovals(remote: remote, localOwned: localOwned, payload: &payload, state: &state, report: &report)
@@ -92,12 +92,12 @@ public enum DeviceSyncMerge {
         // whether it arrives now or is already in this device's state.
         let macDeviceID: String? = state.role == .mac ? state.deviceID : (remote.role == .mac ? remote.deviceID : nil)
         func isMacBankRemoval(_ r: ItemRemoval) -> Bool {
-            !r.itemID.hasPrefix(Item.importPrefix) && r.deviceID == macDeviceID
+            !Item.isImported(r.itemID) && r.deviceID == macDeviceID
         }
         // Both removed it: the owner's removal wins over the other device's, whichever is later (`supersedes`).
         var all = state.removals.filter { !isMacBankRemoval($0.value) }
         for r in remote.removals {
-            if remote.role == .mac && !r.itemID.hasPrefix(Item.importPrefix) { continue }
+            if remote.role == .mac && !Item.isImported(r.itemID) { continue }
             if isMacBankRemoval(r) { continue }
             if let existing = all[r.itemID], !r.supersedes(existing) { continue }
             all[r.itemID] = r
@@ -194,7 +194,7 @@ public enum DeviceSyncMerge {
     /// How many of this device's rows for the item the other copy doesn't hold byte for byte.
     private static func rowsDiffering(itemID: String, local p: BackupPayload, remote r: BankData) -> Int {
         let ids = Set(p.accounts.filter { $0.itemID == itemID }.map(\.id))
-        let importedIDs: Set<String> = itemID.hasPrefix(Item.importPrefix) ? ids : []
+        let importedIDs: Set<String> = Item.isImported(itemID) ? ids : []
         let localRows = rowLines(itemID: itemID, accounts: p.accounts, transactions: p.transactions,
                                  snapshots: p.snapshots.filter { !EditKeys.isEditSnapshot($0, importedAccountIDs: importedIDs) },
                                  holdings: p.holdings, investmentTxns: p.investmentTxns, liabilities: p.liabilities,
@@ -226,7 +226,7 @@ public enum DeviceSyncMerge {
     /// Swaps every local bank row of the item for the remote's. Local edit snapshots stay for the edit step.
     private static func replaceBank(_ id: String, with remoteItem: Item, remote: DeviceSyncBundle, in p: inout BackupPayload) {
         let oldIDs = Set(p.accounts.filter { $0.itemID == id }.map(\.id))
-        let importedIDs: Set<String> = id.hasPrefix(Item.importPrefix) ? oldIDs : []
+        let importedIDs: Set<String> = Item.isImported(id) ? oldIDs : []
         let existing = p.items.first { $0.id == id }
 
         p.items.removeAll { $0.id == id }

@@ -167,7 +167,7 @@ extension DeviceSyncState {
 
     public mutating func recordRemoval(itemID: String, now: Date) {
         // Only the iPhone removes banks; a Mac removes imports alone.
-        if role == .mac && !itemID.hasPrefix(Item.importPrefix) { return }
+        if role == .mac && !Item.isImported(itemID) { return }
         // Everything this device holds is its own (its banks on the iPhone, the imports it made) except what it
         // received from the other device. A received copy stays marked as one: should it come back here (a backup
         // restored), it's still the other device's, never claimed.

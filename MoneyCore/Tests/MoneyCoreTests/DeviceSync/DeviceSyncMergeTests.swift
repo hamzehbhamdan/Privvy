@@ -18,7 +18,7 @@ import Testing
 
     /// One bank: an item, an account, three transactions, a live snapshot, a holding and a statement snapshot.
     func bank(_ itemID: String, account: String, txns: [String]) -> BackupPayload {
-        let imported = itemID.hasPrefix(Item.importPrefix)
+        let imported = Item.isImported(itemID)
         return BackupPayload(
             exportedAt: t0,
             items: [Item(id: itemID, institutionName: "Test Bank")],
