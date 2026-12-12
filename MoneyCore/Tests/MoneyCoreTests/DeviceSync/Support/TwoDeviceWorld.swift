@@ -348,23 +348,13 @@ final class SimWorld: @unchecked Sendable {
         return prepared
     }
 
-    /// A bundle arrives on the transport `d` is on: over iCloud `queueFromICloud`, otherwise Nearby's. True if it was
-    /// queued for the merge.
+    /// A bundle arrives, already opened, on the transport `d` is on: it goes to the merge if the coordinator takes it
+    /// (`takesICloudBundle`, which calls a stray out, or `takesNearbyBundle`). True if it was queued.
     @discardableResult
     func deliver(_ b: DeviceSyncBundle, to d: SimDevice) async -> Bool {
-        if await d.mode == .iCloud {
-            return await queueFromICloud(b, to: d)
-        } else {
-            return await deliverNearby(b, to: d)
-        }
-    }
-
-    /// A bundle over Nearby goes to the merge if the coordinator takes it (`takesNearbyBundle`).
-    @discardableResult
-    func deliverNearby(_ b: DeviceSyncBundle, to d: SimDevice) async -> Bool {
-        guard await d.core.takesNearbyBundle(b) else { return false }
-        await d.enqueue(b)
-        return true
+        let takes = await d.mode == .iCloud ? await d.core.takesICloudBundle(b) : await d.core.takesNearbyBundle(b)
+        if takes { await d.enqueue(b) }
+        return takes
     }
 
     /// The coordinator's `mergeArrived`, then what the controller does with a merge: the bundles taken are let go (or
@@ -520,15 +510,6 @@ final class SimWorld: @unchecked Sendable {
         let failures = await d.takeFailures()
         if !failures.isEmpty { throw fail("\(d.label)'s iCloud cycle has steps that failed: \(failures)") }
         if await !d.inbox.isEmpty { try await mergeArrived(d) }
-    }
-
-    /// The controller's `queueFromICloud` in an iCloud cycle: a member's opened bundle goes to the merge if the
-    /// coordinator takes it (`takesICloudBundle`, which calls a stray out).
-    @discardableResult
-    func queueFromICloud(_ b: DeviceSyncBundle, to d: SimDevice) async -> Bool {
-        guard await d.mode == .iCloud, await d.core.takesICloudBundle(b) else { return false }
-        await d.enqueue(b)
-        return true
     }
 
     func flushCloud() {
