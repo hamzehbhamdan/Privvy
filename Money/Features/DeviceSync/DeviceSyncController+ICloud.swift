@@ -35,6 +35,8 @@ extension DeviceSyncController {
         return t
     }
 
+    func iCloud(evenIfOff: Bool) -> (any DeviceSyncICloud)? { ensureTransport(outsideICloudMode: evenIfOff) }
+
     func accountChanged(_ change: ICloudTransport.AccountChange) async {
         // A transport running outside iCloud mode is only there for owed deletes: an account change touches nothing
         // else (the deletes stay owed in their own account), but the account this device would sync in is now the one

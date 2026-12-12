@@ -230,6 +230,7 @@ final class DeviceSyncController {
         core.screen = self
         core.transports = self
         core.cycleHost = self
+        core.cycles = cycles
     }
 
     nonisolated static func savedMode() -> DeviceSyncMode {

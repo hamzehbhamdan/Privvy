@@ -166,18 +166,11 @@ extension SimWorld {
 
     /// The leader's group is full with a device other than the one joining: the person removes it first.
     func removeStaleMembers(leader: SimDevice, keeping guest: SyncKeyring) async throws {
-        guard var k = try? leader.keyring.load(), var g = k.group, let signer = k.signer else { return }
-        let stale = g.members.filter { $0.deviceID != g.mainID && $0.deviceID != guest.identity.deviceID }
-        guard !stale.isEmpty else { return }
-        for m in stale {
+        guard let g = group(leader) else { return }
+        for m in g.members where m.deviceID != g.mainID && m.deviceID != guest.identity.deviceID {
             note("\(leader.label) removes \(m.name), which stopped syncing")
-            let (next, record) = try g.removing(m.deviceID, signer: signer, now: now(leader))
-            g = next
-            k.lastRecord = record.encoded()
+            try await remove(m.deviceID, by: leader)
         }
-        k.group = g
-        try await save(k, on: leader)
-        try await publishEpoch(leader)
     }
 
     /// The coordinator's `joinSide`, with the person's "Add?" (`SimDevice.confirmAdd`).
@@ -213,14 +206,20 @@ extension SimWorld {
 
     /// The main removes the other device: a new epoch without it, published in iCloud; on Nearby it reaches no one.
     func removeOther(by main: SimDevice) async throws {
-        guard var k = try? main.keyring.load(), let g = k.group, let signer = k.signer,
-              let gone = identityIfAny(other(main)), g.member(gone) != nil else { return }
+        guard let g = group(main), let gone = identityIfAny(other(main)), g.member(gone) != nil else { return }
         note("\(main.label) removes \(other(main).label) from the group")
-        let (next, record) = try g.removing(gone, signer: signer, now: now(main))
-        k.group = next
-        k.lastRecord = record.encoded()
-        try await save(k, on: main)
-        try await publishEpoch(main)
+        try await remove(gone, by: main)
+    }
+
+    /// The coordinator's `removeMember` on the main. Its new sync key joins the secrets the check looks for; a step
+    /// that failed stops the run.
+    func remove(_ id: SyncDeviceID, by main: SimDevice) async throws {
+        guard try await main.core.removeMember(id) == .removed, let g = group(main) else {
+            throw fail("\(main.label) couldn't remove \(id)")
+        }
+        secrets.add(g.syncKey.withUnsafeBytes { Data($0) }, kind: "a sync key")
+        let failures = await main.takeFailures()
+        if !failures.isEmpty { throw fail("\(main.label) removed a member with steps that failed: \(failures)") }
     }
 
     /// A full rekey on the main (same members, same recovery key), published unless `publish` is false (the main

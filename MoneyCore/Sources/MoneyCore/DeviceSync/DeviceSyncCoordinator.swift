@@ -144,6 +144,10 @@ public protocol DeviceSyncNearbySide: AnyObject {
 /// `DeviceSyncICloud`.
 @MainActor
 public protocol DeviceSyncICloudSide: AnyObject {
+    /// The iCloud transport running, made if there's none: with iCloud chosen, or `evenIfOff` (a restore from Off, and
+    /// deletes still owed after this device left iCloud). Nil where sync never reaches iCloud (a demo, the sync test
+    /// profile).
+    func iCloud(evenIfOff: Bool) -> (any DeviceSyncICloud)?
     /// Before leaving iCloud for another transport: the main's recovery key goes off (its seals are iCloud's only).
     /// False if it's still on, so iCloud isn't left.
     func turnRecoveryOffToLeaveICloud() async -> Bool
@@ -251,6 +255,9 @@ public final class DeviceSyncCoordinator {
     @ObservationIgnored public weak var cycleHost: (any DeviceSyncCycleHost)?
     /// One cycle or action at a time on this device. A change made outside one while it runs is kept for its commit.
     @ObservationIgnored public let gate = DeviceSyncSerialGate()
+    /// The app's cycles, which run through `gate`: what a step asks for next, and their backoffs. The simulation runs
+    /// each cycle itself and has none.
+    @ObservationIgnored public var cycles: DeviceSyncCycleQueue?
 
     /// The state as last read or written here.
     @ObservationIgnored public var state: DeviceSyncState?

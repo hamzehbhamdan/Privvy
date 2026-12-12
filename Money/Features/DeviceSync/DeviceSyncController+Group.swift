@@ -81,39 +81,19 @@ extension DeviceSyncController {
 
     // MARK: Remove and Leave
 
-    /// The main removes a device (one that stopped syncing included): a new epoch without it, saved first. In iCloud it
-    /// goes out as the epoch record, and this device's bundle goes up again under the new key; on Nearby it reaches no
-    /// one, and the listener's new keys keep it out.
+    /// Remove (`DeviceSyncCoordinator.removeMember`), and what the problem line says of it: only the main removes.
     func removeDevice(_ id: SyncDeviceID) async {
         guard let app, !app.isDemo, isOn else { return }
-        guard await gate.enter() else { return }
-        defer { gate.leave() }
         do {
-            guard var k = try core.currentKeyring(), let g = k.group, let signer = k.signer,
-                  g.mainID == k.identity.deviceID else {
-                setProblem(DeviceSyncWording.Keys.addOrRemoveOnMain(device: mainDevice))
-                return
+            switch try await core.removeMember(id) {
+            case .removed: setProblem(nil)
+            case .notMain: return setProblem(DeviceSyncWording.Keys.addOrRemoveOnMain(device: mainDevice))
+            case .nothing: return
             }
-            guard id != g.mainID, g.member(id) != nil else { return }
-            let (next, record) = try g.removing(id, signer: signer, now: Date())
-            k.group = next
-            k.lastRecord = record.encoded()
-            try core.saveKeyring(k)
-            setProblem(nil)
         } catch {
-            failed(error, in: .group)
             setProblem(Self.sentence(for: error, during: .syncing))
         }
-        await publishNewEpoch()
         publish()
-    }
-
-    /// After the main made an epoch: in iCloud it goes up (with the recovery seals when on), and this device's bundle
-    /// goes up again under the new key on the next cycle.
-    func publishNewEpoch() async {
-        guard mode == .iCloud, let t = ensureTransport() else { return }
-        await core.publishEpoch(t)
-        cycles.request { $0.send = true }
     }
 
     /// A member leaves its group: sync goes off on it and its keys go (Off on a member is Leave). The main removes it

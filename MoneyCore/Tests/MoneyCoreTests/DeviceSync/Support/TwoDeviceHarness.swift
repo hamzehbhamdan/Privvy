@@ -859,6 +859,9 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         listenerHello = wanted?.me
     }
 
+    /// This device's transport, with iCloud chosen or `evenIfOff`, as the app makes one.
+    func iCloud(evenIfOff: Bool) -> (any DeviceSyncICloud)? { mode == .iCloud || evenIfOff ? iCloud : nil }
+
     /// The world's `turnRecoveryOffToLeaveICloud` (the controller's, mirrored there); true with no world.
     func turnRecoveryOffToLeaveICloud() async -> Bool {
         guard let world else { return true }

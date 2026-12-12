@@ -73,7 +73,7 @@ extension DeviceSyncController {
         try core.rekey(recovery: .on(key))
         pendingRecoveryKey = nil
         offerNewRecoveryKey = false
-        await publishNewEpoch()
+        await core.publishNewEpoch()
         return true
     }
 
@@ -98,7 +98,7 @@ extension DeviceSyncController {
         }
         // The seals go whatever the new epoch did: owed until iCloud confirms, after leaving iCloud too.
         await oweRecoverySeals(of: g.groupID)
-        await publishNewEpoch()
+        await core.publishNewEpoch()
         return true
     }
 

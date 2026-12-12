@@ -162,6 +162,48 @@ extension DeviceSyncCoordinator {
         return next.1
     }
 
+    /// After the main made an epoch: in iCloud it goes up (with the recovery seals when on), and this device's bundle
+    /// goes up again under the new key in the send asked for.
+    public func publishNewEpoch() async {
+        guard mode == .iCloud, let t = transports?.iCloud(evenIfOff: false) else { return }
+        await publishEpoch(t)
+        cycles?.request { $0.send = true }
+    }
+
+    /// What Remove came to.
+    public enum Removal: Equatable, Sendable {
+        /// A new epoch without the member was saved, and published.
+        case removed
+        /// Only the main removes devices: nothing changed.
+        case notMain
+        /// Nothing to remove (the main itself, or no member by that ID), or the gate was let go.
+        case nothing
+    }
+
+    /// **Remove**, with the gate held: the main removes a member (one that stopped syncing included) with a new epoch
+    /// without it, saved first. In iCloud it goes out as the epoch record, and this device's bundle goes up again under
+    /// the new key; on Nearby it reaches no one, and the listener's new keys keep it out. A keyring that can't be read or
+    /// saved throws, after the epoch as it is was published again.
+    public func removeMember(_ id: SyncDeviceID) async throws -> Removal {
+        guard await gate.enter() else { return .nothing }
+        defer { gate.leave() }
+        do {
+            guard var k = try currentKeyring(), let g = k.group, let signer = k.signer, g.mainID == k.identity.deviceID
+            else { return .notMain }
+            guard id != g.mainID, g.member(id) != nil else { return .nothing }
+            let (next, record) = try g.removing(id, signer: signer, now: environment.now())
+            k.group = next
+            k.lastRecord = record.encoded()
+            try saveKeyring(k)
+        } catch {
+            screen?.failed(error, in: .group)
+            await publishNewEpoch()
+            throw error
+        }
+        await publishNewEpoch()
+        return .removed
+    }
+
     // MARK: What the group says
 
     /// One epoch record from the main, through `SyncGroup.accept`: a newer epoch is saved; a close or a removal is saved
