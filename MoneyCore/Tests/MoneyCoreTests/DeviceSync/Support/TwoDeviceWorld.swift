@@ -339,8 +339,17 @@ final class SimWorld: @unchecked Sendable {
         return prepared
     }
 
-    /// `deliver`: only the other kind of device, and once bound only that device.
+    /// A bundle arrives on the transport `d` is on: over iCloud `queueFromICloud`, otherwise Nearby's `deliver`.
     func deliver(_ b: DeviceSyncBundle, to d: SimDevice) async {
+        if await d.mode == .iCloud {
+            await queueFromICloud(b, to: d)
+        } else {
+            await deliverNearby(b, to: d)
+        }
+    }
+
+    /// Nearby's `deliver`: only the other kind of device, and once bound only that device.
+    func deliverNearby(_ b: DeviceSyncBundle, to d: SimDevice) async {
         guard await d.mode != .off, b.role != d.role, b.deviceID != d.deviceID else { return }
         if let peer = await d.saved?.peerDeviceID, b.deviceID != peer { return }
         await d.enqueue(b)
@@ -456,7 +465,9 @@ final class SimWorld: @unchecked Sendable {
         let macEngine = macMember?.engineID ?? m.deviceID, macRole = macMember?.role ?? .mac
         let phoneRole = phoneMember?.role ?? .phone
         if let b = try? DeviceSyncCodec.decode(replyData), b.deviceID == macEngine, b.role == macRole { await p.enqueue(b) }
-        if let b = try? DeviceSyncCodec.decode(mineData), b.deviceID == phoneEngine, b.role == phoneRole { await deliver(b, to: m) }
+        if let b = try? DeviceSyncCodec.decode(mineData), b.deviceID == phoneEngine, b.role == phoneRole {
+            await deliverNearby(b, to: m)
+        }
         let macFirst = macMergesFirst ?? rng.chance(0.5)
         if macFirst, macMerges { try await mergeArrived(m) }
         if phoneMerges { try await mergeArrived(p) } else { await p.dropInbox(); note("\(p.label) quit before merging") }
@@ -474,7 +485,7 @@ final class SimWorld: @unchecked Sendable {
     /// 3. `sendThroughICloud`: the bundle, sealed for the current epoch, if the other device lacks something or the
     ///    epoch moved (`upload`);
     /// 4. the fetch's bundles, each opened after the mark held for its sender, its engine ID checked against the
-    ///    member's, then `receiveFromICloud` and the merge (`fetchBundles`).
+    ///    member's, then `queueFromICloud` and the merge (`fetchBundles`).
     /// Every fetch deletes the v1 records in the zone first (`deleteV1Records`). A device that isn't in a group or
     /// waits to be added does nothing.
     func iCloudCycle(_ d: SimDevice, fetch: Bool = true) async throws {
@@ -489,15 +500,18 @@ final class SimWorld: @unchecked Sendable {
         try await fetchBundles(d)
     }
 
-    /// The bundle passed every check: it goes to the merge, unless it's from another device than the bound one.
-    func receiveFromICloud(_ d: SimDevice, _ b: DeviceSyncBundle) async {
+    /// `queueFromICloud`: a member's opened bundle goes to the merge from the other kind of device, and once bound only
+    /// from that device; one from another device than the bound one is a stray.
+    func queueFromICloud(_ b: DeviceSyncBundle, to d: SimDevice) async {
         guard await d.mode == .iCloud else { return }
         if let s = await d.saved, DeviceSyncPolicy.isFromAnotherDevice(b, state: s) {
             strays += 1
             note("\(d.label) ignores a bundle from \(b.deviceID)")
             return
         }
-        await deliver(b, to: d)
+        guard b.role != d.role, b.deviceID != d.deviceID else { return }
+        if let peer = await d.saved?.peerDeviceID, b.deviceID != peer { return }
+        await d.enqueue(b)
     }
 
     func flushCloud() {

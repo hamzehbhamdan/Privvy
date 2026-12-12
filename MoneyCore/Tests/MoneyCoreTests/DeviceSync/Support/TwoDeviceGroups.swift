@@ -530,7 +530,7 @@ extension SimWorld {
                     await d.consume(names)
                     continue
                 }
-                await receiveFromICloud(d, b)
+                await queueFromICloud(b, to: d)
                 taken.append(opened.header)
             } catch DeviceSyncError.forged {
                 forged += 1
