@@ -86,8 +86,8 @@ extension DeviceSyncCoordinatorTests {
     }
 
     /// Off's group step. The main on Nearby with a member: the close is saved as its last record, then delivered (the
-    /// member saves the notice), then the keyring goes and the listener moves. A member: nothing is sent, the keyring
-    /// goes. The main on iCloud with the recovery key on: its seals are owed (and deleted) first; the close goes into
+    /// member saves the notice), then the keyring goes and the listener moves; a Mac main delivers its close the same
+    /// way, and the iPhone says sync was turned off on the Mac. A member: nothing is sent, the keyring goes. The main on iCloud with the recovery key on: its seals are owed (and deleted) first; the close goes into
     /// iCloud only when asked; the memory of the record seen there goes. A keyring that can't be deleted is saved with
     /// the identity alone, and if that fails too it's read again next time.
     @Test func leaveGroupClosesOnTheMainAndLeavesOnAMember() async throws {
@@ -103,6 +103,13 @@ extension DeviceSyncCoordinatorTests {
         await mac.core.leaveGroup(publishClose: true)
         #expect(mac.heard == [.groupWasChanged, .listenerRestarted])
         #expect(try mac.keyring.load() == nil)
+
+        let macLeads = try await DeviceSyncSimulationTests.groupWorld(.nearby, macLeads: true)
+        macLeads.mac.heard = []
+        await macLeads.mac.core.leaveGroup(publishClose: true)
+        #expect(macLeads.mac.heard == [.closeDelivered, .groupWasChanged, .listenerRestarted])
+        #expect(macLeads.phone.saved?.groupNotice == .closed)
+        #expect(await macLeads.problemLine(macLeads.phone) == "Sync was turned off on your Mac.")
 
         for publishing in [false, true] {
             let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
