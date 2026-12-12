@@ -12,8 +12,6 @@ private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 /// them. Another account never tries or confirms it (Q2). The person is told at once when it waits in another account,
 /// else after a few failed tries.
 extension DeviceSyncController {
-    typealias OwedKind = ICloudOwedDeletes.Item.Kind
-
     /// The recovery seals of `groupID` must go: owed (saved) first, then tried now. If sync's records can't be read,
     /// so it can't be kept owed, it's tried once now instead.
     func oweRecoverySeals(of groupID: Data) async {
@@ -41,7 +39,7 @@ extension DeviceSyncController {
     /// this device last synced in (`ICloudOwedDeletes.lastAccount`), else the one signed in now. The account synced in
     /// comes before the one signed in: after a switch not yet reported, the one signed in is the new one, which never
     /// held the records. If none is known, it's owed in no known account (and only found records confirm it).
-    private func owe(_ kind: OwedKind, _ id: String) async -> Bool {
+    private func owe(_ kind: ICloudOwedDeletes.Item.Kind, _ id: String) async -> Bool {
         guard let s = core.loadState() else {
             log.error("icloud delete couldn't be saved as owed: sync's records can't be read")
             return false

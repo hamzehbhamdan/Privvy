@@ -448,11 +448,8 @@ final class DeviceSyncController {
         }
     }
 
-    /// The step a cycle failed in, for the log.
-    typealias Phase = DeviceSyncCoordinator.Phase
-
     /// Logs an error with its step and code only. A damaged journal stops sync like a damaged state does.
-    func failed(_ error: Error, in phase: Phase) {
+    func failed(_ error: Error, in phase: DeviceSyncCoordinator.Phase) {
         let code = Self.code(error)
         if error is DeviceSyncJournal.Damaged {
             core.stateDamaged = true
