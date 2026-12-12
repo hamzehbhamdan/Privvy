@@ -465,8 +465,6 @@ import Testing
         func setAccessToken(_ token: String, itemID: String) throws { throw Self.locked }
         func removeAccessToken(itemID: String) throws { throw Self.locked }
         func clientUserID() throws -> String { throw Self.locked }
-        func alphaVantageKey() throws -> String? { throw Self.locked }
-        func setAlphaVantageKey(_ key: String?) throws { throw Self.locked }
         func removeAll() throws { throw Self.locked }
     }
 
