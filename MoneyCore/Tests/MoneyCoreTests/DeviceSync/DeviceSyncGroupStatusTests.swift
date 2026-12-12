@@ -22,37 +22,37 @@ import Testing
                 SyncKeyring(identity: mac.identity, group: g2))
     }
 
-    func status(_ mode: DeviceSyncMode = .nearby, _ keyring: Result<SyncKeyring?, Error>, legacy: Bool = false,
+    func status(_ mode: DeviceSyncMode = .nearby, _ keyring: Result<SyncKeyring?, Error>, setUpAgain: Bool = false,
                 notice: GroupNotice? = nil, mayLead: Bool = false) -> SyncGroupStatus {
-        SyncGroupRules.status(mode: mode, keyring: keyring, legacy: legacy, notice: notice, mayLead: mayLead)
+        SyncGroupRules.status(mode: mode, keyring: keyring, setUpAgain: setUpAgain, notice: notice, mayLead: mayLead)
     }
 
     @Test func unreadableKeyringIsUnavailable() {
         for mode in [DeviceSyncMode.iCloud, .nearby] {
             for lead in [true, false] {
-                for legacy in [true, false] {
-                    #expect(status(mode, .failure(Failure()), legacy: legacy, mayLead: lead) == .unavailable)
-                    #expect(status(mode, .failure(DeviceSyncError.filesUnavailable), legacy: legacy, mayLead: lead)
-                        == .unavailable)
+                for setUpAgain in [true, false] {
+                    #expect(status(mode, .failure(Failure()), setUpAgain: setUpAgain, mayLead: lead) == .unavailable)
+                    #expect(status(mode, .failure(DeviceSyncError.filesUnavailable), setUpAgain: setUpAgain,
+                                   mayLead: lead) == .unavailable)
                 }
             }
         }
         #expect(status(.off, .failure(Failure())) == .off)
     }
 
-    @Test func legacyDeviceNeedsNewScan() throws {
+    @Test func aDeviceToSetUpAgainSaysSo() throws {
         let g = try groups()
-        // A Mac with a legacy pairing and no keyring.
-        #expect(status(.nearby, .success(nil), legacy: true, mayLead: false) == .needsNewScan)
-        // An iPhone with legacy state and a group of one.
-        #expect(status(.nearby, .success(g.alone), legacy: true, mayLead: true) == .needsNewScan)
-        // A fresh Mac: nothing to upgrade, so it waits to join.
-        #expect(status(.nearby, .success(nil), legacy: false, mayLead: false) == .waitingToJoin)
-        // A legacy iPhone with no group yet (it can lead) also needs the scan.
-        #expect(status(.iCloud, .success(nil), legacy: true, mayLead: true) == .needsNewScan)
-        // Once there are two members it's joined, whatever is left of the old pairing.
-        #expect(status(.nearby, .success(g.joined), legacy: true, mayLead: true) == .joined)
-        #expect(status(.nearby, .success(g.member), legacy: true, mayLead: false) == .joined)
+        // A Mac whose records name the iPhone, with no keyring.
+        #expect(status(.nearby, .success(nil), setUpAgain: true, mayLead: false) == .setUpAgain)
+        // Set up again comes before a group of one.
+        #expect(status(.nearby, .success(g.alone), setUpAgain: true, mayLead: true) == .setUpAgain)
+        // A fresh Mac: it waits to join.
+        #expect(status(.nearby, .success(nil), setUpAgain: false, mayLead: false) == .waitingToJoin)
+        // An iPhone with no group (it can lead) says so too.
+        #expect(status(.iCloud, .success(nil), setUpAgain: true, mayLead: true) == .setUpAgain)
+        // A group of two or more is joined.
+        #expect(status(.nearby, .success(g.joined), setUpAgain: true, mayLead: true) == .joined)
+        #expect(status(.nearby, .success(g.member), setUpAgain: true, mayLead: false) == .joined)
     }
 
     @Test func aFreshDeviceThatMayLeadIsAlone() throws {
@@ -76,7 +76,7 @@ import Testing
 
     @Test func offIsOffWhateverElse() throws {
         let g = try groups()
-        #expect(status(.off, .success(g.joined), legacy: true, notice: .removed, mayLead: true) == .off)
+        #expect(status(.off, .success(g.joined), setUpAgain: true, notice: .removed, mayLead: true) == .off)
     }
 
     @Test func uploadRules() {
@@ -85,13 +85,13 @@ import Testing
         #expect(!R.mayUpload(.alone, mode: .nearby))
         #expect(R.mayUpload(.joined, mode: .iCloud) && R.mayUpload(.joined, mode: .nearby))
         for mode in DeviceSyncMode.allCases {
-            #expect(!R.mayUpload(.needsNewScan, mode: mode))
+            #expect(!R.mayUpload(.setUpAgain, mode: mode))
             for s in [SyncGroupStatus.off, .unavailable, .waitingToJoin, .removed, .closed] {
                 #expect(!R.mayUpload(s, mode: mode))
             }
         }
         #expect(R.mayExchange(.joined))
-        for s in [SyncGroupStatus.off, .unavailable, .needsNewScan, .waitingToJoin, .alone, .removed, .closed] {
+        for s in [SyncGroupStatus.off, .unavailable, .setUpAgain, .waitingToJoin, .alone, .removed, .closed] {
             #expect(!R.mayExchange(s))
         }
     }
@@ -176,41 +176,38 @@ import Testing
         #expect(refusal(sharesMain, alone) == .clash)
     }
 
-    // MARK: Upgrade
+    // MARK: Set up again
 
-    @Test func legacyIsAPairingOrAPeerWithoutAGroup() throws {
-        typealias U = DeviceSyncUpgrade
-        #expect(U.isLegacy(state: nil, hasLegacyPairing: true, hasGroup: false))
-        #expect(U.isLegacy(state: nil, hasLegacyPairing: true, hasGroup: true))
-        #expect(!U.isLegacy(state: nil, hasLegacyPairing: false, hasGroup: false))
+    /// Records that name another device (bound, or let go by a new code) with no group: set up again. With a group,
+    /// or naming no device, not.
+    @Test func aPeerWithoutAGroupIsSetUpAgain() throws {
+        typealias R = SyncGroupRules
+        #expect(!R.needsSettingUpAgain(state: nil, hasGroup: false))
         let fresh = DeviceSyncState(deviceID: "d", role: .mac)
-        #expect(!U.isLegacy(state: fresh, hasLegacyPairing: false, hasGroup: false))
+        #expect(!R.needsSettingUpAgain(state: fresh, hasGroup: false))
         var bound = fresh
         bound.peerDeviceID = "x"
         var letGo = fresh
         letGo.lastPeerDeviceID = "x"
         for s in [bound, letGo] {
-            // A peer and no group: the old way.
-            #expect(U.isLegacy(state: s, hasLegacyPairing: false, hasGroup: false))
-            // A peer and a group: only a pairing still held makes it legacy.
-            #expect(!U.isLegacy(state: s, hasLegacyPairing: false, hasGroup: true))
-            #expect(U.isLegacy(state: s, hasLegacyPairing: true, hasGroup: true))
+            #expect(R.needsSettingUpAgain(state: s, hasGroup: false))
+            #expect(!R.needsSettingUpAgain(state: s, hasGroup: true))
+            // Off starts the records over: they name no device then.
+            #expect(!R.needsSettingUpAgain(state: s.startingOver(), hasGroup: false))
         }
     }
 
-    /// The main device removes its only other member: a group of one, peer history left, no old pairing. It's alone,
-    /// and iCloud keeps uploading.
+    /// The main device removes its only other member: a group of one, peer history left. It's alone, and iCloud keeps
+    /// uploading.
     @Test func mainAloneAfterRemovalStillUploads() throws {
         let g = try groups()
         var state = DeviceSyncState(deviceID: "phone-1", role: .phone)
         state.peerDeviceID = g.mac.member.engineID
-        let legacy = DeviceSyncUpgrade.isLegacy(state: state, hasLegacyPairing: false, hasGroup: g.alone.group != nil)
-        #expect(!legacy)
-        let s = status(.iCloud, .success(g.alone), legacy: legacy, mayLead: true)
+        let setUpAgain = SyncGroupRules.needsSettingUpAgain(state: state, hasGroup: g.alone.group != nil)
+        #expect(!setUpAgain)
+        let s = status(.iCloud, .success(g.alone), setUpAgain: setUpAgain, mayLead: true)
         #expect(s == .alone)
         #expect(SyncGroupRules.mayUpload(s, mode: .iCloud))
-        // With the old pairing still held, the same device needs the scan.
-        #expect(DeviceSyncUpgrade.isLegacy(state: state, hasLegacyPairing: true, hasGroup: true))
     }
 
     // MARK: iCloud's epoch record (Task 16, carries 7, 8 and 20)

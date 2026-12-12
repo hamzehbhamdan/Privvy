@@ -69,7 +69,7 @@ struct MacDeviceSyncSettings: View {
             }
 
             if sync.isOn && !app.isDemo {
-                // Join works in either mode: the devices, "Pair iPhone…", "Pair again", Leave sync….
+                // Join works in either mode: the devices, "Pair iPhone…", Leave sync….
                 Section {
                     DeviceSyncDevices(addDevice: { showCode(sync) }, leaveSync: { confirmOff = true })
                 } footer: {
@@ -86,7 +86,7 @@ struct MacDeviceSyncSettings: View {
         .confirmationDialog("Turn off sync?", isPresented: $confirmOff) {
             offChoices(sync)
         } message: {
-            Text("Your iPhone keeps everything either way.")
+            Text(DeviceSyncWording.macOffMessage(setUpAgain: sync.groupStatus == .setUpAgain))
         }
         // "Add?" shows over whichever is on top: the code sheet has its own.
         .deviceSyncAddPrompt(active: !showingCode)

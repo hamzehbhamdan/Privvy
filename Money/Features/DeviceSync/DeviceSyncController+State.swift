@@ -4,117 +4,145 @@ import os
 
 private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 
-/// Sync's records on this device: the state file, its saves, and what Settings shows from it.
-extension DeviceSyncController {
-    /// Reads the state file once. Missing: a fresh state with a new random ID. Locked: nil, tried again later, never
-    /// replaced. Damaged: sync stops until it's turned off and on.
+/// Sync's records on this device: the state file, its saves, and what Settings shows from it. The state itself is
+/// read and kept by `core` (`DeviceSyncCoordinator.loadState`).
+extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
+    /// The state, read once (`DeviceSyncCoordinator.loadState`).
     @discardableResult
-    func loadState() -> DeviceSyncState? {
-        if let state { return state }
-        guard let app, !app.isDemo, let files else { return nil }
-        switch DeviceSyncState.read(from: files.state) {
-        case .loaded(let s) where s.role == role:
-            state = s
-            stateDamaged = false
-        case .loaded, .damaged:
-            stateDamaged = true
-            setProblem(Self.damagedMessage)
-            log.error("sync state damaged")
-            return nil
-        case .missing:
-            state = DeviceSyncState(deviceID: UUID().uuidString, role: role)
-            saveState()
-        case .unavailable:
-            return nil
+    func loadState() -> DeviceSyncState? { core.loadState() }
+
+    func readStateFile() -> DeviceSyncStateRead? {
+        files.map { DeviceSyncState.read(from: $0.state) }
+    }
+
+    @discardableResult
+    func saveStateFile(_ state: DeviceSyncState) -> Task<Void, Error> { enqueueSave(state) }
+
+    func deleteJournalFile() throws {
+        if let files { try DeviceSyncJournal.delete(at: files.journal) }
+    }
+
+    func journalFileExists() -> Bool {
+        files.map { FileManager.default.fileExists(atPath: $0.journal.path) } ?? false
+    }
+
+    func readJournalFile() -> DeviceSyncJournal? {
+        files.flatMap { try? DeviceSyncJournal.read(from: $0.journal) }
+    }
+
+    func keepModeForNextLaunch(_ mode: DeviceSyncMode) {
+        AppProfile.defaults.set(mode.rawValue, forKey: Self.modeKey)
+    }
+
+    func deleteUndoCopy(clockToo: Bool) {
+        if let files { DeviceSyncUndo.delete(at: files.undo) }
+        AppProfile.defaults.removeObject(forKey: Self.undoStartedKey)
+        if clockToo { AppProfile.defaults.removeObject(forKey: Self.undoClockKey) }
+    }
+
+    func undoCopyExists() -> Bool {
+        files.map { FileManager.default.fileExists(atPath: $0.undo.path) } ?? false
+    }
+
+    func loadUndoCopy() async -> UndoCopy? {
+        guard let url = files?.undo else { return nil }
+        return await Task.detached(priority: .userInitiated) { DeviceSyncUndo.load(from: url) }.value
+    }
+
+    func saveUndoCopy(_ copy: UndoCopy) async throws {
+        guard let url = files?.undo else { throw ControllerError.notReady }
+        try await Task.detached(priority: .userInitiated) { try DeviceSyncUndo.save(copy, to: url) }.value
+    }
+
+    func undoStarted() -> Date? {
+        AppProfile.defaults.object(forKey: Self.undoStartedKey) as? Date
+    }
+
+    func keepUndoStarted(_ since: Date?) {
+        if let since {
+            AppProfile.defaults.set(since, forKey: Self.undoStartedKey)
+        } else {
+            AppProfile.defaults.removeObject(forKey: Self.undoStartedKey)
         }
-        // The upgrade: with the state read, whether this device is still on today's pairing
-        // (`DeviceSyncUpgrade.isLegacy`, with the real `hasGroup`) and so where it stands.
+    }
+
+    func putBackExtras(_ extras: SyncExtras) async throws {
+        guard let app else { throw ControllerError.notReady }
+        try await DeviceSyncExtras.apply(extras, app: app)
+        settingsSeen = DeviceSyncExtras.sharedSettingsSnapshot()
+    }
+
+    func stateWasLoaded() {
         refreshGroup()
         publish()
-        return state
     }
 
-    /// With sync off: the state as saved, read without making one (sync was never on here) and without calling a
-    /// damaged one out (that's for when sync runs). Nil if there's none to use.
-    func savedStateWhileOff() -> DeviceSyncState? {
-        if let state { return state }
-        guard let app, !app.isDemo, let files, let s = DeviceSyncState.read(from: files.state).state, s.role == role else {
-            return nil
-        }
-        state = s
-        return s
+    func stateFileWasFoundDamaged() {
+        setProblem(Self.damagedMessage)
+        log.error("sync state damaged")
     }
 
-    /// Back to a fresh state (a new sync session), keeping this device's ID, who owns what, and its own removals of
-    /// what it owns, which are still delivered once sync is on again (`DeviceSyncState.startingOver`); the journal of
-    /// an apply cut short goes with the old one. Never set up (no file): nothing to reset, nothing written.
-    func resetState() {
-        outside = []
-        if let files { try? DeviceSyncJournal.delete(at: files.journal) }
-        let saved = state == nil ? files.map { DeviceSyncState.read(from: $0.state) } : nil
-        let fresh: DeviceSyncState
-        if let s = state ?? saved?.state {
-            if s.role == role {
-                fresh = s.startingOver()
-            } else {
-                // Another role's records: none kept but the iCloud deletes still owed.
-                var other = DeviceSyncState(deviceID: s.deviceID, role: role)
-                other.iCloudOwed = s.iCloudOwed
-                fresh = other
-            }
-        } else if stateDamaged || saved?.isDamaged == true {
-            fresh = DeviceSyncState(deviceID: UUID().uuidString, role: role)
-        } else {
-            return
-        }
-        state = fresh
-        stateDamaged = false
-        saveState()
+    func groupWasChanged() { refreshGroup() }
+
+    func stateWasChanged() { publish() }
+
+    func undoCopyIsGone() {
+        setProblem("The copy from before the first sync is gone.")
     }
 
-    func takeSnapshot() -> (DeviceSyncState, Int)? {
-        guard let state = loadState() else { return nil }
-        outside = []
-        return (state, outsideSeq)
+    func undoDidNotFinish(savesKeptLanding: Bool) {
+        if savesKeptLanding { log.notice("undo put off: saves kept landing") }
+        setProblem("Couldn't put back the data from before the first sync. Try again.")
     }
 
-    /// Takes a state a cycle worked out, with any change made outside it meanwhile put back on top, and saves it in
-    /// the background.
-    func commit(_ s: DeviceSyncState, since seq: Int) {
-        state = withOutsideChanges(s, since: seq)
-        saveState()
+    func undoWasChanged() { refreshUndo() }
+
+    func addWasRefused(_ refusal: SyncGroupRules.AddRefusal, joining m: SyncMember) { refuseAdd(refusal, joining: m) }
+
+    func strayDeviceIsForgotten() { strayDeviceSeen = false }
+
+    func strayBundleIgnored() {
+        strayDeviceSeen = true
+        setProblem(strayMessage)
+    }
+
+    func bundleNeedsNewerVersion(_ error: Error) { setProblem(Self.sentence(for: error, during: .syncing)) }
+
+    func newerFormatGone() { clearProblem() }
+
+    func syncIsTurningOff() {
+        oldCopyPrompt = nil
+        offerNewRecoveryKey = false
+        pendingRecoveryKey = nil
+    }
+
+    func syncWasTurnedOff() {
+        setFirstSyncMessage(nil)
+        setProblem(nil)
+        listsUnreadable = false
+        layoutsUnreadable = false
+        refreshGroup()
         publish()
     }
 
-    /// The same, returning once the state is on disk (or throwing if it couldn't be saved).
-    func commitNow(_ s: DeviceSyncState, since seq: Int) async throws {
-        let s = withOutsideChanges(s, since: seq)
-        state = s
-        publish()
-        try await enqueueSave(s).value
+    func syncWasTurnedOn() {
+        setProblem(nil)
+        strayDeviceSeen = false
+        listsUnreadable = false
+        layoutsUnreadable = false
     }
 
-    private func withOutsideChanges(_ s: DeviceSyncState, since seq: Int) -> DeviceSyncState {
-        var s = s
-        for entry in outside where entry.seq > seq { entry.change(&s) }
-        return s
-    }
+    /// With sync off: the state as saved, without making one or calling a damaged one out
+    /// (`DeviceSyncCoordinator.savedStateWhileOff`).
+    func savedStateWhileOff() -> DeviceSyncState? { core.savedStateWhileOff() }
 
-    func changeOutside(_ change: @escaping (inout DeviceSyncState) -> Void) {
-        guard var s = state else { return }
-        change(&s)
-        state = s
-        outsideSeq += 1
-        if gate.isBusy { outside.append((outsideSeq, change)) }
-        saveState()
-        publish()
-    }
+    /// Saves a state a cycle worked out, with any change made outside it meanwhile put back on top, returning once it's
+    /// on disk, or throwing (`DeviceSyncCoordinator.commitNow`).
+    func commitNow(_ s: DeviceSyncState, since seq: Int) async throws { try await core.commitNow(s, since: seq) }
 
-    /// Saves the current state in the background, in order with every other save.
-    func saveState() {
-        guard let state else { return }
-        enqueueSave(state)
-    }
+    /// A change made outside a cycle, saved now and kept for a running cycle's commit
+    /// (`DeviceSyncCoordinator.changeOutside`).
+    func changeOutside(_ change: @escaping (inout DeviceSyncState) -> Void) { core.changeOutside(change) }
 
     /// Saves in order, off the main actor. `DeviceSyncState.save` writes with the store's protection class.
     @discardableResult

@@ -198,10 +198,10 @@ struct DeviceSyncSection: View {
     var body: some View {
         let sync = app.deviceSync
         Card("Sync with Mac", info: Self.info(recoveryOn: sync.isRecoveryOn)) {
-            // "On" only once there's a Mac to sync with: Nearby without a pairing says "Not paired", and a device that
-            // needs one new scan says so, as the section does.
+            // "On" only once there's a Mac to sync with: Nearby without a pairing says "Not paired", and a device where
+            // sync has to be set up again says so, as the section does.
             if let pill = DeviceSyncWording.headerPill(mode: sync.mode, isPaired: sync.isPaired,
-                                                       needsNewScan: sync.groupStatus == .needsNewScan) {
+                                                       setUpAgain: sync.groupStatus == .setUpAgain) {
                 StatusTag(text: pill, tone: pill == "On" ? .good : .neutral)
             }
         } content: {
@@ -240,7 +240,7 @@ struct DeviceSyncSection: View {
                     Text(line).font(Typography.tiny).foregroundStyle(Theme.rust)
                 }
                 if sync.isOn && !app.isDemo {
-                    // Join works in either mode: the devices, "Add a device…", "Pair again", Leave.
+                    // Join works in either mode: the devices, "Add a device…", Leave.
                     DeviceSyncDevices(addDevice: { scanning = true }, leaveSync: { confirmLeave = true })
                     if sync.mode == .iCloud && sync.isMain { recoveryRow(sync) }
                     Text(DeviceSyncWording.Keys.encryptedNote(recoveryOn: sync.isRecoveryOn))

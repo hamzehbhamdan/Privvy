@@ -1,0 +1,254 @@
+import Foundation
+import Testing
+@testable import MoneyCore
+
+/// The coordinator's iCloud steps, each from a known state to the next, over the simulation's transport.
+extension DeviceSyncCoordinatorTests {
+    /// Before anything goes into the group in iCloud, its epoch record must still be there. Not heard of since the last
+    /// fetch began, it's looked up: there, it's heard from then on; gone, the group closes. A look-up that fails closes
+    /// nothing. Once a notice says sync stopped, nothing is asked.
+    @Test func groupStillInICloudLooksTheRecordUpUnlessHeard() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
+        let mac = world.mac
+        let g = try #require(world.group(mac))
+        _ = try await mac.iCloud.fetchNow()
+        #expect(mac.iCloud.epochRecordHeard(groupID: g.groupID) == nil)
+
+        mac.iCloud.world = nil
+        #expect(await !mac.core.groupStillInICloud(mac.iCloud))
+        #expect(mac.saved?.groupNotice == nil)
+        mac.iCloud.world = world
+        #expect(await mac.core.groupStillInICloud(mac.iCloud))
+        #expect(mac.iCloud.epochRecordHeard(groupID: g.groupID) == true)
+
+        // Deleted while CKSyncEngine refetched from the start on its own: no deletion reported, the record looked up.
+        world.deleteOldCopy(g.groupID)
+        try mac.iCloud.refetchFromScratch()
+        #expect(mac.iCloud.epochRecordPresence(groupID: g.groupID) == .there)
+        #expect(await !mac.core.groupStillInICloud(mac.iCloud))
+        #expect(mac.saved?.groupNotice == .closed && mac.iCloud.epochRecordHeard(groupID: g.groupID) == false)
+        mac.heard = []
+        #expect(await !mac.core.groupStillInICloud(mac.iCloud) && mac.heard.isEmpty)
+    }
+
+    /// After a fetch, the group's epoch record first: there, it's remembered as seen, every piece not of the group goes,
+    /// and a newer epoch is followed. Not known yet (no fetch finished since the transport started), nothing is decided;
+    /// gone from a full fetch though it was seen, the group closes.
+    @Test func applyICloudEpochsFollowsTheGroupAndStopsOnceItsGone() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
+        let (phone, mac) = (world.phone, world.mac)
+        let g = try #require(world.group(mac))
+        let other = Data(repeating: 7, count: 16)
+        world.cloud.publish(epoch: Data([1]), group: other)
+        try await world.rekey(phone)
+        _ = try await mac.iCloud.fetchNow()
+        #expect(mac.core.applyICloudEpochs(mac.iCloud))
+        #expect(world.group(mac)?.epoch == g.epoch + 1 && mac.core.state?.epochSeenIn == ICloudRecords2.hex(g.groupID))
+        #expect(mac.iCloud.books.inbox.pieces.keys.allSatisfy { !$0.contains(ICloudRecords2.hex(other)) })
+
+        world.deleteOldCopy(g.groupID)
+        mac.iCloud.forgetAll()
+        #expect(mac.iCloud.epochRecordPresence(groupID: g.groupID) == .unknown)
+        #expect(mac.core.applyICloudEpochs(mac.iCloud) && mac.core.state?.groupNotice == nil)
+        _ = try await mac.iCloud.fetchNow()
+        #expect(!mac.core.applyICloudEpochs(mac.iCloud) && mac.core.state?.groupNotice == .closed)
+    }
+
+    /// The main's last epoch record goes up, remembered with the group as seen, and with the recovery key on the seals
+    /// follow and the state says they're saved. Never from a member, and never once a notice stopped sync.
+    @Test func publishEpochPutsTheMainsRecordUpThenItsSeals() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
+        let (phone, mac) = (world.phone, world.mac)
+        _ = try await world.turnOnRecovery()
+        try await world.rekey(phone, publish: false)
+        let g = try #require(world.group(phone))
+        await mac.core.publishEpoch(mac.iCloud)
+        #expect(world.cloud.epoch(of: g.groupID) == g.epoch - 1)
+
+        phone.heard = []
+        await phone.core.publishEpoch(phone.iCloud)
+        let name = DeviceSyncCoordinator.epochName(g)
+        #expect(world.cloud.epoch(of: g.groupID) == g.epoch && phone.core.state?.recoverySealsSaved == name)
+        #expect(phone.core.iCloudRun.epochPublishedIn == name && phone.core.iCloudRun.sealsPublishedIn == name)
+        #expect(phone.core.state?.epochSeenIn == ICloudRecords2.hex(g.groupID))
+        #expect(phone.heard.contains(.recoverySeals(saved: true)))
+
+        try await world.rekey(phone, publish: false)
+        phone.core.saveNotice(.closed)
+        await phone.core.publishEpoch(phone.iCloud)
+        #expect(world.cloud.epoch(of: g.groupID) == g.epoch)
+    }
+
+    /// A bank change says the seals aren't saved until both go up again; one that can't go up is tried again after the
+    /// backoff. A delete owed for this group's seals in this account is withdrawn before new ones go up.
+    @Test func recoverySealsGoUpTogetherOrAreTriedAgain() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
+        let phone = world.phone
+        _ = try await world.turnOnRecovery()
+        let g = try #require(world.group(phone))
+        let (name, hex) = (DeviceSyncCoordinator.epochName(g), ICloudRecords2.hex(g.groupID))
+        let banks = world.cloud.recoveryBanks(of: g.groupID)
+
+        phone.iCloud.world = nil
+        phone.heard = []
+        await phone.core.bankLoginsChanged(phone.iCloud)
+        #expect(phone.core.state?.recoverySealsSaved == nil && phone.core.iCloudRun.sealsPublishedIn == nil)
+        #expect(phone.heard.contains(.recoverySeals(saved: false)) && phone.takeFailures().count == 1)
+
+        phone.iCloud.world = world
+        phone.core.changeOutside { $0.iCloudOwed.owe(.recoverySeals, hex, in: SimWorld.account) }
+        try await world.linkBank()
+        #expect(phone.core.state?.recoverySealsSaved == name && phone.core.iCloudRun.sealsPublishedIn == name)
+        #expect(phone.core.state?.iCloudOwed.recoverySeals.contains(hex) == false)
+        #expect(world.cloud.recoveryBanks(of: g.groupID) != banks && world.cloud.recovery(of: g.groupID) != nil)
+    }
+
+    /// The main puts its epoch record back when iCloud's is older, once; with the recovery key off, a seal of the group
+    /// still there is owed for deletion. Never from a member.
+    @Test func republishIfNeededPutsBackAnOlderRecordAndOwesStraySeals() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
+        let (phone, mac) = (world.phone, world.mac)
+        try await world.rekey(phone, publish: false)
+        let g = try #require(world.group(phone))
+        world.cloud.put(.recovery(group: ICloudRecords2.hex(g.groupID), payload: Data([1])))
+        _ = try await phone.iCloud.fetchNow()
+        _ = try await mac.iCloud.fetchNow()
+        mac.heard = []
+        await mac.core.republishIfNeeded(mac.iCloud)
+        #expect(world.cloud.epoch(of: g.groupID) == g.epoch - 1 && mac.heard.isEmpty)
+
+        phone.heard = []
+        await phone.core.republishIfNeeded(phone.iCloud)
+        #expect(world.cloud.epoch(of: g.groupID) == g.epoch && !phone.heard.contains(.recoverySealsOwed))
+        await phone.core.republishIfNeeded(phone.iCloud)
+        #expect(phone.heard.contains(.recoverySealsOwed) && world.cloud.recovery(of: g.groupID) == nil)
+    }
+
+    /// The bundle goes up when the other device lacks something in it, or the epoch moved since the last upload (a
+    /// rekey), and counts as sent; nothing new and the same epoch, nothing goes. An upload replaces this device's own
+    /// bundles owed for deletion in this account, so that delete is withdrawn.
+    @Test func uploadThroughICloudSendsOnlyWhatsNewOrUnderANewKey() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
+        let phone = world.phone
+        let (me, gid) = (world.identity(phone), try #require(world.group(phone)).groupID)
+        func upload() -> BundleHeader? { world.cloud.bundles(of: gid).map(\.header).first { $0.deviceID == me } }
+        await phone.core.uploadThroughICloud(phone.iCloud)
+        let before = try #require(upload())
+        await phone.core.uploadThroughICloud(phone.iCloud)
+        #expect(upload() == before)
+
+        let txn = try #require(try await phone.export().transactions.first)
+        try await phone.store.setTransactionNote(id: txn.id, note: "a note the Mac hasn't seen")
+        phone.core.changeOutside { $0.iCloudOwed.owe(.ownBundles, me.hex, in: SimWorld.account) }
+        await phone.core.uploadThroughICloud(phone.iCloud)
+        let edited = try #require(upload())
+        #expect(edited.generation > before.generation)
+        #expect(phone.core.state?.iCloudOwed.ownBundleDevices.contains(me.hex) == false)
+        #expect(phone.core.iCloudRun.uploadedIn == world.group(phone).map(DeviceSyncCoordinator.epochName))
+
+        try await world.rekey(phone)
+        await phone.core.uploadThroughICloud(phone.iCloud)
+        #expect(upload()?.epoch == world.group(phone)?.epoch)
+    }
+
+    /// The other device's bundle opens after its mark and is queued with its header, and isn't opened again while
+    /// queued; merged, its mark rises and its pieces go. A manifest in a newer format says to update, until a bundle
+    /// opens again. One that doesn't open is consumed, refused.
+    @Test func takeICloudBundlesQueuesTheMembersAndRefusesTheRest() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
+        let (phone, mac) = (world.phone, world.mac)
+        let g = try #require(world.group(mac))
+        let txn = try #require(try await phone.export().transactions.first)
+        try await phone.store.setTransactionNote(id: txn.id, note: "a note the Mac hasn't seen")
+        await phone.core.uploadThroughICloud(phone.iCloud)
+        world.cloud.bumpVersion(ofManifestFrom: world.identity(phone), group: g.groupID, to: 3)
+        _ = try await mac.iCloud.fetchNow()
+        await mac.core.takeICloudBundles(mac.iCloud)
+        mac.core.noteICloudVersions(mac.iCloud)
+        #expect(mac.queued.isEmpty && mac.problem == .unsupportedVersion(3))
+
+        try await phone.store.setTransactionNote(id: txn.id, note: "another note the Mac hasn't seen")
+        await phone.core.uploadThroughICloud(phone.iCloud)
+        _ = try await mac.iCloud.fetchNow()
+        let header = try #require(world.cloud.bundles(of: g.groupID).first { $0.header.deviceID == world.identity(phone) })
+            .header
+        await mac.core.takeICloudBundles(mac.iCloud)
+        await mac.core.takeICloudBundles(mac.iCloud)
+        #expect(mac.queued.map(\.header) == [header] && mac.problem == nil)
+        _ = await mac.core.mergeArrived()
+        #expect(mac.queued.isEmpty && mac.iCloud.mark(for: header) == header.mark)
+        #expect(!mac.iCloud.ready(group: g.groupID).contains { if case .bundle = $0 { true } else { false } })
+
+        let refused = world.refused
+        try await phone.store.setTransactionNote(id: txn.id, note: "a third note")
+        await phone.core.uploadThroughICloud(phone.iCloud)
+        let sent = try #require(world.cloud.bundles(of: g.groupID).first { $0.header.deviceID == world.identity(phone) })
+        var damaged = try #require(sent.chunks[0])
+        damaged[damaged.startIndex] ^= 1
+        world.cloud.put(.chunk(group: ICloudRecords2.hex(g.groupID), device: world.identity(phone).hex, index: 0,
+                               payload: damaged))
+        _ = try await mac.iCloud.fetchNow()
+        await mac.core.takeICloudBundles(mac.iCloud)
+        #expect(mac.queued.isEmpty && world.refused == refused + 1)
+    }
+
+    /// A cycle fetches first when an exchange is asked for, and goes on only once this transport has fetched: in a run
+    /// that hasn't, a cycle without an exchange does nothing, and a fetch that fails stops the cycle. Then this
+    /// device's bundle goes up and the other device's is queued.
+    @Test func sendThroughICloudGoesOnOnlyAfterAFetch() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
+        let (phone, mac) = (world.phone, world.mac)
+        try await world.relaunch(mac)
+        let txn = try #require(try await phone.export().transactions.first)
+        try await phone.store.setTransactionNote(id: txn.id, note: "a note the Mac hasn't seen")
+        #expect(await phone.core.sendThroughICloud(phone.iCloud, DeviceSyncWork(send: true)))
+        #expect(await !mac.core.sendThroughICloud(mac.iCloud, DeviceSyncWork(send: true)))
+        #expect(mac.queued.isEmpty && !mac.core.iCloudRun.fetched)
+
+        mac.iCloud.world = nil
+        mac.heard = []
+        #expect(await !mac.core.sendThroughICloud(mac.iCloud, DeviceSyncWork(exchange: true)))
+        #expect(mac.heard == [.failed(.fetch)] && mac.takeFailures().count == 1 && !mac.core.iCloudRun.fetched)
+        mac.iCloud.world = world
+        #expect(await mac.core.sendThroughICloud(mac.iCloud, DeviceSyncWork(exchange: true)))
+        #expect(mac.core.iCloudRun.fetched && mac.queued.count == 1)
+    }
+
+    /// The deletes owed in this account, and those owed in no known account, are tried each on its own, and each goes
+    /// once iCloud confirms it; what's owed in another account is left, and this device's own bundle stays while it's in
+    /// iCloud (its next upload replaces it). While iCloud refuses deletes they stay and the try counts, and a transport
+    /// that stopped meanwhile confirms nothing.
+    @Test func tryOwedDeletesTakesWhatsOwedHereEachOnItsOwn() async throws {
+        typealias Item = ICloudOwedDeletes.Item
+        let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
+        _ = try await world.turnOnRecovery()
+        try await world.roundTrip()
+        let phone = world.phone
+        let g = try #require(world.group(phone))
+        let here = SimWorld.account
+        let seals = Item(kind: .recoverySeals, id: ICloudRecords2.hex(g.groupID), account: here)
+        let own = Item(kind: .ownBundles, id: try #require(phone.core.keyring?.identity.deviceID.hex), account: here)
+        let notAGroup = Item(kind: .recoverySeals, id: "not a group", account: nil)
+        let elsewhere = Item(kind: .recoverySeals, id: ICloudRecords2.hex(Data(repeating: 7, count: 16)),
+                             account: "another account")
+        phone.core.changeOutside { s in
+            for i in [seals, own, notAGroup, elsewhere] { s.iCloudOwed.owe(i.kind, i.id, in: i.account) }
+        }
+        try #require(world.cloud.recovery(of: g.groupID) != nil)
+
+        world.cloud.failingDeletes = true
+        await phone.core.tryOwedDeletes(in: here, transport: { phone.iCloud }, isRunning: { _ in true })
+        #expect(phone.core.state?.iCloudOwed.items == [seals, own, elsewhere])
+        #expect(phone.core.state?.iCloudOwed.failedTries == 1 && phone.core.state?.iCloudOwed.elsewhere == [.recoverySeals])
+        #expect(world.cloud.recovery(of: g.groupID) != nil)
+
+        world.cloud.failingDeletes = false
+        await phone.core.tryOwedDeletes(in: here, transport: { phone.iCloud }, isRunning: { _ in false })
+        #expect(world.cloud.recovery(of: g.groupID) == nil && world.cloud.recoveryBanks(of: g.groupID) == nil)
+        #expect(phone.core.state?.iCloudOwed.items == [seals, own, elsewhere], "confirmed by a transport that stopped")
+        await phone.core.tryOwedDeletes(in: here, transport: { phone.iCloud }, isRunning: { _ in true })
+        #expect(phone.core.state?.iCloudOwed.items == [own, elsewhere])
+        #expect(phone.core.state?.iCloudOwed.failedTries == 0)
+        #expect(world.cloud.bundles(of: g.groupID).contains { $0.header.deviceID.hex == own.id })
+    }
+}

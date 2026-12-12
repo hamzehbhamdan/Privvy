@@ -16,7 +16,7 @@ import Testing
     /// no earlier code moves.
     @Test func newErrorCodesFollowNoAnswerInOrder() {
         func code(_ e: DeviceSyncError) -> Int { (e as NSError).code }
-        let added: [DeviceSyncError] = [.forged, .stale, .codeUsed, .codeExpired, .notInGroup, .groupClosed, .needsNewScan,
+        let added: [DeviceSyncError] = [.forged, .stale, .codeUsed, .codeExpired, .notInGroup, .groupClosed, .setUpAgain,
                                         .cancelled, .wrongPair]
         for (i, e) in added.enumerated() { #expect(code(e) == code(.noAnswer) + 1 + i, "\(e)") }
     }

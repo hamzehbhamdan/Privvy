@@ -638,10 +638,21 @@ import Testing
         let saved = SyncKeyring(identity: p.b.identity, group: p.b2).encoded()
         #expect(try KeychainSyncKeyringStore.keyring(status: errSecSuccess, data: saved as CFData)?.group == p.b2)
 
-        // Its item: the sync service and its own account, beside the Nearby pairing's.
+        // Its item: the sync service and its own account, never the account of the pairing item an older version of
+        // Finances kept under the same service.
         let keychain = KeychainSyncKeyringStore()
         #expect(keychain.service == "com.example.money.devicesync" && keychain.account == "sync.keyring")
-        #expect(keychain.account != KeychainPairingStore().account)
+        #expect(keychain.account != "nearby.pairing")
+        // That old item is deleted by its own name, under the same service, in each profile: never the keyring's.
+        let profiles = [DeviceSyncTestProfile.real, DeviceSyncTestProfile(arguments: ["-syncTestStore"], debugBuild: true)]
+        let services = ["com.example.money.devicesync", "com.example.money.devicesync.synctest"]
+        for (profile, service) in zip(profiles, services) {
+            let q = profile.keyringStore().oldPairingQuery
+            #expect(q[kSecAttrService as String] as? String == service)
+            #expect(q[kSecAttrAccount as String] as? String == "nearby.pairing")
+            #expect(q[kSecClass as String] as? String == kSecClassGenericPassword as String)
+            #expect(q[kSecReturnData as String] == nil && q[kSecMatchLimit as String] == nil)
+        }
     }
 
     // MARK: Redaction and fuzzing

@@ -145,8 +145,7 @@ public protocol SyncKeyringStore: Sendable {
     func delete() throws
 }
 
-/// The keyring as one generic-password Keychain item, readable after first unlock, on this device only, never synced:
-/// the same attributes as `KeychainPairingStore`.
+/// The keyring as one generic-password Keychain item, readable after first unlock, on this device only, never synced.
 public struct KeychainSyncKeyringStore: SyncKeyringStore {
     public let service: String
     public let account: String
@@ -202,9 +201,32 @@ public struct KeychainSyncKeyringStore: SyncKeyringStore {
         guard added == errSecSuccess else { throw Self.failure(added) }
     }
 
+    /// Deletes the keyring, and with it the first sync format's pairing item (`deleteOldPairing`), so Off, Leave and
+    /// Delete all data leave none of sync's Keychain items.
     public func delete() throws {
+        deleteOldPairing()
         let status = SecItemDelete(query as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else { throw Self.failure(status) }
+    }
+
+    /// The account of the item the first sync format kept its Nearby pairing in (a pairing key and the Mac's service
+    /// name), under this same service. Nothing reads it any more.
+    public static let oldPairingAccount = "nearby.pairing"
+
+    /// That item, by name.
+    var oldPairingQuery: [String: Any] {
+        [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: Self.oldPairingAccount,
+            kSecUseDataProtectionKeychain as String: true,
+        ]
+    }
+
+    /// Deletes the first sync format's pairing item if it's there, by name, never reading it. Also tried at every
+    /// launch but a demo's; one that can't be deleted yet (an iPhone not unlocked since it started) waits for the next.
+    public func deleteOldPairing() {
+        _ = SecItemDelete(oldPairingQuery as CFDictionary)
     }
 
     /// Not readable or writable yet (before the first unlock) is `.filesUnavailable`; anything else is the status.
@@ -219,6 +241,8 @@ public final class MemorySyncKeyringStore: SyncKeyringStore {
     private struct State {
         var keyring: SyncKeyring?
         var failLoads: Bool
+        var failSaves = false
+        var failDeletes = false
     }
 
     private let state: Mutex<State>
@@ -232,6 +256,12 @@ public final class MemorySyncKeyringStore: SyncKeyringStore {
         set { state.withLock { $0.failLoads = newValue } }
     }
 
+    /// Saves throw and keep nothing, as a Keychain that refused the write.
+    public var failSaves: Bool {
+        get { state.withLock { $0.failSaves } }
+        set { state.withLock { $0.failSaves = newValue } }
+    }
+
     public func load() throws -> SyncKeyring? {
         try state.withLock { s in
             if s.failLoads { throw DeviceSyncError.filesUnavailable }
@@ -240,10 +270,22 @@ public final class MemorySyncKeyringStore: SyncKeyringStore {
     }
 
     public func save(_ keyring: SyncKeyring) throws {
-        state.withLock { $0.keyring = keyring }
+        try state.withLock { s in
+            if s.failSaves { throw DeviceSyncError.filesUnavailable }
+            s.keyring = keyring
+        }
+    }
+
+    /// Deletes throw and keep the keyring, as a Keychain that refused the delete.
+    public var failDeletes: Bool {
+        get { state.withLock { $0.failDeletes } }
+        set { state.withLock { $0.failDeletes = newValue } }
     }
 
     public func delete() throws {
-        state.withLock { $0.keyring = nil }
+        try state.withLock { s in
+            if s.failDeletes { throw DeviceSyncError.filesUnavailable }
+            s.keyring = nil
+        }
     }
 }

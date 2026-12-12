@@ -312,16 +312,22 @@ extension DeviceSyncSimulationTests {
         try await world.mac.store.upsertRule(macRule)
         try await world.pairBoth(.iCloud)
 
-        try await world.iCloudCycle(world.phone, fetch: false)
+        // The iPhone's first cycle finds nothing of the Mac's. Its upload lands late (CloudKit retrying it), so the Mac
+        // merges it first only if it lands before the Mac's first cycle.
+        world.faults.delayUpload = 1
+        try await world.iCloudCycle(world.phone)
+        world.faults.delayUpload = 0
         world.advance(60)
         phoneRule.categoryID = .transport
         try await world.phone.store.upsertRule(phoneRule)
         _ = try await world.build(world.phone)
         world.advance(60)
         if macFirst {
+            world.flushCloud()
             try await world.iCloudCycle(world.mac)
         } else {
-            try await world.iCloudCycle(world.mac, fetch: false)
+            try await world.iCloudCycle(world.mac)
+            world.flushCloud()
             try await world.iCloudCycle(world.phone)
         }
 
@@ -357,8 +363,8 @@ extension DeviceSyncSimulationTests {
         try await world.mac.store.upsertRule(rule)
         try await world.pairBoth(.iCloud)
 
-        try await world.iCloudCycle(world.mac, fetch: false)
-        try await world.iCloudCycle(world.phone, fetch: false)
+        // The Mac's first cycle finds nothing of the iPhone's; the iPhone's uploads before it merges the Mac's.
+        try await world.iCloudCycle(world.mac)
         try await world.iCloudCycle(world.phone)
         #expect(try await world.phone.export().rules.first { $0.id == rule.id }?.categoryID == CategoryID("custom-phone"))
         world.advance(60)

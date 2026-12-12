@@ -10,7 +10,9 @@ private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 ///
 /// Version 2 only (design §6). Every record it writes comes from an `ICloudRecords2` builder, from bytes already sealed
 /// by `BundleSeal`, `EpochRecord` or the recovery seals: this transport never sees a key, never opens or decrypts
-/// anything, and never reads a v1 record (those are known by name only, to be deleted).
+/// anything, and never reads a v1 record. Each v1 record it sees is deleted: after every fetch, a delete of each v1
+/// name the zone is known to hold goes in the engine's pending changes, unless one is pending already. One that fails
+/// for good leaves the name known, so the next fetch queues it again.
 ///
 /// - `upload(_:)` puts a sealed bundle up: its chunks, then its manifest, and deletes leftover chunks of a longer
 ///   earlier bundle of the same group and device. `publish(epoch:groupID:)` and `publish(recovery:banks:groupID:)`
@@ -20,7 +22,7 @@ private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 ///   opens it, merges it, then calls `accept(_:)` (the rollback mark) and `consume(_:)`. A bundle is never handed over
 ///   by itself: until it's consumed it's listed again, across relaunches too (at-least-once).
 /// - The names of every record in the zone are kept (names only), so the caller can tell whether a group's epoch record
-///   is still there (`hasEpochRecord(groupID:)`), which groups hold data it can't read, and whose v1 records are left.
+///   is still there (`hasEpochRecord(groupID:)`), which groups hold data it can't read, and which v1 records are left.
 ///   A full fetch (a first one, or after this device's iCloud files were reset) replaces them with what it saw, so a
 ///   record deleted meanwhile is gone from them; `fetchNow()` says when one finished.
 ///
@@ -369,25 +371,10 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
         }
     }
 
-    /// The engine IDs that still have v1 records in the zone, as last fetched.
-    public func legacyEngineIDs() -> Set<String> {
-        state.withLock { s in Set(s.books.ledger.serverNames.compactMap(ICloudChunks.legacyOwner(ofRecordName:))) }
-    }
-
     /// The format of a manifest of `group` in the inbox that this version can't read, if there's one.
     public func newerFormat(group: Data) -> Int? {
-        let hex = ICloudRecords2.hex(group)
-        let manifests: [Data] = state.withLock { s in
-            s.books.inbox.pieces.values.compactMap { piece in
-                if case .manifest(hex, _, let payload) = piece { return payload }
-                return nil
-            }
-        }
-        for payload in manifests {
-            if case DeviceSyncError.unsupportedVersion(let v)? = Result(catching: { try BundleSeal.header(ofManifest: payload) })
-                .failureError { return v }
-        }
-        return nil
+        // Read outside the lock: the copy shares the inbox's storage.
+        state.withLock { $0.books.inbox }.newerFormat(group: ICloudRecords2.hex(group))
     }
 
     // MARK: Removing
@@ -421,24 +408,6 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
         }
         try await delete(names, engine: engine)
         log.info("icloud group removed: \(names.count) records")
-    }
-
-    /// Deletes the v1 records under `engineID`. Their names are known only from a fetch, so one runs first if none
-    /// finished since this transport started. Returns how many were found and deleted (none there: 0) once none is
-    /// left, and throws if iCloud couldn't be reached or a deletion is still pending: the caller keeps it owed
-    /// (`ICloudOwedDeletes`).
-    @discardableResult
-    public func removeLegacyRecords(engineID: String) async throws -> Int {
-        guard let engine = engine() else { throw DeviceSyncError.filesUnavailable }
-        try await fetchIfNeeded(for: engine)
-        let names: Set<String> = state.withLock { s in
-            Set(s.books.ledger.serverNames.union(s.books.ledger.systemFields.keys).filter {
-                ICloudChunks.legacyOwner(ofRecordName: $0) == engineID
-            })
-        }
-        try await delete(names, engine: engine)
-        if !names.isEmpty { log.info("icloud records from before the update removed: \(names.count) records") }
-        return names.count
     }
 
     /// The device IDs this device has put bundles up under, as the ledger knows them (lowercase hex).
@@ -546,7 +515,7 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
         case .fetchedDatabaseChanges(let changes):
             handleZoneDeletions(changes.deletions.map(\.zoneID))
         case .fetchedRecordZoneChanges(let changes):
-            handleFetched(changes)
+            handleFetched(changes, engine: syncEngine)
         case .didFetchChanges:
             fetchFinished(syncEngine)
         case .sentDatabaseChanges(let sent):
@@ -814,10 +783,11 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
     /// Records that came in: every name is known from now on. This device's own manifests and chunks only keep their
     /// change tags; the group's single records keep theirs too (the main writes them) and go to the inbox; every other
     /// v2 record goes to the inbox. A record that doesn't read (an unknown type, a name off its layout, a payload over
-    /// its cap) is dropped, and a v1 record is only a name, to be deleted.
-    private func handleFetched(_ changes: CKSyncEngine.Event.FetchedRecordZoneChanges) {
-        let receivedCount: Int = state.withLock { s in
+    /// its cap) is dropped, and a v1 record is only a name, deleted at once (`deleteV1`).
+    private func handleFetched(_ changes: CKSyncEngine.Event.FetchedRecordZoneChanges, engine: CKSyncEngine) {
+        let (receivedCount, v1): (Int, Set<String>) = state.withLock { s in
             var received = 0
+            var v1: Set<String> = []
             for modification in changes.modifications {
                 let item = modification.record
                 guard item.recordID.zoneID.zoneName == ICloudChunks.zoneName else { continue }
@@ -828,7 +798,8 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
                     continue
                 }
                 switch piece {
-                case .legacy:
+                case .legacy(let recordName):
+                    v1.insert(recordName)
                     continue
                 case .manifest(_, let device, _), .chunk(_, let device, _, _):
                     if s.books.ledger.ownDevices.contains(device) {
@@ -850,23 +821,41 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
             if s.fetching == 0, received > 0 { s.arrived = true }
             persistLedger(s.books.ledger)
             persistInbox(&s)
-            return received
+            return (received, v1)
         }
+        deleteV1(v1, engine: engine)
         if receivedCount > 0 { log.info("icloud fetched \(receivedCount) records") }
     }
 
     /// The running engine finished a fetch, so it has checked the iCloud account: what's whole may be listed. After a
-    /// full fetch, what it didn't see is gone.
+    /// full fetch, what it didn't see is gone. Every v1 record the zone is still known to hold is deleted again
+    /// (`deleteV1`): one whose delete failed for good is tried once more.
     private func fetchFinished(_ engine: CKSyncEngine) {
-        let news: Bool = state.withLock { s in
-            guard s.engine === engine else { return false }
+        let (news, v1): (Bool, Set<String>) = state.withLock { s in
+            guard s.engine === engine else { return (false, []) }
             s.books.fetchFinished()
             persistLedger(s.books.ledger)
             persistInbox(&s)
             defer { s.arrived = false }
-            return s.arrived && s.fetching == 0
+            return (s.arrived && s.fetching == 0, s.books.ledger.v1Names())
         }
+        deleteV1(v1, engine: engine)
         if news { onArrival() }
+    }
+
+    /// Puts a delete of each of `names` (v1 records) in the engine's pending changes, unless one is pending already. The
+    /// engine sends it on its own (`automaticallySync`): a confirmed delete, or a record found gone, forgets the name
+    /// (`handleSent`); one that fails for good leaves it known, for the next fetch. Nothing waits for it.
+    private func deleteV1(_ names: Set<String>, engine: CKSyncEngine) {
+        guard !names.isEmpty else { return }
+        let ids: [CKRecord.ID] = scheduling.withLock { _ in
+            guard isCurrent(engine) else { return [] }
+            let pending = Set(engine.state.pendingRecordZoneChanges)
+            let ids = names.sorted().map(recordID).filter { !pending.contains(.deleteRecord($0)) }
+            engine.state.add(pendingRecordZoneChanges: ids.map { .deleteRecord($0) })
+            return ids
+        }
+        if !ids.isEmpty { log.info("icloud v1 records being deleted: \(ids.count)") }
     }
 
     /// The sync zone was deleted, purged from iCloud settings, or reset along with the person's encrypted data. Every
@@ -956,12 +945,5 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
 
     private static func errorCode(_ error: any Error) -> Int {
         (error as? CKError)?.code.rawValue ?? (error as NSError).code
-    }
-}
-
-private extension Result {
-    var failureError: Failure? {
-        if case .failure(let e) = self { return e }
-        return nil
     }
 }

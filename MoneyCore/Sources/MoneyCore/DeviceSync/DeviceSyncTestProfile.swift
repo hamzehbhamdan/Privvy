@@ -12,7 +12,7 @@ public struct DeviceSyncTestProfile: Equatable, Sendable {
     /// The real store's folder and file name (`MoneyContainer.defaultStoreURL`).
     static let realDirectoryName = "Money"
     static let storeFileName = "Money.store"
-    static let pairingService = "com.example.money.devicesync.synctest"
+    static let keychainService = "com.example.money.devicesync.synctest"
     static let defaultsSuite = "com.example.money.synctest"
 
     /// Running in the test profile.
@@ -45,15 +45,9 @@ public struct DeviceSyncTestProfile: Equatable, Sendable {
         DeviceSyncFiles(directory: supportDirectory(base: base))
     }
 
-    /// Where the Nearby pairing is kept: its own Keychain item in the test profile.
-    public func pairingStore() -> KeychainPairingStore {
-        isActive ? KeychainPairingStore(service: Self.pairingService) : KeychainPairingStore()
-    }
-
-    /// Where sync's keyring is kept: its own Keychain item in the test profile, under the same test service as the
-    /// pairing.
+    /// Where sync's keyring is kept: its own Keychain item in the test profile, under the test service.
     public func keyringStore() -> KeychainSyncKeyringStore {
-        isActive ? KeychainSyncKeyringStore(service: Self.pairingService) : KeychainSyncKeyringStore()
+        isActive ? KeychainSyncKeyringStore(service: Self.keychainService) : KeychainSyncKeyringStore()
     }
 
     /// The settings suite to use instead of the standard one, nil for the standard one.

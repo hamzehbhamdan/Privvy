@@ -1,10 +1,17 @@
 import Foundation
+import Testing
 @testable import MoneyCore
 
 /// An iPhone and a Mac (with a second of each to switch to), one transport between them, and the person using them.
-/// Every step the controller takes is mirrored here (Money/Features/DeviceSync/DeviceSyncController*.swift); the work
-/// itself is the real `DeviceSyncApply` over each device's in-memory store. Deterministic for a seed.
-final class SimWorld {
+/// Each device runs the app's own `DeviceSyncCoordinator`; the harness mirrors the controller's other steps here
+/// (Money/Features/DeviceSync/DeviceSyncController*.swift). The work itself is the real `DeviceSyncApply` over
+/// each device's in-memory store. Deterministic for a seed.
+///
+/// Sendable without a check: a world runs one step at a time. Its devices' coordinators call back into it (the
+/// controller's steps mirrored here) only while the world's own step awaits them, never beside it. Nothing may run
+/// world code concurrently (no task group over a world; the join's two legs don't reach it), since the compiler
+/// won't catch it.
+final class SimWorld: @unchecked Sendable {
     /// How often things go wrong while operations run. Quiescence runs without faults.
     struct Faults {
         /// A Nearby exchange fails part way (before the hello, after the Mac's reply was built).
@@ -20,11 +27,18 @@ final class SimWorld {
     }
 
     let seed: UInt64
-    var rng: SplitMix64
+    let rng: SimRandom
     var faults: Faults
-    /// The true time. Each device reads it with its own skew.
-    var clock = Date(timeIntervalSince1970: 1_800_000_000)
-    var skews: [String: TimeInterval] = [:]
+    /// The true time, and each device's skew from it (each device's coordinator reads its own clock from here).
+    let time: SimTime
+    var clock: Date {
+        get { time.clock }
+        set { time.clock = newValue }
+    }
+    var skews: [String: TimeInterval] {
+        get { time.skews }
+        set { time.skews = newValue }
+    }
     /// The iPhones (a restore with the recovery key adds one) and the Macs.
     var phones: [SimDevice]
     let macs: [SimDevice]
@@ -34,15 +48,14 @@ final class SimWorld {
     var log: [String] = []
     var step = 0
     var seq = 0
-    /// Before the update: today's pairing and format-1 records, no groups (for `upgradeKeepsEngineID`).
-    var oldWay = false
     /// Every sync key, join secret and recovery seed made so far, and what the secrets check has read: each device's
     /// files by version, and iCloud's records by change number.
     var secrets = SimSecretBook()
     var scanned: [String: (version: Int, secrets: Int)] = [:]
     var cloudScanned = (seq: 0, secrets: 0)
-    /// Epoch records, bundles and hellos that didn't check out: counted, never applied.
-    var forged = 0
+    /// Hellos and epoch records the harness applies that didn't check out, and bundles refused when opened from iCloud
+    /// (consumed unmerged: forged, unreadable, not a member's, or a stray): counted, never applied.
+    var refused = 0
 
     /// The newest stamp seen for each synced key since the records last started over on either device.
     var oracle: [String: SyncStamp] = [:]
@@ -67,30 +80,41 @@ final class SimWorld {
     var categoryEditor = false
     /// Runs in every round of quiescence, after the round trip (a test of quiescence itself).
     var duringQuiescence: (() async throws -> Void)?
+    /// The Mac a Nearby exchange under way aims at (`nearbyExchange`).
+    var reaching: SimDevice?
 
     init(seed: UInt64, faults: Faults = Faults()) async throws {
         self.seed = seed
-        self.rng = SplitMix64(seed: seed)
+        self.rng = SimRandom(seed: seed)
         self.faults = faults
-        phones = [try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a"),
-                  try SimDevice(label: "iPhone B", role: .phone, deviceID: "sim-iphone-b")]
-        macs = [try SimDevice(label: "Mac A", role: .mac, deviceID: "sim-mac-a"),
-                try SimDevice(label: "Mac B", role: .mac, deviceID: "sim-mac-b")]
+        let time = SimTime()
+        self.time = time
+        phones = try await [SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: time, seed: seed),
+                            SimDevice(label: "iPhone B", role: .phone, deviceID: "sim-iphone-b", time: time, seed: seed)]
+        macs = try await [SimDevice(label: "Mac A", role: .mac, deviceID: "sim-mac-a", time: time, seed: seed),
+                          SimDevice(label: "Mac B", role: .mac, deviceID: "sim-mac-b", time: time, seed: seed)]
         phone = phones[0]
         mac = macs[0]
-        for d in phones + macs { try await d.bootstrap() }
+        for d in phones + macs {
+            try await d.bootstrap()
+            await d.setWorld(self)
+        }
         await markEvent()
     }
 
     /// The same world at this moment, with every device copied: to run what's left in another order.
     init(forkOf w: SimWorld) async throws {
         seed = w.seed
-        rng = w.rng
+        rng = w.rng.copy()
         faults = w.faults
-        clock = w.clock
-        skews = w.skews
+        let time = SimTime()
+        time.clock = w.clock
+        time.skews = w.skews
+        self.time = time
         var copies: [String: SimDevice] = [:]
-        for d in w.phones + w.macs { copies[d.label] = try await d.copy(label: d.label, now: w.now(d), uptime: w.uptime) }
+        for d in w.phones + w.macs {
+            copies[d.label] = try await d.copy(label: d.label, time: time, now: w.now(d), uptime: w.uptime)
+        }
         phones = w.phones.map { copies[$0.label]! }
         macs = w.macs.map { copies[$0.label]! }
         phone = copies[w.phone.label]!
@@ -99,9 +123,8 @@ final class SimWorld {
         log = w.log
         step = w.step
         seq = w.seq
-        oldWay = w.oldWay
         secrets = w.secrets
-        forged = w.forged
+        refused = w.refused
         oracle = w.oracle
         epochMarks = w.epochMarks
         eventMarks = w.eventMarks
@@ -114,11 +137,12 @@ final class SimWorld {
         }
         iCloudMacFirst = w.iCloudMacFirst
         categoryEditor = w.categoryEditor
+        for d in phones + macs { await d.setWorld(self) }
     }
 
     // MARK: Time and the log
 
-    func now(_ d: SimDevice) -> Date { clock.addingTimeInterval(skews[d.label] ?? 0) }
+    func now(_ d: SimDevice) -> Date { time.now(d.label) }
 
     func advance(_ seconds: TimeInterval) { clock = clock.addingTimeInterval(seconds) }
 
@@ -158,80 +182,95 @@ final class SimWorld {
 
     // MARK: The controller: modes and pairing
 
-    /// `setMode`: turning on (or switching transport) keeps the state; turning on deletes an undo copy left over.
-    /// Turning on with `mayLead` and no group creates one (`SyncGroup.create`); without it, the device waits to be
-    /// added. The group is the same on either transport, so switching needs no new join. Turning iCloud on, the main
-    /// publishes its epoch record through `republish`'s check (`publishOnTurningOn`), never blindly.
+    /// `setMode`, on or to the other transport: the coordinator's `turnOn` (leaving iCloud, its recovery key off first;
+    /// the state loaded; turning on from off, an undo copy left over deleted and a group started by a device that may
+    /// lead). A group started on the way adds its sync key to the secrets. The cycle the app asks for on turning iCloud
+    /// on is the world's next `iCloudCycle` of that device: the main's epoch record goes up there, after a fetch.
+    /// Staying on iCloud because the recovery key couldn't be turned off stops the run: in the simulation that rekey
+    /// fails only on a broken step.
     func turnOn(_ d: SimDevice, _ m: DeviceSyncMode) async throws {
         let current = await d.mode
         guard m != current else { return }
         if m == .off { try await turnOff(d, removeSyncedBanks: false); return }
         note("\(d.label) sync on, \(m.rawValue)")
-        if current == .iCloud { await leaveICloud(d) }
-        _ = await d.loadState()
-        if current == .off { await d.setUndo(nil) }
-        await d.setMode(m)
-        await d.resetPeerView()
-        if current == .off { try await createGroupIfLeading(d) }
-        await d.restartListener()
-        if m == .iCloud { try await publishOnTurningOn(d) }
-    }
-
-    /// Off: this device's own records come down first (`leaveICloud` finds them by the keyring's identity), then the
-    /// group (`leaveGroup`: on the main it closes, on a member it's Leave; the keyring goes either way), then
-    /// `turnOffHoldingGate`.
-    func turnOff(_ d: SimDevice, removeSyncedBanks: Bool, keepUndo: Bool = false) async throws {
-        note("\(d.label) sync off\(removeSyncedBanks ? ", removing the other device's data" : "")")
-        let received = await d.saved?.receivedItemIDs ?? []
-        if await d.mode == .iCloud { await leaveICloud(d) }
-        try await leaveGroup(d)
-        await d.setMode(.off)
-        await d.setLegacyPairing(false)
-        await d.show(nil)
-        await d.restartListener()
-        await d.resetGate()
-        await d.dropInbox()
-        await d.resetPeerView()
-        if removeSyncedBanks {
-            for id in received.sorted() { try await d.store.deleteItem(id: id) }
+        let before = group(d)?.groupID
+        switch await d.core.turnOn(m) {
+        case .stayed:
+            let failures = await d.takeFailures()
+            throw fail("\(d.label) stayed on iCloud: its recovery key couldn't be turned off: \(failures)")
+        case .notReady:
+            Issue.record(Comment(rawValue: "seed \(seed): \(d.label) can't load its state to turn sync on"))
+            return
+        case .on(let groupError):
+            if let groupError { throw groupError }
         }
-        await resetState(d)
-        if !keepUndo { await d.setUndo(nil) }
+        noteGroupStarted(d, since: before)
     }
 
-    /// `resetState`: the journal goes, and the state starts over (if there is one).
+    /// The app quits and launches again on `d` (`SimDevice.relaunch`): a group its launch starts is noted, and a step
+    /// of the launch that failed stops the run.
+    func relaunch(_ d: SimDevice) async throws {
+        note("\(d.label) relaunches")
+        let before = group(d)?.groupID
+        try await d.relaunch()
+        let failures = await d.takeFailures()
+        if !failures.isEmpty { throw fail("\(d.label) relaunched with steps that failed: \(failures)") }
+        noteGroupStarted(d, since: before)
+    }
+
+    /// The controller's `turnRecoveryOffToLeaveICloud`: on the main with the recovery key on, its
+    /// `turnOffRecoveryHoldingGate` (a rekey without the key, its seals owed, the epoch published). False if the rekey
+    /// couldn't be made.
+    func turnRecoveryOffToLeaveICloud(_ d: SimDevice) async -> Bool {
+        guard let k = try? d.keyring.load(), let g = k.group, k.signer != nil, g.mainID == k.identity.deviceID,
+              g.recoveryKey != nil else { return true }
+        do {
+            try await rekey(d, recovery: .off, publish: true)
+        } catch {
+            await d.recordFailure("turning the recovery key off to leave iCloud: \(error)")
+            return false
+        }
+        return true
+    }
+
+    /// Off: the coordinator's `turnOff` (its group step first, `leaveGroup`: on the main it closes, on a member it's
+    /// Leave, and the keyring goes either way; then `leaveICloud`; then everything else starts over). The main's memory
+    /// of the epoch record it published goes with the group. Without `publishClose` (the app's Off for a switched
+    /// iCloud account), the close isn't put into iCloud.
+    func turnOff(_ d: SimDevice, removeSyncedBanks: Bool, keepUndo: Bool = false,
+                 publishClose: Bool = true) async throws {
+        note("\(d.label) sync off\(removeSyncedBanks ? ", removing the other device's data" : "")")
+        await d.core.turnOff(removeSyncedBanks: removeSyncedBanks, keepUndo: keepUndo, publishClose: publishClose)
+        let failures = await d.takeFailures()
+        if !failures.isEmpty { throw fail("\(d.label) turned sync off with steps that failed: \(failures)") }
+    }
+
+    /// The coordinator's `resetState`: the journal goes, and the state starts over (if there is one).
     func resetState(_ d: SimDevice) async {
-        await d.setJournal(nil)
-        guard let s = await d.saved else { return }
-        await d.saveState(s.startingOver())
+        await d.resetState()
     }
 
-    /// `leaveICloud`: this device's records come down (its sealed bundles in every group, and today's record under
-    /// its engine ID). The inbox forgets its pieces and change token, so coming back fetches everything again; the
-    /// marks stay, so nothing older than what was taken is taken again. A main's epoch record and recovery seals stay
-    /// (the group goes on), and so does its memory of publishing that record: back on iCloud, the full fetch finds it
-    /// there, older (and republishes), or gone with the group (and stops).
+    /// `leaveICloud`: this device's bundles come down and its transport forgets everything but the generation and
+    /// the marks (`SimICloud.removeMyBundles`), so coming back fetches everything again. A main's epoch record and
+    /// recovery seals stay (the group goes on). What the coordinator remembers of the transport's run goes, as the
+    /// app's does with the transport it drops.
     func leaveICloud(_ d: SimDevice) async {
-        await owe(d, .legacyRecords, d.deviceID)
-        if let id = (try? d.keyring.load())?.identity.deviceID { cloud.removeBundles(of: id) }
-        await d.forgetPieces()
-        await d.setUploadedIn(nil)
+        await d.iCloud.removeMyBundles()
+        await MainActor.run { d.core.iCloudRun = ICloudRun() }
     }
 
-    /// Mac, "Add a device": a new code (a `JoinOffer` from this device's identity), shown until it's spent or runs
-    /// out. It lets nothing go: the join does that (`SyncGroupRules.afterJoin`). Before the update, today's
-    /// `makePairing`: a new code lets the bound iPhone go, remembering it.
+    /// Mac, "Add a device": the coordinator's `prepareJoin`, then a new code (a `JoinOffer` from this device's
+    /// identity), shown until it's spent or runs out. It lets nothing go: the join does that (`SyncGroupRules.afterJoin`).
     func newCode(_ m: SimDevice) async {
         note("\(m.label) shows a new code")
-        var s = await m.loadState()
-        await m.resetGate()
-        if oldWay {
-            s.letPeerGo()
-            await m.saveState(s)
-            await m.setLegacyPairing(false)
+        let k: SyncKeyring
+        do {
+            guard let ready = try await prepareJoin(m) else { return }
+            k = ready
+        } catch {
+            Issue.record(error)
             return
         }
-        let k = await keyring(m)
         let offer = JoinOffer(deviceID: k.identity.deviceID, now: now(m), uptime: uptime)
         if let code = offer.code { secrets.add(code.secret.withUnsafeBytes { Data($0) }, kind: "a join secret") }
         await m.show(offer)
@@ -242,42 +281,27 @@ final class SimWorld {
     /// failed (its error is the scanner's problem line).
     @discardableResult
     func scan(_ p: SimDevice, _ m: SimDevice) async throws -> Bool {
-        if oldWay { return try await scanTheOldWay(p, m) }
         guard let offer = await m.offer, let code = await m.shownCode else { return false }
         note("\(p.label) scans \(m.label)'s code")
         if await p.mode == .off { try await turnOn(p, await m.mode == .off ? .nearby : m.mode) }
         return try await join(scanner: p, shower: m, offer: offer, code: code)
     }
 
-    /// `undoFirstSync`, offered while sync is on after a first sync and the copy is kept.
+    /// Undo first sync, as Settings offers it: the coordinator's `undoOffered`, then its `undoFirstSync` (the copy
+    /// saved with the state it starts from, Off with the copy kept, the copy put back with the store's checked write,
+    /// then the side data, and the copy gone). One that doesn't finish stops the run.
     func undoFirstSync(_ d: SimDevice) async throws {
-        guard var copy = await d.undo, await d.mode != .off, await d.saved?.firstSyncAt != nil else { return }
+        guard await d.core.undoOffered() else { return }
         note("\(d.label) undoes the first sync")
-        let saved = await d.saved
-        let before = copy.stateBeforeUndo ?? saved ?? copy.state
-        if copy.stateBeforeUndo == nil {
-            copy.stateBeforeUndo = before
-            await d.setUndo(copy)
-        }
-        let current = try await d.export()
-        let restored = DeviceSyncUndo.restoredPayload(copy, current: current, state: before)
-        try await turnOff(d, removeSyncedBanks: false, keepUndo: true)
-        try await d.store.applySyncedPayload(restored)
-        await d.writeExtras(SyncExtras(copy.extras))
-        await d.setUndo(nil)
+        await d.core.undoFirstSync()
+        let failures = await d.takeFailures()
+        if !failures.isEmpty { throw fail("\(d.label) undid its first sync with steps that failed: \(failures)") }
     }
 
-    /// `recordRemoval`: on, any removal; off, only of what this device owns, and only if sync was ever set up.
+    /// The coordinator's `recordRemoval`: on, any removal; off, only of what this device owns, and only if sync was
+    /// ever set up.
     func recordRemoval(_ d: SimDevice, _ itemID: String) async {
-        let t = now(d)
-        if await d.mode != .off {
-            var s = await d.loadState()
-            s.recordRemoval(itemID: itemID, now: t)
-            await d.saveState(s)
-        } else if var s = await d.saved {
-            s.recordRemovalWhileOff(itemID: itemID, now: t)
-            await d.saveState(s)
-        }
+        await d.core.recordRemoval(itemID: itemID)
     }
 
     /// `AppModel.deleteAllData` as far as sync and the store go: sync off, the store emptied and seeded, the dismissed
@@ -296,7 +320,7 @@ final class SimWorld {
         guard outcome.deletedEverything else { throw fail("\(d.label) couldn't delete all data") }
         try await d.store.bootstrap()
         await d.editExtras { $0.dismissed = []; $0.placeLists = [:] }
-        if let s = await d.saved { await d.saveState(outcome.syncState(from: s, now: now(d))) }
+        await d.core.deletedAllData(outcome)
     }
 
     /// `AppModel.importBackup`: the store becomes the backup (Plaid items need a relink); sync's records stay, plus the
@@ -306,156 +330,120 @@ final class SimWorld {
         note("\(d.label) restores a backup")
         let before = try await d.export().items
         try await d.store.importPayload(b)
-        // The controller's `restoredBackup`: what this device owned and no longer holds gets its owner's removal.
-        if var s = await d.saved {
-            s.recordRemovalsOfOwnedItemsGone(before: before, after: try await d.export().items, now: now(d))
-            await d.saveState(s)
-        }
+        // The coordinator's `restoredBackup`: what this device owned and no longer holds gets its owner's removal.
+        let after = try await d.export().items
+        await d.core.restoredBackup(before: before, after: after)
     }
 
     // MARK: The controller: cycles
 
-    /// `build`: settle, observe, make the bundle; the state is saved.
+    /// The coordinator's `buildBundle` (a snapshot, then `build`: settle, observe, make the bundle; the state is
+    /// committed), and the checks on what went out (`SimDevice.bundleWasBuilt`). A bundle that couldn't be made, or
+    /// failed a check, stops the run.
     func build(_ d: SimDevice) async throws -> DeviceSyncPrepared {
-        let state = await d.loadState()
-        let prepared = try await DeviceSyncApply.prepare(state, io: d.io, now: now(d))
-        await d.saveState(prepared.state)
-        await d.wentOut(session: prepared.state.sessionID)
-        try checkBundle(prepared.data, from: d)
-        built[d.deviceID, default: []].append(prepared.data)
+        let prepared = await d.core.buildBundle()
+        let failures = await d.takeFailures()
+        if !failures.isEmpty { throw fail("\(d.label) has steps that failed: \(failures)") }
+        guard let prepared else { throw fail("\(d.label)'s bundle wasn't made") }
         return prepared
     }
 
-    /// `deliver`: only the other kind of device, and once bound only that device.
-    func deliver(_ b: DeviceSyncBundle, to d: SimDevice) async {
-        guard await d.mode != .off, b.role != d.role, b.deviceID != d.deviceID else { return }
-        if let peer = await d.saved?.peerDeviceID, b.deviceID != peer { return }
-        await d.enqueue(b)
+    /// A bundle arrives, already opened, on the transport `d` is on: it goes to the merge if the coordinator takes it
+    /// (`takesICloudBundle`, which calls a stray out, or `takesNearbyBundle`). True if it was queued.
+    @discardableResult
+    func deliver(_ b: DeviceSyncBundle, to d: SimDevice) async -> Bool {
+        let takes = await d.mode == .iCloud ? await d.core.takesICloudBundle(b) : await d.core.takesNearbyBundle(b)
+        if takes { await d.enqueue(b) }
+        return takes
     }
 
-    /// `mergeArrived`: the bundle that counts, merged and applied, retried if an edit landed meanwhile.
+    /// The coordinator's `mergeArrived`, then what the controller does with a merge: the bundles taken are let go (or
+    /// held for the unlock). Each try starts with an edit that may land before its store write (`editDuringMerge`)
+    /// and a look at the store and the state as they were, for the checks. A merge that fails stops the run.
     @discardableResult
     func mergeArrived(_ d: SimDevice) async throws -> DeviceSyncMerged? {
-        for _ in 1...5 {
-            guard await d.mode != .off else { return nil }
-            let snapshot = await d.loadState()
-            let inbox = await d.inbox
-            guard let remote = DeviceSyncPolicy.pickBundle(inbox, state: snapshot,
-                                                          newestWhenUnbound: await d.mode == .iCloud) else {
-                await d.finishInbox(upTo: inbox.count)
-                return nil
-            }
-            if rng.chance(faults.editDuringMerge) { await armEditDuringMerge(d) }
-            let before = try await d.export()
-            let result = try await DeviceSyncApply.mergeAndApply(remote, state: snapshot, io: d.io, now: now(d))
-            await d.disarmEdit()
-            guard case .merged(let merged) = result else {
-                note("\(d.label) merge redone: an edit landed")
-                continue
-            }
-            await d.received(remote)
+        let rng = self.rng, chance = faults.editDuringMerge
+        let start = SimMergeStart()
+        await d.setMergeAttempt {
+            if rng.chance(chance) { await SimWorld.armEditDuringMerge(d, rng: rng) }
+            start.set(before: try await d.export(), state: await d.core.state)
+        }
+        let outcome = await d.core.mergeArrived()
+        await d.setMergeAttempt(nil)
+        // An edit is meant for a try's write: one armed before a merge that never tried stays for the next write.
+        if start.value != nil { await d.disarmEdit() }
+        for line in await d.takeMergeNotes() { note(line) }
+        switch outcome {
+        case .nothing, .putOff:
+            return nil
+        case .failed(let error):
+            throw error
+        case .merged(let merged, let remote, _):
             if merged.isFirstSync { await d.firstSyncMerged() }
-            await d.finishInbox(upTo: inbox.count)
             lastMerged[d.label] = remote
             mergesThisStep.append(merged)
             note("\(d.label) merged \(remote.deviceID) (\(merged.changed ? "changed" : "no change")\(merged.isFirstSync ? ", first sync" : ""))")
+            guard let (before, snapshot) = start.value else { throw fail("\(d.label) merged without starting a try") }
             try await checkMerge(on: d, remote: remote, before: before, state: snapshot)
             return merged
         }
-        return nil
     }
 
-    func armEditDuringMerge(_ d: SimDevice) async {
+    /// An edit armed to land just before the merge's next store write (on the first transaction by ID).
+    static func armEditDuringMerge(_ d: SimDevice, rng: SimRandom) async {
         guard let t = try? await d.export().transactions.sorted(by: { $0.id < $1.id }).first else { return }
         let text = "Test note \(rng.int(0...9))"
-        note("\(d.label) edits \(t.id) while a merge is worked out")
+        await d.noteDuringMerge("\(d.label) edits \(t.id) while a merge is worked out")
         await d.landEditBeforeNextWrite { store in try await store.setTransactionNote(id: t.id, note: text) }
     }
 
     // MARK: Nearby
 
-    /// The Mac's `admitPhone`. `duringWait` runs while it waits its turn behind a running cycle (another phone's whole
-    /// exchange, say).
-    func admitPhone(_ m: SimDevice, phoneID: String, duringWait: (() async throws -> Void)? = nil) async throws -> Bool {
-        guard await m.mode == .nearby else { return false }
-        switch await m.admission(phoneID, state: m.loadState(), now: now(m)) {
-        case .refuse: return false
-        case .letIn: return true
-        case .decide: break
-        }
-        // Waits its turn behind a running cycle, then decides again from the records as they are.
-        try await duringWait?()
-        guard await m.mode == .nearby else { return false }
-        let snapshot = await m.loadState()
-        switch await m.admission(phoneID, state: snapshot, now: now(m)) {
-        case .refuse: return false
-        case .letIn: return true
-        case .decide: break
-        }
-        _ = try await DeviceSyncApply.admit(phoneID, state: snapshot, io: m.io)
-        return true
+    /// The Mac's coordinator lets the iPhone in (`admitPhone`). A binding that couldn't be decided (its records not
+    /// saved) stops the run.
+    func admitPhone(_ m: SimDevice, hello: NearbySessionHello) async throws -> Bool {
+        let admitted = await m.core.admitPhone(hello)
+        let failures = await m.takeFailures()
+        if !failures.isEmpty { throw fail("\(m.label) couldn't decide \(hello.engineID)'s binding: \(failures)") }
+        return admitted
     }
 
-    /// The iPhone's `exchangeWithMac`, the Mac's listener on the other end, then both merges (in either order).
-    /// False when the exchange didn't go through. Only joined devices exchange, and only when both have the same
-    /// `NearbySessionKeys` (the same PSK and service name: a model of TLS). Inside, `NearbyInner` over a random
-    /// exporter carries the hellos (each must match its member in the group) and the bundles (each must be its
-    /// member's engine ID and role).
+    /// The iPhone's Nearby cycle (its coordinator's `exchangeWithMac`, `anyExchange`) reaching `m`'s listener
+    /// (`listenerSession`), then both merges (in either order). False when nothing was exchanged or the exchange didn't
+    /// go through.
     @discardableResult
-    func nearbyExchange(_ p: SimDevice, _ m: SimDevice, duringWait: (() async throws -> Void)? = nil) async throws -> Bool {
+    func nearbyExchange(_ p: SimDevice, _ m: SimDevice) async throws -> Bool {
         guard await p.mode == .nearby else { return false }
-        if oldWay {
-            guard await p.legacyPairing else { return false }
-        } else {
-            guard SyncGroupRules.mayExchange(await status(p)) else { return false }
-        }
-        let mine = try await build(p)
-        var channels: (phone: NearbyInnerChannel, mac: NearbyInnerChannel)?
-        if oldWay {
-            guard await m.mode == .nearby, await m.legacyPairing else {
-                note("\(p.label) couldn't reach \(m.label)")
-                return false
+        reaching = m
+        let outcome = await p.core.exchangeWithMac(anyExchange: true)
+        reaching = nil
+        let failures = await p.takeFailures()
+        if !failures.isEmpty { throw fail("\(p.label) has steps that failed: \(failures)") }
+        let reply: DeviceSyncBundle?
+        switch outcome {
+        case nil:
+            if await p.core.takeSnapshot() == nil {
+                Issue.record(Comment(rawValue: "seed \(seed): \(p.label) can't load its state to exchange"))
             }
-        } else {
-            guard await nearbyReachable(p, m) else {
-                note("\(p.label) couldn't reach \(m.label)")
-                return false
-            }
-            channels = try await innerChannels(p, m)
-        }
-        if rng.chance(faults.dropExchange / 2) { note("exchange dropped before the hello"); return false }
-        var phoneEngine = p.deviceID
-        var phoneMember: SyncMember?, macMember: SyncMember?
-        if var c = channels {
-            guard let (pm, mm) = try await swapHellos(p, m, &c) else {
-                note("\(m.label) refused \(p.label)'s hello")
-                return false
-            }
-            channels = c
-            phoneEngine = pm.engineID
-            phoneMember = pm
-            macMember = mm
-        }
-        guard try await admitPhone(m, phoneID: phoneEngine, duringWait: duringWait) else {
-            note("\(m.label) refused \(p.label)")
             return false
+        case .failure(let error)?:
+            guard error is SimDropped else { throw error }
+            // A bundle the Mac kept though its reply was lost merges in the cycle that delivery asks for.
+            if await !m.inbox.isEmpty {
+                if rng.chance(faults.loseDelivery / 2) {
+                    await m.dropInbox()
+                    note("\(m.label) quit before merging")
+                } else {
+                    try await mergeArrived(m)
+                }
+            }
+            return false
+        case .success(let b)?: reply = b
         }
-        let reply = try await build(m)
-        if rng.chance(faults.dropExchange / 2) { note("exchange dropped after the reply was made"); return false }
-        note("\(p.label) and \(m.label) swapped bundles")
-
         let phoneMerges = !rng.chance(faults.loseDelivery / 2)
         let macMerges = !rng.chance(faults.loseDelivery / 2)
-        await p.sent(mine.bundle)
-        var replyData = reply.data, mineData = mine.data
-        if var c = channels {
-            replyData = try c.phone.open(c.mac.seal(kind: NearbyInner.Kind.bundle, reply.data)).body
-            mineData = try c.mac.open(c.phone.seal(kind: NearbyInner.Kind.bundle, mine.data)).body
-        }
-        let macEngine = macMember?.engineID ?? m.deviceID, macRole = macMember?.role ?? .mac
-        let phoneRole = phoneMember?.role ?? .phone
-        if let b = try? DeviceSyncCodec.decode(replyData), b.deviceID == macEngine, b.role == macRole { await p.enqueue(b) }
-        if let b = try? DeviceSyncCodec.decode(mineData), b.deviceID == phoneEngine, b.role == phoneRole { await deliver(b, to: m) }
+        // The controller queues the Mac's bundle for the merge.
+        if let reply { await p.enqueue(reply) }
         let macFirst = macMergesFirst ?? rng.chance(0.5)
         if macFirst, macMerges { try await mergeArrived(m) }
         if phoneMerges { try await mergeArrived(p) } else { await p.dropInbox(); note("\(p.label) quit before merging") }
@@ -464,38 +452,64 @@ final class SimWorld {
         return true
     }
 
-    // MARK: iCloud
-
-    /// One iCloud cycle, in this order:
-    /// 1. the fetch's epoch records first, through `SyncGroup.accept` (`fetchEpochs`); a device the group closed or
-    ///    removed saves the notice and stops;
-    /// 2. the main republishes its newest epoch record if iCloud's is older or missing (`republish`);
-    /// 3. `sendThroughICloud`: the bundle, sealed for the current epoch, if the other device lacks something or the
-    ///    epoch moved (`upload`);
-    /// 4. the fetch's bundles, each opened after the mark held for its sender, its engine ID checked against the
-    ///    member's, then `receiveFromICloud` and the merge (`fetchBundles`).
-    /// A device that isn't in a group, waits to be added or needs the new scan does nothing.
-    func iCloudCycle(_ d: SimDevice, fetch: Bool = true) async throws {
-        guard await d.mode == .iCloud else { return }
-        await settleOwed(d)
-        if oldWay { try await iCloudCycleTheOldWay(d, fetch: fetch); return }
-        guard await d.saved?.groupNotice == nil, group(d) != nil else { return }
-        if fetch, !(try await fetchEpochs(d)) { return }
-        try await republish(d)
-        try await upload(d)
-        guard fetch else { return }
-        try await fetchBundles(d)
+    /// The Mac's listener as the iPhone's exchange reaches it (`DeviceSyncTransports.exchange`, the iPhone's
+    /// `NearbyClient.exchange` to the Mac's `NearbyListener`), on the Mac `nearbyExchange` aims at. TLS goes through
+    /// only on the keys it listens on (the same PSK and service name). Inside, `NearbyInner` over a random exporter
+    /// carries the hellos (each must be its member's, as the other's roster lists it) and the bundles. The Mac's
+    /// coordinator lets the iPhone in (`admitPhone`), makes its reply (`macOutgoing`) and takes the iPhone's bundle
+    /// (`receiveFromPhone`), which the controller queues for the merge. It may drop before the hello or after the reply
+    /// was made, the Mac keeping the iPhone's bundle or not. Not gone through: `SimDropped`, as a connection failure.
+    func listenerSession(_ p: SimDevice, keys: NearbySessionKeys, hello: NearbySessionHello,
+                         outgoing: Data) async throws -> (NearbySessionHello, Data) {
+        guard let m = reaching, await listens(m, on: keys) else {
+            note("\(p.label) couldn't reach \(reaching?.label ?? "a Mac")")
+            throw SimDropped()
+        }
+        var c = try await innerChannels(p, m, keys: keys)
+        if rng.chance(faults.dropExchange / 2) { note("exchange dropped before the hello"); throw SimDropped() }
+        guard let (heard, answer) = try await swapHellos(hello, m, &c, keys: keys) else {
+            note("\(m.label) refused \(p.label)'s hello")
+            throw SimDropped()
+        }
+        guard try await admitPhone(m, hello: heard) else {
+            note("\(m.label) refused \(p.label)")
+            throw SimDropped()
+        }
+        let reply = await m.core.macOutgoing()
+        let failures = await m.takeFailures()
+        if !failures.isEmpty { throw fail("\(m.label)'s reply wasn't made: \(failures)") }
+        let mineData = try c.mac.open(c.phone.seal(kind: NearbyInner.Kind.bundle, outgoing)).body
+        if rng.chance(faults.dropExchange / 2) {
+            // The listener hands the iPhone's bundle on once it arrived whole, even if the reply never got back: then
+            // the Mac merges a bundle the iPhone counts as unsent, and sends again.
+            if rng.chance(0.5), let b = await m.core.receiveFromPhone(heard, mineData) {
+                await m.enqueue(b)
+                note("exchange dropped after the reply was made; \(m.label) kept \(p.label)'s bundle")
+            } else {
+                note("exchange dropped after the reply was made")
+            }
+            throw SimDropped()
+        }
+        note("\(p.label) and \(m.label) swapped bundles")
+        let replyData = try c.phone.open(c.mac.seal(kind: NearbyInner.Kind.bundle, reply)).body
+        if let b = await m.core.receiveFromPhone(heard, mineData) { await m.enqueue(b) }
+        return (answer, replyData)
     }
 
-    /// The bundle passed every check: it goes to the merge, unless it's from another device than the bound one.
-    func receiveFromICloud(_ d: SimDevice, _ b: DeviceSyncBundle) async {
+    // MARK: iCloud
+
+    /// One iCloud cycle, as the controller's runs it: the coordinator's `sendThroughICloud` while this device may upload
+    /// (with `fetch`, an exchange: the fetch and its epoch records first), then the deletes still owed in iCloud
+    /// (`settleOwed`), then the merge of what arrived. A step that failed stops the run.
+    func iCloudCycle(_ d: SimDevice, fetch: Bool = true) async throws {
         guard await d.mode == .iCloud else { return }
-        if let s = await d.saved, DeviceSyncPolicy.isFromAnotherDevice(b, state: s) {
-            strays += 1
-            note("\(d.label) ignores a bundle from \(b.deviceID)")
-            return
+        if SyncGroupRules.mayUpload(await d.core.groupStatus(), mode: .iCloud) {
+            await d.core.sendThroughICloud(d.iCloud, DeviceSyncWork(exchange: fetch, send: true))
         }
-        await deliver(b, to: d)
+        await settleOwed(d)
+        let failures = await d.takeFailures()
+        if !failures.isEmpty { throw fail("\(d.label)'s iCloud cycle has steps that failed: \(failures)") }
+        if await !d.inbox.isEmpty { try await mergeArrived(d) }
     }
 
     func flushCloud() {
@@ -554,7 +568,8 @@ final class SimWorld {
     }
 
     /// The bundle this device merged last, delivered again, twice: once as the realistic duplicate (after whatever
-    /// this device did since), once more.
+    /// this device did since), once more. Only while its transport still takes it: Nearby takes one only from a member
+    /// of the group, joined (`takesNearbyBundle`), so after a removal or a close nothing arrives.
     ///
     /// The first may bring back one thing only: the sender's own items (and their rows) as the bundle has them, where
     /// this device dropped or changed them without the owner's removal (a backup restored here). Any bundle from their
@@ -577,7 +592,11 @@ final class SimWorld {
             let before = try await d.export()
             var expected = await d.loadState()
             DeviceSyncApply.observe(&expected, payload: before, extras: await d.extras, now: now(d))
-            await deliver(b, to: d)
+            guard await deliver(b, to: d) else {
+                guard n == 0 else { throw fail("\(d.label): the same bundle \(delivery) wasn't taken") }
+                note("\(d.label) doesn't take it")
+                return
+            }
             guard let merged = try await mergeArrived(d) else { throw fail("\(d.label): the same bundle \(delivery) wasn't merged") }
             let after = try await d.export()
             let parents = EditKeys.parents(before), accounts = Set(before.accounts.map(\.id))

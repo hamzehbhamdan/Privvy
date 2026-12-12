@@ -112,8 +112,8 @@ public enum DeviceSyncError: Error, Equatable, Sendable {
     case notInGroup
     /// The group was closed: sync was turned off on the other device.
     case groupClosed
-    /// Paired the old way: one new scan sets up the new encryption.
-    case needsNewScan
+    /// Sync on this device has to be set up again: turned off and on (`SyncGroupStatus.setUpAgain`).
+    case setUpAgain
     /// The main device didn't add this one (Cancel).
     case cancelled
     /// Not an iPhone and a Mac: two iPhones or two Macs can't pair.
@@ -169,8 +169,8 @@ public struct DeviceSyncState: Codable, Sendable {
     /// through a start-over, as the group is. Optional, so older state files still load.
     public var recoverySealsSaved: String?
 
-    /// The iCloud deletes this device still owes (recovery seals, records from before the update), until the server
-    /// confirms each. Kept through a start-over (Off is when most are owed) and a mode switch.
+    /// The iCloud deletes this device still owes (recovery seals, its own bundles), until the server confirms each.
+    /// Kept through a start-over (Off is when most are owed) and a mode switch.
     public var iCloudOwed: ICloudOwedDeletes {
         get { iCloudOwedStored ?? ICloudOwedDeletes() }
         set { iCloudOwedStored = newValue == ICloudOwedDeletes() ? nil : newValue }

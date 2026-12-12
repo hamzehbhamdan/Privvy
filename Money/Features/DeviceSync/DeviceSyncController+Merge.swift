@@ -4,52 +4,84 @@ import os
 
 private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 
+/// What the coordinator's cycle runs on here: the app's readiness, the inbox, and the real reads and writes.
+extension DeviceSyncController: DeviceSyncCycleHost {
+    var appMayRunCycle: Bool {
+        guard let app, app.phase == .ready, !paused else { return false }
+        return !(mode == .iCloud && iCloudSignedOut)
+    }
+
+    var arrivedBundles: [DeviceSyncBundle] { inbox.map(\.bundle) }
+
+    /// Something was saved here meanwhile, so the merge wrote nothing and is worked out again: the app's own changes
+    /// count again until its next write.
+    func mergeWillBeRedone() {
+        applying = false
+    }
+
+    func holdsICloudBundle(_ header: BundleHeader) -> Bool {
+        (inbox + heldForUnlock).contains { $0.header == header }
+    }
+
+    func queueICloudBundle(_ bundle: DeviceSyncBundle, header: BundleHeader) {
+        inbox.append(Inbound(bundle: bundle, waiter: nil, header: header))
+    }
+
+    func fetchedFromICloud(_ error: Error?, userStarted: Bool) async {
+        if error != nil {
+            if userStarted { setProblem("iCloud couldn't be reached. Try again later.") }
+            return
+        }
+        if state?.iCloudOwed.lastAccount == nil { await learnICloudAccount() }
+        if userStarted { clearProblem() }
+    }
+
+    func stopAskingForCycles() {
+        debounce?.cancel()
+        cycles.cancelRetry()
+    }
+
+    func recoverySeals(saved: Bool) {
+        if saved {
+            cycles.resetRetries()
+        } else {
+            _ = cycles.exchangeFailed()
+            log.notice("icloud recovery seals not saved yet: tried again later")
+        }
+    }
+
+    func cyclesStartAfresh() {
+        cycles.resetRetries()
+        cycles.mergeWentThrough()
+        listenerPolicy.resetFailures()
+        iCloudSignedOut = false
+        strayDeviceSeen = false
+    }
+}
+
 /// Merging what arrived, and the deliveries that queue it.
 extension DeviceSyncController {
-    /// Merges the one bundle that counts (the bound device's newest; before binding, the newest or first) and applies
-    /// it, through `DeviceSyncApply` (undo copy, journal, store, state, extras, in that order). Retried from a fresh
-    /// export if an edit was saved while the merge was worked out, so it's never overwritten. A merge that fails (the
-    /// store couldn't be written, or edits kept landing) is asked for again on the queue's merge backoff, and from the
-    /// second failure in a row the person is told. One made while the phone was locked is held for the unlock.
+    /// The coordinator's `mergeArrived` (merged, the app reloads if the merge changed something, then the bundles taken
+    /// are let go, or held for the unlock if the phone was locked), then what the screen shows: the problem line
+    /// clears. A merge that fails (the store couldn't be written, or something kept being saved here meanwhile) is
+    /// asked for again on the queue's merge backoff, and from the second failure in a row the person is told.
     func mergeArrived() async {
         guard let app else { return }
         defer { applying = false }
-        for _ in 1...5 {
-            guard canRun, !Task.isCancelled, let (snapshot, seq) = takeSnapshot() else { return }
-            let taken = inbox.count
-            guard let remote = DeviceSyncPolicy.pickBundle(inbox.map(\.bundle), state: snapshot,
-                                                          newestWhenUnbound: mode == .iCloud) else {
-                finishInbox(upTo: taken)
-                return
-            }
-            let result: DeviceSyncApplyResult
-            do {
-                result = try await DeviceSyncApply.mergeAndApply(remote, state: snapshot, io: io(since: seq), now: Date())
-            } catch {
-                // The bundle stays queued (its delivery waits) and is tried again on the next cycle. If the store was
-                // written, the journal brings everything else in line first.
-                failed(error, in: .merge)
-                mergeFailed(error)
-                if applying { try? await app.reload() }
-                return
-            }
-            guard case .merged(let merged) = result else {
-                applying = false
-                continue
-            }
-            if merged.changed {
-                try? await app.reload()
-                await app.recompute()
-            }
+        switch await core.mergeArrived() {
+        case .nothing:
+            return
+        case .failed(let error):
+            failed(error, in: .merge)
+            mergeFailed(error)
+            if applying { try? await app.reload() }
+        case .putOff:
+            log.notice("merge put off: edits kept landing")
+            mergeFailed(nil)
+        case .merged(let merged, _, _):
             applying = false
-            peerView.received(remote)
             cycles.mergeWentThrough()
-            if merged.lockedFolders.isEmpty {
-                filesReadThisCycle = true
-                finishInbox(upTo: taken)
-            } else {
-                holdForUnlock(upTo: taken)
-            }
+            if merged.lockedFolders.isEmpty { filesReadThisCycle = true }
             clearProblem()
             // The merge's state is on disk (`commitNow`).
             endLayoutsSetAside(after: merged.state)
@@ -60,10 +92,7 @@ extension DeviceSyncController {
             }
             let changedCount = merged.changed ? 1 : 0
             log.info("merged, changed count \(changedCount, privacy: .public)")
-            return
         }
-        log.notice("merge put off: edits kept landing")
-        mergeFailed(nil)
     }
 
     /// A merge failed (`error`), or was put off because edits kept landing (nil). Counted and asked for again on the
@@ -94,12 +123,11 @@ extension DeviceSyncController {
         log.info("merged while locked, held count \(heldCount)")
     }
 
-    /// Settles an apply that was cut short, if there's one. False if sync can't go on (it couldn't be read).
+    /// Settles an apply that was cut short, if there's one (`DeviceSyncCoordinator.settle`). False if sync can't go on
+    /// (it couldn't be read, or the apply couldn't be settled yet: the failure is logged).
     func settle() async -> Bool {
-        guard let (snapshot, seq) = takeSnapshot() else { return false }
         do {
-            _ = try await DeviceSyncApply.recover(snapshot, io: io(since: seq))
-            return true
+            return try await core.settle()
         } catch {
             failed(error, in: .merge)
             return false
@@ -208,28 +236,6 @@ extension DeviceSyncController {
 
     // MARK: Deliveries
 
-    enum Decoded {
-        case bundle(DeviceSyncBundle)
-        /// Not a bundle: dropped.
-        case malformed
-        /// Made by a newer version of Finances: this one can't read it until it's updated.
-        case newerVersion
-    }
-
-    /// Validated before anything is written: a bundle that doesn't decode is dropped, the state untouched. One from a
-    /// newer version of Finances says so (m8): updating is the only fix.
-    func decode(_ data: Data) async -> Decoded {
-        do {
-            return .bundle(try await Task.detached(priority: .utility) { try DeviceSyncCodec.decode(data) }.value)
-        } catch {
-            let code = Self.code(error)
-            log.error("bundle dropped, code \(code, privacy: .public)")
-            guard case DeviceSyncError.unsupportedVersion = error else { return .malformed }
-            setProblem(Self.sentence(for: error, during: .syncing))
-            return .newerVersion
-        }
-    }
-
     var strayMessage: String {
         "Another \(otherDevice) is syncing through iCloud. To sync with it instead, turn sync off and on again."
     }
@@ -282,32 +288,11 @@ extension DeviceSyncController {
         request { $0.send = true }
     }
 
-    /// The member's bundle, under the engine ID and role its hello (checked against the roster) gave.
+    /// The member's bundle, under the engine ID and role its hello (checked against the roster) gave, if the
+    /// coordinator takes it (`DeviceSyncCoordinator.receiveFromPhone`): queued for the merge, and the session waits
+    /// until it's merged or let go.
     func receiveFromPhone(_ hello: NearbySessionHello, _ data: Data) async {
-        guard case .bundle(let bundle) = await decode(data), bundle.deviceID == hello.engineID, bundle.role == hello.role
-        else { return }
-        await deliver(bundle, waits: true)
-    }
-
-    /// Queues a Nearby bundle for the merge. Only the other kind of device, once bound only that device (carry 21), and
-    /// only another member of this device's group, joined, by the engine ID and role the roster lists for it: nothing is
-    /// merged before a join, nor while the new scan is needed. (iCloud's are opened and queued by `takeICloudBundles`.)
-    func deliver(_ bundle: DeviceSyncBundle, waits: Bool) async {
-        let bound = state?.peerDeviceID
-        let member = SyncGroupRules.mayExchange(groupStatus)
-            && members.contains { $0.engineID == bundle.deviceID && $0.role == bundle.role }
-        guard isOn, member, bundle.role != role, bundle.deviceID != state?.deviceID,
-              bound == nil || bundle.deviceID == bound else { return }
-        guard waits else {
-            inbox.append(Inbound(bundle: bundle, waiter: nil))
-            coalesce?.cancel()
-            coalesce = Task { [weak self] in
-                try? await Task.sleep(for: .seconds(2))
-                guard !Task.isCancelled else { return }
-                self?.request { $0.merge = true }
-            }
-            return
-        }
+        guard let bundle = await core.receiveFromPhone(hello, data) else { return }
         await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
             inbox.append(Inbound(bundle: bundle, waiter: c))
             request { $0.merge = true }

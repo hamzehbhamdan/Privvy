@@ -2,18 +2,17 @@ import Foundation
 
 /// The iCloud deletes this device still owes (Task 16, fix round 1), kept in `DeviceSyncState` so a failed delete is
 /// never dropped: a group's recovery seals (`SyncRecovery` and `SyncRecoveryBanks`, which hold the bank logins sealed
-/// to a recovery key), an engine's records from before the update (v1, readable by Apple without Advanced Data
-/// Protection), and this device's own bundles when leaving iCloud couldn't delete them (final review, minor 1). Each is owed in the iCloud account it was owed in, and is tried, and confirmed, only there: another
-/// account would answer "not there" for records it never held (Q2). Each stays until that account confirms its
-/// delete (a record already gone there counts). Account identifiers are opaque: kept only here, in the state file,
-/// never logged or shown.
+/// to a recovery key), and this device's own bundles when leaving iCloud couldn't delete them (final review, minor 1).
+/// Each is owed in the iCloud account it was owed in, and is tried, and confirmed, only there: another account would
+/// answer "not there" for records it never held (Q2). Each stays until that account confirms its delete (a record
+/// already gone there counts). Account identifiers are opaque: kept only here, in the state file, never logged or
+/// shown. v1 records aren't owed: the transport deletes each one it sees (`ICloudTransport`), and an item of another
+/// kind in an older state file is dropped as it's read.
 public struct ICloudOwedDeletes: Codable, Equatable, Sendable {
     public struct Item: Codable, Hashable, Sendable, Comparable {
         public enum Kind: String, Codable, Sendable, Comparable {
             /// The group's two recovery seals; `id` is the group (32 lowercase hex characters).
             case recoverySeals
-            /// An engine's records from before the update; `id` is the engine ID.
-            case legacyRecords
             /// A device's own bundle (manifest and chunks) left in iCloud when it stopped using iCloud; `id` is the
             /// device (32 lowercase hex characters). Sealed to the group's sync key, so unreadable, but not to be left.
             case ownBundles
@@ -46,9 +45,6 @@ public struct ICloudOwedDeletes: Codable, Equatable, Sendable {
     /// What the last try found owed in another account than the one signed in: retrying won't help, so the person is
     /// told at once, and what to do.
     public private(set) var elsewhere: Set<Item.Kind> = []
-    /// The engines whose records from before the update were confirmed gone, each in the account it was confirmed in
-    /// (fix round 2, N2). A device on the new format never writes them again, so they're never owed again there.
-    public private(set) var legacyGone: Set<Item> = []
 
     /// After this many failed tries in a row, the person is told (`line`).
     public static let tellAfter = 3
@@ -58,18 +54,13 @@ public struct ICloudOwedDeletes: Codable, Equatable, Sendable {
     public var isEmpty: Bool { items.isEmpty }
     /// The groups whose seals are owed, in any account.
     public var recoverySeals: Set<String> { Set(items.filter { $0.kind == .recoverySeals }.map(\.id)) }
-    /// The engines whose records from before the update are owed, in any account.
-    public var legacyEngines: Set<String> { Set(items.filter { $0.kind == .legacyRecords }.map(\.id)) }
     /// The devices whose own bundles are owed, in any account.
     public var ownBundleDevices: Set<String> { Set(items.filter { $0.kind == .ownBundles }.map(\.id)) }
 
     /// A delete is owed in `account`: the one it's in, named by the caller (the account switched from or signed out
-    /// of), else the last one this device synced in, else (given by the caller) the one signed in. Records from before
-    /// the update already confirmed gone in that account aren't owed again.
+    /// of), else the last one this device synced in, else (given by the caller) the one signed in.
     public mutating func owe(_ kind: Item.Kind, _ id: String, in account: String?) {
-        let item = Item(kind: kind, id: id, account: account)
-        if kind == .legacyRecords, account != nil, legacyGone.contains(item) { return }
-        items.insert(item)
+        items.insert(Item(kind: kind, id: id, account: account))
     }
 
     /// This device syncs in `account` now.
@@ -97,11 +88,9 @@ public struct ICloudOwedDeletes: Codable, Equatable, Sendable {
         return confirms(item, in: account, found: found)
     }
 
-    /// `item`'s delete is confirmed with `account` signed in (`confirms`): it's no longer owed. Records from before the
-    /// update are remembered as gone in that account.
+    /// `item`'s delete is confirmed with `account` signed in (`confirms`): it's no longer owed.
     public mutating func confirmed(_ item: Item, in account: String) {
         items.remove(item)
-        if item.kind == .legacyRecords { legacyGone.insert(Item(kind: .legacyRecords, id: item.id, account: account)) }
         failedTries = 0
         if items.isEmpty { elsewhere = [] }
     }
@@ -146,7 +135,7 @@ public struct ICloudOwedDeletes: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case items, lastAccount, failedTries, elsewhere, legacyGone
+        case items, lastAccount, failedTries, elsewhere
     }
 
     /// One element of a list, read on its own: one that doesn't read (a kind from a newer version) is skipped.
@@ -164,7 +153,5 @@ public struct ICloudOwedDeletes: Codable, Equatable, Sendable {
         failedTries = ((try? c?.decodeIfPresent(Int.self, forKey: .failedTries)) ?? nil) ?? 0
         let kinds: [Lenient<Item.Kind>]? = (try? c?.decodeIfPresent([Lenient<Item.Kind>].self, forKey: .elsewhere)) ?? nil
         elsewhere = Set((kinds ?? []).compactMap(\.value))
-        let gone: [Lenient<Item>]? = (try? c?.decodeIfPresent([Lenient<Item>].self, forKey: .legacyGone)) ?? nil
-        legacyGone = Set((gone ?? []).compactMap(\.value))
     }
 }

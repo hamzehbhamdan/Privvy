@@ -107,12 +107,7 @@ extension DeviceSyncController {
     func bankLoginsChanged() async {
         guard mode == .iCloud, isMain, isRecoveryOn, await gate.enter() else { return }
         defer { gate.leave() }
-        // What iCloud holds is out of date now: a reseal that fails here is tried again by the next cycle's
-        // `republishIfNeeded`, and the row says the key isn't saved until one goes through (ledger 312).
-        sealsPublished = nil
-        if state?.recoverySealsSaved != nil { changeOutside { $0.recoverySealsSaved = nil } }
-        guard let t = ensureTransport() else { return }
-        await publishRecoverySeals(t)
+        await core.bankLoginsChanged(ensureTransport())
     }
 
     // MARK: Restore
@@ -226,7 +221,7 @@ extension DeviceSyncController {
 
         // 4. Sync's records, carrying on the old main's engine and session, and this device's iCloud deletes still
         // owed (an Off before the restore may have left some).
-        guard let (current, seq) = takeSnapshot() else { throw ControllerError.notReady }
+        guard let (current, seq) = core.takeSnapshot() else { throw ControllerError.notReady }
         var restored = Self.continuing(DeviceSyncRestore.initialState(fromMainBundle: mainBundle, now: now,
                                                                       extras: written, owed: current.iCloudOwed),
                                        from: mainBundle)
@@ -249,13 +244,13 @@ extension DeviceSyncController {
             peerView = DeviceSyncPeerView()
             registerForPushIfNeeded()
         }
-        iCloudFetched = true
+        core.iCloudRun.fetched = true
         for bundle in others where bundle.role != role { inbox.append(Inbound(bundle: bundle, waiter: nil)) }
         if !inbox.isEmpty { await mergeArrived() }
         reloadGroup()
         do { try createGroupIfLeading() } catch { failed(error, in: .group) }
         refreshGroup()
-        await publishEpoch(t)
+        await core.publishEpoch(t)
 
         // 6. The old copy, and a new key.
         oldCopyPrompt = .afterRestore(Self.hex(recovered.groupID))

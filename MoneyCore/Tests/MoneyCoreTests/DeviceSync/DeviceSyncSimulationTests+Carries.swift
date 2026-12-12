@@ -139,10 +139,8 @@ extension DeviceSyncSimulationTests {
         let roster = try #require(world.group(world.mac))
         #expect(roster.member(world.identity(phoneB)) == nil, "iPhone B is in the Mac's group")
         #expect(!(await world.nearbyReachable(phoneB, world.mac)), "iPhone B can open a session with the Mac")
-        var waited = false
-        let wentThrough = try await world.nearbyExchange(phoneB, world.mac, duringWait: { waited = true })
+        let wentThrough = try await world.nearbyExchange(phoneB, world.mac)
         #expect(!wentThrough, "iPhone B's exchange with the Mac went through")
-        #expect(!waited, "iPhone B reached the Mac's gate")
         #expect(await world.mac.saved?.peerDeviceID == world.phone.deviceID)
         try await world.checkStartOvers()
     }
