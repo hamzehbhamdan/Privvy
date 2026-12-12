@@ -189,7 +189,7 @@ struct SpendingRecurringSection: View {
 
     /// "Monthly · next Dec 8 · amount varies", then "… · varies", then without it, for rows too narrow for the full line.
     private func subtitleVariants(_ s: RecurringStream, status: StreamMonthStatus? = nil) -> [String] {
-        var parts = [spendingCadenceLabel(s.cadence)]
+        var parts = [s.cadence.label]
         if let st = status, st.state == .overdue {
             parts.append("was due \(Fmt.dated(st.expectedDay, today: app.today))")
         } else if let n = s.nextDay {
@@ -218,7 +218,7 @@ struct SpendingRecurringSection: View {
         .slot(.side)
         Card("Income") {
             if let p = ins.payroll.schedule {
-                MoneyRow(title: "Paycheck", subtitle: "\(spendingCadenceLabel(p.cadence)) · last \(Fmt.short(p.lastDay))", dotColor: Theme.accent) {
+                MoneyRow(title: "Paycheck", subtitle: "\(p.cadence.label) · last \(Fmt.short(p.lastDay))", dotColor: Theme.accent) {
                     Text(Fmt.money(p.typicalCents)).font(Typography.amount).foregroundStyle(Theme.accent)
                 }
             }

@@ -28,8 +28,6 @@ func spendingMonthlyCents(_ s: RecurringStream) -> Cents {
     }
 }
 
-func spendingCadenceLabel(_ c: Cadence) -> String { c.label }
-
 /// Day heading for a list: "Today, Dec 7", or "Friday, Dec 4" (with the year when it isn't this year).
 func spendingDayTitle(_ d: DayKey, today: DayKey) -> String {
     let rel = Fmt.relative(d, today: today)

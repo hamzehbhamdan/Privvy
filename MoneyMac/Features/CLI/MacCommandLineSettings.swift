@@ -66,7 +66,7 @@ struct MacCommandLineSection: View {
         let changer = CLISettingsChanger(access: access, lock: lock, refused: { revision += 1 })
         Section {
             Picker(selection: changer.binding(\.access, CLISettingChange.access)) {
-                ForEach(CLIAccessLevel.selectable, id: \.self) { Text(Self.label($0)).tag($0) }
+                ForEach(CLIAccessLevel.selectable, id: \.self) { Text($0.title).tag($0) }
             } label: {
                 Text("Command-line access")
                 Text("Lets `finances` in Terminal read your finances after Touch ID. It can't change them.")
@@ -81,7 +81,7 @@ struct MacCommandLineSection: View {
                 }
             }
             Picker(selection: changer.binding(\.unlockFor, CLISettingChange.unlockFor)) {
-                ForEach(CLIUnlockDuration.allCases, id: \.self) { Text(Self.label($0)).tag($0) }
+                ForEach(CLIUnlockDuration.allCases, id: \.self) { Text($0.title).tag($0) }
             } label: {
                 Text("CLI unlock lasts")
                 Text("Within this time, anything running as you can read your finances through `finances`.")
@@ -121,10 +121,6 @@ struct MacCommandLineSection: View {
             }
         }
     }
-
-    private static func label(_ level: CLIAccessLevel) -> String { level.title }
-
-    private static func label(_ duration: CLIUnlockDuration) -> String { duration.title }
 
     /// "CLI unlocked until 9:41 PM", with the day when it isn't today; under "every command", for the one command.
     private static func unlockedLine(until: ContinuousClock.Instant?) -> String {

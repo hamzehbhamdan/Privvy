@@ -155,7 +155,7 @@ struct BudgetView: View {
                     trailing: {
                         HStack(spacing: 8) {
                             if updating { ProgressView().controlSize(.mini).accessibilityLabel("Updating") }
-                            StatusTag(text: budgetLabel(s.status), tone: budgetTone(s.status))
+                            StatusTag(text: s.status.label, tone: budgetTone(s.status))
                         }
                     }) {
             VStack(alignment: .leading, spacing: 4) {
@@ -287,8 +287,6 @@ func budgetDaysLeftText(_ s: BudgetSummary) -> String {
     "\(s.daysLeft) \(s.daysLeft == 1 ? "day" : "days") left"
 }
 
-func budgetLabel(_ s: BudgetStatus) -> String { s.label }
-
 func budgetTone(_ s: BudgetStatus) -> StatusTag.Tone {
     switch s { case .onTrack: .good; case .close: .warn; case .overPace: .bad }
 }
@@ -316,7 +314,7 @@ private struct BudgetLineRow: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("How this target was set")
                 Spacer(minLength: 4)
-                if !editing { StatusTag(text: budgetLabel(line.status), tone: budgetTone(line.status)) }
+                if !editing { StatusTag(text: line.status.label, tone: budgetTone(line.status)) }
             }
             if showNote {
                 Text(note).font(Typography.sub).foregroundStyle(Theme.muted)

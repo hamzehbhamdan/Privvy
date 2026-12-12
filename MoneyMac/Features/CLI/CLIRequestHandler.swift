@@ -316,7 +316,7 @@ struct CLIRequestHandler: CLIRequestHandling {
             profile: AppProfile.isSyncTest ? "test" : "real", demo: app.isDemo, cliLocked: !access.isUnlocked,
             unlockedUntil: access.unlockedUntil.map(Self.wallClock), access: s.access.rawValue,
             unlockFor: s.unlockFor.rawValue, lockAfter: s.lockAfter.rawValue, saveQuestions: s.saveQuestions,
-            syncMode: Self.syncMode(app.deviceSync.mode), lastSyncWithIPhone: app.deviceSync.lastSyncedAt.map(Self.iso),
+            syncMode: app.deviceSync.mode.cliCode, lastSyncWithIPhone: app.deviceSync.lastSyncedAt.map(Self.iso),
             engine: app.ollama.engine.id)
     }
 
@@ -357,8 +357,6 @@ struct CLIRequestHandler: CLIRequestHandling {
         CLISettings(access: s.access.rawValue, unlockFor: s.unlockFor.rawValue, lockAfter: s.lockAfter.rawValue,
                     saveQuestions: s.saveQuestions)
     }
-
-    private static func syncMode(_ mode: DeviceSyncMode) -> String { mode.cliCode }
 
     private static func iso(_ date: Date) -> String { ISO8601DateFormatter().string(from: date) }
 

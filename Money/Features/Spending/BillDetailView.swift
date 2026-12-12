@@ -66,7 +66,7 @@ struct BillDetailView: View {
                 if s.amountVaries { Text("varies").font(Typography.sub).foregroundStyle(Theme.muted) }
             }
             HStack(spacing: 18) {
-                stat("How often", spendingCadenceLabel(s.cadence))
+                stat("How often", s.cadence.label)
                 stat("Due", billDueText(s))
                 if let n = s.nextDay { stat("Next", Fmt.dated(n, today: ins.today)) }
             }

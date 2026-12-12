@@ -331,7 +331,7 @@ private struct HomeUpcomingCard: View {
                 VStack(spacing: 0) {
                     ForEach(items) { item in
                         MoneyRow(title: item.title,
-                                 subtitle: "\(Fmt.relative(item.day, today: app.today)) · \(label(item.kind))",
+                                 subtitle: "\(Fmt.relative(item.day, today: app.today)) · \(item.kind.label)",
                                  dotColor: item.kind == .income ? Theme.accent : Theme.muted) {
                             Text(item.kind == .income ? "+" + Fmt.money(item.cents) : Fmt.money(item.cents))
                                 .font(Typography.amount)
@@ -342,8 +342,6 @@ private struct HomeUpcomingCard: View {
             }
         }
     }
-
-    private func label(_ k: UpcomingItem.Kind) -> String { k.label }
 }
 
 // MARK: Latest

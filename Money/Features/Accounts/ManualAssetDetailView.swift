@@ -53,7 +53,7 @@ struct ManualAssetDetailView: View {
                 if !a.includeInNetWorth {
                     Text("Not counted in net worth").font(Typography.tiny).foregroundStyle(Theme.muted)
                 } else if let first = values.first {
-                    Text("Counts in net worth from \(ManualAssetDays.long(first.day))")
+                    Text("Counts in net worth from \(Fmt.dated(first.day))")
                         .font(Typography.tiny).foregroundStyle(Theme.muted)
                 }
             }
@@ -94,7 +94,7 @@ struct ManualAssetDetailView: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(Fmt.money(v.balanceCents)).font(.system(size: 15, weight: .medium))
                                         .monospacedDigit().foregroundStyle(Theme.ink)
-                                    Text("Since \(ManualAssetDays.long(v.day))").font(Typography.tiny).foregroundStyle(Theme.muted)
+                                    Text("Since \(Fmt.dated(v.day))").font(Typography.tiny).foregroundStyle(Theme.muted)
                                 }
                                 Spacer()
                                 Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.faint)
@@ -144,9 +144,6 @@ struct ManualAssetDetailView: View {
 }
 
 enum ManualAssetDays {
-    /// "Jan 10", with the year when it isn't this year.
-    static func long(_ d: DayKey) -> String { Fmt.dated(d) }
-
     static let utc: Date.FormatStyle = {
         var f = Date.FormatStyle.dateTime.month(.abbreviated).day().year()
         f.timeZone = .gmt
