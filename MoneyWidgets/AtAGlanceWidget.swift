@@ -139,6 +139,6 @@ struct AtAGlanceView: View {
         let d = DayKey(raw: raw)
         if d == entry.day { return "Today" }
         if d == entry.day.adding(days: 1) { return "Tmrw" }
-        return Fmt.dayNames[d.weekday].prefix(3).description
+        return DayKey.weekdayNames[d.weekday].prefix(3).description
     }
 }

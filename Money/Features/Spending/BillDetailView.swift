@@ -97,8 +97,8 @@ func billDueText(_ s: RecurringStream) -> String {
     }
     let ref = s.nextDay ?? s.lastDay
     switch s.cadence {
-    case .weekly: return "\(Fmt.dayNames[ref.weekday])s"
-    case .biweekly: return "Every other \(Fmt.dayNames[ref.weekday])"
+    case .weekly: return "\(DayKey.weekdayNames[ref.weekday])s"
+    case .biweekly: return "Every other \(DayKey.weekdayNames[ref.weekday])"
     case .semimonthly:
         let d = s.daysOfMonth.count == 2 ? s.daysOfMonth : [ref.day]
         return "The " + d.map(ordinal).joined(separator: " and ")
