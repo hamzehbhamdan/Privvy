@@ -3,7 +3,7 @@ import Foundation
 
 extension CLIAnswer {
     /// The answer `finances ask` gets for an Ask answer, in its words alone (`AskAnswer.textAlone`): no list of places
-    /// or questions to tap is shown under it. Nil when nothing could answer: "couldn't answer" goes back as an error,
+    /// to review is shown under it, and its follow-up questions go in `followUps`. Nil when nothing could answer: "couldn't answer" goes back as an error,
     /// not an answer, so nothing reads it as worked out. `files` is empty; the request handler adds them when the
     /// request asks.
     public init?(question: String, answer a: AskAnswer, demo: Bool) {

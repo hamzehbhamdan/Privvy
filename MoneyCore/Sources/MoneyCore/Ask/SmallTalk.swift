@@ -48,7 +48,8 @@ public enum SmallTalk: String, CaseIterable, Sendable {
         }
     }
 
-    /// What Ask can do, alone where no questions are shown to tap (Siri, `finances ask`: `AskAnswer.textAlone`).
+    /// What Ask can do, without pointing at questions to tap (`AskAnswer.textAlone`): Siri shows none, and `finances ask`
+    /// lists them apart.
     static let topics = "I can answer questions about your spending, budget, upcoming bills, balances and net worth, and draw charts of them."
 
     /// Whether the reply should offer a few questions to tap.
