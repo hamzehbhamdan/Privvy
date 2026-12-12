@@ -108,7 +108,7 @@ final class AppModel {
     /// What sync reads and writes: always the real store and matcher, never the demo's.
     var syncedStore: StoreActor { real.store }
     var syncedMerchantMatcher: MerchantMatcher { realMatcher }
-    var isRefreshingBanks: Bool { real.pipeline.isSyncingBanks }
+    var isRefreshingBanks: Bool { real.pipeline.isRefreshing }
     /// On the Mac with sync on, banks belong to the iPhone: linking, fixing, refreshing and removing them happen there.
     /// `plaidHere`'s rule with the demo left out, so the screens say where banks live even while a demo shows.
     var banksLiveOnPhone: Bool { !ItemOwnership.plaidHere(demo: false, isMac: Device.isMac, mode: deviceSync.mode) }

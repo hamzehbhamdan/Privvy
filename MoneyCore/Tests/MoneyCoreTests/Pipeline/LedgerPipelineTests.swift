@@ -218,6 +218,21 @@ struct LedgerPipelineTests {
         #expect(!pipeline.needsRecompute)
     }
 
+    /// A refresh is under way until its own recompute is done, not only while it syncs banks: a change it saved asks
+    /// for its send once the categories that recompute writes are saved too.
+    @Test func aRefreshIsUnderWayUntilItsRecomputeIsDone() async throws {
+        let (store, engine) = try await Self.synced()
+        let gate = Gate(), shown = Shown()
+        let pipeline = Self.pipeline(store, Defaults(), shown: shown, prices: { _ in await gate.pass(); return MarketPrices() })
+        #expect(!pipeline.isRefreshing)
+        let refresh = Task { await pipeline.refresh(engine, mode: .light) }
+        await gate.firstInside()
+        #expect(pipeline.isRefreshing && !pipeline.isSyncingBanks)
+        await gate.open()
+        _ = await refresh.value
+        #expect(!pipeline.isRefreshing && shown.passes.count == 1)
+    }
+
     /// A pass that read the store before a refresh saved the bank's news can't clear the refresh's mark.
     @Test func aPassOlderThanTheBanksNewsLeavesTheMark() async throws {
         let (store, engine) = try await Self.synced()
