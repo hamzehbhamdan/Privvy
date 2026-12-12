@@ -129,8 +129,8 @@ extension DeviceSyncSimulationTests {
     }
 
     /// What a v1 install leaves on each device once it runs this version: no keyring, records that still name the
-    /// other device (no v2 field set), and no v2 record in iCloud. Then both launch (`relaunch`, then the launch's group
-    /// step, `createGroupAtLaunch`).
+    /// other device (no v2 field set), and no v2 record in iCloud. Then both launch (`relaunch`, whose group step,
+    /// `createGroupAtLaunch`, makes no group where sync has to be set up again).
     static func leaveAsV1(_ world: SimWorld) async throws {
         for name in world.cloud.names { world.cloud.delete(name) }
         world.cloud.pending = []
@@ -144,7 +144,6 @@ extension DeviceSyncSimulationTests {
             await d.setUploadedIn(nil)
             await d.setEpochPublishedIn(nil)
             try await d.relaunch()
-            try await d.createGroupAtLaunch()
         }
     }
 

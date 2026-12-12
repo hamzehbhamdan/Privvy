@@ -205,6 +205,17 @@ final class SimWorld: @unchecked Sendable {
         if m == .iCloud { try await publishOnTurningOn(d) }
     }
 
+    /// The app quits and launches again on `d` (`SimDevice.relaunch`): a group its launch starts is noted, and a step
+    /// of the launch that failed stops the run.
+    func relaunch(_ d: SimDevice) async throws {
+        note("\(d.label) relaunches")
+        let before = group(d)?.groupID
+        try await d.relaunch()
+        let failures = await d.takeFailures()
+        if !failures.isEmpty { throw fail("\(d.label) relaunched with steps that failed: \(failures)") }
+        noteGroupStarted(d, since: before)
+    }
+
     /// The controller's `turnRecoveryOffToLeaveICloud`: on the main with the recovery key on, its
     /// `turnOffRecoveryHoldingGate` (a rekey without the key, its seals owed, the epoch published). False if the rekey
     /// couldn't be made.
