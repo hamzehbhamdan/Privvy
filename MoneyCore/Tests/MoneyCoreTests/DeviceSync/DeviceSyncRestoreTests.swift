@@ -542,9 +542,10 @@ import Testing
             .legacy(recordName: "SyncManifest-old"),
         ]
         let current = Data(repeating: 0xAA, count: 16)
-        #expect(DeviceSyncRestore.unreadableGroups(in: pieces, current: current) == [b])
-        #expect(DeviceSyncRestore.unreadableGroups(in: pieces, current: nil) == [a, b])
-        #expect(DeviceSyncRestore.unreadableGroups(in: [], current: current) == [])
+        let names = pieces.map(\.recordName)
+        #expect(DeviceSyncRestore.unreadableGroups(among: names, current: current) == [b])
+        #expect(DeviceSyncRestore.unreadableGroups(among: names, current: nil) == [a, b])
+        #expect(DeviceSyncRestore.unreadableGroups(among: [String](), current: current) == [])
     }
 
     @Test func recoveryRestoreDeletesOnlyByGroupID() {

@@ -278,7 +278,7 @@ extension DeviceSyncController {
     func noteOldCopies(_ t: ICloudTransport) {
         guard isMain, let g = keyring?.group else { return }
         if case .afterRestore? = oldCopyPrompt { return }
-        let unreadable = t.groupsWithBundles().subtracting([Self.hex(g.groupID)]).subtracting(oldCopiesKept)
+        let unreadable = t.unreadableGroups(current: g.groupID).subtracting(oldCopiesKept)
         let prompt: OldCopyPrompt? = unreadable.isEmpty ? nil : .unreadable(unreadable)
         if oldCopyPrompt != prompt { oldCopyPrompt = prompt }
     }

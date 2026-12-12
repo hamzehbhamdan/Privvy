@@ -153,21 +153,17 @@ public enum DeviceSyncRestore {
     }
 
     /// The groups, other than `current` (this device's group ID, if it has one), that hold at least one manifest or
-    /// chunk: a synced copy this device can't read (an old group after a restore, or after a fresh setup without the
-    /// recovery key). Each is offered for deletion. A group with only an epoch or recovery records holds no data, and
-    /// isn't counted; nor are v1 records, which have no group. This only reports: deleting is a later step the person
-    /// confirms, and goes by group ID (`ICloudRecords2.recordNames(ofGroup:among:)`).
-    public static func unreadableGroups(in pieces: [ICloudPiece2], current: Data?) -> Set<String> {
+    /// chunk among the zone's record `names`: a synced copy this device can't read (an old group after a restore, or
+    /// after a fresh setup without the recovery key). Each is offered for deletion. A group with only an epoch or
+    /// recovery records holds no data, and isn't counted; nor are v1 records, which have no group. This only reports:
+    /// deleting is a later step the person confirms, and goes by group ID (`ICloudRecords2.recordNames(ofGroup:among:)`).
+    public static func unreadableGroups(among names: some Sequence<String>, current: Data?) -> Set<String> {
         let currentGroup = current.map(ICloudRecords2.hex)
-        var groups = Set<String>()
-        for piece in pieces {
-            switch piece {
-            case .manifest(let group, _, _), .chunk(let group, _, _, _):
-                if group != currentGroup { groups.insert(group) }
-            case .epoch, .recovery, .recoveryBanks, .legacy:
-                continue
+        return Set(names.compactMap { name -> String? in
+            switch ICloudRecords2.parse(name: name) {
+            case .manifest(let g, _)?, .chunk(let g, _, _)?: g == currentGroup ? nil : g
+            default: nil
             }
-        }
-        return groups
+        })
     }
 }
