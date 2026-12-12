@@ -53,6 +53,41 @@ import Testing
         #expect(after.sessionID == state.sessionID)
     }
 
+    /// A bank whose sync is under way (the background refresh holds its claim) refuses its removal, as
+    /// `SyncEngine.removeItem` does: nothing else is deleted, and the message says it was syncing, not that it couldn't
+    /// be reached.
+    @Test func aBankThatIsSyncingStopsItAndSaysSo() async throws {
+        let (store, _) = try await phoneWithTwoBanksAndAnImport()
+        let banks = try await store.loadItems().filter { !$0.isImported }.sorted { $0.id < $1.id }
+        #expect(await store.beginItemSync("bank-b", mode: .light) == nil)
+        let outcome = try await DeviceSyncDeleteAll.run(store: store, banks: banks) { id in
+            if let holder = await store.beginItemSync(id, mode: .full) { throw SyncError.alreadySyncing(background: holder == .light) }
+            defer { Task { await store.endItemSync(id) } }
+            try await store.deleteItem(id: id)
+        }
+
+        #expect(!outcome.deletedEverything)
+        #expect(outcome.removed == ["bank-a"] && outcome.failed.map(\.id) == ["bank-b"] && outcome.syncing == ["bank-b"])
+        #expect(Set(try await store.loadItems().map(\.id)) == ["bank-b", "import:phone-1"])
+        #expect(DeviceSyncWording.banksNotDisconnected(outcome)
+            == "Test Credit Union was syncing. Nothing was deleted. Try again when it finishes.")
+    }
+
+    /// What Delete all data says when banks are left: unreachable, syncing, or both.
+    @Test func banksLeftAreNamedByWhy() {
+        let a = Item(id: "bank-a", institutionName: "Test Bank"), b = Item(id: "bank-b", institutionName: "Test Credit Union")
+        func outcome(_ failed: [Item], syncing: Set<String>) -> DeviceSyncDeleteAll {
+            DeviceSyncDeleteAll(held: [a, b], removed: [], failed: failed, syncing: syncing, storeError: nil)
+        }
+        #expect(DeviceSyncWording.banksNotDisconnected(outcome([a, b], syncing: []))
+            == "Couldn't disconnect Test Bank, Test Credit Union. Nothing was deleted. Try again when you're online.")
+        #expect(DeviceSyncWording.banksNotDisconnected(outcome([a, b], syncing: ["bank-a", "bank-b"]))
+            == "Test Bank, Test Credit Union were syncing. Nothing was deleted. Try again when they finish.")
+        #expect(DeviceSyncWording.banksNotDisconnected(outcome([a, b], syncing: ["bank-b"]))
+            == "Couldn't disconnect Test Bank. Test Credit Union was syncing. Nothing was deleted. "
+            + "Try again when you're online and the sync has finished.")
+    }
+
     /// A bank this device has no sign-in for (final review I2): the iPhone's banks on a Mac whose sync was turned off,
     /// or on one that was undone. They're local copies: deleted from the store with the rest, never removed at Plaid,
     /// so Delete all data works with no Plaid keys on the Mac. A bank linked here is still removed at Plaid first.

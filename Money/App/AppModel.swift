@@ -298,8 +298,8 @@ final class AppModel {
     }
 
     /// Shows a pass's numbers when they're the session on screen's: never the real store's while a demo shows or
-    /// builds, so the widgets keep the demo's numbers too. A pass the background refresh ran leaves Apple Intelligence,
-    /// prices and sync to the app's next own pass.
+    /// builds, so the widgets keep the demo's numbers too. A pass the background refresh ran leaves Apple Intelligence
+    /// and prices to the app's next own pass.
     private func apply(_ pass: LedgerPipeline.Pass, from source: StoreActor) async {
         func shown() -> Bool { source === session.store && (isDemo || !isBuildingDemo) }
         guard shown() else { return }
@@ -338,9 +338,6 @@ final class AppModel {
         Task.detached(priority: .utility) {
             await matcher.prepare(summary.merchantCandidates(in: DayRange(day.adding(days: -364), day)))
         }
-        // Something may have changed: sync sends it if the other device lacks it (ignored in a demo, and during a
-        // merge's own reload).
-        deviceSync.noteLocalChange()
         if pass.needsModel != nil {
             Task { await categorizeWithModel() }
             Task { await refreshPrices() }
@@ -527,7 +524,6 @@ final class AppModel {
         } else if report.newTransactions > 0 {
             show("\(report.newTransactions) new transactions")
         }
-        deviceSync.noteLocalChange()
     }
 
     /// Settings: download every linked account's full history again and rebuild from it. Slow, so it only runs on request.
@@ -1143,8 +1139,7 @@ final class AppModel {
             if !outcome.failed.isEmpty {
                 // Banks removed before the failure are already gone, so show what is left.
                 try? await reload()
-                let names = outcome.failed.map(\.institutionName)
-                show(stopped("Couldn't disconnect \(names.joined(separator: ", ")). Nothing was deleted. Try again when you're online."))
+                show(stopped(DeviceSyncWording.banksNotDisconnected(outcome)))
                 return
             }
             if let problem = outcome.storeError {

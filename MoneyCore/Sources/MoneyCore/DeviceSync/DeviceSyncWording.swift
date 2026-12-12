@@ -13,6 +13,21 @@ public enum DeviceSyncWording {
     /// For anything without a sentence of its own.
     public static let fallback = "Couldn't sync. Try again later."
 
+    /// Settings › Sync while the demo is on (`DeviceSyncSettingsRows`).
+    public static let pausedForDemo = "Sync pauses during the demo and picks up when it ends."
+
+    /// While folders of synced values kept outside the store can't be read on this `device`
+    /// (`SyncExtras.unreadableFolders`): which isn't syncing, the place lists first. Nil when none.
+    public static func unreadable(_ folders: Set<String>, device: String) -> String? {
+        if folders.contains(DeviceSyncExtrasCodec.placeListPrefix) {
+            return "Your place lists couldn't be read on this \(device), so they aren't syncing."
+        }
+        if folders.contains(DeviceSyncExtrasCodec.importFormatPrefix) {
+            return "Your saved statement layouts couldn't be read on this \(device), so they aren't syncing."
+        }
+        return nil
+    }
+
     /// A recovery copy (its seals) that couldn't be deleted from iCloud yet (`ICloudOwedDeletes`).
     public static let oldRecoveryCopyLeftInICloud =
         "Finances couldn't remove your old recovery copy from iCloud yet. It will keep trying."
@@ -119,6 +134,23 @@ public enum DeviceSyncWording {
         guard turnedSyncOff else { return message }
         let ended = message.hasSuffix(".") || message.hasSuffix("!") || message.hasSuffix("?") ? message : message + "."
         return ended + " Sync with your \(otherDevice) was turned off."
+    }
+
+    /// Delete all data couldn't remove some banks (`DeviceSyncDeleteAll.failed`), so nothing else was deleted. A bank a
+    /// sync was under way for is named apart: it only needs that sync to finish, not a connection.
+    public static func banksNotDisconnected(_ outcome: DeviceSyncDeleteAll) -> String {
+        let busy = outcome.failed.filter { outcome.syncing.contains($0.id) }.map(\.institutionName)
+        let unreached = outcome.failed.filter { !outcome.syncing.contains($0.id) }.map(\.institutionName)
+        var sentences: [String] = []
+        if !unreached.isEmpty { sentences.append("Couldn't disconnect \(unreached.joined(separator: ", ")).") }
+        if !busy.isEmpty { sentences.append("\(busy.joined(separator: ", ")) \(busy.count == 1 ? "was" : "were") syncing.") }
+        sentences.append("Nothing was deleted.")
+        switch (unreached.isEmpty, busy.isEmpty) {
+        case (false, true): sentences.append("Try again when you're online.")
+        case (true, false): sentences.append(busy.count == 1 ? "Try again when it finishes." : "Try again when they finish.")
+        default: sentences.append("Try again when you're online and the sync has finished.")
+        }
+        return sentences.joined(separator: " ")
     }
 
     /// Delete all data's sheet, once sync has been set up here: what the other device does with this device's data the

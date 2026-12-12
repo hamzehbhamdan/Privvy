@@ -65,8 +65,8 @@ import Testing
             "account.fullNumber": Data(fullAccountNumber.utf8),
             "account.routingNumber": Data(#""\#(routingNumber)""#.utf8),
             "account.auth": Data(#"{"account":"\#(fullAccountNumber)","routing":"\#(routingNumber)"}"#.utf8),
-            DeviceSyncExtrasCodec.backfillPricesKey: Data(#""\#(fullAccountNumber)""#.utf8),
-            DeviceSyncExtrasCodec.monthsBackKey: Data(fullAccountNumber.utf8),
+            SyncedSetting.backfillPrices.extraKey: Data(#""\#(fullAccountNumber)""#.utf8),
+            SyncedSetting.monthsBack.extraKey: Data(fullAccountNumber.utf8),
             "setting/investments.accountNote": Data("acct \(fullAccountNumber) routing \(routingNumber)".utf8),
         ]
         static let deviceOnlyMarkers = ["zq-5521", "zq-notify-kinds", "zq-model-name", "Test question"]
@@ -494,9 +494,9 @@ import Testing
         let keys = Set(bundle.edits.map(\.key))
         #expect(keys.isDisjoint(with: Planted.deviceOnly.keys), "device-only edits in the bundle: \(keys.intersection(Planted.deviceOnly.keys))")
         // Of the settings, only the three shared ones go.
-        let sharedSettings: Set = [DeviceSyncExtrasCodec.backfillPricesKey, DeviceSyncExtrasCodec.compareSP500Key,
-                                   DeviceSyncExtrasCodec.monthsBackKey]
-        for key in keys where key.hasPrefix("setting/") { #expect(sharedSettings.contains(key), "\(key) isn't a shared setting") }
+        for key in keys where key.hasPrefix("setting/") {
+            #expect(EditKeys.sharedSettingKeys.contains(key), "\(key) isn't a shared setting")
+        }
         // The values, by scan, across the whole run in both directions (what the iPhone's own undo copy keeps is the
         // harness's raw extras, so the iPhone's local files stay out of this one).
         try await Self.drive(world, deviceOnly: true)

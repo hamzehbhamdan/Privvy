@@ -15,6 +15,7 @@ struct MacDeviceSyncSettings: View {
 
     var body: some View {
         let sync = app.deviceSync
+        let rows = sync.settingsRows(isDemo: app.isDemo)
         Form {
             Section {
                 ForEach(DeviceSyncChoice.all(recoveryOn: sync.isRecoveryOn)) { choice in
@@ -37,25 +38,26 @@ struct MacDeviceSyncSettings: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(DeviceSyncID.mode)
 
-            if app.isDemo || sync.isOn || sync.canUndoFirstSync || error != nil || AppProfile.isSyncTest
-                || sync.iCloudCleanupLine != nil || sync.problem != nil {
+            if !rows.isEmpty || error != nil || AppProfile.isSyncTest {
                 Section {
-                    if app.isDemo {
-                        Text("Sync pauses during the demo and picks up when it ends.").foregroundStyle(Theme.muted)
-                    } else if sync.isOn {
+                    switch rows.status {
+                    case .demo:
+                        Text(DeviceSyncWording.pausedForDemo).foregroundStyle(Theme.muted)
+                    case .on:
                         DeviceSyncStatusLine()
-                    } else if let problem = sync.problem {
-                        // Sync is off: what stopped it from turning on.
+                    case .problem(let problem):
                         Text(problem).foregroundStyle(Theme.rust)
                             .accessibilityIdentifier(DeviceSyncID.status)
+                    case nil:
+                        EmptyView()
                     }
-                    if let line = sync.iCloudCleanupLine, !app.isDemo {
+                    if let line = rows.cleanupLine {
                         Text(line).foregroundStyle(Theme.rust)
                     }
                     if let error {
                         Text(error).foregroundStyle(Theme.rust)
                     }
-                    if sync.canUndoFirstSync && !app.isDemo {
+                    if rows.offersUndo {
                         LabeledContent {
                             Button("Undo First Sync") { confirmUndo = true }
                                 .accessibilityIdentifier(DeviceSyncID.undoFirstSync)
@@ -68,7 +70,7 @@ struct MacDeviceSyncSettings: View {
                 }
             }
 
-            if sync.isOn && !app.isDemo {
+            if rows.showsDevices {
                 // Join works in either mode: the devices, "Pair iPhone…", Leave sync….
                 Section {
                     DeviceSyncDevices(addDevice: { showCode(sync) }, leaveSync: { confirmOff = true })

@@ -24,7 +24,7 @@ struct BudgetView: View {
     private var isCurrent: Bool { shown == current }
     private var earliest: MonthKey { current.adding(months: -12) }
 
-    @AppStorage(Compare.storageKey) private var compareBack = 1
+    @AppStorage(SyncedSetting.monthsBack.rawValue) private var compareBack = 1
 
     /// Computed in the background by AppModel; nil until the first result for this month arrives.
     private var snapshot: AppModel.BudgetSnapshot? { app.budgetCache[shown] }

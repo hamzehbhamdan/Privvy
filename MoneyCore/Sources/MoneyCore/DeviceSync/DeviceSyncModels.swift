@@ -75,7 +75,7 @@ public struct ItemRemoval: Hashable, Codable, Sendable {
 
     /// `byOwner`, or for an older removal: a bank's is its owner's (only the iPhone removes banks), an import's isn't
     /// known and counts as not, as before.
-    public var isByOwner: Bool { byOwner ?? !itemID.hasPrefix(Item.importPrefix) }
+    public var isByOwner: Bool { byOwner ?? !Item.isImported(itemID) }
 
     /// Of two removals of the same item, the one kept: the owner's over the other device's, whichever is later;
     /// otherwise the later.

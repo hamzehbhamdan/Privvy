@@ -116,7 +116,7 @@ extension DeviceSyncCoordinatorTests {
         }
         #expect(reply.deviceID == mac.deviceID && reply.role == .mac)
         #expect(phone.problem == nil && mac.inbox.map(\.deviceID) == [phone.deviceID])
-        mac.dropInbox()
+        mac.dropInbox(except: [])
 
         let quiet = await phone.core.exchangeWithMac(anyExchange: false)
         #expect(quiet == nil && mac.inbox.isEmpty)

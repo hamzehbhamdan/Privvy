@@ -197,6 +197,7 @@ struct DeviceSyncSection: View {
 
     var body: some View {
         let sync = app.deviceSync
+        let rows = sync.settingsRows(isDemo: app.isDemo)
         Card("Sync with Mac", info: Self.info(recoveryOn: sync.isRecoveryOn)) {
             // "On" only once there's a Mac to sync with: Nearby without a pairing says "Not paired", and a device where
             // sync has to be set up again says so, as the section does.
@@ -225,21 +226,22 @@ struct DeviceSyncSection: View {
                 .disabled(app.isDemo)
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier(DeviceSyncID.mode)
-                if app.isDemo {
-                    Text("Sync pauses during the demo and picks up when it ends.")
-                        .font(Typography.tiny).foregroundStyle(Theme.muted)
-                } else if sync.isOn {
+                switch rows.status {
+                case .demo:
+                    Text(DeviceSyncWording.pausedForDemo).font(Typography.tiny).foregroundStyle(Theme.muted)
+                case .on:
                     DeviceSyncStatusLine()
-                } else if let problem = sync.problem {
-                    // Sync is off: what stopped it from turning on, and the iCloud deletes still owed.
+                case .problem(let problem):
                     Text(problem).font(Typography.sub).foregroundStyle(Theme.rust)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier(DeviceSyncID.status)
+                case nil:
+                    EmptyView()
                 }
-                if let line = sync.iCloudCleanupLine, !app.isDemo {
+                if let line = rows.cleanupLine {
                     Text(line).font(Typography.tiny).foregroundStyle(Theme.rust)
                 }
-                if sync.isOn && !app.isDemo {
+                if rows.showsDevices {
                     // Join works in either mode: the devices, "Add a device…", Leave.
                     DeviceSyncDevices(addDevice: { scanning = true }, leaveSync: { confirmLeave = true })
                     if sync.mode == .iCloud && sync.isMain { recoveryRow(sync) }
@@ -252,7 +254,7 @@ struct DeviceSyncSection: View {
                         .buttonStyle(.pillGhost)
                         .accessibilityIdentifier(DeviceSyncID.restoreRow)
                 }
-                if sync.canUndoFirstSync && !app.isDemo {
+                if rows.offersUndo {
                     Button("Undo first sync") { confirmUndo = true }
                         .buttonStyle(.pillGhost)
                         .accessibilityIdentifier(DeviceSyncID.undoFirstSync)

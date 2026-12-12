@@ -172,7 +172,7 @@ private struct MacNotificationSettings: View {
 
 private struct MacBankSettings: View {
     @Environment(AppModel.self) private var app
-    @AppStorage(PriceHistory.backfillKey) private var backfillPrices = false
+    @AppStorage(SyncedSetting.backfillPrices.rawValue) private var backfillPrices = false
     @State private var clientID = ""
     @State private var secret = ""
     @State private var saved = false

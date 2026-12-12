@@ -8,7 +8,7 @@ enum SpendingCategoryMode: String, Hashable {
 struct SpendingOverviewSection: View {
     @Environment(AppModel.self) private var app
     @State private var mode: SpendingCategoryMode = .thisMonth
-    @AppStorage(Compare.storageKey) private var compareBack = 1
+    @AppStorage(SyncedSetting.monthsBack.rawValue) private var compareBack = 1
 
     var body: some View {
         let ins = app.insights

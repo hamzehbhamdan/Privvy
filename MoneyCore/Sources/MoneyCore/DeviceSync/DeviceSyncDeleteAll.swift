@@ -14,6 +14,9 @@ public struct DeviceSyncDeleteAll: Sendable {
     public let removed: [String]
     /// The banks that couldn't be removed. When any couldn't, nothing else was deleted.
     public let failed: [Item]
+    /// Those of `failed` refused because a sync of the bank was under way (`SyncError.alreadySyncing`): they only need
+    /// it to finish.
+    public let syncing: Set<String>
     /// Why the store couldn't delete the rest (after every bank was removed), or nil.
     public let storeError: String?
 
@@ -33,20 +36,21 @@ public struct DeviceSyncDeleteAll: Sendable {
     public static func run(store: StoreActor, banks: [Item],
                            removeBank: @Sendable (String) async throws -> Void) async throws -> DeviceSyncDeleteAll {
         let held = try await store.loadItems()
-        var removed: [String] = [], failed: [Item] = []
+        var removed: [String] = [], failed: [Item] = [], syncing: Set<String> = []
         for bank in banks {
             do {
                 try await removeBank(bank.id)
                 removed.append(bank.id)
             } catch {
                 failed.append(bank)
+                if case .alreadySyncing = error as? SyncError { syncing.insert(bank.id) }
             }
         }
         var storeError: String?
         if failed.isEmpty {
             do { try await store.deleteAll() } catch { storeError = error.localizedDescription }
         }
-        return DeviceSyncDeleteAll(held: held, removed: removed, failed: failed, storeError: storeError)
+        return DeviceSyncDeleteAll(held: held, removed: removed, failed: failed, syncing: syncing, storeError: storeError)
     }
 
     /// Sync's records afterwards (sync is off by then). Everything deleted: only this device's ID and an owner's

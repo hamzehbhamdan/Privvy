@@ -12,6 +12,8 @@ public enum StoreError: Error, Equatable, Sendable {
 public actor StoreActor: SyncStore {
     /// Test hook: runs after mutations and before `save()`. Throwing proves rollback.
     var beforeSaveHook: (@Sendable () throws -> Void)?
+    /// Hears every save, with where it came from (`setOnSave`).
+    var onSave: (@Sendable (StoreSaveOrigin) -> Void)?
 
     public func setBeforeSaveHook(_ hook: (@Sendable () throws -> Void)?) {
         beforeSaveHook = hook
@@ -19,7 +21,7 @@ public actor StoreActor: SyncStore {
 
     // MARK: Plumbing
 
-    func write<T>(_ body: () throws -> T) throws -> T {
+    func write<T>(_ origin: StoreSaveOrigin = .user, _ body: () throws -> T) throws -> T {
         modelContext.autosaveEnabled = false
         do {
             let result = try body()
@@ -27,7 +29,7 @@ public actor StoreActor: SyncStore {
             if modelContext.hasChanges { try modelContext.save() }
             // Counted even with nothing left to save: a batch delete (`delete(model:where:)`) has already removed its
             // rows and leaves no changes behind, and a merge worked out before it must not write over it.
-            noteSaved()
+            noteSaved(origin)
             return result
         } catch {
             modelContext.rollback()

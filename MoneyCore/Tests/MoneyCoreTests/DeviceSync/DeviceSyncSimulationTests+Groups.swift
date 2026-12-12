@@ -259,6 +259,27 @@ extension DeviceSyncSimulationTests {
         #expect(await world.mac.saved?.groupNotice == nil)
     }
 
+    /// A bundle the Mac still held when the iPhone closed the group (its merge failed or was put off) doesn't outlive
+    /// the next pairing: merged after it, it would bind the Mac back to the old iPhone, which would then refuse the new
+    /// one. The Mac's join lets it go, and the new iPhone syncs.
+    @Test func aBundleLeftFromAClosedGroupDoesNotTieTheMacToTheOldIPhone() async throws {
+        let world = try await Self.groupWorld(.nearby)
+        try await world.editNote(world.phone)
+        #expect(await world.deliver(try await world.build(world.phone).bundle, to: world.mac))
+        await world.markEvent()
+        try await world.turnOff(world.phone, removeSyncedBanks: false)
+        #expect(await world.mac.saved?.groupNotice == .closed)
+        #expect(await world.mac.inbox.count == 1)
+
+        world.phone = world.phones[1]
+        try await world.turnOn(world.phone, .nearby)
+        #expect(try await world.pairUp())
+        #expect(await world.mac.inbox.isEmpty)
+        try await world.quiesce()
+        try await world.checkConverged()
+        #expect(await world.mac.saved?.peerDeviceID == world.phone.deviceID)
+    }
+
     /// The Mac leads: the iPhone waits to be added, the join goes the other way round, and removing, adding again and
     /// Off behave as with an iPhone main. The iPhone still owns the banks.
     @Test(arguments: modes)
@@ -578,8 +599,9 @@ extension DeviceSyncSimulationTests {
     }
 
     /// The main goes Nearby, iCloud, Nearby, iCloud. It made the group on Nearby, so iCloud gets its epoch record in
-    /// the cycle that first turning iCloud on asks for. Back on iCloud later, a full fetch finds the record it published still there: nothing is
-    /// taken for closed, nothing is put back that's already there, and edits keep flowing both ways.
+    /// the cycle that first turning iCloud on asks for. Back on iCloud later, a full fetch finds the record it
+    /// published still there: nothing is taken for closed, nothing is put back that's already there, and edits keep
+    /// flowing both ways.
     @Test func mainGoesNearbyAndICloudTwiceAndKeepsItsGroup() async throws {
         let world = try await Self.groupWorld(.nearby)
         let g = try #require(world.group(world.phone))

@@ -230,7 +230,7 @@ actor MerchantMatcher: MerchantMatching {
 
     func syncReadiness() -> SyncReadiness { store.syncReadiness() }
 
-    /// Sync let go of the lists a damaged file held (`MerchantMatchFile.damageMayEnd`): the lists read again. False
+    /// Sync let go of the lists a damaged file held (`SyncExtras.mayLetGo`): the lists read again. False
     /// when there was no damage to end.
     func endDamage() -> Bool { store.endDamage() }
 

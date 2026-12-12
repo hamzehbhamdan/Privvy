@@ -94,9 +94,7 @@ public struct DeviceSyncBundle: Codable, Sendable {
         // The three shared settings go as the extras codec reads them: only with a value of the right type, written as the
         // codec writes it (`encode(decode(e)) == e` for the app's own), whatever the caller hands over. The folders'
         // values are the codec's own encodings from the app's `collect`; they pass as given.
-        let settingKeys: Set = [DeviceSyncExtrasCodec.backfillPricesKey, DeviceSyncExtrasCodec.compareSP500Key,
-                                DeviceSyncExtrasCodec.monthsBackKey]
-        for (key, value) in extras where EditKeys.isAllowedExtra(key) && !settingKeys.contains(key) {
+        for (key, value) in extras where EditKeys.isAllowedExtra(key) && !EditKeys.sharedSettingKeys.contains(key) {
             current[key] = value
         }
         let settings = DeviceSyncExtrasCodec.encode(DeviceSyncExtrasCodec.Values(settings: DeviceSyncExtrasCodec.decode(extras).settings))
@@ -167,7 +165,7 @@ extension DeviceSyncState {
 
     public mutating func recordRemoval(itemID: String, now: Date) {
         // Only the iPhone removes banks; a Mac removes imports alone.
-        if role == .mac && !itemID.hasPrefix(Item.importPrefix) { return }
+        if role == .mac && !Item.isImported(itemID) { return }
         // Everything this device holds is its own (its banks on the iPhone, the imports it made) except what it
         // received from the other device. A received copy stays marked as one: should it come back here (a backup
         // restored), it's still the other device's, never claimed.

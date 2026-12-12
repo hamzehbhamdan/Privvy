@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Testing
 @testable import MoneyCore
 
@@ -45,6 +46,44 @@ import Testing
             snapshots: [BalanceSnapshot(accountID: acct, day: DayKey(2026, 12, 1), balanceCents: 5000, source: .live)],
             manualAssets: [ManualAsset(id: uuid("02"), name: "Test Car", valueCents: 900_000, updatedAt: t0)],
             budgets: [BudgetPlan(month: MonthKey(year: 2026, month: 12), lines: ["food": 20_000], createdBy: .user)])
+    }
+
+    /// Sync starts from saves, and every save says where it came from. The person's edits to everything synced in the
+    /// store (transactions, rules, budgets, manual assets, a bank linked or removed) start a send, and so do Recompute's
+    /// own writes; what sync wrote from the other device (a merge, a restore from the recovery copy) never does; a plain
+    /// read of the store saves nothing.
+    @Test func savesSayWhereTheyCameFromAndOnlySyncsOwnStartNoSend() async throws {
+        let store = try makeStore()
+        let heard = OSAllocatedUnfairLock<[StoreSaveOrigin]>(initialState: [])
+        await store.setOnSave { origin in heard.withLock { $0.append(origin) } }
+        func take() -> [StoreSaveOrigin] { heard.withLock { h in defer { h = [] }; return h } }
+
+        try await store.applySyncedPayload(fullPayload())
+        #expect(take() == [.merge])
+        _ = try await store.loadLedger()
+        _ = try await store.loadNetWorthDays()
+        _ = try await store.exportForSync(now: t0)
+        #expect(take().isEmpty)
+
+        try await store.setTransactionNote(id: "t1-a", note: "edited")
+        try await store.setTransactionCategory(id: "t2-a", categoryID: "food", note: nil)
+        try await store.upsertRule(Rule(id: uuid("03"), matchKind: .merchantContains, matchValue: "bakery", categoryID: "food"))
+        try await store.saveBudget(BudgetPlan(month: MonthKey(year: 2026, month: 11), lines: ["food": 1_000], createdBy: .user))
+        try await store.upsertManualAsset(ManualAsset(id: uuid("04"), name: "Test Boat", valueCents: 1_000, updatedAt: t0),
+                                          day: DayKey(2026, 12, 2))
+        try await store.upsertItem(Item(id: "plaid-b", institutionName: "Test Bank Two"))
+        try await store.deleteItem(id: "plaid-b")
+        #expect(take() == Array(repeating: .user, count: 7))
+
+        _ = try await Recompute.run(store: store, today: DayKey(2026, 12, 3), now: t0)
+        let recompute = take()
+        #expect(recompute.contains(.recompute) && recompute.allSatisfy(\.startsASend))
+
+        try await store.importPayload(fullPayload("b"), keepingLinked: [:], origin: .merge)
+        #expect(take() == [.merge] && !StoreSaveOrigin.merge.startsASend)
+        await store.setOnSave(nil)
+        try await store.setTransactionNote(id: "t1-b", note: "unheard")
+        #expect(take().isEmpty)
     }
 
     @Test func applyRoundTripsAnExportedPayload() async throws {

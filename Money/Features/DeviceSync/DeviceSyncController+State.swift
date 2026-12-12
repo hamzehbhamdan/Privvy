@@ -68,8 +68,7 @@ extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
 
     func putBackExtras(_ extras: SyncExtras) async throws {
         guard let app else { throw ControllerError.notReady }
-        try await DeviceSyncExtras.apply(extras, app: app)
-        settingsSeen = DeviceSyncExtras.sharedSettingsSnapshot()
+        try await writeExtras(extras, app: app)
     }
 
     func stateWasLoaded() {
@@ -119,8 +118,7 @@ extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
     func syncWasTurnedOff() {
         setFirstSyncMessage(nil)
         setProblem(nil)
-        listsUnreadable = false
-        layoutsUnreadable = false
+        unreadableFolders = []
         refreshGroup()
         publish()
     }
@@ -128,8 +126,7 @@ extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
     func syncWasTurnedOn() {
         setProblem(nil)
         strayDeviceSeen = false
-        listsUnreadable = false
-        layoutsUnreadable = false
+        unreadableFolders = []
     }
 
     /// With sync off: the state as saved, without making one or calling a damaged one out

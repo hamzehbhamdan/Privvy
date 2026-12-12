@@ -131,7 +131,6 @@ extension DeviceSyncController {
         let wasOff = mode == .off
         defer {
             restoreProgress = nil
-            applying = false
             if wasOff, mode == .off { transport = nil }
             gate.leave()
         }
@@ -201,7 +200,6 @@ extension DeviceSyncController {
         // 3. The bank logins and the data, with the import's progress; then the shared settings and folders.
         let now = Date()
         restoreProgress = 0
-        applying = true
         let plan = try await app.applyRestore(banksPayload: banks, groupID: recovered.groupID, key: key,
                                               progress: { [weak self] share in
                                                   Task { @MainActor in
@@ -213,7 +211,7 @@ extension DeviceSyncController {
         let extras = DeviceSyncRestore.extras(fromMainBundle: mainBundle, now: now)
         var written: [String: Data] = [:]
         do {
-            try await DeviceSyncExtras.apply(SyncExtras(extras), app: app)
+            try await writeExtras(SyncExtras(extras), app: app)
             written = extras
         } catch {
             failed(error, in: .merge)
@@ -228,7 +226,6 @@ extension DeviceSyncController {
         restored.stamps.maxSeen = max(restored.stamps.maxSeen, mainBundle.createdAt)
         try await commitNow(restored, since: seq)
         try? await app.reload()
-        applying = false
         let relinkCount = plan.relink.count
         log.notice("restored with the recovery key, relink count \(relinkCount, privacy: .public)")
 
@@ -239,8 +236,7 @@ extension DeviceSyncController {
             saveMode(.iCloud)
             setProblem(nil)
             strayDeviceSeen = false
-            listsUnreadable = false
-            layoutsUnreadable = false
+            unreadableFolders = []
             peerView = DeviceSyncPeerView()
             registerForPushIfNeeded()
         }

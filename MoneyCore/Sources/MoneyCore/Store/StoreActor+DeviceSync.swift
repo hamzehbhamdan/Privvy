@@ -2,6 +2,21 @@ import Foundation
 import os
 import SwiftData
 
+/// Where a save came from. Sync sends what's saved here, but never back what a merge wrote: that came from the other
+/// device.
+public enum StoreSaveOrigin: Sendable, Equatable {
+    /// The person, or a bank refresh: anything but the two below.
+    case user
+    /// Sync's writes of what came from another device: what it merged (`applySyncedPayload`), or a restore from the
+    /// recovery copy.
+    case merge
+    /// `Recompute`'s own writes: categories, transfers, history, net worth days.
+    case recompute
+
+    /// Whether the save is a change made here, for the other device to get.
+    public var startsASend: Bool { self != .merge }
+}
+
 /// Counts saves that changed something, per store file, across every `StoreActor` on it in this process (the app's
 /// and the background refresh's). An in-memory store counts on its own.
 enum StoreSaveCounter {
@@ -21,7 +36,15 @@ extension StoreActor {
         return configs.map { $0.url.standardizedFileURL.path }.sorted().joined(separator: "|")
     }
 
-    func noteSaved() { StoreSaveCounter.bump(saveCounterKey) }
+    func noteSaved(_ origin: StoreSaveOrigin) {
+        StoreSaveCounter.bump(saveCounterKey)
+        onSave?(origin)
+    }
+
+    /// Hears every save from now on, with its origin: on this actor, right after the save. Nil stops it.
+    public func setOnSave(_ handler: (@Sendable (StoreSaveOrigin) -> Void)?) {
+        onSave = handler
+    }
 
     /// The payload to sync, with a mark of the saves it includes. Pass the mark to `applySyncedPayload(_:ifUnchangedSince:)`.
     public func exportForSync(now: Date = Date()) throws -> (BackupPayload, UInt64) {
@@ -43,7 +66,7 @@ extension StoreActor {
     /// Net worth days are left alone, and so are history checks, except those of an account that's gone. Items keep the
     /// values they are given.
     public func applySyncedPayload(_ p: BackupPayload) throws {
-        try write {
+        try write(.merge) {
             try reconcile(p.items, key: \.id, existing: ModelContext.fetch(ItemModel.self, in: modelContext), existingKey: \.id,
                           domain: \.domain, make: { ItemModel(from: $0) }, update: { $0.update(from: $1) })
             try reconcile(p.accounts, key: \.id, existing: ModelContext.fetch(AccountModel.self, in: modelContext), existingKey: \.id,

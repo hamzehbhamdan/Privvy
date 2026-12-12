@@ -13,6 +13,8 @@ enum DeviceSyncExtras {
     static let placeLists = DeviceSyncExtrasCodec.placeListPrefix
     /// The saved statement formats' folder (templates and layouts), as sync names it.
     static let importFormats = DeviceSyncExtrasCodec.importFormatPrefix
+    /// The folders whose files may be unreadable here.
+    static let folders = [placeLists, importFormats]
 
     /// iPhone: the files the place lists and statement formats are kept in (complete protection) can't be opened, or
     /// saved, while the phone is locked. Never on the Mac.
@@ -31,12 +33,8 @@ enum DeviceSyncExtras {
     /// (`ImportLibraryFile`), or a file that can't be opened while the device isn't locked (any Mac), which no unlock
     /// would open, so a merge isn't held for it.
     static func collect(app: AppModel) async throws -> SyncExtras {
-        let d = AppProfile.defaults
-        var v = DeviceSyncExtrasCodec.Values()
-        v.settings.backfillPrices = d.object(forKey: PriceHistory.backfillKey) as? Bool
-        v.settings.compareSP500 = d.object(forKey: compareSP500Key) as? Bool
-        v.settings.monthsBack = d.object(forKey: Compare.storageKey) as? Int
-        v.dismissed = Set(d.stringArray(forKey: AppModel.dismissedSuggestionsKey) ?? [])
+        var v = DeviceSyncExtrasCodec.Values(settings: sharedSettings())
+        v.dismissed = Set(AppProfile.defaults.stringArray(forKey: AppModel.dismissedSuggestionsKey) ?? [])
 
         var unknown = Set<String>(), locked = Set<String>()
         let fileLock = filesLocked
@@ -73,9 +71,9 @@ enum DeviceSyncExtras {
     static func apply(_ extras: SyncExtras, app: AppModel) async throws {
         let v = DeviceSyncExtrasCodec.decode(extras.values)
         let d = AppProfile.defaults
-        set(v.settings.backfillPrices, forKey: PriceHistory.backfillKey, in: d)
-        set(v.settings.compareSP500, forKey: compareSP500Key, in: d)
-        set(v.settings.monthsBack, forKey: Compare.storageKey, in: d)
+        set(v.settings.backfillPrices, forKey: SyncedSetting.backfillPrices.rawValue, in: d)
+        set(v.settings.compareSP500, forKey: SyncedSetting.compareSP500.rawValue, in: d)
+        set(v.settings.monthsBack, forKey: SyncedSetting.monthsBack.rawValue, in: d)
         app.replaceDismissedSuggestions(v.dismissed)
 
         let matcher = app.syncedMerchantMatcher
@@ -117,15 +115,13 @@ enum DeviceSyncExtras {
         }
     }
 
-    /// `InvestmentsView`'s S&P 500 comparison switch.
-    private static let compareSP500Key = "investments.compareSP500"
-
-    /// The three shared settings as they are now, to tell a change to one of them from any other default's.
-    static func sharedSettingsSnapshot() -> [String] {
+    /// The three shared settings as they are now.
+    static func sharedSettings() -> DeviceSyncExtrasCodec.SharedSettings {
         let d = AppProfile.defaults
-        return [PriceHistory.backfillKey, compareSP500Key, Compare.storageKey].map { key in
-            d.object(forKey: key).map { String(describing: $0) } ?? "-"
-        }
+        return DeviceSyncExtrasCodec.SharedSettings(
+            backfillPrices: d.object(forKey: SyncedSetting.backfillPrices.rawValue) as? Bool,
+            compareSP500: d.object(forKey: SyncedSetting.compareSP500.rawValue) as? Bool,
+            monthsBack: d.object(forKey: SyncedSetting.monthsBack.rawValue) as? Int)
     }
 
     private static func set(_ value: (some Any)?, forKey key: String, in d: UserDefaults) {

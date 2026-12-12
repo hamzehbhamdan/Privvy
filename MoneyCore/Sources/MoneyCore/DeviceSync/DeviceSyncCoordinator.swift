@@ -180,16 +180,14 @@ public protocol DeviceSyncCycleHost: AnyObject {
     /// cycle, the state saved through `commitNow(_:since: seq)`. Each read or write keeps the isolation it's made with:
     /// the files' are made off the main actor.
     func io(since seq: Int) -> DeviceSyncIO
-    /// Something was saved here while a merge was worked out (an edit or an extra), so nothing was written: it's worked
-    /// out again from a fresh export.
-    func mergeWillBeRedone()
     /// No cycle is asked for any more: a change waiting to be sent and a retry are let go.
     func stopAskingForCycles()
     /// The recovery seals went up (the retries start over), or didn't (tried again after the cycle's backoff, never in
     /// a hot loop).
     func recoverySeals(saved: Bool)
-    /// Everything that arrived, queued or held, is let go unmerged: no mark moves, and a delivery waiting stops.
-    func dropInbox()
+    /// What arrived, queued or held, is let go unmerged, except bundles from the engines in `senders`: no mark moves,
+    /// and a delivery waiting stops.
+    func dropInbox(except senders: Set<String>)
     /// What the cycles learned is forgotten: their backoffs, the listener's failures, a sign-out from iCloud, another
     /// device seen syncing.
     func cyclesStartAfresh()

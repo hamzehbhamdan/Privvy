@@ -67,6 +67,19 @@ import Testing
         #expect(Codec.decode(both).dismissed == ["coffee shop", "test bakery"])
     }
 
+    /// The shared settings' keys are the app's UserDefaults keys and never change (a renamed one loses the choice and
+    /// stops syncing). Every setting the codec sends or reads is one of them, each under its own extra.
+    @Test func sharedSettingsSyncUnderTheKeysTheAppReads() {
+        #expect(SyncedSetting.allCases.map(\.rawValue)
+                    == ["investments.backfillPrices", "investments.compareSP500", "compare.monthsBack"])
+        let all = Codec.Values(settings: Codec.SharedSettings(backfillPrices: false, compareSP500: true, monthsBack: 4))
+        let sent = Codec.encode(all)
+        let sentSettings = sent.keys.filter { $0.hasPrefix("setting/") }.map { String($0.dropFirst("setting/".count)) }
+        #expect(Set(sentSettings) == Set(SyncedSetting.allCases.map(\.rawValue)))
+        #expect(Set(sent.keys) == Set(SyncedSetting.allCases.map(\.extraKey)))
+        #expect(Codec.decode(sent).settings == all.settings)
+    }
+
     @Test func settingsNeverChangedAreNotSent() {
         // A setting still at its default isn't sent, so it never overrides a choice made on the other device.
         #expect(Codec.encode(Codec.Values()).isEmpty)

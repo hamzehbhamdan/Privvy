@@ -13,12 +13,6 @@ extension DeviceSyncController: DeviceSyncCycleHost {
 
     var arrivedBundles: [DeviceSyncBundle] { inbox.map(\.bundle) }
 
-    /// Something was saved here meanwhile, so the merge wrote nothing and is worked out again: the app's own changes
-    /// count again until its next write.
-    func mergeWillBeRedone() {
-        applying = false
-    }
-
     func holdsICloudBundle(_ header: BundleHeader) -> Bool {
         (inbox + heldForUnlock).contains { $0.header == header }
     }
@@ -67,25 +61,23 @@ extension DeviceSyncController {
     /// asked for again on the queue's merge backoff, and from the second failure in a row the person is told.
     func mergeArrived() async {
         guard let app else { return }
-        defer { applying = false }
         switch await core.mergeArrived() {
         case .nothing:
             return
         case .failed(let error):
             failed(error, in: .merge)
             mergeFailed(error)
-            if applying { try? await app.reload() }
+            // Cut short after the store may have been written (its journal is left): the screen shows what it holds.
+            if journalFileExists() { try? await app.reload() }
         case .putOff:
             log.notice("merge put off: edits kept landing")
             mergeFailed(nil)
         case .merged(let merged, _, _):
-            applying = false
             cycles.mergeWentThrough()
             if merged.lockedFolders.isEmpty { filesReadThisCycle = true }
             clearProblem()
             // The merge's state is on disk (`commitNow`).
-            endLayoutsSetAside(after: merged.state)
-            await endListsDamage(after: merged.state)
+            await letGoOfUnreadableFolders(after: merged.state)
             if merged.isFirstSync {
                 setFirstSyncMessage(DeviceSyncSummary.firstSync(merged.report, before: merged.before, after: merged.after,
                                                                 otherDevice: otherDevice, thisDevice: Device.model))
@@ -144,31 +136,19 @@ extension DeviceSyncController {
                 guard let store else { throw ControllerError.notReady }
                 return try await store.exportForSync(now: Date())
             },
-            writeStore: { [weak self] payload, mark in
-                guard let store, let self else { throw ControllerError.notReady }
-                await self.willWriteStore()
+            writeStore: { payload, mark in
+                guard let store else { throw ControllerError.notReady }
                 return try await store.applySyncedPayload(payload, ifUnchangedSince: mark)
             },
             readExtras: { @MainActor [weak self] in
                 guard let self, let app = self.app else { throw ControllerError.notReady }
                 let extras = try await DeviceSyncExtras.collect(app: app)
-                // Locked (an iPhone) says nothing about whether a folder can be read once it's unlocked.
-                func readable(_ folder: String) -> Bool? {
-                    extras.lockedFolders.contains(folder) ? nil : !extras.unknownFolders.contains(folder)
-                }
-                self.noteReadable(lists: readable(DeviceSyncExtras.placeLists),
-                                  layouts: readable(DeviceSyncExtras.importFormats))
+                self.noteReadable(extras)
                 return extras
             },
             writeExtras: { @MainActor [weak self] extras in
                 guard let self, let app = self.app else { throw ControllerError.notReady }
-                // Its own writes aren't changes made here. Back to how it was after, so a write by a recovery (outside
-                // a merge, which clears it itself) doesn't leave changes ignored.
-                let was = self.applying
-                self.applying = true
-                defer { self.applying = was }
-                try await DeviceSyncExtras.apply(extras, app: app)
-                self.settingsSeen = DeviceSyncExtras.sharedSettingsSnapshot()
+                try await self.writeExtras(extras, app: app)
             },
             saveState: { @MainActor [weak self] s in
                 guard let self else { throw ControllerError.notReady }
@@ -203,9 +183,12 @@ extension DeviceSyncController {
             })
     }
 
-    /// The store write starts: the reload it leads to mustn't send anything back.
-    private func willWriteStore() {
-        applying = true
+    /// Sync's own write of the values kept outside the store (`DeviceSyncExtras.apply`), which isn't a change made
+    /// here: the shared settings it writes are what `defaultsChanged` compares with from now on, and the place lists'
+    /// writes don't tell (`notify: false`).
+    func writeExtras(_ extras: SyncExtras, app: AppModel) async throws {
+        settingsSeen = DeviceSyncExtrasCodec.decode(extras.values).settings
+        try await DeviceSyncExtras.apply(extras, app: app)
     }
 
     /// The bundles taken are done with (merged, or replaced by the one merged): iCloud's rise to their marks and their
@@ -216,13 +199,15 @@ extension DeviceSyncController {
         for item in done { finish(item, merged: true) }
     }
 
-    /// Everything queued or held is let go (sync off, another iCloud account). Nothing of it was merged: no mark moves
-    /// and iCloud's pieces stay, to be read again if sync comes back in the same group.
-    func dropInbox() {
-        let all = inbox + heldForUnlock
-        inbox = []
-        heldForUnlock = []
-        for item in all { finish(item, merged: false) }
+    /// What's queued or held is let go (sync off, another iCloud account, a join), except bundles from `senders`.
+    /// Nothing of it was merged: no mark moves and iCloud's pieces stay, to be read again if sync comes back in the
+    /// same group.
+    func dropInbox(except senders: Set<String>) {
+        let kept: (Inbound) -> Bool = { senders.contains($0.bundle.deviceID) }
+        let dropped = (inbox + heldForUnlock).filter { !kept($0) }
+        inbox = inbox.filter(kept)
+        heldForUnlock = heldForUnlock.filter(kept)
+        for item in dropped { finish(item, merged: false) }
     }
 
     /// The marks rise only after a merge ran, so `accepted` stays bounded by real members (carry 4).
@@ -246,46 +231,35 @@ extension DeviceSyncController {
         setProblem(strayDeviceSeen ? strayMessage : unreadableMessage)
     }
 
-    var listsMessage: String {
-        "Your place lists couldn't be read on this \(Device.model), so they aren't syncing."
-    }
+    /// The note while a folder can't be read here, or nil.
+    var unreadableMessage: String? { DeviceSyncWording.unreadable(unreadableFolders, device: Device.model) }
 
-    var layoutsMessage: String {
-        "Your saved statement layouts couldn't be read on this \(Device.model), so they aren't syncing."
-    }
-
-    /// The note while the place lists or the saved layouts can't be read here (the lists first), or nil.
-    var unreadableMessage: String? {
-        listsUnreadable ? listsMessage : (layoutsUnreadable ? layoutsMessage : nil)
-    }
-
-    /// The extras were read: say so while the place lists or the saved layouts can't be, and stop saying so once they
-    /// can. Nil: not known this time (the iPhone is locked). Any other problem showing stays.
-    func noteReadable(lists: Bool?, layouts: Bool?) {
-        let notes = [nil, listsMessage, layoutsMessage]
-        if let lists { listsUnreadable = !lists }
-        if let layouts { layoutsUnreadable = !layouts }
+    /// The extras were read: say so while a folder can't be, and stop saying so once it can. A locked one (an iPhone)
+    /// says nothing either way. Any other problem showing stays.
+    func noteReadable(_ read: SyncExtras) {
+        let notes = [nil] + DeviceSyncExtras.folders.map { DeviceSyncWording.unreadable([$0], device: Device.model) }
+        unreadableFolders = unreadableFolders.intersection(read.lockedFolders).union(read.unreadableFolders)
         if notes.contains(lastProblem) { setProblem(unreadableMessage) }
     }
 
-    /// A set-aside statement-format library (`ImportLibraryFile`) is unknown to sync until the state on disk (`saved`)
-    /// holds no stamp of a saved layout. Then none is left to mark deleted: the set-aside ends, the layouts are read
+    /// Damaged place lists (`MerchantMatchFile`) and a set-aside statement-format library (`ImportLibraryFile`) are
+    /// unknown to sync until the state on disk (`saved`) holds no stamp in their folder (`SyncExtras.mayLetGo`). Then
+    /// none is left to mark deleted: the damage or set-aside ends, what's there now (anything saved meanwhile) is read
     /// again and sent, and the other device's come back.
-    func endLayoutsSetAside(after saved: DeviceSyncState) {
-        guard let file = ImportLibrary.file, file.isSetAside, ImportLibraryFile.setAsideMayEnd(after: saved) else { return }
-        file.endSetAside()
-        log.notice("saved layouts set aside: sync let go of them")
-        request { $0.send = true }
-    }
-
-    /// Damaged place lists (`MerchantMatchFile`) are unknown to sync until the state on disk (`saved`) holds no stamp of
-    /// a list. Then none is left to mark deleted: the damage ends, the lists here (any the person saved meanwhile) are
-    /// read again and sent, and the other device's come back. A list the person saves doesn't end it.
-    func endListsDamage(after saved: DeviceSyncState) async {
-        guard listsUnreadable, MerchantMatchFile.damageMayEnd(after: saved), let app,
-              await app.syncedMerchantMatcher.endDamage() else { return }
-        log.notice("place lists damaged: sync let go of them")
-        request { $0.send = true }
+    func letGoOfUnreadableFolders(after saved: DeviceSyncState) async {
+        var letGo = false
+        let mayLetGo = { (folder: String) in SyncExtras.mayLetGo(folder, after: saved) }
+        if let file = ImportLibrary.file, file.isSetAside, mayLetGo(DeviceSyncExtras.importFormats) {
+            file.endSetAside()
+            log.notice("saved layouts set aside: sync let go of them")
+            letGo = true
+        }
+        if unreadableFolders.contains(DeviceSyncExtras.placeLists), mayLetGo(DeviceSyncExtras.placeLists), let app,
+           await app.syncedMerchantMatcher.endDamage() {
+            log.notice("place lists damaged: sync let go of them")
+            letGo = true
+        }
+        if letGo { request { $0.send = true } }
     }
 
     /// The member's bundle, under the engine ID and role its hello (checked against the roster) gave, if the

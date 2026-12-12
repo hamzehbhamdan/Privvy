@@ -562,16 +562,19 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     nonisolated func writeStore(_ p: BackupPayload, _ mark: UInt64) async throws -> Bool {
         if let edit = storeAccess.takeEdit() { try await edit(store) }
-        return try await store.applySyncedPayload(p, ifUnchangedSince: mark)
+        let written = try await store.applySyncedPayload(p, ifUnchangedSince: mark)
+        // An edit landed since the export: nothing was written, and the merge is worked out again.
+        if !written { await noteDuringMerge("\(label) merge redone: an edit landed") }
+        return written
     }
 
     /// The app quits and opens again: a new coordinator, with the mode kept for the next launch (all of the old one's
     /// memory goes, its gate, peer view and Nearby gate included), and the controller memory the harness models goes
     /// too (the problem line, the code shown, the inbox, the bundles held for an unlock), and so does the iCloud
-    /// transport's (`SimICloud.relaunch`). Files and the Keychain stay, the files read back through their codecs. Then the app's launch: an apply cut short is
-    /// settled first (`settleAtLaunch`), Settings' undo offer is worked out (`undoOffered`), and with sync on the
-    /// state, the keyring, the listener and a group made at launch follow (`activate`); with sync off the keyring is
-    /// read as the app becomes active.
+    /// transport's (`SimICloud.relaunch`). Files and the Keychain stay, the files read back through their codecs.
+    /// Then the app's launch: an apply cut short is settled first (`settleAtLaunch`), Settings' undo offer is worked
+    /// out (`undoOffered`), and with sync on the state, the keyring, the listener and a group made at launch follow
+    /// (`activate`); with sync off the keyring is read as the app becomes active.
     func relaunch() async throws {
         let fresh = DeviceSyncCoordinator(role: role, canHoldBankLinks: core.canHoldBankLinks, keyrings: keyring,
                                           environment: core.environment, mode: keptMode)
@@ -714,9 +717,9 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         iCloud.world = w
     }
     func enqueue(_ b: DeviceSyncBundle) { queued.append((b, nil)) }
-    func dropInbox() {
-        queued = []
-        heldForUnlock = []
+    func dropInbox(except senders: Set<String>) {
+        queued = queued.filter { senders.contains($0.bundle.deviceID) }
+        heldForUnlock = heldForUnlock.filter { senders.contains($0.bundle.deviceID) }
     }
 
     // MARK: The coordinator's cycle host
@@ -779,11 +782,6 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     /// An exchange went through: the problem line clears, as the controller's does.
     func exchangeWentThrough() { problem = nil }
-
-    func mergeWillBeRedone() {
-        disarmEdit()
-        mergeNotes.append("\(label) merge redone: an edit landed")
-    }
 
     /// What the world does at the start of each attempt of a merge it runs; nil outside one.
     private(set) var mergeAttempt: (@Sendable () async throws -> Void)?

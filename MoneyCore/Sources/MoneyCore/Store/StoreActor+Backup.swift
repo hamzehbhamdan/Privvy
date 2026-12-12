@@ -28,9 +28,10 @@ extension StoreActor {
     /// item is never kept linked, since it never syncs. One save: if it fails, the store is left as it was.
     ///
     /// `progress`, if given, hears the share of rows put in so far (0 to 1) every few thousand rows, from this actor;
-    /// it hears 1 only once the save went through.
+    /// it hears 1 only once the save went through. `origin`: `.merge` for sync's restore, whose data came from another
+    /// device.
     public func importPayload(_ p: BackupPayload, keepingLinked cursors: [String: String?],
-                              progress: (@Sendable (Double) -> Void)? = nil) throws {
+                              progress: (@Sendable (Double) -> Void)? = nil, origin: StoreSaveOrigin = .user) throws {
         let total = max(1, p.importRowCount)
         var done = 0
         func step(_ n: Int = 1) {
@@ -41,7 +42,7 @@ extension StoreActor {
             if done / Self.progressStride != before { progress(min(0.95, Double(done) / Double(total))) }
         }
         progress?(0)
-        try write {
+        try write(origin) {
             try deleteEveryRowInContext()
             for var i in p.items {
                 if !i.isImported, let kept = cursors[i.id] {

@@ -403,6 +403,18 @@ import Testing
     }
 
     /// A join code with a newer prefix is a newer version, never "not a pairing code".
+    /// While a folder can't be read here, the line names it (the place lists first); a locked one says nothing.
+    @Test func unreadableFoldersAreNamedPlaceListsFirst() {
+        let lists = DeviceSyncExtrasCodec.placeListPrefix, formats = DeviceSyncExtrasCodec.importFormatPrefix
+        #expect(DeviceSyncWording.unreadable([], device: "iPhone") == nil)
+        #expect(DeviceSyncWording.unreadable([formats], device: "Mac")
+                    == "Your saved statement layouts couldn't be read on this Mac, so they aren't syncing.")
+        #expect(DeviceSyncWording.unreadable([lists, formats], device: "iPhone")
+                    == "Your place lists couldn't be read on this iPhone, so they aren't syncing.")
+        let read = SyncExtras(unknownFolders: [lists], lockedFolders: [formats])
+        #expect(read.unreadableFolders == [lists])
+    }
+
     @Test func newerJoinCodeIsUnsupportedVersion() {
         #expect(throws: DeviceSyncError.unsupportedVersion(3)) { try JoinCode.parse("FINSYNC3:AAAA") }
         #expect(throws: DeviceSyncError.unsupportedVersion(12)) { try JoinCode.parse("FINSYNC12:whatever") }
@@ -411,5 +423,25 @@ import Testing
         #expect(throws: DeviceSyncError.malformed) { try JoinCode.parse("FINSYNC03:AAAA") }
         #expect(throws: DeviceSyncError.malformed) { try JoinCode.parse("FINSYNCX:AAAA") }
         #expect(throws: DeviceSyncError.malformed) { try JoinCode.parse("FINSYNC3") }
+    }
+
+    /// Settings › Sync's lines under the mode choices, in every case, as both screens showed them: the demo says only
+    /// that sync pauses; on, the status line and the devices; off, what stopped it; the iCloud cleanup line and Undo
+    /// first sync whenever they're there, but never in the demo. The Mac leaves the section out with nothing to show.
+    @Test(arguments: [false, true], [false, true])
+    func settingsRowsShowWhatBothScreensShowed(isDemo: Bool, isOn: Bool) {
+        let problems: [String?] = [nil, "Couldn't turn on sync."]
+        let cleanups: [String?] = [nil, DeviceSyncWording.oldDataLeftInICloud]
+        for problem in problems { for cleanup in cleanups { for canUndo in [false, true] {
+            let rows = DeviceSyncSettingsRows(isDemo: isDemo, isOn: isOn, problem: problem, cleanupLine: cleanup,
+                                              canUndoFirstSync: canUndo)
+            let status: DeviceSyncSettingsRows.Status? =
+                if isDemo { .demo } else if isOn { .on } else if let problem { .problem(problem) } else { nil }
+            #expect(rows.status == status)
+            #expect(rows.cleanupLine == (isDemo ? nil : cleanup))
+            #expect(rows.showsDevices == (isOn && !isDemo))
+            #expect(rows.offersUndo == (canUndo && !isDemo))
+            #expect(rows.isEmpty == !(isDemo || isOn || canUndo || cleanup != nil || problem != nil))
+        } } }
     }
 }

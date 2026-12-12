@@ -181,7 +181,10 @@ extension DeviceSyncController: DeviceSyncTransports {
                        acceptPeer: { [weak self] hello in await self?.core.admitPhone(hello) ?? false },
                        outgoing: { [weak self] in await self?.core.macOutgoing() ?? Data() },
                        onReceive: { [weak self] hello, data in await self?.receiveFromPhone(hello, data) },
-                       onEpoch: { [weak self] _, data in await self?.receiveEpoch(data) },
+                       onEpoch: { [weak self] _, data in
+                           await self?.core.receiveEpoch(data)
+                           await self?.publish()
+                       },
                        onFailure: { [weak self] in Task { @MainActor in self?.listenerFailed() } })
     }
 
@@ -192,12 +195,5 @@ extension DeviceSyncController: DeviceSyncTransports {
         listener = nil
         listenerGroup = nil
         listenerPolicy.stopped()
-    }
-
-    /// An epoch record the main sent in place of a bundle (its close, on Off): applied
-    /// (`DeviceSyncCoordinator.receiveEpoch`), then shown.
-    func receiveEpoch(_ data: Data) async {
-        await core.receiveEpoch(data)
-        publish()
     }
 }
