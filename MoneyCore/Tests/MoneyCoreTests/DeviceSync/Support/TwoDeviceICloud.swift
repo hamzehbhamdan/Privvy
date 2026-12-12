@@ -16,6 +16,10 @@ final class SimICloud: DeviceSyncICloud {
     private(set) var token = 0
     /// The bundle last accepted: consumed next, it was merged.
     private var accepted: BundleHeader?
+    /// The records this device saved (its epoch record and seals), as it saved them: CKSyncEngine doesn't fetch its
+    /// own saves back, except in a fetch from scratch; another device's save of the same record comes down. Part of the
+    /// engine's state (a file), so a relaunch keeps it.
+    private var ownSaves: [String: ICloudPiece2] = [:]
     /// The device's clock, for the generation (milliseconds since 1970, or one more than the last).
     private let now: @MainActor () -> Date
 
@@ -52,8 +56,10 @@ final class SimICloud: DeviceSyncICloud {
 
     func publish(epoch: Data, groupID: Data) async throws {
         guard let world else { throw SimDropped() }
+        let piece = ICloudPiece2.epoch(group: ICloudRecords2.hex(groupID), payload: epoch)
         world.cloud.publish(epoch: epoch, group: groupID)
-        books.saw(ICloudRecords2.epochPrefix + ICloudRecords2.hex(groupID))
+        books.saw(piece.recordName)
+        ownSaves[piece.recordName] = piece
     }
 
     /// While deletes fail, one asked for throws and nothing changes.
@@ -72,9 +78,11 @@ final class SimICloud: DeviceSyncICloud {
             if let piece = r.piece {
                 world.cloud.put(piece)
                 books.saw(r.name)
+                ownSaves[r.name] = piece
             } else {
                 world.cloud.delete(r.name)
                 books.gone(r.name)
+                ownSaves[r.name] = nil
             }
         }
     }
@@ -140,13 +148,15 @@ final class SimICloud: DeviceSyncICloud {
     /// this device can't tell from any other.
     func refetchFromScratch() throws { try fetch(after: 0) }
 
-    /// Each record changed after `token` is known from now on; this device's own bundles' records stay out of the inbox,
-    /// a v1 record is only a name; then the deletions after it. A full fetch drops whatever it didn't see.
+    /// Each record changed after `token` is known from now on, but this device's own saves (outside a full fetch);
+    /// this device's own bundles' records stay out of the inbox, a v1 record is only a name; then the deletions after
+    /// it. A full fetch drops whatever it didn't see.
     private func fetch(after token: Int) throws {
         guard let world else { throw SimDropped() }
         books.fetchStarting()
         let changes = world.cloud.changes(since: token)
         for piece in changes.pieces {
+            if token != 0, ownSaves[piece.recordName] == piece { continue }
             books.saw(piece.recordName)
             switch piece {
             case .legacy: continue
@@ -187,6 +197,7 @@ final class SimICloud: DeviceSyncICloud {
     func forgetAll() {
         books.forgetAll()
         token = 0
+        ownSaves = [:]
         books.engineStarted(fresh: true)
     }
 
@@ -205,5 +216,6 @@ final class SimICloud: DeviceSyncICloud {
     func restore(from other: SimICloud) {
         books = other.books
         token = other.token
+        ownSaves = other.ownSaves
     }
 }
