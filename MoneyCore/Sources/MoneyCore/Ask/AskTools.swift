@@ -99,7 +99,7 @@ public struct AskTool: Sendable {
     static let named = Dictionary(uniqueKeysWithValues: all.map { ($0.name, $0) })
 
     /// Dollars as whole cents; nil past what cents hold, or for a value that isn't a finite number.
-    static func cents(dollars: Double) -> Cents? { Cents(exactly: (dollars * 100).rounded()) }
+    public static func cents(dollars: Double) -> Cents? { Cents(exactly: (dollars * 100).rounded()) }
 
     /// The tools Apple Intelligence gets.
     public static var onDeviceTools: [AskTool] { all.filter(\.onDevice) }

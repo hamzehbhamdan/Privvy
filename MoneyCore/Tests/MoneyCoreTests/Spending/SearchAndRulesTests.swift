@@ -203,6 +203,13 @@ private func parse(_ s: String) -> TransactionQuery { QueryParser.parse(s, today
         let amt = RuleValidator.make(kind: .amountRange, value: "", minDollars: 2000, maxDollars: nil, categoryID: .household, categories: cats)
         #expect(amt?.matchValue == "200000...100000000")
         #expect(RuleValidator.make(kind: .amountRange, value: "", categoryID: .household, categories: cats) == nil)
+        // An amount nothing can count is refused, never converted.
+        for dollars in [1e300, -1e300, .infinity, .nan] {
+            #expect(RuleValidator.make(kind: .amountRange, value: "", minDollars: 10, maxDollars: dollars,
+                                       categoryID: .household, categories: cats) == nil)
+            #expect(RuleValidator.make(kind: .amountRange, value: "", minDollars: dollars,
+                                       categoryID: .household, categories: cats) == nil)
+        }
         #expect(RuleValidator.make(kind: .pfcDetailed, value: "NOT_A_REAL_ONE", categoryID: .dining, categories: cats) == nil)
         let dup = RuleValidator.make(kind: .merchantContains, value: "uber eats", categoryID: .dining, categories: cats,
                                      existing: [ok!])

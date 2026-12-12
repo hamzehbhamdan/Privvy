@@ -50,15 +50,17 @@ Tapping a widget opens the matching tab through the `money://` URL scheme.
 - **Search is parser-first.** `QueryParser` (MoneyCore) reads amounts, dates, direction and category names exactly.
   When Apple Intelligence is available, `SmartSearch` asks it for the same filters and `QueryMerge` keeps only what
   is grounded in the typed text: its merchant words must appear in the request, accounts only when named, categories
-  only when the parser found none. If the merged search finds nothing but the parser's does, the parser's wins. The
+  only when the parser found none. If the merged search finds nothing but the parser's does, the parser's wins, and
+  so it does when the model gives an amount nothing can count (1e300, inf), as Ask refuses such a number. The
   model sees the request, today's date and category and account names; never transactions (spec 8.1). The filters it
   produced show as removable chips.
 - **Merchants** are a directory built from the ledger (`MerchantDirectory`): totals, usual amount, a 12-month chart, and
   "Always use…" which saves an exact-merchant rule.
 - **Rules drafted by Apple Intelligence are proposals.** "Describe a rule" turns a sentence into up to six rules,
-  each checked by `RuleValidator` and shown with what it would change (`RulePreview`) before anything is saved. Amount
-  clauses come from `RuleClauseParser` (the search parser) rather than the model, which skipped them in testing. The
-  model sees the sentence, category names and up to 30 merchant names that share a word with it.
+  each checked by `RuleValidator` and shown with what it would change (`RulePreview`) before anything is saved. An
+  amount nothing can count (1e300, inf), from the model or typed, makes no rule. Amount clauses come from
+  `RuleClauseParser` (the search parser) rather than the model, which skipped them in testing. The model sees the
+  sentence, category names and up to 30 merchant names that share a word with it.
 - **Rule priority follows specificity** (`RulePriority.suggested`): exact merchant 50, merchant contains 51–70 (longer
   text wins), amount 80, bank category 85, account 90. A new merchant rule replaces an older rule for the same
   merchant text instead of being outranked by it.

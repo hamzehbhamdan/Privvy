@@ -43,11 +43,11 @@ enum SmartSearch {
     /// finds nothing while the parser's does, the parser's reading is used.
     static func interpret(_ text: String, insights: Insights) async -> Outcome {
         let parsed = QueryParser.parse(text, today: insights.today, categories: insights.ledger.categories)
-        guard AIAvailability.isAvailable, let intent = await ask(text, insights: insights) else {
+        guard AIAvailability.isAvailable, let intent = await ask(text, insights: insights),
+              let model = query(from: intent, insights: insights) else {
             return Outcome(query: parsed, usedModel: false)
         }
-        let merged = QueryMerge.combine(parsed: parsed, model: query(from: intent, insights: insights),
-                                        request: text, accounts: insights.ledger.accounts)
+        let merged = QueryMerge.combine(parsed: parsed, model: model, request: text, accounts: insights.ledger.accounts)
         guard merged != parsed else { return Outcome(query: parsed, usedModel: false) }
         let name = { (id: CategoryID) in insights.category(id).name }
         let rows = insights.summary.rows
@@ -59,19 +59,18 @@ enum SmartSearch {
     }
 
     /// Pure: validates the model's answer and turns it into a query. Unknown categories and accounts are dropped,
-    /// impossible dates fall back to no period.
-    static func query(from i: SearchIntent, insights: Insights) -> TransactionQuery {
+    /// impossible dates fall back to no period, and a negative amount is dropped. Nil when an amount is one nothing
+    /// can count (`AskTool.cents(dollars:)`): the answer is unusable, as a tool call with that number is a bad request.
+    static func query(from i: SearchIntent, insights: Insights) -> TransactionQuery? {
         let today = insights.today
         let known = Set(insights.ledger.categories.map(\.id))
         var q = TransactionQuery()
         q.text = i.words.trimmingCharacters(in: .whitespacesAndNewlines)
         q.categoryIDs = i.categoryIDs.map { CategoryID($0) }.filter { known.contains($0) && $0 != .uncategorized }
-        func cents(_ d: Double?) -> Cents? {
-            guard let d, d.isFinite, d >= 0 else { return nil }
-            return Cents((d * 100).rounded())
-        }
-        q.minCents = cents(i.minDollars)
-        q.maxCents = cents(i.maxDollars)
+        let amounts = [i.minDollars, i.maxDollars].compactMap { $0 }
+        guard amounts.allSatisfy({ AskTool.cents(dollars: $0) != nil }) else { return nil }
+        q.minCents = i.minDollars.flatMap { $0 >= 0 ? AskTool.cents(dollars: $0) : nil }
+        q.maxCents = i.maxDollars.flatMap { $0 >= 0 ? AskTool.cents(dollars: $0) : nil }
         if let lo = q.minCents, let hi = q.maxCents, lo > hi { (q.minCents, q.maxCents) = (hi, lo) }
         q.direction = QueryDirection(rawValue: i.direction) ?? .any
         switch i.period {

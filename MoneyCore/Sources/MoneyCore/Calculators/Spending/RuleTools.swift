@@ -134,7 +134,8 @@ public enum RuleValidator {
 
     /// Returns a ready-to-save rule, or nil when the proposal is unusable.
     /// - merchant kinds: the value is normalized and must have at least 2 characters.
-    /// - amount: dollars, at least one bound, not negative; stored in cents as "min...max" (Plaid sign, money out).
+    /// - amount: dollars, at least one bound, not negative, and no more than cents hold (`AskTool.cents(dollars:)`);
+    ///   stored in cents as "min...max" (Plaid sign, money out).
     /// - category must be a known, assignable category.
     public static func make(kind: RuleMatchKind, value: String, minDollars: Double? = nil, maxDollars: Double? = nil,
                             categoryID: CategoryID, categories: [Category], existing: [Rule] = []) -> Rule? {
@@ -148,8 +149,8 @@ public enum RuleValidator {
         case .amountRange:
             guard minDollars != nil || maxDollars != nil else { return nil }
             let lo = minDollars ?? 0, hi = maxDollars ?? 1_000_000
-            guard lo >= 0, hi >= 0, lo.isFinite, hi.isFinite else { return nil }
-            let a = Cents((min(lo, hi) * 100).rounded()), b = Cents((max(lo, hi) * 100).rounded())
+            guard lo >= 0, hi >= 0, let a = AskTool.cents(dollars: min(lo, hi)),
+                  let b = AskTool.cents(dollars: max(lo, hi)) else { return nil }
             matchValue = "\(a)...\(b)"
         case .pfcDetailed:
             let v = value.uppercased().trimmingCharacters(in: .whitespaces)
