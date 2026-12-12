@@ -114,9 +114,12 @@ public protocol DeviceSyncScreen: AnyObject {
     func newerFormatGone()
 }
 
-/// This device's transports, as the group's keys change.
+/// This device's transports, as the group's keys change: its Nearby side and its iCloud side.
+public typealias DeviceSyncTransports = DeviceSyncNearbySide & DeviceSyncICloudSide
+
+/// Nearby, and the joins that run over a direct local connection.
 @MainActor
-public protocol DeviceSyncTransports: AnyObject {
+public protocol DeviceSyncNearbySide: AnyObject {
     /// The Nearby listener answers to the group's keys of now: one made for other keys (an older epoch, a group left)
     /// stops at once.
     func restartListener()
@@ -126,17 +129,6 @@ public protocol DeviceSyncTransports: AnyObject {
     /// running is on other keys, failed or went stale (a healthy one is left alone: restarting drops an exchange under
     /// way); with nothing to listen for, one running stops.
     func listen(_ wanted: (group: SyncGroup, me: NearbySessionHello)?) async
-    /// Before leaving iCloud for another transport: the main's recovery key goes off (its seals are iCloud's only).
-    /// False if it's still on, so iCloud isn't left.
-    func turnRecoveryOffToLeaveICloud() async -> Bool
-    /// This device's own bundles come down from iCloud, and the iCloud transport stops.
-    func leaveICloud() async
-    /// A group's recovery seals must go from iCloud: owed (saved, with the account they're in) first, then tried now.
-    func oweRecoverySeals(of groupID: Data) async
-    /// The main's close of its group, into iCloud as the group's epoch record through the transport still running;
-    /// never into a group already stopped, nor one deleted from iCloud (it would put its record back). A failure is
-    /// logged.
-    func publishClose(_ record: EpochRecord, groupID: Data) async
     /// The main's close of its group, to the other device over Nearby: best-effort, on the keys of the epoch it
     /// closes, and Off never waits on a device that isn't there.
     func deliverClose(_ record: EpochRecord, group: SyncGroup, hello: NearbySessionHello) async
@@ -148,9 +140,28 @@ public protocol DeviceSyncTransports: AnyObject {
         -> (NearbySessionHello, Data)
 }
 
+/// Leaving iCloud, and what a group leaves there as it closes. The cycle's own iCloud steps go through
+/// `DeviceSyncICloud`.
+@MainActor
+public protocol DeviceSyncICloudSide: AnyObject {
+    /// Before leaving iCloud for another transport: the main's recovery key goes off (its seals are iCloud's only).
+    /// False if it's still on, so iCloud isn't left.
+    func turnRecoveryOffToLeaveICloud() async -> Bool
+    /// This device's own bundles come down from iCloud, and the iCloud transport stops.
+    func leaveICloud() async
+    /// A group's recovery seals must go from iCloud: owed (saved, with the account they're in) first, then tried now.
+    func oweRecoverySeals(of groupID: Data) async
+    /// The main's close of its group, into iCloud as the group's epoch record through the transport still running;
+    /// never into a group already stopped, nor one deleted from iCloud (it would put its record back). A failure is
+    /// logged.
+    func publishClose(_ record: EpochRecord, groupID: Data) async
+}
+
 /// What a cycle runs on, apart from the state and the keyring: whether the app lets one run, the bundles that arrived,
 /// and the reads and writes `DeviceSyncApply` makes. The app's `DeviceSyncController` keeps them; each device of the
-/// two-device simulation keeps its own.
+/// two-device simulation keeps its own. A few only keep the books of the app's cycle queue and problem line, which the
+/// simulation doesn't run, so they do little or nothing there: `exchangeWentThrough`, `fetchedFromICloud`,
+/// `stopAskingForCycles`, `recoverySeals(saved:)` and `cyclesStartAfresh`.
 @MainActor
 public protocol DeviceSyncCycleHost: AnyObject {
     /// The app lets a cycle run now, apart from the mode and the state (which the coordinator checks): it's set up,
