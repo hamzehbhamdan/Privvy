@@ -637,17 +637,21 @@ final class AppModel {
         await deviceSync.backgroundCycle(deadline: deadline)
     }
 
-    /// Sends merchants the rules couldn't place to the on-device model, then applies high and medium answers.
+    /// Sends merchants the rules couldn't place to the on-device model, then applies high and medium answers. Answers
+    /// that come back after the other session (a demo, or the real data) took the screen are about its merchants, so
+    /// they're dropped.
     func categorizeWithModel() async {
         let pending = needsModelMerchants.filter { !askedModel.contains($0) }
         guard !pending.isEmpty, !isCategorizing, AIAvailability.isAvailable else { return }
         isCategorizing = true
         defer { isCategorizing = false }
+        let store = session.store
         askedModel.formUnion(pending.prefix(100))
         let result = await MerchantCategorizer.categorize(merchants: Array(pending.prefix(100)), ledger: ledger)
+        guard session.store === store else { return }
         let reviewed = Set(result.review.map(\.normalizedMerchant))
         aiReview = aiReview.filter { !reviewed.contains($0.normalizedMerchant) } + result.review
-        if !result.apply.isEmpty { await saveMerchantMappings(result.apply) }
+        if !result.apply.isEmpty { await saveMerchantMappings(result.apply, to: store) }
     }
 
     // MARK: Linking
@@ -698,19 +702,21 @@ final class AppModel {
             show("Wait for the sync to finish, then try again.")
             return
         }
+        // Taken once, as the bank is: what follows the removal never follows the screen into or out of a demo.
+        let store = session.store, demo = isDemo
         do {
             switch ownership(of: id).removal(plaidHere: plaidHere) {
             case .onIPhone:
                 show("Do this on your iPhone.")
                 return
             case .here:
-                try await session.store.deleteItem(id: id)
+                try await store.deleteItem(id: id)
             case .atPlaid:
                 guard let engine else { show(Self.missingKeys); return }
                 try await engine.removeItem(id: id)
             }
             // The other device removes it too (never for the demo's banks).
-            if !isDemo {
+            if !demo {
                 deviceSync.recordRemoval(itemID: id)
                 await deviceSync.bankLoginsChanged()
             }
@@ -827,14 +833,15 @@ final class AppModel {
     /// Saves an edit from the transaction sheet. `category` is set only when the user changed it or chose "Always"
     /// (a category saved here is pinned as the user's own); `note` is set only when it changed, and "" clears it.
     func saveTransactionEdit(_ transaction: Transaction, category: CategoryID?, note: String?, always: Bool) async {
+        let store = session.store
         do {
             if let category {
-                try await session.store.setTransactionCategory(id: transaction.id, categoryID: category, note: note)
+                try await store.setTransactionCategory(id: transaction.id, categoryID: category, note: note)
                 if always {
-                    try await session.store.upsertRule(Categorizer.ruleForAlways(transaction, category: category))
+                    try await store.upsertRule(Categorizer.ruleForAlways(transaction, category: category))
                 }
             } else if let note {
-                try await session.store.setTransactionNote(id: transaction.id, note: note)
+                try await store.setTransactionNote(id: transaction.id, note: note)
             } else {
                 return
             }
@@ -939,17 +946,18 @@ final class AppModel {
         }
     }
 
-    func saveMerchantMappings(_ mappings: [MerchantMapping]) async {
-        try? await session.store.upsertMerchantMappings(mappings)
+    func saveMerchantMappings(_ mappings: [MerchantMapping], to store: StoreActor) async {
+        try? await store.upsertMerchantMappings(mappings)
         await recompute()
     }
 
     /// Saves new or edited rules, then recategorizes. A merchant rule replaces any earlier rule for the same merchant text.
     func saveRules(_ rules: [Rule]) async {
+        let store = session.store, saved = ledger.rules
         do {
             for r in rules {
-                for old in Self.replacedRules(by: r, in: ledger.rules) { try await session.store.deleteRule(id: old.id) }
-                try await session.store.upsertRule(r)
+                for old in Self.replacedRules(by: r, in: saved) { try await store.deleteRule(id: old.id) }
+                try await store.upsertRule(r)
             }
             await recompute()
             show(rules.count == 1 ? "Rule saved" : "\(rules.count) rules saved")
@@ -991,7 +999,7 @@ final class AppModel {
     func confirmMerchant(_ merchant: String, as category: CategoryID) async {
         aiReview.removeAll { $0.normalizedMerchant == merchant }
         await saveMerchantMappings([MerchantMapping(normalizedMerchant: merchant, categoryID: category, source: .user,
-                                                    confidence: .high, updatedAt: Date())])
+                                                    confidence: .high, updatedAt: Date())], to: session.store)
     }
 
     /// Asks the model again about every merchant still uncategorized, including ones it was unsure about. With
@@ -1018,6 +1026,8 @@ final class AppModel {
         let all = Array(Set(merchants))
         guard ollama.usable, !isCategorizing else { return }
         guard !all.isEmpty else { show("Nothing to sort"); return }
+        // `merchants` are this session's: answers that come back after the other one took the screen are dropped.
+        let store = session.store
         isCategorizing = true
         sortingProgress = SortingProgress(done: 0, total: all.count)
         defer {
@@ -1035,12 +1045,13 @@ final class AppModel {
         let result = await MerchantCategorizer.categorize(merchants: all, ledger: ledger, engine: ollama.engine) { done, total in
             self.sortingProgress = SortingProgress(done: done, total: total)
         }
+        guard session.store === store else { return }
         // An unsure answer that agrees with the category already there needs no look.
         let asked = Set(all)
         aiReview = aiReview.filter { !asked.contains($0.normalizedMerchant) }
             + result.review.filter { before[$0.normalizedMerchant] != $0.categoryID }
         let updates = result.apply.filter { before[$0.normalizedMerchant] != $0.categoryID }
-        if !updates.isEmpty { await saveMerchantMappings(updates) }
+        if !updates.isEmpty { await saveMerchantMappings(updates, to: store) }
         let name = ollama.engine.name
         let placed = updates.filter { before[$0.normalizedMerchant] == nil }.count
         let changed = updates.count - placed
@@ -1072,14 +1083,15 @@ final class AppModel {
     }
 
     func importBackup(from url: URL, password: String) async throws {
+        let store = session.store, demo = isDemo
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
         let data = try Data(contentsOf: url)
         let payload = try await Task.detached { try BackupCodec.decode(data, password: password) }.value
-        let before = isDemo ? [] : try await session.store.loadItems()
-        try await session.store.importPayload(payload)
+        let before = demo ? [] : try await store.loadItems()
+        try await store.importPayload(payload)
         // What this device owned and the backup doesn't hold: the other device lets its copy go.
-        if !isDemo { deviceSync.restoredBackup(before: before, after: try await session.store.loadItems()) }
+        if !demo { deviceSync.restoredBackup(before: before, after: try await store.loadItems()) }
         try await reload()
         show("Backup restored. Sign in to each bank again to resume syncing.")
     }
