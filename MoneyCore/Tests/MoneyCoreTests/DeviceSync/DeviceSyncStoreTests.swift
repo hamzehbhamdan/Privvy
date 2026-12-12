@@ -49,9 +49,9 @@ import Testing
     }
 
     /// Sync starts from saves, and every save says where it came from. The person's edits to everything synced in the
-    /// store (transactions, rules, budgets, manual assets, a bank linked or removed) start a send, and so do Recompute's
-    /// own writes; what sync wrote from the other device (a merge, a restore from the recovery copy) never does; a plain
-    /// read of the store saves nothing.
+    /// store (transactions, rules, budgets, manual assets, a bank linked or removed) start a send, and so does every
+    /// save a recompute makes; what sync wrote from the other device (a merge, a restore from the recovery copy) never
+    /// does; a plain read of the store saves nothing.
     @Test func savesSayWhereTheyCameFromAndOnlySyncsOwnStartNoSend() async throws {
         let store = try makeStore()
         let heard = OSAllocatedUnfairLock<[StoreSaveOrigin]>(initialState: [])
@@ -77,7 +77,7 @@ import Testing
 
         _ = try await Recompute.run(store: store, today: DayKey(2026, 12, 3), now: t0)
         let recompute = take()
-        #expect(recompute.contains(.recompute) && recompute.allSatisfy(\.startsASend))
+        #expect(!recompute.isEmpty && recompute.allSatisfy { $0 == .user })
 
         try await store.importPayload(fullPayload("b"), keepingLinked: [:], origin: .merge)
         #expect(take() == [.merge] && !StoreSaveOrigin.merge.startsASend)

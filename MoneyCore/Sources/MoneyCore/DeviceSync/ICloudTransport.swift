@@ -359,16 +359,10 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
         return error.code == .unknownItem || error.code == .zoneNotFound
     }
 
-    /// The groups (hex) that hold at least one manifest or chunk in the zone, as last fetched.
-    public func groupsWithBundles() -> Set<String> {
-        state.withLock { s in
-            Set(s.books.ledger.serverNames.compactMap { name -> String? in
-                switch ICloudRecords2.parse(name: name) {
-                case .manifest(let g, _)?, .chunk(let g, _, _)?: g
-                default: nil
-                }
-            })
-        }
+    /// The groups (hex) other than `current` that hold bundles in the zone, as last fetched
+    /// (`DeviceSyncRestore.unreadableGroups`).
+    public func unreadableGroups(current: Data?) -> Set<String> {
+        state.withLock { DeviceSyncRestore.unreadableGroups(among: $0.books.ledger.serverNames, current: current) }
     }
 
     /// The format of a manifest of `group` in the inbox that this version can't read, if there's one.

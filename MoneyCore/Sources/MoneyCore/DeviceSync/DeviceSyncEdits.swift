@@ -204,8 +204,6 @@ public struct StampBook: Codable, Sendable {
     public var stamps: [String: SyncStamp]
     public var maxSeen: Date
 
-    public static let tombstoneRetention: TimeInterval = 180 * 86_400
-
     public init(stamps: [String: SyncStamp] = [:], maxSeen: Date = SyncStamp.baselineDate) {
         self.stamps = stamps
         self.maxSeen = maxSeen
@@ -259,9 +257,5 @@ public struct StampBook: Codable, Sendable {
     public mutating func adopt(_ key: String, _ stamp: SyncStamp) {
         stamps[key] = stamp
         maxSeen = max(maxSeen, stamp.editedAt)
-    }
-
-    public mutating func prune(tombstonesBefore cutoff: Date) {
-        stamps = stamps.filter { !($0.value.deleted && $0.value.editedAt < cutoff) }
     }
 }

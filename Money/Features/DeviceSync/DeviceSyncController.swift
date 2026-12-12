@@ -93,8 +93,6 @@ final class DeviceSyncController {
     /// Whether iCloud confirmed the recovery seals of the group's current epoch (final review, I4): the recovery row
     /// says "not saved to iCloud yet" until it has. Only the main seals; another device can't tell, so it's true there.
     var recoverySaved = true
-    /// This device can hold the bank links (not a Mac), so it leads a group: it's the main of any group it makes.
-    var canHoldBankLinks: Bool { core.canHoldBankLinks }
     /// The join code this device shows, and its seconds left. Nil once it's taken (`joinWaiting`), once it ran out
     /// (`joinProblem` says "Code expired · Show a new code"), or when none is shown.
     var joinCode: (text: String, secondsLeft: Int)?
@@ -141,6 +139,7 @@ final class DeviceSyncController {
         didSet { core.host = app }
     }
     @ObservationIgnored var started = false
+    /// A demo is on (`start`, `pause`) until `resume`: no trigger asks for a cycle meanwhile.
     @ObservationIgnored var paused = false
     @ObservationIgnored var iCloudSignedOut = false
     /// A bundle came through iCloud from a device of the other kind that this one isn't bound to.
@@ -155,22 +154,12 @@ final class DeviceSyncController {
         get { core.state }
         set { core.state = newValue }
     }
-    var stateDamaged: Bool {
-        get { core.stateDamaged }
-        set { core.stateDamaged = newValue }
-    }
     /// This cycle: a build committed or a merge went through (the files could be read).
     @ObservationIgnored var filesReadThisCycle = false
     /// This cycle: something couldn't be read until an unlock.
     @ObservationIgnored var filesUnreadableThisCycle = false
     /// Beside the store: the real profile's, or the sync test profile's (`AppProfile`).
     @ObservationIgnored lazy var files: DeviceSyncFiles? = try? AppProfile.deviceSyncFiles()
-    /// The keyring as last read or written (nil before the first read, or after a read failed: read again).
-    /// Observed: Settings' restore row waits on it (an iPhone's first unlock).
-    var keyringRead: Result<SyncKeyring?, Error>? {
-        get { core.keyringRead }
-        set { core.keyringRead = newValue }
-    }
     @ObservationIgnored var transport: ICloudTransport?
     /// The owed iCloud deletes are being tried (`settleICloudDeletes`).
     @ObservationIgnored var settlingDeletes = false
@@ -214,20 +203,14 @@ final class DeviceSyncController {
     @ObservationIgnored var nearbyTimeout = DeviceSyncController.nearbyTimeout
     /// One cycle or action at a time: `core`'s, which keeps the changes made outside a cycle while one runs.
     var gate: DeviceSyncSerialGate { core.gate }
-    /// What the other device was last sent and has (`core`'s).
-    var peerView: DeviceSyncPeerView {
-        get { core.peerView }
-        set { core.peerView = newValue }
-    }
     @ObservationIgnored var inbox: [Inbound] = []
     /// Bundles merged while the phone was locked, to merge again once it's unlocked (`holdForUnlock`).
     @ObservationIgnored var heldForUnlock: [Inbound] = []
     /// The cycles, one at a time through `gate`: what's asked for, their numbers (so Sync now waits for its own and a
     /// background deadline stops just its own), and the backoff of failed exchanges.
     @ObservationIgnored lazy var cycles = DeviceSyncCycleQueue(gate: gate,
-                                                               canRun: { [weak self] in self?.canRun ?? false },
+                                                               canRun: { [weak self] in self?.core.canRun ?? false },
                                                                cycle: { [weak self] work in await self?.cycle(work) })
-    @ObservationIgnored var debounce: Task<Void, Never>?
     @ObservationIgnored var saveChain: Task<Void, Error>?
     @ObservationIgnored var observers: [NSObjectProtocol] = []
     /// The three shared settings as last seen, so a change to one of them (and nothing else) is sent.
@@ -264,13 +247,10 @@ final class DeviceSyncController {
         installObservers()
         // What's saved in the store is sent, but never back what sync wrote from the other device. So is a place list
         // the person saves or forgets.
-        let saved: @Sendable (StoreSaveOrigin) -> Void = { [weak self] origin in
-            guard origin.startsASend else { return }
-            Task { @MainActor in self?.noteLocalChange() }
-        }
         let listsChanged: @Sendable () -> Void = { [weak self] in
             Task { @MainActor in self?.noteLocalChange() }
         }
+        let saved: @Sendable (StoreSaveOrigin) -> Void = { if $0.startsASend { listsChanged() } }
         let store = app.syncedStore, matcher = app.syncedMerchantMatcher
         Task {
             await store.setOnSave(saved)
@@ -291,7 +271,7 @@ final class DeviceSyncController {
     /// it brought count as received (and keep their categories) from the first recompute on
     /// (`DeviceSyncCoordinator.settleAtLaunch`).
     func settleAtLaunch(app: AppModel) async {
-        guard !started, isOn, !app.isDemo, journalFileExists() else { return }
+        guard !started, isOn, journalFileExists() else { return }
         self.app = app
         // It can't be settled yet (a locked iPhone): the items that merge brought count as received meanwhile, for as
         // long as its journal is there (`publish` keeps them).
@@ -306,7 +286,6 @@ final class DeviceSyncController {
     func pause() async {
         guard !paused else { return }
         paused = true
-        debounce?.cancel()
         cycles.cancelRetry()
         listenerRetry?.cancel()
         guard await gate.enter() else { return }
@@ -316,7 +295,7 @@ final class DeviceSyncController {
 
     /// The demo ended.
     func resume() {
-        guard paused, started, let app, !app.isDemo else { return }
+        guard paused, started else { return }
         paused = false
         activate()
     }
@@ -327,7 +306,7 @@ final class DeviceSyncController {
     func activate(reach: Bool = true) {
         guard core.activate() else { return }
         registerForPushIfNeeded()
-        if reach { request { $0.exchange = true } }
+        if reach { cycles.request { $0.exchange = true } }
     }
 
     private func installObservers() {
@@ -352,22 +331,23 @@ final class DeviceSyncController {
     }
 
     private func becameActive() {
+        cycles.cameToFront()
         Task { await settleICloudDeletes(now: false) }
         readKeyringIfNeeded()
-        guard isOn, !paused, let app, !app.isDemo else { return }
+        guard isOn, !paused, app != nil else { return }
         cycles.resetRetries()
-        request { $0.exchange = true }
+        cycles.request { $0.exchange = true }
     }
 
     /// iPhone: the phone was unlocked, so the extras' files can be read again. What waited (a delivery, a change, a
     /// failed exchange) goes now: fetch or reach the Mac, then merge.
     private func unlocked() {
         readKeyringIfNeeded()
-        guard isOn, !paused, let app, !app.isDemo else { return }
+        guard isOn, !paused, app != nil else { return }
         // The keyring couldn't be read while locked: it can now.
-        if !keyringIsRead { reloadGroup() }
+        if !core.keyringIsRead { reloadGroup() }
         cycles.resetRetries()
-        request { $0.exchange = true; $0.merge = true }
+        cycles.request { $0.exchange = true; $0.merge = true }
     }
 
     /// One of the three shared settings changed here (any other default is ignored). Compared once the code that
@@ -385,22 +365,17 @@ final class DeviceSyncController {
 
     // MARK: Triggers
 
-    /// Something changed here (a save in the store, a value kept outside it): three seconds later (or after the last of
-    /// a burst), send it if the other device lacks it.
+    /// Something changed here (a save in the store, a value kept outside it): sent if the other device lacks it, once
+    /// things are quiet (`DeviceSyncCycleQueue.noteChange`).
     func noteLocalChange() {
-        guard isOn, !paused, let app, !app.isDemo else { return }
-        debounce?.cancel()
-        debounce = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(3))
-            guard !Task.isCancelled else { return }
-            self?.request { $0.send = true }
-        }
+        guard isOn, !paused, let app else { return }
+        cycles.noteChange { [weak app] in app?.isRefreshingBanks ?? false }
     }
 
     /// Sync now (Accounts' Sync, ⌘R, the Mac's scheduled activity). On the Mac with Nearby, makes sure the listener
     /// is running: the iPhone is the one that connects. Returns once the cycle that does it is done.
     func syncNow() async {
-        guard isOn, !paused, let app, !app.isDemo else { return }
+        guard isOn, !paused, app != nil else { return }
         cycles.resetRetries()
         await cycles.requestAndWait { $0.exchange = true; $0.userStarted = true }
     }
@@ -411,26 +386,18 @@ final class DeviceSyncController {
     /// for meanwhile, still run (`DeviceSyncCycleQueue.requestInBackground`). Never throws, so the refresh's result
     /// stands.
     func backgroundCycle(deadline: Date) async {
-        guard isOn, !paused, let app, !app.isDemo else { return }
+        guard isOn, !paused, app != nil else { return }
+        cycles.holdChanges()
         guard let timeout = DeviceSyncCycleQueue.backgroundExchangeTimeout(deadline: deadline, now: Date()) else { return }
-        // This cycle sends what the refresh saved: none is asked for after the background task.
-        debounce?.cancel()
         nearbyTimeout = .seconds(timeout)
         defer { nearbyTimeout = Self.nearbyTimeout }
         await cycles.requestInBackground(deadline: deadline)
     }
 
-    /// Asks for a cycle (`DeviceSyncCycleQueue.request`).
-    func request(_ add: (inout DeviceSyncWork) -> Void) {
-        cycles.request(add)
-    }
-
-    var canRun: Bool { core.canRun }
-
     // MARK: One cycle
 
     private func cycle(_ work: DeviceSyncWork) async {
-        guard canRun, loadState() != nil else { return }
+        guard core.canRun, core.loadState() != nil else { return }
         isSyncing = true
         filesReadThisCycle = false
         filesUnreadableThisCycle = false
@@ -441,7 +408,7 @@ final class DeviceSyncController {
             if filesReadThisCycle, !filesUnreadableThisCycle, lastProblem == Self.filesUnavailableMessage { clearProblem() }
         }
         // A keyring that couldn't be read (a locked iPhone) is read again.
-        if !keyringIsRead { reloadGroup() }
+        if !core.keyringIsRead { reloadGroup() }
         // An apply cut short (the app quit mid-merge) is settled before anything reads the stamps.
         guard await settle() else { return }
         // Unlocked now: what was merged while locked is merged again, so the folders it couldn't take come in.
@@ -481,14 +448,11 @@ final class DeviceSyncController {
         }
     }
 
-    /// The step a cycle failed in, for the log.
-    typealias Phase = DeviceSyncCoordinator.Phase
-
     /// Logs an error with its step and code only. A damaged journal stops sync like a damaged state does.
-    func failed(_ error: Error, in phase: Phase) {
+    func failed(_ error: Error, in phase: DeviceSyncCoordinator.Phase) {
         let code = Self.code(error)
         if error is DeviceSyncJournal.Damaged {
-            stateDamaged = true
+            core.stateDamaged = true
             setProblem(Self.damagedMessage)
             log.error("sync journal damaged")
             return
@@ -505,24 +469,20 @@ final class DeviceSyncController {
     static var filesUnavailableMessage: String { sentence(for: DeviceSyncError.filesUnavailable, during: .syncing) }
 
     // MARK: Writers of the state Settings shows
+    // setProblem, countAsReceived, publish and setFirstSyncMessage are DeviceSync's own; views call
+    // setMode/turnOff/scanned/showJoinCode/syncNow/undoFirstSync.
 
-    /// For DeviceSync's own use; views call setMode/turnOff/scanned/showJoinCode/syncNow/undoFirstSync.
     func setProblem(_ text: String?) {
         lastProblem = text
     }
 
-    /// For DeviceSync's own use; views call setMode/turnOff/scanned/showJoinCode/syncNow/undoFirstSync.
-    func saveMode(_ m: DeviceSyncMode) { core.saveMode(m) }
-
     /// Just before a merge reaches the store: the items it brings count as received from here on, so a recompute
     /// that runs meanwhile leaves their categories alone.
-    /// For DeviceSync's own use; views call setMode/turnOff/scanned/showJoinCode/syncNow/undoFirstSync.
     func countAsReceived(_ ids: Set<String>) {
         guard isOn else { return }
         receivedItemIDs.formUnion(ids)
     }
 
-    /// For DeviceSync's own use; views call setMode/turnOff/scanned/showJoinCode/syncNow/undoFirstSync.
     func publish() {
         lastSyncedAt = state?.lastSyncAt
         peerName = state?.peerDeviceID == nil ? nil : otherDevice
@@ -572,7 +532,6 @@ final class DeviceSyncController {
         iCloudAvailable = await ICloudTransport.accountStatus() == .available
     }
 
-    /// For DeviceSync's own use; views call setMode/turnOff/scanned/showJoinCode/syncNow/undoFirstSync.
     func setFirstSyncMessage(_ message: String?) {
         firstSyncMessage = message
         if let message {

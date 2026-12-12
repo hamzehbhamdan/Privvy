@@ -2,7 +2,7 @@ import MoneyCore
 import SwiftUI
 
 // Settings › Sync on both devices. Views read the controller's state and change sync only through its actions:
-// setMode, turnOff, scanned, showJoinCode, answerAdd, removeDevice, leave, unpair, syncNow, undoFirstSync (and
+// setMode, turnOff, scanned, showJoinCode, answerAdd, removeDevice, leave, syncNow, undoFirstSync (and
 // checkICloud, dismissFirstSyncMessage).
 
 /// Stable names for the sync controls, for UI checks.
@@ -249,7 +249,7 @@ struct DeviceSyncSection: View {
                         .font(Typography.tiny).foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if sync.canOfferRestore && !app.isDemo {
+                if sync.canOfferRestore {
                     Button(DeviceSyncWording.Keys.restoreTitle) { restoring = true }
                         .buttonStyle(.pillGhost)
                         .accessibilityIdentifier(DeviceSyncID.restoreRow)

@@ -40,11 +40,6 @@ public struct DeviceSyncTestProfile: Equatable, Sendable {
             .appendingPathComponent(Self.storeFileName)
     }
 
-    /// Sync's own files: state, undo copy, CloudKit state (and the files beside it) and the journal.
-    public func syncFiles(base: URL) -> DeviceSyncFiles {
-        DeviceSyncFiles(directory: supportDirectory(base: base))
-    }
-
     /// Where sync's keyring is kept: its own Keychain item in the test profile, under the test service.
     public func keyringStore() -> KeychainSyncKeyringStore {
         isActive ? KeychainSyncKeyringStore(service: Self.keychainService) : KeychainSyncKeyringStore()

@@ -217,7 +217,7 @@ extension DeviceSyncController {
             addRefused = .refused(line: DeviceSyncWording.fallback)
             return false
         case .refused(let refusal):
-            refuseAdd(refusal, joining: m)
+            addWasRefused(refusal, joining: m)
             return false
         case .ask:
             break
@@ -245,7 +245,7 @@ extension DeviceSyncController {
 
     /// The main says no without asking, or again just before the welcome: its line says what to do first. The log
     /// carries only the refusal's code.
-    func refuseAdd(_ refusal: SyncGroupRules.AddRefusal, joining m: SyncMember) {
+    func addWasRefused(_ refusal: SyncGroupRules.AddRefusal, joining m: SyncMember) {
         addRefused = .refused(line: DeviceSyncWording.addRefusal(refusal, joining: m.role))
         let code = refusal.rawValue
         log.notice("join refused, code \(code, privacy: .public)")
@@ -280,7 +280,7 @@ extension DeviceSyncController {
         defer {
             refreshGroup()
             publish()
-            request { $0.exchange = true; $0.userStarted = true }
+            cycles.request { $0.exchange = true; $0.userStarted = true }
         }
         guard await gate.enter() else { return }
         defer { gate.leave() }

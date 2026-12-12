@@ -37,9 +37,9 @@ extension DeviceSyncController {
     /// iCloud is on (carry 23), so in practice it runs from Off, as Task 13's simulation does, and turns iCloud on.
     /// Never in the sync test profile, which is barred from iCloud.
     var canRestore: Bool {
-        guard canHoldBankLinks, mode != .nearby, !AppProfile.isSyncTest, let app, !app.isDemo,
+        guard core.canHoldBankLinks, mode != .nearby, !AppProfile.isSyncTest, let app, !app.isDemo,
               !app.hasBanksLinkedHere else { return false }
-        if case .failure? = keyringRead { return false }
+        if case .failure? = core.keyringRead { return false }
         return keyring?.group == nil
     }
 
@@ -70,7 +70,7 @@ extension DeviceSyncController {
         guard await gate.enter() else { throw DeviceSyncError.cancelled }
         defer { gate.leave() }
         guard mode == .iCloud, isMain else { throw DeviceSyncError.notInGroup }
-        try rekey(recovery: .on(key))
+        try core.rekey(recovery: .on(key))
         pendingRecoveryKey = nil
         offerNewRecoveryKey = false
         await publishNewEpoch()
@@ -91,7 +91,7 @@ extension DeviceSyncController {
         pendingRecoveryKey = nil
         guard isMain, isRecoveryOn, let g = keyring?.group else { return true }
         do {
-            try rekey(recovery: .off)
+            try core.rekey(recovery: .off)
         } catch {
             failed(error, in: .group)
             return false
@@ -135,7 +135,7 @@ extension DeviceSyncController {
             gate.leave()
         }
         // Read now: a keyring that can't be read, or one with a group, is never restored over.
-        guard try currentKeyring()?.group == nil, canRestore else { throw DeviceSyncError.notInGroup }
+        guard try core.currentKeyring()?.group == nil, canRestore else { throw DeviceSyncError.notInGroup }
         if wasOff {
             await checkICloud()
             if iCloudAvailable != true {
@@ -224,7 +224,7 @@ extension DeviceSyncController {
                                                                       extras: written, owed: current.iCloudOwed),
                                        from: mainBundle)
         restored.stamps.maxSeen = max(restored.stamps.maxSeen, mainBundle.createdAt)
-        try await commitNow(restored, since: seq)
+        try await core.commitNow(restored, since: seq)
         try? await app.reload()
         let relinkCount = plan.relink.count
         log.notice("restored with the recovery key, relink count \(relinkCount, privacy: .public)")
@@ -233,18 +233,18 @@ extension DeviceSyncController {
         if wasOff {
             if let files { DeviceSyncUndo.delete(at: files.undo) }
             AppProfile.defaults.removeObject(forKey: Self.undoStartedKey)
-            saveMode(.iCloud)
+            core.saveMode(.iCloud)
             setProblem(nil)
             strayDeviceSeen = false
             unreadableFolders = []
-            peerView = DeviceSyncPeerView()
+            core.peerView = DeviceSyncPeerView()
             registerForPushIfNeeded()
         }
         core.iCloudRun.fetched = true
         for bundle in others where bundle.role != role { inbox.append(Inbound(bundle: bundle, waiter: nil)) }
         if !inbox.isEmpty { await mergeArrived() }
         reloadGroup()
-        do { try createGroupIfLeading() } catch { failed(error, in: .group) }
+        do { try core.createGroupIfLeading() } catch { failed(error, in: .group) }
         refreshGroup()
         await core.publishEpoch(t)
 
@@ -253,7 +253,7 @@ extension DeviceSyncController {
         offerNewRecoveryKey = true
         await app.recompute()
         publish()
-        request { $0.exchange = true }
+        cycles.request { $0.exchange = true }
     }
 
     /// The restore's state, carrying on the old main's engine ID and session (carry 9): the stamps the restore gave the
@@ -278,7 +278,7 @@ extension DeviceSyncController {
     func noteOldCopies(_ t: ICloudTransport) {
         guard isMain, let g = keyring?.group else { return }
         if case .afterRestore? = oldCopyPrompt { return }
-        let unreadable = t.groupsWithBundles().subtracting([Self.hex(g.groupID)]).subtracting(oldCopiesKept)
+        let unreadable = t.unreadableGroups(current: g.groupID).subtracting(oldCopiesKept)
         let prompt: OldCopyPrompt? = unreadable.isEmpty ? nil : .unreadable(unreadable)
         if oldCopyPrompt != prompt { oldCopyPrompt = prompt }
     }

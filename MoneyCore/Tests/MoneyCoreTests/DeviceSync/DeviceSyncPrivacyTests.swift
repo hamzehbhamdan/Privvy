@@ -536,7 +536,8 @@ import Testing
             let realStore = real.storeURL(base: base), testStore = test.storeURL(base: base)
             #expect(testStore != realStore)
             #expect(!testStore.path.hasPrefix(realStore.deletingLastPathComponent().path + "/"))
-            let realFiles = real.syncFiles(base: base), testFiles = test.syncFiles(base: base)
+            let realFiles = DeviceSyncFiles(directory: real.supportDirectory(base: base))
+            let testFiles = DeviceSyncFiles(directory: test.supportDirectory(base: base))
             #expect(testFiles.directory != realFiles.directory)
             for (a, b) in [(testFiles.state, realFiles.state), (testFiles.undo, realFiles.undo),
                            (testFiles.iCloudState, realFiles.iCloudState), (testFiles.journal, realFiles.journal)] {

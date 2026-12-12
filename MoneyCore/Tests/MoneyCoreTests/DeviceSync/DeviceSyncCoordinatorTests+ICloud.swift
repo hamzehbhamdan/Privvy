@@ -219,6 +219,33 @@ extension DeviceSyncCoordinatorTests {
         #expect(waiting().contains(world.identity(mac)) && !waiting().contains(outsider) && world.refused > refused)
     }
 
+    /// A member's bundle this device won't take (from a device of the other kind it isn't bound to) is called a stray,
+    /// consumed and not queued.
+    @Test func takeICloudBundlesConsumesAStrayMembersBundle() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
+        let (phone, mac) = (world.phone, world.mac)
+        let g = try #require(world.group(mac))
+        let txn = try #require(try await phone.export().transactions.first)
+        try await phone.store.setTransactionNote(id: txn.id, note: "a note the Mac hasn't seen")
+        await phone.core.uploadThroughICloud(phone.iCloud)
+        _ = try await mac.iCloud.fetchNow()
+        func phonesWaiting() -> Bool {
+            mac.iCloud.ready(group: g.groupID).contains {
+                guard case .bundle(let manifest, _) = $0 else { return false }
+                return (try? BundleSeal.header(ofManifest: manifest).deviceID) == world.identity(phone)
+            }
+        }
+        #expect(phonesWaiting())
+        var s = mac.loadState()
+        s.peerDeviceID = "sim-iphone-other"
+        mac.saveState(s)
+        mac.heard = []
+        let refused = world.refused
+        await mac.core.takeICloudBundles(mac.iCloud)
+        #expect(mac.queued.isEmpty && !phonesWaiting() && world.refused == refused + 1)
+        #expect(mac.heard.contains(.strayBundleIgnored))
+    }
+
     /// A member's bundle of a newer epoch than this device holds waits for that epoch's record: not opened, not
     /// consumed. Once the record is applied, it opens and is queued.
     @Test func takeICloudBundlesWaitsForANewerEpoch() async throws {

@@ -60,7 +60,7 @@ extension StoreActor: LedgerStore {
     /// `Categorizer` decides which rows keep a hand-set category; this only refuses stale writes (`LedgerStore`).
     public func applyCategorization(_ results: [String: (CategoryID, CategorySource)],
                                     ifHandSetIs handSet: [String: CategoryID]?) throws {
-        try write(.recompute) {
+        try write {
             let rows = try txnsByID(Array(results.keys))
             for (id, value) in results {
                 guard let row = rows[id] else { continue }
@@ -73,7 +73,7 @@ extension StoreActor: LedgerStore {
 
     /// Replaces all transfer pairs: listed transactions get their partner id, all others are cleared.
     public func setTransferPairs(_ pairs: [String: String]) throws {
-        try write(.recompute) {
+        try write {
             let paired = try modelContext.fetch(FetchDescriptor<TxnModel>(predicate: #Predicate { $0.transferPairID != nil }))
             for row in paired where pairs[row.id] == nil { row.transferPairID = nil }
             let rows = try txnsByID(Array(pairs.keys))
@@ -83,7 +83,7 @@ extension StoreActor: LedgerStore {
 
     /// Replaces the duplicate flags: listed transactions are flagged, all others are cleared.
     public func setPossibleDuplicates(_ ids: Set<String>) throws {
-        try write(.recompute) {
+        try write {
             let flagged = try modelContext.fetch(FetchDescriptor<TxnModel>(predicate: #Predicate { $0.possibleDuplicate }))
             for row in flagged where !ids.contains(row.id) { row.possibleDuplicate = false }
             for row in try txnsByID(Array(ids)).values { row.possibleDuplicate = true }
@@ -155,7 +155,7 @@ extension StoreActor: LedgerStore {
     }
 
     public func updateAccountHistory(id: String, pending: PendingInclusion, status: HistoryStatus, reliableFrom: DayKey?) throws {
-        try write(.recompute) {
+        try write {
             guard let row = try account(id) else { throw StoreError.notFound("account") }
             row.pendingRaw = pending.rawValue
             row.historyStatusRaw = status.rawValue
@@ -197,7 +197,7 @@ extension StoreActor: LedgerStore {
 
     /// Replaces the stored check results for `accountIDs` with `checks`, so a removed anchor leaves no stale result.
     public func replaceHistoryChecks(_ checks: [HistoryCheckResult], forAccounts accountIDs: Set<String>) throws {
-        try write(.recompute) {
+        try write {
             let keep = Set(checks.map { HistoryCheckModel.key($0.accountID, $0.day.raw) })
             for row in try modelContext.fetch(FetchDescriptor<HistoryCheckModel>())
             where accountIDs.contains(row.accountID) && !keep.contains(row.key) {
@@ -292,7 +292,7 @@ extension StoreActor: LedgerStore {
 
     /// Replaces the whole net worth series.
     public func replaceNetWorthDays(_ days: [NetWorthDay]) throws {
-        try write(.recompute) {
+        try write {
             try modelContext.delete(model: NetWorthDayModel.self)
             var seen = Set<Int>()
             for d in days where seen.insert(d.day.raw).inserted { modelContext.insert(NetWorthDayModel(from: d)) }
