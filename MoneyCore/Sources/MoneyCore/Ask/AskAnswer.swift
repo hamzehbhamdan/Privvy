@@ -40,11 +40,11 @@ extension AskAnswer {
 
     /// The answer's words where nothing is shown under them (Siri, `finances ask`). Help says what Finances can answer
     /// without pointing at questions to tap, and a guess about which places count says where they're chosen instead
-    /// of pointing at the list to review ("Review the list to make it exact.").
+    /// of pointing at the list to review (`AskResult.pointers`).
     public var textAlone: String {
         if provenance == .unanswered(help: true) { return AskFallback.topics }
         if text == SmallTalk.help.reply { return SmallTalk.topics }
-        return text.replacingOccurrences(of: #"Review the list[^.]*\."#, with: Self.choosePlaces, options: .regularExpression)
+        return AskResult.pointers.reduce(text) { $0.replacingOccurrences(of: $1, with: Self.choosePlaces) }
     }
 
     /// What Siri says for an answer (nil: there was none): its words alone (`textAlone`), as sentences. Siri can't

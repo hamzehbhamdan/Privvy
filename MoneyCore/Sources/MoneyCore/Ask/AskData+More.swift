@@ -124,7 +124,7 @@ extension AskData {
         if values.allSatisfy({ $0.cents == 0 }) {
             let sentence: String
             if phrase != nil, !certain {
-                sentence = "I didn't find any \(name) purchases \(span). I match purchases by what kind of place each merchant is, so I can miss some. Review the list to add places."
+                sentence = "I didn't find any \(name) purchases \(span). I match purchases by what kind of place each merchant is, so I can miss some. " + AskResult.reviewToAddPlaces
             } else {
                 sentence = "You didn't spend anything\(on) \(span)."
             }
@@ -155,7 +155,7 @@ extension AskData {
         var detailPlaces = ""
         if phrase != nil, !certain {
             let lead = "I can't be sure I found every \(name) purchase. Here's what you spent each month at the places I matched to \(name):"
-            sentence = lead + "\n" + lines.joined(separator: "\n") + (facts.isEmpty ? "" : "\n" + facts) + "\nReview the list to make it exact."
+            sentence = lead + "\n" + lines.joined(separator: "\n") + (facts.isEmpty ? "" : "\n" + facts) + "\n" + AskResult.reviewToMakeExact
             answer = "I can't be sure I found every \(name) purchase, but at the places I matched: " + answer
             let list = places.prefix(6).map { "\($0.name) \(money($0.cents))" }
             if !list.isEmpty { detailPlaces = " Places: \(list.joined(separator: "; "))." }

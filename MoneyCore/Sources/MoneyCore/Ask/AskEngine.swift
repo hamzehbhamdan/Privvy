@@ -293,7 +293,7 @@ public final class AskEngine {
             if !text.isEmpty, AnswerCheck.unsupported(in: text, known: known).isEmpty {
                 var seen = Set<String>()
                 let guesses = results.compactMap(\.guess).filter { seen.insert($0).inserted }
-                return ([text] + guesses.map { "Which places count as \($0) is my best guess. Review the list below to make it exact." })
+                return ([text] + guesses.map { "Which places count as \($0) is my best guess. " + AskResult.reviewBelow })
                     .joined(separator: "\n")
             }
         }

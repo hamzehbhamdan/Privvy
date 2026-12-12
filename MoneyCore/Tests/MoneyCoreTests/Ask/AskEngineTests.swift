@@ -461,7 +461,7 @@ struct AskSiriTests {
     }
 
     /// Siri and `finances ask` show no list of places under a guess, so it says where the places are chosen instead of
-    /// pointing at a list to review. The app's words, shown above the list, are unchanged.
+    /// pointing at a list to review. The app shows its own words, with the list under them.
     @Test func aGuessPointsAtNoList() async throws {
         let guess = AskAnswer(text: AskEngineTests.blueBottleSentence, provenance: .appleModel)
         #expect(AskAnswer.spoken(guess) == "I can't be sure I found every Blue Bottle purchase. Here's what you spent in the "
@@ -471,17 +471,22 @@ struct AskSiriTests {
         #expect(CLIAnswer(question: "Blue Bottle?", answer: guess, demo: false)?.answer
             == AskEngineTests.blueBottleSentence.replacingOccurrences(of: "Review the list to make it exact.",
                                                                       with: "You can choose the places that count in Finances."))
-        // Finding none, and the person's own model naming its guess, point at no list either.
-        let none = await AskToolsTests.data().spending(what: "tea", from: "2026-11-01", to: "2026-11-30").sentence
-        let income = AskToolsTests.data().income(from: "2026-11-01", to: "2026-11-30")
+        // Every answer that guesses which places count, alone: spending and monthly totals with places and with none, and
+        // the person's own model naming its guess beside another tool.
+        let data = AskToolsTests.data()
+        let guesses = [await AskEngineTests.blueBottleGuess(), await data.spending(what: "tea", from: "2026-11-01", to: "2026-11-30"),
+                       await data.monthlyTotals(what: "Blue Bottle", months: 3), await data.monthlyTotals(what: "tea", months: 3)]
+        let income = data.income(from: "2026-11-01", to: "2026-11-30")
         let named = try #require(AskEngine(apple: AskEngineTests.noModel).checked(
-            "You spent $55.00 at Blue Bottle and took in $3,000.00 in November.",
-            results: [await AskEngineTests.blueBottleGuess(), income], ownModel: true))
-        for text in [none, named] {
-            #expect(text.contains("Review the list"))
+            "You spent $55.00 at Blue Bottle and took in $3,000.00 in November.", results: [guesses[0], income], ownModel: true))
+        #expect(guesses.allSatisfy { $0.guess != nil })
+        for text in guesses.map(\.sentence) + [named] {
             let alone = AskAnswer(text: text, provenance: .localModel("gemma4:26b")).textAlone
-            #expect(!alone.contains("Review") && alone.hasSuffix(" You can choose the places that count in Finances."), "\(alone)")
+            #expect(alone.contains(AskAnswer.choosePlaces) && !AskResult.pointers.contains { alone.contains($0) }, "\(alone)")
         }
+        // A model's own sentence about a list is its own: never rewritten.
+        let own = "Review the list of subscriptions above."
+        #expect(AskAnswer(text: own, provenance: .appleModel).textAlone == own)
         // `finances ask` shows no questions to tap after its help either.
         let help = try #require(await AskEngine(apple: AskEngineTests.noModel).ask("Tell me a joke", insights: CLIQueriesTests.insights()))
         #expect(CLIAnswer(question: "Tell me a joke", answer: help, demo: false)?.answer

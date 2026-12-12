@@ -225,7 +225,7 @@ public struct AskData: Sendable {
             default: sentence += " \(extra.count) places that look like a match aren't on your \(name) list (\(money(extra.reduce(0) { $0 + $1.cents })))."
             }
         } else if places.isEmpty || s.cents <= 0 {
-            sentence = "I didn't find any \(name) purchases \(when). I match purchases by what kind of place each merchant is, so I can miss some. Review the list to add places."
+            sentence = "I didn't find any \(name) purchases \(when). I match purchases by what kind of place each merchant is, so I can miss some. " + AskResult.reviewToAddPlaces
         } else {
             let one = places.count == 1
             let lead = "I can't be sure I found every \(name) purchase. Here's what you spent \(when) at the \(one ? "place" : "places") I matched to \(name):"
@@ -234,7 +234,7 @@ public struct AskData: Sendable {
             let rest = places.dropFirst(shownPlaces.count)
             if !rest.isEmpty { lines.append("- \(count(rest.count, "more place")): \(money(rest.reduce(0) { $0 + $1.cents }))") }
             sentence = lead + "\n" + lines.joined(separator: "\n") + "\n"
-                + (one ? "" : "That's \(total) in all. ") + "Review the list to make it exact."
+                + (one ? "" : "That's \(total) in all. ") + AskResult.reviewToMakeExact
         }
         let note: String? = m.reviewed ? "Your \(name) list" : store && Set(places.map(\.name)).count > 1 ? "Merchants named \(name)" : nil
         let review = AskReview(phrase: p, title: title, name: name, range: r, question: ctx.question, reviewed: m.reviewed)

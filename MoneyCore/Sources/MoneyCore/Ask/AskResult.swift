@@ -63,6 +63,13 @@ public struct AskResult: Sendable, Identifiable, Equatable {
 
     /// The tool refused the call (a bad argument): the model hears why, the person never does.
     var isError: Bool { detail.hasPrefix("Error:") }
+
+    /// How a guess about which places count (`guess`) points at its list, which the app shows under the answer. Only
+    /// these sentences point there, so `AskAnswer.textAlone` can say where places are chosen instead.
+    static let reviewToMakeExact = "Review the list to make it exact."
+    static let reviewToAddPlaces = "Review the list to add places."
+    static let reviewBelow = "Review the list below to make it exact."
+    static let pointers = [reviewToMakeExact, reviewToAddPlaces, reviewBelow]
 }
 
 /// What the tools know about the question beyond the model's arguments.
