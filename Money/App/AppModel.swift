@@ -756,7 +756,9 @@ final class AppModel {
         if await enterDemo() {
             show("Demo on. Your real data is hidden, not changed.")
         } else {
-            // It didn't build: the real data comes back as it was.
+            // It didn't build: the real data comes back as it was. No demo is being built any more, so the real
+            // pass is shown (`isSyncing` still keeps everything else waiting until it's back).
+            isBuildingDemo = false
             try? await reload()
             deviceSync.resume()
         }
