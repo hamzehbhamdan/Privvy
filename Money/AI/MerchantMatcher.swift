@@ -54,7 +54,7 @@ actor MerchantMatcher: MerchantMatching {
     /// - With the person's Ollama model (`engine`), a phrase another model judged is judged again by it, once.
     func merchants(for phrase: String, capitalized: Bool = false, among candidates: [MerchantCandidate],
                    history: [MerchantCandidate] = [], engine: AIEngine = .apple) async -> PhraseMatch {
-        loadIfNeeded()
+        store.loadIfNeeded()
         guard !MerchantMatch.key(phrase).isEmpty else { return PhraseMatch() }
         let ai = AIAvailability.isAvailable
         if store.cache.list(phrase) == nil {
@@ -72,7 +72,7 @@ actor MerchantMatcher: MerchantMatching {
         if engine.isOllama {
             if store.cache.hasVerdicts(phrase), store.cache.judge(of: phrase) != engine.id {
                 store.cache.clearVerdicts(phrase)
-                save()
+                store.save()
             }
             // A bigger model knows brands by name, so it judges from what's already known about each merchant
             // without waiting to describe them first.
@@ -95,7 +95,7 @@ actor MerchantMatcher: MerchantMatching {
 
     /// What the app knows now, without asking the model: for the review list.
     func current(for phrase: String, among candidates: [MerchantCandidate]) -> PhraseMatch {
-        loadIfNeeded()
+        store.loadIfNeeded()
         let p = MerchantMatch.key(phrase)
         let unjudged = store.cache.unjudged(phrase, candidates)
         // A merchant named exactly what was asked is always in ("starbucks" for Starbucks), unless the person
@@ -125,13 +125,13 @@ actor MerchantMatcher: MerchantMatching {
 
     /// The person's list for a phrase (merchant key -> counts), nil when they haven't reviewed it.
     func list(_ phrase: String) -> [String: Bool]? {
-        loadIfNeeded()
+        store.loadIfNeeded()
         return store.cache.list(phrase)
     }
 
     /// What kind of place each merchant is, where the model has said ("coffee shop").
     func kinds(for keys: [String]) -> [String: String] {
-        loadIfNeeded()
+        store.loadIfNeeded()
         var out: [String: String] = [:]
         for k in keys { out[k] = store.cache.kinds[k] }
         return out
@@ -139,13 +139,13 @@ actor MerchantMatcher: MerchantMatching {
 
     /// Phrases the person has a list for.
     func reviewedPhrases() -> [(key: String, title: String)] {
-        loadIfNeeded()
+        store.loadIfNeeded()
         return store.cache.reviewedPhrases
     }
 
     /// Describes merchants in the background so questions only wait for the quick step. Biggest first.
     func prepare(_ candidates: [MerchantCandidate]) async {
-        loadIfNeeded()
+        store.loadIfNeeded()
         guard !preparing, AIAvailability.isAvailable else { return }
         preparing = true
         defer { preparing = false }
@@ -155,9 +155,9 @@ actor MerchantMatcher: MerchantMatching {
     /// Asks the person's own model again about a phrase: every merchant is judged afresh, and the ones it counts
     /// (and those on the person's list) are described afresh. The person's list itself is left alone.
     func recheck(_ phrase: String, among candidates: [MerchantCandidate], engine: AIEngine) async -> PhraseMatch {
-        loadIfNeeded()
+        store.loadIfNeeded()
         store.cache.clearVerdicts(phrase)
-        save()
+        store.save()
         await judge(phrase, candidates, engine: engine)
         let m = current(for: phrase, among: candidates)
         let shown = candidates.filter { m.counted.contains($0.key) || m.suggested.contains($0.key) }
@@ -165,12 +165,6 @@ actor MerchantMatcher: MerchantMatching {
         describeTried.subtract(shown.map(\.key))
         await describe(shown, engine: engine)
         return current(for: phrase, among: candidates)
-    }
-
-    /// Which model judged a phrase's merchants ("apple", "ollama:gemma4:26b").
-    func judge(of phrase: String) -> AIEngine {
-        loadIfNeeded()
-        return AIEngine(id: store.cache.judge(of: phrase))
     }
 
     /// Forgets every answer (Delete all data).
@@ -197,7 +191,7 @@ actor MerchantMatcher: MerchantMatching {
             }
             guard let kinds else { continue }
             for (key, kind) in kinds { store.cache.describe(key, as: kind, by: engine.id) }
-            save()
+            store.save()
         }
     }
 
@@ -217,13 +211,9 @@ actor MerchantMatcher: MerchantMatching {
             }
             guard let answers else { continue }
             store.cache.record(phrase, answers, by: engine.id)
-            save()
+            store.save()
         }
     }
-
-    private func loadIfNeeded() { store.loadIfNeeded() }
-
-    private func save() { store.save() }
 
     /// Whether sync can read and replace the place lists.
     typealias SyncReadiness = MerchantMatchFile.SyncReadiness
