@@ -40,7 +40,7 @@ struct BudgetView: View {
                 }
             } else if let snap = snapshot {
                 let b = editing ? BudgetEngine.evaluate(snap.inputs, plan: draft) : snap.budget
-                summaryCard(b, snap).slot(.side)
+                summaryCard(b).slot(.side)
                 advisorSlot.slot(.side)
                 linesCard(b, snap).slot(.main)
             } else {
@@ -147,7 +147,7 @@ struct BudgetView: View {
 
     // MARK: Summary
 
-    private func summaryCard(_ b: BudgetMonth, _ snap: AppModel.BudgetSnapshot) -> some View {
+    private func summaryCard(_ b: BudgetMonth) -> some View {
         let s = b.summary
         let over = s.freeToSpendCents < 0
         return Card(isCurrent ? "This month" : "That month",
