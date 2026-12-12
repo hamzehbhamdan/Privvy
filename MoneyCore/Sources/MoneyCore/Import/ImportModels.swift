@@ -172,5 +172,6 @@ public struct BalanceCheckResult: Hashable, Sendable {
 extension Item {
     /// Items for statement imports use ids starting with this; they have no Plaid token and never sync.
     public static let importPrefix = "import:"
-    public var isImported: Bool { id.hasPrefix(Item.importPrefix) }
+    public var isImported: Bool { Self.isImported(id) }
+    public static func isImported(_ itemID: String) -> Bool { itemID.hasPrefix(importPrefix) }
 }

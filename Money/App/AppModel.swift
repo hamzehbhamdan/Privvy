@@ -112,20 +112,27 @@ final class AppModel {
     var syncedMerchantMatcher: MerchantMatcher { realMatcher }
     /// On the Mac with sync on, banks belong to the iPhone: linking, fixing, refreshing and removing them happen there.
     var banksLiveOnPhone: Bool { Device.isMac && !DeviceSyncPolicy.macMayUsePlaid(mode: deviceSync.mode) }
+    /// This device reaches Plaid (`ItemOwnership.plaidHere`).
+    var plaidHere: Bool { ItemOwnership.plaidHere(demo: isDemo, isMac: Device.isMac, mode: deviceSync.mode) }
     /// The store a background bank refresh writes to: the app's own, never a second actor on the same file, whose save
     /// could land between sync's check of the store and its write. Nil when the store didn't open.
     var backgroundRefreshStore: StoreActor? { storeOpenError == nil ? realStore : nil }
 
-    /// This device holds the bank's Plaid sign-in: it was linked here. A bank without one is a copy from the iPhone (on
-    /// a Mac whose sync was turned off or undone): it's removed from the store only, with no Plaid call. A Keychain read
-    /// that fails counts as signed in, so Plaid is never skipped by mistake.
-    func hasPlaidSignIn(_ itemID: String) -> Bool {
-        do { return try vault.accessToken(itemID: itemID) != nil } catch { return true }
+    /// Whose a bank or statement is here. A bank is this device's when the Keychain holds its Plaid sign-in, and a
+    /// Keychain read that fails counts as signed in, so Plaid is never skipped by mistake. The sync test profile's banks
+    /// are made up: never signed in.
+    func ownership(of itemID: String) -> ItemOwnership {
+        func signedIn() -> Bool {
+            do { return try vault.accessToken(itemID: itemID) != nil } catch { return true }
+        }
+        return ItemOwnership(itemID: itemID, demo: isDemo, received: deviceSync.receivedItemIDs.contains(itemID),
+                             signedInHere: !AppProfile.isSyncTest && signedIn())
     }
 
-    /// Some bank here was linked on this device (Delete all data then disconnects it at Plaid).
+    /// Some bank here syncs from this device (Delete all data then disconnects it at Plaid).
     var hasBanksLinkedHere: Bool {
-        !banksLiveOnPhone && ledger.items.contains { !$0.isImported && hasPlaidSignIn($0.id) }
+        let plaidHere = plaidHere
+        return ledger.items.contains { ownership(of: $0.id).mayRefresh(plaidHere: plaidHere) }
     }
 
     init() {
@@ -653,7 +660,7 @@ final class AppModel {
             show("End the demo in Settings to link a real bank.")
             return
         }
-        if banksLiveOnPhone {
+        if !plaidHere {
             show("Do this on your iPhone.")
             return
         }
@@ -701,16 +708,14 @@ final class AppModel {
             show("Wait for the sync to finish, then try again.")
             return
         }
-        if !isDemo, !id.hasPrefix(Item.importPrefix), banksLiveOnPhone {
-            show("Do this on your iPhone.")
-            return
-        }
         do {
-            // The sync test profile's made-up bank isn't at Plaid: it's only removed from the test store. Nor is a bank
-            // with no sign-in here (the iPhone's, on a Mac whose sync is off or was undone): a local copy.
-            if isDemo || id.hasPrefix(Item.importPrefix) || AppProfile.isSyncTest || !hasPlaidSignIn(id) {
+            switch ownership(of: id).removal(plaidHere: plaidHere) {
+            case .onIPhone:
+                show("Do this on your iPhone.")
+                return
+            case .here:
                 try await store.deleteItem(id: id)
-            } else {
+            case .atPlaid:
                 guard let engine else {
                     show(PlaidClientError.missingCredentials(mode.environment ?? .production).localizedDescription)
                     return
@@ -1160,8 +1165,10 @@ final class AppModel {
     func deleteAllData() async {
         guard !isDemo else { show("End the demo first."); return }
         guard !isSyncing, !isLinking else { show("Wait for the sync to finish, then try again."); return }
-        // Sync stops first. On the Mac with sync on, the banks are the iPhone's: Plaid is left to it.
-        let banksAreThePhones = banksLiveOnPhone
+        // What syncs from here is read before sync stops: on the Mac with sync on, the banks are the iPhone's and Plaid
+        // is left to it. A bank with no sign-in here is a copy, deleted with the rest, no Plaid keys needed.
+        let plaidHere = plaidHere
+        let linked = DeviceSyncDeleteAll.banksToDisconnect(ledger.items) { ownership(of: $0).mayRefresh(plaidHere: plaidHere) }
         let syncWasOn = deviceSync.isOn
         await deviceSync.turnOff(removeSyncedBanks: false)
         isSyncing = true
@@ -1170,10 +1177,6 @@ final class AppModel {
         let stopped: (String) -> String = { [deviceSync] message in
             DeviceSyncWording.deleteAllStopped(message, turnedSyncOff: syncWasOn, otherDevice: deviceSync.otherDevice)
         }
-        // The sync test profile's banks are made up: nothing at Plaid to disconnect. A bank with no sign-in here is a
-        // copy of the iPhone's (a Mac whose sync was off or undone): deleted with the rest, no Plaid keys needed.
-        let linked = banksAreThePhones || AppProfile.isSyncTest
-            ? [] : DeviceSyncDeleteAll.banksToDisconnect(ledger.items, linkedHere: { hasPlaidSignIn($0) })
         let engine = self.engine
         if !linked.isEmpty && engine == nil {
             show(stopped(PlaidClientError.missingCredentials(mode.environment ?? .production).localizedDescription))
