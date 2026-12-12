@@ -178,20 +178,6 @@ struct MacSpendingPage<Content: View>: View {
     }
 }
 
-extension View {
-    /// The screens a Spending page can open: a merchant, a bill, the rules, Apple Intelligence's categories.
-    func spendingDestinations() -> some View {
-        navigationDestination(for: SpendingRoute.self) { route in
-            switch route {
-            case .merchant(let key): MerchantDetailView(merchant: key)
-            case .bill(let id): BillDetailView(id: id)
-            case .rules: RulesView()
-            case .review: AIReviewView()
-            }
-        }
-    }
-}
-
 private struct MacDropHint: View {
     var body: some View {
         RoundedRectangle(cornerRadius: 18)

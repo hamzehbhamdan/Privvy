@@ -57,14 +57,7 @@ struct SpendingView: View {
         .modifier(SpendingSearch(enabled: section == .transactions, text: $query))
         .onSubmit(of: .search) { Task { await smart.interpret(query, insights: app.insights) } }
         .onChange(of: query) { if query != smart.sourceText { smart.clear() } }
-        .navigationDestination(for: SpendingRoute.self) { route in
-            switch route {
-            case .merchant(let key): MerchantDetailView(merchant: key)
-            case .bill(let id): BillDetailView(id: id)
-            case .rules: RulesView()
-            case .review: AIReviewView()
-            }
-        }
+        .spendingDestinations()
         .askButton()
         .toolbar {
             ToolbarItem(placement: .barTrailing) {
@@ -86,6 +79,20 @@ enum SpendingRoute: Hashable {
     case bill(String)
     case rules
     case review
+}
+
+extension View {
+    /// The screens a Spending page can open: a merchant, a bill, the rules, Apple Intelligence's categories.
+    func spendingDestinations() -> some View {
+        navigationDestination(for: SpendingRoute.self) { route in
+            switch route {
+            case .merchant(let key): MerchantDetailView(merchant: key)
+            case .bill(let id): BillDetailView(id: id)
+            case .rules: RulesView()
+            case .review: AIReviewView()
+            }
+        }
+    }
 }
 
 /// A typed search turned into filters, by Apple Intelligence or the built-in parser.

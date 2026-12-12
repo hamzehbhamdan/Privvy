@@ -54,14 +54,7 @@ struct MacTransactionsView: View {
         }
         .onChange(of: mode) { selection = [] }
         .sheet(item: $editing) { SpendingEditSheet(txn: $0).macSheet(width: 460, height: 640) }
-        .navigationDestination(for: SpendingRoute.self) { route in
-            switch route {
-            case .merchant(let key): MerchantDetailView(merchant: key)
-            case .bill(let id): BillDetailView(id: id)
-            case .rules: RulesView()
-            case .review: AIReviewView()
-            }
-        }
+        .spendingDestinations()
     }
 
     // MARK: Header
