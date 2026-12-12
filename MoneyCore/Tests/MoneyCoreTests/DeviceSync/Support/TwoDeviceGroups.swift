@@ -364,6 +364,9 @@ extension SimWorld {
     /// deletes the old copy (`deleteOldCopy`). Returns the plan.
     func restoreOnNewPhone(typed: String) async throws -> RestorePlan {
         let key = try RecoveryKey(typed: typed)
+        // Only the group's own seal is left in iCloud: every older one was deleted.
+        let seals = cloud.changes(since: 0).pieces.filter { if case .recovery = $0 { return true } else { return false } }
+        guard seals.count == 1 else { throw fail("\(seals.count) recovery seals in iCloud") }
         let letters = ["A", "B", "C", "D", "E", "F"]
         let device = try await SimDevice(label: "iPhone \(letters[min(phones.count, letters.count - 1)])", role: .phone,
                                          deviceID: phone.deviceID, time: time, seed: seed)
