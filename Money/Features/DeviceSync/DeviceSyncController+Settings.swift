@@ -89,12 +89,6 @@ extension DeviceSyncController {
         return DeviceSyncPolicy.isPeersCopy(itemID, state: state ?? core.savedStateWhileOff())
     }
 
-    /// Unpair: Off (on the main the group closes, on a member it's Leave). Turning on again is a fresh first sync. On
-    /// the Mac, `removeSyncedBanks` also deletes, here only, what came from the iPhone.
-    func unpair(removeSyncedBanks: Bool = false) async {
-        await turnOff(removeSyncedBanks: removeSyncedBanks)
-    }
-
     func dismissFirstSyncMessage() { setFirstSyncMessage(nil) }
 
     /// Words for an error one of these actions threw, for Settings.
