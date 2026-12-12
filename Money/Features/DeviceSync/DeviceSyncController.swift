@@ -196,8 +196,14 @@ final class DeviceSyncController {
     @ObservationIgnored let core: DeviceSyncCoordinator
 
     init(canHoldBankLinks: Bool) {
+        var environment = DeviceSyncEnvironment.live(deviceName: Device.model)
+        // The sync test profile never asks CloudKit anything, not even for the account.
+        if AppProfile.isSyncTest {
+            environment.iCloudAccount = { nil }
+            environment.iCloudReachable = { false }
+        }
         core = DeviceSyncCoordinator(role: Device.isMac ? .mac : .phone, canHoldBankLinks: canHoldBankLinks,
-                                     keyrings: AppProfile.keyringStore(), environment: .live(deviceName: Device.model),
+                                     keyrings: AppProfile.keyringStore(), environment: environment,
                                      mode: Self.savedMode())
         core.storage = self
         core.screen = self
