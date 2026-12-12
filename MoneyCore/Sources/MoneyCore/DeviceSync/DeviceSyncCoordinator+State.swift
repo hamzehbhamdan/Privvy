@@ -56,10 +56,17 @@ extension DeviceSyncCoordinator {
     }
 
     /// With sync off: the state as saved, read without making one (sync was never on here) and without calling a
-    /// damaged one out (that's for when sync runs). Nil if there's none to use.
+    /// damaged one out (that's for when sync runs). Nil if there's none to use, and in a demo until it's read.
     public func savedStateWhileOff() -> DeviceSyncState? {
+        if state == nil, host?.isDemo != false { return nil }
+        return stateAsSaved()
+    }
+
+    /// `savedStateWhileOff` without asking about the demo: for the removals the app records, which it decided were
+    /// its own data's when they began.
+    private func stateAsSaved() -> DeviceSyncState? {
         if let state { return state }
-        guard let host, !host.isDemo, let s = storage?.readStateFile()?.state, s.role == role else { return nil }
+        guard let s = storage?.readStateFile()?.state, s.role == role else { return nil }
         state = s
         return s
     }
@@ -110,7 +117,7 @@ extension DeviceSyncCoordinator {
             guard state != nil else { return }
             changeOutside { $0.recordRemoval(itemID: itemID, now: now) }
         } else {
-            guard savedStateWhileOff() != nil else { return }
+            guard stateAsSaved() != nil else { return }
             changeOutside { $0.recordRemovalWhileOff(itemID: itemID, now: now) }
         }
     }
@@ -120,7 +127,7 @@ extension DeviceSyncCoordinator {
     /// they sync again. Stopped by a bank that couldn't be removed: an owner's removal of each bank already removed.
     /// Nothing is recorded where sync was never on. Like `recordRemoval`, never asked of a demo.
     public func deletedAllData(_ outcome: DeviceSyncDeleteAll) {
-        guard (isOn ? state : savedStateWhileOff()) != nil else { return }
+        guard (isOn ? state : stateAsSaved()) != nil else { return }
         let now = environment.now()
         changeOutside { $0 = outcome.syncState(from: $0, now: now) }
     }
@@ -129,7 +136,7 @@ extension DeviceSyncCoordinator {
     /// owner's removal, on or off, so the other device lets its copy go. Nothing is recorded where sync was never on.
     /// Like `recordRemoval`, never asked of a demo.
     public func restoredBackup(before: [Item], after: [Item]) {
-        guard (isOn ? state : savedStateWhileOff()) != nil else { return }
+        guard (isOn ? state : stateAsSaved()) != nil else { return }
         let now = environment.now()
         changeOutside { $0.recordRemovalsOfOwnedItemsGone(before: before, after: after, now: now) }
     }

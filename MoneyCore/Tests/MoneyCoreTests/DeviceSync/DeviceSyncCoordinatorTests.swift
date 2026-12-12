@@ -401,7 +401,8 @@ struct DeviceSyncCoordinatorTests {
     }
 
     /// The app asks for a removal's record only for its own data, as it decided when the removal began. A demo on
-    /// screen by the time the record is made doesn't stop it, on or off: the Mac lets its copy go.
+    /// screen by the time the record is made doesn't stop it, on or off: the Mac lets its copy go. With sync off, each
+    /// recorder reads the saved state itself, even with a demo on screen before anything was read.
     @Test func removalsAreRecordedEvenOnceADemoShows() async throws {
         let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
         phone.setMode(.nearby)
@@ -412,14 +413,20 @@ struct DeviceSyncCoordinatorTests {
         #expect(phone.saved?.removals.keys.sorted() == ["item-1", "item-2"])
         #expect(phone.saved?.removals.values.allSatisfy { $0.byOwner == true } == true)
 
-        phone.isDemo = false
         phone.setMode(.off)
-        try await phone.relaunch()
-        _ = phone.core.savedStateWhileOff()
-        phone.isDemo = true
-        phone.core.deletedAllData(DeviceSyncDeleteAll(held: [Item(id: "item-3", institutionName: "Test Bank")],
-                                                      removed: ["item-3"], failed: [], syncing: [], storeError: nil))
-        #expect(phone.saved?.removals["item-3"]?.byOwner == true)
+        let held = { (id: String) in [Item(id: id, institutionName: "Test Bank")] }
+        let whileOff: [(String, (DeviceSyncCoordinator) -> Void)] = [
+            ("item-3", { $0.recordRemoval(itemID: "item-3") }),
+            ("item-4", { $0.restoredBackup(before: held("item-4"), after: []) }),
+            ("item-5", { $0.deletedAllData(DeviceSyncDeleteAll(held: held("item-5"), removed: ["item-5"], failed: [],
+                                                               syncing: [], storeError: nil)) }),
+        ]
+        for (id, record) in whileOff {
+            try await phone.relaunch()
+            #expect(phone.core.state == nil && phone.core.savedStateWhileOff() == nil, "\(id): read in a demo")
+            record(phone.core)
+            #expect(phone.saved?.removals[id]?.byOwner == true, "\(id)")
+        }
     }
 
     /// A cycle's snapshot starts the changes kept for it over. Its commit puts back on top only the changes made after
