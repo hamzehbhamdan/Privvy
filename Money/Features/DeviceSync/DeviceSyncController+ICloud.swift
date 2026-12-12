@@ -36,44 +36,13 @@ extension DeviceSyncController {
         // Nothing is put back before this transport fetched once: a group deleted meanwhile is seen first.
         guard iCloudFetched, !Task.isCancelled else { return }
         await core.republishIfNeeded(transport)
-        await uploadThroughICloud(transport)
+        await core.uploadThroughICloud(transport)
         await takeICloudBundles(transport)
         noteICloudVersions(transport)
         if work.anyExchange { noteOldCopies(transport) }
     }
 
     // MARK: Bundles
-
-    /// **Step 3:** this device's bundle, sealed for the group's current epoch with the next generation, if the other
-    /// device lacks something in it or the epoch moved since the last upload (so a rekey re-uploads it under the new
-    /// key).
-    func uploadThroughICloud(_ t: ICloudTransport) async {
-        guard SyncGroupRules.mayUpload(groupStatus, mode: .iCloud), let k = keyring, let g = k.group else { return }
-        guard let built = await core.buildBundle(), let state else { return }
-        let epoch = "\(Self.hex(g.groupID))-\(g.epoch)"
-        guard peerView.needsSend(built.bundle) || uploadedEpoch != epoch else { return }
-        guard await core.groupStillInICloud(t), let generation = t.nextGeneration() else { return }
-        let me = k.identity.deviceID
-        if state.iCloudOwed.ownBundleDevices.contains(me.hex) {
-            // This device's bundle left behind when it stopped using iCloud is owed: this upload replaces it under the
-            // same names, so it's no longer to go in this account (owed in another, it still goes there).
-            guard let account = await ICloudTransport.accountName() else { return }
-            changeOutside { $0.iCloudOwed.withdraw(bundlesOf: me.hex, in: account) }
-        }
-        let role = role
-        let data = built.data
-        do {
-            let sealed = try await Task.detached(priority: .utility) {
-                try BundleSeal.seal(data, group: g, me: me, role: role, generation: generation)
-            }.value
-            await t.upload(sealed)
-            peerView.sent(built.bundle)
-            uploadedEpoch = epoch
-        } catch {
-            failed(error, in: .upload)
-            return
-        }
-    }
 
     /// This device's own bundle (its group device ID): skipped, never opened, marked or consumed.
     func isOwnBundle(_ h: BundleHeader, identity: DeviceIdentity) -> Bool { h.deviceID == identity.deviceID }
@@ -160,7 +129,6 @@ extension DeviceSyncController {
                                 })
         transport = t
         iCloudFetched = false
-        uploadedEpoch = nil
         core.iCloudRun = ICloudRun()
         if mode == .iCloud { Task { await learnICloudAccount() } }
         return t

@@ -6,6 +6,8 @@ private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 /// What one iCloud transport did since it started (`DeviceSyncCoordinator.iCloudRun`), each as
 /// `DeviceSyncCoordinator.epochName` names a group and epoch.
 public struct ICloudRun: Sendable {
+    /// The group and epoch this device's bundle last went up in: a new epoch uploads it again under the new key.
+    public var uploadedIn: String?
     /// The group and epoch whose epoch record this device put in iCloud.
     public var epochPublishedIn: String?
     /// The group and epoch whose recovery seals went up.
@@ -119,6 +121,34 @@ extension DeviceSyncCoordinator {
             }
         }
         if g.recoveryKey == nil, sealsThere { await transports?.oweRecoverySeals(of: g.groupID) }
+    }
+
+    /// This device's bundle, sealed for the group's current epoch with the next generation, if the other device lacks
+    /// something in it or the epoch moved since the last upload (so a rekey uploads it again under the new key).
+    public func uploadThroughICloud(_ t: any DeviceSyncICloud) async {
+        guard SyncGroupRules.mayUpload(groupStatus(), mode: .iCloud), let k = keyring, let g = k.group else { return }
+        guard let built = await buildBundle(), let state else { return }
+        let epoch = Self.epochName(g)
+        guard peerView.needsSend(built.bundle) || iCloudRun.uploadedIn != epoch else { return }
+        guard await groupStillInICloud(t), let generation = t.nextGeneration() else { return }
+        let me = k.identity.deviceID
+        if state.iCloudOwed.ownBundleDevices.contains(me.hex) {
+            // This device's bundle left behind when it stopped using iCloud is owed: this upload replaces it under the
+            // same names, so it's no longer to go in this account (owed in another, it still goes there).
+            guard let account = await type(of: t).accountName() else { return }
+            changeOutside { $0.iCloudOwed.withdraw(bundlesOf: me.hex, in: account) }
+        }
+        let (role, data, chunkBytes) = (role, built.data, t.chunkBytes(for: built.data.count))
+        do {
+            let sealed = try await Task.detached(priority: .utility) {
+                try BundleSeal.seal(data, group: g, me: me, role: role, generation: generation, chunkBytes: chunkBytes)
+            }.value
+            await t.upload(sealed)
+            peerView.sent(built.bundle)
+            iCloudRun.uploadedIn = epoch
+        } catch {
+            screen?.failed(error, in: .upload)
+        }
     }
 
     /// The main's last epoch record to iCloud (only in iCloud mode, never once sync stopped, never a close: Off

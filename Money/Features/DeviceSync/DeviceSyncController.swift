@@ -177,9 +177,6 @@ final class DeviceSyncController {
     /// The running transport finished a fetch: until then nothing is republished (a group deleted meanwhile is seen
     /// first).
     @ObservationIgnored var iCloudFetched = false
-    /// The group and epoch this device's bundle last went up in, this run (`"<group hex>-<epoch>"`): a new epoch
-    /// uploads it again under the new key.
-    @ObservationIgnored var uploadedEpoch: String?
     /// The owed iCloud deletes are being tried (`settleICloudDeletes`).
     @ObservationIgnored var settlingDeletes = false
     /// A try was asked for while one ran: another follows it.

@@ -231,8 +231,6 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     private(set) var listenerHello: NearbySessionHello?
     /// The last thing that went wrong while syncing, as the problem line says it.
     var problem: DeviceSyncError?
-    /// The group and epoch of this device's last upload: a new epoch uploads again.
-    var uploadedIn: String?
     /// How many identities and signers this device made (each a new one from `SimKeys`).
     nonisolated let keyCount: SimKeyCount
     /// The world's time: the undo copy's clock counts on it, as the app's counts on the system's running time.
@@ -650,8 +648,7 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         await twin.restore(extras: extras, saved: saved, undo: undo, journal: journal, mode: mode, gate: gate,
                            peerView: peerView, inbox: inbox, heldForUnlock: heldForUnlock, backup: backup)
         await twin.restoreGroup(canHoldBankLinks: canHoldBankLinks, iCloud: iCloud, listenerKeys: listenerKeys,
-                                problem: problem, uploadedIn: uploadedIn,
-                                identities: identities, signers: signers)
+                                problem: problem, identities: identities, signers: signers)
         await twin.restoreMemory(of: core)
         await twin.restoreUndoNotes(started: undoStartedFor, clock: undoClockKept)
         if let offer, offer.code != nil, let id = try keyring.load()?.identity.deviceID {
@@ -692,13 +689,11 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     }
 
     private func restoreGroup(canHoldBankLinks: Bool, iCloud: SimICloud, listenerKeys: NearbySessionKeys?,
-                              problem: DeviceSyncError?, uploadedIn: String?, identities: Int,
-                              signers: Int) {
+                              problem: DeviceSyncError?, identities: Int, signers: Int) {
         self.canHoldBankLinks = canHoldBankLinks
         self.iCloud.restore(from: iCloud)
         self.listenerKeys = listenerKeys
         self.problem = problem
-        self.uploadedIn = uploadedIn
         keyCount.identities = identities
         keyCount.signers = signers
     }
@@ -816,7 +811,6 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     func setCanHoldBankLinks(_ v: Bool) { canHoldBankLinks = v }
     func setProblem(_ e: DeviceSyncError?) { problem = e }
-    func setUploadedIn(_ v: String?) { uploadedIn = v }
     func show(_ o: JoinOffer?) {
         offer = o
         shownCode = o?.code

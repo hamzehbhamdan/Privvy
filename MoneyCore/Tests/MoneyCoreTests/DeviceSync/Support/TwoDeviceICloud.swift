@@ -35,6 +35,9 @@ final class SimICloud: DeviceSyncICloud {
         return books.ledger.generation
     }
 
+    /// Cut small (while a bundle fits in 64 such chunks), so even the simulation's bundles take a few chunks.
+    func chunkBytes(for byteCount: Int) -> Int { byteCount <= 64 * 4096 ? 4096 : BundleSeal.chunkBytes }
+
     /// The bundle goes up at once, or lands on the world's next flush (CloudKit retrying it), maybe after a newer one.
     func upload(_ sealed: SealedBundle) async {
         guard let world else { return }

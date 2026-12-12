@@ -8,6 +8,8 @@ public protocol DeviceSyncICloud: AnyObject {
     @discardableResult func fetchNow() async throws -> Bool
     /// The generation for this device's next bundle (it only grows), or nil while it can't be had.
     func nextGeneration() -> UInt64?
+    /// How big each piece of a bundle of `byteCount` bytes is cut (`BundleSeal.seal`).
+    func chunkBytes(for byteCount: Int) -> Int
     func upload(_ sealed: SealedBundle) async
     /// The group's epoch record up, confirmed by the server, or a throw.
     func publish(epoch: Data, groupID: Data) async throws
@@ -35,6 +37,11 @@ public protocol DeviceSyncICloud: AnyObject {
     /// The signed-in account, opaque, to tell one account from another (`ICloudOwedDeletes`), or nil if it can't be
     /// had now. Never logged.
     static func accountName() async -> String?
+}
+
+extension DeviceSyncICloud {
+    /// As big as a CloudKit record leaves room for.
+    public func chunkBytes(for byteCount: Int) -> Int { BundleSeal.chunkBytes }
 }
 
 extension ICloudTransport: DeviceSyncICloud {}

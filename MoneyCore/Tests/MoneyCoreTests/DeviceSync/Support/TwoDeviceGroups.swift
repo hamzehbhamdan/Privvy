@@ -321,27 +321,6 @@ extension SimWorld {
         if !failures.isEmpty { throw fail("\(d.label) published its epoch with steps that failed: \(failures)") }
     }
 
-    /// Bundles in iCloud are cut this small, so even the simulation's bundles take a few chunks.
-    static let simChunkBytes = 4096
-
-    /// **iCloud, step 3 (`sendThroughICloud`):** the bundle, sealed for the group's current epoch with the next
-    /// generation from iCloud, if the other device lacks something or the epoch moved since the last upload.
-    func upload(_ d: SimDevice) async throws {
-        guard SyncGroupRules.mayUpload(await d.core.groupStatus(), mode: await d.mode), let k = try? d.keyring.load(),
-              let g = k.group else { return }
-        let mine = try await build(d)
-        let epoch = "\(ICloudRecords2.hex(g.groupID))-\(g.epoch)"
-        let moved = await d.uploadedIn != epoch
-        guard await d.peerView.needsSend(mine.bundle) || moved else { return }
-        guard await d.core.groupStillInICloud(d.iCloud), let generation = await d.iCloud.nextGeneration() else { return }
-        let chunk = mine.data.count <= 64 * Self.simChunkBytes ? Self.simChunkBytes : BundleSeal.chunkBytes
-        let sealed = try BundleSeal.seal(mine.data, group: g, me: k.identity.deviceID, role: d.role,
-                                         generation: generation, chunkBytes: chunk)
-        await d.iCloud.upload(sealed)
-        await MainActor.run { d.peerView.sent(mine.bundle) }
-        await d.setUploadedIn(epoch)
-    }
-
     // MARK: Deletes still owed in iCloud (Task 16, fix round 1)
 
     /// `oweRecoverySeals`: saved as owed in the state first, in the one account both devices use, then tried at once.

@@ -123,4 +123,31 @@ extension DeviceSyncCoordinatorTests {
         await phone.core.republishIfNeeded(phone.iCloud)
         #expect(phone.heard.contains(.recoverySealsOwed) && world.cloud.recovery(of: g.groupID) == nil)
     }
+
+    /// The bundle goes up when the other device lacks something in it, or the epoch moved since the last upload (a
+    /// rekey), and counts as sent; nothing new and the same epoch, nothing goes. An upload replaces this device's own
+    /// bundles owed for deletion in this account, so that delete is withdrawn.
+    @Test func uploadThroughICloudSendsOnlyWhatsNewOrUnderANewKey() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
+        let phone = world.phone
+        let (me, gid) = (world.identity(phone), try #require(world.group(phone)).groupID)
+        func upload() -> BundleHeader? { world.cloud.bundles(of: gid).map(\.header).first { $0.deviceID == me } }
+        await phone.core.uploadThroughICloud(phone.iCloud)
+        let before = try #require(upload())
+        await phone.core.uploadThroughICloud(phone.iCloud)
+        #expect(upload() == before)
+
+        let txn = try #require(try await phone.export().transactions.first)
+        try await phone.store.setTransactionNote(id: txn.id, note: "a note the Mac hasn't seen")
+        phone.core.changeOutside { $0.iCloudOwed.owe(.ownBundles, me.hex, in: SimWorld.account) }
+        await phone.core.uploadThroughICloud(phone.iCloud)
+        let edited = try #require(upload())
+        #expect(edited.generation > before.generation)
+        #expect(phone.core.state?.iCloudOwed.ownBundleDevices.contains(me.hex) == false)
+        #expect(phone.core.iCloudRun.uploadedIn == world.group(phone).map(DeviceSyncCoordinator.epochName))
+
+        try await world.rekey(phone)
+        await phone.core.uploadThroughICloud(phone.iCloud)
+        #expect(upload()?.epoch == world.group(phone)?.epoch)
+    }
 }

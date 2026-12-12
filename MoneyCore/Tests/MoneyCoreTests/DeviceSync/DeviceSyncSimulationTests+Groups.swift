@@ -141,7 +141,6 @@ extension DeviceSyncSimulationTests {
             s.recoverySealsSaved = nil
             await d.saveState(s)
             await d.iCloud.forgetAll()
-            await d.setUploadedIn(nil)
             try await d.relaunch()
         }
     }
@@ -643,9 +642,9 @@ extension DeviceSyncSimulationTests {
         let forged = world.forged
         if epochLandsFirst {
             await world.phone.core.republishIfNeeded(world.phone.iCloud)
-            try await world.upload(world.phone)
+            await world.phone.core.uploadThroughICloud(world.phone.iCloud)
         } else {
-            try await world.upload(world.phone)
+            await world.phone.core.uploadThroughICloud(world.phone.iCloud)
             let phoneID = world.identity(world.phone)
             let header = try #require(world.cloud.bundles(of: g.groupID).first { $0.header.deviceID == phoneID }?.header)
             #expect(header.epoch == e + 1)
