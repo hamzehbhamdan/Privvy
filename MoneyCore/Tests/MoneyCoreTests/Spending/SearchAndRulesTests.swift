@@ -207,7 +207,7 @@ private func parse(_ s: String) -> TransactionQuery { QueryParser.parse(s, today
         for dollars in [1e300, -1e300, .infinity, .nan] {
             #expect(RuleValidator.make(kind: .amountRange, value: "", minDollars: 10, maxDollars: dollars,
                                        categoryID: .household, categories: cats) == nil)
-            #expect(RuleValidator.make(kind: .amountRange, value: "", minDollars: dollars,
+            #expect(RuleValidator.make(kind: .amountRange, value: "", minDollars: dollars, maxDollars: nil,
                                        categoryID: .household, categories: cats) == nil)
         }
         #expect(RuleValidator.make(kind: .pfcDetailed, value: "NOT_A_REAL_ONE", categoryID: .dining, categories: cats) == nil)

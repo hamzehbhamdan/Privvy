@@ -134,10 +134,10 @@ public enum RuleValidator {
 
     /// Returns a ready-to-save rule, or nil when the proposal is unusable.
     /// - merchant kinds: the value is normalized and must have at least 2 characters.
-    /// - amount: dollars, at least one bound, not negative, and no more than cents hold (`Cents(dollars:)`);
-    ///   stored in cents as "min...max" (Plaid sign, money out).
+    /// - amount: at least one bound, neither negative (no upper bound is $1,000,000); stored in cents as "min...max"
+    ///   (Plaid sign, money out).
     /// - category must be a known, assignable category.
-    public static func make(kind: RuleMatchKind, value: String, minDollars: Double? = nil, maxDollars: Double? = nil,
+    public static func make(kind: RuleMatchKind, value: String, minCents: Cents? = nil, maxCents: Cents? = nil,
                             categoryID: CategoryID, categories: [Category], existing: [Rule] = []) -> Rule? {
         guard categoryID != .uncategorized, categories.contains(where: { $0.id == categoryID }) else { return nil }
         let matchValue: String
@@ -147,11 +147,10 @@ public enum RuleValidator {
             guard v.count >= 2 else { return nil }
             matchValue = v
         case .amountRange:
-            guard minDollars != nil || maxDollars != nil else { return nil }
-            let lo = minDollars ?? 0, hi = maxDollars ?? 1_000_000
-            guard lo >= 0, hi >= 0, let a = Cents(dollars: min(lo, hi)),
-                  let b = Cents(dollars: max(lo, hi)) else { return nil }
-            matchValue = "\(a)...\(b)"
+            guard minCents != nil || maxCents != nil else { return nil }
+            let lo = minCents ?? 0, hi = maxCents ?? 100_000_000
+            guard lo >= 0, hi >= 0 else { return nil }
+            matchValue = "\(min(lo, hi))...\(max(lo, hi))"
         case .pfcDetailed:
             let v = value.uppercased().trimmingCharacters(in: .whitespaces)
             guard CategoryMap.category(detailed: v) != nil else { return nil }
@@ -167,6 +166,27 @@ public enum RuleValidator {
         return Rule(matchKind: kind, matchValue: matchValue, categoryID: categoryID,
                     priority: RulePriority.suggested(kind: kind, value: matchValue))
     }
+
+    /// A rule a model proposed, its amount bounds dollars written as numbers (`Cents(dollars:)`). A bound nothing can
+    /// count makes no rule.
+    public static func make(kind: RuleMatchKind, value: String, minDollars: Double?, maxDollars: Double?,
+                            categoryID: CategoryID, categories: [Category], existing: [Rule] = []) -> Rule? {
+        let lo = minDollars.map { Cents(dollars: $0) }, hi = maxDollars.map { Cents(dollars: $0) }
+        guard lo != .some(nil), hi != .some(nil) else { return nil }
+        return make(kind: kind, value: value, minCents: lo ?? nil, maxCents: hi ?? nil, categoryID: categoryID,
+                    categories: categories, existing: existing)
+    }
+
+    /// A rule typed in the rule editor, its amount bounds as typed (`Cents(dollars:)`). An empty field is no bound; a
+    /// field that isn't an amount makes no rule, so a typo never saves as "no limit".
+    public static func make(kind: RuleMatchKind, value: String, minText: String, maxText: String,
+                            categoryID: CategoryID, categories: [Category], existing: [Rule] = []) -> Rule? {
+        let lo = minText.trimmingCharacters(in: .whitespaces), hi = maxText.trimmingCharacters(in: .whitespaces)
+        let a = Cents(dollars: lo), b = Cents(dollars: hi)
+        guard kind != .amountRange || ((lo.isEmpty || a != nil) && (hi.isEmpty || b != nil)) else { return nil }
+        return make(kind: kind, value: value, minCents: a, maxCents: b, categoryID: categoryID, categories: categories,
+                    existing: existing)
+    }
 }
 
 /// Reads amount rules ("anything over $2,000 is household") straight from a request, without the model.
@@ -180,9 +200,7 @@ public enum RuleClauseParser {
         for clause in request.split(whereSeparator: { ",;\n".contains($0) }) {
             let q = QueryParser.parse(String(clause), today: today, categories: categories)
             guard q.minCents != nil || q.maxCents != nil, q.text.isEmpty, q.categoryIDs.count == 1,
-                  let rule = RuleValidator.make(kind: .amountRange, value: "",
-                                                minDollars: q.minCents.map { Double($0) / 100 },
-                                                maxDollars: q.maxCents.map { Double($0) / 100 },
+                  let rule = RuleValidator.make(kind: .amountRange, value: "", minCents: q.minCents, maxCents: q.maxCents,
                                                 categoryID: q.categoryIDs[0], categories: categories,
                                                 existing: existing + out) else { continue }
             out.append(rule)

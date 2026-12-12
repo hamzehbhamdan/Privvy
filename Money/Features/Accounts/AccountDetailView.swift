@@ -195,7 +195,7 @@ private struct AccountsStatementSheet: View {
     @State private var date = Calendar.current.date(byAdding: .day, value: -30, to: Date()) ?? Date()
     @State private var amount = ""
 
-    private var parsed: Cents? { MoneyFormat.parse(amount) }
+    private var parsed: Cents? { Cents(dollars: amount) }
 
     var body: some View {
         NavigationStack {

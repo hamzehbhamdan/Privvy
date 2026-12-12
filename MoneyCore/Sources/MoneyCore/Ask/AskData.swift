@@ -321,7 +321,7 @@ public struct AskData: Sendable {
                          sentence: sentence, range: range)
     }
 
-    func findTransactions(words: String, category: String?, minDollars: Double?, maxDollars: Double?,
+    func findTransactions(words: String, category: String?, minCents: Cents?, maxCents: Cents?,
                           from: String, to: String, context ctx: AskContext = .init()) async -> AskResult {
         var q = TransactionQuery(text: words.trimmingCharacters(in: .whitespaces).lowercased())
         if let category, !category.isEmpty {
@@ -339,8 +339,8 @@ public struct AskData: Sendable {
             }
             q.period = .between(dates(from.isEmpty ? "2000-01-01" : from, to.isEmpty ? today.iso : to, ctx))
         }
-        if let m = minDollars, m >= 0 { q.minCents = Cents(dollars: m) }
-        if let m = maxDollars, m >= 0 { q.maxCents = Cents(dollars: m) }
+        if let m = minCents, m >= 0 { q.minCents = m }
+        if let m = maxCents, m >= 0 { q.maxCents = m }
         return await findTransactions(query: q)
     }
 

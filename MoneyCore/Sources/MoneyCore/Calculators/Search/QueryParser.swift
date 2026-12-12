@@ -153,10 +153,8 @@ public enum QueryParser {
         return groups
     }
 
-    static func cents(_ text: String) -> Cents? {
-        guard let d = Double(text.replacingOccurrences(of: ",", with: "")), d >= 0, d < 100_000_000 else { return nil }
-        return Cents(dollars: d)
-    }
+    /// A typed amount in a search: `Cents(summedDollars:)`.
+    static func cents(_ text: String) -> Cents? { Cents(summedDollars: text) }
 }
 
 /// Combines the parser's reading of a search with the on-device model's. The parser is exact about amounts, dates and

@@ -285,7 +285,7 @@ public enum CLIArgumentParser {
 
     private static func dollars(_ text: String?, flag: String) throws(CLIUsageError) -> Int64? {
         guard let text else { return nil }
-        guard let cents = MoneyFormat.parse(text) else {
+        guard let cents = Cents(dollars: text) else {
             throw CLIUsageError("`\(flag)` needs an amount in dollars, like 12.50, not `\(text)`.")
         }
         return cents

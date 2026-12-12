@@ -94,10 +94,7 @@ final class ImportFlowModel {
         let y: Double?
 
         var confirmed: ConfirmedSample? {
-            let cleaned = amountText.replacingOccurrences(of: ",", with: "").replacingOccurrences(of: "$", with: "")
-                .trimmingCharacters(in: .whitespaces)
-            guard let dec = Decimal(string: cleaned), dec >= 0 else { return nil }
-            let cents = Cents(truncating: NSDecimalNumber(decimal: dec * 100))
+            guard let cents = ImportFlowModel.cents(amountText) else { return nil }
             let day = DayKey.today(now: date, timeZone: .gmt)
             return ConfirmedSample(rowID: rowID, day: day, description: description.trimmingCharacters(in: .whitespaces),
                                    amountCents: moneyOut ? cents : -cents)
@@ -345,11 +342,10 @@ final class ImportFlowModel {
         form.closingID != originalForm.closingID || (form.includeOpening && form.openingID != originalForm.openingID)
     }
 
-    private static func cents(_ text: String) -> Cents? {
-        let cleaned = text.replacingOccurrences(of: ",", with: "").replacingOccurrences(of: "$", with: "")
-            .trimmingCharacters(in: .whitespaces)
-        guard let dec = Decimal(string: cleaned), dec >= 0, dec < 100_000_000_000 else { return nil }
-        return Cents(truncating: NSDecimalNumber(decimal: dec * 100))
+    /// A typed amount (`Cents(dollars:)`), not negative and under $100 billion, as statement import reads files.
+    nonisolated private static func cents(_ text: String) -> Cents? {
+        guard let c = Cents(dollars: text), c >= 0, c < 100_000_000_000 * 100 else { return nil }
+        return c
     }
 
     /// Validated values, target and layout for saving; sets `learnError` and returns nil when something's off.

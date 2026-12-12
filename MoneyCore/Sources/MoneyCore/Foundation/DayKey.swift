@@ -3,10 +3,53 @@ import Foundation
 /// Money is always integer cents. Never use Double for money.
 public typealias Cents = Int64
 
+/// The one reading of dollars as cents: `init(dollars:)`, from a number a model wrote or from text as typed. Every
+/// place that turns dollars into cents goes through it.
 extension Cents {
-    /// Dollars typed or written by a model, as whole cents: nil past what cents hold, or for a value that isn't a
-    /// finite number. Every dollars-to-cents reading goes through here.
+    /// Dollars a model wrote as a number, to the nearest cent: nil past what cents hold, or for a value that isn't a
+    /// finite number.
     public init?(dollars: Double) { self.init(exactly: (dollars * 100).rounded()) }
+
+    /// Dollars as typed: "1,000", "$12", "1000.5", "-3", "+3", "(12.00)" (negative), "12,50" (a decimal comma: a comma
+    /// before the last one or two digits, with no point). Read exactly, never through `Double`; a third decimal rounds
+    /// half up, away from zero. Nil for empty text, anything else that isn't an amount, or more than 15 whole digits.
+    public init?(dollars text: String) {
+        var s = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        var negative = false
+        if s.hasPrefix("(") && s.hasSuffix(")") {
+            negative = true
+            s = String(s.dropFirst().dropLast())
+        }
+        s = s.replacingOccurrences(of: "$", with: "").replacingOccurrences(of: " ", with: "")
+        if s.hasPrefix("-") { negative.toggle(); s.removeFirst() }
+        else if s.hasPrefix("+") { s.removeFirst() }
+        if !s.contains("."), let comma = s.lastIndex(of: ","), (1...2).contains(s.distance(from: comma, to: s.endIndex) - 1) {
+            s.replaceSubrange(comma...comma, with: ".")
+        }
+        s = s.replacingOccurrences(of: ",", with: "")
+        let parts = s.split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.count <= 2 else { return nil }
+        let whole = parts[0], frac = parts.count == 2 ? Array(parts[1]) : []
+        guard whole.allSatisfy(\.isASCIIDigit), frac.allSatisfy(\.isASCIIDigit), !(whole.isEmpty && frac.isEmpty),
+              whole.count <= 15 else { return nil }
+        var cents = (Int64(whole.isEmpty ? "0" : whole) ?? 0) * 100
+        if frac.count >= 1 { cents += Int64(String(frac[0]))! * 10 }
+        if frac.count >= 2 { cents += Int64(String(frac[1]))! }
+        if frac.count >= 3, Int64(String(frac[2]))! >= 5 { cents += 1 }
+        self = negative ? -cents : cents
+    }
+
+    /// Typed dollars for an amount that gets added up (a search range, a budget's income, lines and goal): as
+    /// `init(dollars:)`, but nil for a negative amount or $100 million or more, so sums of them stay inside what cents
+    /// hold.
+    public init?(summedDollars text: String) {
+        guard let c = Cents(dollars: text), c >= 0, c < 100_000_000 * 100 else { return nil }
+        self = c
+    }
+}
+
+private extension Character {
+    var isASCIIDigit: Bool { isASCII && isNumber }
 }
 
 /// A calendar day with no time zone, stored as `yyyymmdd`.

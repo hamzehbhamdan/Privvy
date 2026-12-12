@@ -72,7 +72,14 @@ public struct AskTool: Sendable {
         func whole(_ key: String, _ fallback: Int, _ range: ClosedRange<Int>) -> Int {
             min(max(value(key)?.int ?? fallback, range.lowerBound), range.upperBound)
         }
-        func number(_ key: String) -> Double? { value(key)?.number }
+        /// Dollars as cents (`Cents(dollars:)`), written as a number or as text.
+        func dollars(_ key: String) -> Cents? {
+            switch value(key) {
+            case .number(let n): Cents(dollars: n)
+            case .string(let s): Cents(dollars: s)
+            default: nil
+            }
+        }
         private func value(_ key: String) -> JSONValue? { read.withLock { _ = $0.insert(key) }; return json[key] }
     }
 
@@ -189,8 +196,8 @@ extension AskTool {
                              Parameter("from", .text, "First day, yyyy-mm-dd; empty for no limit"),
                              Parameter("to", .text, "Last day, yyyy-mm-dd; empty for today")],
                 onDevice: true, progress: "Adding up your spending") { a, data, ctx, _ in
-            await data.findTransactions(words: a.text("words"), category: a.text("category"), minDollars: a.number("minDollars"),
-                                        maxDollars: a.number("maxDollars"), from: a.text("from"), to: a.text("to"), context: ctx)
+            await data.findTransactions(words: a.text("words"), category: a.text("category"), minCents: a.dollars("minDollars"),
+                                        maxCents: a.dollars("maxDollars"), from: a.text("from"), to: a.text("to"), context: ctx)
         },
         AskTool(name: AskToolName.budgetStatus,
                 description: "The person's budget for a month: plan, spent, projected, free to spend and each category's status.",

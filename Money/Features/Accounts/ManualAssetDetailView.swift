@@ -175,7 +175,7 @@ private struct ManualValueSheet: View {
     @State private var date = Date()
     @State private var confirmDelete = false
 
-    private var parsed: Cents? { MoneyFormat.parse(value) }
+    private var parsed: Cents? { Cents(dollars: value) }
 
     var body: some View {
         NavigationStack {

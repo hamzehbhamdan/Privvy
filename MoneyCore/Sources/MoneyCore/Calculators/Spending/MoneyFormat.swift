@@ -1,6 +1,7 @@
 import Foundation
 
-/// Formatting and parsing of integer-cent money. No Double is ever used for the stored value.
+/// Formatting of integer-cent money (reading typed dollars is `Cents(dollars:)`). No Double is ever used for the stored
+/// value.
 public enum MoneyFormat {
     /// "$1,234.56", "-$12.00", "+$5.00". `signed` adds "+" to positive amounts.
     public static func string(_ cents: Cents, showCents: Bool = true, signed: Bool = false,
@@ -46,35 +47,4 @@ public enum MoneyFormat {
         }
         return "\(sign)\(symbol)\((dollars + 500_000) / 1_000_000)M"
     }
-
-    /// Parses user input like "1,234.5", "$12", "-3.99", "(12.00)" into cents. Extra decimals round half up.
-    public static func parse(_ text: String) -> Cents? {
-        var s = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        var negative = false
-        if s.hasPrefix("(") && s.hasSuffix(")") {
-            negative = true
-            s = String(s.dropFirst().dropLast())
-        }
-        s = s.replacingOccurrences(of: "$", with: "")
-            .replacingOccurrences(of: ",", with: "")
-            .replacingOccurrences(of: " ", with: "")
-        if s.hasPrefix("-") { negative.toggle(); s.removeFirst() }
-        else if s.hasPrefix("+") { s.removeFirst() }
-        guard !s.isEmpty else { return nil }
-        let parts = s.split(separator: ".", omittingEmptySubsequences: false)
-        guard parts.count <= 2 else { return nil }
-        let whole = String(parts[0]), frac = parts.count == 2 ? String(parts[1]) : ""
-        guard whole.allSatisfy(\.isASCIIDigit), frac.allSatisfy(\.isASCIIDigit),
-              !(whole.isEmpty && frac.isEmpty), whole.count <= 15 else { return nil }
-        var cents = (Int64(whole.isEmpty ? "0" : whole) ?? 0) * 100
-        let digits = Array(frac)
-        if digits.count >= 1 { cents += Int64(String(digits[0]))! * 10 }
-        if digits.count >= 2 { cents += Int64(String(digits[1]))! }
-        if digits.count >= 3, let third = Int64(String(digits[2])), third >= 5 { cents += 1 }
-        return negative ? -cents : cents
-    }
-}
-
-private extension Character {
-    var isASCIIDigit: Bool { isASCII && isNumber }
 }

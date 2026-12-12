@@ -280,7 +280,7 @@ private struct AccountsManualAssetSheet: View {
     @State private var asOf = Date()
     @State private var included = true
 
-    private var parsed: Cents? { MoneyFormat.parse(value) }
+    private var parsed: Cents? { Cents(dollars: value) }
 
     var body: some View {
         NavigationStack {

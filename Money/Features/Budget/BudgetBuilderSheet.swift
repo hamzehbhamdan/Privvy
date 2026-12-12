@@ -179,12 +179,8 @@ struct BudgetBuilderSheet: View {
         Task { await app.saveBudget(plan); app.show("Budget saved") }
     }
 
-    /// "1,250" or "1250.50" to cents; 0 for anything else, $100 million or more included (a budget's sums stay well
-    /// inside what cents hold), as search reads amounts.
-    static func cents(_ s: String) -> Cents {
-        guard let d = Double(s.filter { $0.isNumber || $0 == "." }), d < 100_000_000 else { return 0 }
-        return Cents(dollars: d) ?? 0
-    }
+    /// A typed amount (`Cents(summedDollars:)`), as search reads one; anything that isn't one is no amount, 0.
+    static func cents(_ s: String) -> Cents { Cents(summedDollars: s) ?? 0 }
 }
 
 /// Wrapping multi-select chips.

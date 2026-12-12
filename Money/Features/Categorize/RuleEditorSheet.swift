@@ -61,7 +61,7 @@ struct RuleEditorSheet: View {
         case .account: account
         case .amountRange: ""
         }
-        guard var r = RuleValidator.make(kind: kind, value: value, minDollars: Double(minText), maxDollars: Double(maxText),
+        guard var r = RuleValidator.make(kind: kind, value: value, minText: minText, maxText: maxText,
                                          categoryID: category, categories: app.ledger.categories, existing: others) else { return nil }
         r.id = existing?.id ?? r.id
         r.priority = priority

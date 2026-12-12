@@ -37,23 +37,72 @@ import Foundation
     }
 
     @Test func parsesUserInput() {
-        #expect(MoneyFormat.parse("1,234.5") == 123_450)
-        #expect(MoneyFormat.parse("$12") == 1_200)
-        #expect(MoneyFormat.parse(" -3.99 ") == -399)
-        #expect(MoneyFormat.parse("(12.00)") == -1_200)
-        #expect(MoneyFormat.parse("$-5") == -500)
-        #expect(MoneyFormat.parse(".5") == 50)
-        #expect(MoneyFormat.parse("0.005") == 1)
-        #expect(MoneyFormat.parse("1.994") == 199)
+        #expect(Cents(dollars: "1,234.5") == 123_450)
+        #expect(Cents(dollars: "$12") == 1_200)
+        #expect(Cents(dollars: " -3.99 ") == -399)
+        #expect(Cents(dollars: "(12.00)") == -1_200)
+        #expect(Cents(dollars: "$-5") == -500)
+        #expect(Cents(dollars: ".5") == 50)
+        #expect(Cents(dollars: "0.005") == 1)
+        #expect(Cents(dollars: "1.994") == 199)
     }
 
     @Test func rejectsGarbage() {
-        #expect(MoneyFormat.parse("") == nil)
-        #expect(MoneyFormat.parse("abc") == nil)
-        #expect(MoneyFormat.parse("1.2.3") == nil)
-        #expect(MoneyFormat.parse("$") == nil)
-        #expect(MoneyFormat.parse("12x") == nil)
-        #expect(MoneyFormat.parse("99999999999999999999") == nil)
+        #expect(Cents(dollars: "") == nil)
+        #expect(Cents(dollars: "abc") == nil)
+        #expect(Cents(dollars: "1.2.3") == nil)
+        #expect(Cents(dollars: "$") == nil)
+        #expect(Cents(dollars: "12x") == nil)
+        #expect(Cents(dollars: "99999999999999999999") == nil)
+    }
+
+    /// A keypad that writes a decimal comma: a comma before the last one or two digits, with no point, is the decimal.
+    @Test func readsADecimalComma() {
+        #expect(Cents(dollars: "12,50") == 1_250)
+        #expect(Cents(dollars: "12,5") == 1_250)
+        #expect(Cents(dollars: "1,234,56") == 123_456)
+        #expect(Cents(dollars: "1,000") == 100_000)
+        #expect(Cents(dollars: "1,000.50") == 100_050)
+        #expect(Cents(dollars: "1,") == 100)
+    }
+
+    /// Amounts that get added up are not negative and under $100 million.
+    @Test func summedAmountsHaveALimit() {
+        #expect(Cents(summedDollars: "99,999,999.99") == 9_999_999_999)
+        #expect(Cents(summedDollars: "100,000,000") == nil)
+        #expect(Cents(summedDollars: "-1") == nil)
+        #expect(Cents(summedDollars: "0") == 0)
+    }
+
+    /// Every place that reads typed dollars reads them as `Cents(dollars:)`: `finances tx --min`, the rule editor's
+    /// From and To, search and the budget builder (`Cents(summedDollars:)`), and Ask's tools. An entry point that
+    /// takes no negative amount refuses one rather than reading it another way.
+    @Test func typedDollarsReadTheSameEverywhere() throws {
+        let cases: [(String, Cents?)] = [("1,000", 100_000), ("1000.5", 100_050), ("$12", 1_200), ("-3", -300),
+                                         ("1.999", 200), ("", nil), ("junk", nil), ("12,50", 1_250), (" 7 ", 700)]
+        let cats = Category.seed
+        for (text, cents) in cases {
+            let notNegative = cents.flatMap { $0 >= 0 ? $0 : nil }
+            #expect(Cents(dollars: text) == cents, "reader \(text)")
+            #expect((try? CLIArgumentParser.parse(["tx", "--min", text]))?.args.minCents == cents, "CLI \(text)")
+            #expect((try? CLIArgumentParser.parse(["tx", "--max", text]))?.args.maxCents == cents, "CLI \(text)")
+            let from = RuleValidator.make(kind: .amountRange, value: "", minText: text, maxText: "",
+                                          categoryID: .household, categories: cats)
+            #expect(from?.matchValue == notNegative.map { "\($0)...100000000" }, "rule from \(text)")
+            let to = RuleValidator.make(kind: .amountRange, value: "", minText: "", maxText: text,
+                                        categoryID: .household, categories: cats)
+            #expect(to?.matchValue == notNegative.map { "0...\($0)" }, "rule to \(text)")
+            #expect(Cents(summedDollars: text) == notNegative, "budget \(text)")
+            #expect(QueryParser.cents(text) == notNegative, "search \(text)")
+            #expect(AskTool.Arguments(json: ["minDollars": .string(text)]).dollars("minDollars") == cents, "Ask \(text)")
+        }
+        #expect(AskTool.Arguments(json: ["minDollars": .number(1000.5)]).dollars("minDollars") == 100_050)
+        // A rule field that isn't an amount makes no rule; it isn't read as "no limit".
+        #expect(RuleValidator.make(kind: .amountRange, value: "", minText: "10", maxText: "1,0x0",
+                                   categoryID: .household, categories: cats) == nil)
+        // Another kind of rule ignores what the amount fields hold.
+        #expect(RuleValidator.make(kind: .merchantContains, value: "uber", minText: "junk", maxText: "",
+                                   categoryID: .dining, categories: cats)?.matchValue == "uber")
     }
 }
 
