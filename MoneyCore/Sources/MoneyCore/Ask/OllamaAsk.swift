@@ -57,6 +57,8 @@ public struct OllamaAsk {
         var results: [AskResult] = []
         var figures = known
         var corrections = 0
+        // The headline is asked for once a question, whatever is left of the correction budget.
+        var askedForHeadline = false
         var trace = AskTrace()
         let offered = only.map { set in Self.tools.filter { set.contains($0.name) } } ?? Self.tools
         let offeredNames = Set(offered.map(\.name))
@@ -114,9 +116,10 @@ public struct OllamaAsk {
                 // it still isn't, `AskEngine.checked` shows the tools' own sentences.
                 let headlines = Self.headlines(of: results)
                 if !headlines.isEmpty, !headlines.contains(where: { AnswerCheck.mentions(text, $0) }),
-                   AnswerCheck.unsupported(in: text, known: figures).isEmpty,
+                   AnswerCheck.unsupported(in: text, known: figures).isEmpty, !askedForHeadline,
                    corrections < Self.maxCorrections, round < Self.maxRounds {
                     corrections += 1
+                    askedForHeadline = true
                     Self.trace("answer left out the headline figure; asking again")
                     messages.append(.init(role: .assistant, content: reply.content))
                     messages.append(.init(role: .user, content: Self.missedHeadline(headlines)))
@@ -187,7 +190,7 @@ public struct OllamaAsk {
 
     /// What the model hears when its answer leaves out the figure it asked the tools for.
     static func missedHeadline(_ headlines: [AskHeadline]) -> String {
-        "Your answer leaves out the figure you asked for: " + headlines.map { "\($0.text) (\($0.label))" }.joined(separator: "; ") + "."
+        "Your answer leaves out the figure you asked for: " + headlines.map { "\($0.text) (\($0.shownLabel))" }.joined(separator: "; ") + "."
     }
 
     // MARK: Tools

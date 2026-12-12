@@ -51,11 +51,53 @@ struct OllamaAskTests {
         #expect(outcome.trace.calls.allSatisfy { !$0.skipped })
     }
 
+    /// The same call with its keys in another order is the same call. The two come from JSON text, whose key order
+    /// is the model's.
     @Test func argumentOrderDoesNotMatter() async throws {
-        let (outcome, client) = try await run([OllamaToolCall(name: "cashFlow", arguments: ["a": 1, "b": 2]),
-                                               OllamaToolCall(name: "cashFlow", arguments: ["b": 2, "a": 1])])
+        let a = try #require(JSONValue.parse(#"{"months": 3, "a": 1, "b": 2}"#))
+        let b = try #require(JSONValue.parse(#"{"b": 2, "a": 1, "months": 3}"#))
+        let (outcome, client) = try await run([OllamaToolCall(name: "cashFlow", arguments: a),
+                                               OllamaToolCall(name: "cashFlow", arguments: b)])
         #expect(outcome.results.count == 1)
         #expect(outcome.trace.calls[1].skipped)
         #expect(client.toolMessages[1] == OllamaAsk.alreadyHave)
+    }
+
+    /// A reply is capped: 600 tokens for an answer, 4,096 when the model reasons first.
+    @Test func replyCapsAreSet() {
+        #expect(OllamaAsk.options(think: false).maxTokens == 600)
+        #expect(OllamaAsk.options(think: nil).maxTokens == 600)
+        #expect(OllamaAsk.options(think: true).maxTokens == 4096)
+    }
+
+    /// Looks up spending with a figure chosen, then answers every time without stating it.
+    final class NeverStates: OllamaChatting, @unchecked Sendable {
+        private(set) var lastMessages: [OllamaMessage] = []
+
+        func reply(model: String, messages: [OllamaMessage], tools: [OllamaTool], options: OllamaClient.ChatOptions) async throws
+            -> OllamaMessage {
+            lastMessages = messages
+            if !messages.contains(where: { $0.role == .tool }) {
+                return OllamaMessage(role: .assistant, content: "", toolCalls: [
+                    OllamaToolCall(name: "spending", arguments: ["what": "", "period": "thisMonth", "per": "total", "figure": "total"])])
+            }
+            return OllamaMessage(role: .assistant, content: "You spent a fair bit this month.")
+        }
+
+        var headlineCorrections: Int {
+            lastMessages.filter { $0.role == .user && $0.content.hasPrefix("Your answer leaves out the figure you asked for") }.count
+        }
+    }
+
+    /// The model is asked for the headline once; after that the app's own sentence is shown (`AskEngine.checked`).
+    @Test func headlineIsAskedForOnlyOnce() async throws {
+        let client = NeverStates()
+        let asker = OllamaAsk(model: "test", think: nil, client: client)
+        let data = AskData(insights: CLIQueriesTests.insights())
+        let outcome = try await asker.answer("How much did I spend this month?", history: [], data: data, context: AskContext(),
+                                             known: [], progress: { _ in })
+        #expect(client.headlineCorrections == 1)
+        #expect(outcome.text == "You spent a fair bit this month.")
+        #expect(outcome.trace.rounds == 3)
     }
 }

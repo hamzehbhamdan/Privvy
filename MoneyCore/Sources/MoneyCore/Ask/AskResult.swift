@@ -44,22 +44,45 @@ public struct AskExport: Sendable, Hashable, Codable, Identifiable {
 
 /// The one figure a tool's result answers with, chosen by the model's `figure` argument.
 public struct AskHeadline: Sendable, Equatable {
+    /// Two headlines are the same figure when their value and label match; the words for below zero follow from the label.
+    public static func == (a: AskHeadline, b: AskHeadline) -> Bool { a.value == b.value && a.label == b.label }
+
     public enum Value: Sendable, Equatable { case money(Cents), count(Int) }
     public var value: Value
     /// As it reads in a sentence: "free to spend", "spent so far".
     public var label: String
+    /// For an amount that can fall below zero: how it reads then, with its direction in words ("more than is free to
+    /// spend"), so the answer never starts with a minus sign. The value itself keeps its sign.
+    public var negative: String?
 
-    public init(_ value: Value, _ label: String) { self.value = value; self.label = label }
-    static func money(_ cents: Cents, _ label: String) -> AskHeadline { AskHeadline(.money(cents), label) }
+    public init(_ value: Value, _ label: String, negative: String? = nil) {
+        self.value = value; self.label = label; self.negative = negative
+    }
+    static func money(_ cents: Cents, _ label: String, negative: String? = nil) -> AskHeadline {
+        AskHeadline(.money(cents), label, negative: negative)
+    }
     static func count(_ n: Int, _ label: String) -> AskHeadline { AskHeadline(.count(n), label) }
 
-    /// The value as the app writes it: money as money, a count as a plain number.
+    /// True when the value is below zero and has its own words for that.
+    var isBelowZero: Bool {
+        if case .money(let c) = value, c < 0, negative != nil { return true }
+        return false
+    }
+
+    /// The value as the app writes it: money as money, a count as a plain number. Below zero (with words for it) the
+    /// amount alone: "$395.99", not "-$395.99".
     var text: String {
         switch value {
-        case .money(let c): MoneyFormat.string(c)
+        case .money(let c): MoneyFormat.string(isBelowZero ? -c : c)
         case .count(let n): n.formatted()
         }
     }
+
+    /// The label that goes with `text`.
+    var shownLabel: String { isBelowZero ? negative ?? label : label }
+
+    /// "$787.72 free to spend": how a sentence starts.
+    var phrase: String { "\(text) \(shownLabel)" }
 }
 
 /// One tool result: `detail` goes to the model, `source` is shown under the answer, `sentence` is the answer
@@ -85,12 +108,17 @@ public struct AskResult: Sendable, Identifiable, Equatable {
 
     /// The result with its headline first: in the sentence ("$787.72 free to spend."), and as the detail's first line.
     /// The headline's amount joins the source's figures, so an answer that states it passes the made-up-figure check.
+    ///
+    /// A guess about which places count keeps its headline (the eval reads it) but is never put in front of the
+    /// caveat: its sentence and detail still open with how unsure it is. (A guess that found nothing is given none.)
     func leading(with h: AskHeadline?) -> AskResult {
         guard let h, !isError else { return self }
         var r = self
         r.headline = h
-        r.sentence = "\(h.text) \(h.label). " + sentence
-        r.detail = "Headline: \(h.label) \(h.text).\n" + detail
+        if guess == nil {
+            r.sentence = "\(h.phrase). " + sentence
+            r.detail = (h.isBelowZero ? "Headline: \(h.phrase).\n" : "Headline: \(h.label) \(h.text).\n") + detail
+        }
         if case .money(let c) = h.value, r.source != nil, !(r.source?.figures.contains(c) ?? false) {
             r.source?.figures.append(c)
         }

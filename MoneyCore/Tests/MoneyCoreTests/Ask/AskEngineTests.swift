@@ -642,6 +642,41 @@ struct AskEngineTests {
         #expect(engine.lastTrace.replaced == .madeUpFigure)
     }
 
+    // MARK: calculate's figure is not a headline
+
+    /// Looks up income, then does the arithmetic, then answers; keeps every message it was shown.
+    final class Steps: OllamaChatting, @unchecked Sendable {
+        let calls: [OllamaToolCall]
+        let answer: String
+        private let lock = NSLock()
+        private var seen: [OllamaMessage] = []
+
+        init(_ calls: [OllamaToolCall], answer: String) { self.calls = calls; self.answer = answer }
+
+        var userMessages: [String] { lock.withLock { seen.filter { $0.role == .user }.map(\.content) } }
+
+        func reply(model: String, messages: [OllamaMessage], tools: [OllamaTool], options: OllamaClient.ChatOptions) async throws
+            -> OllamaMessage {
+            lock.withLock { seen = messages }
+            let done = messages.filter { $0.role == .assistant && $0.toolCalls != nil }.count
+            if done < calls.count { return OllamaMessage(role: .assistant, content: "", toolCalls: [calls[done]]) }
+            return OllamaMessage(role: .assistant, content: answer)
+        }
+    }
+
+    /// "You save 96.7% of your income" is a percent: it is shown as written, with no correction asking for dollars.
+    @Test func aPercentFromCalculateIsShownAsWritten() async throws {
+        let engine = AskEngine(apple: Self.noModel)
+        let steps = Steps([Self.lastMonthsIncome, OllamaToolCall(name: "calculate", arguments: ["expression": "2900 / 3000 * 100"])],
+                          answer: "You save 96.7% of your income.")
+        let a = try #require(await engine.ask("What share of my income do I save?", insights: insights, local: Local(client: steps)))
+        #expect(a.text == "You save 96.7% of your income.", "\(a.text)")
+        #expect(engine.lastTrace.replaced == nil)
+        #expect(engine.lastTrace.rounds == 3)
+        #expect(steps.userMessages == ["What share of my income do I save?"], "\(steps.userMessages)")
+        #expect(engine.lastTrace.calls.map(\.tool) == ["income", "calculate"] && engine.lastTrace.calls.allSatisfy { !$0.refused })
+    }
+
     // MARK: A guess stays a guess
 
     static func blueBottleGuess() async -> AskResult {

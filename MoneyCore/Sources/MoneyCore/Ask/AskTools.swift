@@ -334,7 +334,7 @@ extension AskTool {
         }
         let plain = (value.rounded(2) as NSDecimalNumber).stringValue
         let detail = "\(expression) = \(plain) (as money, \(MoneyFormat.string(cents)))"
-        return AskResult(tool: AskToolName.calculate, source: nil, detail: detail, sentence: detail, headline: .money(cents, "result"))
+        return AskResult(tool: AskToolName.calculate, source: nil, detail: detail, sentence: detail)
     }
 }
 

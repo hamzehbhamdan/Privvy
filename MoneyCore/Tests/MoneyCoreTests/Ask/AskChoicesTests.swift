@@ -79,4 +79,35 @@ struct AskChoicesTests {
         #expect(AskChoices.periods.allSatisfy { $0.about.split(separator: " ").count <= 6 })
         #expect(names.allSatisfy { range($0) != nil })
     }
+
+    /// In early January the "last" periods reach back over the turn of the year.
+    @Test func januaryRolloverReachesBackAYear() {
+        let jan = DayKey(2027, 1, 5)
+        func r(_ name: String) -> DayRange? { AskChoices.range(period: name, today: jan, firstDay: nil) }
+        #expect(r("lastMonth") == DayRange(DayKey(2026, 12, 1), DayKey(2026, 12, 31)))
+        #expect(r("last3Months") == DayRange(DayKey(2026, 10, 1), DayKey(2026, 12, 31)))
+        #expect(r("last12Months") == DayRange(DayKey(2026, 1, 1), DayKey(2026, 12, 31)))
+        #expect(r("lastYear") == DayRange(DayKey(2026, 1, 1), DayKey(2026, 12, 31)))
+        #expect(r("thisYear") == DayRange(DayKey(2027, 1, 1), jan))
+        // A month name means the latest one not after today: December is last month's, January is this one so far.
+        #expect(r("december") == DayRange(DayKey(2026, 12, 1), DayKey(2026, 12, 31)))
+        #expect(r("january") == DayRange(DayKey(2027, 1, 1), jan))
+        #expect(AskChoices.fullMonths(in: r("last3Months")!, today: jan).count == 3)
+    }
+
+    /// On the 1st the current month has no days yet, but the periods still hold together.
+    @Test func firstOfTheMonth() {
+        let first = DayKey(2026, 12, 1)
+        func r(_ name: String) -> DayRange? { AskChoices.range(period: name, today: first, firstDay: nil) }
+        #expect(r("thisMonth") == DayRange(first, first))
+        #expect(r("lastMonth") == DayRange(DayKey(2026, 11, 1), DayKey(2026, 11, 30)))
+        #expect(r("last3Months") == DayRange(DayKey(2026, 9, 1), DayKey(2026, 11, 30)))
+        #expect(r("last30Days") == DayRange(DayKey(2026, 11, 2), first))
+        #expect(AskChoices.fullMonths(in: DayRange(first, first), today: first) == [])
+        let jan1 = DayKey(2027, 1, 1)
+        #expect(AskChoices.range(period: "lastMonth", today: jan1, firstDay: nil)
+                == DayRange(DayKey(2026, 12, 1), DayKey(2026, 12, 31)))
+        #expect(AskChoices.range(period: "lastYear", today: jan1, firstDay: nil)
+                == DayRange(DayKey(2026, 1, 1), DayKey(2026, 12, 31)))
+    }
 }

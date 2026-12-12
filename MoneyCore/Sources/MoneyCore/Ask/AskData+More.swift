@@ -139,7 +139,8 @@ extension AskData {
             }
             return AskResult(tool: AskToolName.monthlyTotals, source: source(nil, []),
                              detail: "No spending\(on) \(span). Answer: \(sentence)", sentence: sentence, range: whole,
-                             verbatim: phrase != nil, guess: phrase != nil && !certain ? name : nil).leading(with: headline)
+                             verbatim: phrase != nil, guess: phrase != nil && !certain ? name : nil)
+                .leading(with: phrase != nil && !certain ? nil : headline)
         }
 
         let lines = values.map { "- \(monthLabel($0.month)): \(money($0.cents))" }
@@ -339,7 +340,7 @@ extension AskData {
             + perMonth
         let monthCount = Cents(keys.count)
         let headline: AskHeadline? = switch figureChoice(figure, from: AskTool.cashFlowFigures) {
-        case "leftAverage": .money(average, "a month left over on average")
+        case "leftAverage": .money(average, "a month left over on average", negative: "a month more went out than came in on average")
         case "inAverage": .money(income / monthCount, "a month came in on average")
         case "spentAverage": .money(spending / monthCount, "a month spent on average")
         default: nil
@@ -398,7 +399,7 @@ extension AskData {
 
         let headline: AskHeadline? = switch figureChoice(figure, from: AskTool.investmentFigures) {
         case "total": .money(total, "invested in all")
-        case "change": change.map { .money($0, "change in the last 30 days") }
+        case "change": change.map { .money($0, "change in the last 30 days", negative: "down in the last 30 days") }
         default: nil
         }
         guard !held.isEmpty else {

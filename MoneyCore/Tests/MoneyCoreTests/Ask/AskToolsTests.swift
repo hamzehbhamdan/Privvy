@@ -424,12 +424,13 @@ struct AskToolsTests {
         #expect(follow.sentence.contains("over $26.01"), "\(follow.sentence)")
     }
 
-    /// "Each month" averages the full months: June to November income is $6,000.00 over 6 months.
+    /// "Each month" averages the full months that have data: the fixture starts in September, so the six months asked
+    /// about are the three since, and their $6,000.00 of income is $2,000.00 a month.
     @Test func incomePerMonthAveragesFullMonths() {
         let r = Self.data().income(period: "last6Months", per: "month")
-        #expect(r.sentence.contains(MoneyFormat.string(600_000 / 6)), "\(r.sentence)")
-        #expect(r.sentence.contains("6 months"), "\(r.sentence)")
-        #expect(r.range == DayRange(DayKey(2026, 6, 1), DayKey(2026, 11, 30)))
+        #expect(r.sentence.contains(MoneyFormat.string(600_000 / 3)), "\(r.sentence)")
+        #expect(r.sentence.contains("3 months") && !r.sentence.contains("6 months"), "\(r.sentence)")
+        #expect(r.range == DayRange(DayKey(2026, 9, 1), DayKey(2026, 11, 30)))
         for amount in AnswerCheck.amounts(in: r.sentence) {
             #expect(r.source?.figures.contains(amount) == true, "\(amount)")
         }
@@ -516,10 +517,11 @@ struct AskToolsTests {
     @Test func budgetFreeLeadsSentence() {
         let d = Self.data()
         let r = d.budgetStatus(month: "thisMonth", figure: "free")
-        #expect(r.headline == .money(-39_599, "free to spend"), "\(String(describing: r.headline))")
-        #expect(r.sentence.hasPrefix(d.money(-39_599)), "\(r.sentence)")
-        #expect(r.detail.hasPrefix("Headline: free to spend \(d.money(-39_599))."), "\(r.detail)")
+        #expect(r.headline?.value == .money(-39_599), "\(String(describing: r.headline))")
+        #expect(r.sentence.hasPrefix("$395.99 more than is free to spend. "), "\(r.sentence)")
+        #expect(r.detail.hasPrefix("Headline: $395.99 more than is free to spend.\n"), "\(r.detail)")
         #expect(r.source?.figures.contains(-39_599) == true)
+        #expect(!r.sentence.hasPrefix("-"))
     }
 
     /// A figure off the list means no headline and today's sentence, never a refusal.
@@ -556,10 +558,10 @@ struct AskToolsTests {
 
     @Test func perMonthHeadlineIsTheMonthlyAverage() async {
         let r = await Self.data().spending(what: "", period: "last6Months", per: "month", figure: "total")
-        #expect(r.headline == .money(12_000 / 6, "a month spent"), "\(String(describing: r.headline)) \(r.sentence)")
-        #expect(r.sentence.hasPrefix(MoneyFormat.string(12_000 / 6) + " a month spent."), "\(r.sentence)")
+        #expect(r.headline == .money(12_000 / 3, "a month spent"), "\(String(describing: r.headline)) \(r.sentence)")
+        #expect(r.sentence.hasPrefix(MoneyFormat.string(12_000 / 3) + " a month spent."), "\(r.sentence)")
         let i = Self.data().income(period: "last6Months", per: "month", figure: "in")
-        #expect(i.headline == .money(600_000 / 6, "came in a month"), "\(String(describing: i.headline))")
+        #expect(i.headline == .money(600_000 / 3, "came in a month"), "\(String(describing: i.headline))")
     }
 
     @Test func everyMultiFigureToolHasFigure() {
@@ -583,8 +585,12 @@ struct AskToolsTests {
         }
     }
 
-    @Test func calculateIsItsOwnHeadline() {
-        #expect(AskTool.calculate("2+2", known: []).headline?.value == .money(400))
+    /// A percent isn't dollars, so `calculate` has no headline; its figure stays known for the answer to use.
+    @Test func calculateHasNoHeadline() {
+        let r = AskTool.calculate("2+2", known: [])
+        #expect(r.headline == nil)
+        #expect(r.detail == "2+2 = 4 (as money, $4.00)")
+        #expect(!r.isError)
     }
 
     /// Every figure of every tool, against what the fixture holds. The numbers are the ones its own sentences state
@@ -634,10 +640,14 @@ struct AskToolsTests {
             args["figure"] = .string(row.figure)
             let r = await AskTool.run(row.tool, arguments: .object(args), data: Self.data(), context: AskContext())
             let name = "\(row.tool) \(row.figure)"
-            #expect(r.headline == row.want, "\(name): \(String(describing: r.headline))")
+            #expect(r.headline?.value == row.want.value && r.headline?.label == row.want.label, "\(name): \(String(describing: r.headline))")
+            if case .money(let c) = row.want.value {
+                #expect(r.source?.figures.contains(c) == true, Comment(rawValue: name))
+                // A fall or a shortfall reads with a word instead of a minus sign (`negativeHeadlinesShowTheAmountWithAWord`).
+                if c < 0 { continue }
+            }
             #expect(r.sentence.hasPrefix(row.want.text + " " + row.want.label + "."), "\(name): \(r.sentence)")
             #expect(r.detail.hasPrefix("Headline: \(row.want.label) \(row.want.text).\n"), Comment(rawValue: name))
-            if case .money(let c) = row.want.value { #expect(r.source?.figures.contains(c) == true, Comment(rawValue: name)) }
         }
     }
 
@@ -668,5 +678,113 @@ struct AskToolsTests {
         // Cash at the end, less cash at the start: (4,557,700 - 3,000,000) - (4,000,000 - 2,500,000).
         #expect(r.headline == .money(57_700, "change in cash and debts"), "\(String(describing: r.headline))")
         #expect(r.sentence.contains("your cash and debts went up"), "\(r.sentence)")
+    }
+
+    // MARK: A guess keeps its caveat
+
+    private static func guessed(_ r: AskResult, _ label: String) {
+        #expect(r.guess != nil, "\(label)")
+        #expect(r.verbatim, "\(label)")
+    }
+
+    /// A guess about which places count opens with how unsure it is, whichever figure the model chose: the figure
+    /// is kept for the eval, never put in front of the caveat.
+    @Test func aGuessedSentenceStartsWithItsCaveat() async {
+        let r = await Self.data().spending(what: "Blue Bottle", period: "thisYear", figure: "total")
+        Self.guessed(r, "spending")
+        #expect(r.sentence.hasPrefix("I can't be sure I found every Blue Bottle purchase."), "\(r.sentence)")
+        #expect(r.detail.hasPrefix("Spending on Blue Bottle"), "\(r.detail)")
+        #expect(!r.detail.contains("Headline:"))
+        #expect(r.headline == .money(5_500, "spent"), "\(String(describing: r.headline))")
+        // The same guess without a figure reads exactly the same.
+        let plain = await Self.data().spending(what: "Blue Bottle", period: "thisYear")
+        #expect(r.sentence == plain.sentence && r.detail == plain.detail)
+
+        let months = await Self.data().monthlyTotals(what: "Blue Bottle", months: 3, figure: "average")
+        Self.guessed(months, "monthlyTotals")
+        #expect(months.sentence.hasPrefix("I can't be sure I found every Blue Bottle purchase."), "\(months.sentence)")
+        #expect(!months.detail.contains("Headline:"))
+        #expect(months.headline != nil)
+    }
+
+    /// Nothing found for a guess is not "$0 spent": no figure is chosen, and the sentence says it may have missed some.
+    @Test func aGuessThatFoundNothingHasNoHeadline() async {
+        let r = await Self.data().spending(what: "tea", period: "thisYear", figure: "total")
+        Self.guessed(r, "spending")
+        #expect(r.sentence.hasPrefix("I didn't find any tea purchases"), "\(r.sentence)")
+        #expect(r.headline == nil)
+        let months = await Self.data().monthlyTotals(what: "tea", months: 3, figure: "average")
+        Self.guessed(months, "monthlyTotals")
+        #expect(months.sentence.hasPrefix("I didn't find any tea purchases"), "\(months.sentence)")
+        #expect(months.headline == nil)
+        let count = await Self.data().spending(what: "tea", period: "thisYear", figure: "count")
+        #expect(count.headline == nil && count.sentence.hasPrefix("I didn't find"))
+    }
+
+    /// A guess averaged per month says the monthly figure inside its hedge, and that figure is one the source stands behind.
+    @Test func aGuessedPerMonthAnswerStatesTheMonthlyFigure() async {
+        // Blue Bottle was $30.00 in November and nothing in September or October. Data begins in September: 3 months.
+        let r = await Self.data().spending(what: "Blue Bottle", period: "last3Months", per: "month", figure: "total")
+        Self.guessed(r, "spending")
+        #expect(r.sentence.hasPrefix("I can't be sure I found every Blue Bottle purchase."), "\(r.sentence)")
+        #expect(r.sentence.contains("about $10.00 a month"), "\(r.sentence)")
+        #expect(r.sentence.contains("3 months"), "\(r.sentence)")
+        #expect(r.source?.figures.contains(1_000) == true)
+        for amount in AnswerCheck.amounts(in: r.sentence) { #expect(r.source?.figures.contains(amount) == true, "\(amount)") }
+        #expect(r.headline == .money(1_000, "a month spent"))
+        #expect(r.sentence.hasSuffix(AskResult.reviewToMakeExact))
+    }
+
+    // MARK: Per month starts where the data does
+
+    /// Data starting four months back gives an average over those four months, not over the twelve asked about.
+    @Test func perMonthAveragesOnlyMonthsWithData() async {
+        let early = CLIQueriesTests.txn("a1", DayKey(2026, 8, 10), 4_000, merchant: "Whole Foods", category: .groceries)
+        let d = AskData(insights: CLIQueriesTests.insights(transactions: [early] + CLIQueriesTests.transactions))
+        let r = await d.spending(what: "", period: "last12Months", per: "month", figure: "total")
+        // August 40.00, September nothing counted, October 20.00, November 100.00.
+        #expect(r.sentence.contains("$40.00 a month"), "\(r.sentence)")
+        #expect(r.sentence.contains("4 months") && !r.sentence.contains("12 months"), "\(r.sentence)")
+        #expect(r.sentence.contains("August to November 2026"), "\(r.sentence)")
+        #expect(r.range == DayRange(DayKey(2026, 8, 1), DayKey(2026, 11, 30)))
+        #expect(r.headline == .money(4_000, "a month spent"), "\(String(describing: r.headline))")
+        let i = d.income(period: "last12Months", per: "month")
+        #expect(i.sentence.contains("4 months") && !i.sentence.contains("12 months"), "\(i.sentence)")
+        #expect(i.range == DayRange(DayKey(2026, 8, 1), DayKey(2026, 11, 30)))
+    }
+
+    /// The fixture's data starts in September: a year asked about is the three full months since.
+    @Test func perMonthOverAYearStopsAtTheFirstMonthWithData() async {
+        let r = await Self.data().spending(what: "", period: "last12Months", per: "month")
+        #expect(r.sentence.contains("$40.00 a month") && r.sentence.contains("3 months"), "\(r.sentence)")
+        #expect(r.sentence.contains("September to November 2026"), "\(r.sentence)")
+    }
+
+    // MARK: Negative headlines
+
+    /// A shortfall or a fall reads with a word, never a minus sign; the stored value keeps its sign.
+    @Test func negativeHeadlinesShowTheAmountWithAWord() async {
+        let noIncome = CLIQueriesTests.transactions.filter { !$0.id.hasPrefix("inc-") }
+        let d = AskData(insights: CLIQueriesTests.insights(transactions: noIncome))
+        let left = d.income(period: "thisMonth", figure: "left")
+        #expect(left.headline?.value == .money(-8_000), "\(String(describing: left.headline))")
+        #expect(left.sentence.hasPrefix("$80.00 more went out than came in. "), "\(left.sentence)")
+        #expect(left.detail.hasPrefix("Headline: $80.00 more went out than came in.\n"), "\(left.detail)")
+        let flow = d.cashFlow(months: 3, figure: "leftAverage")
+        #expect(flow.headline?.value == .money(-6_667), "\(String(describing: flow.headline))")
+        #expect(flow.sentence.hasPrefix("$66.67 a month more went out than came in on average. "), "\(flow.sentence)")
+        let hand = AskResult(tool: "t", source: AskSource(icon: "x", title: "T", detail: "d"), detail: "d", sentence: "s")
+            .leading(with: .money(-4_000, "change in net worth", negative: "down in net worth"))
+        #expect(hand.sentence == "$40.00 down in net worth. s", "\(hand.sentence)")
+        #expect(hand.detail == "Headline: $40.00 down in net worth.\nd")
+        #expect(hand.source?.figures == [-4_000])
+        // Whatever the sign, the figure still counts as stated by its amount.
+        #expect(AnswerCheck.mentions("Down $40.00.", hand.headline!))
+        // No sentence of any tool starts with a minus sign.
+        for tool in AskTool.all {
+            guard tool.parameters.contains(where: { $0.name == "figure" }) else { continue }
+            let r = await AskTool.run(tool.name, arguments: [:], data: d, context: AskContext())
+            #expect(!r.sentence.hasPrefix("-"), "\(tool.name)")
+        }
     }
 }
