@@ -233,23 +233,14 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     private(set) var offer: JoinOffer?
     /// That code as the screen shows it, for a scanner (a second scan finds it spent).
     private(set) var shownCode: JoinCode?
-    /// The iCloud inbox (`ICloudInbox2`, a file) and the change token it was fetched to.
-    private(set) var inbox2 = ICloudInbox2()
-    private(set) var changeToken = 0
-    /// The groups (hex) whose epoch record a fetch, this device's publish or a look-up reported since the last fetch
-    /// began or its last upload (`ICloudBooks.epochHeard`): true there, false deleted. Memory: a relaunch starts with
-    /// none.
-    private(set) var epochHeard: [String: Bool] = [:]
+    /// This device's iCloud transport, over the world's zone.
+    let iCloud: SimICloud
     /// The keys the Nearby listener answers to, from the group as it was when the listener (re)started.
     private(set) var listenerKeys: NearbySessionKeys?
     /// The last thing that went wrong while syncing, as the problem line says it.
     var problem: DeviceSyncError?
     /// The group and epoch of this device's last upload: a new epoch uploads again.
     var uploadedIn: String?
-    /// The group device IDs this device uploaded bundles as, as the transport's ledger keeps them (a file: it
-    /// survives a relaunch, and goes when the transport forgets everything, `forgetPieces`): leaving iCloud takes their
-    /// bundles down, the keyring gone or not.
-    private(set) var uploadedAs: Set<SyncDeviceID> = []
     /// The group (hex) whose epoch record this main put in iCloud and hasn't taken away itself. Kept with the
     /// controller's other memory (it survives a relaunch), so a full fetch that finds that record gone knows the group
     /// was deleted, not that the record was never published.
@@ -300,6 +291,7 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
             deviceName: label)
         core = DeviceSyncCoordinator(role: role, canHoldBankLinks: role == .phone, keyrings: keyring,
                                      environment: environment)
+        iCloud = SimICloud(label: label, now: { time.now(label) })
         wire(core)
     }
 
@@ -576,8 +568,8 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     /// The app quits and opens again: a new coordinator, with the mode kept for the next launch (all of the old one's
     /// memory goes, its gate, peer view and Nearby gate included), and the controller memory the harness models goes
-    /// too (the problem line, the code shown, the inbox, the bundles held for an unlock, the epochs heard). Files and
-    /// the Keychain stay, the files read back through their codecs. Then the app's launch: an apply cut short is
+    /// too (the problem line, the code shown, the inbox, the bundles held for an unlock), and so does the iCloud
+    /// transport's (`SimICloud.relaunch`). Files and the Keychain stay, the files read back through their codecs. Then the app's launch: an apply cut short is
     /// settled first (`settleAtLaunch`), Settings' undo offer is worked out (`undoOffered`), and with sync on the
     /// state, the keyring, the listener and a group made at launch follow (`activate`); with sync off the keyring is
     /// read as the app becomes active.
@@ -591,13 +583,12 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         heldForUnlock = []
         offer = nil
         shownCode = nil
-        epochHeard = [:]
+        try iCloud.relaunch()
         let d = JSONDecoder()
         d.dateDecodingStrategy = .secondsSince1970
         if let s = saved { saved = try d.decode(DeviceSyncState.self, from: SimSecrets.json(s)) }
         if let u = undo { undo = try d.decode(UndoCopy.self, from: SimSecrets.json(u)) }
         if let j = journal { journal = try d.decode(DeviceSyncJournal.self, from: SimSecrets.json(j)) }
-        inbox2 = try d.decode(ICloudInbox2.self, from: SimSecrets.json(inbox2))
         for f in SimFile.allCases { versions[f, default: 0] += 1 }
         _ = await core.settleAtLaunch()
         _ = core.undoOffered()
@@ -658,9 +649,8 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         try await twin.fillStore(with: try await export())
         await twin.restore(extras: extras, saved: saved, undo: undo, journal: journal, mode: mode, gate: gate,
                            peerView: peerView, inbox: inbox, heldForUnlock: heldForUnlock, skew: skew, backup: backup)
-        await twin.restoreGroup(canHoldBankLinks: canHoldBankLinks, inbox2: inbox2,
-                                changeToken: changeToken, listenerKeys: listenerKeys, problem: problem,
-                                uploadedIn: uploadedIn, uploadedAs: uploadedAs, epochPublishedIn: epochPublishedIn,
+        await twin.restoreGroup(canHoldBankLinks: canHoldBankLinks, iCloud: iCloud, listenerKeys: listenerKeys,
+                                problem: problem, uploadedIn: uploadedIn, epochPublishedIn: epochPublishedIn,
                                 identities: identities, signers: signers)
         await twin.restoreMemory(of: core)
         await twin.restoreUndoNotes(started: undoStartedFor, clock: undoClockKept)
@@ -702,16 +692,14 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         core.keyringRead = original.keyringRead
     }
 
-    private func restoreGroup(canHoldBankLinks: Bool, inbox2: ICloudInbox2, changeToken: Int,
-                              listenerKeys: NearbySessionKeys?, problem: DeviceSyncError?, uploadedIn: String?,
-                              uploadedAs: Set<SyncDeviceID>, epochPublishedIn: String?, identities: Int, signers: Int) {
+    private func restoreGroup(canHoldBankLinks: Bool, iCloud: SimICloud, listenerKeys: NearbySessionKeys?,
+                              problem: DeviceSyncError?, uploadedIn: String?, epochPublishedIn: String?, identities: Int,
+                              signers: Int) {
         self.canHoldBankLinks = canHoldBankLinks
-        self.inbox2 = inbox2
-        self.changeToken = changeToken
+        self.iCloud.restore(from: iCloud)
         self.listenerKeys = listenerKeys
         self.problem = problem
         self.uploadedIn = uploadedIn
-        self.uploadedAs = uploadedAs
         self.epochPublishedIn = epochPublishedIn
         keyCount.identities = identities
         keyCount.signers = signers
@@ -721,7 +709,10 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     /// The coordinator's `saveMode`.
     func setMode(_ m: DeviceSyncMode) { core.saveMode(m) }
-    func setWorld(_ w: SimWorld) { world = w }
+    func setWorld(_ w: SimWorld) {
+        world = w
+        iCloud.world = w
+    }
     func needsSend(_ b: DeviceSyncBundle) -> Bool { peerView.needsSend(b) }
     func sent(_ b: DeviceSyncBundle) { peerView.sent(b) }
     func enqueue(_ b: DeviceSyncBundle) { inbox.append(b) }
@@ -827,7 +818,6 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     func setCanHoldBankLinks(_ v: Bool) { canHoldBankLinks = v }
     func setProblem(_ e: DeviceSyncError?) { problem = e }
     func setUploadedIn(_ v: String?) { uploadedIn = v }
-    func uploaded(as id: SyncDeviceID) { uploadedAs.insert(id) }
     func setEpochPublishedIn(_ v: String?) { epochPublishedIn = v }
     func show(_ o: JoinOffer?) {
         offer = o
@@ -902,32 +892,6 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     /// The coordinator's `saveNotice`: the notice is saved in the state, and sync stops (the listener goes).
     func saveNotice(_ n: GroupNotice) { core.saveNotice(n) }
-
-    // The inbox, as the transport keeps it.
-    func receive(_ pieces: [ICloudPiece2], deleted: [String], token: Int) {
-        for name in deleted { inbox2.remove(recordName: name) }
-        for p in pieces { inbox2.receive(p) }
-        changeToken = token
-        epochHeard = [:]
-        for name in pieces.map(\.recordName) {
-            if case .epoch(let group)? = ICloudRecords2.parse(name: name) { epochHeard[group] = true }
-        }
-        for name in deleted {
-            if case .epoch(let group)? = ICloudRecords2.parse(name: name) { epochHeard[group] = false }
-        }
-    }
-    func heardEpoch(of group: String) { epochHeard[group] = true }
-    func uploading() { epochHeard = [:] }
-    func prune(keeping group: Data, members: Set<SyncDeviceID>) { inbox2.prune(keeping: group, members: members) }
-    func consume(_ names: [String]) { for n in names { inbox2.remove(recordName: n) } }
-    func accept(_ h: BundleHeader) { inbox2.accept(h) }
-    /// Leaving iCloud: the pieces and the change token go, so the next fetch starts over; the marks stay. The ledger
-    /// goes with them, and with it the device IDs this device uploaded as (the transport's `forgetAll`).
-    func forgetPieces() {
-        for name in inbox2.pieces.keys { inbox2.remove(recordName: name) }
-        changeToken = 0
-        uploadedAs = []
-    }
 }
 
 /// Sync's files on a device, as the secrets check reads them.
@@ -1035,8 +999,7 @@ struct SimSecretBook: Sendable {
 
 /// The iCloud zone, as format 2 keeps it: every record by name (each device's sealed bundle as a manifest and its
 /// chunks, each group's epoch record, the recovery seals), what was deleted, and a change counter the devices fetch
-/// from. Uploads not on the server yet wait in `pending` (CloudKit retries them). v1 records (format 1, written by an
-/// older version of Finances) are kept apart, by engine ID: a test puts them there.
+/// from. Uploads not on the server yet wait in `pending` (CloudKit retries them).
 struct SimCloud: Sendable {
     struct Entry: Sendable {
         var piece: ICloudPiece2
@@ -1048,21 +1011,28 @@ struct SimCloud: Sendable {
     private(set) var seq = 0
     /// Bundles uploaded late: they land on the next flush.
     var pending: [SealedBundle] = []
-    /// The generation each device (by its group device ID) gave out last. It only grows, even across a removal.
-    private var generations: [String: UInt64] = [:]
-    /// v1 bundle records (format 1), by engine ID.
-    var v1: [String: Data] = [:]
     /// iCloud can't be reached for deletes now (offline, a server error): every delete a device owes stays owed
     /// (Task 16, fix round 1).
     var failingDeletes = false
 
     var names: [String] { records.keys.sorted() }
-    var pieces: [ICloudPiece2] { names.compactMap { records[$0]?.piece } }
+    /// The format 2 records.
+    var pieces: [ICloudPiece2] {
+        names.compactMap { records[$0]?.piece }.filter { if case .legacy = $0 { false } else { true } }
+    }
 
-    mutating func nextGeneration(_ device: SyncDeviceID) -> UInt64 {
-        let g = (generations[device.hex] ?? 0) + 1
-        generations[device.hex] = g
-        return g
+    /// The v1 records (format 1, by an older version of Finances), by their owners' engine IDs: a test puts them
+    /// there. Only their names are ever read, to delete them.
+    var v1: Set<String> {
+        get { Set(names.compactMap(ICloudChunks.legacyOwner)) }
+        set {
+            for n in names {
+                if let owner = ICloudChunks.legacyOwner(ofRecordName: n), !newValue.contains(owner) { delete(n) }
+            }
+            for e in newValue.subtracting(v1).sorted() {
+                put(.legacy(recordName: ICloudChunks.legacyManifestPrefix + e))
+            }
+        }
     }
 
     // MARK: Writes
@@ -1115,16 +1085,15 @@ struct SimCloud: Sendable {
         for b in all { land(b) }
     }
 
-    /// A device's bundles, in every group, landed or not.
-    mutating func removeBundles(of device: SyncDeviceID) {
-        let d = device.hex
+    /// A device's bundles (by its group device ID, in hex), in every group, landed or not.
+    mutating func removeBundles(of d: String) {
         for n in names {
             switch records[n]?.piece {
             case .manifest(_, d, _)?, .chunk(_, d, _, _)?: delete(n)
             default: break
             }
         }
-        pending.removeAll { $0.header.deviceID == device }
+        pending.removeAll { $0.header.deviceID.hex == d }
     }
 
     /// "Delete old copy": every record of the group, by its ID.

@@ -117,6 +117,18 @@ struct ICloudInbox2: Codable, Sendable {
     /// The same, for one group (32 lowercase hex characters).
     func ready(group: String) -> [ICloudReady] { entries().filter { $0.group == group }.map(\.ready) }
 
+    /// The format of a manifest of `group` that this version can't read, if there's one: `ready` leaves it out.
+    func newerFormat(group: String) -> Int? {
+        for case .manifest(group, _, let payload) in pieces.values {
+            do {
+                _ = try BundleSeal.header(ofManifest: payload)
+            } catch DeviceSyncError.unsupportedVersion(let v) {
+                return v
+            } catch {}
+        }
+        return nil
+    }
+
     private func entries() -> [(group: String, ready: ICloudReady)] {
         var epochs: [(String, ICloudReady)] = []
         var bundles: [(String, ICloudReady)] = []

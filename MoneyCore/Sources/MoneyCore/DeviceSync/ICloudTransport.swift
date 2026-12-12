@@ -373,18 +373,8 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
 
     /// The format of a manifest of `group` in the inbox that this version can't read, if there's one.
     public func newerFormat(group: Data) -> Int? {
-        let hex = ICloudRecords2.hex(group)
-        let manifests: [Data] = state.withLock { s in
-            s.books.inbox.pieces.values.compactMap { piece in
-                if case .manifest(hex, _, let payload) = piece { return payload }
-                return nil
-            }
-        }
-        for payload in manifests {
-            if case DeviceSyncError.unsupportedVersion(let v)? = Result(catching: { try BundleSeal.header(ofManifest: payload) })
-                .failureError { return v }
-        }
-        return nil
+        // Read outside the lock: the copy shares the inbox's storage.
+        state.withLock { $0.books.inbox }.newerFormat(group: ICloudRecords2.hex(group))
     }
 
     // MARK: Removing
@@ -955,12 +945,5 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
 
     private static func errorCode(_ error: any Error) -> Int {
         (error as? CKError)?.code.rawValue ?? (error as NSError).code
-    }
-}
-
-private extension Result {
-    var failureError: Failure? {
-        if case .failure(let e) = self { return e }
-        return nil
     }
 }

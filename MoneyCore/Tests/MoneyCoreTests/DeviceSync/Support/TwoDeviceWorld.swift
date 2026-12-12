@@ -251,14 +251,12 @@ final class SimWorld: @unchecked Sendable {
         await d.resetState()
     }
 
-    /// `leaveICloud`: this device's records come down (its sealed bundles in every group, under each group device ID
-    /// it uploaded as, as the transport's ledger knows them). The inbox forgets its pieces and change token, so coming
-    /// back fetches everything again; the marks stay, so nothing older than what was taken is taken again. A main's
-    /// epoch record and recovery seals stay (the group goes on), and so does its memory of publishing that record:
-    /// back on iCloud, the full fetch finds it there, older (and republishes), or gone with the group (and stops).
+    /// `leaveICloud`: this device's bundles come down and its transport forgets everything but the generation and
+    /// the marks (`SimICloud.removeMyBundles`), so coming back fetches everything again. A main's epoch record and
+    /// recovery seals stay (the group goes on), and so does its memory of publishing that record: back on iCloud, the
+    /// full fetch finds it there, older (and republishes), or gone with the group (and stops).
     func leaveICloud(_ d: SimDevice) async {
-        for id in await d.uploadedAs { cloud.removeBundles(of: id) }
-        await d.forgetPieces()
+        await d.iCloud.removeMyBundles()
         await d.setUploadedIn(nil)
     }
 
@@ -526,13 +524,12 @@ final class SimWorld: @unchecked Sendable {
     ///    epoch moved (`upload`);
     /// 4. the fetch's bundles, each opened after the mark held for its sender, its engine ID checked against the
     ///    member's, then `queueFromICloud` and the merge (`fetchBundles`).
-    /// Every fetch deletes the v1 records in the zone first (`deleteV1Records`). A device that isn't in a group or
+    /// Every fetch deletes the v1 records in the zone (`SimICloud`). A device that isn't in a group or
     /// waits to be added does nothing.
     func iCloudCycle(_ d: SimDevice, fetch: Bool = true) async throws {
         guard await d.mode == .iCloud else { return }
         await settleOwed(d)
         guard await d.saved?.groupNotice == nil, group(d) != nil else { return }
-        if fetch { deleteV1Records(d) }
         if fetch, !(try await fetchEpochs(d)) { return }
         try await republish(d)
         try await upload(d)

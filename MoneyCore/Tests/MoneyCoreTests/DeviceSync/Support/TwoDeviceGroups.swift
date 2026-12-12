@@ -290,7 +290,7 @@ extension SimWorld {
         switch outcome {
         case .advanced(let g):
             secrets.add(g.syncKey.withUnsafeBytes { Data($0) }, kind: "a sync key")
-            await d.prune(keeping: g.groupID, members: Set(g.members.map(\.deviceID)))
+            await d.iCloud.prune(keeping: g.groupID, members: Set(g.members.map(\.deviceID)))
             note("\(d.label) follows the group to epoch \(g.epoch)")
         case .closed:
             note("\(d.label) hears sync was turned off on the other device")
@@ -312,20 +312,18 @@ extension SimWorld {
     /// expired token, or back from Nearby), not there although this device published it.
     func fetchEpochs(_ d: SimDevice) async throws -> Bool {
         guard let g = group(d) else { return false }
-        let token = await d.changeToken
-        let ch = cloud.changes(since: token)
-        await d.receive(ch.pieces, deleted: ch.deleted, token: ch.token)
+        let full = try await d.iCloud.fetchNow()
         let hex = ICloudRecords2.hex(g.groupID)
-        let name = "\(ICloudRecords2.epochPrefix)\(hex)"
         let published = await d.epochPublishedIn == hex
-        let missing = token == 0 && published && !ch.pieces.contains { $0.recordName == name }
-        if ch.deleted.contains(name) || missing {
+        let presence = await d.iCloud.epochRecordPresence(groupID: g.groupID)
+        let heard = await d.iCloud.epochRecordHeard(groupID: g.groupID)
+        if heard == false || full && published && presence == .absent {
             await d.saveNotice(.closed)
             note("\(d.label)'s group is gone from iCloud")
             return false
         }
-        await d.prune(keeping: g.groupID, members: Set(g.members.map(\.deviceID)))
-        for case .epoch(let payload) in await d.inbox2.ready(group: hex) {
+        await d.iCloud.prune(keeping: g.groupID, members: Set(g.members.map(\.deviceID)))
+        for case .epoch(let payload) in await d.iCloud.ready(group: g.groupID) {
             switch await applyEpoch(d, payload: payload) {
             case .closed, .removed: return false
             default: break
@@ -341,7 +339,7 @@ extension SimWorld {
     func republish(_ d: SimDevice) async throws {
         guard let k = try? d.keyring.load(), let g = k.group, k.signer != nil, g.mainID == k.identity.deviceID else { return }
         let hex = ICloudRecords2.hex(g.groupID)
-        if case .epoch(_, let held)? = await d.inbox2.pieces["\(ICloudRecords2.epochPrefix)\(hex)"] {
+        if case .epoch(_, let held)? = await d.iCloud.books.inbox.pieces["\(ICloudRecords2.epochPrefix)\(hex)"] {
             if let r = try? EpochRecord(decoding: held), r.epoch >= g.epoch { return }
         } else if await d.epochPublishedIn == hex {
             return
@@ -365,9 +363,8 @@ extension SimWorld {
         guard await d.mode == .iCloud, await d.saved?.groupNotice == nil, let k = try? d.keyring.load(), let g = k.group,
               k.signer != nil, g.mainID == k.identity.deviceID, let last = k.lastRecord else { return }
         guard await groupStillInICloud(d) else { return }
-        cloud.publish(epoch: last, group: g.groupID)
+        try await d.iCloud.publish(epoch: last, groupID: g.groupID)
         let hex = ICloudRecords2.hex(g.groupID)
-        await d.heardEpoch(of: hex)
         await d.setEpochPublishedIn(hex)
         guard let mac = k.recoveryMAC, let key = g.recoveryKey else { return }
         // The key is on again: a delete still owed for this group's seals would take the new ones.
@@ -375,10 +372,11 @@ extension SimWorld {
             s.iCloudOwed.withdraw(sealsOf: hex, in: Self.account)
             await d.saveState(s)
         }
-        cloud.put(.recovery(group: hex, payload: try SyncRecoverySeal.seal(g, macKey: mac)))
         let logins = try RecoveryBankLogins.current(vault: d.vault, items: try await d.export().items)
-        cloud.put(.recoveryBanks(group: hex, payload: try RecoveryBankLogins.seal(logins, groupID: g.groupID, epoch: g.epoch,
-                                                                                    to: key, macKey: mac)))
+        try await d.iCloud.publish(recovery: try SyncRecoverySeal.seal(g, macKey: mac),
+                                   banks: try RecoveryBankLogins.seal(logins, groupID: g.groupID, epoch: g.epoch, to: key,
+                                                                      macKey: mac),
+                                   groupID: g.groupID)
     }
 
     /// Bundles in iCloud are cut this small, so even the simulation's bundles take a few chunks.
@@ -393,17 +391,13 @@ extension SimWorld {
         let epoch = "\(ICloudRecords2.hex(g.groupID))-\(g.epoch)"
         let moved = await d.uploadedIn != epoch
         guard await d.needsSend(mine.bundle) || moved else { return }
-        guard await groupStillInICloud(d) else { return }
-        await d.uploading()
-        let delayed = rng.chance(faults.delayUpload)
+        guard await groupStillInICloud(d), let generation = await d.iCloud.nextGeneration() else { return }
         let chunk = mine.data.count <= 64 * Self.simChunkBytes ? Self.simChunkBytes : BundleSeal.chunkBytes
         let sealed = try BundleSeal.seal(mine.data, group: g, me: k.identity.deviceID, role: d.role,
-                                         generation: cloud.nextGeneration(k.identity.deviceID), chunkBytes: chunk)
-        cloud.upload(sealed, delayed: delayed)
-        await d.uploaded(as: k.identity.deviceID)
+                                         generation: generation, chunkBytes: chunk)
+        await d.iCloud.upload(sealed)
         await d.sent(mine.bundle)
         await d.setUploadedIn(epoch)
-        note("\(d.label) uploads\(delayed ? " (late)" : "") at epoch \(g.epoch)")
     }
 
     // MARK: Deletes still owed in iCloud (Task 16, fix round 1)
@@ -452,18 +446,6 @@ extension SimWorld {
         await d.saveState(s)
     }
 
-    /// The transport's v1 deletes (`ICloudTransport.deleteV1`): every fetch deletes each v1 record in the zone. While
-    /// deletes fail (`SimCloud.failingDeletes`), they stay, and the next fetch deletes them again.
-    func deleteV1Records(_ d: SimDevice) {
-        guard !cloud.v1.isEmpty else { return }
-        if cloud.failingDeletes {
-            note("\(d.label)'s deletes of the v1 records fail: they stay")
-            return
-        }
-        cloud.v1 = [:]
-        note("\(d.label) deletes the v1 records")
-    }
-
     /// The one iCloud account both devices are signed in to.
     static let account = "the simulation's account"
 
@@ -475,14 +457,13 @@ extension SimWorld {
         guard await d.saved?.groupNotice == nil, let g = group(d) else { return false }
         let hex = ICloudRecords2.hex(g.groupID)
         let published = await d.epochPublishedIn == hex
-        let held = await d.inbox2.pieces["\(ICloudRecords2.epochPrefix)\(hex)"] != nil
-        let heard = await d.epochHeard[hex]
+        let held = await d.iCloud.books.inbox.pieces["\(ICloudRecords2.epochPrefix)\(hex)"] != nil
+        let heard = await d.iCloud.epochRecordHeard(groupID: g.groupID)
         switch SyncGroupRules.beforeWriting(heard: heard, record: published || held ? .there : .absent, seenIn: nil,
                                             groupHex: hex) {
         case .write:
             return true
-        case .lookUp where cloud.epochRecord(of: g.groupID) != nil:
-            await d.heardEpoch(of: hex)
+        case .lookUp where (try? await d.iCloud.lookUpEpochRecord(groupID: g.groupID)) == true:
             return true
         case .lookUp, .closed:
             await d.saveNotice(.closed)
@@ -493,9 +474,8 @@ extension SimWorld {
 
     /// CKSyncEngine's own refetch after its change token expired: the zone's records from the start and no deletions,
     /// in what the device takes for an ordinary fetch (it can't tell).
-    func refetchFromScratchUnnoticed(_ d: SimDevice) async {
-        let ch = cloud.changes(since: 0)
-        await d.receive(ch.pieces, deleted: [], token: ch.token)
+    func refetchFromScratchUnnoticed(_ d: SimDevice) async throws {
+        try await d.iCloud.refetchFromScratch()
         note("\(d.label)'s change token expired: iCloud refetched from the start, reporting no deletions")
     }
 
@@ -508,26 +488,23 @@ extension SimWorld {
     /// (else forged). Every one opened or refused is consumed; the marks rise only after the merge.
     func fetchBundles(_ d: SimDevice) async throws {
         guard let k = try? d.keyring.load(), let g = k.group else { return }
-        let hex = ICloudRecords2.hex(g.groupID)
         var taken: [BundleHeader] = []
-        for case .bundle(let manifest, let chunks) in await d.inbox2.ready(group: hex) {
+        for case .bundle(let manifest, let chunks) in await d.iCloud.ready(group: g.groupID) {
             guard let header = try? BundleSeal.header(ofManifest: manifest) else { continue }
             if isOwnBundle(header, identity: k.identity) { continue }
             if header.epoch > g.epoch { continue }
-            let names = [ICloudRecords2.manifestName(group: hex, device: header.deviceID.hex)]
-                + (0..<header.chunkCount).map { ICloudRecords2.chunkName(group: hex, device: header.deviceID.hex, index: $0) }
-            let mark = await d.inbox2.mark(for: header)
+            let mark = await d.iCloud.mark(for: header)
             do {
                 let opened = try BundleSeal.open(manifest: manifest, chunks: chunks, group: g, after: mark)
                 guard let b = try? DeviceSyncCodec.decode(opened.plaintext) else {
                     note("\(d.label) can't read a bundle")
-                    await d.consume(names)
+                    await d.iCloud.consume(header)
                     continue
                 }
                 guard let member = g.member(opened.header.deviceID), b.deviceID == member.engineID, b.role == member.role else {
                     forged += 1
                     note("\(d.label) drops a bundle that isn't its member's")
-                    await d.consume(names)
+                    await d.iCloud.consume(header)
                     continue
                 }
                 await queueFromICloud(b, to: d)
@@ -538,25 +515,19 @@ extension SimWorld {
             } catch {
                 note("\(d.label) skips a bundle: \(error)")
             }
-            await d.consume(names)
+            await d.iCloud.consume(header)
         }
         try await mergeArrived(d)
-        for h in taken { await d.accept(h) }
-        await noteNewerVersion(d, group: hex)
+        for h in taken { await d.iCloud.accept(h) }
+        await noteNewerVersion(d, group: g.groupID)
     }
 
     /// A manifest of this group in a newer format: the problem line asks to update both devices. (`ICloudInbox2.ready`
     /// leaves such a manifest out without a word; the controller looks for it as this does.)
-    func noteNewerVersion(_ d: SimDevice, group: String) async {
-        for case .manifest(group, _, let payload) in await d.inbox2.pieces.values {
-            do {
-                _ = try BundleSeal.header(ofManifest: payload)
-            } catch DeviceSyncError.unsupportedVersion(let v) {
-                await d.setProblem(.unsupportedVersion(v))
-                note("\(d.label) finds a bundle of format \(v)")
-                return
-            } catch {}
-        }
+    func noteNewerVersion(_ d: SimDevice, group: Data) async {
+        guard let v = await d.iCloud.newerFormat(group: group) else { return }
+        await d.setProblem(.unsupportedVersion(v))
+        note("\(d.label) finds a bundle of format \(v)")
     }
 
     // MARK: Nearby
@@ -752,11 +723,6 @@ extension SimWorld {
             for payload in cloud.payloads(after: 0) {
                 if let kind = secrets.find(in: payload, from: cloudScanned.secrets) { throw fail("iCloud holds \(kind)") }
             }
-        }
-        for data in cloud.v1.values {
-            let json = SimSecrets.bundleJSON(data)
-            if let kind = secrets.find(in: json) { throw fail("a v1 record in iCloud holds \(kind)") }
-            if SimSecrets.containsToken(json) { throw fail("a v1 record in iCloud holds a Plaid token") }
         }
         cloudScanned = (cloud.seq, secrets.count)
     }

@@ -53,7 +53,7 @@ extension DeviceSyncSimulationTests {
         try await world.roundTrip()
         #expect(Set(try await world.mac.export().rules.map(\.id)).isSuperset(of: shared.map(\.id)))
         try await Self.leaveAsV1(world)
-        if mode == .iCloud { world.cloud.v1 = [phoneEngine: Data([1]), macEngine: Data([2])] }
+        if mode == .iCloud { world.cloud.v1 = [phoneEngine, macEngine] }
 
         for d in [world.phone, world.mac] {
             #expect(await world.status(d) == .setUpAgain)
@@ -140,7 +140,7 @@ extension DeviceSyncSimulationTests {
             s.epochSeenIn = nil
             s.recoverySealsSaved = nil
             await d.saveState(s)
-            await d.forgetPieces()
+            await d.iCloud.forgetAll()
             await d.setUploadedIn(nil)
             await d.setEpochPublishedIn(nil)
             try await d.relaunch()
@@ -151,7 +151,7 @@ extension DeviceSyncSimulationTests {
     /// owed for them, and while iCloud refuses deletes they stay, to be deleted by the fetch after.
     @Test func v1RecordsInICloudAreDeletedWhenSeen() async throws {
         let world = try await Self.groupWorld(.iCloud)
-        world.cloud.v1 = [world.phone.deviceID: Data([1]), world.mac.deviceID: Data([2]), "another-engine": Data([3])]
+        world.cloud.v1 = [world.phone.deviceID, world.mac.deviceID, "another-engine"]
         world.cloud.failingDeletes = true
         try await world.iCloudCycle(world.mac)
         #expect(world.cloud.v1.count == 3)
@@ -512,7 +512,7 @@ extension DeviceSyncSimulationTests {
 
         let names = world.cloud.names
         try await lost.relaunch()
-        await world.refetchFromScratchUnnoticed(lost)
+        try await world.refetchFromScratchUnnoticed(lost)
         try await world.editNote(lost)
         try await world.iCloudCycle(lost)
         #expect(await lost.saved?.groupNotice == .closed)
@@ -530,7 +530,7 @@ extension DeviceSyncSimulationTests {
         try await world.roundTrip()
         for d in [world.phone, world.mac] {
             try await d.relaunch()
-            await world.refetchFromScratchUnnoticed(d)
+            try await world.refetchFromScratchUnnoticed(d)
         }
         try await world.editNote(world.phone)
         try await world.editNote(world.mac)
@@ -563,7 +563,7 @@ extension DeviceSyncSimulationTests {
             try await world.turnOn(lost, .nearby)
             try await world.turnOn(lost, .iCloud)
         } else {
-            await lost.forgetPieces()
+            await lost.iCloud.forgetAll()
         }
         try await world.iCloudCycle(lost)
         #expect(await lost.saved?.groupNotice == .closed)
@@ -651,12 +651,12 @@ extension DeviceSyncSimulationTests {
             let header = try #require(world.cloud.bundles(of: g.groupID).first { $0.header.deviceID == phoneID }?.header)
             #expect(header.epoch == e + 1)
             let manifest = ICloudRecords2.manifestName(group: ICloudRecords2.hex(g.groupID), device: phoneID.hex)
-            let mark = await world.mac.inbox2.mark(for: header)
+            let mark = await world.mac.iCloud.mark(for: header)
             world.mergesThisStep = []
             try await world.iCloudCycle(world.mac)
             #expect(world.mergesThisStep.isEmpty, "the Mac merged a bundle of an epoch it doesn't have")
-            #expect(await world.mac.inbox2.pieces[manifest] != nil, "the bundle didn't wait in the inbox")
-            #expect(await world.mac.inbox2.mark(for: header) == mark, "the mark moved for a bundle that waits")
+            #expect(await world.mac.iCloud.books.inbox.pieces[manifest] != nil, "the bundle didn't wait in the inbox")
+            #expect(await world.mac.iCloud.mark(for: header) == mark, "the mark moved for a bundle that waits")
             #expect(world.forged == forged)
             #expect(world.group(world.mac)?.epoch == e)
             try await world.republish(world.phone)
