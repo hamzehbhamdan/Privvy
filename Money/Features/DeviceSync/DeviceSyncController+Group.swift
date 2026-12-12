@@ -192,7 +192,7 @@ extension DeviceSyncController {
                         failed(error, in: .group)
                     }
                 }
-                if mode == .nearby, role == .phone, groupStatus == .joined, let state {
+                if mode == .nearby, groupStatus == .joined, let state {
                     deliverClosing(record, group: g, me: k.identity.deviceID, engineID: state.deviceID)
                 }
             } catch {
@@ -216,9 +216,11 @@ extension DeviceSyncController {
         restartListener()
     }
 
-    /// The close on Nearby, best-effort and in the background so Off never waits on a Mac that isn't there: on the
-    /// keys of the epoch it closes, signed before the keyring goes. The Mac checks it (`SyncGroup.accept`) and shows
-    /// "Sync was turned off on your iPhone."
+    /// The close on Nearby, from the main whichever kind it is, best-effort and in the background so Off never waits
+    /// on a device that isn't there: on the keys of the epoch it closes, signed before the keyring goes, to the group's
+    /// Nearby service. The other device checks it (`SyncGroup.accept`) and shows "Sync was turned off on your iPhone."
+    /// (or "your Mac"). Only a Mac listens on that service, so from a Mac it reaches no iPhone; the app never makes a
+    /// Mac the main (`canHoldBankLinks`).
     private func deliverClosing(_ record: EpochRecord, group: SyncGroup, me: SyncDeviceID, engineID: String) {
         let keys = NearbySessionKeys(group: group)
         let hello = NearbySessionHello(deviceID: me, engineID: engineID, role: role)

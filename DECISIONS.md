@@ -396,3 +396,7 @@ Why: v1 shipped on Dec 9 and was replaced by the sealed v2 on Dec 11. v1 was nev
 - **The old Nearby pairing item** is deleted by name, never read: at every launch, and with the keyring at Off, Leave and Delete all data.
 - **Left behind:** a pair that only uses Nearby never fetches from iCloud, so v1 records there stay until a device in a sync group on iCloud fetches.
 - **A rare edge:** a v2 iPhone whose keyring was lost while its records still name the Mac now says it has to be set up again, instead of making a new group of one at launch.
+
+## 2026-12-11: Off on a main Mac sends its close on Nearby too
+- **Behavior change:** Off on the group's main now sends the group's close over Nearby whichever kind of device the main is, the way Off on the iPhone main always has: best-effort, in the background, on the keys of the epoch it closes. Before, only an iPhone main sent it. The two-device simulation, which can make a Mac the main, then expects the iPhone to say "Sync was turned off on your Mac."
+- **What it changes on a device today:** nothing. The app never makes a Mac the main (only a device that can hold the bank links leads). And only a Mac listens on Nearby, so a close a Mac sends would reach no iPhone. The rule is the same on both kinds so that the app and the simulation run the same step.
