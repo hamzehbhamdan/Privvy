@@ -375,6 +375,7 @@ final class ImportFlowModel {
             let typed = form.newAccountName.trimmingCharacters(in: .whitespaces)
             let name = typed.isEmpty ? form.layoutName.trimmingCharacters(in: .whitespaces) : typed
             guard !name.isEmpty else { learnError = "Name the account this value belongs to."; return nil }
+            // Must stay an investment account: `importAccount` makes the new account with the target's kind.
             target = .new(name: name, kind: .investment)
         } else {
             target = .existing(accountID: form.accountChoice)

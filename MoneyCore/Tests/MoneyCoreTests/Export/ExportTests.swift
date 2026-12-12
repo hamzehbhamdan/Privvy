@@ -176,6 +176,11 @@ struct ExportTests {
         #expect(lines[5].contains(",\"Café Rio, \"\"Downtown\"\"\","))
     }
 
+    /// A file says what an unknown cadence is; the app's words cover the rest.
+    @Test func cadenceWords() {
+        #expect(DataExport.often(.unknown) == "Irregular" && DataExport.often(.monthly) == "Monthly")
+    }
+
     // MARK: Zip and Excel
 
     @Test func crc32() {
