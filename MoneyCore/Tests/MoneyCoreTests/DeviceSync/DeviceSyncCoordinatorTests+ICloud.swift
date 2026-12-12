@@ -198,12 +198,19 @@ extension DeviceSyncCoordinatorTests {
     @Test func sendThroughICloudGoesOnOnlyAfterAFetch() async throws {
         let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
         let (phone, mac) = (world.phone, world.mac)
+        let g = try #require(world.group(mac))
         try await world.relaunch(mac)
         let txn = try #require(try await phone.export().transactions.first)
         try await phone.store.setTransactionNote(id: txn.id, note: "a note the Mac hasn't seen")
+        try await mac.store.setTransactionNote(id: txn.id, note: "a note the iPhone hasn't seen")
         #expect(await phone.core.sendThroughICloud(phone.iCloud, DeviceSyncWork(send: true)))
+        // The Mac has something to send, and its run hasn't fetched: nothing goes up.
+        func macsUploads() -> [BundleHeader] {
+            world.cloud.bundles(of: g.groupID).map(\.header).filter { $0.deviceID == world.identity(mac) }
+        }
+        let uploaded = macsUploads()
         #expect(await !mac.core.sendThroughICloud(mac.iCloud, DeviceSyncWork(send: true)))
-        #expect(mac.queued.isEmpty && !mac.core.iCloudRun.fetched)
+        #expect(mac.queued.isEmpty && !mac.core.iCloudRun.fetched && macsUploads() == uploaded)
 
         mac.iCloud.world = nil
         mac.heard = []
