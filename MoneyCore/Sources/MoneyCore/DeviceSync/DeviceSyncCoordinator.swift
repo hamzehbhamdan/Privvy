@@ -96,6 +96,10 @@ public protocol DeviceSyncScreen: AnyObject {
     /// The undo copy, or the note of an undo under way, changed: whether Undo first sync is offered is worked out
     /// again.
     func undoWasChanged()
+    /// The main said no to adding `m` without asking, or again just before the welcome: what to do first.
+    func addWasRefused(_ refusal: SyncGroupRules.AddRefusal, joining m: SyncMember)
+    /// The records start over for another device: the note about another device syncing goes.
+    func strayDeviceIsForgotten()
 }
 
 /// This device's transports, as the group's keys change.

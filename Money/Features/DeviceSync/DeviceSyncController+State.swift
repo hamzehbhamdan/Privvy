@@ -97,6 +97,10 @@ extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
 
     func undoWasChanged() { refreshUndo() }
 
+    func addWasRefused(_ refusal: SyncGroupRules.AddRefusal, joining m: SyncMember) { refuseAdd(refusal, joining: m) }
+
+    func strayDeviceIsForgotten() { strayDeviceSeen = false }
+
     func syncIsTurningOff() {
         oldCopyPrompt = nil
         offerNewRecoveryKey = false

@@ -249,15 +249,14 @@ final class SimWorld: @unchecked Sendable {
         await d.setUploadedIn(nil)
     }
 
-    /// Mac, "Add a device": a new code (a `JoinOffer` from this device's identity), shown until it's spent or runs
-    /// out. It lets nothing go: the join does that (`SyncGroupRules.afterJoin`).
+    /// Mac, "Add a device": the coordinator's `prepareJoin`, then a new code (a `JoinOffer` from this device's
+    /// identity), shown until it's spent or runs out. It lets nothing go: the join does that (`SyncGroupRules.afterJoin`).
     func newCode(_ m: SimDevice) async {
         note("\(m.label) shows a new code")
-        _ = await m.loadState()
-        await m.resetGate()
         let k: SyncKeyring
         do {
-            k = try await keyring(m)
+            guard let ready = try await prepareJoin(m) else { return }
+            k = ready
         } catch {
             Issue.record(error)
             return

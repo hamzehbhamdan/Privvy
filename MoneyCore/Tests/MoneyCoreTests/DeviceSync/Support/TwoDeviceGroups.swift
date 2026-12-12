@@ -7,16 +7,6 @@ import Foundation
 extension SimWorld {
     // MARK: The keyring
 
-    /// The keyring, made with a new identity the first time it's needed: the coordinator's `keyringMakingIdentity`.
-    /// The simulation's keyrings can always be read and saved: one that can't is a failure, with the seed.
-    func keyring(_ d: SimDevice) async throws -> SyncKeyring {
-        do {
-            return try await d.keyringMakingIdentity()
-        } catch {
-            throw fail("\(d.label)'s keyring couldn't be read or saved: \(error)")
-        }
-    }
-
     /// Saves the keyring through the coordinator (`saveKeyring`): the Nearby listener moves to the group's keys of now
     /// (a listener keeps the keys it started with, so every epoch restarts it). Its sync key joins the secrets the check
     /// looks for.
@@ -109,19 +99,38 @@ extension SimWorld {
         return true
     }
 
-    /// **Pairing:** `JoinDriver` over a pair of `MemoryJoinChannel`s, the Mac showing the code and whichever may lead
-    /// leading (the leader saves its new epoch in `welcome` before answering). Before it, the person removes from a
-    /// full group a device that stopped syncing (Leave, or Off on it): "Add a device…" shows only while there's room.
-    /// After it, each side applies `SyncGroupRules.afterJoin`: the shower lets go of a binding to another device; the
-    /// scanner starts its records over if the shower is another device than the one it synced with, then makes what
-    /// it received from any other device its own. Both drop a notice.
+    /// The coordinator's `prepareJoin` on `d` (the app's, as it shows a code or scans one): its keyring, with its group
+    /// made first if it may lead and has none. Nil when the app would say why it can't join (demo, sync off, no state)
+    /// and change nothing; a keyring that can't be read or saved, or a group that can't be made, is a failure.
+    func prepareJoin(_ d: SimDevice) async throws -> SyncKeyring? {
+        let before = group(d)?.groupID
+        do {
+            let k = try await d.core.prepareJoin()
+            noteGroupStarted(d, since: before)
+            return k
+        } catch let block as DeviceSyncCoordinator.JoinBlock {
+            note("\(d.label) can't join: \(block)")
+            return nil
+        } catch {
+            throw fail("\(d.label) couldn't get ready to join: \(error)")
+        }
+    }
+
+    /// **Pairing:** each side's `prepareJoin`, then `JoinDriver` over a pair of `MemoryJoinChannel`s with each side's
+    /// `joinSide`, the Mac showing the code and whichever may lead leading: it asks "Add?" (the person says Add to
+    /// anything `checkAdd` doesn't refuse) and saves its new epoch in the coordinator's `welcome` before answering.
+    /// Before it, the person removes from a full group a device that stopped syncing (Leave, or Off on it): "Add a
+    /// device…" shows only while there's room. After it, each side's `keepJoinedGroup`, then the problem goes and its
+    /// `settleJoin` (`SyncGroupRules.afterJoin`): the shower lets go of a binding to another device; the scanner starts
+    /// its records over if the shower is another device than the one it synced with, then makes what it received from
+    /// any other device its own. Then each asks for an exchange, and the Mac's cycle starts its listener
+    /// (`SimDevice.ensureListener`). The shower's side is built at the scan, from its keyring then (the app builds it
+    /// as it shows the code).
     func join(scanner p: SimDevice, shower m: SimDevice, offer: JoinOffer, code: JoinCode) async throws -> Bool {
-        try await createGroupIfLeading(p)
-        try await createGroupIfLeading(m)
-        let pk = try await keyring(p), mk = try await keyring(m)
+        guard let pk = try await prepareJoin(p), let mk = try await prepareJoin(m) else { return false }
         let pLeads = await p.mayLead(), mLeads = await m.mayLead()
         if pLeads != mLeads { try await removeStaleMembers(leader: pLeads ? p : m, keeping: pLeads ? mk : pk) }
-        let showerSide = await joinSide(m, mk, leads: mLeads), scannerSide = await joinSide(p, pk, leads: pLeads)
+        let showerSide = await joinSide(m, mk), scannerSide = await joinSide(p, pk)
         let (shown, scanned) = await Self.runJoin(shower: showerSide, offer: offer, uptime: uptime, scanner: scannerSide,
                                                   code: code)
         guard case .success(let pOut) = scanned, case .success(let mOut) = shown else {
@@ -130,38 +139,38 @@ extension SimWorld {
             note("the join failed: \(String(describing: error))")
             return false
         }
-        for (d, out) in [(p, pOut), (m, mOut)] {
-            await d.clearNotice()
-            await d.setProblem(nil)
-            var k = try await keyring(d)
-            if case .joined(let g) = out {
-                k.group = g
-                k.signer = nil
-                k.recoveryMAC = nil
-                k.lastRecord = nil
-            }
-            try await save(k, on: d)
-        }
+        let pKept = try await keepJoinedGroup(p, pOut), mKept = try await keepJoinedGroup(m, mOut)
         let leader = pLeads ? p : m
         note("\(m.label) and \(p.label) joined (epoch \(group(leader)?.epoch ?? 0))")
         try await publishEpoch(leader)
-        guard let g = group(p), let shower = g.member(mk.identity.deviceID), let scannerMember = g.member(pk.identity.deviceID)
+        guard let g = group(p), g.member(mk.identity.deviceID) != nil, g.member(pk.identity.deviceID) != nil
         else { throw fail("the join left the two devices in different groups") }
-
-        if SyncGroupRules.afterJoin(state: await m.loadState(), other: scannerMember, showed: true) == .letPeerGo {
-            var s = await m.loadState()
-            s.letPeerGo()
-            await m.saveState(s)
-            note("\(m.label) lets its last iPhone go")
+        // The device on the other end, as the app names it: for the shower the one it added, or the main that added
+        // it; for the scanner the one whose code it scanned.
+        let other: SyncDeviceID = switch mOut {
+        case .added(let member): member.deviceID
+        case .joined(let group): group.mainID
         }
-        if SyncGroupRules.afterJoin(state: await p.loadState(), other: shower, showed: false) == .startOver {
-            await startOverRecords(p)
-        }
-        // What came from another Mac is this iPhone's own before its first bundle to this one.
-        var s = await p.loadState()
-        if s.releaseCopies(notFrom: shower.engineID) { await p.saveState(s) }
-        await p.resetPeerView()
+        await m.core.settleJoin(mKept, other: other, showed: true)
+        await p.core.settleJoin(pKept, other: code.deviceID, showed: false)
+        // Each then asks for an exchange: the Mac's cycle starts its listener, which a notice cleared only now had
+        // kept stopped.
+        for d in [p, m] { await d.ensureListener() }
         return true
+    }
+
+    /// The coordinator's `keepJoinedGroup` on `d`, then the problem goes (the controller's `joinSucceeded`). The group's
+    /// sync key joins the secrets the check looks for. A keyring that can't be read or saved is a failure.
+    func keepJoinedGroup(_ d: SimDevice, _ result: JoinResult) async throws -> SyncKeyring {
+        let k: SyncKeyring
+        do {
+            k = try await d.core.keepJoinedGroup(result)
+        } catch {
+            throw fail("\(d.label) couldn't keep the group it joined: \(error)")
+        }
+        if let g = k.group { secrets.add(g.syncKey.withUnsafeBytes { Data($0) }, kind: "a sync key") }
+        await d.setProblem(nil)
+        return k
     }
 
     /// The leader's group is full with a device other than the one joining: the person removes it first.
@@ -180,33 +189,9 @@ extension SimWorld {
         try await publishEpoch(leader)
     }
 
-    func joinSide(_ d: SimDevice, _ k: SyncKeyring, leads: Bool) async -> JoinSide {
-        let me = await d.joinMember(k)
-        let store = d.keyring, at = now(d)
-        // As the controller: the person says Add to anything the main doesn't refuse without asking.
-        return JoinSide(identity: k.identity, me: me, mayLead: leads,
-                        confirm: { member in
-                            guard let g = try? store.load()?.group else { return false }
-                            return SyncGroupRules.addRefusal(member, to: g) == nil
-                        },
-                        welcome: { member in try await Self.welcome(member, on: d, now: at) })
-    }
-
-    /// On the leader, after Add: the group with the member in it, saved before the welcome goes. The refusals are
-    /// checked again first, as the controller does.
-    @MainActor
-    static func welcome(_ m: SyncMember, on d: SimDevice, now: Date) throws -> JoinWelcome {
-        let store = d.keyring
-        guard var k = try store.load(), let g = k.group, let signer = k.signer else { throw DeviceSyncError.notInGroup }
-        guard SyncGroupRules.addRefusal(m, to: g) == nil else { throw DeviceSyncError.cancelled }
-        let joined = SyncMember(deviceID: m.deviceID, engineID: m.engineID, name: m.name, role: m.role,
-                                publicKey: m.publicKey, joinedAt: now)
-        let (next, record) = try g.adding(joined, signer: signer, now: now)
-        k.group = next
-        k.lastRecord = record.encoded()
-        try store.save(k)
-        d.keyringWritten(k)
-        return JoinWelcome(mainKey: signer.publicKey, record: record)
+    /// The coordinator's `joinSide`, with the person's "Add?" (`SimDevice.confirmAdd`).
+    func joinSide(_ d: SimDevice, _ k: SyncKeyring) async -> JoinSide {
+        await d.core.joinSide(k, confirm: { member in await d.confirmAdd(member) })
     }
 
     /// Both ends at once; each closes its end when it's done, so the other never waits on a side that gave up. The two
@@ -231,18 +216,6 @@ extension SimWorld {
     static func failure(_ r: Result<JoinResult, any Error>) -> (any Error)? {
         if case .failure(let e) = r { return e }
         return nil
-    }
-
-    /// The scanner's start-over before anything is exchanged with another device than the one it synced with:
-    /// today's Off and On again, for the records only. The group, the keyring and the mode stay.
-    func startOverRecords(_ d: SimDevice) async {
-        note("\(d.label) starts over for another device")
-        if await d.mode == .iCloud { await leaveICloud(d) }
-        await d.resetGate()
-        await d.dropInbox()
-        await d.resetPeerView()
-        await resetState(d)
-        await d.setUndo(nil)
     }
 
     // MARK: Members

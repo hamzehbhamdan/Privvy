@@ -129,6 +129,7 @@ enum SimHeard: Equatable {
     case recoverySealsOwed, closePublished, closeDelivered
     case failed(DeviceSyncCoordinator.Phase)
     case undoCopyGone, undoNotFinished(savesKeptLanding: Bool), undoWasChanged
+    case addRefused(SyncGroupRules.AddRefusal), strayDeviceForgotten
 }
 
 /// A device's last store export and the edit armed for its next store write, read and written from any thread.
@@ -402,6 +403,22 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     func undoWasChanged() { heard.append(.undoWasChanged) }
 
+    func addWasRefused(_ refusal: SyncGroupRules.AddRefusal, joining m: SyncMember) { heard.append(.addRefused(refusal)) }
+
+    func strayDeviceIsForgotten() { heard.append(.strayDeviceForgotten) }
+
+    /// The person's "Add?" on the main, as the controller asks it: refused without asking when the coordinator's
+    /// `checkAdd` says so, and otherwise the person says Add.
+    func confirmAdd(_ m: SyncMember) -> Bool {
+        switch core.checkAdd(m) {
+        case .ask: return true
+        case .refused(let refusal):
+            addWasRefused(refusal, joining: m)
+            return false
+        case .noGroup: return false
+        }
+    }
+
     /// Turning on, and Off once it's done, clear the problem line, as the controller's do: a test that wants one set
     /// sets it after.
     func syncWasTurnedOn() {
@@ -665,11 +682,9 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     /// The coordinator's `saveMode`.
     func setMode(_ m: DeviceSyncMode) { core.saveMode(m) }
     func setWorld(_ w: SimWorld) { world = w }
-    func resetGate() { gate.reset() }
     func admission(_ phone: String, state: DeviceSyncState, now: Date) -> NearbyAdmission {
         gate.admission(phone, state: state, now: now)
     }
-    func resetPeerView() { peerView = DeviceSyncPeerView() }
     func needsSend(_ b: DeviceSyncBundle) -> Bool { peerView.needsSend(b) }
     func sent(_ b: DeviceSyncBundle) { peerView.sent(b) }
     func received(_ b: DeviceSyncBundle) { peerView.received(b) }
@@ -760,9 +775,6 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     /// The coordinator's `saveKeyring`: the keyring in one write, then the listener moves to the group's keys of now.
     func saveKeyring(_ k: SyncKeyring) throws { try core.saveKeyring(k) }
 
-    /// A keyring write made inside a join (the welcome), as the coordinator's memory holds it.
-    func keyringWritten(_ k: SyncKeyring) { core.keyringRead = .success(k) }
-
     /// The keyring goes, and the coordinator's memory says there's none (as Off's group step does).
     func deleteKeyring() throws {
         try keyring.delete()
@@ -774,12 +786,6 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     func takeSnapshot() -> (DeviceSyncState, Int) {
         if let snapshot = core.takeSnapshot() { return snapshot }
         return (loadState(), core.outsideSeq)
-    }
-
-    /// This device as it asks to join (the coordinator's `member`): its engine is the state's, and its join date is set
-    /// by the main that adds it.
-    func joinMember(_ k: SyncKeyring) -> SyncMember {
-        core.member(k, engineID: core.state?.deviceID ?? "", joinedAt: SyncStamp.baselineDate)
     }
 
     /// Whether this device may lead (the coordinator's `mayLead`, from the keyring as last read): the main of its
@@ -810,6 +816,14 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     func stopListener() {
         heard.append(.listenerStopped)
         listenerKeys = nil
+    }
+
+    /// A cycle on the Mac with an exchange to make starts the listener on the group's keys of now when none runs
+    /// (the controller's `ensureListener`): only on Nearby, with a group, and no notice.
+    func ensureListener() {
+        guard role == .mac, mode == .nearby, listenerKeys == nil, saved?.groupNotice == nil,
+              let g = (try? keyring.load())??.group else { return }
+        listenerKeys = NearbySessionKeys(group: g)
     }
 
     /// The world's `turnRecoveryOffToLeaveICloud` (the controller's, mirrored there); true with no world.
@@ -855,11 +869,6 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     /// The coordinator's `saveNotice`: the notice is saved in the state, and sync stops (the listener goes).
     func saveNotice(_ n: GroupNotice) { core.saveNotice(n) }
-
-    /// After a join (the controller's `joinSucceeded`): a notice goes, through the coordinator's `changeOutside`.
-    func clearNotice() {
-        if core.state?.groupNotice != nil { core.changeOutside { $0.groupNotice = nil } }
-    }
 
     // The inbox, as the transport keeps it.
     func receive(_ pieces: [ICloudPiece2], deleted: [String], token: Int) {
