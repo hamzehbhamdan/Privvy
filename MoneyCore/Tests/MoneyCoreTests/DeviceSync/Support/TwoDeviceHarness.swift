@@ -317,10 +317,19 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     func deleteJournalFile() throws { setJournal(nil) }
 
     /// The mode survives a relaunch in the coordinator's memory, which `relaunch` keeps.
-    func keepModeForNextLaunch(_ mode: DeviceSyncMode) {}
+    /// The mode as the app keeps it for the next launch: a relaunch reads it back.
+    private(set) var keptMode: DeviceSyncMode = .off
 
-    /// The simulation keeps no note of an undo under way, nor its clock: the copy is all there is.
-    func deleteUndoCopy(clockToo: Bool) { setUndo(nil) }
+    func keepModeForNextLaunch(_ mode: DeviceSyncMode) { keptMode = mode }
+
+    /// Each time the undo copy was deleted, and whether the time it was kept went too. The simulation keeps no note
+    /// of an undo under way, nor its clock: the copy is all there is.
+    private(set) var undoCopyDeletes: [Bool] = []
+
+    func deleteUndoCopy(clockToo: Bool) {
+        undoCopyDeletes.append(clockToo)
+        setUndo(nil)
+    }
 
     func stateWasLoaded() { heard.append(.stateWasLoaded) }
 
@@ -444,9 +453,11 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     }
 
     /// The app quits and opens again: memory goes (the coordinator's all of it), files stay (read back through their
-    /// codecs). The code shown is gone with the memory; the listener starts again from the keyring. As the app
-    /// launches: with sync on the state is read (`activate`), and the keyring is read as it becomes active.
+    /// codecs), and the mode is the one kept for the next launch. The code shown is gone with the memory; the
+    /// listener starts again from the keyring. As the app launches: with sync on the state is read (`activate`), and
+    /// the keyring is read as it becomes active.
     func relaunch() throws {
+        core.mode = keptMode
         core.state = nil
         core.stateDamaged = false
         core.outside = []
@@ -543,6 +554,7 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         self.undo = undo
         self.journal = journal
         core.mode = mode
+        keptMode = mode
         self.gate = gate
         self.peerView = peerView
         self.inbox = inbox

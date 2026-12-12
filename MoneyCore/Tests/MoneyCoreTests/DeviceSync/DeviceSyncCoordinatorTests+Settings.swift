@@ -4,11 +4,11 @@ import Testing
 
 /// The coordinator's Settings steps, each from a known state to the next.
 extension DeviceSyncCoordinatorTests {
-    /// Turning on from off: the listener stops, the state is made, an undo copy left from before goes, the mode is
-    /// saved, the screen's notes go, the peer view is forgotten, the keyring is read again, and a device that may lead
-    /// starts its group. Moving to the other transport keeps the records, the group and the undo copy; leaving iCloud
-    /// takes this device's bundles down first. Records that can't be loaded (another role's) leave the mode as it was
-    /// and write nothing.
+    /// Turning on from off: the listener stops, the state is made, an undo copy left from before goes (the time it was
+    /// kept stays), the mode is saved and kept for the next launch, the screen's notes go, the peer view is forgotten,
+    /// the keyring is read again, and a device that may lead starts its group. Moving to the other transport keeps the
+    /// records, the group and the undo copy; leaving iCloud takes this device's bundles down first. Records that can't
+    /// be loaded (another role's) leave the mode as it was and write nothing.
     @Test func turnOnMakesTheStateAndAGroupOnlyFromOff() async throws {
         let (phone, bundle) = try await Self.bundleFromTheMac()
         phone.setMode(.off)
@@ -17,8 +17,10 @@ extension DeviceSyncCoordinatorTests {
         phone.peerView.sent(bundle)
         phone.heard = []
 
+        let deletes = phone.undoCopyDeletes
         guard case .on(nil) = await phone.core.turnOn(.nearby) else { Issue.record("not turned on"); return }
         #expect(phone.mode == .nearby && phone.undo == nil && phone.problem == nil)
+        #expect(phone.keptMode == .nearby && phone.undoCopyDeletes == deletes + [false])
         #expect(phone.peerView.needsSend(bundle))
         let g = try #require(try phone.keyring.load()?.group)
         #expect(g.members.map(\.engineID) == ["sim-iphone-a"])
@@ -35,13 +37,16 @@ extension DeviceSyncCoordinatorTests {
             #expect(phone.mode == mode && phone.undo != nil && phone.saved?.sessionID == session)
             #expect(try phone.keyring.load()?.group?.groupID == g.groupID)
             #expect(phone.heard.first == (left ? .leftICloud : .listenerStopped))
+            #expect(phone.keptMode == mode)
         }
-        #expect(phone.identities == 1 && phone.signers == 1)
+        #expect(phone.identities == 1 && phone.signers == 1 && phone.undoCopyDeletes == deletes + [false])
+        try phone.relaunch()
+        #expect(phone.mode == .nearby)
 
         let other = try SimDevice(label: "Mac A", role: .mac, deviceID: "sim-mac-a", time: SimTime())
         other.writeStateFile(DeviceSyncState(deviceID: "sim-mac-a", role: .phone))
         guard case .notReady = await other.core.turnOn(.nearby) else { Issue.record("turned on"); return }
-        #expect(other.mode == .off && other.version(.state) == 1)
+        #expect(other.mode == .off && other.keptMode == .off && other.version(.state) == 1)
         #expect(try other.keyring.load() == nil)
     }
 
@@ -59,10 +64,11 @@ extension DeviceSyncCoordinatorTests {
 
     /// Off on the main, on iCloud: no cycle is asked for, then the group step goes first (`leaveGroup`, while the mode
     /// still says iCloud: the close is published only when asked), then this device's iCloud bundles come down, then
-    /// everything else starts over. The mode is off, the listener and the join codes stop, the Nearby gate, the inbox and the peer
-    /// view are forgotten, the records start over with the engine ID kept, and the undo copy goes. Removing the synced
-    /// banks deletes what came from the other device, here only. With the undo copy kept and no close published (an
-    /// account switch), the copy and the banks stay, and the group step is told not to publish.
+    /// everything else starts over. The mode is off and kept for the next launch, the listener and the join codes
+    /// stop, the Nearby gate, the inbox and the peer view are forgotten, the records start over with the engine ID
+    /// kept, and the undo copy goes with the time it was kept. Removing the synced banks deletes what came from the
+    /// other device, here only. With the undo copy kept and no close published (an account switch), the copy and the
+    /// banks stay, and the group step is told not to publish.
     @Test func turnOffLeavesTheGroupFirstThenStartsEverythingOver() async throws {
         for removing in [true, false] {
             let (phone, bundle) = try await Self.bundleFromTheMac()
@@ -78,8 +84,10 @@ extension DeviceSyncCoordinatorTests {
             let refused = !phone.core.peerGate.admit("sim-iphone-c", boundPeer: nil, now: .now)
             #expect(held && refused)
             phone.heard = []
+            let deletes = phone.undoCopyDeletes
 
             await phone.core.turnOff(removeSyncedBanks: removing, keepUndo: !removing, publishClose: removing)
+            #expect(phone.keptMode == .off && phone.undoCopyDeletes == deletes + (removing ? [true] : []))
             let close: [SimHeard] = removing ? [.closePublished] : []
             let first: [SimHeard] = close + [.groupWasChanged, .listenerRestarted, .leftICloud, .syncIsTurningOff,
                                              .listenerStopped, .joinsStopped]

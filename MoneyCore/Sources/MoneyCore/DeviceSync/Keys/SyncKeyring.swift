@@ -224,7 +224,7 @@ public struct KeychainSyncKeyringStore: SyncKeyringStore {
     }
 
     /// Deletes the first sync format's pairing item if it's there, by name, never reading it. Also tried at every
-    /// launch; one that can't be deleted yet (an iPhone not unlocked since it started) waits for the next.
+    /// launch but a demo's; one that can't be deleted yet (an iPhone not unlocked since it started) waits for the next.
     public func deleteOldPairing() {
         _ = SecItemDelete(oldPairingQuery as CFDictionary)
     }
