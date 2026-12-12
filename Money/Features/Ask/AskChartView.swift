@@ -78,14 +78,8 @@ struct AskChartView: View {
             run.append(p)
         }
         flush(nil)
-        return TrendChart(series: series, height: 170, fitToData: true, readoutFormat: Self.utcDay)
+        return TrendChart(series: series, height: 170, fitToData: true, readoutFormat: .utcDay)
     }
-
-    private static let utcDay: Date.FormatStyle = {
-        var f = Date.FormatStyle.dateTime.month(.abbreviated).day().year()
-        f.timeZone = .gmt
-        return f
-    }()
 
     /// Name, bar and amount per row. Plain views rather than a chart so long names never collide with bars.
     private var ranked: some View {

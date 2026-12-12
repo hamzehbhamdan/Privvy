@@ -45,6 +45,16 @@ func nearestDate(_ target: Date, in dates: [Date]) -> Date? {
     dates.min { abs($0.timeIntervalSince(target)) < abs($1.timeIntervalSince(target)) }
 }
 
+extension Date.FormatStyle {
+    /// "Jan 10, 2026" in UTC. Days (net worth, balances, chart points) are stored at midnight UTC, so they're labelled
+    /// in UTC to show the right day.
+    static let utcDay: Date.FormatStyle = {
+        var f = Date.FormatStyle.dateTime.month(.abbreviated).day().year()
+        f.timeZone = .gmt
+        return f
+    }()
+}
+
 /// Area + line chart used for net worth and cumulative spending. Touch and drag to read values.
 struct TrendChart: View {
     struct Series: Identifiable {

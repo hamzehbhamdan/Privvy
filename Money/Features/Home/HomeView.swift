@@ -70,7 +70,7 @@ private struct HomeNetWorthCard: View {
                     changeLabel(points)
                 }
                 if points.count > 1 {
-                    TrendChart(series: series(points), height: 160, fitToData: true, readoutFormat: Self.utcDay)
+                    TrendChart(series: series(points), height: 160, fitToData: true, readoutFormat: .utcDay)
                 } else {
                     Callout { Text("History appears here once an account has synced.") }
                 }
@@ -117,13 +117,6 @@ private struct HomeNetWorthCard: View {
     }
 
     private func dayText(_ day: DayKey) -> String { Fmt.dated(day, today: app.insights.today) }
-
-    /// Net worth days are stored at midnight UTC, so they're labelled in UTC to show the right day.
-    private static let utcDay: Date.FormatStyle = {
-        var f = Date.FormatStyle.dateTime.month(.abbreviated).day().year()
-        f.timeZone = .gmt
-        return f
-    }()
 
     /// Solid and dashed runs as separate series; each run starts at the previous run's last point so the line stays joined.
     private func series(_ points: [NetWorthDay]) -> [TrendChart.Series] {

@@ -336,7 +336,7 @@ private struct InvestmentValueCard: View {
                             .font(Typography.tiny).foregroundStyle(Theme.muted)
                     }
                 } else {
-                    TrendChart(series: valueSeries(pts), height: 160, fitToData: true, readoutFormat: Self.utcDay)
+                    TrendChart(series: valueSeries(pts), height: 160, fitToData: true, readoutFormat: .utcDay)
                     if let until = pts.last(where: \.estimated)?.day {
                         Text("Dashed: values through \(Fmt.short(until)) are estimated.")
                             .font(Typography.tiny).foregroundStyle(Theme.muted)
@@ -405,12 +405,6 @@ private struct InvestmentValueCard: View {
         failed = result == nil
         loading = false
     }
-
-    static let utcDay: Date.FormatStyle = {
-        var f = Date.FormatStyle.dateTime.month(.abbreviated).day().year()
-        f.timeZone = .gmt
-        return f
-    }()
 }
 
 /// Two lines of % change from the first day (portfolio vs S&P 500) with a touch-and-drag readout.
@@ -479,10 +473,8 @@ private struct PercentCompareChart: View {
     }
 
     private func readout(_ day: Date, mine: [ChartPoint], sp: [ChartPoint]) -> some View {
-        var title = Date.FormatStyle.dateTime.month(.abbreviated).day().year()
-        title.timeZone = .gmt
-        return VStack(alignment: .leading, spacing: 3) {
-            Text(day.formatted(title)).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(Theme.muted)
+        VStack(alignment: .leading, spacing: 3) {
+            Text(day.formatted(Date.FormatStyle.utcDay)).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(Theme.muted)
             row("Portfolio", mine.first { $0.date == day }?.value, Theme.accent)
             row("S&P 500", sp.first { $0.date == day }?.value, Self.indexColor)
         }

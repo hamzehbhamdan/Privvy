@@ -74,7 +74,7 @@ struct ManualAssetDetailView: View {
             EmptyView()
         } content: {
             TrendChart(series: [.init(id: "value", points: points, color: Theme.accent, area: true, label: "Value")],
-                       height: 140, fitToData: true, readoutFormat: ManualAssetDays.utc)
+                       height: 140, fitToData: true, readoutFormat: .utcDay)
         }
     }
 
@@ -144,12 +144,6 @@ struct ManualAssetDetailView: View {
 }
 
 enum ManualAssetDays {
-    static let utc: Date.FormatStyle = {
-        var f = Date.FormatStyle.dateTime.month(.abbreviated).day().year()
-        f.timeZone = .gmt
-        return f
-    }()
-
     static func date(_ d: DayKey) -> Date {
         Calendar.current.date(from: DateComponents(year: d.year, month: d.month, day: d.day)) ?? Date()
     }
