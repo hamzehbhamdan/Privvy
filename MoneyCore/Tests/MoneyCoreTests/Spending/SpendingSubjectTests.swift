@@ -35,6 +35,31 @@ import Testing
         #expect(named("Plot my grocery spending per week") == .category(.groceries))
     }
 
+    /// The words left over once a question's dates and filler are gone aren't a thing bought unless the question
+    /// says so ("on coffee", "at Starbucks", "coffee spending", or a short follow-up like "coffee?"). Asked eval:
+    /// "come more compared" was judged against every merchant, then answered "I didn't find any come more compared
+    /// purchases".
+    @Test func leftoverQuestionWordsAreNotAPurchase() {
+        func named(_ q: String) -> SpendingSubject { SpendingSubject.named(in: q, today: today, categories: cats) }
+        #expect(named("how come i spent so much more in november compared to october") == .all)
+        #expect(named("average monthly income over the last 6 months?") == .all)
+        #expect(named("Find my purchases over $100 last month") == .all)
+        #expect(named("Why did I spend more last month?") == .all)
+        #expect(named("What changed in my spending this month vs last month?") == .all)
+        #expect(named("Why was November so expensive?") == .all)
+        #expect(named("what's different about my spending this month") == .all)
+        #expect(named("what % of my take home goes to food") == .all)
+        #expect(named("why so expensive?") == .all)
+        // Still a thing bought, a store, or a short follow-up.
+        #expect(named("can i afford to spend $250 on concert tickets?") == .phrase("concert tickets"))
+        #expect(named("How many times did I order from DashDine in November?") == .phrase("dashdine"))
+        #expect(named("what did I pay for gas last week") == .phrase("gas"))
+        #expect(named("coffee last month?") == .phrase("coffee"))
+        #expect(named("Starbucks?") == .phrase("starbucks"))
+        #expect(named("how much did I spend at Whole Foods") == .phrase("whole foods"))
+    }
+
+
     @Test func aPhraseCountsTheMerchantsItCovers() {
         let nov = DayKey(2026, 11, 3)
         let s = summary([

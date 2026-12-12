@@ -34,12 +34,68 @@ public enum SpendingSubject: Hashable, Sendable {
 
     /// What a whole question asks about: "how much did I spend on coffee last month" is coffee, "what about
     /// Starbucks?" is Starbucks, "how much did I spend this month?" is everything.
+    ///
+    /// Only words the question shows as what was bought count: after "on", "at", "for", "from" or "about" ("spend on
+    /// coffee", "what about Starbucks?"), or before "spending" or "purchases" ("my coffee spending"). A short
+    /// follow-up ("coffee last month?") is all subject. Anything else is all spending: the words left over in "how
+    /// come I spent so much more in November compared to October" aren't a purchase.
     public static func named(in question: String, today: DayKey, categories: [Category]) -> SpendingSubject {
         var s = " " + question.lowercased().replacingOccurrences(of: "\u{2019}", with: "'") + " "
         while QueryParser.parsePeriod(&s, today: today) != nil {}
-        let words = MerchantMatch.words(s).filter { !QueryParser.stopwords.contains($0) && !filler.contains($0) }
-        return resolve(words.joined(separator: " "), categories: categories)
+        // A word that only qualifies a stretch of time ("the whole year", "an entire month") goes with it.
+        var all = MerchantMatch.words(s)
+        all = all.enumerated().filter { i, _ in i + 1 >= all.count || !timeUnits.contains(all[i + 1]) }.map(\.element)
+        func kept(_ words: some Sequence<String>) -> [String] {
+            words.filter { !QueryParser.stopwords.contains($0) && !filler.contains($0) && !notBought.contains($0)
+                && !$0.allSatisfy(\.isNumber) }
+        }
+        var subject: [String] = []
+        for (i, w) in all.enumerated() {
+            if objectMarkers.contains(w) {
+                // The words after the marker, up to the next one that starts something else ("in", "compared").
+                let span = all[(i + 1)...].prefix { !breaks.contains($0) && !objectMarkers.contains($0) }
+                subject += kept(span)
+            } else if nouns.contains(w) {
+                // "coffee spending": the words just before, back to "my", "on", "the"...
+                let before = all[..<i].reversed().prefix { !QueryParser.stopwords.contains($0) && !breaks.contains($0) }
+                subject += kept(before.reversed())
+            }
+        }
+        // A short follow-up that is nothing but its subject: "coffee last month?", "Starbucks?".
+        if subject.isEmpty, all.count <= 3 { subject = kept(all) }
+        var seen = Set<String>()
+        return resolve(subject.filter { seen.insert($0).inserted }.joined(separator: " "), categories: categories)
     }
+
+    /// Words after which a question names what was bought: "on coffee", "at Starbucks", "for gas", "from DashDine",
+    /// "what about Target".
+    static let objectMarkers: Set<String> = ["on", "at", "for", "from", "about"]
+
+    /// Words that name what spending is, so the words before them are what it was on: "coffee spending".
+    static let nouns: Set<String> = ["spending", "purchases", "purchase", "charges", "expenses"]
+
+    /// Words that end the name of a thing bought: a new phrase, a comparison or another clause starts.
+    static let breaks: Set<String> = [
+        "in", "during", "over", "since", "until", "before", "after", "compared", "compare", "vs", "versus", "than",
+        "because", "so", "per", "each", "every", "this", "last", "by", "with", "while", "when", "if", "but", "or",
+        "to", "is", "was", "were", "are", "did", "do", "does", "have", "has", "had", "i", "me", "you", "we", "it",
+        "that", "which", "what", "how", "why", "where", "who", "should", "could", "would", "will", "can", "be",
+    ]
+
+    static let timeUnits: Set<String> = ["year", "years", "month", "months", "week", "weeks", "day", "days", "time"]
+
+    /// Words a question about money uses that are never a thing bought: comparisons, reasons and other measures.
+    static let notBought: Set<String> = [
+        "why", "when", "where", "which", "who", "come", "more", "less", "most", "least", "compared", "compare",
+        "comparison", "vs", "versus", "than", "change", "changed", "changes", "different", "difference", "differ",
+        "expensive", "cheap", "cheaper", "average", "avg", "typical", "typically", "usual", "usually", "normal",
+        "normally", "high", "higher", "highest", "low", "lower", "lowest", "big", "bigger", "biggest", "small",
+        "smaller", "smallest", "enough", "afford", "percent", "percentage", "income", "earn", "earned", "earnings",
+        "save", "saved", "saving", "left", "take", "home", "goes", "going", "increase", "increased", "decrease",
+        "decreased", "drop", "dropped", "rise", "rose", "down", "sum", "number", "often", "ever", "still", "yet",
+        "already", "way", "lot", "worth", "cost", "costs", "costing", "order", "ordered",
+        "pay", "paid", "paying",
+    ]
 
     /// Words a spending question uses that never name what it's about.
     static let filler: Set<String> = [
