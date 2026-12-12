@@ -1,4 +1,5 @@
 import AppIntents
+import Combine
 import MoneyCore
 import SwiftUI
 import UserNotifications
@@ -40,6 +41,14 @@ struct FinancesApp: App {
                 // Settings the screens keep (`@AppStorage`) go where the app's others do: the test profile has its own.
                 .defaultAppStorage(AppProfile.defaults)
                 .preferredColorScheme(.light)
+                // Left open overnight, or a background refresh couldn't rebuild the numbers: they're rebuilt when
+                // Finances comes to the front, as on the iPhone, and at midnight, since a Mac window often stays in front.
+                .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                    Task { await app.refreshIfOutOfDate() }
+                }
+                .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: DispatchQueue.main)) { _ in
+                    Task { await app.refreshIfOutOfDate() }
+                }
                 .task {
                     #if DEBUG
                     MacDebug.applyWindowSize()

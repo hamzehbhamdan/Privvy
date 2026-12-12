@@ -146,6 +146,7 @@ struct CLIRequestHandler: CLIRequestHandling {
         case .settingsGet:
             return .answer(Self.success(request, .settings(Self.settings(access.settings))))
         case .ask:
+            await app.refreshIfOutOfDate()
             if let refusal = await openData(for: request, admittedAt: generation, cancelled: cancelled) {
                 return .answer(refusal)
             }
@@ -154,12 +155,15 @@ struct CLIRequestHandler: CLIRequestHandling {
             // Never let through: CLIAccess always sends it to `changeSetting`, for its own Touch ID.
             return .answer(Self.failure(request, .notAllowed, Message.notConfirmed))
         case .summary, .accounts, .transactions, .spending, .budget, .bills, .networth, .cashflow, .investments:
+            // Numbers from before midnight are rebuilt first, as when the window comes to the front.
+            await app.refreshIfOutOfDate()
             // Checked last just before the snapshot is taken, in the same main-actor turn: nothing can lock in between.
             if let refusal = await openData(for: request, admittedAt: generation, cancelled: cancelled) {
                 return .answer(refusal)
             }
-            // While the demo is on, `insights` is the demo's, and every answer says so.
-            return .query(CLIContext(insights: app.insights, today: app.today, demo: app.isDemo,
+            // While the demo is on, `insights` is the demo's, and every answer says so. Its day is the day the numbers
+            // were built for, as Ask's is, even while a sync holds off their rebuild.
+            return .query(CLIContext(insights: app.insights, today: app.insights.today, demo: app.isDemo,
                                      lastSyncWithIPhone: app.deviceSync.lastSyncedAt))
         }
     }

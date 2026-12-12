@@ -268,8 +268,9 @@ final class AppModel {
     }
     var hasLinkedItems: Bool { ledger.items.contains { !$0.isImported } }
 
-    /// The app came back to the front: numbers out of date (a new day, or a background refresh that couldn't rebuild
-    /// them) are rebuilt, and a new day moves "today" for every screen.
+    /// The app came back to the front (on the Mac also at midnight, and before a CLI answer): numbers out of date (a
+    /// new day, or a background refresh that couldn't rebuild them) are rebuilt, and a new day moves "today" for every
+    /// screen.
     func refreshIfOutOfDate() async {
         guard phase == .ready, !isSyncing else { return }
         if numbersOutOfDate {
