@@ -16,8 +16,8 @@ extension DeviceSyncCoordinator {
     /// never "no group") and no bank linked here (the import replaces the store, and would leave a linked bank's login
     /// behind), with sync off or in iCloud mode, never in a demo:
     /// 1. everything in iCloud is fetched, and the recovery seal the key opens is opened (each is checked with the
-    ///    key's MAC key first, so a seal for another key is refused before HPKE is touched), then the old group's roster
-    ///    from its epoch record;
+    ///    key's MAC key first, so a seal for another key is refused before HPKE is touched), then the old group's
+    ///    roster from its epoch record;
     /// 2. the old main's bundle is opened, and any other member's;
     /// 3. the host's `applyRestore` writes the old main's bank logins to this device's vault and its data to the store,
     ///    with the import's progress in `restoreProgress`; its shared settings and extras folders are written too;

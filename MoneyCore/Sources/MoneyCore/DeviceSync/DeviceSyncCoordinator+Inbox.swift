@@ -44,9 +44,9 @@ extension DeviceSyncCoordinator {
     }
 
     /// Merged while the iPhone was locked: the place lists and statement formats in it couldn't be taken. The bundles
-    /// taken stay unacknowledged, held for a merge again once it's unlocked (`requeueHeldForUnlock`), so a newer edit of
-    /// the other device's waiting in them isn't missed; their deliveries don't wait meanwhile. If the app stops first,
-    /// iCloud delivers them again at the next launch.
+    /// taken stay unacknowledged, held for a merge again once it's unlocked (`requeueHeldForUnlock`), so a newer edit
+    /// of the other device's waiting in them isn't missed; their deliveries don't wait meanwhile. If the app stops
+    /// first, iCloud delivers them again at the next launch.
     func holdForUnlock(upTo count: Int) {
         let taken = inbox.prefix(count)
         inbox.removeFirst(min(count, inbox.count))

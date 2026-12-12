@@ -5,8 +5,8 @@ import Testing
 
 /// The coordinator's cycle, its steps in order, from a known state to the next.
 extension DeviceSyncCoordinatorTests {
-    /// A cycle runs only while one may. It reads a keyring that couldn't be read first. Bundles held for the unlock stay
-    /// held while a folder is locked; once none is, they go back in the queue and the same cycle merges them.
+    /// A cycle runs only while one may. It reads a keyring that couldn't be read first. Bundles held for the unlock
+    /// stay held while a folder is locked; once none is, they go back in the queue and the same cycle merges them.
     @Test func runCycleReadsTheKeyringThenMergesWhatWasHeldOnceUnlocked() async throws {
         let (phone, first) = try await Self.bundleFromTheMac()
         let merge = DeviceSyncWork(merge: true)

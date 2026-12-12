@@ -150,8 +150,8 @@ extension SimWorld {
         return true
     }
 
-    /// The coordinator's `keepJoinedGroup` on `d`. The group's sync key joins the secrets the check looks for. A keyring
-    /// that can't be read or saved is a failure.
+    /// The coordinator's `keepJoinedGroup` on `d`. The group's sync key joins the secrets the check looks for. A
+    /// keyring that can't be read or saved is a failure.
     func keepJoinedGroup(_ d: SimDevice, _ result: JoinResult) async throws -> SyncKeyring {
         let k: SyncKeyring
         do {

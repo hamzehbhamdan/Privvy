@@ -182,8 +182,8 @@ extension DeviceSyncCoordinator {
 
     /// **Remove**, with the gate held: the main removes a member (one that stopped syncing included) with a new epoch
     /// without it, saved first. In iCloud it goes out as the epoch record, and this device's bundle goes up again under
-    /// the new key; on Nearby it reaches no one, and the listener's new keys keep it out. A keyring that can't be read or
-    /// saved throws, after the epoch as it is was published again.
+    /// the new key; on Nearby it reaches no one, and the listener's new keys keep it out. A keyring that can't be read
+    /// or saved throws, after the epoch as it is was published again.
     public func removeMember(_ id: SyncDeviceID) async throws -> Removal {
         guard await gate.enter() else { return .nothing }
         defer { gate.leave() }

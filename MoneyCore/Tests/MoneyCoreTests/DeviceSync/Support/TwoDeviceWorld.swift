@@ -3,9 +3,9 @@ import Testing
 @testable import MoneyCore
 
 /// An iPhone and a Mac (with a second of each to switch to), one transport between them, and the person using them.
-/// Each device runs the app's own `DeviceSyncCoordinator`, through the entry points the app's
-/// `DeviceSyncController` calls; the world stands in for the person, the iCloud zone and the Nearby connection. The work
-/// itself is the real `DeviceSyncApply` over each device's in-memory store. Deterministic for a seed.
+/// Each device runs the app's own `DeviceSyncCoordinator`, through the entry points the app's `DeviceSyncController`
+/// calls; the world stands in for the person, the iCloud zone and the Nearby connection. The work itself is the real
+/// `DeviceSyncApply` over each device's in-memory store. Deterministic for a seed.
 ///
 /// Sendable without a check: a world runs one step at a time. Its devices' coordinators call back into it (the
 /// transports' stand-ins) only while the world's own step awaits them, never beside it. Nothing may run
@@ -403,8 +403,8 @@ final class SimWorld: @unchecked Sendable {
     }
 
     /// The iPhone's Nearby cycle (its coordinator's `runCycle`, an exchange) reaching `m`'s listener
-    /// (`listenerSession`, where the Mac may merge first, and the iPhone may quit before it merges), then the Mac's merge
-    /// if it comes second. False when nothing was exchanged or the exchange didn't go through.
+    /// (`listenerSession`, where the Mac may merge first, and the iPhone may quit before it merges), then the Mac's
+    /// merge if it comes second. False when nothing was exchanged or the exchange didn't go through.
     @discardableResult
     func nearbyExchange(_ p: SimDevice, _ m: SimDevice) async throws -> Bool {
         guard await p.mode == .nearby else { return false }
