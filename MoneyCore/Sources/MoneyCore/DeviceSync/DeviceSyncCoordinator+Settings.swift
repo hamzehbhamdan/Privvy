@@ -22,7 +22,7 @@ extension DeviceSyncCoordinator {
     public func turnOn(_ newMode: DeviceSyncMode) async -> TurnOnOutcome {
         let turningOn = mode == .off
         if mode == .iCloud {
-            guard await turnRecoveryOff() else { return .stayed }
+            guard await turnRecoveryOffHoldingGate() else { return .stayed }
             await transports?.leaveICloud()
         }
         transports?.stopListener()

@@ -237,19 +237,20 @@ extension DeviceSyncCoordinator {
         return true
     }
 
-    /// The recovery key off, with the gate held (`turnRecoveryOff`).
+    /// The recovery key off, from Settings: behind the gate (`turnRecoveryOffHoldingGate`).
     public func turnOffRecovery() async {
         guard await gate.enter() else { return }
-        await turnRecoveryOff()
+        await turnRecoveryOffHoldingGate()
         gate.leave()
     }
 
-    /// The recovery key goes off, the gate held: a rekey without it (its MAC key goes in the same write), its seals owed
+    /// The recovery key goes off, for a step already holding the gate (`turnOffRecovery` there would wait on itself
+    /// forever): a rekey without it (its MAC key goes in the same write), its seals owed
     /// for deletion from iCloud whatever the new epoch did, and the new epoch published. A key shown and not confirmed
     /// goes too. False if the main's key is still on (the rekey couldn't be saved): leaving iCloud then stops, so its
     /// seals are never left behind with the key on. A member has nothing to turn off (the seals are the main's).
     @discardableResult
-    func turnRecoveryOff() async -> Bool {
+    func turnRecoveryOffHoldingGate() async -> Bool {
         pendingRecoveryKey = nil
         guard isMain, let g = keyring?.group, g.recoveryKey != nil else { return true }
         do {
