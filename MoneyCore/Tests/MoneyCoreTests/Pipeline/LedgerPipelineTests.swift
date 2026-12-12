@@ -179,12 +179,13 @@ struct LedgerPipelineTests {
                                 sleep: { _ in await gate.wait() })
         let refresh = Task { await pipeline.refresh(paused, mode: .full, deadline: Self.noon.addingTimeInterval(2)) }
         while !(await gate.isWaiting) { await Task.yield() }
-        #expect(Self.marked(pipeline, store, defaults))
+        #expect(Self.marked(pipeline, store, defaults) && !pipeline.needsRecompute)
         await pipeline.recompute()
         #expect(shown.passes.count == 2 && Self.marked(pipeline, store, defaults))
         await gate.release()
         _ = await refresh.value
-        #expect(shown.passes.count == 2 && Self.marked(pipeline, store, defaults))
+        // Out of time for its own recompute: the next return to the front is asked for one.
+        #expect(shown.passes.count == 2 && Self.marked(pipeline, store, defaults) && pipeline.needsRecompute)
         // Once no bank sync is under way, a recompute records the numbers again.
         await pipeline.recompute()
         #expect(shown.passes.count == 3 && !Self.marked(pipeline, store, defaults))
@@ -207,11 +208,14 @@ struct LedgerPipelineTests {
         let reset = Task { try await pipeline.resetAccount(paused, accountID: account.id, itemID: account.itemID) }
         while !(await gate.isWaiting) { await Task.yield() }
         #expect(Self.marked(pipeline, store, defaults) && pipeline.isSyncingBanks)
+        // Marked, but the reset recomputes once its download ends: a return to the front isn't asked for another.
+        #expect(pipeline.isStale && !pipeline.needsRecompute)
         await pipeline.recompute()
         #expect(Self.marked(pipeline, store, defaults))
         await gate.release()
         #expect(try await reset.value.result == .success)
         #expect(shown.passes.count == 3 && !Self.marked(pipeline, store, defaults) && !pipeline.isSyncingBanks)
+        #expect(!pipeline.needsRecompute)
     }
 
     /// A pass that read the store before a refresh saved the bank's news can't clear the refresh's mark.

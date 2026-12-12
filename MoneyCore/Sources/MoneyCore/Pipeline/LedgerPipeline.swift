@@ -53,6 +53,11 @@ public final class LedgerPipeline {
             || defaults.string(forKey: Self.dayKey) != today().description
     }
 
+    /// Out of date (`isStale`) and no refresh is inside its bank sync. While one is, a recompute can't record the numbers
+    /// as current and the refresh recomputes once its sync ends, so a return to the front or a CLI call doesn't start
+    /// another each time.
+    public var needsRecompute: Bool { isStale && banksSyncing == 0 }
+
     /// Bumped by `markStale`: a pass records the numbers as current only when nothing marked them since it began.
     private var marks = 0
     /// Refreshes inside their bank sync. While any is, no pass records the numbers as current: the sync can save a

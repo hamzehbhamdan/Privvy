@@ -472,9 +472,10 @@ final class AppModel {
     }
     private var widgetTask: Task<Void, Never>?
 
-    /// The real numbers are out of date (`LedgerPipeline.isStale`), and there's something to compute.
+    /// The real numbers are out of date and no bank sync is under way (`LedgerPipeline.needsRecompute`), and there's
+    /// something to compute.
     private var numbersOutOfDate: Bool {
-        !isDemo && !ledger.accounts.isEmpty && realPipeline.isStale
+        !isDemo && !ledger.accounts.isEmpty && realPipeline.needsRecompute
     }
 
     /// Recomputes the store on screen and shows it (`LedgerPipeline.recompute`): a call during a pass waits for one

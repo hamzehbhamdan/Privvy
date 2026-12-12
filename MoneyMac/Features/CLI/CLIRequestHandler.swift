@@ -146,8 +146,7 @@ struct CLIRequestHandler: CLIRequestHandling {
         case .settingsGet:
             return .answer(Self.success(request, .settings(Self.settings(access.settings))))
         case .ask:
-            await app.refreshIfOutOfDate()
-            if let refusal = await openData(for: request, admittedAt: generation, cancelled: cancelled) {
+            if let refusal = await openData(for: request, admittedAt: generation, cancelled: cancelled, rebuilding: true) {
                 return .answer(refusal)
             }
             return .answer(await ask(request, admittedAt: generation, connection: connection, cancelled: cancelled))
@@ -155,10 +154,8 @@ struct CLIRequestHandler: CLIRequestHandling {
             // Never let through: CLIAccess always sends it to `changeSetting`, for its own Touch ID.
             return .answer(Self.failure(request, .notAllowed, Message.notConfirmed))
         case .summary, .accounts, .transactions, .spending, .budget, .bills, .networth, .cashflow, .investments:
-            // Numbers from before midnight are rebuilt first, as when the window comes to the front.
-            await app.refreshIfOutOfDate()
             // Checked last just before the snapshot is taken, in the same main-actor turn: nothing can lock in between.
-            if let refusal = await openData(for: request, admittedAt: generation, cancelled: cancelled) {
+            if let refusal = await openData(for: request, admittedAt: generation, cancelled: cancelled, rebuilding: true) {
                 return .answer(refusal)
             }
             // While the demo is on, `insights` is the demo's, and every answer says so. Its day is the day the numbers
@@ -170,12 +167,17 @@ struct CLIRequestHandler: CLIRequestHandling {
 
     /// Opens the data (or waits for the window's load), only for an op CLIAccess already let through, so a refused
     /// request never opens the store. Nil once it's ready and the request may still be answered (`interrupted`).
-    /// Nothing is decided again, so no second "every command" grant is used.
+    /// Nothing is decided again, so no second "every command" grant is used. `rebuilding`: numbers out of date (from
+    /// before midnight) are rebuilt first, as when the window comes to the front, only for a request still let through,
+    /// and it's checked again after.
     @MainActor
-    private func openData(for request: CLIRequest, admittedAt generation: UInt64,
-                          cancelled: CLICancellation) async -> CLIResponse? {
+    private func openData(for request: CLIRequest, admittedAt generation: UInt64, cancelled: CLICancellation,
+                          rebuilding: Bool = false) async -> CLIResponse? {
         await app.load()
         guard app.phase == .ready else { return Self.failure(request, .unavailable, Message.unavailable) }
+        if let refusal = interrupted(request, admittedAt: generation, cancelled: cancelled) { return refusal }
+        guard rebuilding else { return nil }
+        await app.refreshIfOutOfDate()
         return interrupted(request, admittedAt: generation, cancelled: cancelled)
     }
 
