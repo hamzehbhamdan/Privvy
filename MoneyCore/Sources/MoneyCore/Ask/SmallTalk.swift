@@ -48,8 +48,8 @@ public enum SmallTalk: String, CaseIterable, Sendable {
         }
     }
 
-    /// What Ask can do, alone where no questions are shown to tap (Siri).
-    public static let topics = "I can answer questions about your spending, budget, upcoming bills, balances and net worth, and draw charts of them."
+    /// What Ask can do, alone where no questions are shown to tap (Siri, `finances ask`: `AskAnswer.textAlone`).
+    static let topics = "I can answer questions about your spending, budget, upcoming bills, balances and net worth, and draw charts of them."
 
     /// Whether the reply should offer a few questions to tap.
     public var offersSuggestions: Bool {

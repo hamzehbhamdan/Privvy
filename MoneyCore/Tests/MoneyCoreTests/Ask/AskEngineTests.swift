@@ -347,7 +347,7 @@ struct AskEngineTests {
 
     // MARK: How figures are matched
 
-    /// A whole-dollar figure may round, a figure in thousands may round to the thousand; anything else must match.
+    /// A figure said to the dollar may round, one in thousands may round to the thousand; anything else must match.
     @Test func checkedAllowsTheRoundingPeopleUse() {
         let engine = AskEngine(apple: Self.noModel)
         let income = AskToolsTests.data().income(from: "2026-11-01", to: "2026-11-30")
@@ -356,6 +356,15 @@ struct AskEngineTests {
         }
         for text in ["You took in $3,001 in November.", "You took in $3,000.50 in November."] {
             #expect(engine.checked(text, results: [income]) == Self.incomeSentence, "\(text)")
+        }
+        // A figure with cents, $2,933.33 a month left over, may be said to the dollar or in thousands.
+        let flow = AskToolsTests.data().cashFlow(months: 3)
+        #expect(flow.detail.contains("$2,933.33"))
+        for text in ["You kept $2,933 a month.", "You kept $2.9K a month."] {
+            #expect(engine.checked(text, results: [flow]) == text, "\(text)")
+        }
+        for text in ["You kept $2,935 a month.", "You kept $2,933.30 a month."] {
+            #expect(engine.checked(text, results: [flow]) == flow.sentence, "\(text)")
         }
     }
 
