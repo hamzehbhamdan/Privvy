@@ -8,12 +8,12 @@ extension SimWorld {
     // MARK: The keyring
 
     /// The keyring, made with a new identity the first time it's needed: the coordinator's `keyringMakingIdentity`.
-    /// The simulation's keyrings can always be read and saved.
-    func keyring(_ d: SimDevice) async -> SyncKeyring {
+    /// The simulation's keyrings can always be read and saved: one that can't is a failure, with the seed.
+    func keyring(_ d: SimDevice) async throws -> SyncKeyring {
         do {
             return try await d.keyringMakingIdentity()
         } catch {
-            preconditionFailure("\(d.label)'s keyring couldn't be read or saved: \(error)")
+            throw fail("\(d.label)'s keyring couldn't be read or saved: \(error)")
         }
     }
 
@@ -114,7 +114,7 @@ extension SimWorld {
     func join(scanner p: SimDevice, shower m: SimDevice, offer: JoinOffer, code: JoinCode) async throws -> Bool {
         try await createGroupIfLeading(p)
         try await createGroupIfLeading(m)
-        let pk = await keyring(p), mk = await keyring(m)
+        let pk = try await keyring(p), mk = try await keyring(m)
         let pLeads = await p.mayLead(), mLeads = await m.mayLead()
         if pLeads != mLeads { try await removeStaleMembers(leader: pLeads ? p : m, keeping: pLeads ? mk : pk) }
         let showerSide = await joinSide(m, mk, leads: mLeads), scannerSide = await joinSide(p, pk, leads: pLeads)
@@ -130,7 +130,7 @@ extension SimWorld {
             await d.clearNotice()
             await d.setLegacyPairing(false)
             await d.setProblem(nil)
-            var k = await keyring(d)
+            var k = try await keyring(d)
             if case .joined(let g) = out {
                 k.group = g
                 k.signer = nil

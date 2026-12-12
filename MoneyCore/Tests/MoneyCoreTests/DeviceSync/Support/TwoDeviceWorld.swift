@@ -1,4 +1,5 @@
 import Foundation
+import Testing
 @testable import MoneyCore
 
 /// An iPhone and a Mac (with a second of each to switch to), one transport between them, and the person using them.
@@ -243,7 +244,13 @@ final class SimWorld {
             await m.setLegacyPairing(false)
             return
         }
-        let k = await keyring(m)
+        let k: SyncKeyring
+        do {
+            k = try await keyring(m)
+        } catch {
+            Issue.record(error)
+            return
+        }
         let offer = JoinOffer(deviceID: k.identity.deviceID, now: now(m), uptime: uptime)
         if let code = offer.code { secrets.add(code.secret.withUnsafeBytes { Data($0) }, kind: "a join secret") }
         await m.show(offer)
