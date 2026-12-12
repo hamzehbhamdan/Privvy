@@ -1,0 +1,3 @@
+[1mMerchant[0m    [1mCategory[0m       [1mHow often[0m  [1mNext[0m    [1mKind[0m          [1mTypical[0m
+Netflix     Entertainment  Monthly    Dec 12  Subscription   $15.99
+City Power  Utilities      Monthly    -       Bill          ~$80.00

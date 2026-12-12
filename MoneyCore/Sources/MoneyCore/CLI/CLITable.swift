@@ -67,6 +67,9 @@ struct CLITable {
 
     var columns: [(title: String, align: Align)]
     var rows: [(cells: [String], styles: [Int: CLIStyle])] = []
+    /// Set by `fit`: the width the lines should stay within, and the column titles to drop to get there, in order.
+    private var fitWidth: Int?
+    private var dropOrder: [String] = []
 
     init(_ columns: [(String, Align)]) {
         self.columns = columns.map { (title: $0.0, align: $0.1) }
@@ -77,18 +80,44 @@ struct CLITable {
         rows.append((cells: cells, styles: styles.compactMapValues { $0 }))
     }
 
+    /// Asks for lines no wider than `width` (nil: no limit, and nothing changes): columns named in `order` are
+    /// dropped, first to last, until the table fits. If it still doesn't, the widest text (left-aligned) column is
+    /// narrowed a Character at a time, the leftmost when two are as wide, its longer cells cut and ending in "…".
+    /// A column is never narrower than its title, and money and numbers (right-aligned) are never cut, so a table
+    /// that still doesn't fit is left to the caller's clip.
+    mutating func fit(_ width: Int?, dropping order: [String]) {
+        fitWidth = width
+        dropOrder = order
+    }
+
     /// One line per row, header first (bold); no line ends in spaces.
     func lines() -> [CLILine] {
         let header = columns.map { Self.clean($0.title) }
         let body = rows.map { row in columns.indices.map { $0 < row.cells.count ? Self.clean(row.cells[$0]) : "" } }
-        let widths = columns.indices.map { c in ([header[c]] + body.map { $0[c] }).map(\.count).max() ?? 0 }
+        var widths = columns.indices.map { c in ([header[c]] + body.map { $0[c] }).map(\.count).max() ?? 0 }
+        var shown = Array(columns.indices)
+        if let limit = fitWidth {
+            func total() -> Int { shown.map { widths[$0] }.reduce(0, +) + 2 * max(0, shown.count - 1) }
+            for title in dropOrder where total() > limit {
+                if let c = shown.first(where: { header[$0] == title }), c != 0 { shown.removeAll { $0 == c } }
+            }
+            while total() > limit {
+                var widest: Int?
+                for c in shown where columns[c].align == .left && widths[c] > header[c].count {
+                    if widest.map({ widths[c] > widths[$0] }) ?? true { widest = c }
+                }
+                guard let c = widest else { break }
+                widths[c] -= 1
+            }
+        }
         func line(_ cells: [String], style: (Int) -> CLIStyle?) -> CLILine {
             var spans: [CLISpan] = []
-            for c in columns.indices {
-                if c > 0 { spans.append(CLISpan("  ")) }
-                let gap = CLISpan(String(repeating: " ", count: widths[c] - cells[c].count))
+            for (n, c) in shown.enumerated() {
+                if n > 0 { spans.append(CLISpan("  ")) }
+                let cell = Self.cut(cells[c], to: widths[c])
+                let gap = CLISpan(String(repeating: " ", count: widths[c] - cell.count))
                 if columns[c].align == .right { spans.append(gap) }
-                spans.append(CLISpan(cells[c], style(c)))
+                spans.append(CLISpan(cell, style(c)))
                 if columns[c].align == .left { spans.append(gap) }
             }
             return CLILine(spans: spans).trimmed()
@@ -104,6 +133,13 @@ struct CLITable {
             return CLILine(spans: [CLISpan(l + String(repeating: " ", count: width - l.count) + "  "),
                                    CLISpan(clean(value), styles[label] ?? nil)]).trimmed()
         }
+    }
+
+    /// `text` in at most `width` Characters: longer text keeps its start, without the spaces at its end, and "…".
+    static func cut(_ text: String, to width: Int) -> String {
+        guard text.count > width else { return text }
+        let kept = text.prefix(max(0, width - 1))
+        return String(kept.reversed().drop { $0 == " " }.reversed()) + "…"
     }
 
     /// A cell on one line: every control character (newline, tab, return, escape, …) becomes one space.

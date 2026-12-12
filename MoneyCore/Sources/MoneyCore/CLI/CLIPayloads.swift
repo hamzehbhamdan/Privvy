@@ -7,7 +7,7 @@ public struct CLIStatus: Codable, Sendable, Equatable {
     public var profile: String
     public var demo: Bool
     public var cliLocked: Bool
-    /// Nil when locked, or when the unlock lasts "each" command.
+    /// Nil when locked, or when Touch ID is off for the command line.
     public var unlockedUntil: String?
     /// "off" or "read".
     public var access: String
@@ -402,12 +402,19 @@ public struct CLISettings: Codable, Sendable, Equatable {
 
 public struct CLIUnlocked: Codable, Sendable, Equatable {
     public var unlockedUntil: String?
+    /// True only when Touch ID is off for the command line (nothing to unlock); omitted from JSON otherwise.
+    public var touchIDOff: Bool?
 
-    public init(unlockedUntil: String?) {
-        self.unlockedUntil = unlockedUntil
+    public init(unlockedUntil: String?, touchIDOff: Bool? = nil) {
+        self.unlockedUntil = unlockedUntil; self.touchIDOff = touchIDOff
     }
 }
 
 public struct CLILocked: Codable, Sendable, Equatable {
-    public init() {}
+    /// True only when Touch ID is off for the command line (so `lock` leaves it open); omitted from JSON otherwise.
+    public var touchIDOff: Bool?
+
+    public init(touchIDOff: Bool? = nil) {
+        self.touchIDOff = touchIDOff
+    }
 }

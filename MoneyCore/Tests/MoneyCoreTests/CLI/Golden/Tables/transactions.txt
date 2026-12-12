@@ -1,0 +1,6 @@
+[1mDate[0m   [1mAccount[0m            [1mMerchant[0m            [1mCategory[0m     [1mAmount[0m
+Dec 8  Everyday Checking  Joe's Café ☕        Dining      -$12.50
+Dec 7  Everyday Checking  Paycheck (pending)  Income    [32m$3,000.00[0m
+
+12 matched from Dec 1 to Dec 9: spending $980.00, income $3,000.00.
+[2mShowing the newest 2 of 12. Use -n or --all to see more.[0m

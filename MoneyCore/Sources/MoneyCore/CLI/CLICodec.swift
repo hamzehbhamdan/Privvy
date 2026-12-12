@@ -14,7 +14,8 @@ public enum CLICodecError: Error, Equatable {
 }
 
 public enum CLICodec {
-    public static let version = 1
+    /// 2: the `cancel` request. A side on another version gets the one "different versions" answer (exit 6).
+    public static let version = 2
     public static let headerBytes = 4
     /// Requests are a few hundred bytes at most.
     public static let maxRequestBytes = 65_536
@@ -38,6 +39,11 @@ public enum CLICodec {
 
     public static func frame(_ request: CLIRequest) throws -> Data {
         try encoded(request, cap: maxRequestBytes)
+    }
+
+    /// Whether `request` can be framed: its body is within `maxRequestBytes`. A pasted question can be longer.
+    public static func fits(_ request: CLIRequest) -> Bool {
+        (try? frame(request)) != nil
     }
 
     public static func frame(_ response: CLIResponse) throws -> Data {

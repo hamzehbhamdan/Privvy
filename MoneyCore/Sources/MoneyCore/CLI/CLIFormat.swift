@@ -8,12 +8,13 @@ public enum CLIFormat {
     /// `payload` as `output`. Tables use the app's words, with days and times on the clock of `timeZone` as of `now`;
     /// `color` adds terminal colour to them (see `wantsColor`). JSON and CSV keep the codes, and never take colour.
     public static func render(_ payload: CLIPayload, as output: CLIOutput, locale: Locale = .current,
-                              color: Bool = false, now: Date = Date(), timeZone: TimeZone = .current) -> String {
+                              color: Bool = false, now: Date = Date(), timeZone: TimeZone = .current,
+                              width: Int? = nil) -> String {
         let words = CLIWords(locale: locale, timeZone: timeZone, now: now)
         switch output {
         case .json: return json(payload)
-        case .csv: return csv(payload) ?? table(payload, words: words, color: color)
-        case .table: return table(payload, words: words, color: color)
+        case .csv: return csv(payload) ?? table(payload, words: words, color: color, width: nil)
+        case .table: return table(payload, words: words, color: color, width: width)
         }
     }
 
@@ -112,7 +113,7 @@ public enum CLIFormat {
 
     // MARK: Tables
 
-    private static func table(_ payload: CLIPayload, words w: CLIWords, color: Bool) -> String {
+    private static func table(_ payload: CLIPayload, words w: CLIWords, color: Bool, width: Int?) -> String {
         let locale = w.locale
         func m(_ cents: Int64) -> String { MoneyFormat.string(cents, locale: locale) }
         func signed(_ cents: Int64) -> String { MoneyFormat.string(cents, signed: true, locale: locale) }
@@ -134,13 +135,14 @@ public enum CLIFormat {
         switch payload {
         case .status(let p):
             demo = p.demo
+            let touchIDOff = p.unlockFor == CLIUnlockDuration.off.rawValue
             lines = CLITable.pairs([
-                ("Profile", p.profile), ("Command line", p.cliLocked ? "Locked" : "Unlocked"),
+                ("Profile", p.profile), ("Command line", touchIDOff ? "Touch ID off" : p.cliLocked ? "Locked" : "Unlocked"),
                 ("Unlocked until", p.unlockedUntil.map(w.time) ?? "-"), ("Access", w.access(p.access)),
                 ("Unlock lasts", w.unlockFor(p.unlockFor)), ("Lock after", w.lockAfter(p.lockAfter)),
                 ("Save questions", w.onOff(p.saveQuestions)), ("iPhone sync", w.syncMode(p.syncMode)),
                 ("Last iPhone sync", w.ago(p.lastSyncWithIPhone)), ("Engine", w.engine(p.engine)),
-            ], styles: ["Command line": p.cliLocked ? .warn : .good])
+            ], styles: ["Command line": p.cliLocked && !touchIDOff ? .warn : .good])
         case .summary(let p):
             demo = p.demo
             // "All spending": every category, where Home's budget card counts the budgeted ones only.
@@ -163,6 +165,7 @@ public enum CLIFormat {
                     t.add([w.soon(u.day), u.title, w.upcomingKind(u.kind), m(u.amountCents)],
                           styles: [3: u.kind == UpcomingItem.Kind.income.rawValue ? .good : nil])
                 }
+                t.fit(width, dropping: ["Kind"])
                 lines.append(CLILine("Due in the next 7 days", .bold))
                 lines += t.lines()
             }
@@ -177,6 +180,7 @@ public enum CLIFormat {
                     t.add([a.name + (a.hidden ? " (hidden)" : ""), a.institution, w.accountKind(a.kind),
                            a.mask.map { "•••• \($0)" } ?? "", opt(a.balanceCents), opt(a.availableCents)])
                 }
+                t.fit(width, dropping: ["Account", "Kind", "Institution", "Available"])
                 lines += t.lines()
             }
             lines.append(.blank)
@@ -193,6 +197,7 @@ public enum CLIFormat {
                     t.add([w.day(x.day), x.account, x.merchant + (x.pending ? " (pending)" : ""), x.category,
                            m(x.amountCents)], styles: [4: x.amountCents > 0 ? .good : nil])
                 }
+                t.fit(width, dropping: ["Account", "Category"])
                 lines += t.lines()
             }
             lines.append(.blank)
@@ -211,6 +216,7 @@ public enum CLIFormat {
             for r in p.rows { t.add([r.name, m(r.cents), m(r.previousCents), signed(r.changeCents)]) }
             t.add(["Total", m(p.totalCents), m(p.previousTotalCents), signed(p.totalCents - p.previousTotalCents)],
                   styles: [0: .bold, 1: .bold, 2: .bold, 3: .bold])
+            t.fit(width, dropping: ["Last month"])
             lines += t.lines()
         case .budget(let p):
             demo = p.demo
@@ -229,6 +235,7 @@ public enum CLIFormat {
                            m(l.roomPerDayCents), w.budgetStatus(l.status)],
                           styles: [3: l.leftCents < 0 ? .bad : nil, 6: tone(l.status)])
                 }
+                t.fit(width, dropping: ["Projected", "Per day", "Target"])
                 lines += t.lines()
             }
         case .bills(let p):
@@ -242,6 +249,7 @@ public enum CLIFormat {
                     t.add([b.merchant, b.category, w.cadence(b.cadence), b.nextDay.map(w.soon) ?? "-",
                            b.subscription ? "Subscription" : "Bill", (b.amountVaries ? "~" : "") + m(b.typicalCents)])
                 }
+                t.fit(width, dropping: ["Kind", "How often", "Category"])
                 lines += t.lines()
             }
         case .networth(let p):
@@ -284,6 +292,7 @@ public enum CLIFormat {
                            opt(h.costBasisCents), h.gainCents.map(signed) ?? "-"],
                           styles: [7: h.gainCents.flatMap { gain(Double($0)) }])
                 }
+                t.fit(width, dropping: ["Account", "Name", "Cost basis", "Price", "Quantity"])
                 lines += t.lines()
             }
             lines.append(.blank)
@@ -333,9 +342,17 @@ public enum CLIFormat {
                                     ("Lock after", w.lockAfter(p.lockAfter)),
                                     ("Save questions", w.onOff(p.saveQuestions))])
         case .unlocked(let p):
-            lines.append(CLILine(p.unlockedUntil.map { "Unlocked until \(w.time($0))." } ?? "Unlocked."))
-        case .locked:
-            lines.append(CLILine("Locked."))
+            if p.touchIDOff == true {
+                lines.append(CLILine("Touch ID is off for the command line; nothing to unlock."))
+            } else {
+                lines.append(CLILine(p.unlockedUntil.map { "Unlocked until \(w.time($0))." } ?? "Unlocked."))
+            }
+        case .locked(let p):
+            if p.touchIDOff == true {
+                lines.append(CLILine("Touch ID is off for the command line, so it stays open. Turn it on in Settings to lock it."))
+            } else {
+                lines.append(CLILine("Locked."))
+            }
         }
 
         if demo { lines.insert(CLILine(demoBanner, .warn), at: 0) }

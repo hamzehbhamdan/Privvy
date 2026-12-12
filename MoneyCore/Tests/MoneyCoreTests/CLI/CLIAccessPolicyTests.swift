@@ -1,4 +1,4 @@
-// The CLI's gate: access off refuses everything, the unlock window and "every command", elevation, and what ends an unlock.
+// The CLI's gate: access off refuses everything, the unlock window, Touch ID Off, elevation, and what ends an unlock.
 import Foundation
 import Testing
 @testable import MoneyCore
@@ -8,7 +8,7 @@ struct CLIAccessPolicyTests {
     static let readOnly = CLISettingsModel(access: .read)
     /// The ops a locked CLI refuses: everything but status, unlock, lock and the elevated settingsSet.
     static let dataOps = CLIOp.allCases.filter { $0.needsUnlock && !$0.isElevated }
-    static let timed: [CLIUnlockDuration] = [.m5, .h1, .h8, .h24, .d7]
+    static let timed: [CLIUnlockDuration] = [.m5, .h1, .h8, .h24, .d7, .d14]
     static let sources: [CLIUnlockSource] = [.window, .cli]
 
     static func policy(_ unlockFor: CLIUnlockDuration = .default) -> CLIAccessPolicy {
@@ -34,7 +34,7 @@ struct CLIAccessPolicyTests {
     }
 
     /// Loading never produces `.readWrite`, but given it directly the policy treats it exactly like `.read`.
-    @Test(arguments: [CLIUnlockDuration.each, .m5, .h24])
+    @Test(arguments: [CLIUnlockDuration.m5, .h24, .off])
     func readWriteDecidesLikeRead(_ duration: CLIUnlockDuration) {
         let t0 = ContinuousClock.now
         var read = CLIAccessPolicy(settings: CLISettingsModel(access: .read, unlockFor: duration))
@@ -51,7 +51,8 @@ struct CLIAccessPolicyTests {
             }
         }
         // Read-write is still a level whose ops can be refused: it locks like read.
-        #expect(readWrite.decide(.summary, now: t0.advanced(by: .seconds(604_800))) == .locked)
+        #expect(readWrite.decide(.summary, now: t0.advanced(by: .seconds(1_209_600)))
+            == (duration == .off ? .allow : .locked))
     }
 
     @Test func lockedUntilFirstUnlock() {
@@ -114,82 +115,17 @@ struct CLIAccessPolicyTests {
         #expect(policy.decide(.summary, now: t0.advanced(by: .seconds(6_600))) == .locked)
     }
 
-    @Test func eachAllowsExactlyOneCommand() {
-        let t0 = ContinuousClock.now
-        var policy = Self.policy(.each)
-        #expect(policy.decide(.summary, now: t0) == .locked)
-        policy.recordUnlock(at: t0, source: .cli)
-        // There's no "until" under "every command".
-        #expect(policy.unlockedUntil(now: t0) == nil)
-        #expect(policy.decide(.transactions, now: t0) == .allow)
-        #expect(policy.decide(.transactions, now: t0) == .locked)
-        #expect(policy.decide(.ask, now: t0) == .locked)
-
-        // Two unlocks before a command still let only one command through.
-        policy.recordUnlock(at: t0, source: .cli)
-        policy.recordUnlock(at: t0, source: .cli)
-        #expect(policy.decide(.accounts, now: t0) == .allow)
-        #expect(policy.decide(.accounts, now: t0) == .locked)
-    }
-
-    @Test func eachGrantExpiresAfter60Seconds() {
-        let t0 = ContinuousClock.now
-        var policy = Self.policy(.each)
-        policy.recordUnlock(at: t0, source: .cli)
-        #expect(policy.decide(.summary, now: t0.advanced(by: .seconds(59))) == .allow)
-
-        // Nothing uses this grant before it expires.
-        policy.recordUnlock(at: t0, source: .cli)
-        #expect(policy.decide(.summary, now: t0.advanced(by: .seconds(60))) == .locked)
-        // The stale grant was dropped, not just refused: an earlier instant doesn't revive it.
-        #expect(policy.decide(.summary, now: t0.advanced(by: .seconds(59))) == .locked)
-
-        // A non-gated op neither uses nor expires it.
-        policy.recordUnlock(at: t0, source: .cli)
-        #expect(policy.decide(.status, now: t0.advanced(by: .seconds(120))) == .allow)
-        #expect(policy.decide(.summary, now: t0.advanced(by: .seconds(30))) == .allow)
-    }
-
-    @Test func windowUnlockNeverGrantsUnderEach() {
-        let t0 = ContinuousClock.now
-        var policy = Self.policy(.each)
-        policy.recordUnlock(at: t0, source: .window)
-        #expect(policy.decide(.summary, now: t0) == .locked)
-        #expect(policy.unlockedUntil(now: t0) == nil)
-
-        // Nor does it add a second command to a CLI grant, or keep that grant alive longer.
-        policy.recordUnlock(at: t0, source: .cli)
-        policy.recordUnlock(at: t0.advanced(by: .seconds(50)), source: .window)
-        #expect(policy.decide(.summary, now: t0.advanced(by: .seconds(60))) == .locked)
-        policy.recordUnlock(at: t0, source: .cli)
-        policy.recordUnlock(at: t0, source: .window)
-        #expect(policy.decide(.summary, now: t0) == .allow)
-        #expect(policy.decide(.summary, now: t0) == .locked)
-    }
-
-    @Test func eachIsOnlyUsedByACommandThatNeedsTheUnlock() {
-        let t0 = ContinuousClock.now
-        var policy = Self.policy(.each)
-        policy.recordUnlock(at: t0, source: .cli)
-        #expect(policy.decide(.status, now: t0) == .allow)
-        #expect(policy.decide(.unlock, now: t0) == .allow)
-        #expect(policy.decide(.lock, now: t0) == .allow)
-        #expect(policy.decide(.settingsSet, now: t0) == .needsElevation)
-        #expect(policy.decide(.settingsGet, now: t0) == .allow)
-        #expect(policy.decide(.settingsGet, now: t0) == .locked)
-    }
-
-    @Test(arguments: [CLIUnlockDuration.each, .m5, .h24])
+    @Test(arguments: [CLIUnlockDuration.m5, .h24, .off])
     func statusUnlockLockNeverNeedUnlock(_ duration: CLIUnlockDuration) {
         let t0 = ContinuousClock.now
-        var policy = Self.policy(duration)
+        let policy = Self.policy(duration)
         for op in [CLIOp.status, .unlock, .lock] {
             #expect(policy.decide(op, now: t0) == .allow, "\(op)")
         }
-        #expect(policy.decide(.summary, now: t0) == .locked)
+        #expect(policy.decide(.summary, now: t0) == (duration == .off ? .allow : .locked))
     }
 
-    @Test(arguments: [CLIUnlockDuration.each, .m5, .h24, .d7])
+    @Test(arguments: [CLIUnlockDuration.m5, .h24, .d7, .d14, .off])
     func settingsSetAlwaysNeedsElevation(_ duration: CLIUnlockDuration) {
         let t0 = ContinuousClock.now
         var policy = Self.policy(duration)
@@ -197,11 +133,11 @@ struct CLIAccessPolicyTests {
         policy.recordUnlock(at: t0, source: .cli)
         #expect(policy.decide(.settingsSet, now: t0) == .needsElevation)
         #expect(policy.decide(.settingsSet, now: t0) == .needsElevation)
-        // The elevated op didn't use up "every command"'s one grant, and a timed window is still open.
+        // The elevated op leaves the unlock as it was: a timed window is still open, and Off still reads freely.
         #expect(policy.decide(.summary, now: t0) == .allow)
     }
 
-    @Test(arguments: [CLIUnlockDuration.each, .h24])
+    @Test(arguments: [CLIUnlockDuration.h24, .d14])
     func lockNowEndsUnlock(_ duration: CLIUnlockDuration) {
         let t0 = ContinuousClock.now
         var policy = Self.policy(duration)
@@ -222,15 +158,6 @@ struct CLIAccessPolicyTests {
         policy.update(settings: Self.readOnly, now: t0)
         #expect(policy.decide(.summary, now: t0) == .locked)
         #expect(policy.unlockedUntil(now: t0) == nil)
-    }
-
-    @Test func turningAccessOffEndsEachsGrant() {
-        let t0 = ContinuousClock.now
-        var policy = Self.policy(.each)
-        policy.recordUnlock(at: t0, source: .cli)
-        policy.update(settings: CLISettingsModel(access: .off, unlockFor: .each), now: t0)
-        policy.update(settings: Self.read(.each), now: t0)
-        #expect(policy.decide(.summary, now: t0) == .locked)
     }
 
     @Test(arguments: sources)
@@ -310,23 +237,6 @@ struct CLIAccessPolicyTests {
         #expect(policy.unlockedUntil(now: t2h) == t2h.advanced(by: .seconds(604_800)))
     }
 
-    @Test func switchingToEachEndsATimedUnlock() {
-        let t0 = ContinuousClock.now
-        var policy = Self.policy(.h24)
-        policy.recordUnlock(at: t0, source: .cli)
-        policy.update(settings: Self.read(.each), now: t0)
-        #expect(policy.decide(.summary, now: t0) == .locked)
-    }
-
-    @Test func switchingFromEachEndsItsGrant() {
-        let t0 = ContinuousClock.now
-        var policy = Self.policy(.each)
-        policy.recordUnlock(at: t0, source: .cli)
-        policy.update(settings: Self.read(.h24), now: t0)
-        #expect(policy.decide(.summary, now: t0) == .locked)
-        #expect(policy.unlockedUntil(now: t0) == nil)
-    }
-
     @Test func otherSettingChangesKeepTheUnlock() {
         let t0 = ContinuousClock.now
         var policy = Self.policy(.h1)
@@ -336,11 +246,6 @@ struct CLIAccessPolicyTests {
         #expect(policy.settings.saveQuestions)
         #expect(policy.unlockedUntil(now: t0) == t0.advanced(by: .seconds(3_600)))
         #expect(policy.decide(.summary, now: t0) == .allow)
-
-        var each = Self.policy(.each)
-        each.recordUnlock(at: t0, source: .cli)
-        each.update(settings: CLISettingsModel(access: .read, unlockFor: .each, lockAfter: .m1), now: t0)
-        #expect(each.decide(.summary, now: t0) == .allow)
     }
 
     @Test func isUnlockedFollowsTheTimedWindow() {
@@ -358,52 +263,6 @@ struct CLIAccessPolicyTests {
         #expect(!policy.isUnlocked(now: t0))
     }
 
-    @Test func isUnlockedSeesAWaitingGrantWithoutUsingIt() {
-        let t0 = ContinuousClock.now
-        var policy = Self.policy(.each)
-        policy.recordUnlock(at: t0, source: .window)
-        #expect(!policy.isUnlocked(now: t0))
-
-        policy.recordUnlock(at: t0, source: .cli)
-        #expect(policy.isUnlocked(now: t0.advanced(by: .seconds(59))))
-        #expect(!policy.isUnlocked(now: t0.advanced(by: .seconds(60))))
-        // Asking didn't use it up.
-        #expect(policy.isUnlocked(now: t0))
-        #expect(policy.decide(.summary, now: t0) == .allow)
-        #expect(!policy.isUnlocked(now: t0))
-
-        policy.recordUnlock(at: t0, source: .cli)
-        policy.lockNow()
-        #expect(!policy.isUnlocked(now: t0))
-    }
-
-    // MARK: When a grant ends
-
-    /// The owner wakes when a waiting "every command" grant expires; the policy says when, so nothing guesses.
-    @Test func grantSaysWhenItExpires() {
-        let t0 = ContinuousClock.now
-        var policy = Self.policy(.each)
-        #expect(policy.grantExpires(now: t0) == nil)
-        policy.recordUnlock(at: t0, source: .window)
-        #expect(policy.grantExpires(now: t0) == nil, "a window unlock makes no grant")
-        policy.recordUnlock(at: t0, source: .cli)
-        #expect(policy.grantExpires(now: t0) == t0.advanced(by: CLIAccessPolicy.grantLifetime))
-        #expect(policy.grantExpires(now: t0.advanced(by: .seconds(59))) == t0.advanced(by: .seconds(60)))
-        #expect(policy.grantExpires(now: t0.advanced(by: .seconds(60))) == nil, "expired")
-        #expect(policy.decide(.summary, now: t0) == .allow)
-        #expect(policy.grantExpires(now: t0) == nil, "used")
-
-        var timed = Self.policy(.h1)
-        timed.recordUnlock(at: t0, source: .cli)
-        #expect(timed.grantExpires(now: t0) == nil, "a timed unlock has an end, not a grant")
-        #expect(timed.unlockedUntil(now: t0) == t0.advanced(by: .seconds(3_600)))
-
-        var off = Self.policy(.each)
-        off.recordUnlock(at: t0, source: .cli)
-        off.update(settings: CLISettingsModel(access: .off, unlockFor: .each), now: t0)
-        #expect(off.grantExpires(now: t0) == nil)
-    }
-
     // MARK: Generation: taking an unlock away
 
     /// Locking moves the generation on, so an answer let through before can be refused when it's ready. Unlocking
@@ -417,18 +276,10 @@ struct CLIAccessPolicyTests {
         #expect(policy.generation == g0)
         policy.lockNow()
         #expect(policy.generation != g0)
-        // Locking again still moves it: an answer let through under "every command" holds no unlock at all.
+        // Locking again still moves it: an answer let through just before holds no unlock at all.
         let g1 = policy.generation
         policy.lockNow()
         #expect(policy.generation != g1)
-
-        var each = Self.policy(.each)
-        each.recordUnlock(at: t0, source: .cli)
-        let e0 = each.generation
-        #expect(each.decide(.summary, now: t0) == .allow)
-        #expect(each.generation == e0, "using the grant takes nothing away")
-        each.lockNow()
-        #expect(each.generation != e0)
     }
 
     @Test func turningAccessOffMovesTheGeneration() {
@@ -443,11 +294,11 @@ struct CLIAccessPolicyTests {
         policy.update(settings: Self.readOnly, now: t0)
         #expect(policy.generation == g1)
 
-        // Off moves it even while locked: under "every command" an answer can be in flight with no unlock left.
-        var each = Self.policy(.each)
-        let e0 = each.generation
-        each.update(settings: CLISettingsModel(access: .off, unlockFor: .each), now: t0)
-        #expect(each.generation != e0)
+        // Off moves it even while locked: an answer can be in flight with no unlock left.
+        var locked = Self.policy(.h24)
+        let l0 = locked.generation
+        locked.update(settings: CLISettingsModel(access: .off), now: t0)
+        #expect(locked.generation != l0)
     }
 
     @Test func aChangeThatEndsTheUnlockMovesTheGeneration() {
@@ -459,12 +310,11 @@ struct CLIAccessPolicyTests {
         shorter.update(settings: Self.read(.m5), now: t0.advanced(by: .seconds(600)))
         #expect(!shorter.isUnlocked(now: t0.advanced(by: .seconds(600))))
         #expect(shorter.generation != s0)
-        // Switched to "every command".
-        var each = Self.policy(.h24)
-        each.recordUnlock(at: t0, source: .cli)
-        let e0 = each.generation
-        each.update(settings: Self.read(.each), now: t0)
-        #expect(each.generation != e0)
+        // Off back to a length locks, which takes the open state away.
+        var off = Self.policy(.off)
+        let o0 = off.generation
+        off.update(settings: Self.read(.h24), now: t0)
+        #expect(off.generation != o0)
     }
 
     @Test func changesThatKeepTheUnlockKeepTheGeneration() {
@@ -485,8 +335,81 @@ struct CLIAccessPolicyTests {
         // A locked CLI has nothing to take away.
         var locked = Self.policy(.h24)
         let l0 = locked.generation
-        locked.update(settings: Self.read(.each), now: t0)
+        locked.update(settings: Self.read(.h8), now: t0)
         locked.update(settings: Self.read(.h1), now: t0)
         #expect(locked.generation == l0)
+    }
+
+    // MARK: Touch ID Off
+
+    @Test func offAllowsReadsWithNoTouchID() {
+        let policy = CLIAccessPolicy(settings: CLISettingsModel(access: .read, unlockFor: .off))
+        let now = ContinuousClock.now
+        #expect(policy.decide(.summary, now: now) == .allow)
+        #expect(policy.decide(.ask, now: now) == .allow)
+        #expect(policy.decide(.settingsSet, now: now) == .needsElevation)
+        #expect(policy.isUnlocked(now: now))
+        #expect(policy.unlockedUntil(now: now) == nil)
+    }
+
+    @Test func offWithAccessOffRefuses() {
+        let policy = CLIAccessPolicy(settings: CLISettingsModel(access: .off, unlockFor: .off))
+        let now = ContinuousClock.now
+        #expect(policy.decide(.summary, now: now) == .accessOff)
+        #expect(!policy.isUnlocked(now: now))
+    }
+
+    @Test func unlockRecordedUnderOffDoesNothing() {
+        var policy = Self.policy(.off)
+        let now = ContinuousClock.now
+        for source in Self.sources { policy.recordUnlock(at: now, source: source) }
+        #expect(policy.unlockedUntil(now: now) == nil)
+        #expect(policy.isUnlocked(now: now))
+        // And no window is invented for the way back to a length.
+        policy.update(settings: Self.read(.h24), now: now)
+        #expect(policy.decide(.summary, now: now) == .locked)
+    }
+
+    @Test func lockUnderOffStopsInFlightOnly() {
+        var policy = Self.policy(.off)
+        let now = ContinuousClock.now
+        let g0 = policy.generation
+        policy.lockNow()
+        #expect(policy.generation != g0)
+        #expect(policy.decide(.summary, now: now) == .allow)
+    }
+
+    @Test func offToTimedLocks() {
+        var policy = Self.policy(.off)
+        let now = ContinuousClock.now
+        let g0 = policy.generation
+        policy.update(settings: Self.read(.h24), now: now)
+        #expect(policy.decide(.summary, now: now) == .locked)
+        #expect(policy.generation != g0)
+    }
+
+    @Test func timedToOffOpens() {
+        var policy = Self.policy(.h24)
+        let now = ContinuousClock.now
+        #expect(policy.decide(.summary, now: now) == .locked)
+        let g0 = policy.generation
+        policy.update(settings: Self.read(.off), now: now)
+        #expect(policy.decide(.summary, now: now) == .allow)
+        #expect(policy.generation == g0)
+    }
+
+    /// A window opened before Off must not come back when the length returns.
+    @Test func switchingToOffClearsAnOpenWindow() {
+        var policy = Self.policy(.h24)
+        let now = ContinuousClock.now
+        policy.recordUnlock(at: now, source: .cli)
+        #expect(policy.decide(.summary, now: now) == .allow)
+        let g0 = policy.generation
+        policy.update(settings: Self.read(.off), now: now)
+        #expect(policy.decide(.summary, now: now) == .allow)
+        #expect(policy.generation == g0)
+        policy.update(settings: Self.read(.h24), now: now)
+        #expect(policy.decide(.summary, now: now) == .locked)
+        #expect(policy.unlockedUntil(now: now) == nil)
     }
 }

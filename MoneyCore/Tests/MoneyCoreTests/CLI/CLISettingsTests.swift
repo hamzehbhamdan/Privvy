@@ -27,7 +27,7 @@ struct CLISettingsTests {
         try model.save(to: store)
         #expect(CLISettingsModel.load(from: store) == model)
 
-        let back = CLISettingsModel(access: .off, unlockFor: .each, lockAfter: .h1, saveQuestions: false)
+        let back = CLISettingsModel(access: .off, unlockFor: .off, lockAfter: .h1, saveQuestions: false)
         try back.save(to: store)
         #expect(CLISettingsModel.load(from: store) == back)
     }
@@ -120,7 +120,7 @@ struct CLISettingsTests {
         try model.save(to: store)
         #expect(CLISettingsModel.load(from: store) == model)
         // A second save updates the same item.
-        let back = CLISettingsModel(access: .off, unlockFor: .each, lockAfter: .m1, saveQuestions: false)
+        let back = CLISettingsModel(access: .off, unlockFor: .off, lockAfter: .m1, saveQuestions: false)
         try back.save(to: store)
         #expect(CLISettingsModel.load(from: store) == back)
     }
@@ -195,18 +195,20 @@ struct CLISettingsTests {
     @Test func rawValuesAndLabels() {
         #expect(CLIAccessLevel.allCases.map(\.rawValue) == ["off", "read", "read-write"])
         #expect(CLIAccessLevel.selectable == [.off, .read])
-        #expect(CLIUnlockDuration.allCases.map(\.rawValue) == ["each", "5m", "1h", "8h", "24h", "7d"])
-        #expect(CLIUnlockDuration.allCases.map(\.seconds) == [nil, 300, 3_600, 28_800, 86_400, 604_800])
+        #expect(CLIUnlockDuration.allCases.map(\.rawValue) == ["5m", "1h", "8h", "24h", "7d", "14d", "off"])
+        #expect(CLIUnlockDuration.allCases.map(\.seconds) == [300, 3_600, 28_800, 86_400, 604_800, 1_209_600, nil])
         #expect(CLIUnlockDuration.allCases.map(\.label)
-            == ["every command", "5 minutes", "1 hour", "8 hours", "24 hours", "7 days"])
+            == ["5 minutes", "1 hour", "8 hours", "24 hours", "7 days", "14 days", "off"])
+        #expect(CLIUnlockDuration.allCases.map(\.title)
+            == ["5 minutes", "1 hour", "8 hours", "24 hours", "7 days", "14 days", "Off"])
         #expect(AppLockAfter.allCases.map(\.rawValue) == ["1m", "5m", "15m", "30m", "1h"])
         #expect(AppLockAfter.allCases.map(\.seconds) == [60, 300, 900, 1_800, 3_600])
         #expect(AppLockAfter.allCases.map(\.label) == ["1 minute", "5 minutes", "15 minutes", "30 minutes", "1 hour"])
     }
 
     @Test func parseEveryKeyAndValue() throws {
-        let unlock: [(String, CLIUnlockDuration)] = [("each", .each), ("5m", .m5), ("1h", .h1), ("8h", .h8),
-                                                     ("24h", .h24), ("7d", .d7)]
+        let unlock: [(String, CLIUnlockDuration)] = [("5m", .m5), ("1h", .h1), ("8h", .h8), ("24h", .h24),
+                                                     ("7d", .d7), ("14d", .d14), ("off", .off)]
         for (value, duration) in unlock {
             #expect(try CLISettingChange.parse(key: "cli.unlock-for", value: value) == .unlockFor(duration))
         }
@@ -266,9 +268,9 @@ struct CLISettingsTests {
         let s = CLISettingsModel(access: .read)
         #expect(try CLISettingChange.parse(key: "cli.unlock-for", value: "7d").reason(from: s)
             == "change how long the CLI stays unlocked to 7 days")
-        #expect(CLISettingChange.unlockFor(.each).reason(from: s) == "require Touch ID for every CLI command")
-        #expect(try CLISettingChange.parse(key: "cli.unlock-for", value: "each").reason(from: s)
-            == "require Touch ID for every CLI command")
+        #expect(CLISettingChange.unlockFor(.off).reason(from: s) == "turn off Touch ID for the command line")
+        #expect(try CLISettingChange.parse(key: "cli.unlock-for", value: "off").reason(from: s)
+            == "turn off Touch ID for the command line")
         #expect(CLISettingChange.unlockFor(.m5).reason(from: s)
             == "change how long the CLI stays unlocked to 5 minutes")
         #expect(CLISettingChange.lockAfter(.m15).reason(from: s)
@@ -285,15 +287,15 @@ struct CLISettingsTests {
     @Test func stricterDetection() {
         let s = CLISettingsModel(access: .read, unlockFor: .h8, lockAfter: .m15, saveQuestions: true)
 
-        // A shorter unlock is stricter, "every command" most of all; a longer one isn't.
-        #expect(CLISettingChange.unlockFor(.each).isStricter(than: s))
+        // A shorter unlock is stricter, Off is the loosest; a longer one isn't.
+        #expect(!CLISettingChange.unlockFor(.off).isStricter(than: s))
         #expect(CLISettingChange.unlockFor(.m5).isStricter(than: s))
         #expect(CLISettingChange.unlockFor(.h1).isStricter(than: s))
         #expect(CLISettingChange.unlockFor(.h8).isStricter(than: s))
         #expect(!CLISettingChange.unlockFor(.h24).isStricter(than: s))
         #expect(!CLISettingChange.unlockFor(.d7).isStricter(than: s))
-        #expect(!CLISettingChange.unlockFor(.m5).isStricter(than: CLISettingsModel(unlockFor: .each)))
-        #expect(CLISettingChange.unlockFor(.each).isStricter(than: CLISettingsModel(unlockFor: .each)))
+        #expect(CLISettingChange.unlockFor(.m5).isStricter(than: CLISettingsModel(unlockFor: .off)))
+        #expect(CLISettingChange.unlockFor(.off).isStricter(than: CLISettingsModel(unlockFor: .off)))
 
         // A shorter lock-after is stricter.
         #expect(CLISettingChange.lockAfter(.m1).isStricter(than: s))
@@ -316,5 +318,35 @@ struct CLISettingsTests {
         #expect(!CLISettingChange.access(.readWrite).isStricter(than: s))
         #expect(!CLISettingChange.access(.readWrite).isStricter(than: CLISettingsModel(access: .off)))
         #expect(CLISettingChange.access(.read).isStricter(than: CLISettingsModel(access: .readWrite)))
+    }
+
+    @Test func unlockDurations() {
+        #expect(CLIUnlockDuration.allCases == [.m5, .h1, .h8, .h24, .d7, .d14, .off])
+        #expect(CLIUnlockDuration.d14.seconds == 1_209_600)
+        #expect(CLIUnlockDuration.off.seconds == nil)
+        #expect(CLIUnlockDuration.d14.title == "14 days")
+        #expect(CLIUnlockDuration.off.title == "Off")
+    }
+
+    @Test func storedEachLoadsAsFiveMinutes() {
+        #expect(CLISettingsModel.decode(Data(#"{"cli.unlockFor":"each"}"#.utf8)).unlockFor == .m5)
+        // Other unknown values still fall back to the default.
+        #expect(CLISettingsModel.decode(Data(#"{"cli.unlockFor":"2h"}"#.utf8)).unlockFor == .h24)
+    }
+
+    @Test func parsesNewCodes() throws {
+        #expect(try CLISettingChange.parse(key: "cli.unlock-for", value: "14d") == .unlockFor(.d14))
+        #expect(try CLISettingChange.parse(key: "cli.unlock-for", value: "off") == .unlockFor(.off))
+        #expect(throws: CLISettingParseError.badValue(key: "cli.unlock-for", value: "each")) {
+            try CLISettingChange.parse(key: "cli.unlock-for", value: "each")
+        }
+    }
+
+    @Test func offIsLoosest() {
+        let day = CLISettingsModel(access: .read, unlockFor: .h24)
+        let off = CLISettingsModel(access: .read, unlockFor: .off)
+        #expect(!CLISettingChange.unlockFor(.off).isStricter(than: day))
+        #expect(CLISettingChange.unlockFor(.d14).isStricter(than: off))
+        #expect(!CLISettingChange.unlockFor(.d14).isStricter(than: CLISettingsModel(access: .read, unlockFor: .d7)))
     }
 }

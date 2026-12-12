@@ -1,0 +1,16 @@
+You spent $900.00 on Dining in November.
+That is up.
+
+[1mSources[0m
+[2m  - Spending: November by category ($900.00)[0m
+[2m  - Budget: Dining target[0m
+
+[1mYou could also ask[0m
+  - What about October?
+
+This answer offers a file; run again with --save DIR to save it.
+  - Dining (csv)
+
+[33mNote: One figure is a guess.[0m
+
+[2mAnswered by Apple Intelligence.[0m

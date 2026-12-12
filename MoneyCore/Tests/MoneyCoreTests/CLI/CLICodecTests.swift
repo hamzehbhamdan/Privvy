@@ -28,7 +28,7 @@ struct CLICodecTests {
     @Test(arguments: CLIOp.allCases)
     func requestRoundTrip(_ op: CLIOp) throws {
         for args in [CLIArgs(), Self.fullArgs] {
-            let request = CLIRequest(v: 1, op: op, interactive: op == .unlock, args: args)
+            let request = CLIRequest(v: CLICodec.version, op: op, interactive: op == .unlock, args: args)
             let reader = Reader(try CLICodec.frame(request))
             let body = try CLICodec.readBody(cap: CLICodec.maxRequestBytes, reader.read)
             #expect(try CLICodec.request(from: body) == request)
@@ -37,9 +37,10 @@ struct CLICodecTests {
     }
 
     @Test func requestWireShape() throws {
-        let frame = try CLICodec.frame(CLIRequest(v: 1, op: .settingsGet, interactive: false, args: CLIArgs(key: "access")))
+        let frame = try CLICodec.frame(CLIRequest(v: CLICodec.version, op: .settingsGet, interactive: false,
+                                                  args: CLIArgs(key: "access")))
         #expect(String(decoding: frame.dropFirst(4), as: UTF8.self)
-            == #"{"args":{"key":"access"},"interactive":false,"op":"settingsGet","v":1}"#)
+            == #"{"args":{"key":"access"},"interactive":false,"op":"settingsGet","v":2}"#)
         #expect(Array(frame.prefix(4)) == [0, 0, 0, UInt8(frame.count - 4)])
     }
 
@@ -48,7 +49,7 @@ struct CLICodecTests {
                           access: "read", unlockFor: "24h", lockAfter: "5m", saveQuestions: false, syncMode: "nearby",
                           lastSyncWithIPhone: "2026-12-09T08:30:00Z", engine: "ollama:llama3")),
         .status(CLIStatus(profile: "real", demo: true, cliLocked: true, unlockedUntil: nil, access: "off",
-                          unlockFor: "each", lockAfter: "never", saveQuestions: true, syncMode: "off",
+                          unlockFor: "off", lockAfter: "never", saveQuestions: true, syncMode: "off",
                           lastSyncWithIPhone: nil, engine: "apple")),
         .summary(CLISummary(demo: false, asOf: "2026-12-09T09:00:00Z", netWorthCents: 12_345_678_901,
                             monthSpentCents: 123_456, budgetPlanCents: 300_000, freeToSpendCents: -4_200,
@@ -115,13 +116,14 @@ struct CLICodecTests {
 
     @Test func responseRoundTripEveryPayload() throws {
         for payload in Self.samples {
-            let response = CLIResponse(v: 1, op: .summary, data: payload, error: nil)
+            let response = CLIResponse(v: CLICodec.version, op: .summary, data: payload, error: nil)
             let body = try CLICodec.readBody(cap: CLICodec.maxResponseBytes, Reader(try CLICodec.frame(response)).read)
             #expect(try CLICodec.response(from: body) == response)
         }
         // Every payload kind is covered, with the type names the wire uses.
         let types = try Self.samples.map { payload -> String in
-            let body = try CLICodec.frame(CLIResponse(v: 1, op: nil, data: payload, error: nil)).dropFirst(4)
+            let response = CLIResponse(v: CLICodec.version, op: nil, data: payload, error: nil)
+            let body = try CLICodec.frame(response).dropFirst(4)
             let object = try #require(try JSONSerialization.jsonObject(with: Data(body)) as? [String: Any])
             return try #require((object["data"] as? [String: Any])?["type"] as? String)
         }
@@ -130,26 +132,28 @@ struct CLICodecTests {
     }
 
     @Test func payloadIsFlatWithATypeKey() throws {
-        let response = CLIResponse(v: 1, op: .lock, data: .locked(CLILocked()), error: nil)
+        let response = CLIResponse(v: CLICodec.version, op: .lock, data: .locked(CLILocked()), error: nil)
         let frame = try CLICodec.frame(response)
         #expect(String(decoding: frame.dropFirst(4), as: UTF8.self)
-            == #"{"data":{"type":"locked"},"op":"lock","v":1}"#)
-        let unlocked = try CLICodec.frame(CLIResponse(v: 1, op: .unlock,
+            == #"{"data":{"type":"locked"},"op":"lock","v":2}"#)
+        let unlocked = try CLICodec.frame(CLIResponse(v: CLICodec.version, op: .unlock,
                                                       data: .unlocked(CLIUnlocked(unlockedUntil: "2026-12-10T12:00:00Z")),
                                                       error: nil))
         #expect(String(decoding: unlocked.dropFirst(4), as: UTF8.self)
-            == #"{"data":{"type":"unlocked","unlockedUntil":"2026-12-10T12:00:00Z"},"op":"unlock","v":1}"#)
+            == #"{"data":{"type":"unlocked","unlockedUntil":"2026-12-10T12:00:00Z"},"op":"unlock","v":2}"#)
     }
 
     @Test func errorShape() throws {
-        let response = CLIResponse(v: 1, op: .summary, data: nil, error: CLIError(kind: .locked, message: "m"))
+        let response = CLIResponse(v: CLICodec.version, op: .summary, data: nil,
+                                   error: CLIError(kind: .locked, message: "m"))
         let frame = try CLICodec.frame(response)
         let text = String(decoding: frame.dropFirst(4), as: UTF8.self)
         #expect(text.contains(#""kind":"locked""#))
-        #expect(text == #"{"error":{"kind":"locked","message":"m"},"op":"summary","v":1}"#)
+        #expect(text == #"{"error":{"kind":"locked","message":"m"},"op":"summary","v":2}"#)
         #expect(try CLICodec.response(from: Data(frame.dropFirst(4))) == response)
         // The dashed raw values survive a round trip.
-        let notAllowed = CLIResponse(v: 1, op: nil, data: nil, error: CLIError(kind: .notAllowed, message: "x"))
+        let notAllowed = CLIResponse(v: CLICodec.version, op: nil, data: nil,
+                                     error: CLIError(kind: .notAllowed, message: "x"))
         let body = Data(try CLICodec.frame(notAllowed).dropFirst(4))
         #expect(String(decoding: body, as: UTF8.self).contains(#""kind":"not-allowed""#))
         #expect(try CLICodec.response(from: body) == notAllowed)
@@ -181,43 +185,77 @@ struct CLICodecTests {
     }
 
     @Test func frameRefusesAnOversizeRequest() throws {
-        let request = CLIRequest(v: 1, op: .ask, interactive: false,
+        let request = CLIRequest(v: CLICodec.version, op: .ask, interactive: false,
                                  args: CLIArgs(question: String(repeating: "x", count: CLICodec.maxRequestBytes)))
         #expect(throws: CLICodecError.badLength(try JSONEncoder().encode(request).count)) {
             try CLICodec.frame(request)
         }
     }
 
+    @Test func fitsIsWhetherTheFrameCanBeMade() throws {
+        let short = CLIRequest(v: CLICodec.version, op: .ask, interactive: false, args: CLIArgs(question: "hi"))
+        #expect(CLICodec.fits(short))
+        let long = CLIRequest(v: CLICodec.version, op: .ask, interactive: false,
+                              args: CLIArgs(question: String(repeating: "x", count: CLICodec.maxRequestBytes)))
+        #expect(!CLICodec.fits(long))
+        // Right at the cap: the body may be exactly `maxRequestBytes` long, not one byte more.
+        let empty = try JSONEncoder().encode(CLIRequest(v: CLICodec.version, op: .ask, interactive: false,
+                                                        args: CLIArgs(question: ""))).count
+        let room = CLICodec.maxRequestBytes - empty
+        func asking(_ n: Int) -> CLIRequest {
+            CLIRequest(v: CLICodec.version, op: .ask, interactive: false,
+                       args: CLIArgs(question: String(repeating: "x", count: n)))
+        }
+        #expect(CLICodec.fits(asking(room)))
+        #expect(!CLICodec.fits(asking(room + 1)))
+    }
+
     @Test func truncatedFrameIsRefused() throws {
-        let frame = try CLICodec.frame(CLIRequest(v: 1, op: .status, interactive: false, args: CLIArgs()))
+        let frame = try CLICodec.frame(CLIRequest(v: CLICodec.version, op: .status, interactive: false,
+                                                  args: CLIArgs()))
         #expect(throws: CLICodecError.truncated) {
             try CLICodec.readBody(cap: CLICodec.maxRequestBytes, Reader(frame.dropLast()).read)
         }
     }
 
     @Test func unknownOpRejected() throws {
-        let body = Data(#"{"v":1,"op":"delete","interactive":false,"args":{}}"#.utf8)
+        let body = Data(#"{"v":2,"op":"delete","interactive":false,"args":{}}"#.utf8)
         #expect(throws: CLICodecError.unknownRequest("delete")) { try CLICodec.request(from: body) }
         #expect(throws: CLICodecError.unknownResponse("delete")) {
-            try CLICodec.response(from: Data(#"{"v":1,"op":"delete"}"#.utf8))
+            try CLICodec.response(from: Data(#"{"v":2,"op":"delete"}"#.utf8))
         }
     }
 
     @Test func otherVersionRejected() throws {
         // The version is looked at before anything else, even an op this build doesn't know.
-        #expect(throws: CLICodecError.unsupportedVersion(2)) {
-            try CLICodec.request(from: Data(#"{"v":2,"op":"delete"}"#.utf8))
+        #expect(throws: CLICodecError.unsupportedVersion(3)) {
+            try CLICodec.request(from: Data(#"{"v":3,"op":"delete"}"#.utf8))
         }
-        #expect(throws: CLICodecError.unsupportedVersion(2)) {
-            try CLICodec.response(from: Data(#"{"v":2,"data":{"type":"nope"}}"#.utf8))
+        #expect(throws: CLICodecError.unsupportedVersion(3)) {
+            try CLICodec.response(from: Data(#"{"v":3,"data":{"type":"nope"}}"#.utf8))
         }
+    }
+
+    /// Version 2 brought the cancel frame: a `finances` from before it, which can't send one, isn't talked to.
+    @Test func versionTwoRequired() throws {
+        #expect(CLICodec.version == 2)
+        #expect(throws: CLICodecError.unsupportedVersion(1)) {
+            try CLICodec.request(from: Data(#"{"args":{},"interactive":false,"op":"status","v":1}"#.utf8))
+        }
+        #expect(throws: CLICodecError.unsupportedVersion(1)) {
+            try CLICodec.response(from: Data(#"{"op":"status","v":1}"#.utf8))
+        }
+        let cancel = try CLICodec.frame(CLIRequest(v: CLICodec.version, op: .cancel, interactive: false,
+                                                   args: CLIArgs()))
+        #expect(String(decoding: cancel.dropFirst(4), as: UTF8.self)
+            == #"{"args":{},"interactive":false,"op":"cancel","v":2}"#)
     }
 
     @Test func junkIsMalformed() throws {
         #expect(throws: CLICodecError.malformed) { try CLICodec.request(from: Data("status".utf8)) }
-        #expect(throws: CLICodecError.malformed) { try CLICodec.request(from: Data(#"{"v":1,"op":"status"}"#.utf8)) }
+        #expect(throws: CLICodecError.malformed) { try CLICodec.request(from: Data(#"{"v":2,"op":"status"}"#.utf8)) }
         #expect(throws: CLICodecError.malformed) {
-            try CLICodec.response(from: Data(#"{"v":1,"data":{"type":"nope"}}"#.utf8))
+            try CLICodec.response(from: Data(#"{"v":2,"data":{"type":"nope"}}"#.utf8))
         }
     }
 
@@ -261,8 +299,8 @@ struct CLICodecTests {
 
     @Test func opFlags() {
         #expect(CLIOp.allCases.filter(\.isElevated) == [.settingsSet])
-        #expect(CLIOp.allCases.filter { !$0.needsUnlock } == [.status, .unlock, .lock])
-        #expect(CLIOp.allCases.count == 15)
+        #expect(CLIOp.allCases.filter { !$0.needsUnlock } == [.status, .unlock, .lock, .cancel])
+        #expect(CLIOp.allCases.count == 16)
     }
 
     /// The tool asks again with a Touch ID prompt only after the plain "locked" refusal, never after a lock that came

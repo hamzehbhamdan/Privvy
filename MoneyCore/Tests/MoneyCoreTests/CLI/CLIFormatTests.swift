@@ -120,6 +120,17 @@ struct CLIFormatTests {
         }
     }
 
+    @Test func unlockAndLockUnderOff() {
+        let unlocked = CLIFormat.render(.unlocked(CLIUnlocked(unlockedUntil: nil, touchIDOff: true)), as: .table)
+        #expect(unlocked == "Touch ID is off for the command line; nothing to unlock.\n")
+        let locked = CLIFormat.render(.locked(CLILocked(touchIDOff: true)), as: .table)
+        #expect(locked == "Touch ID is off for the command line, so it stays open. Turn it on in Settings to lock it.\n")
+        #expect(CLIFormat.render(.locked(CLILocked()), as: .table) == "Locked.\n")
+        #expect(CLIFormat.render(.locked(CLILocked(touchIDOff: true)), as: .json)
+            == "{\"schema\":1,\"touchIDOff\":true,\"type\":\"locked\"}\n")
+        #expect(CLIFormat.render(.locked(CLILocked()), as: .json) == "{\"schema\":1,\"type\":\"locked\"}\n")
+    }
+
     @Test func jsonOmitsNilsAndKeepsSlashes() throws {
         let out = CLIFormat.render(.unlocked(CLIUnlocked(unlockedUntil: nil)), as: .json)
         #expect(out == "{\"schema\":1,\"type\":\"unlocked\"}\n")
@@ -401,5 +412,200 @@ extension CLISamples {
     static var payloadAccounts: CLIAccounts {
         if case .accounts(let a) = payloads.first(where: { $0.type == "accounts" })!.payload { return a }
         fatalError()
+    }
+}
+
+/// Tables with one text cell far wider than an 80-column Full-screen pane, and big amounts beside it.
+enum CLILongSamples {
+    static let merchant = "Comcast Cable Communications Northern Illinois Area Payments"  // 60 Characters
+    static let accountName = "Everyday Checking for Household Bills, Groceries and Rent 01"  // 60
+    static let brokerage = "Individual Brokerage Account Held at Example Securities 7701"  // 60
+
+    static let payloads: [(name: String, payload: CLIPayload, amounts: [String])] = [
+        ("transactions-long", .transactions(CLITransactions(
+            demo: false, from: "2025-12-01", to: "2026-12-09", count: 3, matched: 3, truncated: false,
+            spendingCents: 1_246_567, incomeCents: 300_000, transactions: [
+                CLITransaction(id: "t1", day: "2026-12-08", account: "Everyday Checking", accountID: "a1",
+                               merchant: merchant, name: "COMCAST", amountCents: -1_234_567, category: "Utilities",
+                               categoryID: "c1", pending: false, note: nil),
+                CLITransaction(id: "t2", day: "2026-12-07", account: "Everyday Checking", accountID: "a1",
+                               merchant: "Comcast Cable Communications", name: "COMCAST", amountCents: -12_000,
+                               category: "Utilities", categoryID: "c1", pending: true, note: nil),
+                CLITransaction(id: "t3", day: "2025-12-28", account: "Everyday Checking", accountID: "a1",
+                               merchant: "Paycheck", name: "ACME PAYROLL", amountCents: 300_000, category: "Income",
+                               categoryID: "c2", pending: false, note: nil),
+            ])), ["-$12,345.67", "-$120.00", "$3,000.00"]),
+        ("accounts-long", .accounts(CLIAccounts(
+            demo: false, accounts: [
+                CLIAccount(id: "a1", name: accountName, institution: "First Bank of the Midwest", kind: "checking",
+                           subtype: "checking", mask: "1234", balanceCents: 123_456_789, availableCents: 123_000_000,
+                           limitCents: nil, currency: "USD", includeInNetWorth: true, hidden: false, balanceAsOf: nil),
+                CLIAccount(id: "a2", name: "Travel Card", institution: "Big Card Co", kind: "credit", subtype: nil,
+                           mask: nil, balanceCents: -4_821_000, availableCents: nil, limitCents: 10_000_000,
+                           currency: "USD", includeInNetWorth: true, hidden: true, balanceAsOf: nil),
+            ], assetsCents: 123_456_789, debtsCents: 4_821_000, netWorthCents: 118_635_789)),
+         ["$1,234,567.89", "-$48,210.00"]),
+        ("investments-long", .investments(CLIInvestments(
+            demo: false, totalCents: 123_456_789,
+            holdings: [CLIHolding(account: brokerage, ticker: "VTI", name: "Vanguard Total Stock Market Index Fund ETF",
+                                  quantity: "1234.5678", priceCents: 27_000, valueCents: 123_446_789,
+                                  costBasisCents: 100_000_000, gainCents: 23_446_789),
+                       CLIHolding(account: "Brokerage", ticker: nil, name: "Money Market", quantity: "100",
+                                  priceCents: nil, valueCents: 10_000, costBasisCents: nil, gainCents: nil)],
+            returnPercent: 4.25, returnRange: "3m")), ["$1,234,467.89", "+$234,467.89", "$100.00"]),
+    ]
+}
+
+@Suite("CLI tables fitted to a width")
+struct CLIFormatFitTests {
+    private static func render(_ payload: CLIPayload, width: Int?, color: Bool = false) -> String {
+        CLIFormat.render(payload, as: .table, locale: Locale(identifier: "en_US"), color: color,
+                         now: CLIFormatTests.now, timeZone: CLIFormatTests.tz, width: width)
+    }
+
+    private func render(_ type: String, width: Int?) -> String {
+        Self.render(CLISamples.payloads.first { $0.type == type }!.payload, width: width)
+    }
+
+    /// Every sample, the long ones too, by name.
+    static let all: [(name: String, payload: CLIPayload)] =
+        CLISamples.payloads.map { ($0.type, $0.payload) } + CLILongSamples.payloads.map { ($0.name, $0.payload) }
+
+    /// The table in `text` whose header starts with `first` and names `answer`: its header and rows, up to the
+    /// blank line after it.
+    static func tableLines(_ text: String, first: String, answer: String) -> [String] {
+        let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        guard let start = lines.firstIndex(where: { $0.hasPrefix(first) && $0.contains(answer) }) else { return [] }
+        return Array(lines[start...].prefix { !$0.isEmpty })
+    }
+
+    struct Case: CustomTestStringConvertible, Sendable {
+        var type: String, first: String, answer: String, dropped: String
+        var testDescription: String { type }
+    }
+
+    /// The table type, its first column, its answer column, and the column that goes first.
+    static let cases = [
+        Case(type: "accounts", first: "Name", answer: "Balance", dropped: "Account"),
+        Case(type: "transactions", first: "Date", answer: "Amount", dropped: "Account"),
+        Case(type: "spending", first: "Category", answer: "Change", dropped: "Last month"),
+        Case(type: "budget", first: "Category", answer: "Status", dropped: "Projected"),
+        Case(type: "bills", first: "Merchant", answer: "Typical", dropped: "Kind"),
+        Case(type: "investments", first: "Account", answer: "Value", dropped: "Name"),
+        Case(type: "summary", first: "Due", answer: "Amount", dropped: "Kind"),
+    ]
+
+    @Test(arguments: cases)
+    func tightWidthDropsColumnsButKeepsFirstAndAnswer(_ c: Case) {
+        let header = { (text: String) in text.split(separator: "\n").first { $0.hasPrefix(c.first) && $0.contains(c.answer) }.map(String.init) }
+        let full = header(render(c.type, width: nil))!
+        #expect(full.contains(c.dropped))
+        let tight = header(render(c.type, width: 24))!
+        #expect(!tight.contains(c.dropped), "\(c.type): \(tight)")
+        #expect(tight.hasPrefix(c.first) && tight.contains(c.answer), "\(c.type): \(tight)")
+    }
+
+    /// The header and every row, not just the header, fit an 80-column window's pane (61 columns).
+    @Test(arguments: cases)
+    func atWidth61NoTableLineIsWider(_ c: Case) {
+        let text = render(c.type, width: 61)
+        let table = Self.tableLines(text, first: c.first, answer: c.answer)
+        #expect(table.count >= 2, "\(c.type): \(text)")
+        for line in table { #expect(CLIScreenText.width(line) <= 61, "\(c.type): \(line)") }
+    }
+
+    struct LongCase: CustomTestStringConvertible, Sendable {
+        var name: String, first: String, answer: String, rows: Int
+        var testDescription: String { name }
+    }
+
+    static let longCases = [
+        LongCase(name: "transactions-long", first: "Date", answer: "Amount", rows: 3),
+        LongCase(name: "accounts-long", first: "Name", answer: "Balance", rows: 2),
+        LongCase(name: "investments-long", first: "Account", answer: "Value", rows: 2),
+    ]
+
+    /// A 60-character merchant, account name or brokerage account in an 80-column window's pane: the name is cut
+    /// with "…", and every line fits with every amount whole. With colour too, counted as the pane counts.
+    @Test(arguments: longCases)
+    func aLongNameIsCutNotTheAmounts(_ c: LongCase) throws {
+        let sample = try #require(CLILongSamples.payloads.first { $0.name == c.name })
+        let text = Self.render(sample.payload, width: 61)
+        let table = Self.tableLines(text, first: c.first, answer: c.answer)
+        #expect(table.count == 1 + c.rows, "\(text)")
+        for line in table { #expect(CLIScreenText.width(line) <= 61, "\(line)") }
+        for amount in sample.amounts {
+            #expect(table.contains { $0.hasSuffix(amount) || $0.contains(amount + " ") }, "\(amount) in \(table)")
+        }
+        #expect(table.contains { $0.contains("…") })
+        for name in [CLILongSamples.merchant, CLILongSamples.accountName, CLILongSamples.brokerage] {
+            #expect(!text.contains(name))
+        }
+        // The title of every column shown stays whole.
+        #expect(table[0].hasPrefix(c.first) && table[0].contains(c.answer))
+
+        let colored = Self.render(sample.payload, width: 61, color: true)
+            .split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        let plain = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        let start = try #require(plain.firstIndex(of: table[0]))
+        for line in colored[start ..< start + table.count] { #expect(CLIScreenText.width(line) <= 61, "\(line)") }
+    }
+
+    /// The merchant from the review: long enough, with "(pending)", to push every amount out of the pane.
+    @Test func aPendingMerchantIsCutAndTheAmountsStay() {
+        let text = Self.render(CLILongSamples.payloads[0].payload, width: 61)
+        let rows = Self.tableLines(text, first: "Date", answer: "Amount")
+        #expect(rows.count == 4)
+        #expect(rows.allSatisfy { CLIScreenText.width($0) <= 61 })
+        #expect(rows[1].hasPrefix("Dec 8 ") && rows[1].hasSuffix("  -$12,345.67"))
+        #expect(rows[2].contains("Comcast Cable Communications (") && rows[2].hasSuffix("  -$120.00"))
+        #expect(rows[3].hasPrefix("Dec 28, 2025  Paycheck") && rows[3].hasSuffix("  $3,000.00"))
+        // Every row ends at the same column: the amounts are still flush right.
+        #expect(Set(rows.map { CLIScreenText.width($0) }).count == 1)
+    }
+
+    /// The widest text column loses a Character at a time (the leftmost when two are as wide), never below its
+    /// title; a right-aligned column is never cut.
+    @Test func theWidestTextColumnIsCutFirst() {
+        var t = CLITable([("A", .left), ("B", .left), ("N", .right)])
+        t.add([String(repeating: "a", count: 30), String(repeating: "b", count: 20), "12345"])
+        t.fit(40, dropping: [])
+        let lines = t.lines().map { $0.printed(color: false) }
+        #expect(lines[1]
+            == String(repeating: "a", count: 14) + "…  " + String(repeating: "b", count: 15) + "…  12345")
+        #expect(lines[0] == "A" + String(repeating: " ", count: 14) + "  B" + String(repeating: " ", count: 15)
+                + "      N")
+
+        // Too narrow even with every text column down to its title: cut that far, and left to the caller's clip.
+        var narrow = CLITable([("Title", .left), ("N", .right)])
+        narrow.add(["A long name", "1,234,567.89"])
+        narrow.fit(10, dropping: [])
+        #expect(narrow.lines().map { $0.printed(color: false) } == ["Title             N", "A lo…  1,234,567.89"])
+    }
+
+    /// With no width (one-shot output), every sample prints exactly as it did before tables were fitted to a pane:
+    /// pinned in `Golden/Tables`, with colour on.
+    @Test(arguments: all.map(\.name))
+    func widthNilMatchesThePinnedRendering(_ name: String) throws {
+        let payload = try #require(Self.all.first { $0.name == name }).payload
+        let url = try #require(Bundle.module.url(forResource: name, withExtension: "txt", subdirectory: "Golden/Tables"))
+        let pinned = try String(contentsOf: url, encoding: .utf8)
+        #expect(Self.render(payload, width: nil, color: true) == pinned)
+    }
+
+    @Test func aWideEnoughWidthDropsNothing() {
+        for type in ["budget", "accounts", "transactions"] {
+            #expect(render(type, width: 300) == render(type, width: nil))
+        }
+    }
+
+    /// At exactly its own width, a table is printed as it is: nothing dropped, nothing shortened.
+    @Test(arguments: all.map(\.name))
+    func aTableThatFitsIsUnchanged(_ name: String) throws {
+        let payload = try #require(Self.all.first { $0.name == name }).payload
+        let natural = Self.render(payload, width: nil)
+        let widest = natural.split(separator: "\n").map { CLIScreenText.width(String($0)) }.max() ?? 0
+        #expect(Self.render(payload, width: widest) == natural)
+        #expect(Self.render(payload, width: widest, color: true) == Self.render(payload, width: nil, color: true))
     }
 }

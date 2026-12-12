@@ -87,6 +87,11 @@ struct MacCommandLineSection: View {
                 Text("Within this time, anything running as you can read your finances through `finances`.")
             }
             .id("unlockFor-\(revision)")
+            if access.settings.unlockFor == .off {
+                Text("Anything you run can read your finances through the finances command without Touch ID.")
+                    .font(.callout)
+                    .foregroundStyle(.orange)
+            }
             Toggle(isOn: changer.binding(\.saveQuestions, CLISettingChange.saveQuestions)) {
                 Text("Save CLI questions to Ask history")
                 Text("Questions asked with `finances ask` show in Ask, like your own.")
@@ -122,9 +127,9 @@ struct MacCommandLineSection: View {
         }
     }
 
-    /// "CLI unlocked until 9:41 PM", with the day when it isn't today; under "every command", for the one command.
+    /// "CLI unlocked until 9:41 PM", with the day when it isn't today; with Touch ID Off, there's no end.
     private static func unlockedLine(until: ContinuousClock.Instant?) -> String {
-        guard let until else { return "CLI unlocked for one command" }
+        guard let until else { return "CLI open without Touch ID" }
         let end = Date.now.addingTimeInterval(Self.seconds(ContinuousClock.now.duration(to: until)))
         let time = Calendar.current.isDateInToday(end)
             ? end.formatted(date: .omitted, time: .shortened)

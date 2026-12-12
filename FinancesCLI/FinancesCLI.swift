@@ -39,6 +39,9 @@ enum FinancesCLI {
         }
         let json = invocation.output == .json
 
+        // Bare `finances` with a person at a terminal opens the interactive session; anything else runs as before.
+        if invocation.isBare, let terminal = Terminal.open() { Interactive.run(invocation, terminal: terminal) }
+
         switch invocation.command {
         case .help(let topic):
             finish(stdout: CLIHelp.text(topic: topic, testProfile: hasTestProfile))
@@ -77,13 +80,31 @@ enum FinancesCLI {
         finish(stdout: render(data, invocation))
     }
 
-    /// Sends one request and returns the app's response. `unlock` and `settings set` always show a Touch ID prompt, so
-    /// the tool says it's waiting whenever stderr is a terminal. Any other command is sent first with no prompt
-    /// allowed; only if the app says the command line is locked, and a person is at the terminal, does the tool say
-    /// it's waiting and send it again, this time letting the app ask for Touch ID. A refusal uses up nothing in the app
-    /// (an "every command" grant is spent only on a command it lets through), so the second send costs nothing more.
+    /// Sends one request and returns the app's response. `settings set` always shows a Touch ID prompt, so the tool
+    /// says it's waiting whenever stderr is a terminal. `unlock` does too, except under Off, where the app answers at
+    /// once with no prompt: its wait text is left open (no newline) and erased if that answer comes. Any other
+    /// command is sent first with no prompt allowed; only if the app says the command line is locked, and a person is
+    /// at the terminal, does the tool say it's waiting and send it again, this time letting the app ask for Touch ID.
+    /// A refusal changes nothing in the app, so the second send costs nothing more.
     static func send(_ op: CLIOp, _ args: CLIArgs, on connection: CLIClientConnection,
                      timeout: Duration) throws(CLITransportError) -> CLIResponse {
+        if op == .unlock, isatty(2) != 0 {
+            writeErr(String(touchIDLine.dropLast()))
+            let response: CLIResponse
+            do {
+                response = try connection.exchange(CLIRequest(v: CLICodec.version, op: op, interactive: atTerminal,
+                                                              args: args), timeout: timeout)
+            } catch {
+                writeErr("\n")
+                throw error
+            }
+            if case .unlocked(let unlocked)? = response.data, unlocked.touchIDOff == true {
+                writeErr("\r\u{1B}[2K")
+            } else {
+                writeErr("\n")
+            }
+            return response
+        }
         if op == .unlock || op == .settingsSet {
             if isatty(2) != 0 { writeErr(touchIDLine) }
             return try connection.exchange(CLIRequest(v: CLICodec.version, op: op, interactive: atTerminal, args: args),
@@ -101,27 +122,37 @@ enum FinancesCLI {
     /// sent. Ends the program on any failure.
     static func connect(_ invocation: CLIInvocation, mayLaunch: Bool) -> CLIClientConnection {
         let json = invocation.output == .json
-        let connection: CLIClientConnection
         // `lock` never starts the app: with it not running, the command line is already locked.
-        switch Launcher.connect(testProfile: invocation.testProfile, mayLaunch: mayLaunch) {
-        case .connected(let c):
-            connection = c
+        switch attemptConnect(invocation, mayLaunch: mayLaunch) {
+        case .connected(let connection, _):
+            return connection
         case .notRunning:
             let payload = CLIPayload.locked(CLILocked())
-            finish(stdout: json ? CLIFormat.render(payload, as: .json)
-                                : "Finances isn't running, so it's already locked.\n")
+            finish(stdout: json ? CLIFormat.render(payload, as: .json) : CLISessionText.alreadyLocked + "\n")
         case .failed(let error):
             fail(error.kind, error.message, json: json)
+        }
+    }
+
+    /// `connect` without ending the program: the connection once the app proved who it is, `notRunning` when it isn't
+    /// running and may not be started, or the failure to show.
+    static func attemptConnect(_ invocation: CLIInvocation, mayLaunch: Bool) -> Launcher.Outcome {
+        let connection: CLIClientConnection
+        let fresh: Bool
+        switch Launcher.connect(testProfile: invocation.testProfile, mayLaunch: mayLaunch) {
+        case .connected(let c, let f): (connection, fresh) = (c, f)
+        case .notRunning: return .notRunning
+        case .failed(let error): return .failed(error)
         }
         let check = connection.checkServer(identifier: CLINames.appIdentifier)
         guard check.passed else {
             connection.close()
             if check.guestStatus == Launcher.codeChangedStatus || check.validityStatus == Launcher.codeChangedStatus {
-                fail(.appUpdated, Launcher.updatedMessage, json: json)
+                return .failed(CLIError(kind: .appUpdated, message: Launcher.updatedMessage))
             }
-            fail(.unavailable, Launcher.unreachableMessage, json: json)
+            return .failed(CLIError(kind: .unavailable, message: Launcher.unreachableMessage))
         }
-        return connection
+        return .connected(connection, fresh: fresh)
     }
 
     /// What a failed exchange means to the person.

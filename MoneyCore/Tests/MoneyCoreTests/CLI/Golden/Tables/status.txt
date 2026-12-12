@@ -1,0 +1,11 @@
+[33mDemo data (Finances is showing its demo).[0m
+Profile           test
+Command line      [32mUnlocked[0m
+Unlocked until    2:30 AM
+Access            Read only
+Unlock lasts      24 hours
+Lock after        5 minutes
+Save questions    Off
+iPhone sync       iCloud
+Last iPhone sync  1 day ago
+Engine            Ollama (llama3)

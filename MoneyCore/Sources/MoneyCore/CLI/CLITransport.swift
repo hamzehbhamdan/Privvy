@@ -5,7 +5,8 @@
 // Every blocking call (accept, poll, recv, send, the peer check, waiting for a handler) runs on a dispatch queue, never
 // on the Swift concurrency pool. Each connection has its own serial queue, so a slow handler on one connection never
 // holds up another; the async handler is reached through a `Task` the connection's queue waits for. While a handler
-// runs, a watcher on the connection cancels its `CLICancellation` as soon as the client hangs up.
+// runs, a watcher on the connection cancels its `CLICancellation` as soon as the client hangs up or sends a cancel
+// frame (a `cancel` request, which stops that one request and keeps the connection).
 #if os(macOS)
 import Darwin
 import Foundation
@@ -35,8 +36,8 @@ public struct CLIConnectionID: Hashable, Sendable, CustomStringConvertible {
     public var description: String { uuid.uuidString }
 }
 
-/// Fires when the client behind a request hangs up (or the server stops) while the request is being handled. One per
-/// handler call: once the call has returned, nothing it registered ever runs.
+/// Fires when the client behind a request hangs up or sends a cancel frame (or the server stops) while the request is
+/// being handled. One per handler call: once the call has returned, nothing it registered ever runs.
 public final class CLICancellation: Sendable {
     private struct State {
         var cancelled = false
@@ -98,11 +99,13 @@ public struct CLICodeSigningVerifier: CLIPeerVerifier {
 }
 
 /// What the app does with requests. Calls on one connection come one at a time, in order; `connectionClosed` comes
-/// once per verified connection, after its last `handle` returned.
+/// once per verified connection, after its last `handle` returned. A `cancel` request never comes here.
 ///
 /// What a handler must do:
-/// - Once `cancelled` fires (the client hung up, or the server is stopping), return promptly. Its answer goes nowhere,
-///   and the connection's queue waits for `handle` to return before it closes.
+/// - Once `cancelled` fires (the client sent a cancel frame or hung up, or the server is stopping), return promptly.
+///   After a cancel frame a failure is answered as `Cancelled.`, while a success (work that finished anyway) goes back
+///   as it is; after a hang-up the answer goes nowhere. The connection's queue waits for `handle` to return before it
+///   answers or closes.
 /// - A body given to `cancelled.onCancel` runs on whichever thread cancels, which may be the main thread, and maybe
 ///   before `onCancel` itself returns. It must be quick, must not block or wait for the main actor, and should hop
 ///   (for example with `Task { @MainActor in … }`) to touch main-actor state.
@@ -312,7 +315,9 @@ public final class CLIServerTransport: Sendable {
     }
 
     private func admit(_ fd: Int32) {
-        // First of all: a write to a client that hung up must fail with EPIPE, never raise SIGPIPE in the app.
+        // First of all: a write to a client that hung up must fail with EPIPE, never raise SIGPIPE in the app. A client
+        // that already hung up before it was accepted fails here (Darwin refuses `setsockopt` on a socket whose peer
+        // has gone, EINVAL), so it's closed unseen: it never reaches the verifier or the handler.
         guard CLISocket.setNoSigPipe(fd), CLISocket.setCloseOnExec(fd), CLISocket.setNonBlocking(fd) else {
             Darwin.close(fd)
             return
@@ -344,6 +349,10 @@ public final class CLIServerTransport: Sendable {
     /// Request, answer, request, answer… until the client closes, goes quiet, or sends something that isn't a request.
     private func converse(_ fd: Int32, id: CLIConnectionID) {
         let watchQueue = DispatchQueue(label: "com.example.money.cli.watch")
+        // How many of the bytes queued now were already there when the last answer was written. The client sent them
+        // before it could have read that answer, so a cancel among them was for that request or an earlier one, never
+        // for a later one: it's only read here, and dropped.
+        var sentBeforeLastAnswer = 0
         while true {
             let body: Data
             do throws(CLITransportError) {
@@ -351,6 +360,7 @@ public final class CLIServerTransport: Sendable {
             } catch {
                 return  // closed, idle too long, too large or cut off: the connection ends with no answer
             }
+            sentBeforeLastAnswer = max(0, sentBeforeLastAnswer - CLICodec.headerBytes - body.count)
             let request: CLIRequest
             do {
                 request = try CLICodec.request(from: body)
@@ -363,6 +373,9 @@ public final class CLIServerTransport: Sendable {
             } catch {
                 return  // malformed or unknown: refused, with no answer
             }
+            // A cancel that came once its request was answered (the answer won the race), or with nothing running:
+            // read, and dropped with no answer.
+            if request.op == .cancel { continue }
             guard let stop = StopPipe() else { return }
             let call = CLICancellation()
             let began = state.withLock { state -> Bool in
@@ -376,16 +389,27 @@ public final class CLIServerTransport: Sendable {
                 return
             }
             let watcherDone = DispatchSemaphore(value: 0)
+            let stoppedByClient = Slot<Bool>()
+            // This request was already queued when the last answer went out, and so is everything behind it.
+            let pipelined = sentBeforeLastAnswer > 0
             watchQueue.async {
-                Self.watch(fd, until: stop.readEnd, call: call)
+                let stopped = Self.watch(fd, until: stop.readEnd, call: call, pipelined: pipelined)
+                stoppedByClient.value.withLock { $0 = stopped }
                 watcherDone.signal()
             }
-            let response = Self.wait { [handler] in await handler.handle(request, connection: id, cancelled: call) }
+            var response = Self.wait { [handler] in await handler.handle(request, connection: id, cancelled: call) }
             call.finish()
             stop.wake()
             watcherDone.wait()  // from here on, nothing but this queue touches `fd`
             stop.closeReadEnd()
             state.withLock { $0.live[id]?.call = nil }
+            // Stopped by the client's cancel frame: a failure (a dismissed Touch ID, a stopped answer) is told as
+            // `Cancelled.`. A success is work that finished anyway (a setting changed, an answer worked out): it won
+            // the race, and goes back as it is.
+            if stoppedByClient.value.withLock({ $0 }) == true, response.error != nil {
+                response = Self.cancelled(request)
+            }
+            sentBeforeLastAnswer = CLISocket.queuedBytes(fd)  // before the answer, which the client may act on at once
 
             // Answered even after a hang-up: the write then fails with EPIPE (no SIGPIPE) and the loop ends.
             guard let frame = (try? CLICodec.frame(response)) ?? Self.unsendable(request) else { return }
@@ -400,51 +424,84 @@ public final class CLIServerTransport: Sendable {
                                                error: CLIError(kind: .other, message: message)))
     }
 
+    /// The answer to a request the client stopped with a cancel frame, unless it succeeded anyway.
+    private static func cancelled(_ request: CLIRequest) -> CLIResponse {
+        CLIResponse(v: CLICodec.version, op: request.op, data: nil,
+                    error: CLIError(kind: .other, message: CLIError.cancelledMessage))
+    }
+
     /// The one answer to a request in another protocol version (exit 6).
     private static let versionMismatch = try? CLICodec.frame(CLIResponse(
         v: CLICodec.version, op: nil, data: nil,
         error: CLIError(kind: .appUpdated,
                         message: "Finances and the finances command are different versions. Quit Finances and open it again.")))
 
-    /// Watches the connection while its handler runs, and cancels the call when the client hangs up: end of stream,
-    /// `POLLHUP` or an error. Bytes of a next request sent early (pipelined) are not a hang-up. Returns once `stop`
-    /// becomes readable (its write end was closed) or after cancelling.
-    private static func watch(_ fd: Int32, until stop: Int32, call: CLICancellation) {
-        var queued = false
+    /// Watches the connection while its handler runs, and cancels the call when the client hangs up (end of stream,
+    /// `POLLHUP` or an error) or sends a cancel frame. Only a cancel that is the first frame queued behind the running
+    /// request counts, and it's read off the socket here. A first frame that's anything else is a next request sent
+    /// early (pipelined): it's left for the loop, it isn't a hang-up, and nothing behind it is looked at, so a cancel
+    /// queued behind it is never seen early. With `pipelined`, the request itself came queued behind an earlier one,
+    /// and so did whatever is queued behind it now: none of that is looked at either. Returns once `stop` becomes
+    /// readable (its write end was closed) or after cancelling: true when the client's cancel frame stopped the call.
+    private static func watch(_ fd: Int32, until stop: Int32, call: CLICancellation, pipelined: Bool) -> Bool {
+        /// What's known of the bytes queued behind the running request.
+        enum Queued { case nothing, unread, pipelined }
+        var queued = pipelined ? Queued.pipelined : .nothing
         while true {
+            if queued == .unread {
+                switch CLISocket.firstQueuedFrame(fd, limit: maxCancelFrameBytes) {
+                case .nothing:
+                    queued = .nothing
+                case .incomplete:
+                    break  // looked at again on the next tick
+                case .other:
+                    queued = .pipelined
+                case .cancel(let bytes):
+                    // Off the socket, so the loop never reads it as a request. The bytes are all there already.
+                    do throws(CLITransportError) {
+                        _ = try CLISocket.readExactly(fd, bytes, deadline: .now + .seconds(1))
+                    } catch {
+                        shutdown(fd, SHUT_RDWR)  // the stream may be out of step: the connection ends
+                        call.cancel()
+                        return false
+                    }
+                    call.cancel()
+                    return call.isCancelled  // false when the call had already returned: its answer won the race
+                case .gone:
+                    call.cancel()
+                    return false
+                }
+            }
             var fds = [pollfd(fd: stop, events: Int16(POLLIN), revents: 0),
                        pollfd(fd: fd, events: Int16(POLLIN | POLLHUP), revents: 0)]
-            // With bytes queued the socket stays readable, so it's polled for the hang-up flag every 50 ms instead.
-            let n = poll(&fds, queued ? 1 : 2, queued ? 50 : -1)
+            // With bytes queued the socket stays readable, so it's polled for the hang-up flag every 50 ms instead
+            // (and, while the first queued frame isn't whole yet, looked at again).
+            let waiting = queued == .nothing
+            let n = poll(&fds, waiting ? 2 : 1, waiting ? -1 : 50)
             if n < 0 {
                 if errno == EINTR { continue }
                 call.cancel()
-                return
+                return false
             }
-            if fds[0].revents != 0 { return }
-            if queued {
+            if fds[0].revents != 0 { return false }
+            if !waiting {
                 if CLISocket.hungUp(fd) {
                     call.cancel()
-                    return
+                    return false
                 }
                 continue
             }
             let revents = Int32(fds[1].revents)
             if revents & (POLLHUP | POLLERR | POLLNVAL) != 0 {
                 call.cancel()
-                return
+                return false
             }
-            guard revents & POLLIN != 0 else { continue }
-            var byte: UInt8 = 0
-            let peeked = recv(fd, &byte, 1, MSG_PEEK | MSG_DONTWAIT)
-            if peeked > 0 {
-                queued = true
-            } else if peeked == 0 || (errno != EINTR && errno != EAGAIN) {
-                call.cancel()
-                return
-            }
+            if revents & POLLIN != 0 { queued = .unread }
         }
     }
+
+    /// The most a cancel frame, header included, may take. A first queued frame that says it's longer isn't a cancel.
+    static let maxCancelFrameBytes = 1_024
 
     /// Runs an async call from a dispatch queue and blocks that queue (never a concurrency-pool thread) until it's done.
     private static func wait<T: Sendable>(_ body: @escaping @Sendable () async -> T) -> T {
@@ -490,17 +547,25 @@ public final class CLIServerTransport: Sendable {
 
 // MARK: - Client
 
-/// The `finances` side of one connection: connect, `checkServer`, then any number of `exchange`s. Nothing is sent
-/// until the server passed the check on this connection. Blocking, and not thread-safe: one connection per run, used
-/// from one thread (never from the Swift concurrency pool).
+/// The `finances` side of one connection: connect, `checkServer`, then any number of `exchange`s (or `send`s, each
+/// followed by its `receive`, with `sendCancel` to stop the one running). Nothing is sent until the server passed the
+/// check on this connection. Blocking, and not thread-safe: one connection per run, used from one thread (never from
+/// the Swift concurrency pool).
 public final class CLIClientConnection {
     private var fd: Int32
-    /// Set only by a passed server check; `exchange` sends nothing before.
+    /// Set only by a passed server check; nothing is sent before.
     private var serverVerified = false
+
+    /// How long `sendCancel` may take to write its few bytes; past it the connection is closed like any failed send.
+    static let cancelTimeout: Duration = .seconds(5)
 
     private init(fd: Int32) { self.fd = fd }
 
     deinit { close() }
+
+    /// The socket, for a caller's own `poll` (readable once an answer is arriving, or the app closed the connection).
+    /// -1 once closed. Read and write it only through this connection.
+    public var descriptor: Int32 { fd }
 
     /// `notFound` when nothing is at `path`, `refused` when nobody listens there.
     public static func connect(path: String) throws(CLITransportError) -> CLIClientConnection {
@@ -544,17 +609,56 @@ public final class CLIClientConnection {
         return serverVerified
     }
 
-    /// Sends one request and reads its answer, both within `timeout`. `peerRejected` (with nothing sent) unless the
-    /// server passed `checkServer` on this connection. Any failure after the request was encoded closes the
-    /// connection, since the stream may be out of step.
+    /// Sends one request and reads its answer, both within `timeout`: `send`, then `receive`, against one deadline.
+    /// `peerRejected` (with nothing sent) unless the server passed `checkServer` on this connection. Any failure after
+    /// the request was encoded closes the connection, since the stream may be out of step.
     public func exchange(_ request: CLIRequest, timeout: Duration) throws(CLITransportError) -> CLIResponse {
+        let frame = try encoded(request)
+        let deadline = ContinuousClock.now + timeout
+        try write(frame, until: deadline)
+        return try read(until: deadline)
+    }
+
+    /// Sends one request within `timeout`, without waiting for its answer: `receive` reads it. The app answers requests
+    /// in the order they came. `peerRejected` (with nothing sent) unless the server passed `checkServer`; any failure
+    /// after the request was encoded closes the connection.
+    public func send(_ request: CLIRequest, timeout: Duration) throws(CLITransportError) {
+        let frame = try encoded(request)
+        try write(frame, until: .now + timeout)
+    }
+
+    /// Reads the answer to the oldest request sent and not yet answered, within `timeout`. Any failure closes the
+    /// connection.
+    public func receive(timeout: Duration) throws(CLITransportError) -> CLIResponse {
         guard fd >= 0 else { throw .closed }
         guard serverVerified else { throw .peerRejected }
-        let frame: Data
-        do { frame = try CLICodec.frame(request) } catch { throw .codec(error as? CLICodecError ?? .malformed) }
-        let deadline = ContinuousClock.now + timeout
+        return try read(until: .now + timeout)
+    }
+
+    /// Asks the app to stop the request it's working on. The cancel gets no answer of its own: the next `receive`
+    /// reads that request's one answer, `Cancelled.` if it was stopped, or its real answer if that was already on its
+    /// way. A cancel with nothing running is dropped.
+    public func sendCancel() throws(CLITransportError) {
+        try send(CLIRequest(v: CLICodec.version, op: .cancel, interactive: false, args: CLIArgs()),
+                 timeout: Self.cancelTimeout)
+    }
+
+    /// The request's frame, once the connection is open and the server passed its check.
+    private func encoded(_ request: CLIRequest) throws(CLITransportError) -> Data {
+        guard fd >= 0 else { throw .closed }
+        guard serverVerified else { throw .peerRejected }
+        do { return try CLICodec.frame(request) } catch { throw .codec(error as? CLICodecError ?? .malformed) }
+    }
+
+    private func write(_ frame: Data, until deadline: ContinuousClock.Instant) throws(CLITransportError) {
+        do throws(CLITransportError) { try CLISocket.writeAll(fd, frame, deadline: deadline) } catch {
+            close()
+            throw error
+        }
+    }
+
+    private func read(until deadline: ContinuousClock.Instant) throws(CLITransportError) -> CLIResponse {
         do throws(CLITransportError) {
-            try CLISocket.writeAll(fd, frame, deadline: deadline)
             let body = try CLISocket.readFrame(fd, cap: CLICodec.maxResponseBytes, deadline: deadline)
             do { return try CLICodec.response(from: body) } catch {
                 throw .codec(error as? CLICodecError ?? .malformed)
@@ -608,10 +712,54 @@ enum CLISocket {
         }
     }
 
+    /// How many bytes are queued on `fd`, waiting to be read; 0 when that can't be told.
+    static func queuedBytes(_ fd: Int32) -> Int {
+        var n: Int32 = 0
+        var size = socklen_t(MemoryLayout<Int32>.size)
+        return getsockopt(fd, SOL_SOCKET, SO_NREAD, &n, &size) == 0 ? Int(max(n, 0)) : 0
+    }
+
     /// True once the peer has closed, even with bytes still queued (Darwin sets `POLLHUP` then).
     static func hungUp(_ fd: Int32) -> Bool {
         var p = pollfd(fd: fd, events: Int16(POLLIN | POLLHUP), revents: 0)
         return poll(&p, 1, 0) > 0 && Int32(p.revents) & (POLLHUP | POLLERR | POLLNVAL) != 0
+    }
+
+    /// What the first frame queued on a socket is, seen without reading anything.
+    enum QueuedFrame: Equatable {
+        /// Nothing is queued.
+        case nothing
+        /// Not all of it has come yet.
+        case incomplete
+        /// A whole `cancel` request, `bytes` long with its header.
+        case cancel(bytes: Int)
+        /// Anything else: another request, or something that isn't one.
+        case other
+        /// The stream ended, or the socket failed.
+        case gone
+    }
+
+    /// Peeks at the first frame queued on `fd` (never blocking, never reading it): whether it's a whole, valid
+    /// `cancel` request of at most `limit` bytes, header included. A frame that says it's longer is `other` at once.
+    static func firstQueuedFrame(_ fd: Int32, limit: Int) -> QueuedFrame {
+        var buffer = [UInt8](repeating: 0, count: limit)
+        let n = recv(fd, &buffer, limit, MSG_PEEK | MSG_DONTWAIT)
+        if n < 0 {
+            switch errno {
+            case EAGAIN: return .nothing
+            case EINTR: return .incomplete
+            default: return .gone
+            }
+        }
+        if n == 0 { return .gone }
+        guard n >= CLICodec.headerBytes else { return .incomplete }
+        let length = Int(buffer[0]) << 24 | Int(buffer[1]) << 16 | Int(buffer[2]) << 8 | Int(buffer[3])
+        let bytes = CLICodec.headerBytes + length
+        guard length > 0, bytes <= limit else { return .other }
+        guard n >= bytes else { return .incomplete }
+        let body = Data(buffer[CLICodec.headerBytes ..< bytes])
+        guard let request = try? CLICodec.request(from: body), request.op == .cancel else { return .other }
+        return .cancel(bytes: bytes)
     }
 
     /// Whole milliseconds, rounded up so a wait never ends before its deadline.

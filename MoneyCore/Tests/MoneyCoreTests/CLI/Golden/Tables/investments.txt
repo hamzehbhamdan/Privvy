@@ -1,0 +1,6 @@
+[1mAccount[0m    [1mTicker[0m  [1mName[0m              [1mQuantity[0m    [1mPrice[0m      [1mValue[0m  [1mCost basis[0m      [1mGain[0m
+Brokerage  VTI     Total Market ETF      10.5  $270.00  $2,835.00   $2,500.00  [32m+$335.00[0m
+Brokerage          Money Market           100        -    $100.00           -         -
+
+Total   $115,000.00
+Return  [32m+4.25% over 3 months[0m

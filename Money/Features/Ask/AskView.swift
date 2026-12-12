@@ -246,6 +246,9 @@ struct AskView: View {
                 .padding(.horizontal, 14).padding(.vertical, 10)
                 .background(Theme.accentSoft, in: .rect(cornerRadius: 16))
                 .frame(maxWidth: 320, alignment: .trailing)
+            if m.stopped {
+                Text("Stopped").font(Typography.tiny).foregroundStyle(Theme.muted)
+            }
             if !m.answer.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
                     if let note = m.note {

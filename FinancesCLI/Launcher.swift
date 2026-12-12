@@ -21,7 +21,8 @@ enum Launcher {
     static let launchLockWait: Duration = .seconds(30)
 
     enum Outcome {
-        case connected(CLIClientConnection)
+        /// `fresh`: nothing was listening at first, so the Finances reached started since this tool last looked.
+        case connected(CLIClientConnection, fresh: Bool)
         /// The app isn't running and this command doesn't start it.
         case notRunning
         case failed(CLIError)
@@ -38,7 +39,7 @@ enum Launcher {
         }
         let instanceLock = CLINames.lockPath(container: container, name: CLINames.instanceLockName(testProfile: testProfile))
         switch attempt(path) {
-        case .connected(let c): return .connected(c)
+        case .connected(let c): return .connected(c, fresh: false)
         case .failed: return .failed(unreachable)
         case .absent: break
         }
@@ -52,7 +53,7 @@ enum Launcher {
             waitingUntil: .now + launchLockWait)
         defer { if case .acquired(let lock) = launchLock { lock.release() } }
         switch attempt(path) {
-        case .connected(let c): return .connected(c)
+        case .connected(let c): return .connected(c, fresh: true)
         case .failed: return .failed(unreachable)
         case .absent: break
         }
@@ -61,7 +62,7 @@ enum Launcher {
         // whose wait ran out), so give it a moment. Starting another copy would only see it quit at launch.
         if CLIFileLock.isHeld(path: instanceLock) {
             switch poll(path, until: .now + startingWait, instanceLock: instanceLock) {
-            case .connected(let c): return .connected(c)
+            case .connected(let c): return .connected(c, fresh: true)
             case .failed: return .failed(unreachable)
             case .timedOut: return .failed(notAnswering)
             case .gone: break   // It quit meanwhile: start it again below.
@@ -74,7 +75,7 @@ enum Launcher {
             == errSecSuccess else { return .failed(notInside) }
         guard launch(app, testProfile: testProfile) else { return .failed(unreachable) }
         switch poll(path, until: .now + launchWait, instanceLock: nil) {
-        case .connected(let c): return .connected(c)
+        case .connected(let c): return .connected(c, fresh: true)
         case .failed, .gone: return .failed(unreachable)
         case .timedOut: return .failed(CLIFileLock.isHeld(path: instanceLock) ? notAnswering : unreachable)
         }
