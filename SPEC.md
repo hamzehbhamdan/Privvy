@@ -201,8 +201,8 @@ Unknown balances are left out of the store. `BalanceSnapshot` rows exist only fo
 
 ### 7.3 Categorization pipeline (first match wins)
 
-1. User rule (`Rule`, by priority).
-2. User override on this transaction.
+1. User override on this transaction: a category I set on a row by hand stays, whatever rules say.
+2. User rule (`Rule`, by priority).
 3. `MerchantMap` entry (learned from past edits or model answers).
 4. Plaid v2 detailed category mapped to an app category (`Calculators/CategoryMap.swift`, covering every v2 detailed value).
 5. On-device model (v1.2, section 8.2) for merchants still unmapped or mapped to a catch-all.

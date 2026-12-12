@@ -13,9 +13,8 @@ public struct CategorizationResult: Sendable {
     }
 }
 
-/// First match wins: the category the user set on the row, rule, merchant map, Plaid mapping, (model), uncategorized.
-/// SPEC 7.3 lists rules first; the user's own category winning is decided here alone (DECISIONS.md, "One source per
-/// money rule").
+/// First match wins (SPEC 7.3): the category the user set on the row, rule, merchant map, Plaid mapping, (model),
+/// uncategorized. This is the only place that decides the order (DECISIONS.md, "One source per money rule").
 public enum Categorizer {
     /// Hook for custom income detection (for example contractor deposits that Plaid files under TRANSFER_IN).
     /// Consulted before the Plaid mapping; return nil to fall through.
