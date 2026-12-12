@@ -103,31 +103,31 @@ private struct MacNotificationSettings: View {
         let prefs = app.notificationPrefs
         Form {
             Section {
-                Toggle(isOn: bind(\.recap)) {
+                Toggle(isOn: app.notificationBinding(\.recap)) {
                     Text("Weekly recap")
                     Text("Sundays at 6 PM: what you spent, bills due next week and how net worth moved.")
                 }
-                Toggle(isOn: bind(\.alerts)) {
+                Toggle(isOn: app.notificationBinding(\.alerts)) {
                     Text("Alerts")
                     Text("Large or unusual charges, new subscriptions and price increases.")
                 }
             }
             if prefs.alerts {
                 Section("Alert me about") {
-                    Toggle("Large charges", isOn: kind(.largeCharge))
+                    Toggle("Large charges", isOn: app.alertBinding(.largeCharge))
                     if prefs.kinds.contains(.largeCharge) {
-                        Picker("Larger than", selection: bind(\.largeChargeCents)) {
+                        Picker("Larger than", selection: app.notificationBinding(\.largeChargeCents)) {
                             ForEach(Self.thresholds, id: \.self) { Text(Fmt.money($0, cents: false)).tag($0) }
                         }
                     }
-                    Toggle("Unusual charges", isOn: kind(.unusualCharge))
-                    Toggle("New subscriptions", isOn: kind(.newSubscription))
-                    Toggle("Price increases", isOn: kind(.priceIncrease))
+                    Toggle("Unusual charges", isOn: app.alertBinding(.unusualCharge))
+                    Toggle("New subscriptions", isOn: app.alertBinding(.newSubscription))
+                    Toggle("Price increases", isOn: app.alertBinding(.priceIncrease))
                 }
             }
             if prefs.recap || prefs.alerts {
                 Section {
-                    Toggle(isOn: bind(\.hideDetails)) {
+                    Toggle(isOn: app.notificationBinding(\.hideDetails)) {
                         Text("Hide amounts and merchants")
                         Text("Notifications only say there's something to look at.")
                     }
@@ -149,22 +149,6 @@ private struct MacNotificationSettings: View {
         .scrollDisabled(true)
         .fixedSize(horizontal: false, vertical: true)
         .task { await app.refreshNotificationStatus() }
-    }
-
-    private func bind<V>(_ path: WritableKeyPath<NotificationPrefs, V>) -> Binding<V> {
-        Binding(get: { app.notificationPrefs[keyPath: path] }, set: { value in
-            var p = app.notificationPrefs
-            p[keyPath: path] = value
-            Task { await app.setNotificationPrefs(p) }
-        })
-    }
-
-    private func kind(_ k: MoneyAlert.Kind) -> Binding<Bool> {
-        Binding(get: { app.notificationPrefs.kinds.contains(k) }, set: { on in
-            var p = app.notificationPrefs
-            if on { p.kinds.insert(k) } else { p.kinds.remove(k) }
-            Task { await app.setNotificationPrefs(p) }
-        })
     }
 }
 

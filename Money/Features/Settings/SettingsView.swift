@@ -348,6 +348,26 @@ private struct SettingsDeleteSheet: View {
 // MARK: Notifications
 
 /// Weekly recap and alerts. Everything is worked out on this phone after each sync; no server sends these.
+extension AppModel {
+    /// A notification setting, for a Settings control: changing it saves the preferences.
+    func notificationBinding<V>(_ path: WritableKeyPath<NotificationPrefs, V>) -> Binding<V> {
+        Binding(get: { self.notificationPrefs[keyPath: path] }, set: { value in
+            var p = self.notificationPrefs
+            p[keyPath: path] = value
+            Task { await self.setNotificationPrefs(p) }
+        })
+    }
+
+    /// Whether one kind of alert is on, for a Settings toggle.
+    func alertBinding(_ k: MoneyAlert.Kind) -> Binding<Bool> {
+        Binding(get: { self.notificationPrefs.kinds.contains(k) }, set: { on in
+            var p = self.notificationPrefs
+            if on { p.kinds.insert(k) } else { p.kinds.remove(k) }
+            Task { await self.setNotificationPrefs(p) }
+        })
+    }
+}
+
 private struct SettingsNotificationsCard: View {
     @Environment(AppModel.self) private var app
     @Environment(\.openURL) private var openURL
@@ -360,30 +380,31 @@ private struct SettingsNotificationsCard: View {
             EmptyView()
         } content: {
             VStack(alignment: .leading, spacing: 14) {
-                row("Weekly recap", detail: "Sundays at 6 PM", isOn: bind(\.recap))
-                row("Alerts", detail: "Large or unusual charges, new subscriptions and price increases", isOn: bind(\.alerts))
+                row("Weekly recap", detail: "Sundays at 6 PM", isOn: app.notificationBinding(\.recap))
+                row("Alerts", detail: "Large or unusual charges, new subscriptions and price increases",
+                    isOn: app.notificationBinding(\.alerts))
                 if prefs.alerts {
                     VStack(alignment: .leading, spacing: 10) {
-                        Toggle("Large charges", isOn: kind(.largeCharge)).font(Typography.body).tint(Theme.accent)
+                        Toggle("Large charges", isOn: app.alertBinding(.largeCharge)).font(Typography.body).tint(Theme.accent)
                         if prefs.kinds.contains(.largeCharge) {
                             HStack {
                                 Text("Over").font(Typography.sub).foregroundStyle(Theme.muted)
-                                Picker("Over", selection: bind(\.largeChargeCents)) {
+                                Picker("Over", selection: app.notificationBinding(\.largeChargeCents)) {
                                     ForEach(Self.thresholds, id: \.self) { Text(Fmt.money($0, cents: false)).tag($0) }
                                 }
                                 .pickerStyle(.menu).tint(Theme.accent)
                                 Spacer()
                             }
                         }
-                        Toggle("Unusual charges", isOn: kind(.unusualCharge)).font(Typography.body).tint(Theme.accent)
-                        Toggle("New subscriptions", isOn: kind(.newSubscription)).font(Typography.body).tint(Theme.accent)
-                        Toggle("Price increases", isOn: kind(.priceIncrease)).font(Typography.body).tint(Theme.accent)
+                        Toggle("Unusual charges", isOn: app.alertBinding(.unusualCharge)).font(Typography.body).tint(Theme.accent)
+                        Toggle("New subscriptions", isOn: app.alertBinding(.newSubscription)).font(Typography.body).tint(Theme.accent)
+                        Toggle("Price increases", isOn: app.alertBinding(.priceIncrease)).font(Typography.body).tint(Theme.accent)
                     }
                     .padding(.leading, 12)
                 }
                 if prefs.recap || prefs.alerts {
                     row("Hide amounts and merchants", detail: "Notifications only say there's something to look at",
-                        isOn: bind(\.hideDetails))
+                        isOn: app.notificationBinding(\.hideDetails))
                 }
                 if app.notificationsDenied {
                     VStack(alignment: .leading, spacing: 6) {
@@ -412,21 +433,5 @@ private struct SettingsNotificationsCard: View {
             }
         }
         .tint(Theme.accent)
-    }
-
-    private func bind<V>(_ path: WritableKeyPath<NotificationPrefs, V>) -> Binding<V> {
-        Binding(get: { app.notificationPrefs[keyPath: path] }, set: { value in
-            var p = app.notificationPrefs
-            p[keyPath: path] = value
-            Task { await app.setNotificationPrefs(p) }
-        })
-    }
-
-    private func kind(_ k: MoneyAlert.Kind) -> Binding<Bool> {
-        Binding(get: { app.notificationPrefs.kinds.contains(k) }, set: { on in
-            var p = app.notificationPrefs
-            if on { p.kinds.insert(k) } else { p.kinds.remove(k) }
-            Task { await app.setNotificationPrefs(p) }
-        })
     }
 }
