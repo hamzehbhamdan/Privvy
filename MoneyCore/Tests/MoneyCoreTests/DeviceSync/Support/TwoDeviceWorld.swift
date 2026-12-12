@@ -345,7 +345,8 @@ final class SimWorld: @unchecked Sendable {
     func build(_ d: SimDevice) async throws -> DeviceSyncPrepared {
         let prepared = await d.core.buildBundle()
         let failures = await d.takeFailures()
-        guard failures.isEmpty, let prepared else { throw fail("\(d.label)'s bundle wasn't made: \(failures)") }
+        if !failures.isEmpty { throw fail("\(d.label) has steps that failed: \(failures)") }
+        guard let prepared else { throw fail("\(d.label)'s bundle wasn't made") }
         return prepared
     }
 
@@ -429,10 +430,14 @@ final class SimWorld: @unchecked Sendable {
         let outcome = await p.core.exchangeWithMac(anyExchange: true)
         reaching = nil
         let failures = await p.takeFailures()
-        if !failures.isEmpty { throw fail("\(p.label)'s bundle wasn't made: \(failures)") }
+        if !failures.isEmpty { throw fail("\(p.label) has steps that failed: \(failures)") }
         let reply: DeviceSyncBundle?
         switch outcome {
-        case nil: return false
+        case nil:
+            if await p.core.takeSnapshot() == nil {
+                Issue.record(Comment(rawValue: "seed \(seed): \(p.label) can't load its state to exchange"))
+            }
+            return false
         case .failure(let error)?:
             if error is SimDropped { return false }
             throw error

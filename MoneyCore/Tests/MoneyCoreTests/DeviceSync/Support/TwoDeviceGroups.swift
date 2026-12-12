@@ -558,7 +558,7 @@ extension SimWorld {
                     keys: NearbySessionKeys) async throws -> (heard: NearbySessionHello, answer: NearbySessionHello)? {
         let pg = keys.group
         guard let lk = await m.listenerKeys else { return nil }
-        let theirs = NearbySessionHello(deviceID: identity(m), engineID: m.deviceID, role: m.role)
+        let theirs = await m.listenerHello ?? NearbySessionHello(deviceID: identity(m), engineID: m.deviceID, role: m.role)
         let heard = try NearbySessionHello(decoding: c.mac.open(c.phone.seal(kind: NearbyInner.Kind.hello, mine.encoded())).body)
         let answer = try NearbySessionHello(decoding: c.phone.open(c.mac.seal(kind: NearbyInner.Kind.hello, theirs.encoded())).body)
         guard heard.matches(lk.group), heard.deviceID == c.mac.peer, answer.matches(pg), answer.deviceID == c.phone.peer

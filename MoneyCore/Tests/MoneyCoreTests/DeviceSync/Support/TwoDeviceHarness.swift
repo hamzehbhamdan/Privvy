@@ -226,6 +226,8 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     let iCloud: SimICloud
     /// The keys the Nearby listener answers to, from the group as it was when the listener (re)started.
     private(set) var listenerKeys: NearbySessionKeys?
+    /// The hello the listener answers with, as the coordinator's `listen` made it.
+    private(set) var listenerHello: NearbySessionHello?
     /// The last thing that went wrong while syncing, as the problem line says it.
     var problem: DeviceSyncError?
     /// The group and epoch of this device's last upload: a new epoch uploads again.
@@ -811,20 +813,26 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     /// The listener answers to the group's keys of now (the coordinator's `listenable`): none while off, without a
     /// group, or once the group said this device was removed or sync was turned off. The app's stops one on other keys
-    /// and asks for a cycle, whose `listen` starts it; here it's started at once.
+    /// and asks for a cycle, whose `listen` starts it; here it's started at once, as that cycle would only while one may
+    /// run with the state loaded. The hello it answers with is the one `listen` last gave, if any.
     func restartListener() {
         heard.append(.listenerRestarted)
-        listenerKeys = core.listenable.map { NearbySessionKeys(group: $0.1) }
+        let keys = core.canRun && core.state != nil ? core.listenable.map { NearbySessionKeys(group: $0.1) } : nil
+        if keys == nil || keys?.psk != listenerKeys?.psk { listenerHello = nil }
+        listenerKeys = keys
     }
 
     func stopListener() {
         heard.append(.listenerStopped)
         listenerKeys = nil
+        listenerHello = nil
     }
 
-    /// The Mac's cycle wants its listener (the coordinator's `listen`): on the group's keys, or none.
+    /// The Mac's cycle wants its listener (the coordinator's `listen`): on the group's keys, answering with its hello,
+    /// or none.
     func listen(_ wanted: (group: SyncGroup, me: NearbySessionHello)?) async {
         listenerKeys = wanted.map { NearbySessionKeys(group: $0.group) }
+        listenerHello = wanted?.me
     }
 
     /// The world's `turnRecoveryOffToLeaveICloud` (the controller's, mirrored there); true with no world.

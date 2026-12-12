@@ -123,11 +123,12 @@ extension DeviceSyncCoordinatorTests {
 
         try await world.editNote(phone)
         mac.stopListener()
+        phone.setProblem(.connectionFailed)
         guard case .failure(let error)? = await phone.core.exchangeWithMac(anyExchange: false) else {
             Issue.record("the exchange went through")
             return
         }
-        #expect(error is SimDropped)
+        #expect(error is SimDropped && phone.problem == .connectionFailed)
         let unsent = try DeviceSyncCodec.decode(try #require(world.built[phone.deviceID]?.last))
         #expect(phone.peerView.needsSend(unsent) && mac.inbox.isEmpty)
 
@@ -147,6 +148,8 @@ extension DeviceSyncCoordinatorTests {
         mac.stopListener()
         await mac.core.listen()
         #expect(mac.listenerKeys?.psk == keys.psk && mac.listenerKeys?.serviceName == keys.serviceName)
+        let me = try #require(mac.listenerHello)
+        #expect(me.deviceID == world.identity(mac) && me.engineID == mac.deviceID && me.role == .mac)
 
         mac.stopListener()
         mac.appMayRunCycle = false
