@@ -35,4 +35,38 @@ extension DeviceSyncCoordinatorTests {
         mac.setMode(.off)
         #expect(!mac.core.takesNearbyBundle(bundle))
     }
+
+    /// The Mac lets in the iPhone it's bound to at once, without the gate, and turns away any other, and any device
+    /// that isn't an iPhone. Let go by a new code (and no iPhone holding its place), another iPhone is decided behind
+    /// the gate: one that bound the Mac while it waited turns it away. With nothing in its way, its binding is decided before the reply: the records
+    /// start over for it, saved.
+    @Test func admitPhoneLetsInTheBoundPhoneAndDecidesAnotherBehindTheGate() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.nearby)
+        let (phone, mac) = (world.phone, world.mac)
+        let id = world.identity(phone)
+        let bound = NearbySessionHello(deviceID: id, engineID: phone.deviceID, role: .phone)
+        let other = NearbySessionHello(deviceID: id, engineID: "sim-iphone-b", role: .phone)
+        let session = mac.core.state?.sessionID
+        #expect(await mac.core.admitPhone(bound))
+        #expect(!(await mac.core.admitPhone(other)))
+        #expect(!(await mac.core.admitPhone(NearbySessionHello(deviceID: id, engineID: phone.deviceID, role: .mac))))
+        #expect(mac.core.state?.sessionID == session && !mac.core.gate.isBusy)
+
+        mac.core.changeOutside { $0.peerDeviceID = nil }
+        mac.core.peerGate.reset()
+        #expect(await mac.core.gate.enter())
+        let waiting = Task { await mac.core.admitPhone(other) }
+        for _ in 0..<1000 where mac.core.gate.waitingCount == 0 { await Task.yield() }
+        #expect(mac.core.gate.waitingCount == 1)
+        mac.core.changeOutside { $0.peerDeviceID = phone.deviceID }
+        mac.core.gate.leave()
+        #expect(!(await waiting.value))
+        #expect(mac.core.state?.peerDeviceID == phone.deviceID && mac.core.state?.sessionID == session)
+
+        mac.core.changeOutside { $0.peerDeviceID = nil }
+        mac.core.peerGate.reset()
+        #expect(await mac.core.admitPhone(other))
+        #expect(mac.core.state?.sessionID != session && !mac.core.gate.isBusy)
+        #expect(same(mac.core.state, mac.saved))
+    }
 }

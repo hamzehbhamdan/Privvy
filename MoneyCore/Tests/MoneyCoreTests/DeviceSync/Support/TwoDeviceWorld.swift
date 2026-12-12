@@ -411,26 +411,43 @@ final class SimWorld: @unchecked Sendable {
 
     // MARK: Nearby
 
-    /// The Mac's `admitPhone`. `duringWait` runs while it waits its turn behind a running cycle (another phone's whole
-    /// exchange, say).
-    func admitPhone(_ m: SimDevice, phoneID: String, duringWait: (() async throws -> Void)? = nil) async throws -> Bool {
-        guard await m.mode == .nearby else { return false }
-        switch await m.admission(phoneID, state: m.loadState(), now: now(m)) {
-        case .refuse: return false
-        case .letIn: return true
-        case .decide: break
+    /// The Mac's coordinator lets the iPhone in (`admitPhone`). With `duringWait`, a cycle holds the Mac's gate
+    /// meanwhile: an admission that must wait its turn behind it (one that decides a binding) runs `duringWait` while
+    /// it waits; then the cycle ends and the admission goes on, deciding again from the records as they are then.
+    /// `duringWait` stands for that cycle: it must not take the Mac's gate itself. A binding that couldn't be decided
+    /// (its records not saved) stops the run.
+    func admitPhone(_ m: SimDevice, hello: NearbySessionHello,
+                    duringWait: (() async throws -> Void)? = nil) async throws -> Bool {
+        let admitted = if let duringWait {
+            try await admitPhone(m, hello: hello, behindACycle: duringWait)
+        } else {
+            await m.core.admitPhone(hello)
         }
-        // Waits its turn behind a running cycle, then decides again from the records as they are.
-        try await duringWait?()
-        guard await m.mode == .nearby else { return false }
-        let snapshot = await m.loadState()
-        switch await m.admission(phoneID, state: snapshot, now: now(m)) {
-        case .refuse: return false
-        case .letIn: return true
-        case .decide: break
+        let failures = await m.takeFailures()
+        if !failures.isEmpty { throw fail("\(m.label) couldn't decide \(hello.engineID)'s binding: \(failures)") }
+        return admitted
+    }
+
+    private func admitPhone(_ m: SimDevice, hello: NearbySessionHello,
+                            behindACycle duringWait: () async throws -> Void) async throws -> Bool {
+        guard await m.core.gate.enter() else { return false }
+        let finished = SimFlag()
+        let admission = Task { @MainActor in
+            let admitted = await m.core.admitPhone(hello)
+            finished.set()
+            return admitted
         }
-        _ = try await DeviceSyncApply.admit(phoneID, state: snapshot, io: m.io)
-        return true
+        // Until it either finished without the gate or queued at it.
+        while !(await MainActor.run { finished.value || m.core.gate.waitingCount > 0 }) { await Task.yield() }
+        do {
+            if await m.core.gate.waitingCount > 0 { try await duringWait() }
+        } catch {
+            await m.core.gate.leave()
+            _ = await admission.value
+            throw error
+        }
+        await m.core.gate.leave()
+        return await admission.value
     }
 
     /// The iPhone's `exchangeWithMac`, the Mac's listener on the other end, then both merges (in either order).
@@ -452,7 +469,7 @@ final class SimWorld: @unchecked Sendable {
             note("\(m.label) refused \(p.label)'s hello")
             return false
         }
-        guard try await admitPhone(m, phoneID: heard.engineID, duringWait: duringWait) else {
+        guard try await admitPhone(m, hello: heard, duringWait: duringWait) else {
             note("\(m.label) refused \(p.label)")
             return false
         }

@@ -30,6 +30,50 @@ extension DeviceSyncCoordinator {
         }
     }
 
+    /// The keyring and group the Mac listens for: on Nearby, joined or alone in its group, with nothing said against it
+    /// (removed, closed). Nil when it shouldn't listen.
+    public var listenable: (SyncKeyring, SyncGroup)? {
+        let status = groupStatus()
+        guard mode == .nearby, let k = keyring, let g = k.group, status == .joined || status == .alone else { return nil }
+        return (k, g)
+    }
+
+    /// The Mac lets an iPhone in: the bound one only; before binding, one at a time (`NearbyPeerGate`). The binding is
+    /// decided here, before the reply is made: a different iPhone than the one this Mac synced with starts the records
+    /// over now (`DeviceSyncApply.admit`), so the first reply already carries the new session and the iPhone starts
+    /// over once. The listener let in only a member of the group, by its hello; the engine is the one the roster lists.
+    public func admitPhone(_ hello: NearbySessionHello) async -> Bool {
+        guard canRun, mode == .nearby, hello.role != role, listenable != nil, let state, !Task.isCancelled else {
+            return false
+        }
+        // The usual case, the phone it syncs with: nothing to decide, and no wait behind a running cycle.
+        switch peerGate.admission(hello.engineID, state: state, now: environment.now()) {
+        case .refuse: return false
+        case .letIn: return true
+        case .decide: break
+        }
+        guard await gate.enter() else { return false }
+        defer { gate.leave() }
+        guard canRun, mode == .nearby, !Task.isCancelled, let cycleHost, let (snapshot, seq) = takeSnapshot() else {
+            return false
+        }
+        // Another iPhone may have bound this Mac while this one waited: decided again from the records as they are.
+        switch peerGate.admission(hello.engineID, state: snapshot, now: environment.now()) {
+        case .refuse: return false
+        case .letIn: return true
+        case .decide: break
+        }
+        do {
+            // Saved through `io` (with any change made meanwhile on top) when it changes anything.
+            _ = try await DeviceSyncApply.admit(hello.engineID, state: snapshot, io: cycleHost.io(since: seq))
+            return true
+        } catch {
+            // Never a reply from records that weren't decided: the phone tries again.
+            screen?.failed(error, in: .listener)
+            return false
+        }
+    }
+
     /// The Mac's side of an exchange: the iPhone's bundle counts only as the engine and kind its hello names, and only
     /// if `takesNearbyBundle` lets it in. Nil when it doesn't.
     public func receiveFromPhone(_ hello: NearbySessionHello, _ data: Data) async -> DeviceSyncBundle? {

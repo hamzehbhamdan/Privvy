@@ -69,7 +69,7 @@ extension DeviceSyncController: DeviceSyncTransports {
     /// a time. A failed start is tried again with backoff, never given up on. (`DeviceSyncListenerPolicy` decides.)
     func ensureListener() async {
         guard role == .mac, mode == .nearby, canRun, let state else { return }
-        guard let (k, g) = listenable else {
+        guard let (k, g) = core.listenable else {
             if listener != nil { stopListener() }
             return
         }
@@ -170,19 +170,11 @@ extension DeviceSyncController: DeviceSyncTransports {
     }
     #endif
 
-    /// The keyring and group the Mac listens for: on Nearby, in a group, with nothing said against it (removed, closed).
-    /// Nil when it shouldn't listen.
-    var listenable: (SyncKeyring, SyncGroup)? {
-        guard mode == .nearby, let k = keyring, let g = k.group,
-              groupStatus == .joined || groupStatus == .alone else { return nil }
-        return (k, g)
-    }
-
     /// The listener answers to the group's keys of now. Called on every keyring save and status change: one made for
     /// other keys (an older epoch, a group left) stops at once, and a cycle starts the new one.
     func restartListener() {
         guard role == .mac else { return }
-        let wanted = listenable?.1
+        let wanted = core.listenable?.1
         guard listenerGroup != wanted || (wanted == nil && listener != nil) else { return }
         if listener != nil { stopListener() }
         if wanted != nil, canRun { request { $0.exchange = true } }
@@ -190,7 +182,7 @@ extension DeviceSyncController: DeviceSyncTransports {
 
     func makeListener(_ group: SyncGroup, me: NearbySessionHello) -> NearbyListener {
         NearbyListener(keys: NearbySessionKeys(group: group), hello: me,
-                       acceptPeer: { [weak self] hello in await self?.admitPhone(hello) ?? false },
+                       acceptPeer: { [weak self] hello in await self?.core.admitPhone(hello) ?? false },
                        outgoing: { [weak self] in await self?.macOutgoing() ?? Data() },
                        onReceive: { [weak self] hello, data in await self?.receiveFromPhone(hello, data) },
                        onEpoch: { [weak self] _, data in await self?.receiveEpoch(data) },
@@ -213,40 +205,6 @@ extension DeviceSyncController: DeviceSyncTransports {
         defer { gate.leave() }
         applyEpoch(data)
         publish()
-    }
-
-    /// The bound phone only; before binding, one phone at a time (carry 12). The binding is decided here, before the
-    /// reply is made: a different iPhone than the one this Mac synced with starts the records over now
-    /// (`DeviceSyncApply.admit`), so the first reply already carries the new session and the iPhone starts over once.
-    /// The listener let in only a member of the group, by its hello; the engine is the one the roster lists.
-    func admitPhone(_ hello: NearbySessionHello) async -> Bool {
-        guard canRun, mode == .nearby, hello.role != role, listenable != nil, let state, !Task.isCancelled else {
-            return false
-        }
-        // The usual case, the phone it syncs with: nothing to decide, and no wait behind a running cycle.
-        switch peerGate.admission(hello.engineID, state: state, now: Date()) {
-        case .refuse: return false
-        case .letIn: return true
-        case .decide: break
-        }
-        guard await gate.enter() else { return false }
-        defer { gate.leave() }
-        guard canRun, mode == .nearby, !Task.isCancelled, let (snapshot, seq) = takeSnapshot() else { return false }
-        // Another iPhone may have bound this Mac while this one waited: decided again from the records as they are.
-        switch peerGate.admission(hello.engineID, state: snapshot, now: Date()) {
-        case .refuse: return false
-        case .letIn: return true
-        case .decide: break
-        }
-        do {
-            // Saved through `io` (with any change made meanwhile on top) when it changes anything.
-            _ = try await DeviceSyncApply.admit(hello.engineID, state: snapshot, io: io(since: seq))
-            return true
-        } catch {
-            // Never a reply from records that weren't decided: the phone tries again.
-            failed(error, in: .listener)
-            return false
-        }
     }
 
     /// The Mac's bundle for the phone that connected. Waits its turn behind a running cycle; gives up if the session

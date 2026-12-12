@@ -110,6 +110,15 @@ final class SimOnce: Sendable {
     }
 }
 
+/// A flag set once, read from any thread.
+final class SimFlag: Sendable {
+    private let held = Mutex(false)
+
+    var value: Bool { held.withLock { $0 } }
+
+    func set() { held.withLock { $0 = true } }
+}
+
 /// The store and the state as the last try of a merge found them, for the world's checks.
 final class SimMergeStart: Sendable {
     private let held = Mutex<(BackupPayload, DeviceSyncState)?>(nil)
@@ -690,9 +699,6 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     /// The coordinator's `saveMode`.
     func setMode(_ m: DeviceSyncMode) { core.saveMode(m) }
     func setWorld(_ w: SimWorld) { world = w }
-    func admission(_ phone: String, state: DeviceSyncState, now: Date) -> NearbyAdmission {
-        gate.admission(phone, state: state, now: now)
-    }
     func needsSend(_ b: DeviceSyncBundle) -> Bool { peerView.needsSend(b) }
     func sent(_ b: DeviceSyncBundle) { peerView.sent(b) }
     func enqueue(_ b: DeviceSyncBundle) { inbox.append(b) }
