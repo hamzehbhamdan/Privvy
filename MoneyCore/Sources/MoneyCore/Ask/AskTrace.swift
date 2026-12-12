@@ -14,10 +14,16 @@ public struct AskTrace: Sendable, Equatable {
         public var refused: Bool
         /// Set by the call guard.
         public var skipped: Bool = false
+        /// Worked out by the app without the model (the plain chart reading, the keyword answer, a file read from the question).
+        public var fallback: Bool = false
+        /// `AskResult.guess`: the phrase whose places were a guess.
+        public var guess: String? = nil
 
-        public init(tool: String, arguments: String, detail: String, figures: [Cents], refused: Bool, skipped: Bool = false) {
+        public init(tool: String, arguments: String, detail: String, figures: [Cents], refused: Bool, skipped: Bool = false,
+                    fallback: Bool = false, guess: String? = nil) {
             self.tool = tool; self.arguments = arguments; self.detail = detail
             self.figures = figures; self.refused = refused; self.skipped = skipped
+            self.fallback = fallback; self.guess = guess
         }
     }
 

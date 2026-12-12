@@ -160,6 +160,7 @@ public final class AskEngine {
         } else if !wantsFile, let r = await AskFallback.chart(question, data: data), !Task.isCancelled,
                   let chart = r.chart {
             // A plain chart request: draw it and describe it from the same numbers, so the words can't disagree.
+            record([r])
             answer = AskAnswer(text: r.sentence, provenance: .computed, recap: r.sentence, charts: [chart], note: note)
         } else if Task.isCancelled {
             stop(); return nil
@@ -177,9 +178,11 @@ public final class AskEngine {
             let r = await data.export(what: "", format: "", words: "", category: "", account: "", investment: "", from: "", to: "",
                                       context: AskContext(question: question, range: range, previous: previousQuestion))
             if Task.isCancelled { stop(); return nil }
+            record([r])
             remember([r], for: id)
             answer = AskAnswer(text: r.sentence, provenance: .computed, recap: r.sentence, exports: Self.exports([r]), note: note)
         } else if let r = await AskFallback.answer(question, data: data, range: range), !Task.isCancelled {
+            record(r.results)
             remember(r.results, for: id)
             answer = AskAnswer(text: r.text, provenance: .fallback, recap: Self.recap(r.text, results: r.results),
                                sources: Self.sources(for: r.text, results: r.results), charts: r.results.compactMap(\.chart),
@@ -197,6 +200,14 @@ public final class AskEngine {
         }
         save(to: history)
         return answer
+    }
+
+    /// Notes results the app worked out without the model, in the trace.
+    private func record(_ results: [AskResult]) {
+        lastTrace.calls += results.map {
+            .init(tool: $0.tool, arguments: "", detail: $0.detail, figures: ($0.source?.figures ?? []) + AnswerCheck.amounts(in: $0.detail),
+                  refused: $0.isError, fallback: true, guess: $0.guess)
+        }
     }
 
     /// Saves the chat's answered questions, unless there's nothing in it but small talk. A stopped question is never

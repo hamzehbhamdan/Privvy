@@ -100,8 +100,10 @@ enum AskPath {
         o.route = route(answer)
         o.answer = answer.text
         o.raw = trace.modelText ?? ""
-        o.tools = trace.calls.map(\.tool)
-        o.toolArgs = trace.calls.map { "\($0.tool) \($0.arguments)" }
+        // A worked-out answer's tools are marked "fallback:", as on Dec 10.
+        o.tools = trace.calls.map { ($0.fallback ? "fallback:" : "") + $0.tool }
+        o.toolArgs = trace.calls.filter { !$0.fallback }.map { "\($0.tool) \($0.arguments)" }
+        for g in trace.calls.compactMap(\.guess) where !o.guesses.contains(g) { o.guesses.append(g) }
         o.rounds = recorder.stats.count
         o.replacedBecause = trace.replaced?.rawValue
         o.replaced = trace.replaced == .madeUpFigure || trace.replaced == .headlineMissing
@@ -113,8 +115,6 @@ enum AskPath {
         }
         // A worked-out answer is built from the tools' own numbers, so its figures count as theirs.
         o.toolFigures += answer.sources.flatMap(\.figures)
-        // The trace doesn't carry which phrases were a guess; a list the person hasn't reviewed stands in for them.
-        o.guesses = answer.sources.compactMap(\.review).filter { !$0.reviewed }.map(\.name)
         if case .localModel = answer.provenance {} else {
             o.toolFigures += AnswerCheck.amounts(in: answer.text)
             o.toolText += answer.text + "\n"

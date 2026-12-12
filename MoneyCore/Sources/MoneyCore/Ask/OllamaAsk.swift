@@ -102,7 +102,8 @@ public struct OllamaAsk {
                 Self.trace("\(call.function.name) \(call.function.arguments.jsonText)\(r.isError ? " refused" : "")")
                 results.append(r)
                 trace.calls.append(.init(tool: call.function.name, arguments: call.function.arguments.jsonText, detail: r.detail,
-                                         figures: (r.source?.figures ?? []) + AnswerCheck.amounts(in: r.detail), refused: r.isError))
+                                         figures: (r.source?.figures ?? []) + AnswerCheck.amounts(in: r.detail), refused: r.isError,
+                                         guess: r.guess))
                 figures += AnswerCheck.amounts(in: r.detail) + AnswerCheck.amounts(in: r.sentence)
                 messages.append(.init(role: .tool, content: r.detail, toolName: call.function.name))
             }

@@ -260,6 +260,17 @@ struct AskEngineTests {
         #expect(engine.lastTrace.replaced == .noModelAnswer)
     }
 
+    @Test func traceRecordsFallbackResults() async throws {
+        let engine = AskEngine(apple: Self.noModel)
+        let local = Local(down: "Ollama isn't running", client: Script(answer: ""))
+        let a = try #require(await engine.ask("What's my net worth?", insights: insights, local: local))
+        #expect(a.provenance == .fallback)
+        #expect(engine.lastTrace.replaced == .noModelAnswer)
+        let calls = engine.lastTrace.calls
+        #expect(!calls.isEmpty && calls.allSatisfy(\.fallback))
+        #expect(calls.map(\.tool).contains("netWorth"))
+    }
+
     @Test func traceStartsOverWithEachQuestion() async throws {
         let engine = AskEngine(apple: Self.noModel)
         let local = Local(client: Script(call: Self.lastMonthsIncome, answer: "You took in $3,000.00 in November."))
