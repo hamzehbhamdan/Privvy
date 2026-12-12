@@ -22,6 +22,12 @@ public enum MoneyFormat {
         return signed ? "+" + body : body
     }
 
+    /// A transaction as lists show it, from its Plaid-sign amount: money in with a plus ("+$2,900.00"), money out
+    /// without a sign ("$12.00").
+    public static func transaction(_ amountCents: Cents, locale: Locale = .current) -> String {
+        amountCents < 0 ? string(-amountCents, signed: true, locale: locale) : string(amountCents, locale: locale)
+    }
+
     /// Short form for tight spaces: "$850", "$1.2K", "$12K", "$1.2M". Whole-dollar precision.
     public static func compact(_ cents: Cents, locale: Locale = .current) -> String {
         let symbol = locale.currencySymbol ?? "$"

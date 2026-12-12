@@ -381,7 +381,7 @@ struct MacTxnRow: Identifiable {
         account = ins.accountName(t.accountID)
         amount = t.amountCents
         isIn = t.amountCents < 0
-        amountText = isIn ? Fmt.money(-t.amountCents, signed: true) : Fmt.money(t.amountCents)
+        amountText = MoneyFormat.transaction(t.amountCents)
         hasNote = !(t.note ?? "").isEmpty
         var tags: [String] = []
         if t.pending { tags.append("Pending") }

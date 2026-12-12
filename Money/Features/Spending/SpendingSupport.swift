@@ -62,7 +62,7 @@ struct SpendingTxnRow: View {
                 tags
             }
             Spacer(minLength: 8)
-            Text(isIn ? Fmt.money(-txn.amountCents, signed: true) : Fmt.money(txn.amountCents))
+            Text(MoneyFormat.transaction(txn.amountCents))
                 .font(Typography.amount)
                 .foregroundStyle(isIn ? Theme.accent : Theme.ink)
         }

@@ -313,7 +313,7 @@ public struct AskData: Sendable {
             return AskResult(tool: AskToolName.findTransactions, source: source, detail: "No transactions match \(about) \(when). Answer: \(sentence)",
                              sentence: sentence, range: range)
         }
-        let list = result.rows.prefix(3).map { "- \(short($0.txn.day)) \($0.txn.displayMerchant) \(money($0.txn.amountCents))" }
+        let list = result.rows.prefix(3).map { "- \(short($0.txn.day)) \($0.txn.displayMerchant) \(MoneyFormat.transaction($0.txn.amountCents))" }
         let sentence = "I found \(count(result.count, noun)) for \(about) \(when), \(money(total)) in all. The most recent:\n" + list.joined(separator: "\n")
         return AskResult(tool: AskToolName.findTransactions, source: source,
                          // Counts and totals only: the model never sees individual transactions. The rows are for the person.

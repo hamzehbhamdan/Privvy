@@ -248,6 +248,14 @@ struct AskToolsTests {
         }
     }
 
+    /// A deposit is listed as the transaction list shows it, with a plus, never in the bank's sign.
+    @Test func aDepositIsListedAsMoneyIn() async {
+        let r = await AskTool.run("findTransactions", arguments: ["words": "acme payroll"], data: Self.data(), context: AskContext())
+        let sentence = r.sentence
+        #expect(sentence.contains("- Dec 1 Acme Payroll +$3,000.00"), "\(sentence)")
+        #expect(!sentence.contains("-$3,000.00"))
+    }
+
     // MARK: Without a model
 
     static let keywordAnswers: [(question: String, tool: String, text: String)] = [

@@ -36,6 +36,14 @@ import Foundation
         #expect(MoneyFormat.compact(0, locale: us) == "$0")
     }
 
+    /// Lists show money in with a plus and money out without a sign, from the Plaid sign.
+    @Test func transactionAmountAsListsShowIt() {
+        let us = Locale(identifier: "en_US")
+        #expect(MoneyFormat.transaction(-290_000, locale: us) == "+$2,900.00")
+        #expect(MoneyFormat.transaction(1_250, locale: us) == "$12.50")
+        #expect(MoneyFormat.transaction(0, locale: us) == "$0.00")
+    }
+
     @Test func parsesUserInput() {
         #expect(Cents(dollars: "1,234.5") == 123_450)
         #expect(Cents(dollars: "$12") == 1_200)
