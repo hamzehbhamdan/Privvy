@@ -155,7 +155,7 @@ public enum QueryParser {
 
     static func cents(_ text: String) -> Cents? {
         guard let d = Double(text.replacingOccurrences(of: ",", with: "")), d >= 0, d < 100_000_000 else { return nil }
-        return Cents((d * 100).rounded())
+        return Cents(dollars: d)
     }
 }
 

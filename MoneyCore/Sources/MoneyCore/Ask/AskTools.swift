@@ -56,7 +56,7 @@ public struct AskTool: Sendable {
             guard let n = value?.number else { return true }
             switch kind {
             case .integer: return value?.int != nil
-            case .number: return AskTool.cents(dollars: n) != nil
+            case .number: return Cents(dollars: n) != nil
             case .text, .choice: return true
             }
         }
@@ -97,9 +97,6 @@ public struct AskTool: Sendable {
     }
 
     static let named = Dictionary(uniqueKeysWithValues: all.map { ($0.name, $0) })
-
-    /// Dollars as whole cents; nil past what cents hold, or for a value that isn't a finite number.
-    public static func cents(dollars: Double) -> Cents? { Cents(exactly: (dollars * 100).rounded()) }
 
     /// The tools Apple Intelligence gets.
     public static var onDeviceTools: [AskTool] { all.filter(\.onDevice) }

@@ -341,8 +341,8 @@ public struct AskData: Sendable {
             }
             q.period = .between(dates(from.isEmpty ? "2000-01-01" : from, to.isEmpty ? today.iso : to, ctx))
         }
-        if let m = minDollars, m >= 0 { q.minCents = AskTool.cents(dollars: m) }
-        if let m = maxDollars, m >= 0 { q.maxCents = AskTool.cents(dollars: m) }
+        if let m = minDollars, m >= 0 { q.minCents = Cents(dollars: m) }
+        if let m = maxDollars, m >= 0 { q.maxCents = Cents(dollars: m) }
         return await findTransactions(query: q)
     }
 

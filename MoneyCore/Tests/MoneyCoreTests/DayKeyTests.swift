@@ -21,4 +21,14 @@ import Testing
         #expect(DayKey(iso: "2026-02-30") == nil)
         #expect(MonthKey(string: "2026-12")?.daysInMonth == 31)
     }
+
+    /// Dollars become cents in one place: rounded to the cent, and nil for what cents can't hold, such as a budget
+    /// typed with 20 digits, which used to stop the app.
+    @Test func dollarsToCents() {
+        #expect(Cents(dollars: 1_250.5) == 125_050)
+        #expect(Cents(dollars: 0.125) == 13)
+        #expect(Cents(dollars: 9e16) == 9_000_000_000_000_000_000)
+        #expect(Double("99999999999999999999").flatMap(Cents.init(dollars:)) == nil)
+        for dollars in [1e17, -1e300, .infinity, .nan] { #expect(Cents(dollars: dollars) == nil, "\(dollars)") }
+    }
 }

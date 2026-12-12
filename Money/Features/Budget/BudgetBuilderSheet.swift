@@ -179,11 +179,9 @@ struct BudgetBuilderSheet: View {
         Task { await app.saveBudget(plan); app.show("Budget saved") }
     }
 
-    /// "1,250" or "1250.50" to cents.
+    /// "1,250" or "1250.50" to cents; 0 for anything else, a number too big for cents included.
     static func cents(_ s: String) -> Cents {
-        let clean = s.filter { $0.isNumber || $0 == "." }
-        guard let d = Double(clean) else { return 0 }
-        return Cents((d * 100).rounded())
+        Double(s.filter { $0.isNumber || $0 == "." }).flatMap(Cents.init(dollars:)) ?? 0
     }
 }
 

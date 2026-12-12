@@ -57,7 +57,7 @@ enum SmartSearch {
 
     /// Pure: validates the model's answer and turns it into a query. Unknown categories and accounts are dropped,
     /// impossible dates fall back to no period, and a negative amount is dropped. Nil when an amount is one nothing
-    /// can count (`AskTool.cents(dollars:)`): the answer is unusable, as a tool call with that number is a bad request.
+    /// can count (`Cents(dollars:)`): the answer is unusable, as a tool call with that number is a bad request.
     static func query(from i: SearchIntent, insights: Insights) -> TransactionQuery? {
         let today = insights.today
         let known = Set(insights.ledger.categories.map(\.id))
@@ -65,9 +65,9 @@ enum SmartSearch {
         q.text = i.words.trimmingCharacters(in: .whitespacesAndNewlines)
         q.categoryIDs = i.categoryIDs.map { CategoryID($0) }.filter { known.contains($0) && $0 != .uncategorized }
         let amounts = [i.minDollars, i.maxDollars].compactMap { $0 }
-        guard amounts.allSatisfy({ AskTool.cents(dollars: $0) != nil }) else { return nil }
-        q.minCents = i.minDollars.flatMap { $0 >= 0 ? AskTool.cents(dollars: $0) : nil }
-        q.maxCents = i.maxDollars.flatMap { $0 >= 0 ? AskTool.cents(dollars: $0) : nil }
+        guard amounts.allSatisfy({ Cents(dollars: $0) != nil }) else { return nil }
+        q.minCents = i.minDollars.flatMap { $0 >= 0 ? Cents(dollars: $0) : nil }
+        q.maxCents = i.maxDollars.flatMap { $0 >= 0 ? Cents(dollars: $0) : nil }
         if let lo = q.minCents, let hi = q.maxCents, lo > hi { (q.minCents, q.maxCents) = (hi, lo) }
         q.direction = QueryDirection(rawValue: i.direction) ?? .any
         switch i.period {

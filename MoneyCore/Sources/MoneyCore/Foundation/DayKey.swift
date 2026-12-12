@@ -3,6 +3,12 @@ import Foundation
 /// Money is always integer cents. Never use Double for money.
 public typealias Cents = Int64
 
+extension Cents {
+    /// Dollars typed or written by a model, as whole cents: nil past what cents hold, or for a value that isn't a
+    /// finite number. Every dollars-to-cents reading goes through here.
+    public init?(dollars: Double) { self.init(exactly: (dollars * 100).rounded()) }
+}
+
 /// A calendar day with no time zone, stored as `yyyymmdd`.
 /// Plaid's `date` and `authorized_date` map straight onto this, which avoids time-zone drift.
 public struct DayKey: Hashable, Comparable, Codable, Sendable, CustomStringConvertible {
