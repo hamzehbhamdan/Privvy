@@ -7,12 +7,9 @@ import MoneyCore
 actor PriceHistory {
     static let shared = PriceHistory()
     static let sp500 = "^GSPC"
-    /// UserDefaults key for the Settings toggle that allows fetching prices for held tickers.
-    static let backfillKey = "investments.backfillPrices"
-
     /// Off until the user turns it on (Settings, or the prompt on the Investments chart).
     static var backfillEnabled: Bool {
-        AppProfile.defaults.object(forKey: backfillKey) as? Bool ?? false
+        AppProfile.defaults.object(forKey: SyncedSetting.backfillPrices.rawValue) as? Bool ?? false
     }
 
     private struct Cached: Codable {

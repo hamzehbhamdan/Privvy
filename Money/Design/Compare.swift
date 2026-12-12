@@ -4,7 +4,6 @@ import SwiftUI
 /// Which earlier period a card compares with: 1...12 months back, or 0 for the 12-month average.
 /// Shared by Spending and Budget so the choice follows you between them.
 enum Compare {
-    static let storageKey = "compare.monthsBack"
     static let average = 0
 
     static func label(_ back: Int, from month: MonthKey) -> String {

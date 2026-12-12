@@ -16,7 +16,7 @@ struct SettingsView: View {
     @State private var showResync = false
     @State private var confirmHistoryOff = false
     @State private var confirmClearHistory = false
-    @AppStorage(PriceHistory.backfillKey) private var backfillPrices = false
+    @AppStorage(SyncedSetting.backfillPrices.rawValue) private var backfillPrices = false
 
     var body: some View {
         @Bindable var lock = lock

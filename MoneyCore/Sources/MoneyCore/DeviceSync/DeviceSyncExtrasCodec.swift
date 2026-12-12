@@ -1,5 +1,20 @@
 import Foundation
 
+/// The settings kept in UserDefaults that are the same on both devices. Each raw value is the key the app reads and
+/// writes (`@AppStorage` included), spelled only here. Never change one: the choice made here would be lost, and the
+/// other device's would stop arriving.
+public enum SyncedSetting: String, CaseIterable, Sendable {
+    /// "Look up prices for my funds".
+    case backfillPrices = "investments.backfillPrices"
+    /// Investments' S&P 500 comparison switch.
+    case compareSP500 = "investments.compareSP500"
+    /// The earlier period Spending and Budget compare with.
+    case monthsBack = "compare.monthsBack"
+
+    /// The extra it syncs as.
+    public var extraKey: String { "setting/" + rawValue }
+}
+
 /// The values kept outside the store that sync (a few shared settings, dismissed rule suggestions, the person's
 /// reviewed place lists, and saved statement formats), as extras: one key each, canonical JSON bytes.
 ///
@@ -7,9 +22,6 @@ import Foundation
 /// it again gives the same bytes, no stamp moves on its own, and nothing ping-pongs between the devices. The app only
 /// reads and writes its stores; all encoding is here.
 public enum DeviceSyncExtrasCodec {
-    public static let backfillPricesKey = "setting/investments.backfillPrices"
-    public static let compareSP500Key = "setting/investments.compareSP500"
-    public static let monthsBackKey = "setting/compare.monthsBack"
     public static let dismissedPrefix = "dismissed/"
     public static let placeListPrefix = "placelist/"
     /// The saved statement layouts' folder: templates and investment layouts.
@@ -65,9 +77,9 @@ public enum DeviceSyncExtrasCodec {
 
     public static func encode(_ v: Values) -> [String: Data] {
         var out: [String: Data] = [:]
-        if let b = v.settings.backfillPrices { out[backfillPricesKey] = json(b) }
-        if let b = v.settings.compareSP500 { out[compareSP500Key] = json(b) }
-        if let n = v.settings.monthsBack { out[monthsBackKey] = json(n) }
+        if let b = v.settings.backfillPrices { out[SyncedSetting.backfillPrices.extraKey] = json(b) }
+        if let b = v.settings.compareSP500 { out[SyncedSetting.compareSP500.extraKey] = json(b) }
+        if let n = v.settings.monthsBack { out[SyncedSetting.monthsBack.extraKey] = json(n) }
         for key in v.dismissed where !key.isEmpty { out[dismissedPrefix + key] = json(true) }
         for (key, list) in v.placeLists where isPhraseKey(key) {
             out[placeListPrefix + key] = json(PlaceList(title: title(list.title, key: key), decisions: list.decisions))
@@ -82,9 +94,9 @@ public enum DeviceSyncExtrasCodec {
     /// Reads what it recognises. Unknown keys, wrongly typed values and broken JSON are left out, never guessed at.
     public static func decode(_ extras: [String: Data]) -> Values {
         var v = Values()
-        v.settings.backfillPrices = extras[backfillPricesKey].flatMap(bool)
-        v.settings.compareSP500 = extras[compareSP500Key].flatMap(bool)
-        v.settings.monthsBack = extras[monthsBackKey].flatMap { value(Int.self, $0) }
+        v.settings.backfillPrices = extras[SyncedSetting.backfillPrices.extraKey].flatMap(bool)
+        v.settings.compareSP500 = extras[SyncedSetting.compareSP500.extraKey].flatMap(bool)
+        v.settings.monthsBack = extras[SyncedSetting.monthsBack.extraKey].flatMap { value(Int.self, $0) }
         var templates: [StatementTemplate] = []
         var layouts: [ValueLayout] = []
         for (key, data) in extras {

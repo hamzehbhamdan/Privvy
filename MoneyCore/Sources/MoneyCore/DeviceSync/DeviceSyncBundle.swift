@@ -94,8 +94,7 @@ public struct DeviceSyncBundle: Codable, Sendable {
         // The three shared settings go as the extras codec reads them: only with a value of the right type, written as the
         // codec writes it (`encode(decode(e)) == e` for the app's own), whatever the caller hands over. The folders'
         // values are the codec's own encodings from the app's `collect`; they pass as given.
-        let settingKeys: Set = [DeviceSyncExtrasCodec.backfillPricesKey, DeviceSyncExtrasCodec.compareSP500Key,
-                                DeviceSyncExtrasCodec.monthsBackKey]
+        let settingKeys = Set(SyncedSetting.allCases.map(\.extraKey))
         for (key, value) in extras where EditKeys.isAllowedExtra(key) && !settingKeys.contains(key) {
             current[key] = value
         }

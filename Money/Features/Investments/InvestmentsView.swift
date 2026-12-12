@@ -268,8 +268,8 @@ struct InvestmentsView: View {
 /// the portfolio's time-weighted so deposits and withdrawals don't count.
 private struct InvestmentValueCard: View {
     @Environment(AppModel.self) private var app
-    @AppStorage("investments.compareSP500") private var compare = false
-    @AppStorage(PriceHistory.backfillKey) private var lookUpPrices = false
+    @AppStorage(SyncedSetting.compareSP500.rawValue) private var compare = false
+    @AppStorage(SyncedSetting.backfillPrices.rawValue) private var lookUpPrices = false
     @State private var range: NetWorthRange = .sixMonths
     @State private var closes: [IndexClose]?
     @State private var loading = false

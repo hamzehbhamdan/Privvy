@@ -33,9 +33,9 @@ enum DeviceSyncExtras {
     static func collect(app: AppModel) async throws -> SyncExtras {
         let d = AppProfile.defaults
         var v = DeviceSyncExtrasCodec.Values()
-        v.settings.backfillPrices = d.object(forKey: PriceHistory.backfillKey) as? Bool
-        v.settings.compareSP500 = d.object(forKey: compareSP500Key) as? Bool
-        v.settings.monthsBack = d.object(forKey: Compare.storageKey) as? Int
+        v.settings.backfillPrices = d.object(forKey: SyncedSetting.backfillPrices.rawValue) as? Bool
+        v.settings.compareSP500 = d.object(forKey: SyncedSetting.compareSP500.rawValue) as? Bool
+        v.settings.monthsBack = d.object(forKey: SyncedSetting.monthsBack.rawValue) as? Int
         v.dismissed = Set(d.stringArray(forKey: AppModel.dismissedSuggestionsKey) ?? [])
 
         var unknown = Set<String>(), locked = Set<String>()
@@ -73,9 +73,9 @@ enum DeviceSyncExtras {
     static func apply(_ extras: SyncExtras, app: AppModel) async throws {
         let v = DeviceSyncExtrasCodec.decode(extras.values)
         let d = AppProfile.defaults
-        set(v.settings.backfillPrices, forKey: PriceHistory.backfillKey, in: d)
-        set(v.settings.compareSP500, forKey: compareSP500Key, in: d)
-        set(v.settings.monthsBack, forKey: Compare.storageKey, in: d)
+        set(v.settings.backfillPrices, forKey: SyncedSetting.backfillPrices.rawValue, in: d)
+        set(v.settings.compareSP500, forKey: SyncedSetting.compareSP500.rawValue, in: d)
+        set(v.settings.monthsBack, forKey: SyncedSetting.monthsBack.rawValue, in: d)
         app.replaceDismissedSuggestions(v.dismissed)
 
         let matcher = app.syncedMerchantMatcher
@@ -117,14 +117,11 @@ enum DeviceSyncExtras {
         }
     }
 
-    /// `InvestmentsView`'s S&P 500 comparison switch.
-    private static let compareSP500Key = "investments.compareSP500"
-
     /// The three shared settings as they are now, to tell a change to one of them from any other default's.
     static func sharedSettingsSnapshot() -> [String] {
         let d = AppProfile.defaults
-        return [PriceHistory.backfillKey, compareSP500Key, Compare.storageKey].map { key in
-            d.object(forKey: key).map { String(describing: $0) } ?? "-"
+        return SyncedSetting.allCases.map { setting in
+            d.object(forKey: setting.rawValue).map { String(describing: $0) } ?? "-"
         }
     }
 
