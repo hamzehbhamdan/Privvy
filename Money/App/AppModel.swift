@@ -206,12 +206,9 @@ final class AppModel {
             rebuildEngine()
             if isDemo {
                 phase = .ready
-                if !(await enterDemo()) {
-                    // The demo wouldn't build: go back to the real data instead of sitting on an empty demo.
-                    switchSession(to: real)
-                    try await reload()
-                }
-                return
+                if await enterDemo() { return }
+                // The demo wouldn't build: go back to the real data instead of sitting on an empty demo.
+                switchSession(to: real)
             }
             try await reload()
             phase = .ready
