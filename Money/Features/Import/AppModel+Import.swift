@@ -36,8 +36,8 @@ extension AppModel {
                          template: StatementTemplate, fingerprint: String) async -> Bool {
         guard !isDemo else { show("End the demo to import statements."); return false }
         guard let lastDay = rows.map(\.day).max() else { return false }
-        // Taken once: a demo started meanwhile never gets the rest of the import.
-        let store = session.store
+        // Taken once, with the ledger it holds: a demo started meanwhile never gets the rest of the import.
+        let store = session.store, ledger = self.ledger
         do {
             var account: Account
             switch target {
@@ -109,7 +109,7 @@ extension AppModel {
     func importStatementValues(closing: (day: DayKey, cents: Cents), opening: (day: DayKey, cents: Cents)?,
                                into target: ImportTarget, layout: ValueLayout?, fingerprint: String) async -> Bool {
         guard !isDemo else { show("End the demo to import statements."); return false }
-        let store = session.store
+        let store = session.store, ledger = self.ledger
         do {
             var account: Account
             switch target {
