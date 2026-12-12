@@ -134,10 +134,6 @@ extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
     /// (`DeviceSyncCoordinator.savedStateWhileOff`).
     func savedStateWhileOff() -> DeviceSyncState? { core.savedStateWhileOff() }
 
-    /// The state a cycle works from, and how many changes were made outside one so far
-    /// (`DeviceSyncCoordinator.takeSnapshot`).
-    func takeSnapshot() -> (DeviceSyncState, Int)? { core.takeSnapshot() }
-
     /// Saves a state a cycle worked out, with any change made outside it meanwhile put back on top, returning once it's
     /// on disk, or throwing (`DeviceSyncCoordinator.commitNow`).
     func commitNow(_ s: DeviceSyncState, since seq: Int) async throws { try await core.commitNow(s, since: seq) }

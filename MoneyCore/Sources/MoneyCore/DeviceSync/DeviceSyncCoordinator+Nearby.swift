@@ -133,9 +133,10 @@ extension DeviceSyncCoordinator {
     /// other kind of device; and once bound, only from that device. (iCloud's are opened and queued by the iCloud
     /// cycle.)
     public func takesNearbyBundle(_ bundle: DeviceSyncBundle) -> Bool {
-        let member = SyncGroupRules.mayExchange(groupStatus())
+        // Sync on first: with it off, the group status would load the saved state.
+        guard isFromThePeer(bundle) else { return false }
+        return SyncGroupRules.mayExchange(groupStatus())
             && (keyring?.group?.members ?? []).contains { $0.engineID == bundle.deviceID && $0.role == bundle.role }
-        return member && isFromThePeer(bundle)
     }
 
     /// Whether a member's bundle opened from iCloud goes to the merge, under the rules Nearby's keep too: sync is on,

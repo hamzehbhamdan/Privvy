@@ -34,12 +34,15 @@ extension DeviceSyncCoordinatorTests {
         #expect(mac.core.takesNearbyBundle(bundle))
         mac.setMode(.off)
         #expect(!mac.core.takesNearbyBundle(bundle))
+        // Turned away before anything reads the saved state.
+        mac.core.state = nil
+        #expect(!mac.core.takesNearbyBundle(bundle) && mac.core.state == nil)
     }
 
     /// The Mac lets in the iPhone it's bound to at once, without the gate, and turns away any other, and any device
     /// that isn't an iPhone. Let go by a new code (and no iPhone holding its place), another iPhone is decided behind
-    /// the gate: one that bound the Mac while it waited turns it away. With nothing in its way, its binding is decided before the reply: the records
-    /// start over for it, saved.
+    /// the gate: one that bound the Mac while it waited turns it away. With nothing in its way, its binding is decided
+    /// before the reply: the records start over for it, saved.
     @Test func admitPhoneLetsInTheBoundPhoneAndDecidesAnotherBehindTheGate() async throws {
         let world = try await DeviceSyncSimulationTests.groupWorld(.nearby)
         let (phone, mac) = (world.phone, world.mac)

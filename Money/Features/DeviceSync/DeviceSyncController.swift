@@ -167,7 +167,6 @@ final class DeviceSyncController {
     @ObservationIgnored var filesUnreadableThisCycle = false
     /// Beside the store: the real profile's, or the sync test profile's (`AppProfile`).
     @ObservationIgnored lazy var files: DeviceSyncFiles? = try? AppProfile.deviceSyncFiles()
-    var keyrings: any SyncKeyringStore { core.keyrings }
     /// The keyring as last read or written (nil before the first read, or after a read failed: read again).
     /// Observed: Settings' restore row waits on it (an iPhone's first unlock).
     var keyringRead: Result<SyncKeyring?, Error>? {
@@ -233,11 +232,6 @@ final class DeviceSyncController {
     var peerView: DeviceSyncPeerView {
         get { core.peerView }
         set { core.peerView = newValue }
-    }
-    /// Which iPhone this Mac lets in before it's bound to one (`core`'s).
-    var peerGate: NearbyPeerGate {
-        get { core.peerGate }
-        set { core.peerGate = newValue }
     }
     @ObservationIgnored var inbox: [Inbound] = []
     /// Bundles merged while the phone was locked, to merge again once it's unlocked (`holdForUnlock`).

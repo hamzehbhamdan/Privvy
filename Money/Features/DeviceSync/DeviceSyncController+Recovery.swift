@@ -226,7 +226,7 @@ extension DeviceSyncController {
 
         // 4. Sync's records, carrying on the old main's engine and session, and this device's iCloud deletes still
         // owed (an Off before the restore may have left some).
-        guard let (current, seq) = takeSnapshot() else { throw ControllerError.notReady }
+        guard let (current, seq) = core.takeSnapshot() else { throw ControllerError.notReady }
         var restored = Self.continuing(DeviceSyncRestore.initialState(fromMainBundle: mainBundle, now: now,
                                                                       extras: written, owed: current.iCloudOwed),
                                        from: mainBundle)
