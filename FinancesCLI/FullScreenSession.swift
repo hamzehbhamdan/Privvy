@@ -367,7 +367,7 @@ final class FullScreenSession {
         } else {
             switch views[view] {
             case .empty: lines = []
-            case .payload(let payload): lines = rendered(payload, room)
+            case .payload(let payload): lines = CLIFormat.lines(payload, width: room, color: color)
             case .message(let line): lines = CLIScreenText.wrap(line, to: room)
             }
         }
@@ -404,7 +404,7 @@ final class FullScreenSession {
                 }
                 lines += echo
             case .payload(let payload):
-                lines += CLISessionText.answer(payload, columns: room, color: color)
+                lines += CLIFormat.lines(payload, width: room, color: color)
             case .line(let line):
                 lines += CLIScreenText.wrap(line, to: room)
             case .text(let text):
@@ -415,17 +415,6 @@ final class FullScreenSession {
             }
         }
         return (lines, newest)
-    }
-
-    private func rendered(_ payload: CLIPayload, _ width: Int?) -> [String] {
-        Self.lines(CLIFormat.render(payload, as: .table, color: color, width: width))
-    }
-
-    /// Text as lines, without the line break that ends it.
-    private static func lines(_ text: String) -> [String] {
-        var lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-        if lines.last == "" { lines.removeLast() }
-        return lines
     }
 
     private func redraw() {

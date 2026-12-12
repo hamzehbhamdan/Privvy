@@ -20,6 +20,17 @@ public enum CLIFormat {
         }
     }
 
+    /// `payload`'s table as the session draws it, line by line, without the break that ends the last. With a number
+    /// for `width` (Inline's window, Full screen's pane), prose wraps at spaces and a table is fitted, never wrapped,
+    /// so no row breaks in two.
+    public static func lines(_ payload: CLIPayload, width: Int?, color: Bool, locale: Locale = .current,
+                             now: Date = Date(), timeZone: TimeZone = .current) -> [String] {
+        var lines = render(payload, as: .table, locale: locale, color: color, now: now, timeZone: timeZone, width: width)
+            .split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        if lines.last == "" { lines.removeLast() }
+        return lines
+    }
+
     /// Colour only for tables going to a terminal, and not when the person said no: `--no-color`, a `NO_COLOR` that
     /// isn't empty (no-color.org), or `TERM=dumb`.
     public static func wantsColor(output: CLIOutput, noColorFlag: Bool, environment: [String: String],

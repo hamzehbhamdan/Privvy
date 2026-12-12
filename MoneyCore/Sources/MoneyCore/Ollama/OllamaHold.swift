@@ -45,8 +45,6 @@ public final class OllamaHold {
         self.client = client
     }
 
-    public var isBusy: Bool { status.isBusy }
-
     /// `holder` needs the model from now on; `release` when done, whether the load worked or not.
     public func hold(_ holder: Holder) {
         holders.insert(holder)
@@ -88,21 +86,16 @@ public final class OllamaHold {
                     throw error
                 }
                 // Stopped while it loaded (Esc in `finances`): nothing failed. Ollama may finish the load anyway, so
-                // the model counts as Finances' own and is unloaded once nothing needs it.
-                took(model)
+                // the model counts as Finances' own. If everything that needed it let go meanwhile (the chat closed
+                // while it loaded), it's unloaded now: `release` found nothing to unload then, and nothing will use it.
+                loadedByUs = model
+                if holders.isEmpty { Task { await stop() } }
                 throw error
             }
             // Finished: the caller is about to use the model, so it stays even if the chat closed meanwhile.
             loadedByUs = model
         }
         status = .ready(model)
-    }
-
-    /// A stopped load may still finish in Ollama. If everything that needed the model let go meanwhile (the chat
-    /// closed while it loaded), it's unloaded now: `release` found nothing to unload then, and nothing will use it.
-    private func took(_ model: String) {
-        loadedByUs = model
-        if holders.isEmpty { Task { await stop() } }
     }
 
     /// Runs a start or a load of Ollama's with `busy` showing. Stopped (the task was cancelled), nothing failed: what

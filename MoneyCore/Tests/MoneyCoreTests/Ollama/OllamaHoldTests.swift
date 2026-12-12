@@ -154,7 +154,7 @@ struct OllamaHoldTests {
         b.cancel()
         await #expect(throws: CancellationError.self) { try await b.value }
         #expect(hold.status == .ready("m"))
-        #expect(!hold.isBusy)
+        #expect(!hold.status.isBusy)
     }
 
     /// The same for starting Ollama: a second start stopped after the first finished leaves the status as it is.

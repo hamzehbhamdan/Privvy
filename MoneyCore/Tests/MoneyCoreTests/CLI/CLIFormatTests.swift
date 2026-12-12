@@ -656,4 +656,53 @@ struct CLIFormatFitTests {
         #expect(Self.render(payload, width: widest, color: true)
                 == Self.inColumns(Self.render(payload, width: nil, color: true)))
     }
+
+    // MARK: The session's lines
+
+    private let prose = CLIPayload.answer(CLIAnswer(
+        demo: false, question: "Where did my groceries go?",
+        answer: "You spent $1,234.56 at Whole Foods Market in November, $210.00 more than in October. That merchant "
+            + "is your biggest grocery spend this year, ahead of Trader Joe's.\n- Whole Foods Market: $1,234.56\n"
+            + "- Trader Joe's: $456.78 across eleven separate visits",
+        answeredBy: "ollama:gemma4:26b",
+        sources: [CLISource(title: "Spending", detail: "November by merchant, groceries only", value: "$1,234.56")],
+        followUps: ["How does that compare with the same month last year?"], exports: [], files: [],
+        note: "October's figure leaves out one pending purchase that hasn't settled yet."))
+
+    private func words(_ lines: [String]) -> [String] {
+        lines.joined(separator: " ").split(whereSeparator: { $0 == " " }).map(String.init)
+    }
+
+    /// Inline at 40 columns: the answer wraps at 39, breaking only at spaces (no "merchan" / "t is"), and every word
+    /// is still there, in order. With colour too: the codes take no room.
+    @Test func anAnswerWrapsAtSpacesToTheWindow() {
+        for color in [false, true] {
+            let whole = Self.render(prose, width: nil, color: color)
+            let lines = CLIFormat.lines(prose, width: 39, color: color, locale: CLIFormatTests.en,
+                                        now: CLIFormatTests.now, timeZone: CLIFormatTests.tz)
+            for line in lines { #expect(CLIScreenText.width(line) <= 39, "\(line)") }
+            let plain = { (s: String) in s.replacingOccurrences(of: "\u{1B}\\[[0-9;]*m", with: "",
+                                                                 options: .regularExpression) }
+            #expect(words(lines.map(plain)) == words(plain(whole).split(separator: "\n").map(String.init)))
+            // More lines than the answer has, blank ones included (without the empty one after its last break).
+            #expect(lines.count > whole.split(separator: "\n", omittingEmptySubsequences: false).count - 1)
+        }
+    }
+
+    /// A table is never wrapped into broken rows: it's fitted to the width, as Full screen fits its views.
+    @Test func aTableIsFittedNotWrapped() {
+        let payload = CLIPayload.transactions(CLITransactions(
+            demo: false, from: "2026-12-01", to: "2026-12-09", count: 1, matched: 1, truncated: false,
+            spendingCents: 1_234_567, incomeCents: 0, transactions: [
+                CLITransaction(id: "t", day: "2026-12-08", account: "Everyday Checking", accountID: "a",
+                               merchant: "Comcast Cable Communications Northern Illinois Area Payments",
+                               name: "COMCAST", amountCents: -1_234_567, category: "Utilities", categoryID: "c",
+                               pending: false, note: nil),
+            ]))
+        let lines = CLIFormat.lines(payload, width: 39, color: false, locale: CLIFormatTests.en,
+                                    now: CLIFormatTests.now, timeZone: CLIFormatTests.tz)
+        let fitted = Self.render(payload, width: 39)
+        #expect(lines.joined(separator: "\n") + "\n" == fitted)
+        #expect(lines[0].hasPrefix("Date") && lines[1].hasSuffix("-$12,345.67"))
+    }
 }

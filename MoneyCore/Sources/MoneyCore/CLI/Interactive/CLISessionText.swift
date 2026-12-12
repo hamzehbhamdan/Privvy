@@ -76,22 +76,6 @@ public enum CLISessionText {
         return CLILine("Saved: \(picker.label(row)) \(picker.value(row)).", .good).printed(color: color)
     }
 
-    /// What Ask sent, as lines at most `columns` wide (Inline: one less than the window; Full screen: its pane). Prose
-    /// is wrapped at spaces, as the terminal would otherwise break it mid-word; a table is fitted to `columns` (see
-    /// `CLITable.fit`) and never wrapped, so no row breaks in two.
-    public static func answer(_ payload: CLIPayload, columns: Int, color: Bool, locale: Locale = .current,
-                              now: Date = Date(), timeZone: TimeZone = .current) -> [String] {
-        lines(CLIFormat.render(payload, as: .table, locale: locale, color: color, now: now, timeZone: timeZone,
-                               width: columns))
-    }
-
-    /// Text as lines, without the line break that ends it.
-    private static func lines(_ text: String) -> [String] {
-        var lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-        if lines.last == "" { lines.removeLast() }
-        return lines
-    }
-
     /// `✓ <look>. Switch any time with /look.`
     public static func lookChosen(_ look: CLILook, color: Bool) -> String {
         CLILine("✓ \(look.title). Switch any time with /look.").printed(color: color)

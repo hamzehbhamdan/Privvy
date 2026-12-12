@@ -239,7 +239,7 @@ final class InlineSession {
                 log.add(.payload(data))
                 // Wrapped at spaces to the window, as /help is, so the terminal doesn't break words in two.
                 let columns = max(20, terminal.size.width - 1)
-                printAbove(CLISessionText.answer(data, columns: columns, color: color) + [""])
+                printAbove(CLIFormat.lines(data, width: columns, color: color) + [""])
             } else {
                 let line = failure ?? CLISessionText.failure("Finances sent an empty answer.", color: color)
                 log.add(.line(line))
@@ -249,7 +249,7 @@ final class InlineSession {
         case .output, nil:
             if let data = response.data {
                 // `.max`: laid out in terminal columns, with nothing dropped; the terminal wraps a wide table.
-                printAbove(Self.lines(CLIFormat.render(data, as: .table, color: color, width: .max)) + [""])
+                printAbove(CLIFormat.lines(data, width: .max, color: color) + [""])
             } else {
                 printAbove([failure ?? CLISessionText.failure("Finances sent an empty answer.", color: color), ""])
             }
@@ -274,13 +274,6 @@ final class InlineSession {
 
     private func summaryLine(_ summary: CLISummary, _ budget: CLIBudget?) -> String {
         CLISessionText.summary(summary, budget: budget, locale: .current, timeZone: .current, now: Date(), color: color)
-    }
-
-    /// Text as lines, without the line break that ends it.
-    private static func lines(_ text: String) -> [String] {
-        var lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-        if lines.last == "" { lines.removeLast() }
-        return lines
     }
 
     // MARK: Drawing

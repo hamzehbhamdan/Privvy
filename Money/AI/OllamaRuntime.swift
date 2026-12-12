@@ -113,12 +113,12 @@ final class OllamaRuntime {
         do {
             let version = try await client.version()
             models = try await client.models()
-            if !hold.isBusy { hold.status = hold.loadedByUs.map { .ready($0) } ?? .running(version) }
+            if !hold.status.isBusy { hold.status = hold.loadedByUs.map { .ready($0) } ?? .running(version) }
             // The first time, pick the biggest model that fits comfortably in this Mac's memory.
             if model == nil || !choices.contains(where: { $0.name == model }) { model = Self.pick(from: choices) ?? model }
         } catch {
             models = []
-            if !hold.isBusy { hold.status = installed ? .stopped : .notInstalled }
+            if !hold.status.isBusy { hold.status = installed ? .stopped : .notInstalled }
         }
     }
 

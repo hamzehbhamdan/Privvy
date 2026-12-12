@@ -98,11 +98,8 @@ public enum CLIDemo {
     private static func typed(_ text: String, _ n: Int) -> String { String(text.prefix(n)) }
 
     private static func table(_ payload: CLIPayload, color: Bool, width: Int? = nil) -> [String] {
-        let text = CLIFormat.render(payload, as: .table, locale: Script.locale, color: color, now: Script.now,
-                                    timeZone: Script.timeZone, width: width)
-        var lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-        if lines.last == "" { lines.removeLast() }
-        return lines
+        CLIFormat.lines(payload, width: width, color: color, locale: Script.locale, now: Script.now,
+                        timeZone: Script.timeZone)
     }
 
     private static func status(_ activity: CLIActivity) -> String {
