@@ -10,6 +10,30 @@ struct CLIScreenTextTests {
         #expect(CLIScreenText.width("é…") == 2)
     }
 
+    /// Terminal columns, by the wcwidth rules: marks and joiners take none; East Asian wide characters and emoji
+    /// (a ZWJ family or a flag is one) take two.
+    @Test func widthIsCountedInTerminalColumns() {
+        let cases: [(String, Int)] = [
+            ("a", 1), ("e\u{301}", 1), ("\u{301}", 0), ("\u{200D}", 0), ("\u{FE0F}", 0), ("漢", 2), ("Ａ", 2),
+            ("한", 2), ("☕", 2), ("👨‍👩‍👧", 2), ("🇺🇸", 2), ("❤", 1), ("❤️", 2), ("1️⃣", 2), ("…", 1), ("─", 1),
+            ("Joe's Café ☕", 13), ("\u{1B}[1m漢字\u{1B}[0m", 4),
+        ]
+        for (text, columns) in cases { #expect(CLIScreenText.width(text) == columns, "\(text)") }
+    }
+
+    /// Clipping, padding and wrapping count columns too: a wide character that doesn't fit isn't split.
+    @Test func clipPadAndWrapCountColumns() {
+        #expect(CLIScreenText.clip("漢字漢字", to: 5) == "漢字…")
+        #expect(CLIScreenText.clip("漢字漢字", to: 4) == "漢…")
+        #expect(CLIScreenText.pad("漢字漢字", to: 4) == "漢… ")
+        #expect(CLIScreenText.pad("☕", to: 3) == "☕ ")
+        #expect(CLIScreenText.wrap("漢字 漢字 漢字", to: 6) == ["漢字", "漢字", "漢字"])
+        #expect(CLIScreenText.wrap("漢字漢字漢字", to: 5) == ["漢字", "漢字", "漢字"])
+        #expect(CLIScreenText.wrap("☕ coffee ☕ coffee", to: 9) == ["☕ coffee", "☕ coffee"])
+        // A row's description column is a column, not a Character count.
+        #expect(CLIScreenText.reflow("  漢字  does a thing that wraps", to: 20) == ["  漢字  does a thing", "        that wraps"])
+    }
+
     @Test func clipKeepsStylesBalanced() {
         #expect(CLIScreenText.clip("\u{1B}[1mabcdef\u{1B}[0m", to: 4) == "\u{1B}[1mabc…\u{1B}[0m")
         #expect(CLIScreenText.clip("abcdef", to: 4) == "abc…")

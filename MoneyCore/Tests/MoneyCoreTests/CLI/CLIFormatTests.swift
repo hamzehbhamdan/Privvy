@@ -201,6 +201,14 @@ struct CLIFormatTests {
         #expect(Set(offsets).count == 1)
     }
 
+    /// One-shot output stays as it always was: laid out by Character, byte for byte (the session counts columns).
+    @Test func oneShotTablesStillCountCharacters() {
+        let out = CLIFormat.render(transactions([tx(merchant: "Joe's Café ☕", amount: -500),
+                                                 tx(merchant: "Plain", amount: -500)]),
+                                   as: .table, locale: Self.en, now: Self.now, timeZone: Self.tz)
+        #expect(out.contains("Joe's Café ☕  Dining") && out.contains("Plain         Dining"))
+    }
+
     @Test func maskShownAsDots() {
         let out = CLIFormat.render(.accounts(CLISamples.payloadAccounts), as: .table, locale: Self.en)
         #expect(out.contains("•••• 1234"))
@@ -628,9 +636,13 @@ struct CLIFormatFitTests {
         #expect(Self.render(payload, width: nil, color: true) == pinned)
     }
 
+    /// One-shot output counts Characters; with a width, a table counts columns, so the "☕" in the transactions sample
+    /// takes two and one fewer space follows it. That's the only difference a width makes to a table that fits.
+    static func inColumns(_ text: String) -> String { text.replacingOccurrences(of: "☕ ", with: "☕") }
+
     @Test func aWideEnoughWidthDropsNothing() {
         for type in ["budget", "accounts", "transactions"] {
-            #expect(render(type, width: 300) == render(type, width: nil))
+            #expect(render(type, width: 300) == Self.inColumns(render(type, width: nil)))
         }
     }
 
@@ -640,7 +652,8 @@ struct CLIFormatFitTests {
         let payload = try #require(Self.all.first { $0.name == name }).payload
         let natural = Self.render(payload, width: nil)
         let widest = natural.split(separator: "\n").map { CLIScreenText.width(String($0)) }.max() ?? 0
-        #expect(Self.render(payload, width: widest) == natural)
-        #expect(Self.render(payload, width: widest, color: true) == Self.render(payload, width: nil, color: true))
+        #expect(Self.render(payload, width: widest) == Self.inColumns(natural))
+        #expect(Self.render(payload, width: widest, color: true)
+                == Self.inColumns(Self.render(payload, width: nil, color: true)))
     }
 }

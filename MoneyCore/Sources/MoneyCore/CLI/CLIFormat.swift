@@ -7,6 +7,8 @@ public enum CLIFormat {
 
     /// `payload` as `output`. Tables use the app's words, with days and times on the clock of `timeZone` as of `now`;
     /// `color` adds terminal colour to them (see `wantsColor`). JSON and CSV keep the codes, and never take colour.
+    /// `width`, for the session: tables are fitted to that many terminal columns, and other lines wrap to it (`.max`
+    /// counts columns and fits nothing). Nil, for one-shot output: laid out by Character, byte for byte as always.
     public static func render(_ payload: CLIPayload, as output: CLIOutput, locale: Locale = .current,
                               color: Bool = false, now: Date = Date(), timeZone: TimeZone = .current,
                               width: Int? = nil) -> String {

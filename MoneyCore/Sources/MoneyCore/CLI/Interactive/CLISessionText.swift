@@ -125,14 +125,13 @@ public enum CLISessionText {
     public static func help(color: Bool, look: CLILook = .inline) -> String {
         var lines = [CLILine("Commands", .bold)]
         for entry in CLISessionCommands.menu {
-            lines.append(CLILine("  " + ("/" + entry.name).padding(toLength: 14, withPad: " ", startingAt: 0)
-                                 + entry.summary))
+            lines.append(CLILine("  " + CLIScreenText.pad("/" + entry.name, to: 14) + entry.summary))
         }
         lines += [.blank, CLILine("Keys", .bold)]
         let keys = look == .inline ? inlineKeys : fullScreenKeys
-        let keyWidth = keys.map(\.0.count).max() ?? 0
+        let keyWidth = keys.map { CLIScreenText.width($0.0) }.max() ?? 0
         for (key, does) in keys {
-            lines.append(CLILine("  " + key.padding(toLength: keyWidth + 2, withPad: " ", startingAt: 0) + does))
+            lines.append(CLILine("  " + CLIScreenText.pad(key, to: keyWidth + 2) + does))
         }
         lines += [.blank, CLILine("/help <command> says more about one command, for example /help tx.", .dim)]
         return lines.map { $0.printed(color: color) }.joined(separator: "\n")

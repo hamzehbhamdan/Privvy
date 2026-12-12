@@ -30,6 +30,31 @@ struct CLIInlineScreenTests {
         }
     }
 
+    /// Columns counted by hand for these lines: the CJK characters and the emoji take two, everything else one.
+    static func columns(_ s: String) -> Int {
+        s.replacingOccurrences(of: "\u{1B}\\[[0-9;]*m", with: "", options: .regularExpression)
+            .reduce(0) { $0 + ("漢字☕".contains($1) ? 2 : 1) }
+    }
+
+    /// A line with CJK and an emoji, at 80 and 60 columns: the box keeps its right border at the window's edge, and
+    /// the cursor sits after the last character, counted in columns.
+    @Test(arguments: [80, 60])
+    func wideCharactersKeepTheBoxAndTheCursor(width: Int) {
+        var s = CLIInlineScreen()
+        let text = "Paid 漢字 for coffee ☕ at Joe's"
+        type(&s, text)
+        for color in [false, true] {
+            let f = s.frame(width: width, color: color)
+            for line in f.lines[0 ..< 3] { #expect(Self.columns(line) == width, "\(line)") }
+            #expect(f.cursorColumn == 4 + Self.columns(text))
+        }
+        // Longer than the box: what shows still ends inside it, with the cursor at the end of the text.
+        type(&s, String(repeating: " 漢字☕", count: 20))
+        let f = s.frame(width: width, color: false)
+        #expect(Self.columns(f.lines[1]) == width)
+        #expect((f.cursorColumn ?? width) <= width - 2)
+    }
+
     @Test func noEscapesWithoutColor() {
         var s = CLIInlineScreen()
         type(&s, "/s")

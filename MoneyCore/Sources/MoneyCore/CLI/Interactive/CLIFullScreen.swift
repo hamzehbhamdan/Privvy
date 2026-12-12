@@ -187,10 +187,7 @@ public struct CLIFullScreen: Equatable, Sendable {
         lines.append("├" + rule(Self.listWidth) + "┴" + rule(rightWidth) + "┤")
 
         // "│ › " takes four columns; one is kept free before the right border.
-        let room = width - 6
-        let chars = Array(editor.text).map(CLIScreenText.drawable)
-        let start = max(0, editor.cursor - (room - 1))
-        let shown = String(chars[start ..< min(chars.count, start + room)])
+        let (shown, cursorColumn) = CLIScreenText.editorView(editor.text, cursor: editor.cursor, room: width - 6)
         let askSpans: [CLISpan]
         if shown.isEmpty, focus != .ask {
             askSpans = [CLISpan("Ask anything…", .dim)]
@@ -206,7 +203,7 @@ public struct CLIFullScreen: Equatable, Sendable {
 
         let typing = focus == .ask
         return CLIFrame(lines: lines, cursorRow: typing ? askRow : nil,
-                        cursorColumn: typing ? 4 + editor.cursor - start : nil)
+                        cursorColumn: typing ? 4 + cursorColumn : nil)
     }
 
     /// While busy or noting something, the hint row says so instead of how to use the keys.
@@ -227,10 +224,10 @@ public struct CLIFullScreen: Equatable, Sendable {
         var out: [String]
         if onSettingsWithPicker, let p = picker {
             out = [CLILine("Settings", .bold).printed(color: color), ""]
-            let labelWidth = CLISettingsPicker.Row.allCases.map { p.label($0).count }.max() ?? 0
+            let labelWidth = CLISettingsPicker.Row.allCases.map { CLIScreenText.width(p.label($0)) }.max() ?? 0
             for row in CLISettingsPicker.Row.allCases {
                 let selected = row == p.row
-                let label = p.label(row).padding(toLength: labelWidth, withPad: " ", startingAt: 0)
+                let label = CLIScreenText.pad(p.label(row), to: labelWidth)
                 let value = selected ? "‹ \(p.value(row)) ›" : p.value(row)
                 out.append(CLILine((selected ? "❯ " : "  ") + label + "  " + value, selected ? .bold : nil)
                     .printed(color: color))

@@ -1,4 +1,5 @@
-// Plain-text tables for the terminal: columns split by two spaces, numbers flush right, widths counted by Character.
+// Plain-text tables for the terminal: columns split by two spaces, numbers flush right. Widths are counted by Character
+// with no width (one-shot output, byte for byte as it always was), and in terminal columns once fitted to one.
 // Lines are runs of text with an optional style; colour, when on, wraps a run's text once it has been made safe.
 import Foundation
 
@@ -82,9 +83,9 @@ struct CLITable {
         rows.append((cells: cells, styles: styles.compactMapValues { $0 }))
     }
 
-    /// Asks for lines no wider than `width` (nil: no limit, and nothing changes): columns named in `order` are
-    /// dropped, first to last, until the table fits. If it still doesn't, the widest text (left-aligned) column is
-    /// narrowed a Character at a time, the leftmost when two are as wide, its longer cells cut and ending in "…".
+    /// Asks for lines no wider than `width` columns (nil: no limit, and nothing changes): columns named in `order`
+    /// are dropped, first to last, until the table fits. If it still doesn't, the widest text (left-aligned) column is
+    /// narrowed a column at a time, the leftmost when two are as wide, its longer cells cut and ending in "…".
     /// A column is never narrower than its title, and money and numbers (right-aligned) are never cut, so a table
     /// that still doesn't fit is left to the caller's clip.
     mutating func fit(_ width: Int?, dropping order: [String]) {
@@ -96,7 +97,8 @@ struct CLITable {
     func lines() -> [CLILine] {
         let header = columns.map { Self.clean($0.title) }
         let body = rows.map { row in columns.indices.map { $0 < row.cells.count ? Self.clean(row.cells[$0]) : "" } }
-        var widths = columns.indices.map { c in ([header[c]] + body.map { $0[c] }).map(\.count).max() ?? 0 }
+        func measure(_ s: String) -> Int { fitWidth == nil ? s.count : CLIScreenText.width(s) }
+        var widths = columns.indices.map { c in ([header[c]] + body.map { $0[c] }).map(measure).max() ?? 0 }
         var shown = Array(columns.indices)
         if let limit = fitWidth {
             func total() -> Int { shown.map { widths[$0] }.reduce(0, +) + 2 * max(0, shown.count - 1) }
@@ -105,7 +107,7 @@ struct CLITable {
             }
             while total() > limit {
                 var widest: Int?
-                for c in shown where columns[c].align == .left && widths[c] > header[c].count {
+                for c in shown where columns[c].align == .left && widths[c] > measure(header[c]) {
                     if widest.map({ widths[c] > widths[$0] }) ?? true { widest = c }
                 }
                 guard let c = widest else { break }
@@ -116,8 +118,8 @@ struct CLITable {
             var spans: [CLISpan] = []
             for (n, c) in shown.enumerated() {
                 if n > 0 { spans.append(CLISpan("  ")) }
-                let cell = Self.cut(cells[c], to: widths[c])
-                let gap = CLISpan(String(repeating: " ", count: widths[c] - cell.count))
+                let cell = fitWidth == nil ? cells[c] : Self.cut(cells[c], to: widths[c])
+                let gap = CLISpan(String(repeating: " ", count: widths[c] - measure(cell)))
                 if columns[c].align == .right { spans.append(gap) }
                 spans.append(CLISpan(cell, style(c)))
                 if columns[c].align == .left { spans.append(gap) }
@@ -143,12 +145,17 @@ struct CLITable {
     static let pending = " (pending)", hidden = " (hidden)"
     static let marks = [pending, hidden]
 
-    /// `text` in at most `width` Characters: longer text keeps its start, without the spaces at its end, and "…",
-    /// then its mark (see `marks`) when there's room for a Character of the name too.
+    /// `text` in at most `width` columns: longer text keeps its start, without the spaces at its end, and "…", then
+    /// its mark (see `marks`) when there's room for a Character of the name too.
     static func cut(_ text: String, to width: Int) -> String {
-        guard text.count > width else { return text }
+        guard CLIScreenText.width(text) > width else { return text }
         let mark = marks.first { text.hasSuffix($0) && $0.count + 2 <= width } ?? ""
-        let kept = text.dropLast(mark.count).prefix(max(0, width - 1 - mark.count))
+        var kept = "", used = 0
+        for c in text.dropLast(mark.count) {
+            used += CLIScreenText.columns(c)
+            if used > width - 1 - mark.count { break }
+            kept.append(c)
+        }
         return String(kept.reversed().drop { $0 == " " }.reversed()) + "…" + mark
     }
 

@@ -248,7 +248,8 @@ final class InlineSession {
             log.add(.blank)
         case .output, nil:
             if let data = response.data {
-                printAbove(Self.lines(CLIFormat.render(data, as: .table, color: color)) + [""])
+                // `.max`: laid out in terminal columns, with nothing dropped; the terminal wraps a wide table.
+                printAbove(Self.lines(CLIFormat.render(data, as: .table, color: color, width: .max)) + [""])
             } else {
                 printAbove([failure ?? CLISessionText.failure("Finances sent an empty answer.", color: color), ""])
             }

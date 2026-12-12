@@ -1,5 +1,6 @@
-// Text measuring for the session's screen. Width is counted in Characters, as CLITable counts it; the only
-// zero-width things are the `ESC [ … m` style codes the CLI adds itself. This is the one place that logic lives.
+// Text measuring for the session's screen. Width is counted in terminal columns (`columns`, the wcwidth rules), as
+// CLITable counts it in a pane; the `ESC [ … m` style codes the CLI adds itself take none. This is the one place that
+// logic lives.
 import Foundation
 
 public struct CLIFrame: Equatable, Sendable {
@@ -26,29 +27,55 @@ public enum CLIScreenText {
         return j - i + 1
     }
 
+    /// The terminal columns `c` takes, by the wcwidth rules: none for a Character made only of marks and format
+    /// characters (a combining mark, a zero-width joiner, a variation selector); two for an East Asian wide or
+    /// fullwidth character and for an emoji (a ZWJ family or a flag is one Character); one for anything else.
+    public static func columns(_ c: Character) -> Int {
+        let scalars = c.unicodeScalars
+        guard let base = scalars.first(where: { !isZeroWidth($0) }) else { return 0 }
+        if base.properties.isEmojiPresentation || (base.properties.isEmoji && scalars.contains("\u{FE0F}")) { return 2 }
+        return wide.contains { $0.contains(base.value) } ? 2 : 1
+    }
+
+    private static func isZeroWidth(_ s: Unicode.Scalar) -> Bool {
+        switch s.properties.generalCategory {
+        case .nonspacingMark, .enclosingMark, .format: true
+        default: (0x1160 ... 0x11FF).contains(s.value)   // Hangul vowels and finals, drawn with the syllable's start
+        }
+    }
+
+    /// East Asian Wide and Fullwidth, as wcwidth groups them.
+    private static let wide: [ClosedRange<UInt32>] = [
+        0x1100 ... 0x115F, 0x2329 ... 0x232A, 0x2E80 ... 0x303E, 0x3041 ... 0x33FF, 0x3400 ... 0x4DBF,
+        0x4E00 ... 0x9FFF, 0xA000 ... 0xA4CF, 0xAC00 ... 0xD7A3, 0xF900 ... 0xFAFF, 0xFE10 ... 0xFE19,
+        0xFE30 ... 0xFE6F, 0xFF00 ... 0xFF60, 0xFFE0 ... 0xFFE6, 0x20000 ... 0x2FFFD, 0x30000 ... 0x3FFFD,
+    ]
+
     public static func width(_ s: String) -> Int {
         let chars = Array(s)
         var n = 0, i = 0
         while i < chars.count {
-            if let len = styleCode(chars, at: i) { i += len } else { n += 1; i += 1 }
+            if let len = styleCode(chars, at: i) { i += len } else { n += columns(chars[i]); i += 1 }
         }
         return n
     }
 
-    /// At most `width` columns: longer text is cut and ends in "…"; a style left open is closed.
+    /// At most `width` columns: longer text is cut and ends in "…" (a wide character that doesn't fit before it is
+    /// left out whole); a style left open is closed.
     public static func clip(_ s: String, to width: Int) -> String {
         guard width > 0 else { return "" }
         guard Self.width(s) > width else { return s }
         let chars = Array(s)
         var out = "", open = false, shown = 0, i = 0
-        while i < chars.count, shown < width - 1 {
+        while i < chars.count {
             if let len = styleCode(chars, at: i) {
                 let code = String(chars[i ..< i + len])
                 out += code
                 open = code != reset && code != "\u{1B}[m"
                 i += len
             } else {
-                out.append(chars[i]); shown += 1; i += 1
+                guard shown + columns(chars[i]) <= width - 1 else { break }
+                out.append(chars[i]); shown += columns(chars[i]); i += 1
             }
         }
         out += "…"
@@ -90,15 +117,19 @@ public enum CLIScreenText {
         var rest = cells[...]
         var room = width
         while !rest.isEmpty {
-            var take: Int
-            if rest.count <= room {
-                take = rest.count
-            } else {
+            // The cells that fit in `room` columns; at least one, so a character wider than the line still moves on.
+            var fit = 0, used = 0
+            for cell in rest {
+                used += columns(cell.c)
+                if used > room { break }
+                fit += 1
+            }
+            var take = max(fit, 1)
+            if fit < rest.count {
                 // The last space that leaves something on this line and the rest of the word for the next.
                 let start = rest.startIndex
                 let shown = rest.prefix { $0.c == " " }.count
-                take = room
-                var j = room
+                var j = fit
                 while j > shown {
                     if rest[start + j].c == " " { take = j; break }
                     j -= 1
@@ -165,19 +196,37 @@ public enum CLIScreenText {
         return out
     }
 
-    /// Where an indented row's description starts: after the first gap of two or more spaces that follows its first
-    /// word. Nil for a row without one.
+    /// The column where an indented row's description starts: after the first gap of two or more spaces that follows
+    /// its first word. Nil for a row without one.
     private static func descriptionColumn(_ cells: [Character]) -> Int? {
         var i = cells.prefix { $0 == " " }.count
         while i < cells.count {
             if cells[i] == " ", i + 1 < cells.count, cells[i + 1] == " " {
                 var j = i
                 while j < cells.count, cells[j] == " " { j += 1 }
-                return j < cells.count ? j : nil
+                return j < cells.count ? cells[..<j].reduce(0) { $0 + columns($1) } : nil
             }
             i += 1
         }
         return nil
+    }
+
+    /// What an input line shows in `room` columns, with the cursor (a Character index) in view and one column kept
+    /// for it, and the cursor's column within what shows. A Character that can't be drawn shows as "·".
+    public static func editorView(_ text: String, cursor: Int, room: Int) -> (shown: String, cursorColumn: Int) {
+        let chars = Array(text).map(drawable)
+        var start = min(cursor, chars.count), before = 0
+        while start > 0, before + columns(chars[start - 1]) <= room - 1 {
+            start -= 1
+            before += columns(chars[start])
+        }
+        var shown = "", used = 0
+        for c in chars[start...] {
+            used += columns(c)
+            if used > room { break }
+            shown.append(c)
+        }
+        return (shown, before)
     }
 
     /// A Character that holds a control scalar (C0, C1) or a bidi formatting scalar is drawn as "·", so what the

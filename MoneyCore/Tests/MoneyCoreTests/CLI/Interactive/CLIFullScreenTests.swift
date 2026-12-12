@@ -182,6 +182,38 @@ struct CLIFullScreenTests {
 
     // MARK: Ask row and cursor
 
+    /// A Transactions pane with an emoji merchant, a CJK lock text and a CJK question, at 80 columns (and at 60, as
+    /// the chooser's demo draws it): every line is exactly the width in columns, and the cursor is after the text.
+    @Test(arguments: [80, 60])
+    func wideCharactersKeepTheFrameAndTheCursor(width: Int) {
+        var s = sample()
+        s.lockText = "漢字 Unlocked until 3:14 AM"
+        let payload = CLIPayload.transactions(CLITransactions(
+            demo: false, from: "2026-12-01", to: "2026-12-09", count: 2, matched: 2, truncated: false,
+            spendingCents: 1_750, incomeCents: 0, transactions: [
+                CLITransaction(id: "a", day: "2026-12-08", account: "Checking", accountID: "a",
+                               merchant: "Joe's Café ☕☕", name: "JOE", amountCents: -500, category: "Dining",
+                               categoryID: "c", pending: false, note: nil),
+                CLITransaction(id: "b", day: "2026-12-07", account: "Checking", accountID: "a",
+                               merchant: "Plain", name: "PLAIN", amountCents: -1_250, category: "Dining",
+                               categoryID: "c", pending: false, note: nil),
+            ]))
+        let room = CLIFullScreen.paneWidth(width) - 1
+        s.content = CLIFormat.render(payload, as: .table, locale: Locale(identifier: "en_US"), width: room)
+            .split(separator: "\n").map(String.init)
+        s.focus = .ask
+        let question = "漢字 coffee ☕?"
+        type(&s, question)
+        for color in [false, true] {
+            let f = s.frame(width: width, height: 20, color: color, enforceMinimum: false)
+            for line in f.lines { #expect(CLIInlineScreenTests.columns(line) == width, "\(line)") }
+            #expect(f.cursorColumn == 4 + CLIInlineScreenTests.columns(question))
+        }
+        // In the pane, the amounts of both rows end in the same column.
+        let rows = s.content.filter { $0.hasPrefix("Dec") }
+        #expect(rows.count == 2 && Set(rows.map(CLIInlineScreenTests.columns)).count == 1)
+    }
+
     @Test func cursorIsInsideTheAskRowWhenAskIsFocused() {
         var s = sample()
         #expect(s.frame(width: 100, height: 30, color: false).cursorRow == nil)

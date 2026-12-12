@@ -101,10 +101,10 @@ public struct CLIInlineScreen: Equatable, Sendable {
 
         var below: [String] = []
         if let p = picker {
-            let labelWidth = CLISettingsPicker.Row.allCases.map { p.label($0).count }.max() ?? 0
+            let labelWidth = CLISettingsPicker.Row.allCases.map { CLIScreenText.width(p.label($0)) }.max() ?? 0
             for row in CLISettingsPicker.Row.allCases {
                 let selected = row == p.row
-                let label = p.label(row).padding(toLength: labelWidth, withPad: " ", startingAt: 0)
+                let label = CLIScreenText.pad(p.label(row), to: labelWidth)
                 let value = selected ? "‹ \(p.value(row)) ›" : p.value(row)
                 below.append(fit([CLISpan((selected ? "❯ " : "  ") + label + "  " + value, selected ? .bold : nil)]))
             }
@@ -113,7 +113,7 @@ public struct CLIInlineScreen: Equatable, Sendable {
             let at = min(menuIndex, max(0, entries.count - 1))
             let first = max(0, at - (Self.menuRows - 1))
             for i in first ..< min(entries.count, first + Self.menuRows) {
-                let name = ("/" + entries[i].name).padding(toLength: 14, withPad: " ", startingAt: 0)
+                let name = CLIScreenText.pad("/" + entries[i].name, to: 14)
                 let selected = i == at
                 below.append(fit([CLISpan((selected ? "❯ " : "  ") + name + entries[i].summary, selected ? .bold : .dim)]))
             }
@@ -125,10 +125,7 @@ public struct CLIInlineScreen: Equatable, Sendable {
         }
 
         // " › " takes three columns after the border, and one is kept free before the right border.
-        let room = width - 6
-        let chars = Array(editor.text).map(CLIScreenText.drawable)
-        let start = max(0, editor.cursor - (room - 1))
-        let shown = String(chars[start ..< min(chars.count, start + room)])
+        let (shown, cursorColumn) = CLIScreenText.editorView(editor.text, cursor: editor.cursor, room: width - 6)
         let rule = String(repeating: "─", count: width - 2)
         let middle = printed([CLISpan("│", .dim), CLISpan(" "), CLISpan("›", .bold), CLISpan(" " + shown)])
         let box = [
@@ -136,6 +133,6 @@ public struct CLIInlineScreen: Equatable, Sendable {
             CLIScreenText.pad(middle, to: width - 1) + printed([CLISpan("│", .dim)]),
             printed([CLISpan("╰" + rule + "╯", .dim)]),
         ]
-        return CLIFrame(lines: box + below, cursorRow: 1, cursorColumn: 4 + editor.cursor - start)
+        return CLIFrame(lines: box + below, cursorRow: 1, cursorColumn: 4 + cursorColumn)
     }
 }

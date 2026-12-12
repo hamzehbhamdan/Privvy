@@ -91,8 +91,8 @@ extension CLISessionText {
             ("Lock Finances after", list(AppLockAfter.allCases.map(\.label))),
             ("Save CLI questions", "On or Off: whether questions asked here go into Ask history"),
         ]
-        let width = rows.map(\.0.count).max() ?? 0
-        let table = rows.map { "  " + $0.0.padding(toLength: width + 2, withPad: " ", startingAt: 0) + $0.1 }
+        let width = rows.map { CLIScreenText.width($0.0) }.max() ?? 0
+        let table = rows.map { "  " + CLIScreenText.pad($0.0, to: width + 2) + $0.1 }
         return (["Usage: /settings", ""] + opens + [""] + table + [
             "",
             "Only Finances › Settings turns Access on. With CLI unlock lasts Off,",
