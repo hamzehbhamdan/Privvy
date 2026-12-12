@@ -11,9 +11,6 @@ extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
         files.map { DeviceSyncState.read(from: $0.state) }
     }
 
-    @discardableResult
-    func saveStateFile(_ state: DeviceSyncState) -> Task<Void, Error> { enqueueSave(state) }
-
     func deleteJournalFile() throws {
         if let files { try DeviceSyncJournal.delete(at: files.journal) }
     }
@@ -92,8 +89,6 @@ extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
 
     func undoWasChanged() { refreshUndo() }
 
-    func addWasRefused(_ refusal: SyncGroupRules.AddRefusal, joining m: SyncMember) { refuseAdd(refusal, joining: m) }
-
     func strayDeviceIsForgotten() { strayDeviceSeen = false }
 
     func strayBundleIgnored() {
@@ -127,7 +122,7 @@ extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
 
     /// Saves in order, off the main actor. `DeviceSyncState.save` writes with the store's protection class.
     @discardableResult
-    private func enqueueSave(_ s: DeviceSyncState) -> Task<Void, Error> {
+    func saveStateFile(_ s: DeviceSyncState) -> Task<Void, Error> {
         guard let url = files?.state else { return Task<Void, Error> {} }
         let previous = saveChain
         let task = Task.detached(priority: .utility) {
