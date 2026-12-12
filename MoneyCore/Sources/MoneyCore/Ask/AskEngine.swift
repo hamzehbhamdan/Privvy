@@ -86,7 +86,8 @@ public final class AskEngine {
         self.apple = apple
     }
 
-    /// Answers `raw` and adds it to the chat. Nil when there was nothing to ask, or another question is being answered.
+    /// Answers `raw` and adds it to the chat. Nil when there was nothing to ask, another question is being answered, or
+    /// the question was stopped (its task cancelled: Esc in `finances`, or it hung up).
     /// `local`: the person's own model, when it's turned on (Mac). It answers first; if it can't, Apple Intelligence
     /// or the worked-out answer does, with a note saying so.
     /// `history`: where the chat is saved after each answer (nil saves nothing).
@@ -120,6 +121,17 @@ public final class AskEngine {
         }
         // Why the person's own model didn't answer; shown at once, and kept with whatever answers instead.
         var note: String?
+        // Stopped (the task was cancelled: Esc in `finances`, or it hung up), as checked after each awaited step: the
+        // question stays, marked stopped, with no answer. Nothing it found counts, the model session is dropped so a
+        // half-finished turn never reaches the model, and nothing is saved.
+        func stop() {
+            update {
+                $0.note = nil
+                $0.pending = false
+                $0.stopped = true
+            }
+            session = nil
+        }
 
         let answer: AskAnswer
         if let talk = SmallTalk.classify(question), !(talk == .acknowledgement && Self.asked(before)) {
@@ -132,32 +144,43 @@ public final class AskEngine {
         } else if let local, local.usable,
                   case .answered(let text, let results, let model) = await askOwnModel(question, data: data, named: named, local: local,
                                                                                     note: { n in note = n; update { $0.note = n } }),
-                  !wantsFile || results.contains(where: { $0.export != nil }) {
+                  !Task.isCancelled, !wantsFile || results.contains(where: { $0.export != nil }) {
             remember(results, for: id)
             let text = Self.exportAnswer(results) ?? text
             answer = AskAnswer(text: text, provenance: .localModel(model), recap: Self.recap(text, results: results),
                                sources: Self.sources(for: text, results: results),
                                charts: Array(results.compactMap(\.chart).suffix(2)), exports: Self.exports(results))
-        } else if !wantsFile, let r = await AskFallback.chart(question, data: data), let chart = r.chart {
+        } else if Task.isCancelled {
+            stop(); return nil
+        } else if !wantsFile, let r = await AskFallback.chart(question, data: data), !Task.isCancelled,
+                  let chart = r.chart {
             // A plain chart request: draw it and describe it from the same numbers, so the words can't disagree.
             answer = AskAnswer(text: r.sentence, provenance: .computed, recap: r.sentence, charts: [chart], note: note)
+        } else if Task.isCancelled {
+            stop(); return nil
         } else if apple.isAvailable, let r = await askApple(question, for: id, data: data, range: range),
+                  !Task.isCancelled,
                   let text = Self.exportAnswer(r.results) ?? (wantsFile ? nil : checked(r.text, results: r.results)) {
             remember(r.results, for: id)
             answer = AskAnswer(text: text, provenance: .appleModel, recap: Self.recap(text, results: r.results),
                                sources: Self.sources(for: text, results: r.results),
                                charts: Array(r.results.compactMap(\.chart).suffix(2)), exports: Self.exports(r.results), note: note)
+        } else if Task.isCancelled {
+            stop(); return nil
         } else if wantsFile {
             // No model made the file: read the request from the question (and, for "export those", the one before).
             let r = await data.export(what: "", format: "", words: "", category: "", account: "", investment: "", from: "", to: "",
                                       context: AskContext(question: question, range: range, previous: previousQuestion))
+            if Task.isCancelled { stop(); return nil }
             remember([r], for: id)
             answer = AskAnswer(text: r.sentence, provenance: .computed, recap: r.sentence, exports: Self.exports([r]), note: note)
-        } else if let r = await AskFallback.answer(question, data: data, range: range) {
+        } else if let r = await AskFallback.answer(question, data: data, range: range), !Task.isCancelled {
             remember(r.results, for: id)
             answer = AskAnswer(text: r.text, provenance: .fallback, recap: Self.recap(r.text, results: r.results),
                                sources: Self.sources(for: r.text, results: r.results), charts: r.results.compactMap(\.chart),
                                note: note)
+        } else if Task.isCancelled {
+            stop(); return nil
         } else {
             let available = apple.isAvailable
             answer = AskAnswer(text: available ? "I couldn't answer that just now. Try asking in a different way." : AskFallback.help,
@@ -171,9 +194,10 @@ public final class AskEngine {
         return answer
     }
 
-    /// Saves the chat's answered questions, unless there's nothing in it but small talk.
+    /// Saves the chat's answered questions, unless there's nothing in it but small talk. A stopped question is never
+    /// saved.
     private func save(to history: (any AskChatSaving)?) {
-        let done = messages.filter { !$0.pending }
+        let done = messages.filter { !$0.pending && !$0.stopped }
         guard let history, let first = done.first, done.contains(where: { !$0.smallTalk }) else { return }
         history.save(SavedChat(id: chatID, title: ChatArchive<AskMessage>.title(for: first.question),
                                started: started, updated: Date(), messages: done))
@@ -204,6 +228,7 @@ public final class AskEngine {
         let name = local.name
         do {
             let (model, think) = try await local.prepare()
+            try Task.checkCancellation()  // stopped while it loaded: the model isn't asked
             var data = data
             data.engine = .ollama(model)
             let history = messages.dropLast().filter { !$0.recap.isEmpty && !$0.pending && !$0.smallTalk }
@@ -242,9 +267,9 @@ public final class AskEngine {
         }.joined(separator: " ")
     }
 
-    /// The question before the one being answered, for "export those".
+    /// The question before the one being answered, for "export those". A stopped one doesn't count.
     private var previousQuestion: String? {
-        messages.dropLast().last { !$0.smallTalk && !$0.pending }?.question
+        messages.dropLast().last { !$0.smallTalk && !$0.pending && !$0.stopped }?.question
     }
 
     /// An answer that made a file says what's in it in the app's own words, so a model can't promise a file that
@@ -383,7 +408,8 @@ public final class AskEngine {
                 guard messages.contains(where: { $0.id == message }) else { self.session = nil; return nil }
                 exchangesInSession += 1
                 return (text, log.drain())
-            } catch AskModelError.contextFull {
+            } catch AskModelError.contextFull where !Task.isCancelled {
+                // Stopped meanwhile: no second try.
                 self.session = nil
                 continue
             } catch {

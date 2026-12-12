@@ -326,6 +326,40 @@ struct AskEngineTests {
         #expect(cleared.asked.lists.last == ["How much did I spend last month?"])
     }
 
+    /// Where a chat is saved: keeps every save.
+    final class Saved: AskChatSaving {
+        var chats: [SavedChat<AskMessage>] = []
+        func save(_ chat: SavedChat<AskMessage>) { chats.append(chat) }
+    }
+
+    /// A question stopped while the person's own model loads (Esc in `finances`) stays in the chat, marked stopped,
+    /// with no answer or note. Nothing else answers it (Apple Intelligence here must not be asked), nothing is saved,
+    /// and the next question is answered as usual and saved without it.
+    @Test func aStoppedQuestionStaysUnansweredAndIsntSaved() async throws {
+        let engine = AskEngine(apple: Apple())
+        let saved = Saved()
+        let answers = Script(call: Self.lastMonthsIncome, answer: "You took in $3,000.00 in November.")
+        let stopping = Local(client: answers, loading: { withUnsafeCurrentTask { $0?.cancel() } })
+        let insights = insights
+        let stopped = await Task {
+            await engine.ask("How much did I earn last month?", insights: insights, local: stopping, history: saved)
+        }.value
+        #expect(stopped == nil)
+        let m = try #require(engine.messages.last)
+        #expect(m.stopped)
+        #expect(!m.pending)
+        #expect(m.answer.isEmpty)
+        #expect(m.note == nil)
+        #expect(!engine.thinking)
+        #expect(saved.chats.isEmpty)
+
+        let next = try #require(await engine.ask("How much did I earn last month?", insights: insights,
+                                                 local: Local(client: answers), history: saved))
+        #expect(next.provenance == .localModel("gemma4:26b"))
+        #expect(engine.messages.count == 2)
+        #expect(saved.chats.last?.messages.map(\.stopped) == [false])
+    }
+
     /// A short follow-up keeps the dates of the answer before it.
     @Test func aFollowUpKeepsTheLastDates() async throws {
         let engine = AskEngine(apple: Self.noModel)

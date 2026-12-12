@@ -116,6 +116,14 @@ public struct AskMessage: Identifiable, Equatable, Codable, Sendable {
     /// before it was recorded still open.
     public var unanswered: Bool? = nil
     public var pending = true
+    /// True when the question was stopped before it was answered (Esc in `finances`): it stays in the chat with no
+    /// answer, and it's never saved.
+    public var stopped: Bool {
+        get { stoppedFlag == true }
+        set { stoppedFlag = newValue ? true : nil }
+    }
+    /// `stopped` as it's kept: optional, so chats saved before it existed still open.
+    var stoppedFlag: Bool? = nil
 
     /// The saved fields for an answer. The flags above are how saved chats record its provenance.
     mutating func apply(_ a: AskAnswer) {
