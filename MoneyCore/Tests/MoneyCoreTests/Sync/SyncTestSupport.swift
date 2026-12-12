@@ -33,9 +33,13 @@ actor InMemorySyncStore: SyncStore {
         if var t = transactions[id] { change(&t); transactions[id] = t }
     }
 
-    private var syncingItems: Set<String> = []
-    func beginItemSync(_ itemID: String) -> Bool { syncingItems.insert(itemID).inserted }
-    func endItemSync(_ itemID: String) { syncingItems.remove(itemID) }
+    private var syncingItems: [String: SyncMode] = [:]
+    func beginItemSync(_ itemID: String, mode: SyncMode) -> SyncMode? {
+        if let holder = syncingItems[itemID] { return holder }
+        syncingItems[itemID] = mode
+        return nil
+    }
+    func endItemSync(_ itemID: String) { syncingItems[itemID] = nil }
 
     func loadItems() async throws -> [Item] { items.values.sorted { $0.id < $1.id } }
     func upsertItem(_ item: Item) async throws { items[item.id] = item }

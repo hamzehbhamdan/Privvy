@@ -75,7 +75,7 @@ struct SyncRobustnessTests {
         while !(await gate.isWaiting) { await Task.yield() }
         let second = try await engine.sync(itemID: item.id)
         guard case .failed(let message) = second.result else { Issue.record("expected failed, got \(second.result)"); return }
-        #expect(message.contains("Already syncing"))
+        #expect(message == "Already syncing. Try again in a moment.")
         let reset = try await engine.resetAccount("acc_checking", itemID: item.id)
         guard case .failed = reset.result else { Issue.record("expected failed"); return }
 
@@ -108,7 +108,7 @@ struct SyncRobustnessTests {
         guard case .failed(let message) = try #require(refused.outcomes.only).result else {
             Issue.record("expected the background refresh to be refused"); return
         }
-        #expect(message.contains("Already syncing"))
+        #expect(message == "Already syncing. Try again in a moment.")
         await gate.release()
         #expect(try #require(await first.value.outcomes.only).result == .success)
 
@@ -120,6 +120,36 @@ struct SyncRobustnessTests {
         // Once it's done, the other engine syncs the bank from that cursor and finds nothing new.
         let after = await background.syncAll(mode: .light)
         #expect(after.outcomes.only?.result == .success && after.newTransactions == 0)
+    }
+
+    /// A Sync that meets the background refresh on a bank skips that bank and says so: the refresh is a light sync, so
+    /// the bank's full sync is still to come. The Sync after it runs in full.
+    @Test func aSyncRefusedForTheBackgroundRefreshSaysSo() async throws {
+        let mock = MockPlaidAPI(today: TestWorld.today)
+        let store = InMemorySyncStore()
+        let vault = InMemoryVault()
+        let gate = SleepGate()
+        let utc = TimeZone(identifier: "UTC")!
+        let app = SyncEngine(api: mock, store: store, vault: vault, now: { TestWorld.noon }, sleep: { _ in }, timeZone: utc)
+        let background = SyncEngine(api: mock, store: store, vault: vault, now: { TestWorld.noon },
+                                    sleep: { _ in await gate.wait() }, timeZone: utc)
+        let token = try await mock.sandboxCreatePublicToken(institutionID: "ins_lakeshore", products: ["transactions"])
+        let item = try await app.completeLink(publicToken: token, institutionID: "ins_lakeshore", institutionName: "Lakeshore")
+
+        // The background refresh waits out a rate limit on the bank; the app's Sync runs meanwhile.
+        await mock.enqueueFailure(.rateLimited, on: .accountsGet)
+        let refresh = Task { await background.syncAll(mode: .light) }
+        while !(await gate.isWaiting) { await Task.yield() }
+        for refused in [await app.syncAll(mode: .full).outcomes.only, await app.syncAll(mode: .rebuild).outcomes.only] {
+            let outcome = try #require(refused)
+            #expect(outcome.itemID == item.id && outcome.newTransactions == 0)
+            #expect(outcome.result == .failed(message: "Already syncing in the background, so it was skipped. Try again in a moment."))
+        }
+        #expect(await store.applyCalls.isEmpty)
+        await gate.release()
+        _ = await refresh.value
+
+        #expect(try #require(await app.syncAll(mode: .full).outcomes.only).result == .success)
     }
 
     @Test func emptyInvestmentAnswerKeepsStoredTrades() async throws {

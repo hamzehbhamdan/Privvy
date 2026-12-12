@@ -3,9 +3,10 @@ import Foundation
 /// What SyncEngine needs from storage. StoreActor (SwiftData) implements it; tests use an in-memory fake.
 /// Every method is one atomic write. Values only: never SwiftData objects.
 public protocol SyncStore: Sendable {
-    /// Claims an item for a Plaid sync: false while one runs, from any engine writing this store (the app's and the
-    /// background refresh's), so two syncs of a bank never overlap. A claim is ended with `endItemSync`.
-    func beginItemSync(_ itemID: String) async -> Bool
+    /// Claims an item for a Plaid sync in `mode`, for any engine writing this store (the app's and the background
+    /// refresh's), so two syncs of a bank never overlap. Nil when the claim is taken; while another sync holds the item,
+    /// nothing is claimed and that sync's mode is returned. A claim is ended with `endItemSync`.
+    func beginItemSync(_ itemID: String, mode: SyncMode) async -> SyncMode?
     func endItemSync(_ itemID: String) async
 
     func loadItems() async throws -> [Item]

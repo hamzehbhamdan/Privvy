@@ -108,12 +108,16 @@ public actor SyncEngine {
 
     /// One sync of an item at a time, whichever engine runs it (`SyncStore.beginItemSync`): two runs on one item would
     /// each apply the pages they fetched from the same cursor, and the later save would put back an older cursor, status
-    /// or a pending row the newer pages had replaced.
+    /// or a pending row the newer pages had replaced. A refused sync does nothing for that bank, and its message says
+    /// when the background refresh (a light sync) holds it, so a Sync it skipped is known to be worth repeating.
     private func syncItem(_ original: Item, mode: SyncMode, deadline: Date?,
                           onlyAccounts: Set<String>? = nil) async -> (ItemSyncOutcome, Bool) {
-        guard await store.beginItemSync(original.id) else {
+        if let holder = await store.beginItemSync(original.id, mode: mode) {
+            let message = holder == .light
+                ? "Already syncing in the background, so it was skipped. Try again in a moment."
+                : "Already syncing. Try again in a moment."
             return (ItemSyncOutcome(itemID: original.id, institutionName: original.institutionName,
-                                    result: .failed(message: "Already syncing. Try again in a moment."), newTransactions: 0), false)
+                                    result: .failed(message: message), newTransactions: 0), false)
         }
         let result = await syncClaimed(original, mode: mode, deadline: deadline, onlyAccounts: onlyAccounts)
         await store.endItemSync(original.id)

@@ -29,6 +29,19 @@ struct StoreActorTests {
         #expect(a.currentIncludesPending == .yes && a.historyStatus == .drift && a.historyReliableFrom == DayKey(2025, 6, 1))
     }
 
+    /// One claim per item: a second is refused with the holder's mode, other items aren't held, and an ended claim frees
+    /// the item.
+    @Test func itemSyncClaimNamesTheSyncHoldingIt() async throws {
+        let s = try StoreFx.makeStore()
+        #expect(await s.beginItemSync("a", mode: .light) == nil)
+        #expect(await s.beginItemSync("a", mode: .full) == .light)
+        #expect(await s.beginItemSync("a", mode: .rebuild) == .light)
+        #expect(await s.beginItemSync("b", mode: .full) == nil)
+        await s.endItemSync("a")
+        #expect(await s.beginItemSync("a", mode: .full) == nil)
+        #expect(await s.beginItemSync("a", mode: .light) == .full)
+    }
+
     @Test func syncAppliesRowsAndCursorTogether() async throws {
         let s = try await StoreFx.seeded()
         try await s.applyTransactionSync(itemID: "item1", added: [StoreFx.txn("a"), StoreFx.txn("b")], modified: [], removedIDs: [], nextCursor: "c1")
@@ -374,7 +387,7 @@ private struct EditedBeforeCategorizing: LedgerStore, SyncStore {
     func loadNetWorthDays() async throws -> [NetWorthDay] { try await base.loadNetWorthDays() }
     func deleteAll() async throws { try await base.deleteAll() }
 
-    func beginItemSync(_ itemID: String) async -> Bool { await base.beginItemSync(itemID) }
+    func beginItemSync(_ itemID: String, mode: SyncMode) async -> SyncMode? { await base.beginItemSync(itemID, mode: mode) }
     func endItemSync(_ itemID: String) async { await base.endItemSync(itemID) }
     func loadItems() async throws -> [Item] { try await base.loadItems() }
     func upsertItem(_ item: Item) async throws { try await base.upsertItem(item) }
