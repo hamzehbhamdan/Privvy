@@ -40,7 +40,7 @@ enum SmartSearch {
 
     /// Understands a search. The built-in parser reads amounts, dates and direction exactly; when Apple Intelligence
     /// is available it fills the gaps and cleans up merchant words (`QueryMerge`). If the model fails, or its version
-    /// finds nothing while the parser's does, the parser's reading is used.
+    /// finds nothing in the transactions list (`TransactionFilter`) while the parser's does, the parser's reading is used.
     static func interpret(_ text: String, insights: Insights) async -> Outcome {
         let parsed = QueryParser.parse(text, today: insights.today, categories: insights.ledger.categories)
         guard AIAvailability.isAvailable, let intent = await ask(text, insights: insights),
@@ -49,10 +49,7 @@ enum SmartSearch {
         }
         let merged = QueryMerge.combine(parsed: parsed, model: model, request: text, accounts: insights.ledger.accounts)
         guard merged != parsed else { return Outcome(query: parsed, usedModel: false) }
-        let name = { (id: CategoryID) in insights.category(id).name }
-        let rows = insights.summary.rows
-        if TransactionSearch.run(merged, rows: rows, today: insights.today, categoryName: name).count == 0,
-           TransactionSearch.run(parsed, rows: rows, today: insights.today, categoryName: name).count > 0 {
+        if TransactionFilter(query: merged).run(insights).count == 0, TransactionFilter(query: parsed).run(insights).count > 0 {
             return Outcome(query: parsed, usedModel: false)
         }
         return Outcome(query: merged, usedModel: true)
