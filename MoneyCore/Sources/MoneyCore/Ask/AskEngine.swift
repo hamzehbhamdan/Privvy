@@ -270,11 +270,13 @@ public final class AskEngine {
             }
             let (shown, why) = check(outcome.text, results: outcome.results, ownModel: true)
             guard let text = shown else {
-                lastTrace.replaced = .madeUpFigure
+                lastTrace.replaced = why ?? .madeUpFigure
                 note("\(name)'s answer had figures that didn't come from your data, so it isn't shown.")
                 return .failed
             }
-            if text != outcome.text { lastTrace.replaced = why ?? .madeUpFigure }
+            // Only a reason `check` gave is recorded: the tools' own sentences standing in for a guess, or a caveat
+            // added after the model's words, aren't a made-up figure.
+            if let why { lastTrace.replaced = why }
             return .answered(text, outcome.results, model: model)
         } catch {
             progress = nil

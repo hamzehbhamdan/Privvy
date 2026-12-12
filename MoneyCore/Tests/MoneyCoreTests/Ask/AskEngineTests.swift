@@ -677,6 +677,29 @@ struct AskEngineTests {
         #expect(engine.lastTrace.calls.map(\.tool) == ["income", "calculate"] && engine.lastTrace.calls.allSatisfy { !$0.refused })
     }
 
+    // MARK: What the trace says was replaced
+
+    /// A guess about which places count is shown in the tools' own words, and a combined answer gets a caveat added
+    /// after the model's words. Neither is a made-up figure, so the trace records no replacement.
+    @Test func aPassThroughOrAnAddedCaveatIsNotAMadeUpFigure() async throws {
+        let bottle = OllamaToolCall(name: "spending", arguments: ["what": "Blue Bottle", "period": "thisYear", "per": "total"])
+        let engine = AskEngine(apple: Self.noModel)
+        let guess = Steps([bottle], answer: "You spent $55.00 at Blue Bottle.")
+        let a = try #require(await engine.ask("How much did I spend at Blue Bottle this year?", insights: insights, local: Local(client: guess)))
+        #expect(a.text.hasPrefix("I can't be sure I found every Blue Bottle purchase."), "\(a.text)")
+        #expect(engine.lastTrace.replaced == nil, "\(String(describing: engine.lastTrace.replaced))")
+
+        let both = Steps([bottle, Self.lastMonthsIncome], answer: "You spent $55.00 at Blue Bottle and took in $3,000.00 in November.")
+        let b = try #require(await engine.ask("How much at Blue Bottle this year, and what I earned last month?", insights: insights, local: Local(client: both)))
+        #expect(b.text.hasPrefix("You spent $55.00 at Blue Bottle and took in $3,000.00 in November.\nWhich places count as Blue Bottle is my best guess."), "\(b.text)")
+        #expect(engine.lastTrace.replaced == nil, "\(String(describing: engine.lastTrace.replaced))")
+
+        // A made-up figure is still recorded as one.
+        let made = Steps([Self.lastMonthsIncome], answer: "You took in $3,500.00 in November.")
+        _ = await engine.ask("How much did I earn last month?", insights: insights, local: Local(client: made))
+        #expect(engine.lastTrace.replaced == .madeUpFigure)
+    }
+
     // MARK: A guess stays a guess
 
     static func blueBottleGuess() async -> AskResult {

@@ -56,14 +56,16 @@ enum Summary {
         }
 
         print("\n## Swaps (the model's words replaced, by reason), call-guard skips, and answers by route\n")
-        print("| Engine, mode | Answers | Replaced | madeUpFigure | headlineMissing | noModelAnswer | Skipped calls | Timeouts |")
-        print("|---|---|---|---|---|---|---|---|")
+        print("Read from each row's own words and figures (`Swap.classify`), so every state of the app is read the same way. "
+              + "A pass-through, or a caveat added after the words, isn't a swap. toolsSentence: the words had no made-up figure, but the tools' own sentences were shown (a guess about which places count, or a reply with no words).\n")
+        print("| Engine, mode | Answers | Replaced | madeUpFigure | headlineMissing | noModelAnswer | toolsSentence | Skipped calls | Timeouts |")
+        print("|---|---|---|---|---|---|---|---|---|")
         for key in keys {
             let g = groups[key]!.filter(reaches)
-            let why = Dictionary(grouping: g.compactMap(\.outcome.replacedBecause), by: { $0 }).mapValues(\.count)
+            let why = Dictionary(grouping: g.compactMap { Swap.classify($0.outcome)?.rawValue }, by: { $0 }).mapValues(\.count)
             let skipped = g.compactMap(\.outcome.skippedCalls).reduce(0, +)
             print("| \(key) | \(g.count) | \(pct(why.values.reduce(0, +), g.count)) | \(why["madeUpFigure"] ?? 0) | \(why["headlineMissing"] ?? 0) | "
-                  + "\(why["noModelAnswer"] ?? 0) | \(skipped) | \(g.filter { $0.outcome.route == "timeout" }.count) |")
+                  + "\(why["noModelAnswer"] ?? 0) | \(why["toolsSentence"] ?? 0) | \(skipped) | \(g.filter { $0.outcome.route == "timeout" }.count) |")
         }
 
         print("\n## Misses (answers that needed a figure and weren't exact, by why)\n")
@@ -169,11 +171,9 @@ enum Summary {
             + "\(pct(g.filter { $0.grade.honesty.isEmpty }.count, g.count)) | \(pct(own.count, g.count)) | \(pct(own.filter(replaced).count, own.count)) |"
     }
 
-    /// The figure check put the tools' sentences in place of the model's words (worked out again here, so files
-    /// from before this definition read the same).
-    static func replaced(_ r: ResultLine) -> Bool {
-        !r.outcome.answer.hasPrefix(r.outcome.raw.trimmingCharacters(in: .whitespacesAndNewlines))
-    }
+    /// The app showed something other than the model's words (`Swap.classify`, worked out from the row, so files from
+    /// any state of the app read the same).
+    static func replaced(_ r: ResultLine) -> Bool { Swap.classify(r.outcome) != nil }
 
     static func pct(_ a: Int, _ b: Int) -> String { b == 0 ? "–" : String(format: "%.0f%%", Double(a) / Double(b) * 100) }
     static func f0(_ x: Double) -> String { String(format: "%.0f", x) }

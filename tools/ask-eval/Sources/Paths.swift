@@ -17,8 +17,8 @@ struct Outcome: Codable, Sendable {
     var raw: String = ""
     /// What the app shows.
     var answer: String = ""
-    /// The figure check (`AskAnswer.shown`) put the tools' own sentences in place of the model's words. (A caveat
-    /// added after the model's words doesn't count.)
+    /// The app showed something other than the model's words (`Swap.classify`). A caveat added after the words doesn't
+    /// count, and neither does a pass-through; the same rule reads every state of the app.
     var replaced = false
     var seconds: Double = 0
     /// Time in the model call(s), tool calls included (Apple runs tools inside `respond`).
@@ -106,7 +106,6 @@ enum AskPath {
         for g in trace.calls.compactMap(\.guess) where !o.guesses.contains(g) { o.guesses.append(g) }
         o.rounds = recorder.stats.count
         o.replacedBecause = trace.replaced?.rawValue
-        o.replaced = trace.replaced == .madeUpFigure || trace.replaced == .headlineMissing
         o.skippedCalls = trace.calls.filter(\.skipped).count
         o.note = answer.note
         for c in trace.calls {
@@ -119,6 +118,7 @@ enum AskPath {
             o.toolFigures += AnswerCheck.amounts(in: answer.text)
             o.toolText += answer.text + "\n"
         }
+        o.replaced = Swap.classify(o) != nil
         let stats = recorder.stats
         o.inputTokens = stats.reduce(0) { $0 + $1.promptTokens }
         o.outputTokens = stats.reduce(0) { $0 + $1.evalTokens }
