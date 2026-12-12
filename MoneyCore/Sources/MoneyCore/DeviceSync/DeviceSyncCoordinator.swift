@@ -112,6 +112,9 @@ public protocol DeviceSyncScreen: AnyObject {
     func bundleNeedsNewerVersion(_ error: Error)
     /// A bundle opened from iCloud after one in a newer format was seen: the problem line that said to update goes.
     func newerFormatGone()
+    /// A merge of what arrived ended in `outcome` (never `.nothing`): what the screen says of it (the problem line, the
+    /// first sync's message), and the merge's own backoff.
+    func mergeEnded(_ outcome: DeviceSyncCoordinator.MergeOutcome) async
 }
 
 /// This device's transports, as the group's keys change: its Nearby side and its iCloud side.

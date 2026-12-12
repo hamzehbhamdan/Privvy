@@ -68,8 +68,17 @@ extension DeviceSyncCoordinator {
     /// fresh export if something was saved here meanwhile (an edit or an extra), so it's never overwritten. With no
     /// bundle that counts, the arrived ones are let go. Merged, the app reloads first if the merge changed something;
     /// only then does the bundle count as received and are the bundles taken let go (`finishInbox`), or, if the merge
-    /// met locked folders (a locked iPhone), held for a merge again after the unlock (`holdForUnlock`).
+    /// met locked folders (a locked iPhone), held for a merge again after the unlock (`holdForUnlock`). Unless nothing
+    /// was merged, the screen hears how it ended.
+    @discardableResult
     public func mergeArrived() async -> MergeOutcome {
+        let outcome = await mergeOnce()
+        if case .nothing = outcome { return outcome }
+        await screen?.mergeEnded(outcome)
+        return outcome
+    }
+
+    private func mergeOnce() async -> MergeOutcome {
         for _ in 1...5 {
             guard canRun, !Task.isCancelled, let cycleHost, let (snapshot, seq) = takeSnapshot() else { return .nothing }
             let arrived = cycleHost.arrivedBundles

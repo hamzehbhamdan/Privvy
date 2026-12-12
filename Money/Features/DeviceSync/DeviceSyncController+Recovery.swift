@@ -184,7 +184,7 @@ extension DeviceSyncController {
         }
         core.iCloudRun.fetched = true
         for bundle in others where bundle.role != role { inbox.append(Inbound(bundle: bundle, waiter: nil)) }
-        if !inbox.isEmpty { await mergeArrived() }
+        if !inbox.isEmpty { await core.mergeArrived() }
         reloadGroup()
         do { try core.createGroupIfLeading() } catch { failed(error, in: .group) }
         refreshGroup()

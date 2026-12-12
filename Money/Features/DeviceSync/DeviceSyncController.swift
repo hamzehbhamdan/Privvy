@@ -438,7 +438,7 @@ final class DeviceSyncController {
             default: break
             }
         }
-        if !inbox.isEmpty, !Task.isCancelled { await mergeArrived() }
+        if !inbox.isEmpty, !Task.isCancelled { await core.mergeArrived() }
     }
 
     /// A cycle's bundle was made (`DeviceSyncCoordinator.buildBundle`): the side files were read, and a set-aside or

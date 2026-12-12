@@ -425,6 +425,9 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     func newerFormatGone() { problem = nil }
 
+    /// The world's `mergeArrived` reads the outcome itself, and the simulation keeps no merge backoff.
+    func mergeEnded(_ outcome: DeviceSyncCoordinator.MergeOutcome) async {}
+
     /// The person's "Add?" on the main, as the controller asks it: refused without asking when the coordinator's
     /// `checkAdd` says so, and otherwise the person says Add.
     func confirmAdd(_ m: SyncMember) -> Bool {
