@@ -17,9 +17,6 @@ public enum CategoryMap {
     /// Category for a detailed value only.
     public static func category(detailed: String) -> CategoryID? { detailedMap[detailed.uppercased()] }
 
-    /// Category for a primary group only.
-    public static func category(primary: String) -> CategoryID? { primaryMap[primary.uppercased()] }
-
     /// Every detailed value this map knows.
     public static var allDetailedValues: [String] { detailedMap.keys.sorted() }
 

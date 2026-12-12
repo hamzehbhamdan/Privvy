@@ -627,8 +627,6 @@ public struct BudgetPlan: Hashable, Codable, Sendable {
         self.savingsGoalCents = savingsGoalCents
         self.createdBy = createdBy
     }
-
-    public var totalCents: Cents { lines.values.reduce(0, +) }
 }
 
 /// Everything the UI and calculators need, loaded from the store in one read.
