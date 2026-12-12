@@ -44,9 +44,12 @@ public enum SmallTalk: String, CaseIterable, Sendable {
         case .thanks: "You're welcome. Anything else you'd like to check?"
         case .acknowledgement: "Okay. I'm here if you want to check anything else."
         case .farewell: "Bye for now."
-        case .help: "I can answer questions about your spending, budget, upcoming bills, balances and net worth, and draw charts of them. Try one of these:"
+        case .help: Self.topics + " Try one of these:"
         }
     }
+
+    /// What Ask can do, alone where no questions are shown to tap (Siri).
+    public static let topics = "I can answer questions about your spending, budget, upcoming bills, balances and net worth, and draw charts of them."
 
     /// Whether the reply should offer a few questions to tap.
     public var offersSuggestions: Bool {

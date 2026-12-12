@@ -3,7 +3,9 @@ import Foundation
 /// Deterministic answers from the same functions the tools call, used when the on-device model is unavailable
 /// (and when the model's wording can't be trusted).
 public enum AskFallback {
-    public static let help = "I can answer questions about spending, income, upcoming bills, your budget, net worth and balances. Try one of the questions below."
+    /// What Ask can answer, alone where no questions are shown to tap (Siri).
+    public static let topics = "I can answer questions about spending, income, upcoming bills, your budget, net worth and balances."
+    public static let help = topics + " Try one of the questions below."
 
     static func answer(_ question: String, data: AskData, range: DayRange? = nil) async -> (text: String, results: [AskResult])? {
         let q = question.lowercased()

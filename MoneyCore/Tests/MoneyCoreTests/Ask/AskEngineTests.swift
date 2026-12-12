@@ -378,6 +378,21 @@ struct AskSiriTests {
         #expect(AskAnswer.spoken(answer) == "2 payments are due: Rent $1,850.00 on Dec 10; Netflix $15.49 on Dec 12. That's all.")
     }
 
+    /// Siri shows no questions to tap, so its help says what Finances can answer and points at none. The app's
+    /// help, shown above its questions, is unchanged.
+    @Test func siriHelpPointsAtNoQuestions() async throws {
+        let engine = AskEngine(apple: AskEngineTests.noModel)
+        let unanswered = try #require(await engine.ask("Tell me a joke", insights: CLIQueriesTests.insights()))
+        #expect(unanswered.text == "I can answer questions about spending, income, upcoming bills, your budget, net worth and "
+            + "balances. Try one of the questions below.")
+        #expect(AskAnswer.spoken(unanswered)
+            == "I can answer questions about spending, income, upcoming bills, your budget, net worth and balances.")
+        let help = try #require(await engine.ask("What can you do?", insights: CLIQueriesTests.insights()))
+        #expect(help.text.hasSuffix(" Try one of these:") && !help.followUps.isEmpty)
+        #expect(AskAnswer.spoken(help) == "I can answer questions about your spending, budget, upcoming bills, balances and net "
+            + "worth, and draw charts of them.")
+    }
+
     @Test func noAnswerSaysSo() {
         #expect(AskAnswer.spoken(nil) == "I couldn't answer that. Try asking in a different way.")
         #expect(AskAnswer.spoken(AskAnswer(text: " ", provenance: .unanswered(help: false)))

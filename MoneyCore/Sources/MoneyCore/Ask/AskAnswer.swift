@@ -35,12 +35,15 @@ public struct AskAnswer: Sendable, Equatable {
 // MARK: - Siri
 
 extension AskAnswer {
-    /// What Siri says for an answer (nil: there was none). Siri can't hand over a file, and "download it below" would
-    /// point at nothing, so an answer that made one says to ask in Finances.
+    /// What Siri says for an answer (nil: there was none). Siri shows nothing under its words, so an answer that made a
+    /// file says to ask in Finances ("download it below" would point at nothing), and help says what Finances can
+    /// answer without pointing at questions to tap.
     public static func spoken(_ answer: AskAnswer?) -> String {
         if answer?.exports.isEmpty == false {
             return "I can't give you a file through Siri. Ask for it in Finances, and it'll be there to save or share."
         }
+        if answer?.provenance == .unanswered(help: true) { return AskFallback.topics }
+        if answer?.text == SmallTalk.help.reply { return SmallTalk.topics }
         let text = speech(answer?.text ?? "")
         return text.isEmpty ? "I couldn't answer that. Try asking in a different way." : text
     }
