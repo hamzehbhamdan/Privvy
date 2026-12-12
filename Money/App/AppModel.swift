@@ -111,7 +111,8 @@ final class AppModel {
     var syncedStore: StoreActor { realStore }
     var syncedMerchantMatcher: MerchantMatcher { realMatcher }
     /// On the Mac with sync on, banks belong to the iPhone: linking, fixing, refreshing and removing them happen there.
-    var banksLiveOnPhone: Bool { Device.isMac && !DeviceSyncPolicy.macMayUsePlaid(mode: deviceSync.mode) }
+    /// `plaidHere`'s rule with the demo left out, so the screens say where banks live even while a demo shows.
+    var banksLiveOnPhone: Bool { !ItemOwnership.plaidHere(demo: false, isMac: Device.isMac, mode: deviceSync.mode) }
     /// This device reaches Plaid (`ItemOwnership.plaidHere`).
     var plaidHere: Bool { ItemOwnership.plaidHere(demo: isDemo, isMac: Device.isMac, mode: deviceSync.mode) }
     /// The store a background bank refresh writes to: the app's own, never a second actor on the same file, whose save

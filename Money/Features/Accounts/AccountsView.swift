@@ -79,10 +79,16 @@ struct AccountsView: View {
             Button("Remove institution", role: .destructive) { Task { await app.removeItem(id: item.id) } }
             Button("Cancel", role: .cancel) {}
         } message: { item in
-            if item.isImported {
+            // Says what `removeItem` will do with it (`ItemOwnership.removal`).
+            switch app.ownership(of: item.id) {
+            case .imported:
                 Text("This deletes the imported account and its transactions from this \(Device.noun). Your saved statement layout stays.")
-            } else {
+            case .demo:
+                Text("This removes it from the demo. Your own data isn't touched.")
+            case .linkedHere:
                 Text("This disconnects the bank and deletes its accounts and transactions from this \(Device.noun).\n\nIt does not free the Plaid slot: Trial allows 10 Items in total, and a removed one still counts.")
+            case .othersCopy:
+                Text("This deletes its accounts and transactions from this \(Device.noun). Finances has no sign-in for this bank here, so it stays connected at Plaid.")
             }
         }
     }
@@ -158,7 +164,7 @@ private struct AccountsInstitutionCard: View {
                         if a.id != accounts.last?.id { Divider().overlay(Theme.line) }
                     }
                 }
-                if !item.isImported && app.banksLiveOnPhone {
+                if app.ownership(of: item.id).removal(plaidHere: app.plaidHere) == .onIPhone {
                     Text(Self.onIPhone).font(Typography.tiny).foregroundStyle(Theme.muted).padding(.top, 4)
                 } else {
                     Button(item.isImported ? "Remove account" : "Remove institution", role: .destructive, action: remove)
