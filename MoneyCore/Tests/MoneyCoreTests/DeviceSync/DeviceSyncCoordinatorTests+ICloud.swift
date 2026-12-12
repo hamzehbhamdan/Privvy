@@ -192,6 +192,53 @@ extension DeviceSyncCoordinatorTests {
         #expect(mac.queued.isEmpty && world.refused == refused + 1)
     }
 
+    /// After a reset the whole zone comes back, this device's own bundle included: it's skipped, never consumed. One
+    /// sealed under the group's key by a device that isn't a member (a device removed since, say) is refused and
+    /// consumed.
+    @Test func takeICloudBundlesSkipsItsOwnAndRefusesANonMembers() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
+        let mac = world.mac
+        let g = try #require(world.group(mac))
+        let outsider = try SyncDeviceID(bytes: Data(repeating: 9, count: SyncDeviceID.byteCount))
+        let theirs = DeviceSyncBundle(deviceID: "sim-outsider", role: .phone, createdAt: world.now(mac), owned: [:],
+                                      bank: BankData(), edits: [], removals: [])
+        world.cloud.upload(try BundleSeal.seal(try DeviceSyncCodec.encode(theirs), group: g, me: outsider, role: .phone,
+                                               generation: 1), delayed: false)
+        func waiting() -> Set<SyncDeviceID> {
+            Set(mac.iCloud.ready(group: g.groupID).compactMap {
+                guard case .bundle(let manifest, _) = $0 else { return nil }
+                return try? BundleSeal.header(ofManifest: manifest).deviceID
+            })
+        }
+        mac.iCloud.forgetAll()
+        _ = try await mac.iCloud.fetchNow()
+        #expect(waiting().isSuperset(of: [world.identity(mac), outsider]))
+        let refused = world.refused
+        await mac.core.takeICloudBundles(mac.iCloud)
+        #expect(!mac.queued.contains { $0.bundle.deviceID == mac.deviceID || $0.bundle.deviceID == theirs.deviceID })
+        #expect(waiting().contains(world.identity(mac)) && !waiting().contains(outsider) && world.refused > refused)
+    }
+
+    /// A member's bundle of a newer epoch than this device holds waits for that epoch's record: not opened, not
+    /// consumed. Once the record is applied, it opens and is queued.
+    @Test func takeICloudBundlesWaitsForANewerEpoch() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
+        let (phone, mac) = (world.phone, world.mac)
+        let g = try #require(world.group(mac))
+        try await world.rekey(phone)
+        let txn = try #require(try await phone.export().transactions.first)
+        try await phone.store.setTransactionNote(id: txn.id, note: "a note the Mac hasn't seen")
+        await phone.core.uploadThroughICloud(phone.iCloud)
+        _ = try await mac.iCloud.fetchNow()
+        let refused = world.refused
+        await mac.core.takeICloudBundles(mac.iCloud)
+        #expect(mac.queued.isEmpty && world.refused == refused && world.group(mac)?.epoch == g.epoch)
+        #expect(mac.iCloud.ready(group: g.groupID).contains { if case .bundle = $0 { true } else { false } })
+        #expect(mac.core.applyICloudEpochs(mac.iCloud) && world.group(mac)?.epoch == g.epoch + 1)
+        await mac.core.takeICloudBundles(mac.iCloud)
+        #expect(mac.queued.map(\.bundle.deviceID) == [phone.deviceID] && world.refused == refused)
+    }
+
     /// A cycle fetches first when an exchange is asked for, and goes on only once this transport has fetched: in a run
     /// that hasn't, a cycle without an exchange does nothing, and a fetch that fails stops the cycle. Then this
     /// device's bundle goes up and the other device's is queued.
