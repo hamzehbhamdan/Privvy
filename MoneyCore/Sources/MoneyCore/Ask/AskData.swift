@@ -397,25 +397,46 @@ public struct AskData: Sendable {
         if AskChoices.match(period, in: ["allTime"]) == nil, let r = AskChoices.range(period: period, today: today, firstDay: nil) {
             q.period = .between(r)
         }
+        let name = AskChoices.match(compare, in: ["over", "under", "about", "exactly"]) ?? "exactly"
         var around: Cents?
         if let a = amount, a >= 0 {
-            switch AskChoices.match(compare, in: ["over", "under", "about", "exactly"]) ?? "exactly" {
-            case "over": q.minCents = a + 1
-            case "under": q.maxCents = max(a - 1, 0)
-            case "about":
-                q.minCents = Cents((Double(a) * 0.9).rounded()); q.maxCents = Cents((Double(a) * 1.1).rounded()); around = a
-            default: q.minCents = a; q.maxCents = a
-            }
+            let r = Self.amountRange(a, name)
+            q.minCents = r.min; q.maxCents = r.max; around = r.around
         }
         let modelQuery = q
         if !ctx.question.trimmingCharacters(in: .whitespaces).isEmpty {
-            var parsed = QueryParser.parse(ctx.question, today: today, categories: categories)
+            var (parsed, bare) = QueryParser.read(ctx.question, today: today, categories: categories)
             parsed.text = ""
-            q = QueryMerge.combine(parsed: parsed, model: q, request: ctx.question, accounts: insights.ledger.accounts)
+            // A bare "$40" in the question is the amount; the model says how to read it.
+            if bare, let c = parsed.minCents {
+                let r = Self.amountRange(c, name)
+                parsed.minCents = r.min; parsed.maxCents = r.max; around = r.around
+            } else if parsed.minCents != nil || parsed.maxCents != nil {
+                around = nil
+            }
+            q = QueryMerge.combine(parsed: parsed, model: modelQuery, request: ctx.question, accounts: insights.ledger.accounts)
+            // The words are the model's (it may name "coffee" for "lattes", or carry it over from the last question);
+            // the question's reading wins on amounts, direction, dates and category.
+            q.text = modelQuery.text
+            if parsed.categoryIDs.isEmpty { q.categoryIDs = modelQuery.categoryIDs }
         }
         if let r = ctx.range { q.period = .between(r) }
-        if q.minCents != modelQuery.minCents || q.maxCents != modelQuery.maxCents { around = nil }
         return await findTransactions(query: q, within: around)
+    }
+
+    /// The cents an amount means: over is a cent more, under a cent less (never below 0), about within 10% (`around`),
+    /// exactly the amount. Never past what cents hold.
+    static func amountRange(_ a: Cents, _ compare: String) -> (min: Cents?, max: Cents?, around: Cents?) {
+        func scaled(_ f: Double) -> Cents {
+            let d = (Double(a) * f).rounded()
+            return d >= Double(Cents.max) ? Cents.max : Cents(d)
+        }
+        switch compare {
+        case "over": return (a == Cents.max ? a : a + 1, nil, nil)
+        case "under": return (nil, max(a - 1, 0), nil)
+        case "about": return (scaled(0.9), scaled(1.1), a)
+        default: return (a, a, nil)
+        }
     }
 
     /// Runs a query whose words may name a kind of purchase: "coffee" finds every coffee shop's rows. Words that

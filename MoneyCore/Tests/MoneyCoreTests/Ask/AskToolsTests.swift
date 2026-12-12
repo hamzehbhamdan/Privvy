@@ -366,6 +366,64 @@ struct AskToolsTests {
         #expect(!period.description.contains("use thisMonth"))
     }
 
+    /// "About" and "over" at the top of what cents hold don't overflow: every comparison stays inside Int64.
+    @Test func amountsAtTheTopOfCentsDoNotCrash() async {
+        for compare in ["over", "under", "about", "exactly"] {
+            let r = AskData.amountRange(Cents.max, compare)
+            #expect([r.min, r.max].compactMap { $0 }.allSatisfy { $0 >= 0 }, Comment(rawValue: compare))
+            let found = await AskTool.run("findTransactions", arguments: ["words": "", "amount": 9e16, "compare": .string(compare)],
+                                          data: Self.data(), context: AskContext())
+            #expect(!found.detail.hasPrefix("Error"), Comment(rawValue: compare))
+        }
+        #expect(AskData.amountRange(Cents.max, "over").min == Cents.max)
+        #expect(AskData.amountRange(Cents.max, "about").max == Cents.max)
+    }
+
+    static let shopTxns = [CLIQueriesTests.txn("a", DayKey(2026, 12, 2), 3_600, merchant: "Shop", category: .groceries),
+                           CLIQueriesTests.txn("b", DayKey(2026, 12, 3), 4_400, merchant: "Shop", category: .groceries),
+                           CLIQueriesTests.txn("c", DayKey(2026, 12, 4), 3_599, merchant: "Shop", category: .groceries),
+                           CLIQueriesTests.txn("e", DayKey(2026, 12, 4), 4_000, merchant: "Shop", category: .groceries),
+                           CLIQueriesTests.txn("d", DayKey(2026, 12, 5), 4_401, merchant: "Shop", category: .groceries)]
+
+    /// A bare "$40" in the question is the amount; the model's `about` or `exactly` says how to read it.
+    @Test func bareQuestionAmountTakesTheModelsComparison() async {
+        let data = AskData(insights: CLIQueriesTests.insights(transactions: Self.shopTxns))
+        let about = await AskTool.run("findTransactions", arguments: ["words": "", "amount": 40, "compare": "about"],
+                                      data: data, context: AskContext(question: "purchases around $40"))
+        #expect(about.sentence.hasPrefix("I found 3 transactions"), "\(about.sentence)")
+        #expect(about.sentence.contains("within 10% of $40.00"), "\(about.sentence)")
+        let exactly = await AskTool.run("findTransactions", arguments: ["words": "", "amount": 40, "compare": "exactly"],
+                                        data: data, context: AskContext(question: "purchases of exactly $40"))
+        #expect(exactly.source?.figures == [4_000], "\(exactly.sentence)")
+    }
+
+    /// The "within 10%" note goes when the question set its own amounts.
+    @Test func withinNoteIsDroppedWhenTheQuestionChangedTheAmounts() async {
+        let r = await AskTool.run("findTransactions", arguments: ["words": "", "amount": 40, "compare": "about"],
+                                  data: AskData(insights: CLIQueriesTests.insights(transactions: Self.shopTxns)),
+                                  context: AskContext(question: "purchases over $30"))
+        #expect(r.sentence.contains("over $30.01") && !r.sentence.contains("within"), "\(r.sentence)")
+    }
+
+    /// The question's leftover words are not a purchase: only the model's words are searched.
+    @Test func questionLeftoverWordsAreNotSearched() async {
+        let r = await AskTool.run("findTransactions", arguments: ["words": "", "amount": 20, "compare": "over"],
+                                  data: Self.data(), context: AskContext(question: "show me whatever junk over $20"))
+        #expect(r.sentence.hasPrefix("I found") && !r.sentence.contains("junk"), "\(r.sentence)")
+    }
+
+    /// The model's words stand even when the question never typed them.
+    @Test func modelWordsStandWhenNotTyped() async {
+        let data = Self.data(matcher: ReviewedCoffee())
+        let latte = await AskTool.run("findTransactions", arguments: ["words": "coffee", "period": "allTime"],
+                                      data: data, context: AskContext(question: "how much on lattes"))
+        #expect(latte.source?.title == "Coffee" && latte.source?.figures == [5_500], "\(latte.sentence)")
+        let follow = await AskTool.run("findTransactions", arguments: ["words": "coffee", "amount": 26, "compare": "over", "period": "allTime"],
+                                       data: data, context: AskContext(question: "and over $26?"))
+        #expect(follow.source?.title == "Coffee" && follow.source?.figures == [3_000], "\(follow.sentence)")
+        #expect(follow.sentence.contains("over $26.01"), "\(follow.sentence)")
+    }
+
     /// "Each month" averages the full months: June to November income is $6,000.00 over 6 months.
     @Test func incomePerMonthAveragesFullMonths() {
         let r = Self.data().income(period: "last6Months", per: "month")
