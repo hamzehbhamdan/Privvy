@@ -305,48 +305,19 @@ extension SimWorld {
 
     // MARK: Deletes still owed in iCloud (Task 16, fix round 1)
 
-    /// `oweRecoverySeals`: saved as owed in the state first, in the one account both devices use, then tried at once.
-    func owe(_ d: SimDevice, _ kind: ICloudOwedDeletes.Item.Kind, _ id: String) async {
-        var s = await d.loadState()
-        s.iCloudOwed.owe(kind, id, in: Self.account)
-        await d.saveState(s)
+    /// The controller's `oweRecoverySeals`: saved as owed in the state first (`changeOutside`), in the one account both
+    /// devices use, then tried at once.
+    @MainActor func owe(_ d: SimDevice, _ kind: ICloudOwedDeletes.Item.Kind, _ id: String) async {
+        _ = d.loadState()
+        d.core.changeOutside { $0.iCloudOwed.owe(kind, id, in: Self.account) }
         await settleOwed(d)
     }
 
-    /// `settleICloudDeletes`, on a launch, an activation, a cycle or a sign-in, with sync off too: every delete owed in
-    /// this account is tried, and each goes from the list only once iCloud confirms it there. While deletes fail
-    /// (`SimCloud.failingDeletes`), they stay owed and the try is counted.
-    func settleOwed(_ d: SimDevice) async {
-        guard var s = await d.saved, !s.iCloudOwed.isEmpty else { return }
-        let items = s.iCloudOwed.toTry(in: Self.account)
-        if cloud.failingDeletes {
-            if !items.isEmpty { s.iCloudOwed.tryFailed() }
-            note("\(d.label)'s iCloud deletes fail: still owed")
-        } else {
-            for item in items {
-                let found: Bool
-                switch item.kind {
-                case .recoverySeals:
-                    let names = [ICloudRecords2.recoveryPrefix, ICloudRecords2.recoveryBanksPrefix].map { $0 + item.id }
-                    found = names.contains { cloud.names.contains($0) }
-                    for name in names { cloud.delete(name) }
-                case .ownBundles:
-                    // A device's own bundles left when leaving iCloud failed (final review, minor 1).
-                    let names = cloud.names.filter { name in
-                        switch ICloudRecords2.parse(name: name) {
-                        case .manifest(_, let d)?, .chunk(_, let d, _)?: d == item.id
-                        default: false
-                        }
-                    }
-                    found = !names.isEmpty
-                    for name in names { cloud.delete(name) }
-                }
-                if ICloudOwedDeletes.confirms(item, in: Self.account, found: found) {
-                    s.iCloudOwed.confirmed(item, in: Self.account)
-                }
-            }
-        }
-        await d.saveState(s)
+    /// `settleICloudDeletes`, on a launch, an activation, a cycle or a sign-in, with sync off too: the coordinator's
+    /// `tryOwedDeletes` in the one account both devices use. While deletes fail (`SimCloud.failingDeletes`), they stay
+    /// owed and the try is counted.
+    @MainActor func settleOwed(_ d: SimDevice) async {
+        await d.core.tryOwedDeletes(in: Self.account, transport: { d.iCloud }, isRunning: { $0 === d.iCloud })
     }
 
     /// The one iCloud account both devices are signed in to.

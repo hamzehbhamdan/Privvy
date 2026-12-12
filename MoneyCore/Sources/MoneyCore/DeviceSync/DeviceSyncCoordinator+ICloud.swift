@@ -310,4 +310,85 @@ extension DeviceSyncCoordinator {
         if state?.recoverySealsSaved != nil { changeOutside { $0.recoverySealsSaved = nil } }
         if let t { await publishRecoverySeals(t) }
     }
+
+    // MARK: Deletes owed in iCloud
+
+    /// The iCloud deletes owed, from the state as loaded; with sync off, as saved (a device never set up makes none).
+    public func owedICloudDeletes() -> ICloudOwedDeletes? {
+        (isOn ? loadState() : savedStateWhileOff())?.iCloudOwed
+    }
+
+    /// One try of every iCloud delete owed in `account`, the one signed in, and of those owed in no known account, each
+    /// on its own: one that fails never skips another. What's owed in another account is left. `transport` is asked
+    /// for only once there's something to try. A delete counts only if `isRunning` says that transport still runs and
+    /// the account read again after it is still `account`: a switch while it ran ran it in the new one.
+    public func tryOwedDeletes(in account: String, transport: () -> (any DeviceSyncICloud)?,
+                               isRunning: (any DeviceSyncICloud) -> Bool) async {
+        guard owedICloudDeletes()?.isEmpty == false else { return }
+        var items: [ICloudOwedDeletes.Item] = []
+        changeOutside { items = $0.iCloudOwed.toTry(in: account) }
+        if let left = state?.iCloudOwed.items.count, left > items.count {
+            let leftCount = left - items.count
+            log.notice("icloud deletes owed in another iCloud account: \(leftCount) left")
+        }
+        guard !items.isEmpty, let t = transport() else { return }
+        var failures = 0
+        for item in items {
+            // Withdrawn meanwhile (the key on again, an upload again): its records are new ones now.
+            guard state?.iCloudOwed.items.contains(item) == true else { continue }
+            // This device's own bundle goes only while it's out of iCloud: in iCloud, its next upload replaces it.
+            if item.kind == .ownBundles, mode == .iCloud, item.id == keyring?.identity.deviceID.hex { continue }
+            do {
+                let found = try await deleteOwed(item, with: t)
+                let accountAfter = await type(of: t).accountName()
+                if isRunning(t), ICloudOwedDeletes.confirms(item, in: account, found: found, accountAfter: accountAfter) {
+                    changeOutside { $0.iCloudOwed.confirmed(item, in: account) }
+                } else {
+                    failures += 1
+                    log.notice("icloud delete not confirmed (the account changed, or nothing found for one owed in no known account): still owed")
+                }
+            } catch {
+                failures += 1
+                let code = (error as NSError).code
+                switch item.kind {
+                case .recoverySeals: log.error("icloud recovery seals not deleted yet, code \(code, privacy: .public)")
+                case .ownBundles: log.error("icloud old bundles not deleted yet, code \(code, privacy: .public)")
+                }
+            }
+        }
+        if failures > 0 {
+            changeOutside { $0.iCloudOwed.tryFailed() }
+            let leftCount = failures
+            log.notice("icloud deletes still owed: \(leftCount) not confirmed")
+        }
+    }
+
+    /// Deletes `item`'s records in the account signed in. True if records were there: for one owed in no known
+    /// account, the seals are looked up first (a delete of a record that isn't there succeeds too), and deleted only if
+    /// found. A name that isn't a group ID names no record in any account: nothing to delete anywhere, so it's done.
+    private func deleteOwed(_ item: ICloudOwedDeletes.Item, with t: any DeviceSyncICloud) async throws -> Bool {
+        switch item.kind {
+        case .recoverySeals:
+            guard let id = Self.groupID(hex: item.id) else { return true }
+            if item.account == nil, !(try await t.recoverySealsFound(groupID: id)) { return false }
+            try await t.publish(recovery: nil, banks: nil, groupID: id)
+            return true
+        case .ownBundles:
+            return try await t.removeBundles(device: item.id) > 0
+        }
+    }
+
+    /// A group ID from its 32 lowercase hex characters, or nil if it isn't one.
+    nonisolated static func groupID(hex: String) -> Data? {
+        guard hex.count == 32 else { return nil }
+        var bytes: [UInt8] = []
+        var index = hex.startIndex
+        while index < hex.endIndex {
+            let next = hex.index(index, offsetBy: 2)
+            guard let byte = UInt8(hex[index..<next], radix: 16) else { return nil }
+            bytes.append(byte)
+            index = next
+        }
+        return Data(bytes)
+    }
 }

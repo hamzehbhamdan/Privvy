@@ -872,7 +872,7 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         await world?.leaveICloud(self)
     }
 
-    /// The world's `owe` (the controller's `oweRecoverySeals`, mirrored there).
+    /// The world's `owe`: the controller's `oweRecoverySeals`.
     func oweRecoverySeals(of groupID: Data) async {
         heard.append(.recoverySealsOwed)
         await world?.owe(self, .recoverySeals, ICloudRecords2.hex(groupID))
@@ -1103,15 +1103,20 @@ struct SimCloud: Sendable {
         for b in all { land(b) }
     }
 
-    /// A device's bundles (by its group device ID, in hex), in every group, landed or not.
-    mutating func removeBundles(of d: String) {
+    /// A device's bundles (by its group device ID, in hex), in every group, landed or not: how many records went.
+    @discardableResult
+    mutating func removeBundles(of d: String) -> Int {
+        var count = 0
         for n in names {
             switch records[n]?.piece {
-            case .manifest(_, d, _)?, .chunk(_, d, _, _)?: delete(n)
+            case .manifest(_, d, _)?, .chunk(_, d, _, _)?:
+                delete(n)
+                count += 1
             default: break
             }
         }
         pending.removeAll { $0.header.deviceID.hex == d }
+        return count
     }
 
     /// "Delete old copy": every record of the group, by its ID.

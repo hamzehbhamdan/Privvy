@@ -213,4 +213,42 @@ extension DeviceSyncCoordinatorTests {
         #expect(await mac.core.sendThroughICloud(mac.iCloud, DeviceSyncWork(exchange: true)))
         #expect(mac.core.iCloudRun.fetched && mac.queued.count == 1)
     }
+
+    /// The deletes owed in this account, and those owed in no known account, are tried each on its own, and each goes
+    /// once iCloud confirms it; what's owed in another account is left, and this device's own bundle stays while it's in
+    /// iCloud (its next upload replaces it). While iCloud refuses deletes they stay and the try counts, and a transport
+    /// that stopped meanwhile confirms nothing.
+    @Test func tryOwedDeletesTakesWhatsOwedHereEachOnItsOwn() async throws {
+        typealias Item = ICloudOwedDeletes.Item
+        let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
+        _ = try await world.turnOnRecovery()
+        try await world.roundTrip()
+        let phone = world.phone
+        let g = try #require(world.group(phone))
+        let here = SimWorld.account
+        let seals = Item(kind: .recoverySeals, id: ICloudRecords2.hex(g.groupID), account: here)
+        let own = Item(kind: .ownBundles, id: try #require(phone.core.keyring?.identity.deviceID.hex), account: here)
+        let notAGroup = Item(kind: .recoverySeals, id: "not a group", account: nil)
+        let elsewhere = Item(kind: .recoverySeals, id: ICloudRecords2.hex(Data(repeating: 7, count: 16)),
+                             account: "another account")
+        phone.core.changeOutside { s in
+            for i in [seals, own, notAGroup, elsewhere] { s.iCloudOwed.owe(i.kind, i.id, in: i.account) }
+        }
+        try #require(world.cloud.recovery(of: g.groupID) != nil)
+
+        world.cloud.failingDeletes = true
+        await phone.core.tryOwedDeletes(in: here, transport: { phone.iCloud }, isRunning: { _ in true })
+        #expect(phone.core.state?.iCloudOwed.items == [seals, own, elsewhere])
+        #expect(phone.core.state?.iCloudOwed.failedTries == 1 && phone.core.state?.iCloudOwed.elsewhere == [.recoverySeals])
+        #expect(world.cloud.recovery(of: g.groupID) != nil)
+
+        world.cloud.failingDeletes = false
+        await phone.core.tryOwedDeletes(in: here, transport: { phone.iCloud }, isRunning: { _ in false })
+        #expect(world.cloud.recovery(of: g.groupID) == nil && world.cloud.recoveryBanks(of: g.groupID) == nil)
+        #expect(phone.core.state?.iCloudOwed.items == [seals, own, elsewhere], "confirmed by a transport that stopped")
+        await phone.core.tryOwedDeletes(in: here, transport: { phone.iCloud }, isRunning: { _ in true })
+        #expect(phone.core.state?.iCloudOwed.items == [own, elsewhere])
+        #expect(phone.core.state?.iCloudOwed.failedTries == 0)
+        #expect(world.cloud.bundles(of: g.groupID).contains { $0.header.deviceID.hex == own.id })
+    }
 }

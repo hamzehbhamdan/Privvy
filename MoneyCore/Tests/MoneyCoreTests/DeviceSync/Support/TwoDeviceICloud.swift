@@ -119,8 +119,20 @@ final class SimICloud: DeviceSyncICloud {
 
     func newerFormat(group: Data) -> Int? { books.inbox.newerFormat(group: ICloudRecords2.hex(group)) }
 
+    func recoverySealsFound(groupID: Data) async throws -> Bool {
+        guard let world else { throw SimDropped() }
+        return world.cloud.recovery(of: groupID) != nil || world.cloud.recoveryBanks(of: groupID) != nil
+    }
+
+    /// While deletes fail, throws and nothing changes.
+    func removeBundles(device: String) async throws -> Int {
+        guard let world else { throw SimDropped() }
+        if world.cloud.failingDeletes { throw DeviceSyncError.connectionFailed }
+        return world.cloud.removeBundles(of: device)
+    }
+
     /// The one iCloud account both devices are signed in to.
-    static func accountName() async -> String? { "the simulation's account" }
+    static func accountName() async -> String? { SimWorld.account }
 
     // MARK: What CKSyncEngine and the transport's files do
 

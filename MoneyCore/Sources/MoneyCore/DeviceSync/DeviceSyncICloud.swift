@@ -34,6 +34,10 @@ public protocol DeviceSyncICloud: AnyObject {
     func lookUpEpochRecord(groupID: Data) async throws -> Bool
     /// The format of a manifest of the group in the inbox that this version can't read, if there's one.
     func newerFormat(group: Data) -> Int?
+    /// Whether the signed-in account holds either of the group's recovery seals, looked up by ID.
+    func recoverySealsFound(groupID: Data) async throws -> Bool
+    /// Deletes a device's bundles (its ID in lowercase hex), in any group: how many records were found and deleted.
+    @discardableResult func removeBundles(device: String) async throws -> Int
     /// The signed-in account, opaque, to tell one account from another (`ICloudOwedDeletes`), or nil if it can't be
     /// had now. Never logged.
     static func accountName() async -> String?
