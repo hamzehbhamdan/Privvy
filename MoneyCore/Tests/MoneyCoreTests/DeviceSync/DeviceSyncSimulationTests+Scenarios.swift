@@ -292,7 +292,7 @@ extension DeviceSyncSimulationTests {
             ("a bank unlinked", { try await world.unlinkBank() }),
             ("a statement imported", { try await world.importNew(phone) }),
             ("the backup restored", { try await world.restoreBackup(phone) }),
-            ("a relaunch", { try await phone.relaunch() }),
+            ("a relaunch", { try await world.relaunch(phone) }),
             ("sync off and on", { try await world.turnOff(phone, removeSyncedBanks: false); try await onAgain() }),
             ("sync off, removing the Mac's data, and on", {
                 try await world.turnOff(phone, removeSyncedBanks: true)

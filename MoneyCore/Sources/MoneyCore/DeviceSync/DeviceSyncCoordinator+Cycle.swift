@@ -41,7 +41,7 @@ extension DeviceSyncCoordinator {
     /// observes the stamps (settling a cut-short apply first), then makes and encodes the bundle, through
     /// `DeviceSyncApply.prepare`. Its state is committed with the changes made outside since `seq` on top (`commit`).
     /// One that fails commits nothing. With no cycle host (the app is gone), it throws.
-    public func build(_ snapshot: DeviceSyncState, seq: Int) async throws -> DeviceSyncPrepared {
+    func build(_ snapshot: DeviceSyncState, seq: Int) async throws -> DeviceSyncPrepared {
         guard let cycleHost else { throw CancellationError() }
         let prepared = try await DeviceSyncApply.prepare(snapshot, io: cycleHost.io(since: seq), now: environment.now())
         commit(prepared.state, since: seq)

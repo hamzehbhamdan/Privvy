@@ -34,15 +34,6 @@ extension SimWorld {
         return nil
     }
 
-    /// `SyncGroupRules.status`, from the keyring, the state (its notice, and `needsSettingUpAgain`) and `mayLead`.
-    func status(_ d: SimDevice) async -> SyncGroupStatus {
-        let loaded = Result { try d.keyring.load() }
-        let hasGroup = (try? loaded.get())?.group != nil
-        let setUpAgain = SyncGroupRules.needsSettingUpAgain(state: await d.saved, hasGroup: hasGroup)
-        return SyncGroupRules.status(mode: await d.mode, keyring: loaded, setUpAgain: setUpAgain,
-                                     notice: await d.saved?.groupNotice, mayLead: await d.mayLead())
-    }
-
     /// The problem line: a notice first (removed, or turned off on the other device), then sync to be set up again,
     /// else the last problem.
     func problemLine(_ d: SimDevice) async -> String? {
@@ -52,7 +43,7 @@ extension SimWorld {
         case .closed?: error = .groupClosed
         case .removed?: error = .notInGroup
         case nil:
-            if await status(d) == .setUpAgain { error = .setUpAgain } else { error = await d.problem }
+            if await d.core.groupStatus() == .setUpAgain { error = .setUpAgain } else { error = await d.problem }
         }
         return error.map { DeviceSyncWording.problem(for: $0, during: .syncing, thisDevice: this, otherDevice: other) }
     }
@@ -385,18 +376,18 @@ extension SimWorld {
     /// **iCloud, step 3 (`sendThroughICloud`):** the bundle, sealed for the group's current epoch with the next
     /// generation from iCloud, if the other device lacks something or the epoch moved since the last upload.
     func upload(_ d: SimDevice) async throws {
-        guard SyncGroupRules.mayUpload(await status(d), mode: await d.mode), let k = try? d.keyring.load(),
+        guard SyncGroupRules.mayUpload(await d.core.groupStatus(), mode: await d.mode), let k = try? d.keyring.load(),
               let g = k.group else { return }
         let mine = try await build(d)
         let epoch = "\(ICloudRecords2.hex(g.groupID))-\(g.epoch)"
         let moved = await d.uploadedIn != epoch
-        guard await d.needsSend(mine.bundle) || moved else { return }
+        guard await d.peerView.needsSend(mine.bundle) || moved else { return }
         guard await groupStillInICloud(d), let generation = await d.iCloud.nextGeneration() else { return }
         let chunk = mine.data.count <= 64 * Self.simChunkBytes ? Self.simChunkBytes : BundleSeal.chunkBytes
         let sealed = try BundleSeal.seal(mine.data, group: g, me: k.identity.deviceID, role: d.role,
                                          generation: generation, chunkBytes: chunk)
         await d.iCloud.upload(sealed)
-        await d.sent(mine.bundle)
+        await MainActor.run { d.peerView.sent(mine.bundle) }
         await d.setUploadedIn(epoch)
     }
 

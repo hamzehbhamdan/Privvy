@@ -56,7 +56,7 @@ extension DeviceSyncSimulationTests {
         if mode == .iCloud { world.cloud.v1 = [phoneEngine, macEngine] }
 
         for d in [world.phone, world.mac] {
-            #expect(await world.status(d) == .setUpAgain)
+            #expect(await d.core.groupStatus() == .setUpAgain)
             let this = d.role == .phone ? "iPhone" : "Mac"
             #expect(await world.problemLine(d) == DeviceSyncWording.Keys.setUpAgain(this: this))
         }
@@ -99,8 +99,8 @@ extension DeviceSyncSimulationTests {
             try await world.turnOff(d, removeSyncedBanks: false)
             try await world.turnOn(d, mode)
         }
-        #expect(await world.status(world.phone) == .alone)
-        #expect(await world.status(world.mac) == .waitingToJoin)
+        #expect(await world.phone.core.groupStatus() == .alone)
+        #expect(await world.mac.core.groupStatus() == .waitingToJoin)
         #expect(try await world.pairUp())
         try await world.quiesce()
         try await world.checkConverged()
@@ -184,7 +184,7 @@ extension DeviceSyncSimulationTests {
         if mode == .iCloud {
             try await world.iCloudCycle(world.mac)
             #expect(await world.mac.saved?.groupNotice == .removed)
-            #expect(await world.status(world.mac) == .removed)
+            #expect(await world.mac.core.groupStatus() == .removed)
             #expect(await world.problemLine(world.mac) == DeviceSyncWording.Keys.needsAddingAgain(this: "Mac"))
         } else {
             #expect(await !world.nearbyReachable(world.phone, world.mac))
@@ -200,7 +200,7 @@ extension DeviceSyncSimulationTests {
         let readded = try #require(world.group(world.phone))
         #expect(readded.epoch == before.epoch + 2 && readded.members.count == 2)
         #expect(world.group(world.mac) == readded)
-        #expect(await world.status(world.mac) == .joined)
+        #expect(await world.mac.core.groupStatus() == .joined)
         try await world.roundTrip()
         try await world.quiesce()
         try await world.checkConverged()
@@ -223,10 +223,10 @@ extension DeviceSyncSimulationTests {
         #expect(!world.cloud.bundles(of: g.groupID).contains { $0.header.deviceID == left })
         #expect(world.group(world.phone)?.member(left) != nil)
         #expect(await world.phone.saved?.groupNotice == nil)
-        #expect(await world.status(world.phone) == .joined)
+        #expect(await world.phone.core.groupStatus() == .joined)
 
         try await world.turnOn(world.mac, mode)
-        #expect(await world.status(world.mac) == .waitingToJoin)
+        #expect(await world.mac.core.groupStatus() == .waitingToJoin)
         #expect(try await world.pairUp())
         let readded = try #require(world.group(world.phone))
         #expect(readded.groupID == g.groupID && readded.members.count == 2 && readded.member(left) == nil)
@@ -246,7 +246,7 @@ extension DeviceSyncSimulationTests {
         #expect(world.group(world.phone) == nil, "the keyring outlived Off")
         if mode == .iCloud { try await world.iCloudCycle(world.mac) }
         #expect(await world.mac.saved?.groupNotice == .closed)
-        #expect(await world.status(world.mac) == .closed)
+        #expect(await world.mac.core.groupStatus() == .closed)
         #expect(await world.problemLine(world.mac) == "Sync was turned off on your iPhone.")
         let merges = try await world.roundTrip()
         #expect(merges.isEmpty)
@@ -478,7 +478,7 @@ extension DeviceSyncSimulationTests {
         let phoneData = DeviceSyncMerge.digest(try await world.phone.export())
         try await world.iCloudCycle(lost)
         #expect(await lost.saved?.groupNotice == .closed)
-        #expect(await world.status(lost) == .closed)
+        #expect(await lost.core.groupStatus() == .closed)
         try await world.refreshBanks(on: lost)
         try await world.editNote(lost)
         for _ in 0..<2 { try await world.iCloudCycle(lost) }
@@ -516,7 +516,7 @@ extension DeviceSyncSimulationTests {
         try await world.editNote(lost)
         try await world.iCloudCycle(lost)
         #expect(await lost.saved?.groupNotice == .closed)
-        #expect(await world.status(lost) == .closed)
+        #expect(await lost.core.groupStatus() == .closed)
         #expect(world.cloud.names == names, "the old iPhone put records back")
         try await world.editNote(lost)
         for _ in 0..<2 { try await world.iCloudCycle(lost) }
@@ -567,7 +567,7 @@ extension DeviceSyncSimulationTests {
         }
         try await world.iCloudCycle(lost)
         #expect(await lost.saved?.groupNotice == .closed)
-        #expect(await world.status(lost) == .closed)
+        #expect(await lost.core.groupStatus() == .closed)
         #expect(world.cloud.names == names, "the old iPhone put records back")
         let seals = world.cloud.pieces.filter { if case .recovery = $0 { return true } else { return false } }
         #expect(seals.count == 1, "\(seals.count) recovery seals in iCloud")
@@ -597,7 +597,7 @@ extension DeviceSyncSimulationTests {
             #expect(!(try await world.roundTrip()).isEmpty, "round \(round): nothing merged on iCloud")
             for d in [world.phone, world.mac] {
                 #expect(await d.saved?.groupNotice == nil, "round \(round): \(d.label)")
-                #expect(await world.status(d) == .joined, "round \(round): \(d.label)")
+                #expect(await d.core.groupStatus() == .joined, "round \(round): \(d.label)")
             }
             if round == 0 {
                 for d in [world.phone, world.mac] { try await world.turnOn(d, .nearby) }

@@ -108,7 +108,7 @@ extension DeviceSyncCoordinatorTests {
     @Test func exchangeWithMacSwapsBundlesOnlyWhenJoinedAndSomethingIsNew() async throws {
         let world = try await DeviceSyncSimulationTests.groupWorld(.nearby)
         let (phone, mac) = (world.phone, world.mac)
-        world.reaching = (mac, nil)
+        world.reaching = mac
         phone.setProblem(.connectionFailed)
         guard case .success(let reply?)? = await phone.core.exchangeWithMac(anyExchange: true) else {
             Issue.record("not exchanged")

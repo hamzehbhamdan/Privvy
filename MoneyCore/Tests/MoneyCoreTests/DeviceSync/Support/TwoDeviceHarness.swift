@@ -113,15 +113,6 @@ final class SimOnce: Sendable {
 /// A Nearby exchange that didn't go through (unreachable, dropped, or refused), as a connection failure would.
 struct SimDropped: Error {}
 
-/// A flag set once, read from any thread.
-final class SimFlag: Sendable {
-    private let held = Mutex(false)
-
-    var value: Bool { held.withLock { $0 } }
-
-    func set() { held.withLock { $0 = true } }
-}
-
 /// The store and the state as the last try of a merge found them, for the world's checks.
 final class SimMergeStart: Sendable {
     private let held = Mutex<(BackupPayload, DeviceSyncState)?>(nil)
@@ -209,8 +200,6 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     var heldForUnlock: [DeviceSyncBundle] = []
     /// The folders a merge finds locked (an iPhone before its first unlock): none unless a test sets them.
     var lockedFolders: Set<String> = []
-    /// This device's clock, ahead (+) or behind (-) the true time.
-    var skew: TimeInterval = 0
     /// A backup this device exported earlier, for "restore from backup".
     var backup: BackupPayload?
 
@@ -648,7 +637,7 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
                                  keyring: MemorySyncKeyringStore(try keyring.load()), vault: vault)
         try await twin.fillStore(with: try await export())
         await twin.restore(extras: extras, saved: saved, undo: undo, journal: journal, mode: mode, gate: gate,
-                           peerView: peerView, inbox: inbox, heldForUnlock: heldForUnlock, skew: skew, backup: backup)
+                           peerView: peerView, inbox: inbox, heldForUnlock: heldForUnlock, backup: backup)
         await twin.restoreGroup(canHoldBankLinks: canHoldBankLinks, iCloud: iCloud, listenerKeys: listenerKeys,
                                 problem: problem, uploadedIn: uploadedIn, epochPublishedIn: epochPublishedIn,
                                 identities: identities, signers: signers)
@@ -662,8 +651,7 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     private func restore(extras: [String: Data], saved: DeviceSyncState?, undo: UndoCopy?, journal: DeviceSyncJournal?,
                          mode: DeviceSyncMode, gate: NearbyPeerGate, peerView: DeviceSyncPeerView,
-                         inbox: [DeviceSyncBundle], heldForUnlock: [DeviceSyncBundle], skew: TimeInterval,
-                         backup: BackupPayload?) {
+                         inbox: [DeviceSyncBundle], heldForUnlock: [DeviceSyncBundle], backup: BackupPayload?) {
         self.extras = extras
         self.saved = saved
         self.undo = undo
@@ -674,7 +662,6 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         self.peerView = peerView
         self.inbox = inbox
         self.heldForUnlock = heldForUnlock
-        self.skew = skew
         self.backup = backup
     }
 
@@ -713,8 +700,6 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         world = w
         iCloud.world = w
     }
-    func needsSend(_ b: DeviceSyncBundle) -> Bool { peerView.needsSend(b) }
-    func sent(_ b: DeviceSyncBundle) { peerView.sent(b) }
     func enqueue(_ b: DeviceSyncBundle) { inbox.append(b) }
     func dropInbox() {
         inbox = []

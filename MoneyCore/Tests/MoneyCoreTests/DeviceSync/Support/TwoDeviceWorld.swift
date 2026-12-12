@@ -79,8 +79,8 @@ final class SimWorld: @unchecked Sendable {
     var categoryEditor = false
     /// Runs in every round of quiescence, after the round trip (a test of quiescence itself).
     var duringQuiescence: (() async throws -> Void)?
-    /// The Mac a Nearby exchange under way aims at, and what runs while its admission waits (`nearbyExchange`).
-    var reaching: (mac: SimDevice, duringWait: (() async throws -> Void)?)?
+    /// The Mac a Nearby exchange under way aims at (`nearbyExchange`).
+    var reaching: SimDevice?
 
     init(seed: UInt64, faults: Faults = Faults()) async throws {
         self.seed = seed
@@ -410,52 +410,22 @@ final class SimWorld: @unchecked Sendable {
 
     // MARK: Nearby
 
-    /// The Mac's coordinator lets the iPhone in (`admitPhone`). With `duringWait`, a cycle holds the Mac's gate
-    /// meanwhile: an admission that must wait its turn behind it (one that decides a binding) runs `duringWait` while
-    /// it waits; then the cycle ends and the admission goes on, deciding again from the records as they are then.
-    /// `duringWait` stands for that cycle: it must not take the Mac's gate itself. A binding that couldn't be decided
-    /// (its records not saved) stops the run.
-    func admitPhone(_ m: SimDevice, hello: NearbySessionHello,
-                    duringWait: (() async throws -> Void)? = nil) async throws -> Bool {
-        let admitted = if let duringWait {
-            try await admitPhone(m, hello: hello, behindACycle: duringWait)
-        } else {
-            await m.core.admitPhone(hello)
-        }
+    /// The Mac's coordinator lets the iPhone in (`admitPhone`). A binding that couldn't be decided (its records not
+    /// saved) stops the run.
+    func admitPhone(_ m: SimDevice, hello: NearbySessionHello) async throws -> Bool {
+        let admitted = await m.core.admitPhone(hello)
         let failures = await m.takeFailures()
         if !failures.isEmpty { throw fail("\(m.label) couldn't decide \(hello.engineID)'s binding: \(failures)") }
         return admitted
-    }
-
-    private func admitPhone(_ m: SimDevice, hello: NearbySessionHello,
-                            behindACycle duringWait: () async throws -> Void) async throws -> Bool {
-        guard await m.core.gate.enter() else { return false }
-        let finished = SimFlag()
-        let admission = Task { @MainActor in
-            let admitted = await m.core.admitPhone(hello)
-            finished.set()
-            return admitted
-        }
-        // Until it either finished without the gate or queued at it.
-        while !(await MainActor.run { finished.value || m.core.gate.waitingCount > 0 }) { await Task.yield() }
-        do {
-            if await m.core.gate.waitingCount > 0 { try await duringWait() }
-        } catch {
-            await m.core.gate.leave()
-            _ = await admission.value
-            throw error
-        }
-        await m.core.gate.leave()
-        return await admission.value
     }
 
     /// The iPhone's Nearby cycle (its coordinator's `exchangeWithMac`, `anyExchange`) reaching `m`'s listener
     /// (`listenerSession`), then both merges (in either order). False when nothing was exchanged or the exchange didn't
     /// go through.
     @discardableResult
-    func nearbyExchange(_ p: SimDevice, _ m: SimDevice, duringWait: (() async throws -> Void)? = nil) async throws -> Bool {
+    func nearbyExchange(_ p: SimDevice, _ m: SimDevice) async throws -> Bool {
         guard await p.mode == .nearby else { return false }
-        reaching = (m, duringWait)
+        reaching = m
         let outcome = await p.core.exchangeWithMac(anyExchange: true)
         reaching = nil
         let failures = await p.takeFailures()
@@ -489,8 +459,8 @@ final class SimWorld: @unchecked Sendable {
     /// was made. Not gone through: `SimDropped`, as a connection failure.
     func listenerSession(_ p: SimDevice, keys: NearbySessionKeys, hello: NearbySessionHello,
                          outgoing: Data) async throws -> (NearbySessionHello, Data) {
-        guard let (m, duringWait) = reaching, await listens(m, on: keys) else {
-            note("\(p.label) couldn't reach \(reaching?.mac.label ?? "a Mac")")
+        guard let m = reaching, await listens(m, on: keys) else {
+            note("\(p.label) couldn't reach \(reaching?.label ?? "a Mac")")
             throw SimDropped()
         }
         var c = try await innerChannels(p, m, keys: keys)
@@ -499,7 +469,7 @@ final class SimWorld: @unchecked Sendable {
             note("\(m.label) refused \(p.label)'s hello")
             throw SimDropped()
         }
-        guard try await admitPhone(m, hello: heard, duringWait: duringWait) else {
+        guard try await admitPhone(m, hello: heard) else {
             note("\(m.label) refused \(p.label)")
             throw SimDropped()
         }
