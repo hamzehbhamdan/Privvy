@@ -249,7 +249,7 @@ struct DeviceSyncSection: View {
                         .font(Typography.tiny).foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if sync.canOfferRestore && !app.isDemo {
+                if sync.canOfferRestore {
                     Button(DeviceSyncWording.Keys.restoreTitle) { restoring = true }
                         .buttonStyle(.pillGhost)
                         .accessibilityIdentifier(DeviceSyncID.restoreRow)

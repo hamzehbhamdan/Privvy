@@ -123,7 +123,7 @@ extension DeviceSyncController: DeviceSyncTransports {
     /// After a wake or a network change the listener may be advertising on an interface that's gone: it's started
     /// afresh now, in a cycle.
     func listenerNeedsRestart() {
-        guard role == .mac, mode == .nearby, !paused, let app, !app.isDemo else { return }
+        guard role == .mac, mode == .nearby, !paused, app != nil else { return }
         pathRestart?.cancel()
         listenerPolicy.needsRestart()
         listenerRetry?.cancel()

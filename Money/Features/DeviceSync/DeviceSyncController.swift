@@ -141,6 +141,7 @@ final class DeviceSyncController {
         didSet { core.host = app }
     }
     @ObservationIgnored var started = false
+    /// A demo is on (`start`, `pause`) until `resume`: no trigger asks for a cycle meanwhile.
     @ObservationIgnored var paused = false
     @ObservationIgnored var iCloudSignedOut = false
     /// A bundle came through iCloud from a device of the other kind that this one isn't bound to.
@@ -287,7 +288,7 @@ final class DeviceSyncController {
     /// it brought count as received (and keep their categories) from the first recompute on
     /// (`DeviceSyncCoordinator.settleAtLaunch`).
     func settleAtLaunch(app: AppModel) async {
-        guard !started, isOn, !app.isDemo, journalFileExists() else { return }
+        guard !started, isOn, journalFileExists() else { return }
         self.app = app
         // It can't be settled yet (a locked iPhone): the items that merge brought count as received meanwhile, for as
         // long as its journal is there (`publish` keeps them).
@@ -311,7 +312,7 @@ final class DeviceSyncController {
 
     /// The demo ended.
     func resume() {
-        guard paused, started, let app, !app.isDemo else { return }
+        guard paused, started else { return }
         paused = false
         activate()
     }
@@ -350,7 +351,7 @@ final class DeviceSyncController {
         cycles.cameToFront()
         Task { await settleICloudDeletes(now: false) }
         readKeyringIfNeeded()
-        guard isOn, !paused, let app, !app.isDemo else { return }
+        guard isOn, !paused, app != nil else { return }
         cycles.resetRetries()
         request { $0.exchange = true }
     }
@@ -359,7 +360,7 @@ final class DeviceSyncController {
     /// failed exchange) goes now: fetch or reach the Mac, then merge.
     private func unlocked() {
         readKeyringIfNeeded()
-        guard isOn, !paused, let app, !app.isDemo else { return }
+        guard isOn, !paused, app != nil else { return }
         // The keyring couldn't be read while locked: it can now.
         if !keyringIsRead { reloadGroup() }
         cycles.resetRetries()
@@ -384,14 +385,14 @@ final class DeviceSyncController {
     /// Something changed here (a save in the store, a value kept outside it): sent if the other device lacks it, once
     /// things are quiet (`DeviceSyncCycleQueue.noteChange`).
     func noteLocalChange() {
-        guard isOn, !paused, let app, !app.isDemo else { return }
+        guard isOn, !paused, let app else { return }
         cycles.noteChange { [weak app] in app?.isRefreshingBanks ?? false }
     }
 
     /// Sync now (Accounts' Sync, ⌘R, the Mac's scheduled activity). On the Mac with Nearby, makes sure the listener
     /// is running: the iPhone is the one that connects. Returns once the cycle that does it is done.
     func syncNow() async {
-        guard isOn, !paused, let app, !app.isDemo else { return }
+        guard isOn, !paused, app != nil else { return }
         cycles.resetRetries()
         await cycles.requestAndWait { $0.exchange = true; $0.userStarted = true }
     }
@@ -402,7 +403,7 @@ final class DeviceSyncController {
     /// for meanwhile, still run (`DeviceSyncCycleQueue.requestInBackground`). Never throws, so the refresh's result
     /// stands.
     func backgroundCycle(deadline: Date) async {
-        guard isOn, !paused, let app, !app.isDemo else { return }
+        guard isOn, !paused, app != nil else { return }
         cycles.holdChanges()
         guard let timeout = DeviceSyncCycleQueue.backgroundExchangeTimeout(deadline: deadline, now: Date()) else { return }
         nearbyTimeout = .seconds(timeout)

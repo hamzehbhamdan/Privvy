@@ -70,7 +70,7 @@ extension DeviceSyncController {
     /// every row, rows a refresh saves while it runs included. If it doesn't finish, it can be tried again with sync
     /// off, from the same starting point, for as long as the copy is kept.
     func undoFirstSync() async {
-        guard canUndoFirstSync, let app, !app.isDemo, files != nil else { return }
+        guard canUndoFirstSync, files != nil else { return }
         guard await gate.enter() else { return }
         defer { gate.leave() }
         await core.undoFirstSync()
