@@ -122,6 +122,25 @@ struct StoreActorTests {
         #expect(byID["same"]?.categoryID == .travel && byID["same"]?.userCategoryID == .gifts)
     }
 
+    /// `Recompute` hands the store the hand-set categories it read, so edits that land between its read and its write
+    /// are kept: one set by hand, one cleared.
+    @Test func recomputeKeepsEditsMadeAfterItRead() async throws {
+        let s = try await StoreFx.seeded()
+        try await s.applyTransactionSync(itemID: "item1", added: ["set", "cleared"].map { StoreFx.txn($0) }, modified: [],
+                                         removedIDs: [], nextCursor: "c")
+        try await s.setTransactionCategory(id: "cleared", categoryID: .gifts, note: nil)
+        try await s.applyCategorization(["cleared": (.travel, .rule)], ifHandSetIs: nil)   // shown apart from its hand-set one
+        let store = EditedBeforeCategorizing(base: s) { s in
+            try await s.setTransactionCategory(id: "set", categoryID: .groceries, note: nil)
+            try await s.setTransactionCategory(id: "cleared", categoryID: nil, note: nil)
+        }
+        let (_, summary) = try await Recompute.run(store: store, today: DayKey(2026, 3, 15), now: Date(timeIntervalSince1970: 0))
+        #expect(summary.categorized == 2)
+        let byID = Dictionary(uniqueKeysWithValues: try await s.loadLedger().transactions.map { ($0.id, $0) })
+        #expect(byID["set"]?.categoryID == .groceries && byID["set"]?.categorySource == .user)
+        #expect(byID["cleared"]?.categoryID == nil && byID["cleared"]?.categorySource == CategorySource.none)
+    }
+
     @Test func noteEditKeepsCategoryAndCanClear() async throws {
         let s = try await StoreFx.seeded()
         try await s.applyTransactionSync(itemID: "item1", added: [StoreFx.txn("n")], modified: [], removedIDs: [], nextCursor: "c")
@@ -305,4 +324,79 @@ struct StoreActorTests {
         #expect(l.transactions.first!.day >= l.transactions.last!.day)
         #expect(elapsed < .seconds(1), "load took \(elapsed)")
     }
+}
+
+/// The store, with `edit` run just before the pipeline's categories are written: a person's edit landing after
+/// `Recompute` read the ledger.
+private struct EditedBeforeCategorizing: LedgerStore, SyncStore {
+    let base: StoreActor
+    let edit: @Sendable (StoreActor) async throws -> Void
+
+    func applyCategorization(_ results: [String: (CategoryID, CategorySource)], ifHandSetIs handSet: [String: CategoryID]?) async throws {
+        try await edit(base)
+        try await base.applyCategorization(results, ifHandSetIs: handSet)
+    }
+
+    func loadLedger() async throws -> Ledger { try await base.loadLedger() }
+    func setTransactionCategory(id: String, categoryID: CategoryID?, note: String?) async throws {
+        try await base.setTransactionCategory(id: id, categoryID: categoryID, note: note)
+    }
+    func setTransactionNote(id: String, note: String) async throws { try await base.setTransactionNote(id: id, note: note) }
+    func setTransferPairs(_ pairs: [String: String]) async throws { try await base.setTransferPairs(pairs) }
+    func setPossibleDuplicates(_ ids: Set<String>) async throws { try await base.setPossibleDuplicates(ids) }
+    func upsertRule(_ rule: Rule) async throws { try await base.upsertRule(rule) }
+    func deleteRule(id: UUID) async throws { try await base.deleteRule(id: id) }
+    func upsertMerchantMappings(_ mappings: [MerchantMapping]) async throws { try await base.upsertMerchantMappings(mappings) }
+    func updateAccountSettings(id: String, includeInNetWorth: Bool?, isHidden: Bool?) async throws {
+        try await base.updateAccountSettings(id: id, includeInNetWorth: includeInNetWorth, isHidden: isHidden)
+    }
+    func updateAccountHistory(id: String, pending: PendingInclusion, status: HistoryStatus, reliableFrom: DayKey?) async throws {
+        try await base.updateAccountHistory(id: id, pending: pending, status: status, reliableFrom: reliableFrom)
+    }
+    func saveHistoryChecks(_ checks: [HistoryCheckResult]) async throws { try await base.saveHistoryChecks(checks) }
+    func replaceHistoryChecks(_ checks: [HistoryCheckResult], forAccounts accountIDs: Set<String>) async throws {
+        try await base.replaceHistoryChecks(checks, forAccounts: accountIDs)
+    }
+    func deleteStatementSnapshot(accountID: String, day: DayKey) async throws {
+        try await base.deleteStatementSnapshot(accountID: accountID, day: day)
+    }
+    func upsertManualAsset(_ asset: ManualAsset, day: DayKey) async throws { try await base.upsertManualAsset(asset, day: day) }
+    func deleteManualAsset(id: UUID) async throws { try await base.deleteManualAsset(id: id) }
+    func setManualAssetValue(id: UUID, day: DayKey, valueCents: Cents, replacing oldDay: DayKey?) async throws {
+        try await base.setManualAssetValue(id: id, day: day, valueCents: valueCents, replacing: oldDay)
+    }
+    func deleteManualAssetValue(id: UUID, day: DayKey) async throws { try await base.deleteManualAssetValue(id: id, day: day) }
+    func updateManualAsset(id: UUID, name: String?, includeInNetWorth: Bool?) async throws {
+        try await base.updateManualAsset(id: id, name: name, includeInNetWorth: includeInNetWorth)
+    }
+    func saveBudget(_ plan: BudgetPlan) async throws { try await base.saveBudget(plan) }
+    func replaceNetWorthDays(_ days: [NetWorthDay]) async throws { try await base.replaceNetWorthDays(days) }
+    func loadNetWorthDays() async throws -> [NetWorthDay] { try await base.loadNetWorthDays() }
+    func deleteAll() async throws { try await base.deleteAll() }
+
+    func loadItems() async throws -> [Item] { try await base.loadItems() }
+    func upsertItem(_ item: Item) async throws { try await base.upsertItem(item) }
+    func deleteItem(id: String) async throws { try await base.deleteItem(id: id) }
+    func upsertAccounts(_ accounts: [Account]) async throws { try await base.upsertAccounts(accounts) }
+    func applyTransactionSync(itemID: String, added: [Transaction], modified: [Transaction], removedIDs: [String],
+                              nextCursor: String) async throws {
+        try await base.applyTransactionSync(itemID: itemID, added: added, modified: modified, removedIDs: removedIDs,
+                                            nextCursor: nextCursor)
+    }
+    func replaceTransactionHistory(itemID: String, added: [Transaction], modified: [Transaction], removedIDs: [String],
+                                   nextCursor: String, onlyAccounts: Set<String>?) async throws {
+        try await base.replaceTransactionHistory(itemID: itemID, added: added, modified: modified, removedIDs: removedIDs,
+                                                 nextCursor: nextCursor, onlyAccounts: onlyAccounts)
+    }
+    func replaceRecurring(itemID: String, streams: [RecurringStream]) async throws {
+        try await base.replaceRecurring(itemID: itemID, streams: streams)
+    }
+    func upsertLiabilities(_ liabilities: [Liability]) async throws { try await base.upsertLiabilities(liabilities) }
+    func replaceHoldings(accountIDs: [String], holdings: [Holding], securities: [Security]) async throws {
+        try await base.replaceHoldings(accountIDs: accountIDs, holdings: holdings, securities: securities)
+    }
+    func replaceInvestmentTxns(accountIDs: [String], from: DayKey, through: DayKey, txns: [InvestmentTxn]) async throws {
+        try await base.replaceInvestmentTxns(accountIDs: accountIDs, from: from, through: through, txns: txns)
+    }
+    func upsertSnapshots(_ snapshots: [BalanceSnapshot]) async throws { try await base.upsertSnapshots(snapshots) }
 }
