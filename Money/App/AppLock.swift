@@ -2,6 +2,7 @@ import LocalAuthentication
 #if os(macOS)
 import AppKit
 #endif
+import MoneyCore
 import SwiftUI
 
 /// Face ID / passcode lock on launch and after 5 minutes in the background (spec 11).
@@ -20,9 +21,9 @@ final class AppLock {
 
     /// Monotonic (keeps counting while the phone sleeps; ignores wall-clock changes).
     private var backgroundedAt: ContinuousClock.Instant?
-    /// How long the app can be away before it locks. Five minutes on the iPhone; the Mac's "Lock after" setting
-    /// (`CLIAccess`) sets it there.
-    @ObservationIgnored var awayTimeout: Duration = .seconds(300)
+    /// How long the app can be away before it locks (`AppLockPolicy.defaultTimeout` on the iPhone); the Mac's "Lock
+    /// after" setting (`CLIAccess`) sets it there.
+    @ObservationIgnored var awayTimeout: Duration = AppLockPolicy.defaultTimeout
 
     #if os(macOS)
     /// Called after `unlock()`'s Touch ID succeeds, and only then: never when the lock is off, the Mac has no password,
@@ -52,11 +53,13 @@ final class AppLock {
         backgroundedAt = ContinuousClock.now
     }
 
+    /// Locks when `AppLockPolicy` says the app was away too long. A return never unlocks.
     func willEnterForeground() {
-        guard isEnabled, !skipForDebug, let backgroundedAt else { return }
-        let elapsed = ContinuousClock.now - backgroundedAt
-        if elapsed >= awayTimeout || elapsed < .zero { isLocked = true }
-        self.backgroundedAt = nil
+        guard isEnabled, !skipForDebug else { return }
+        if AppLockPolicy.shouldLock(backgroundedAt: backgroundedAt, now: ContinuousClock.now, timeout: awayTimeout) {
+            isLocked = true
+        }
+        backgroundedAt = nil
     }
 
     /// Asks for Face ID or the passcode before a setting that weakens the lock changes. True when it's okay to go on

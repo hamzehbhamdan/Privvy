@@ -81,6 +81,38 @@ struct BackupCodecTests {
     }
 }
 
+/// The rule `AppLock` applies when the app comes back to the front.
+@Suite("App lock policy")
+struct AppLockPolicyTests {
+    let now = ContinuousClock.now
+
+    func away(_ seconds: Duration, timeout: Duration = AppLockPolicy.defaultTimeout) -> Bool {
+        AppLockPolicy.shouldLock(backgroundedAt: now - seconds, now: now, timeout: timeout)
+    }
+
+    @Test func fiveMinutesByDefault() { #expect(AppLockPolicy.defaultTimeout == .seconds(300)) }
+    @Test func neverBackgroundedStaysOpen() { #expect(!AppLockPolicy.shouldLock(backgroundedAt: nil, now: now)) }
+    @Test func shortBackgroundStaysOpen() {
+        #expect(!away(.seconds(299)))
+        #expect(!away(.seconds(300) - .nanoseconds(1)))
+        #expect(!away(.zero))
+    }
+    @Test func atTimeoutLocks() {
+        #expect(away(.seconds(300)))
+        #expect(away(.seconds(3 * 3600)))
+    }
+    /// The Mac's "Lock after" setting.
+    @Test func customTimeout() {
+        #expect(away(.seconds(10), timeout: .seconds(5)))
+        #expect(!away(.seconds(59), timeout: .seconds(60)))
+        #expect(away(.seconds(3600), timeout: .seconds(3600)))
+    }
+    @Test func clockGoingBackwardsLocks() {
+        #expect(AppLockPolicy.shouldLock(backgroundedAt: now + .seconds(60), now: now))
+        #expect(AppLockPolicy.shouldLock(backgroundedAt: now + .nanoseconds(1), now: now))
+    }
+}
+
 @Suite("Vaults")
 struct VaultTests {
     static func exercise(_ v: any SecretVault) throws {
