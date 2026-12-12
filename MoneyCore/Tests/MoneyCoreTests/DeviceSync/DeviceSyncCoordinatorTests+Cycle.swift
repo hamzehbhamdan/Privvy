@@ -51,7 +51,8 @@ extension DeviceSyncCoordinatorTests {
     }
 
     /// The transport's step comes only with an exchange or a send asked for. The iPhone's Nearby exchange that fails
-    /// is the screen's to word and merges nothing; the Mac's exchange starts its listener on the group's keys.
+    /// is the screen's to word and merges nothing; the Mac's exchange starts its listener on the group's keys. In
+    /// iCloud a merge alone neither fetches nor uploads; an exchange does both.
     @Test func runCycleTakesTheTransportStepOnlyWhenAskedTo() async throws {
         let world = try await DeviceSyncSimulationTests.groupWorld(.nearby)
         let phone = world.phone, mac = world.mac
@@ -75,6 +76,21 @@ extension DeviceSyncCoordinatorTests {
         await mac.core.runCycle(DeviceSyncWork(exchange: true))
         let g = try #require(mac.core.keyring?.group)
         #expect(mac.listenerKeys?.psk == NearbySessionKeys(group: g).psk)
+
+        let cloudWorld = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
+        let other = cloudWorld.mac
+        let groupID = try #require(cloudWorld.group(other)).groupID
+        try await cloudWorld.relaunch(other)
+        let txn = try #require(try await other.export().transactions.first)
+        try await other.store.setTransactionNote(id: txn.id, note: "a note the iPhone hasn't seen")
+        func uploads() -> [BundleHeader] {
+            cloudWorld.cloud.bundles(of: groupID).map(\.header).filter { $0.deviceID == cloudWorld.identity(other) }
+        }
+        let before = uploads()
+        await other.core.runCycle(DeviceSyncWork(merge: true))
+        #expect(!other.core.iCloudRun.fetched && uploads() == before)
+        await other.core.runCycle(DeviceSyncWork(exchange: true))
+        #expect(other.core.iCloudRun.fetched && uploads() != before)
     }
 
     /// A removal made in the app while a cycle holds the gate and merges, after the cycle took its snapshot, is saved
