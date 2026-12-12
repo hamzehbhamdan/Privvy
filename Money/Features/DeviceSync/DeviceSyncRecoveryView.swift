@@ -39,7 +39,7 @@ struct DeviceSyncRecoveryView: View {
                         Text(error).font(Typography.sub).foregroundStyle(Theme.rust)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    if let progress = sync.restoreProgress {
+                    if let progress = sync.core.restoreProgress {
                         ProgressView(value: progress)
                     }
                 }
@@ -198,7 +198,7 @@ struct DeviceSyncRestoreView: View {
                     if working {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(DeviceSyncWording.Keys.restoring).font(Typography.sub).foregroundStyle(Theme.muted)
-                            if let progress = sync.restoreProgress { ProgressView(value: progress) } else { ProgressView() }
+                            if let progress = sync.core.restoreProgress { ProgressView(value: progress) } else { ProgressView() }
                         }
                     }
                     if let error {
@@ -253,7 +253,12 @@ struct DeviceSyncRestoreView: View {
     /// restore doesn't have).
     private static func sentence(for error: Error) -> String {
         typealias K = DeviceSyncWording.Keys
-        if let failure = error as? DeviceSyncController.RestoreFailure { return failure.sentence }
+        switch error as? DeviceSyncCoordinator.RestoreFailure {
+        case .signedOut?: return K.restoreSignIn
+        case .noMainCopy?: return K.restoreNoMainCopy(device: Device.model)
+        case .partlySaved?: return K.restorePartlySaved(device: Device.model)
+        case nil: break
+        }
         if error is DeviceSyncController.ControllerError { return DeviceSyncController.sentence(for: error, during: .syncing) }
         switch error as? DeviceSyncError {
         case .malformed?, .forged?: return K.wrongRecoveryKey

@@ -16,6 +16,12 @@ public protocol DeviceSyncHost: AnyObject {
     /// This device's bank logins, sealed to the group's recovery public key with the main's MAC key: sync only ever
     /// holds the sealed bytes.
     func sealedBankLogins(groupID: Data, epoch: UInt32, recoveryPublicKey: Data, macKey: SymmetricKey) async throws -> Data
+    /// Some bank here syncs from this device: a restore, which replaces the store, would leave its login behind.
+    var hasBanksLinkedHere: Bool { get }
+    /// A restore's import (`RecoveryRestore.apply`): the old main's bank logins into this device's vault, then its data
+    /// into the store as `plan` decides from the logins that opened, with the import's progress.
+    func applyRestore(banksPayload: Data?, groupID: Data, key: RecoveryKey, progress: (@Sendable (Double) -> Void)?,
+                      plan: @escaping @Sendable (Set<String>) -> RestorePlan) async throws -> RestorePlan
 }
 
 /// The store's payload now with a mark of the saves it includes, and a write of a payload in one save unless
@@ -65,7 +71,8 @@ public protocol DeviceSyncStorage: AnyObject {
     /// How long the copy for the first sync at `since` has been kept: counted on from the clock kept for it (a new one
     /// for another first sync), which is kept again.
     func undoClock(since: Date) -> DeviceSyncUndoClock
-    /// Puts the side data back as the undo copy holds it; a write of the undo, not a change made here.
+    /// Puts the side data back as `extras` holds it (the undo copy's, a restore's): a write sync made, not a change
+    /// made here.
     func putBackExtras(_ extras: SyncExtras) async throws
 }
 
@@ -151,6 +158,9 @@ public protocol DeviceSyncICloudSide: AnyObject {
     /// deletes still owed after this device left iCloud). Nil where sync never reaches iCloud (a demo, the sync test
     /// profile).
     func iCloud(evenIfOff: Bool) -> (any DeviceSyncICloud)?
+    /// The iCloud transport for a restore, made if there's none. From Off, only once iCloud is there: signed out throws
+    /// `RestoreFailure.signedOut`, any other reason `DeviceSyncError.connectionFailed`.
+    func iCloudForRestore() async throws -> any DeviceSyncICloud
     /// This device's own bundles come down from iCloud, and the iCloud transport stops.
     func leaveICloud() async
     /// A group's recovery seals must go from iCloud: owed (saved, with the account they're in) first, then tried now.
@@ -183,8 +193,9 @@ public protocol DeviceSyncCycleHost: AnyObject {
     func finishInbox(upTo count: Int)
     /// A bundle with this header is queued for the merge or held for the unlock: it isn't opened again.
     func holdsICloudBundle(_ header: BundleHeader) -> Bool
-    /// A member's bundle opened from iCloud, queued for the merge with its header.
-    func queueICloudBundle(_ bundle: DeviceSyncBundle, header: BundleHeader)
+    /// A member's bundle opened from iCloud, queued for the merge with its header. With none, nothing of iCloud's moves
+    /// once it's merged (a restore's, opened under the old group).
+    func queueICloudBundle(_ bundle: DeviceSyncBundle, header: BundleHeader?)
     /// A fetch from iCloud ended, with `error` if it failed (logged already): the problem line words it for Sync now
     /// (`userStarted`), or clears; a fetch that went through learns the account deletes are owed in.
     func fetchedFromICloud(_ error: Error?, userStarted: Bool) async
@@ -286,6 +297,8 @@ public final class DeviceSyncCoordinator {
     @ObservationIgnored var newerFormatSeen = false
     /// A recovery key made and shown, waiting for `confirmRecovery(lastGroup:)` before the group changes.
     @ObservationIgnored public var pendingRecoveryKey: RecoveryKey?
+    /// A restore's import, from 0 to 1, while it runs; nil otherwise. Observed: the restore screen shows it.
+    public internal(set) var restoreProgress: Double?
 
     /// `mode` is the one kept from the last run.
     public init(role: DeviceRole, canHoldBankLinks: Bool, keyrings: any SyncKeyringStore,

@@ -272,12 +272,8 @@ public final class ICloudTransport: CKSyncEngineDelegate, @unchecked Sendable {
         state.withLock { s in s.books.deliveryOpen ? s.books.inbox.ready(group: ICloudRecords2.hex(group)) : [] }
     }
 
-    /// The recovery seals of every group in the inbox (for a restore, before this device has a group).
     public func recoverySeals() -> [Data] {
-        state.withLock { s in
-            guard s.books.deliveryOpen else { return [] }
-            return s.books.inbox.ready().compactMap { if case .recovery(let d) = $0 { return d }; return nil }
-        }
+        state.withLock { $0.books.recoverySeals() }
     }
 
     /// The rollback mark held for the device and group a bundle's header names.

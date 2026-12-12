@@ -386,78 +386,34 @@ extension SimWorld {
         if !failures.isEmpty { throw fail("\(d.label) \(what) with steps that failed: \(failures)") }
     }
 
-    /// A new iPhone restores with the recovery key (design §8):
-    /// 1. it reads everything in iCloud and opens the one recovery seal there with the key, then the old group's
-    ///    roster from its epoch record;
-    /// 2. it opens the old main's bundle, and any other member's;
-    /// 3. `RecoveryRestore.apply` puts the old main's data on it, its banks kept linked (tokens to its vault);
-    /// 4. its records carry on the old main's engine ID and session, with the stamps the restore made: the other
-    ///    members are bound to that engine and session, so joining them again is no new peer and no second first sync;
-    /// 5. any other member's bundle merges as a normal first sync;
-    /// 6. it starts a new group, as its main.
-    /// The old group stays in iCloud until the person deletes the old copy (`deleteOldCopy`). Returns the plan.
+    /// A new iPhone restores with the recovery key: the coordinator's `restore(with:)` (design §8), with the world's
+    /// checks of the merge it ends with. Its records carry on the lost main's engine ID and session, so the other
+    /// members, bound to them, see no new peer and no second first sync. The old group stays in iCloud until the person
+    /// deletes the old copy (`deleteOldCopy`). Returns the plan.
     func restoreOnNewPhone(typed: String) async throws -> RestorePlan {
         let key = try RecoveryKey(typed: typed)
-        let all = cloud.changes(since: 0).pieces
-        let seals = all.compactMap { p -> Data? in if case .recovery(_, let d) = p { return d }; return nil }
-        guard seals.count == 1 else { throw fail("\(seals.count) recovery seals in iCloud") }
-        let recovered = try SyncRecoverySeal.open(seals[0], key: key)
-        guard let epochRecord = cloud.epochRecord(of: recovered.groupID) else { throw fail("no epoch record for the restore") }
-        let members = try DeviceSyncRestore.roster(epochPayload: epochRecord, recovered: recovered)
-        let readable = SyncGroup(groupID: recovered.groupID, syncKey: recovered.syncKey, epoch: recovered.epoch,
-                                 members: members, mainID: recovered.mainID, mainKey: recovered.mainKey, recoveryKey: nil,
-                                 serviceName: "0000RESTORE0")
-        var mainBundle: DeviceSyncBundle?
-        var others: [DeviceSyncBundle] = []
-        for b in cloud.bundles(of: recovered.groupID) {
-            guard let opened = try? BundleSeal.open(manifest: b.manifest, chunks: b.chunks, group: readable, after: nil),
-                  let member = readable.member(opened.header.deviceID),
-                  let bundle = try? DeviceSyncCodec.decode(opened.plaintext),
-                  bundle.deviceID == member.engineID, bundle.role == member.role else { continue }
-            if member.deviceID == recovered.mainID { mainBundle = bundle } else { others.append(bundle) }
-        }
-        guard let mainBundle else { throw fail("no bundle from the old main to restore") }
-
         let letters = ["A", "B", "C", "D", "E", "F"]
         let device = try await SimDevice(label: "iPhone \(letters[min(phones.count, letters.count - 1)])", role: .phone,
-                                         deviceID: mainBundle.deviceID, time: time, seed: seed)
+                                         deviceID: phone.deviceID, time: time, seed: seed)
         try await device.bootstrap()
         await device.setWorld(self)
         phones.append(device)
         phone = device
         await markEvent()
         note("\(device.label) restores with the recovery key")
-        let t = now(device)
-        let banks = cloud.recoveryBanks(of: recovered.groupID)
-        let plan = try await RecoveryRestore.apply(banksPayload: banks, groupID: recovered.groupID, key: key,
-                                                   vault: device.vault, store: device.store) { linked in
-            DeviceSyncRestore.plan(mainBundle: mainBundle, linkedItemIDs: linked, now: t)
+        var plan: RestorePlan?
+        try await merging(device) {
+            await MainActor.run { device.mergeOutcome = nil }
+            plan = try await device.core.restore(with: key).plan
+            return await device.mergeOutcome ?? .nothing
         }
-        await device.saveState(Self.continuing(DeviceSyncRestore.initialState(fromMainBundle: mainBundle, now: t),
-                                               from: mainBundle))
-        await device.setMode(.iCloud)
-        // The restore read everything in iCloud: as the app's, its transport counts as fetched.
-        await MainActor.run { device.core.iCloudRun.fetched = true }
-        for b in others { await deliver(b, to: device) }
-        try await mergeArrived(device)
-        try await createGroupIfLeading(device)
-        try await publishEpoch(device)
+        guard let plan, await device.saved?.deviceID == device.deviceID else {
+            throw fail("the restore didn't carry on the old main's engine")
+        }
+        noteGroupStarted(device, since: nil)
+        try await stopOnFailures(device, "restored")
         try await afterStep()
         return plan
-    }
-
-    /// The restore's state, carrying on the old main's engine ID and session: the stamps the restore gave the fresh
-    /// engine ID (values the bundle didn't stamp) are this engine's.
-    static func continuing(_ s: DeviceSyncState, from b: DeviceSyncBundle) -> DeviceSyncState {
-        var out = s
-        out.deviceID = b.deviceID
-        out.sessionID = b.sessionID
-        for (key, stamp) in s.stamps.stamps where stamp.deviceID == s.deviceID {
-            var moved = stamp
-            moved.deviceID = b.deviceID
-            out.stamps.stamps[key] = moved
-        }
-        return out
     }
 
     /// "Delete old copy": the old group's records, by its group ID.

@@ -124,6 +124,12 @@ struct ICloudBooks: Sendable {
         return .start(books: books, engineState: fresh ? nil : engineState.value, startedOver: false)
     }
 
+    /// The recovery seals of every group in the inbox, once deliveries are open.
+    func recoverySeals() -> [Data] {
+        guard deliveryOpen else { return [] }
+        return inbox.ready().compactMap { if case .recovery(let d) = $0 { return d }; return nil }
+    }
+
     mutating func engineStarted(fresh: Bool) {
         deliveryOpen = false
         fullFetchPending = fresh

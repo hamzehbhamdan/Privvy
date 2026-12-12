@@ -1,3 +1,4 @@
+import CloudKit
 import Foundation
 import MoneyCore
 import os
@@ -36,6 +37,18 @@ extension DeviceSyncController {
     }
 
     func iCloud(evenIfOff: Bool) -> (any DeviceSyncICloud)? { ensureTransport(outsideICloudMode: evenIfOff) }
+
+    func iCloudForRestore() async throws -> any DeviceSyncICloud {
+        if mode == .off {
+            await checkICloud()
+            if iCloudAvailable != true {
+                if await ICloudTransport.accountStatus() == .noAccount { throw DeviceSyncCoordinator.RestoreFailure.signedOut }
+                throw DeviceSyncError.connectionFailed
+            }
+        }
+        guard let t = ensureTransport(outsideICloudMode: true) else { throw DeviceSyncError.connectionFailed }
+        return t
+    }
 
     func accountChanged(_ change: ICloudTransport.AccountChange) async {
         // A transport running outside iCloud mode is only there for owed deletes: an account change touches nothing

@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import MoneyCore
 
-/// The coordinator's group steps the app runs as the person asks: Remove and the recovery key.
+/// The coordinator's group steps the app runs as the person asks: Remove, the recovery key and the restore with it.
 extension DeviceSyncCoordinatorTests {
     /// A queue that never runs a cycle, so what a step asks for stays pending to be read.
     static func idleQueue(_ d: SimDevice) -> DeviceSyncCycleQueue {
@@ -70,5 +70,41 @@ extension DeviceSyncCoordinatorTests {
         #expect(try phone.keyring.load()?.recoveryMAC == nil)
         #expect(phone.heard.contains(.recoverySealsOwed) && world.cloud.recovery(of: off.groupID) == nil)
         #expect(world.cloud.epoch(of: off.groupID) == off.epoch && !phone.core.gate.isBusy)
+    }
+
+    /// A restore on a new iPhone, from Off: never with a bank linked here, in a demo, or over a group, and a key that
+    /// opens no seal in iCloud changes nothing. The right key puts the old main's data and records here (its engine ID
+    /// carried on), turns iCloud on, merges the Mac's bundle as the first sync and starts a new group with this device
+    /// as its main, published; the old group stays in iCloud. The import's progress shows only while it runs.
+    @Test func restoreTakesOverTheOldMainThenStartsANewGroup() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
+        let key = try await world.turnOnRecovery()
+        try await world.roundTrip()
+        let lost = world.phone
+        let old = try #require(world.group(lost))
+        let device = try SimDevice(label: "iPhone B", role: .phone, deviceID: "sim-phone-b", time: world.time)
+        try await device.bootstrap()
+        device.setWorld(world)
+
+        device.hasBanksLinkedHere = true
+        await #expect(throws: DeviceSyncError.notInGroup) { try await device.core.restore(with: key) }
+        device.hasBanksLinkedHere = false
+        device.isDemo = true
+        await #expect(throws: DeviceSyncError.notInGroup) { try await device.core.restore(with: key) }
+        device.isDemo = false
+        await #expect(throws: DeviceSyncError.forged) { try await device.core.restore(with: try RecoveryKey.make()) }
+        #expect(device.mode == .off && device.saved == nil && world.group(device) == nil && device.queued.isEmpty)
+
+        let (plan, oldGroup) = try await device.core.restore(with: key)
+        #expect(oldGroup == old.groupID && plan.relink.isEmpty)
+        #expect(device.saved?.deviceID == lost.deviceID && device.saved?.sessionID != nil)
+        #expect(Set(try await device.export().transactions.map(\.id)) == Set(try await lost.export().transactions.map(\.id)))
+        #expect(device.mode == .iCloud && device.keptMode == .iCloud && device.core.iCloudRun.fetched)
+        #expect(device.saved?.peerDeviceID == world.mac.deviceID && device.saved?.peerBundleAt != nil && device.queued.isEmpty)
+        let new = try #require(world.group(device))
+        #expect(new.groupID != old.groupID && new.mainID == world.identity(device) && new.recoveryKey == nil)
+        #expect(world.cloud.epoch(of: new.groupID) == new.epoch && world.cloud.epoch(of: old.groupID) == old.epoch)
+        #expect(device.core.restoreProgress == nil && !device.core.gate.isBusy && device.takeFailures().isEmpty)
+        await #expect(throws: DeviceSyncError.notInGroup) { try await device.core.restore(with: key) }
     }
 }

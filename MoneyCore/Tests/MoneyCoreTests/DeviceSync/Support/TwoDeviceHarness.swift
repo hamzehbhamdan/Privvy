@@ -298,6 +298,8 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     /// A demo never syncs. False unless a test says otherwise.
     var isDemo = false
+    /// No bank syncs from a device restored in the simulation, unless a test says one does.
+    var hasBanksLinkedHere = false
 
     /// The store's export (`exportWithMark`), and its checked write, an edit armed for it landing first.
     var storeIO: DeviceSyncStoreIO {
@@ -425,8 +427,9 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     func newerFormatGone() { problem = nil }
 
-    /// The world's `mergeArrived` reads the outcome itself, and the simulation keeps no merge backoff.
-    func mergeEnded(_ outcome: DeviceSyncCoordinator.MergeOutcome) async {}
+    /// Kept for the world's checks of a merge (`SimWorld.merging`); the simulation keeps no merge backoff.
+    func mergeEnded(_ outcome: DeviceSyncCoordinator.MergeOutcome) async { mergeOutcome = outcome }
+    var mergeOutcome: DeviceSyncCoordinator.MergeOutcome?
 
     /// The person's "Add?" on the main, as the controller asks it: refused without asking when the coordinator's
     /// `checkAdd` says so, and otherwise the person says Add.
@@ -640,6 +643,13 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         return try RecoveryBankLogins.seal(logins, groupID: groupID, epoch: epoch, to: recoveryPublicKey, macKey: macKey)
     }
 
+    nonisolated func applyRestore(banksPayload: Data?, groupID: Data, key: RecoveryKey,
+                                  progress: (@Sendable (Double) -> Void)?,
+                                  plan: @escaping @Sendable (Set<String>) -> RestorePlan) async throws -> RestorePlan {
+        try await RecoveryRestore.apply(banksPayload: banksPayload, groupID: groupID, key: key, vault: vault, store: store,
+                                        progress: progress, plan: plan)
+    }
+
     nonisolated func export() async throws -> BackupPayload {
         try await exportWithMark().0
     }
@@ -743,7 +753,7 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     func holdsICloudBundle(_ header: BundleHeader) -> Bool { (queued + heldForUnlock).contains { $0.header == header } }
 
-    func queueICloudBundle(_ bundle: DeviceSyncBundle, header: BundleHeader) { queued.append((bundle, header)) }
+    func queueICloudBundle(_ bundle: DeviceSyncBundle, header: BundleHeader?) { queued.append((bundle, header)) }
 
     /// As the controller's: the bundles merged while locked are kept, to merge again after the unlock. The simulation's
     /// runs have no locked folders (only a test sets `lockedFolders`), so none is held there and no unlock merges them
@@ -864,6 +874,9 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     /// This device's transport, with iCloud chosen or `evenIfOff`, as the app makes one.
     func iCloud(evenIfOff: Bool) -> (any DeviceSyncICloud)? { mode == .iCloud || evenIfOff ? iCloud : nil }
+
+    /// The one account the world's devices share is always signed in.
+    func iCloudForRestore() async throws -> any DeviceSyncICloud { iCloud }
 
     /// The world's `leaveICloud` (the controller's, mirrored there).
     func leaveICloud() async {

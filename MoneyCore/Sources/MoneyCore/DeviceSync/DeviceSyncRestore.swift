@@ -123,6 +123,20 @@ public enum DeviceSyncRestore {
         return state
     }
 
+    /// The restore's state, carrying on the old main's engine ID and session (carry 9): the stamps the restore gave the
+    /// fresh engine ID (values the bundle didn't stamp) are this engine's.
+    public static func continuing(_ s: DeviceSyncState, from b: DeviceSyncBundle) -> DeviceSyncState {
+        var out = s
+        out.deviceID = b.deviceID
+        out.sessionID = b.sessionID
+        for (key, stamp) in s.stamps.stamps where stamp.deviceID == s.deviceID {
+            var moved = stamp
+            moved.deviceID = b.deviceID
+            out.stamps.stamps[key] = moved
+        }
+        return out
+    }
+
     /// The edit step of a merge against a side with no stamps: the bundle's bank data with every edit it carries applied
     /// as stamped, and the stamps that took (deletions too). Whatever the main's role, nothing filters its banks.
     private static func restored(_ b: DeviceSyncBundle, now: Date)

@@ -129,8 +129,6 @@ final class DeviceSyncController {
     var oldCopyPrompt: OldCopyPrompt?
     /// After a restore: offer to turn on a new recovery key (the old one opened the old group, which is gone).
     var offerNewRecoveryKey = false
-    /// A restore's import, from 0 to 1, while it runs; nil otherwise.
-    var restoreProgress: Double?
     /// iCloud deletes still owed after a few tries (a recovery copy, this device's own copy): a plain line saying
     /// they'll keep being tried (`ICloudOwedDeletes.line`). Nil otherwise.
     var iCloudCleanupLine: String?

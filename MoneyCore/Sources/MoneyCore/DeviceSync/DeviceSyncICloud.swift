@@ -12,6 +12,8 @@ public protocol DeviceSyncICloud: AnyObject {
     func publish(epoch: Data, groupID: Data) async throws
     func publish(recovery: Data?, banks: Data?, groupID: Data) async throws
     func ready(group: Data) -> [ICloudReady]
+    /// The recovery seals of every group in the inbox (for a restore, before this device has a group).
+    func recoverySeals() -> [Data]
     func mark(for header: BundleHeader) -> SyncMark?
     /// The mark rises: only after the bundle opened and was merged.
     func accept(_ header: BundleHeader)

@@ -1,34 +1,15 @@
-import CloudKit
 import Foundation
 import MoneyCore
 import os
 
 private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 
-/// The recovery key and the restore (design §8). Turning the key on or off is the coordinator's
-/// (`DeviceSyncCoordinator.makeRecoveryKey`, `confirmRecovery`, `turnOffRecovery`): only the main, only in iCloud mode,
-/// every change a full rekey. Here is what the screen shows of it.
+/// The recovery key and the restore (design §8). Turning the key on or off and the restore are the coordinator's
+/// (`DeviceSyncCoordinator.makeRecoveryKey`, `confirmRecovery`, `turnOffRecovery`, `restore(with:)`): only the main
+/// turns the key on or off, only in iCloud mode, every change a full rekey. Here is what the screen shows of them.
 extension DeviceSyncController {
     /// This device's group has a recovery key.
     var isRecoveryOn: Bool { keyring?.group?.recoveryKey != nil }
-
-    /// Why a restore stopped, where `DeviceSyncError` has no case that says it (final review, minor 10).
-    enum RestoreFailure: Error, Equatable {
-        /// No iCloud account is signed in.
-        case signedOut
-        /// No copy of the old main's data opened.
-        case noMainCopy
-        /// The seals and the epoch record are of different epochs: one of the two isn't saved yet (final review, I4).
-        case partlySaved
-
-        var sentence: String {
-            switch self {
-            case .signedOut: DeviceSyncWording.Keys.restoreSignIn
-            case .noMainCopy: DeviceSyncWording.Keys.restoreNoMainCopy(device: Device.model)
-            case .partlySaved: DeviceSyncWording.Keys.restorePartlySaved(device: Device.model)
-            }
-        }
-    }
 
     /// "Restore with recovery key" is offered: on a device that can hold the bank links, with no group (a keyring that
     /// can't be read now is never "no group") and no bank linked here (the import replaces the store, and would leave a
@@ -54,162 +35,22 @@ extension DeviceSyncController {
 
     // MARK: Restore
 
-    /// A restore with the recovery key on a new device (design §8; carries 9-14):
-    /// 1. everything in iCloud is fetched, and the recovery seal the key opens is opened (each is checked with the
-    ///    key's MAC key first, so a seal for another key is refused before HPKE is touched), then the old group's roster
-    ///    from its epoch record;
-    /// 2. the old main's bundle is opened, and any other member's;
-    /// 3. `AppModel.applyRestore` writes the old main's bank logins to this device's vault and its data to the store,
-    ///    with the import's progress shown; its shared settings and extras folders are written too;
-    /// 4. sync's records carry on the old main's engine ID and session, with the stamps the restore made, so the other
-    ///    members are no new peer;
-    /// 5. a new group starts, with this device as its main, and any other member's bundle merges as a normal first
-    ///    sync;
-    /// 6. the old group stays in iCloud until the person deletes it (`oldCopyPrompt`), and a new recovery key is offered.
+    /// The coordinator's `restore(with:)` from the key as typed; once it went through, the old group is offered for
+    /// deletion (`oldCopyPrompt`) and a new recovery key is offered. A transport made for a restore from Off that
+    /// didn't go through stops.
     func restore(withRecoveryKey typed: String) async throws {
-        guard let app, canRestore else { throw DeviceSyncError.notInGroup }
+        guard canRestore else { throw DeviceSyncError.notInGroup }
         let key = try RecoveryKey(typed: typed)
-        guard await gate.enter() else { throw DeviceSyncError.cancelled }
         let wasOff = mode == .off
-        defer {
-            restoreProgress = nil
-            if wasOff, mode == .off { transport = nil }
-            gate.leave()
-        }
-        // Read now: a keyring that can't be read, or one with a group, is never restored over.
-        guard try core.currentKeyring()?.group == nil, canRestore else { throw DeviceSyncError.notInGroup }
-        if wasOff {
-            await checkICloud()
-            if iCloudAvailable != true {
-                // Signed out says so; iCloud unavailable for any other reason is iCloud not reached.
-                if await ICloudTransport.accountStatus() == .noAccount { throw RestoreFailure.signedOut }
-                throw DeviceSyncError.connectionFailed
-            }
-        }
-        guard let t = ensureTransport(outsideICloudMode: true) else { throw DeviceSyncError.connectionFailed }
-        try await t.fetchNow()
-
-        // 1. The seal and the roster. Each seal's MAC is checked with the key's MAC key before HPKE is touched, so one
-        // for another key (an older group's) is refused without opening it.
-        var recovered: RecoveredGroup?
-        var newer: Int?
-        for seal in t.recoverySeals() {
-            do {
-                recovered = try SyncRecoverySeal.open(seal, key: key)
-                break
-            } catch DeviceSyncError.unsupportedVersion(let v) {
-                newer = v
-            } catch {
-                continue
-            }
-        }
-        guard let recovered else {
-            if let newer { throw DeviceSyncError.unsupportedVersion(newer) }
-            throw DeviceSyncError.forged
-        }
-        let pieces = t.ready(group: recovered.groupID)
-        guard let epochPayload = pieces.lazy.compactMap({ item -> Data? in
-            if case .epoch(let d) = item { return d }
-            return nil
-        }).first else { throw DeviceSyncError.groupClosed }
-        let members: [SyncMember]
-        do {
-            members = try DeviceSyncRestore.roster(epochPayload: epochPayload, recovered: recovered)
-        } catch DeviceSyncError.stale {
-            // The seals and the epoch record are of different epochs: its own sentence, never "doesn't match".
-            throw RestoreFailure.partlySaved
-        }
-        let old = DeviceSyncRestore.group(recovered: recovered, members: members)
-
-        // 2. The old main's bundle, and the others'.
-        var mainBundle: DeviceSyncBundle?
-        var others: [DeviceSyncBundle] = []
-        for case .bundle(let manifest, let chunks) in pieces {
-            guard let header = try? BundleSeal.header(ofManifest: manifest),
-                  let opened = try? BundleSeal.open(manifest: manifest, chunks: chunks.filter { $0.key < header.chunkCount },
-                                                    group: old, after: nil),
-                  let member = old.member(opened.header.deviceID),
-                  let bundle = try? DeviceSyncCodec.decode(opened.plaintext),
-                  bundle.deviceID == member.engineID, bundle.role == member.role else { continue }
-            if member.deviceID == recovered.mainID { mainBundle = bundle } else { others.append(bundle) }
-        }
-        guard let mainBundle, mainBundle.role == role else { throw RestoreFailure.noMainCopy }
-        let banks = pieces.lazy.compactMap { item -> Data? in
-            if case .recoveryBanks(let d) = item { return d }
-            return nil
-        }.first
-
-        // 3. The bank logins and the data, with the import's progress; then the shared settings and folders.
-        let now = Date()
-        restoreProgress = 0
-        let plan = try await app.applyRestore(banksPayload: banks, groupID: recovered.groupID, key: key,
-                                              progress: { [weak self] share in
-                                                  Task { @MainActor in
-                                                      if self?.restoreProgress != nil { self?.restoreProgress = share }
-                                                  }
-                                              }) { linked in
-            DeviceSyncRestore.plan(mainBundle: mainBundle, linkedItemIDs: linked, now: now)
-        }
-        let extras = DeviceSyncRestore.extras(fromMainBundle: mainBundle, now: now)
-        var written: [String: Data] = [:]
-        do {
-            try await writeExtras(SyncExtras(extras), app: app)
-            written = extras
-        } catch {
-            failed(error, in: .merge)
-        }
-
-        // 4. Sync's records, carrying on the old main's engine and session, and this device's iCloud deletes still
-        // owed (an Off before the restore may have left some).
-        guard let (current, seq) = core.takeSnapshot() else { throw ControllerError.notReady }
-        var restored = Self.continuing(DeviceSyncRestore.initialState(fromMainBundle: mainBundle, now: now,
-                                                                      extras: written, owed: current.iCloudOwed),
-                                       from: mainBundle)
-        restored.stamps.maxSeen = max(restored.stamps.maxSeen, mainBundle.createdAt)
-        try await core.commitNow(restored, since: seq)
-        try? await app.reload()
+        defer { if wasOff, mode == .off { transport = nil } }
+        let (plan, oldGroup) = try await core.restore(with: key)
         let relinkCount = plan.relink.count
         log.notice("restored with the recovery key, relink count \(relinkCount, privacy: .public)")
-
-        // 5. iCloud on, the other members' bundles merged as a first sync, then a new group with this device as main.
-        if wasOff {
-            if let files { DeviceSyncUndo.delete(at: files.undo) }
-            AppProfile.defaults.removeObject(forKey: Self.undoStartedKey)
-            core.saveMode(.iCloud)
-            setProblem(nil)
-            strayDeviceSeen = false
-            unreadableFolders = []
-            core.peerView = DeviceSyncPeerView()
-            registerForPushIfNeeded()
-        }
-        core.iCloudRun.fetched = true
-        for bundle in others where bundle.role != role { inbox.append(Inbound(bundle: bundle, waiter: nil)) }
-        if !inbox.isEmpty { await core.mergeArrived() }
-        reloadGroup()
-        do { try core.createGroupIfLeading() } catch { failed(error, in: .group) }
-        refreshGroup()
-        await core.publishEpoch(t)
-
-        // 6. The old copy, and a new key.
-        oldCopyPrompt = .afterRestore(Self.hex(recovered.groupID))
+        if wasOff { registerForPushIfNeeded() }
+        oldCopyPrompt = .afterRestore(Self.hex(oldGroup))
         offerNewRecoveryKey = true
-        await app.recompute()
         publish()
         cycles.request { $0.exchange = true }
-    }
-
-    /// The restore's state, carrying on the old main's engine ID and session (carry 9): the stamps the restore gave the
-    /// fresh engine ID (values the bundle didn't stamp) are this engine's.
-    static func continuing(_ s: DeviceSyncState, from b: DeviceSyncBundle) -> DeviceSyncState {
-        var out = s
-        out.deviceID = b.deviceID
-        out.sessionID = b.sessionID
-        for (key, stamp) in s.stamps.stamps where stamp.deviceID == s.deviceID {
-            var moved = stamp
-            moved.deviceID = b.deviceID
-            out.stamps.stamps[key] = moved
-        }
-        return out
     }
 
     // MARK: The old copy

@@ -347,13 +347,22 @@ final class SimWorld: @unchecked Sendable {
     /// and a look at the store and the state as they were, for the checks. A merge that fails stops the run.
     @discardableResult
     func mergeArrived(_ d: SimDevice) async throws -> DeviceSyncMerged? {
+        try await merging(d) { await d.core.mergeArrived() }
+    }
+
+    /// `step`, a step of `d`'s that merges what arrived once at most (`mergeArrived`, or one that ends with it), with
+    /// what `mergeArrived` says of the merge.
+    @discardableResult
+    func merging(_ d: SimDevice, _ step: () async throws -> DeviceSyncCoordinator.MergeOutcome) async throws
+        -> DeviceSyncMerged? {
         let rng = self.rng, chance = faults.editDuringMerge
         let start = SimMergeStart()
         await d.setMergeAttempt {
             if rng.chance(chance) { await SimWorld.armEditDuringMerge(d, rng: rng) }
             start.set(before: try await d.export(), state: await d.core.state)
         }
-        let outcome = await d.core.mergeArrived()
+        let outcome: DeviceSyncCoordinator.MergeOutcome
+        do { outcome = try await step() } catch { await d.setMergeAttempt(nil); throw error }
         await d.setMergeAttempt(nil)
         // An edit is meant for a try's write: one armed before a merge that never tried stays for the next write.
         if start.value != nil { await d.disarmEdit() }

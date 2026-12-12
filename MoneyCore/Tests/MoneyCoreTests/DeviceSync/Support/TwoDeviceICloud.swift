@@ -91,6 +91,8 @@ final class SimICloud: DeviceSyncICloud {
         books.deliveryOpen ? books.inbox.ready(group: ICloudRecords2.hex(group)) : []
     }
 
+    func recoverySeals() -> [Data] { books.recoverySeals() }
+
     func mark(for header: BundleHeader) -> SyncMark? { books.inbox.mark(for: header) }
 
     func accept(_ header: BundleHeader) {
