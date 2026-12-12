@@ -52,9 +52,9 @@ extension DeviceSyncCoordinatorTests {
 
     /// Before a join: sync on and not the demo, then the keyring with its group if this device may lead. After it,
     /// each side keeps the group first (one that joined drops its signer, recovery MAC and last record), then settles:
-    /// the notice goes; the shower lets go of another iPhone it synced with; the scanner starts its records over for
-    /// another Mac than the one it synced with (leaving iCloud, the undo copy and its clock gone), or, for the same
-    /// Mac, makes what it got from another device its own. The group stays.
+    /// the notice goes, and a bundle queued from outside the group; the shower lets go of another iPhone it synced
+    /// with; the scanner starts its records over for another Mac than the one it synced with (leaving iCloud, the undo
+    /// copy and its clock gone), or, for the same Mac, makes what it got from another device its own. The group stays.
     @Test func aJoinIsPreparedThenEachSideKeepsTheGroupAndSettles() async throws {
         let time = SimTime()
         let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: time)
@@ -85,7 +85,16 @@ extension DeviceSyncCoordinatorTests {
             $0.peerDeviceID = "sim-iphone-old"
             $0.groupNotice = .closed
         }
+        // The old iPhone's bundle a failed merge left queued goes, or the next merge would bind the Mac back to it; a
+        // member's that arrived meanwhile stays.
+        func bundle(from engine: String) -> DeviceSyncBundle {
+            DeviceSyncBundle(deviceID: engine, role: .phone, createdAt: time.clock, owned: [:], bank: BankData(),
+                             edits: [], removals: [])
+        }
+        mac.enqueue(bundle(from: "sim-iphone-old"))
+        mac.enqueue(bundle(from: "sim-iphone-a"))
         await mac.core.settleJoin(mKept, other: pk.identity.deviceID, showed: true)
+        #expect(mac.inbox.map(\.deviceID) == ["sim-iphone-a"])
         #expect(mac.core.state?.groupNotice == nil && mac.core.state?.peerDeviceID == nil)
         #expect(mac.core.state?.lastPeerDeviceID == "sim-iphone-old" && mac.saved?.peerDeviceID == nil)
 

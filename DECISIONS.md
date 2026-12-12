@@ -423,3 +423,8 @@ Why: v1 shipped on Dec 9 and was replaced by the sealed v2 on Dec 11. v1 was nev
 ## 2026-12-11: Off on a main Mac sends its close on Nearby too
 - **Behavior change:** Off on the group's main now sends the group's close over Nearby whichever kind of device the main is, the way Off on the iPhone main always has: best-effort, in the background, on the keys of the epoch it closes. Before, only an iPhone main sent it. The two-device simulation, which can make a Mac the main, then expects the iPhone to say "Sync was turned off on your Mac."
 - **What it changes on a device today:** nothing. The app never makes a Mac the main (only a device that can hold the bank links leads). And only a Mac listens on Nearby, so a close a Mac sends would reach no iPhone. The rule is the same on both kinds, and the simulation runs the app's own Off step, so its Mac-main tests check it.
+
+## 2026-12-12: A new pairing lets go of a bundle left from the old group
+- **Behavior change:** when a join goes through, a bundle still waiting to be merged from a device outside the group just joined is let go. A member's bundle that arrived meanwhile stays.
+- **Why:** a bundle whose merge failed or was put off (a full disk, edits that kept landing) stayed queued through the group's close and the next pairing. The next merge took it and bound the Mac back to the old iPhone, so the Mac refused the new one over Nearby, or called it "another iPhone" over iCloud, until sync was turned off and on on the Mac. The new pairing's first sync brings everything again, so nothing is lost.
+- **What a person notices:** pairing again after such a failed merge now works.

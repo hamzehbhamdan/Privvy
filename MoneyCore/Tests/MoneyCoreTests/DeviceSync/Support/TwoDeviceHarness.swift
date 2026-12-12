@@ -714,9 +714,9 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         iCloud.world = w
     }
     func enqueue(_ b: DeviceSyncBundle) { queued.append((b, nil)) }
-    func dropInbox() {
-        queued = []
-        heldForUnlock = []
+    func dropInbox(except senders: Set<String>) {
+        queued = queued.filter { senders.contains($0.bundle.deviceID) }
+        heldForUnlock = heldForUnlock.filter { senders.contains($0.bundle.deviceID) }
     }
 
     // MARK: The coordinator's cycle host

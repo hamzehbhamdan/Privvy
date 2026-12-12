@@ -82,14 +82,20 @@ extension DeviceSyncCoordinator {
         return joined
     }
 
-    /// Then, with the gate held: the group's notice goes, the Nearby gate and the peer view are forgotten, and
-    /// `SyncGroupRules.afterJoin` with the device on the other end (`otherID`): the shower lets go of a binding to
-    /// another device; the scanner starts its records over (keeping the group) if the shower is another device than
-    /// the one it synced with, and makes what came from any other device its own.
+    /// Then, with the gate held: the group's notice goes, the Nearby gate and the peer view are forgotten, a bundle
+    /// still queued from a device outside the group joined goes, and `SyncGroupRules.afterJoin` with the device on the
+    /// other end (`otherID`): the shower lets go of a binding to another device; the scanner starts its records over
+    /// (keeping the group) if the shower is another device than the one it synced with, and makes what came from any
+    /// other device its own.
+    ///
+    /// A queued bundle from outside the group would be merged next and bind this device back to the one it came from
+    /// (a merge that failed before the old group closed leaves one). The new group's first sync brings everything
+    /// again, so nothing is lost; a member's bundle that arrived meanwhile stays.
     public func settleJoin(_ k: SyncKeyring, other otherID: SyncDeviceID?, showed: Bool) async {
         if state?.groupNotice != nil { changeOutside { $0.groupNotice = nil } }
         peerGate.reset()
         peerView = DeviceSyncPeerView()
+        cycleHost?.dropInbox(except: Set(k.group?.members.map(\.engineID) ?? []))
         guard let g = k.group, let otherID, let other = g.member(otherID), let s = loadState() else { return }
         if showed {
             if SyncGroupRules.afterJoin(state: s, other: other, showed: true) == .letPeerGo {
@@ -111,7 +117,7 @@ extension DeviceSyncCoordinator {
     func startOverRecords() async {
         if mode == .iCloud { await transports?.leaveICloud() }
         peerGate.reset()
-        cycleHost?.dropInbox()
+        cycleHost?.dropInbox(except: [])
         peerView = DeviceSyncPeerView()
         screen?.strayDeviceIsForgotten()
         resetState()

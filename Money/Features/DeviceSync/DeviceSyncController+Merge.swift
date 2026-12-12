@@ -216,13 +216,15 @@ extension DeviceSyncController {
         for item in done { finish(item, merged: true) }
     }
 
-    /// Everything queued or held is let go (sync off, another iCloud account). Nothing of it was merged: no mark moves
-    /// and iCloud's pieces stay, to be read again if sync comes back in the same group.
-    func dropInbox() {
-        let all = inbox + heldForUnlock
-        inbox = []
-        heldForUnlock = []
-        for item in all { finish(item, merged: false) }
+    /// What's queued or held is let go (sync off, another iCloud account, a join), except bundles from `senders`.
+    /// Nothing of it was merged: no mark moves and iCloud's pieces stay, to be read again if sync comes back in the
+    /// same group.
+    func dropInbox(except senders: Set<String>) {
+        let kept: (Inbound) -> Bool = { senders.contains($0.bundle.deviceID) }
+        let dropped = (inbox + heldForUnlock).filter { !kept($0) }
+        inbox = inbox.filter(kept)
+        heldForUnlock = heldForUnlock.filter(kept)
+        for item in dropped { finish(item, merged: false) }
     }
 
     /// The marks rise only after a merge ran, so `accepted` stays bounded by real members (carry 4).

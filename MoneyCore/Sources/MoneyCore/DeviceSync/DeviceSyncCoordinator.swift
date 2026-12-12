@@ -188,8 +188,9 @@ public protocol DeviceSyncCycleHost: AnyObject {
     /// The recovery seals went up (the retries start over), or didn't (tried again after the cycle's backoff, never in
     /// a hot loop).
     func recoverySeals(saved: Bool)
-    /// Everything that arrived, queued or held, is let go unmerged: no mark moves, and a delivery waiting stops.
-    func dropInbox()
+    /// What arrived, queued or held, is let go unmerged, except bundles from the engines in `senders`: no mark moves,
+    /// and a delivery waiting stops.
+    func dropInbox(except senders: Set<String>)
     /// What the cycles learned is forgotten: their backoffs, the listener's failures, a sign-out from iCloud, another
     /// device seen syncing.
     func cyclesStartAfresh()

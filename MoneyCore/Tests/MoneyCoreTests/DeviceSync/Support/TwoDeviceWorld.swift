@@ -431,7 +431,7 @@ final class SimWorld: @unchecked Sendable {
             // A bundle the Mac kept though its reply was lost merges in the cycle that delivery asks for.
             if await !m.inbox.isEmpty {
                 if rng.chance(faults.loseDelivery / 2) {
-                    await m.dropInbox()
+                    await m.dropInbox(except: [])
                     note("\(m.label) quit before merging")
                 } else {
                     try await mergeArrived(m)
@@ -446,9 +446,9 @@ final class SimWorld: @unchecked Sendable {
         if let reply { await p.enqueue(reply) }
         let macFirst = macMergesFirst ?? rng.chance(0.5)
         if macFirst, macMerges { try await mergeArrived(m) }
-        if phoneMerges { try await mergeArrived(p) } else { await p.dropInbox(); note("\(p.label) quit before merging") }
+        if phoneMerges { try await mergeArrived(p) } else { await p.dropInbox(except: []); note("\(p.label) quit before merging") }
         if !macFirst, macMerges { try await mergeArrived(m) }
-        if !macMerges { await m.dropInbox(); note("\(m.label) quit before merging") }
+        if !macMerges { await m.dropInbox(except: []); note("\(m.label) quit before merging") }
         return true
     }
 
