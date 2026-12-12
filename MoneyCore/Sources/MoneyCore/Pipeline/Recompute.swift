@@ -14,9 +14,7 @@ public enum Recompute {
     public struct Summary: Sendable {
         public var categorized = 0
         public var transferPairs = 0
-        public var duplicates = 0
         public var localStreams = 0
-        public var checkedAccounts = 0
         public var netWorthDays = 0
         /// Normalized merchants the on-device model could help with (v1.2).
         public var needsModel: [String] = []
@@ -62,7 +60,6 @@ public enum Recompute {
         summary.transferPairs = pairs.count / 2
         let dups = DuplicateDetector.possibleDuplicates(ledger.transactions)
         try await store.setPossibleDuplicates(dups)
-        summary.duplicates = dups.count
         for i in ledger.transactions.indices {
             ledger.transactions[i].transferPairID = pairs[ledger.transactions[i].id]
             ledger.transactions[i].possibleDuplicate = dups.contains(ledger.transactions[i].id)
@@ -96,7 +93,6 @@ public enum Recompute {
                 ledger.accounts[idx].historyReliableFrom = outcome.reliableFrom
             }
             checks += outcome.results
-            summary.checkedAccounts += 1
         }
         let evaluated = Set(ledger.accounts.filter { $0.kind == .depository || $0.kind.isLiability }.map(\.id))
         try await store.replaceHistoryChecks(checks, forAccounts: evaluated)
