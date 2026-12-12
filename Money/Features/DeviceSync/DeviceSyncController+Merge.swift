@@ -27,6 +27,15 @@ extension DeviceSyncController: DeviceSyncCycleHost {
         inbox.append(Inbound(bundle: bundle, waiter: nil, header: header))
     }
 
+    func fetchedFromICloud(_ error: Error?, userStarted: Bool) async {
+        if error != nil {
+            if userStarted { setProblem("iCloud couldn't be reached. Try again later.") }
+            return
+        }
+        if state?.iCloudOwed.lastAccount == nil { await learnICloudAccount() }
+        if userStarted { clearProblem() }
+    }
+
     func stopAskingForCycles() {
         debounce?.cancel()
         cycles.cancelRetry()

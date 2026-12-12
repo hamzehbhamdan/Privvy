@@ -191,4 +191,26 @@ extension DeviceSyncCoordinatorTests {
         await mac.core.takeICloudBundles(mac.iCloud)
         #expect(mac.queued.isEmpty && world.refused == refused + 1)
     }
+
+    /// A cycle fetches first when an exchange is asked for, and goes on only once this transport has fetched: in a run
+    /// that hasn't, a cycle without an exchange does nothing, and a fetch that fails stops the cycle. Then this
+    /// device's bundle goes up and the other device's is queued.
+    @Test func sendThroughICloudGoesOnOnlyAfterAFetch() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
+        let (phone, mac) = (world.phone, world.mac)
+        try await world.relaunch(mac)
+        let txn = try #require(try await phone.export().transactions.first)
+        try await phone.store.setTransactionNote(id: txn.id, note: "a note the Mac hasn't seen")
+        #expect(await phone.core.sendThroughICloud(phone.iCloud, DeviceSyncWork(send: true)))
+        #expect(await !mac.core.sendThroughICloud(mac.iCloud, DeviceSyncWork(send: true)))
+        #expect(mac.queued.isEmpty && !mac.core.iCloudRun.fetched)
+
+        mac.iCloud.world = nil
+        mac.heard = []
+        #expect(await !mac.core.sendThroughICloud(mac.iCloud, DeviceSyncWork(exchange: true)))
+        #expect(mac.heard == [.failed(.fetch)] && mac.takeFailures().count == 1 && !mac.core.iCloudRun.fetched)
+        mac.iCloud.world = world
+        #expect(await mac.core.sendThroughICloud(mac.iCloud, DeviceSyncWork(exchange: true)))
+        #expect(mac.core.iCloudRun.fetched && mac.queued.count == 1)
+    }
 }

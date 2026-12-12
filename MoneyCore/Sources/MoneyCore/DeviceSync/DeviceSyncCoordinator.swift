@@ -170,6 +170,9 @@ public protocol DeviceSyncCycleHost: AnyObject {
     func holdsICloudBundle(_ header: BundleHeader) -> Bool
     /// A member's bundle opened from iCloud, queued for the merge with its header.
     func queueICloudBundle(_ bundle: DeviceSyncBundle, header: BundleHeader)
+    /// A fetch from iCloud ended, with `error` if it failed (logged already): the problem line words it for Sync now
+    /// (`userStarted`), or clears; a fetch that went through learns the account deletes are owed in.
+    func fetchedFromICloud(_ error: Error?, userStarted: Bool) async
     /// The first `count` arrived bundles were merged while locked folders couldn't be read: they're kept,
     /// unacknowledged, to be merged again once the iPhone is unlocked, and their deliveries stop waiting.
     func holdForUnlock(upTo count: Int)

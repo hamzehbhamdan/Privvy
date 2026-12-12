@@ -577,8 +577,8 @@ extension DeviceSyncSimulationTests {
         try await world.checkConverged()
     }
 
-    /// The main goes Nearby, iCloud, Nearby, iCloud. It made the group on Nearby, so iCloud gets its epoch record as it
-    /// first turns iCloud on. Back on iCloud later, a full fetch finds the record it published still there: nothing is
+    /// The main goes Nearby, iCloud, Nearby, iCloud. It made the group on Nearby, so iCloud gets its epoch record in
+    /// the cycle that first turning iCloud on asks for. Back on iCloud later, a full fetch finds the record it published still there: nothing is
     /// taken for closed, nothing is put back that's already there, and edits keep flowing both ways.
     @Test func mainGoesNearbyAndICloudTwiceAndKeepsItsGroup() async throws {
         let world = try await Self.groupWorld(.nearby)
@@ -586,7 +586,10 @@ extension DeviceSyncSimulationTests {
         let firsts = [await Self.counts(world.phone), await Self.counts(world.mac)]
         #expect(world.cloud.epochRecord(of: g.groupID) == nil)
         for round in 0..<2 {
-            for d in [world.phone, world.mac] { try await world.turnOn(d, .iCloud) }
+            for d in [world.phone, world.mac] {
+                try await world.turnOn(d, .iCloud)
+                try await world.iCloudCycle(d)
+            }
             #expect(world.cloud.epoch(of: g.groupID) == g.epoch, "round \(round): iCloud's epoch record")
             let e2 = world.cloud.names.filter { $0.hasPrefix(ICloudRecords2.epochPrefix) }
             #expect(e2.count == 1)

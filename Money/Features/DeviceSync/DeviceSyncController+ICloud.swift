@@ -10,40 +10,9 @@ import AppKit
 private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 
 /// iCloud, version 2 (design §6): CloudKit's private database through `ICloudTransport`, which carries only sealed
-/// copies. The controller seals, opens and decides; the transport never sees a key. One cycle, as Task 13's simulation
-/// runs it (`TwoDeviceGroups.swift`): fetch, then the epoch records first, then the main's republish rule, then this
-/// device's bundle up, then the members' bundles opened and queued for the merge.
+/// copies. The coordinator runs the cycle (`DeviceSyncCoordinator.sendThroughICloud`); here are the transport, the
+/// account it's signed in to, and leaving it.
 extension DeviceSyncController {
-    /// One iCloud cycle. Only in a group this device may upload in (alone or joined), with its keyring read: an
-    /// unreadable keyring is never "no group" (`SyncGroupRules.status`), and nothing is opened, marked or consumed then.
-    func sendThroughICloud(_ work: DeviceSyncWork) async {
-        guard let transport = ensureTransport(), keyringIsRead, keyring?.group != nil else { return }
-        if work.anyExchange {
-            do {
-                try await transport.fetchNow()
-                iCloudFetched = true
-                if state?.iCloudOwed.lastAccount == nil { await learnICloudAccount() }
-                if work.userStarted { clearProblem() }
-            } catch {
-                // Stopped by a background deadline: not a failure.
-                if Task.isCancelled { return }
-                failed(error, in: .fetch)
-                if work.userStarted { setProblem("iCloud couldn't be reached. Try again later.") }
-                return
-            }
-            guard core.applyICloudEpochs(transport) else { return }
-        }
-        // Nothing is put back before this transport fetched once: a group deleted meanwhile is seen first.
-        guard iCloudFetched, !Task.isCancelled else { return }
-        await core.republishIfNeeded(transport)
-        await core.uploadThroughICloud(transport)
-        await core.takeICloudBundles(transport)
-        core.noteICloudVersions(transport)
-        if work.anyExchange { noteOldCopies(transport) }
-    }
-
-    // MARK: Bundles
-
     // MARK: The transport
 
     /// The running transport, made if there's none. `outsideICloudMode`: a restore runs from Off too (and turns iCloud
@@ -61,7 +30,6 @@ extension DeviceSyncController {
                                     Task { @MainActor in self?.request { $0.exchange = true } }
                                 })
         transport = t
-        iCloudFetched = false
         core.iCloudRun = ICloudRun()
         if mode == .iCloud { Task { await learnICloudAccount() } }
         return t
@@ -153,7 +121,6 @@ extension DeviceSyncController {
             return
         }
         transport = nil
-        iCloudFetched = false
         let devices = t.ownDevices()
         do {
             try await t.removeMyBundles()

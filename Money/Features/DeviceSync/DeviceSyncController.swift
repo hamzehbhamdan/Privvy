@@ -174,9 +174,6 @@ final class DeviceSyncController {
         set { core.keyringRead = newValue }
     }
     @ObservationIgnored var transport: ICloudTransport?
-    /// The running transport finished a fetch: until then nothing is republished (a group deleted meanwhile is seen
-    /// first).
-    @ObservationIgnored var iCloudFetched = false
     /// The owed iCloud deletes are being tried (`settleICloudDeletes`).
     @ObservationIgnored var settlingDeletes = false
     /// A try was asked for while one ran: another follows it.
@@ -444,7 +441,11 @@ final class DeviceSyncController {
             // iCloud keeps a copy only in a group (alone or joined), never while waiting to join or to be set up
             // again; what it fetches merges only from a member (`takeICloudBundles`).
             case (.iCloud, _):
-                if SyncGroupRules.mayUpload(groupStatus, mode: .iCloud) { await sendThroughICloud(work) }
+                // After one that fetched, the old copies this device can't read are offered for deletion.
+                if SyncGroupRules.mayUpload(groupStatus, mode: .iCloud), let t = ensureTransport(),
+                   await core.sendThroughICloud(t, work), work.anyExchange {
+                    noteOldCopies(t)
+                }
                 await settleICloudDeletes(now: false)
             case (.nearby, .phone): await exchangeWithMac(work)
             case (.nearby, .mac): if work.anyExchange { await core.listen() }

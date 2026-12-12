@@ -771,6 +771,9 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     /// The simulation's cycles keep no backoffs.
     func cyclesStartAfresh() {}
 
+    /// The simulation's cycles are never Sync now, so nothing is worded, and its one account is known.
+    func fetchedFromICloud(_ error: Error?, userStarted: Bool) async {}
+
     /// Not saved, the simulation's next cycle tries again: its cycles keep no backoffs.
     func recoverySeals(saved: Bool) { heard.append(.recoverySeals(saved: saved)) }
 

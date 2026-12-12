@@ -244,7 +244,7 @@ extension DeviceSyncController {
             peerView = DeviceSyncPeerView()
             registerForPushIfNeeded()
         }
-        iCloudFetched = true
+        core.iCloudRun.fetched = true
         for bundle in others where bundle.role != role { inbox.append(Inbound(bundle: bundle, waiter: nil)) }
         if !inbox.isEmpty { await mergeArrived() }
         reloadGroup()

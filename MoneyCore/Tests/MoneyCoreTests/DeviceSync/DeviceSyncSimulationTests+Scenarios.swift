@@ -60,7 +60,9 @@ extension DeviceSyncSimulationTests {
     /// happen today. With an editor, a category added or renamed around a first sync folds or not by delivery order,
     /// and a rename can be lost (seed 591939176490). These are the three seeds that showed it, with the old random
     /// op. Each order still converges on its own; only the comparison of the two orders is a known issue, so this
-    /// test fails (the known issue isn't recorded) once the fold is fixed and the editor can land.
+    /// test fails (the known issue isn't recorded) once the fold is fixed and the editor can land. Seed 3657812489685
+    /// ends the same in both orders since an iCloud cycle sends nothing before its transport has fetched, as the app's
+    /// does; it's checked as such.
     @Test(arguments: f7Seeds)
     func firstSyncFoldDependsOnOrderWhenCategoriesCanBeRenamed(seed: UInt64) async throws {
         await SimSlots.shared.enter()
@@ -128,7 +130,6 @@ extension DeviceSyncSimulationTests {
     static let f7Tables: [UInt64: Set<String>] = [
         591_939_176_490: ["categories"],
         2_797_775_300_529: ["categories"],
-        3_657_812_489_685: ["categories"],
     ]
 
     // MARK: Time

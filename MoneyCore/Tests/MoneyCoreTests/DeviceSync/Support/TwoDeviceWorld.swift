@@ -184,8 +184,8 @@ final class SimWorld: @unchecked Sendable {
 
     /// `setMode`, on or to the other transport: the coordinator's `turnOn` (leaving iCloud, its recovery key off first;
     /// the state loaded; turning on from off, an undo copy left over deleted and a group started by a device that may
-    /// lead). A group started on the way adds its sync key to the secrets. Turning iCloud on, the main publishes its
-    /// epoch record through `republish`'s check (`publishOnTurningOn`), as the cycle that follows does: never blindly.
+    /// lead). A group started on the way adds its sync key to the secrets. The cycle the app asks for on turning iCloud
+    /// on is the world's next `iCloudCycle` of that device: the main's epoch record goes up there, after a fetch.
     /// Staying on iCloud because the recovery key couldn't be turned off stops the run: in the simulation that rekey
     /// fails only on a broken step.
     func turnOn(_ d: SimDevice, _ m: DeviceSyncMode) async throws {
@@ -205,7 +205,6 @@ final class SimWorld: @unchecked Sendable {
             if let groupError { throw groupError }
         }
         noteGroupStarted(d, since: before)
-        if m == .iCloud { try await publishOnTurningOn(d) }
     }
 
     /// The app quits and launches again on `d` (`SimDevice.relaunch`): a group its launch starts is noted, and a step
@@ -509,29 +508,18 @@ final class SimWorld: @unchecked Sendable {
 
     // MARK: iCloud
 
-    /// One iCloud cycle, in this order:
-    /// 1. the fetch's epoch records first, through `SyncGroup.accept` (`fetchEpochs`); a device the group closed or
-    ///    removed saves the notice and stops;
-    /// 2. the main republishes its newest epoch record if iCloud's is older or missing (`republishIfNeeded`);
-    /// 3. the bundle, sealed for the current epoch, if the other device lacks something or the epoch moved
-    ///    (`uploadThroughICloud`);
-    /// 4. the fetch's bundles, each opened after the mark held for its sender and its engine ID checked against the
-    ///    member's, then queued (`takeICloudBundles`), a newer format noted (`noteICloudVersions`), and the merge.
-    /// Every fetch deletes the v1 records in the zone (`SimICloud`). A device that isn't in a group or
-    /// waits to be added does nothing.
+    /// One iCloud cycle, as the controller's runs it: the coordinator's `sendThroughICloud` while this device may upload
+    /// (with `fetch`, an exchange: the fetch and its epoch records first), then the deletes still owed in iCloud
+    /// (`settleOwed`), then the merge of what arrived. A step that failed stops the run.
     func iCloudCycle(_ d: SimDevice, fetch: Bool = true) async throws {
         guard await d.mode == .iCloud else { return }
+        if SyncGroupRules.mayUpload(await d.core.groupStatus(), mode: .iCloud) {
+            await d.core.sendThroughICloud(d.iCloud, DeviceSyncWork(exchange: fetch, send: true))
+        }
         await settleOwed(d)
-        guard await d.saved?.groupNotice == nil, group(d) != nil else { return }
-        if fetch, !(try await fetchEpochs(d)) { return }
-        await d.core.republishIfNeeded(d.iCloud)
-        await d.core.uploadThroughICloud(d.iCloud)
         let failures = await d.takeFailures()
         if !failures.isEmpty { throw fail("\(d.label)'s iCloud cycle has steps that failed: \(failures)") }
-        guard fetch else { return }
-        await d.core.takeICloudBundles(d.iCloud)
-        await d.core.noteICloudVersions(d.iCloud)
-        try await mergeArrived(d)
+        if await !d.inbox.isEmpty { try await mergeArrived(d) }
     }
 
     /// The controller's `queueFromICloud` in an iCloud cycle: a member's opened bundle goes to the merge if the

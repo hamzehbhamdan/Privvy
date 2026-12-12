@@ -296,24 +296,6 @@ extension SimWorld {
         return outcome
     }
 
-    /// **iCloud, step 1:** the fetch, then its epoch records first (the coordinator's `applyICloudEpochs`). False when
-    /// sync stopped.
-    func fetchEpochs(_ d: SimDevice) async throws -> Bool {
-        guard group(d) != nil else { return false }
-        _ = try await d.iCloud.fetchNow()
-        return await d.core.applyICloudEpochs(d.iCloud)
-    }
-
-    /// Turning iCloud on, the main publishes through the same check as a cycle: a fetch of the epoch records first
-    /// (from the start, so a group deleted while this device was away is seen as closed), then the coordinator's
-    /// `republishIfNeeded`.
-    func publishOnTurningOn(_ d: SimDevice) async throws {
-        guard await d.saved?.groupNotice == nil, let k = try? d.keyring.load(), let g = k.group, k.signer != nil,
-              g.mainID == k.identity.deviceID else { return }
-        guard try await fetchEpochs(d) else { return }
-        await d.core.republishIfNeeded(d.iCloud)
-    }
-
     /// The coordinator's `publishEpoch`, which may fail: then the run stops.
     func publishEpoch(_ d: SimDevice) async throws {
         await d.core.publishEpoch(d.iCloud)
@@ -502,6 +484,8 @@ extension SimWorld {
         await device.saveState(Self.continuing(DeviceSyncRestore.initialState(fromMainBundle: mainBundle, now: t),
                                                from: mainBundle))
         await device.setMode(.iCloud)
+        // The restore read everything in iCloud: as the app's, its transport counts as fetched.
+        await MainActor.run { device.core.iCloudRun.fetched = true }
         for b in others { await deliver(b, to: device) }
         try await mergeArrived(device)
         try await createGroupIfLeading(device)

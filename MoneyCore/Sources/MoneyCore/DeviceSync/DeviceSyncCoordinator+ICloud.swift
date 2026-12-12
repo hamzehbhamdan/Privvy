@@ -6,6 +6,8 @@ private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 /// What one iCloud transport did since it started (`DeviceSyncCoordinator.iCloudRun`), each as
 /// `DeviceSyncCoordinator.epochName` names a group and epoch.
 public struct ICloudRun: Sendable {
+    /// It finished a fetch: until then nothing is put back or sent (a group deleted meanwhile is seen first).
+    public var fetched = false
     /// The group and epoch this device's bundle last went up in: a new epoch uploads it again under the new key.
     public var uploadedIn: String?
     /// The group and epoch whose epoch record this device put in iCloud.
@@ -19,6 +21,35 @@ public struct ICloudRun: Sendable {
 /// iCloud, version 2 (design §6), over `DeviceSyncICloud`, which carries only sealed copies: the coordinator seals,
 /// opens and decides; the transport never sees a key.
 extension DeviceSyncCoordinator {
+    /// One iCloud cycle, in a group this device may upload in: with an exchange asked for, the changes are fetched and
+    /// their epoch records applied first; then, once this transport has fetched, the main's republish, this device's
+    /// bundle up, and the members' bundles opened and queued for the merge. Only with the keyring read: an unreadable
+    /// keyring is never "no group", and nothing is opened, marked or consumed then. True if every step ran.
+    @discardableResult
+    public func sendThroughICloud(_ t: any DeviceSyncICloud, _ work: DeviceSyncWork) async -> Bool {
+        guard keyringIsRead, keyring?.group != nil else { return false }
+        if work.anyExchange {
+            do {
+                try await t.fetchNow()
+                iCloudRun.fetched = true
+                await cycleHost?.fetchedFromICloud(nil, userStarted: work.userStarted)
+            } catch {
+                // Stopped by a background deadline: not a failure.
+                if Task.isCancelled { return false }
+                screen?.failed(error, in: .fetch)
+                await cycleHost?.fetchedFromICloud(error, userStarted: work.userStarted)
+                return false
+            }
+            guard applyICloudEpochs(t) else { return false }
+        }
+        guard iCloudRun.fetched, !Task.isCancelled else { return false }
+        await republishIfNeeded(t)
+        await uploadThroughICloud(t)
+        await takeICloudBundles(t)
+        noteICloudVersions(t)
+        return true
+    }
+
     /// A group and epoch as the state's `recoverySealsSaved` and `iCloudRun` name them: `"<group hex>-<epoch>"`.
     public nonisolated static func epochName(_ g: SyncGroup) -> String { "\(ICloudRecords2.hex(g.groupID))-\(g.epoch)" }
 
