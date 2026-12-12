@@ -121,6 +121,23 @@ public enum DeviceSyncWording {
         return ended + " Sync with your \(otherDevice) was turned off."
     }
 
+    /// Delete all data couldn't remove some banks (`DeviceSyncDeleteAll.failed`), so nothing else was deleted. A bank a
+    /// sync was under way for is named apart: it only needs that sync to finish, not a connection.
+    public static func banksNotDisconnected(_ outcome: DeviceSyncDeleteAll) -> String {
+        let busy = outcome.failed.filter { outcome.syncing.contains($0.id) }.map(\.institutionName)
+        let unreached = outcome.failed.filter { !outcome.syncing.contains($0.id) }.map(\.institutionName)
+        var sentences: [String] = []
+        if !unreached.isEmpty { sentences.append("Couldn't disconnect \(unreached.joined(separator: ", ")).") }
+        if !busy.isEmpty { sentences.append("\(busy.joined(separator: ", ")) \(busy.count == 1 ? "was" : "were") syncing.") }
+        sentences.append("Nothing was deleted.")
+        switch (unreached.isEmpty, busy.isEmpty) {
+        case (false, true): sentences.append("Try again when you're online.")
+        case (true, false): sentences.append(busy.count == 1 ? "Try again when it finishes." : "Try again when they finish.")
+        default: sentences.append("Try again when you're online and the sync has finished.")
+        }
+        return sentences.joined(separator: " ")
+    }
+
     /// Delete all data's sheet, once sync has been set up here: what the other device does with this device's data the
     /// next time they sync. The iPhone's banks leave the Mac with them; the Mac's own statements leave the iPhone, and
     /// the iPhone keeps its banks.

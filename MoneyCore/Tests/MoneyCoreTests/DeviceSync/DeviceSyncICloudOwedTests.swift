@@ -116,7 +116,7 @@ import Testing
         let wiped = state.afterDeletingAllData(items: [], now: now)
         #expect(wiped.iCloudOwed == owed)
         #expect(wiped.stamps.stamps.isEmpty && wiped.peerDeviceID == nil, "nothing else kept")
-        let outcome = DeviceSyncDeleteAll(held: [], removed: [], failed: [], storeError: nil)
+        let outcome = DeviceSyncDeleteAll(held: [], removed: [], failed: [], syncing: [], storeError: nil)
         #expect(outcome.syncState(from: state, now: now).iCloudOwed == owed)
 
         var mainState = DeviceSyncState(deviceID: "phone-old", role: .phone)

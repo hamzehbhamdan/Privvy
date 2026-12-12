@@ -347,7 +347,7 @@ struct DeviceSyncCoordinatorTests {
     @Test func deletedAllDataKeepsOnlyWhatTheOtherDeviceNeeds() async throws {
         let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
         let bank = Item(id: "item-1", institutionName: "Test Bank")
-        phone.core.deletedAllData(DeviceSyncDeleteAll(held: [bank], removed: ["item-1"], failed: [], storeError: nil))
+        phone.core.deletedAllData(DeviceSyncDeleteAll(held: [bank], removed: ["item-1"], failed: [], syncing: [], storeError: nil))
         #expect(phone.saved == nil && phone.core.state == nil)
 
         var s = phone.loadState()
@@ -357,18 +357,18 @@ struct DeviceSyncCoordinatorTests {
         try await phone.relaunch()
         let stopped = DeviceSyncDeleteAll(held: [bank, Item(id: "item-2", institutionName: "Test Bank")],
                                           removed: ["item-1"], failed: [Item(id: "item-2", institutionName: "Test Bank")],
-                                          storeError: nil)
+                                          syncing: [], storeError: nil)
         phone.core.deletedAllData(stopped)
         #expect(phone.saved?.peerDeviceID == "sim-mac-a" && phone.saved?.removals.keys.sorted() == ["item-1"])
 
-        phone.core.deletedAllData(DeviceSyncDeleteAll(held: [bank], removed: ["item-1"], failed: [], storeError: nil))
+        phone.core.deletedAllData(DeviceSyncDeleteAll(held: [bank], removed: ["item-1"], failed: [], syncing: [], storeError: nil))
         let after = try #require(phone.saved)
         #expect(after.deviceID == "sim-iphone-a" && after.peerDeviceID == nil && after.sessionID != "session-1")
         #expect(after.removals["item-1"]?.byOwner == true && phone.core.state?.removals["item-1"] != nil)
 
         phone.saveState(DeviceSyncState(deviceID: "sim-mac-a", role: .mac))
         try await phone.relaunch()
-        phone.core.deletedAllData(DeviceSyncDeleteAll(held: [bank], removed: ["item-1"], failed: [], storeError: nil))
+        phone.core.deletedAllData(DeviceSyncDeleteAll(held: [bank], removed: ["item-1"], failed: [], syncing: [], storeError: nil))
         #expect(phone.saved?.role == .mac && phone.saved?.removals.isEmpty == true && phone.core.state == nil)
     }
 

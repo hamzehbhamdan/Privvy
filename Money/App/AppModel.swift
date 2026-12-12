@@ -1198,8 +1198,7 @@ final class AppModel {
             if !outcome.failed.isEmpty {
                 // Banks removed before the failure are already gone, so show what is left.
                 try? await reload()
-                let names = outcome.failed.map(\.institutionName)
-                show(stopped("Couldn't disconnect \(names.joined(separator: ", ")). Nothing was deleted. Try again when you're online."))
+                show(stopped(DeviceSyncWording.banksNotDisconnected(outcome)))
                 return
             }
             if let problem = outcome.storeError {
