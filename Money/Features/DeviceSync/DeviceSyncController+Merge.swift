@@ -94,12 +94,11 @@ extension DeviceSyncController {
         log.info("merged while locked, held count \(heldCount)")
     }
 
-    /// Settles an apply that was cut short, if there's one. False if sync can't go on (it couldn't be read).
+    /// Settles an apply that was cut short, if there's one (`DeviceSyncCoordinator.settle`). False if sync can't go on
+    /// (it couldn't be read, or the apply couldn't be settled yet: the failure is logged).
     func settle() async -> Bool {
-        guard let (snapshot, seq) = takeSnapshot() else { return false }
         do {
-            _ = try await DeviceSyncApply.recover(snapshot, io: io(since: seq))
-            return true
+            return try await core.settle()
         } catch {
             failed(error, in: .merge)
             return false

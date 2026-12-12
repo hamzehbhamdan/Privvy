@@ -461,8 +461,8 @@ final class DeviceSyncController {
         }
         if work.anyExchange || work.send {
             switch (mode, role) {
-            // iCloud keeps a copy only in a group (alone or joined), never while waiting to join or needing the new
-            // scan; what it fetches merges only from a member (`deliver`).
+            // iCloud keeps a copy only in a group (alone or joined), never while waiting to join or to be set up
+            // again; what it fetches merges only from a member (`deliver`).
             case (.iCloud, _):
                 if SyncGroupRules.mayUpload(groupStatus, mode: .iCloud) { await sendThroughICloud(work) }
                 await settleICloudDeletes(now: false)

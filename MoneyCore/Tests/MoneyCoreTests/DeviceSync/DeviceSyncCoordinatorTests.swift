@@ -434,6 +434,34 @@ struct DeviceSyncCoordinatorTests {
         #expect(phone.core.takeSnapshot() == nil)
     }
 
+    /// Settling: with no apply cut short, nothing changes. A merge whose store was written but whose state wasn't saved
+    /// leaves its journal: settled, the merge is finished (its state saved, memory and file alike) and the journal
+    /// goes. With no cycle host, or another role's records, there's nothing to settle from.
+    @Test func settleFinishesAnApplyCutShort() async throws {
+        let (phone, bundle) = try await Self.bundleFromTheMac()
+        let writes = phone.version(.state)
+        #expect(try await phone.core.settle())
+        #expect(phone.version(.state) == writes && phone.journal == nil)
+
+        phone.enqueue(bundle)
+        phone.failNextStateSave = true
+        guard case .failed = await phone.core.mergeArrived() else { Issue.record("not failed"); return }
+        let journal = try #require(phone.journal)
+        #expect(journal.after.peerDeviceID == "sim-mac-a" && phone.saved?.peerDeviceID == nil)
+        #expect(try await phone.export().transactions.contains { $0.id == "txn-2" })
+        #expect(try await phone.core.settle())
+        #expect(phone.journal == nil)
+        #expect(phone.saved?.peerDeviceID == "sim-mac-a" && phone.saved?.firstSyncAt != nil)
+        #expect(same(phone.core.state, phone.saved))
+
+        phone.core.cycleHost = nil
+        #expect(try await !phone.core.settle())
+        phone.core.cycleHost = phone
+        phone.saveState(DeviceSyncState(deviceID: "sim-mac-a", role: .mac))
+        try phone.relaunch()
+        #expect(try await !phone.core.settle())
+    }
+
     /// A cycle's bundle, from its snapshot (the cycle holding the gate): everything in the store goes in, under this
     /// engine and session, and the state it was made with is committed with a change made outside meanwhile on top
     /// (memory and file alike). With no cycle host nothing is made or saved.

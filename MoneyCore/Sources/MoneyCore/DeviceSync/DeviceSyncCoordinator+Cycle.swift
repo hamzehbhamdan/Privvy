@@ -25,6 +25,16 @@ extension DeviceSyncCoordinator {
         return true
     }
 
+    /// An apply that was cut short (the app stopped in the middle of a merge) is finished or taken back, whichever
+    /// matches the store, through `DeviceSyncApply.recover` on a snapshot, before anything reads the stamps. Without a
+    /// journal nothing changes. False when there's no snapshot (sync's records can't be read) or no cycle host. Throws
+    /// what `recover` throws: a damaged journal, or files that can't be read until an unlock.
+    public func settle() async throws -> Bool {
+        guard let cycleHost, let (snapshot, seq) = takeSnapshot() else { return false }
+        _ = try await DeviceSyncApply.recover(snapshot, io: cycleHost.io(since: seq))
+        return true
+    }
+
     /// This device's bundle, from `snapshot` (`takeSnapshot`): exports, collects the extras, claims new imports and
     /// observes the stamps (settling a cut-short apply first), then makes and encodes the bundle, through
     /// `DeviceSyncApply.prepare`. Its state is committed with the changes made outside since `seq` on top (`commit`).

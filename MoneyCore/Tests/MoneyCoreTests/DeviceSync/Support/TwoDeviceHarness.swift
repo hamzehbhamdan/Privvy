@@ -282,9 +282,17 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     func saveStateFile(_ state: DeviceSyncState) -> Task<Void, Error> {
         heard.append(.stateSaved)
+        if failNextStateSave {
+            failNextStateSave = false
+            return Task { throw DeviceSyncError.filesUnavailable }
+        }
         writeStateFile(state)
         return Task {}
     }
+
+    /// The next save of the state file fails, writing nothing (as the app quitting before it would leave it). Tests
+    /// set it.
+    var failNextStateSave = false
 
     func deleteJournalFile() throws { setJournal(nil) }
 
