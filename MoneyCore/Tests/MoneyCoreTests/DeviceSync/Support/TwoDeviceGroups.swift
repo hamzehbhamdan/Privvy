@@ -2,8 +2,8 @@ import Foundation
 @testable import MoneyCore
 
 /// The group layer of the simulation: keyrings, the join, epochs, the sealed iCloud copy, the Nearby inner layer, how
-/// Off's close goes out, the recovery key and a restore with it. Each device's coordinator runs the steps it has (SPEC,
-/// "How sync is tested"); the harness mirrors the controller's others here, each named in its comment.
+/// Off's close goes out, the recovery key and a restore with it. Each device's coordinator runs the steps; the world
+/// stands in for the transports and the person (SPEC, "How sync is tested").
 extension SimWorld {
     // MARK: The keyring
 
@@ -11,7 +11,7 @@ extension SimWorld {
     /// (a listener keeps the keys it started with, so every epoch restarts it). Its sync key joins the secrets the check
     /// looks for.
     func save(_ k: SyncKeyring, on d: SimDevice) async throws {
-        try await d.saveKeyring(k)
+        try await d.core.saveKeyring(k)
         if let g = k.group { secrets.add(g.syncKey.withUnsafeBytes { Data($0) }, kind: "a sync key") }
     }
 
@@ -60,7 +60,7 @@ extension SimWorld {
     /// as its only member and main. Any other waits to be added, and one whose records name another device makes none.
     func createGroupIfLeading(_ d: SimDevice) async throws {
         let before = group(d)?.groupID
-        try await d.createGroupIfLeading()
+        try await d.core.createGroupIfLeading()
         noteGroupStarted(d, since: before)
     }
 
@@ -223,7 +223,7 @@ extension SimWorld {
     /// A full rekey on the main (same members, same recovery key: the coordinator's `rekey(recovery: .keep)`),
     /// published unless `publish` is false (the main stopped right after saving it).
     func rekey(_ d: SimDevice, publish: Bool = true) async throws {
-        try await d.rekey(recovery: .keep)
+        try await d.core.rekey(recovery: .keep)
         try noteRekey(d)
         if publish { try await publishEpoch(d) }
     }

@@ -3,12 +3,12 @@ import Testing
 @testable import MoneyCore
 
 /// An iPhone and a Mac (with a second of each to switch to), one transport between them, and the person using them.
-/// Each device runs the app's own `DeviceSyncCoordinator`; the harness mirrors the controller's other steps here
-/// (Money/Features/DeviceSync/DeviceSyncController*.swift). The work itself is the real `DeviceSyncApply` over
-/// each device's in-memory store. Deterministic for a seed.
+/// Each device runs the app's own `DeviceSyncCoordinator`, through the entry points the app's
+/// `DeviceSyncController` calls; the world stands in for the person, the iCloud zone and the Nearby connection. The work
+/// itself is the real `DeviceSyncApply` over each device's in-memory store. Deterministic for a seed.
 ///
 /// Sendable without a check: a world runs one step at a time. Its devices' coordinators call back into it (the
-/// controller's steps mirrored here) only while the world's own step awaits them, never beside it. Nothing may run
+/// transports' stand-ins) only while the world's own step awaits them, never beside it. Nothing may run
 /// world code concurrently (no task group over a world; the join's two legs don't reach it), since the compiler
 /// won't catch it.
 final class SimWorld: @unchecked Sendable {
@@ -184,7 +184,7 @@ final class SimWorld: @unchecked Sendable {
         }
     }
 
-    // MARK: The controller: modes and pairing
+    // MARK: Modes and pairing
 
     /// `setMode`, on or to the other transport: the coordinator's `turnOn` (leaving iCloud, its recovery key off first;
     /// the state loaded; turning on from off, an undo copy left over deleted and a group started by a device that may
@@ -232,11 +232,6 @@ final class SimWorld: @unchecked Sendable {
         await d.core.turnOff(removeSyncedBanks: removeSyncedBanks, keepUndo: keepUndo, publishClose: publishClose)
         let failures = await d.takeFailures()
         if !failures.isEmpty { throw fail("\(d.label) turned sync off with steps that failed: \(failures)") }
-    }
-
-    /// The coordinator's `resetState`: the journal goes, and the state starts over (if there is one).
-    func resetState(_ d: SimDevice) async {
-        await d.resetState()
     }
 
     /// `leaveICloud`: this device's bundles come down and its transport forgets everything but the generation and
@@ -294,7 +289,7 @@ final class SimWorld: @unchecked Sendable {
     }
 
     /// `AppModel.deleteAllData` as far as sync and the store go: sync off, the store emptied and seeded, the dismissed
-    /// suggestions and place lists gone; then the controller's `deletedAllData`: the records keep only the device's
+    /// suggestions and place lists gone; then the coordinator's `deletedAllData`: the records keep only the device's
     /// owner removals of what it held (`DeviceSyncState.afterDeletingAllData`).
     func deleteAllData(_ d: SimDevice) async throws {
         note("\(d.label) deletes all data")
@@ -324,7 +319,7 @@ final class SimWorld: @unchecked Sendable {
         await d.core.restoredBackup(before: before, after: after)
     }
 
-    // MARK: The controller: cycles
+    // MARK: Cycles
 
     /// The coordinator's `buildBundle` (a snapshot, then `build`: settle, observe, make the bundle; the state is
     /// committed), and the checks on what went out (`SimDevice.bundleWasBuilt`). A bundle that couldn't be made, or

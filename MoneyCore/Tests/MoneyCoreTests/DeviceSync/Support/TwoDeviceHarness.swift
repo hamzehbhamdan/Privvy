@@ -5,7 +5,8 @@ import Testing
 @testable import MoneyCore
 
 // The two-device simulation: devices, the shared transport, and what the invariants read. Each device runs the app's
-// own `DeviceSyncCoordinator`; the harness mirrors the controller's other steps in `SimWorld` (TwoDeviceWorld.swift).
+// own `DeviceSyncCoordinator`; the harness stands in for what lies outside MoneyCore (its store, files, Keychain,
+// screen and transports), and `SimWorld` (TwoDeviceWorld.swift) for the person and the connections between devices.
 // Every build and merge goes through the real `DeviceSyncApply`, `DeviceSyncCodec` and `DeviceSyncExtrasCodec` over a
 // real in-memory store.
 
@@ -153,8 +154,8 @@ final class SimStoreAccess: Sendable {
 
 /// One device as the app runs it for sync: its store (in memory), its extras, sync's files (state, undo copy, journal),
 /// its Keychain (the keyring, and on an iPhone its banks' tokens), its coordinator (with the mode), and what the
-/// controller keeps in memory (the code it shows, inbox, peer view, the Nearby gate and listener). The coordinator's
-/// host, storage, screen and transports: it reads and writes this device's files and keyring.
+/// screen would show (the problem, the code shown) and its listener. The coordinator's host, storage, screen and
+/// transports: it reads and writes this device's files and keyring.
 @MainActor
 final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, DeviceSyncTransports, DeviceSyncCycleHost {
     let label: String
@@ -228,8 +229,8 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     var signers: Int { keyCount.signers }
     /// Sync's steps on this device, as the app runs them (`DeviceSyncCoordinator`). A relaunch makes a new one.
     private(set) var core: DeviceSyncCoordinator
-    /// The world this device is in: the controller's steps the harness still mirrors run there (its iCloud, Nearby and
-    /// recovery steps), called from the coordinator's hooks. Nil for a device on its own.
+    /// The world this device is in: the iCloud zone and the Nearby connection run there, called from the coordinator's
+    /// hooks. Nil for a device on its own.
     weak var world: SimWorld?
     /// The seed of the world this device is in, for a failure the device itself finds.
     let seed: UInt64?
@@ -573,8 +574,8 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     }
 
     /// The app quits and opens again: a new coordinator, with the mode kept for the next launch (all of the old one's
-    /// memory goes, its gate, peer view and Nearby gate included), and the controller memory the harness models goes
-    /// too (the problem line, the code shown, the inbox, the bundles held for an unlock), and so does the iCloud
+    /// memory goes, its gate, peer view, Nearby gate and inbox included), and what the screen showed goes too (the
+    /// problem line, the code shown), and so does the iCloud
     /// transport's (`SimICloud.relaunch`). Files and the Keychain stay, the files read back through their codecs.
     /// Then the app's launch: an apply cut short is settled first (`settleAtLaunch`), Settings' undo offer is worked
     /// out (`undoOffered`), and with sync on the state, the keyring, the listener and a group made at launch follow
@@ -766,24 +767,6 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     // MARK: The group's memory and files
 
-    /// The coordinator's `createGroupIfLeading`.
-    func createGroupIfLeading() throws { try core.createGroupIfLeading() }
-
-    /// The coordinator's `createGroupAtLaunch`.
-    func createGroupAtLaunch() throws { try core.createGroupAtLaunch() }
-
-    /// The coordinator's `resetState`.
-    func resetState() { core.resetState() }
-
-    /// The coordinator's `rekey(recovery:)`.
-    func rekey(recovery: DeviceSyncCoordinator.RecoveryChange) throws { try core.rekey(recovery: recovery) }
-
-    /// The coordinator's `keyringMakingIdentity`.
-    func keyringMakingIdentity() throws -> SyncKeyring { try core.keyringMakingIdentity() }
-
-    /// The coordinator's `saveKeyring`: the keyring in one write, then the listener moves to the group's keys of now.
-    func saveKeyring(_ k: SyncKeyring) throws { try core.saveKeyring(k) }
-
     /// The keyring goes, and the coordinator's memory says there's none (as Off's group step does).
     func deleteKeyring() throws {
         try keyring.delete()
@@ -837,7 +820,7 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     func stopICloud(_ t: any DeviceSyncICloud) {}
 
-    /// The world's `leaveICloud` (the controller's, mirrored there).
+    /// The world's `leaveICloud`: the transport takes this device's bundles down, which in the simulation never fails.
     func leaveICloud() async {
         heard.append(.leftICloud)
         await world?.leaveICloud(self)
@@ -872,9 +855,6 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         guard let world else { throw SimDropped() }
         return try await world.listenerSession(self, keys: keys, hello: hello, outgoing: outgoing)
     }
-
-    /// The coordinator's `saveNotice`: the notice is saved in the state, and sync stops (the listener goes).
-    func saveNotice(_ n: GroupNotice) { core.saveNotice(n) }
 }
 
 /// Sync's files on a device, as the secrets check reads them.

@@ -15,7 +15,7 @@ struct DeviceSyncCoordinatorTests {
         let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: time)
         #expect(phone.saved == nil)
 
-        try phone.createGroupIfLeading()
+        try phone.core.createGroupIfLeading()
         #expect(phone.saved?.deviceID == "sim-iphone-a")
         let k = try #require(try phone.keyring.load())
         let g = try #require(k.group)
@@ -30,12 +30,12 @@ struct DeviceSyncCoordinatorTests {
         #expect(phone.core.keyring?.group?.groupID == g.groupID)
         #expect(phone.identities == 1 && phone.signers == 1)
 
-        try phone.createGroupIfLeading()
+        try phone.core.createGroupIfLeading()
         #expect(try phone.keyring.load()?.group?.groupID == g.groupID)
         #expect(phone.identities == 1 && phone.signers == 1)
 
         let mac = try SimDevice(label: "Mac A", role: .mac, deviceID: "sim-mac-a", time: time)
-        try mac.createGroupIfLeading()
+        try mac.core.createGroupIfLeading()
         #expect(mac.saved?.deviceID == "sim-mac-a")
         #expect(try mac.keyring.load()?.group == nil)
         #expect(mac.identities == 0 && mac.signers == 0)
@@ -48,7 +48,7 @@ struct DeviceSyncCoordinatorTests {
     @Test func createGroupAtLaunchMakesNoneWhereSyncHasToBeSetUpAgain() throws {
         let time = SimTime()
         let fresh = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: time)
-        try fresh.createGroupAtLaunch()
+        try fresh.core.createGroupAtLaunch()
         #expect(try fresh.keyring.load()?.group?.members.count == 1)
 
         for named in [(peer: "sim-mac-a", last: nil), (peer: nil, last: "sim-mac-a")] as [(peer: String?, last: String?)] {
@@ -57,15 +57,15 @@ struct DeviceSyncCoordinatorTests {
             s.peerDeviceID = named.peer
             s.lastPeerDeviceID = named.last
             phone.saveState(s)
-            try phone.createGroupAtLaunch()
+            try phone.core.createGroupAtLaunch()
             #expect(try phone.keyring.load() == nil)
             #expect(phone.identities == 0 && phone.signers == 0)
             #expect(SyncGroupRules.needsSettingUpAgain(state: phone.saved, hasGroup: false))
 
-            try phone.createGroupIfLeading()
+            try phone.core.createGroupIfLeading()
             let g = try #require(try phone.keyring.load()?.group)
             #expect(g.members.count == 1 && g.members.first?.engineID == "sim-iphone-b")
-            try phone.createGroupAtLaunch()
+            try phone.core.createGroupAtLaunch()
             #expect(try phone.keyring.load()?.group?.groupID == g.groupID)
             #expect(phone.saved?.peerDeviceID == named.peer && phone.saved?.lastPeerDeviceID == named.last)
         }
@@ -77,7 +77,7 @@ struct DeviceSyncCoordinatorTests {
     /// another role's records keeps only its engine ID and the iCloud deletes still owed.
     @Test func resetStateStartsTheRecordsOverAndDropsTheJournal() async throws {
         let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
-        phone.resetState()
+        phone.core.resetState()
         #expect(phone.saved == nil)
 
         var s = DeviceSyncState(deviceID: "sim-iphone-a", role: .phone)
@@ -90,7 +90,7 @@ struct DeviceSyncCoordinatorTests {
                                            removedItems: []))
         phone.core.outside = [(seq: 1, change: { $0.groupNotice = .removed })]
         let journalWrites = phone.version(.journal)
-        phone.resetState()
+        phone.core.resetState()
         let fresh = try #require(phone.saved)
         #expect(fresh.deviceID == "sim-iphone-a" && fresh.role == .phone)
         #expect(fresh.sessionID != "session-1")
@@ -104,7 +104,7 @@ struct DeviceSyncCoordinatorTests {
         other.iCloudOwed.owe(.ownBundles, "sim-mac-a", in: "an account")
         phone.saveState(other)
         try await phone.relaunch()
-        phone.resetState()
+        phone.core.resetState()
         let mine = try #require(phone.saved)
         #expect(mine.role == .phone && mine.deviceID == "sim-mac-a" && mine.sessionID != "session-2")
         #expect(mine.iCloudOwed.ownBundleDevices == ["sim-mac-a"] && !phone.core.stateDamaged)
@@ -115,10 +115,10 @@ struct DeviceSyncCoordinatorTests {
     @Test func rekeyMovesTheMainToTheNextEpoch() throws {
         let time = SimTime()
         let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: time)
-        try phone.createGroupIfLeading()
+        try phone.core.createGroupIfLeading()
         let first = try #require(try phone.keyring.load()?.group)
 
-        try phone.rekey(recovery: .keep)
+        try phone.core.rekey(recovery: .keep)
         let k = try #require(try phone.keyring.load())
         let g = try #require(k.group)
         #expect(g.groupID == first.groupID && g.epoch == first.epoch + 1)
@@ -128,26 +128,26 @@ struct DeviceSyncCoordinatorTests {
         #expect(k.recoveryMAC == nil && g.recoveryKey == nil)
 
         let key = try RecoveryKey.make()
-        try phone.rekey(recovery: .on(key))
+        try phone.core.rekey(recovery: .on(key))
         let on = try #require(try phone.keyring.load())
         #expect(on.group?.recoveryKey == (try key.publicKey()))
         #expect(on.recoveryMAC.map { $0.withUnsafeBytes { Data($0) } } == key.macKey().withUnsafeBytes { Data($0) })
 
-        try phone.rekey(recovery: .off)
+        try phone.core.rekey(recovery: .off)
         let off = try #require(try phone.keyring.load())
         #expect(off.group?.recoveryKey == nil && off.recoveryMAC == nil && off.group?.epoch == first.epoch + 3)
 
         // A member that holds the group, and even a signer of its own, isn't the main: it can't rekey.
         let mac = try SimDevice(label: "Mac A", role: .mac, deviceID: "sim-mac-a", time: time)
         _ = mac.loadState()
-        var mk = try mac.keyringMakingIdentity()
+        var mk = try mac.core.keyringMakingIdentity()
         let main = try #require(phone.core.keyring)
         let (withMac, _) = try #require(main.group).adding(mac.core.member(mk, engineID: "sim-mac-a", joinedAt: time.clock),
                                                           signer: try #require(main.signer), now: time.clock)
         mk.group = withMac
         mk.signer = SimKeys.signer("Mac A#not the main")
-        try mac.saveKeyring(mk)
-        #expect(throws: DeviceSyncError.notInGroup) { try mac.rekey(recovery: .keep) }
+        try mac.core.saveKeyring(mk)
+        #expect(throws: DeviceSyncError.notInGroup) { try mac.core.rekey(recovery: .keep) }
         #expect(mac.core.keyring?.group?.epoch == withMac.epoch)
         #expect(try mac.keyring.load()?.group?.epoch == withMac.epoch)
     }
@@ -174,10 +174,10 @@ struct DeviceSyncCoordinatorTests {
     @Test func keyringReadsFailWithoutMakingOneAndPutRightWhatTheyRead() async throws {
         let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
         phone.keyring.failLoads = true
-        #expect(throws: DeviceSyncError.filesUnavailable) { try phone.createGroupIfLeading() }
+        #expect(throws: DeviceSyncError.filesUnavailable) { try phone.core.createGroupIfLeading() }
         #expect(phone.identities == 0 && !phone.core.keyringIsRead)
         phone.keyring.failLoads = false
-        try phone.createGroupIfLeading()
+        try phone.core.createGroupIfLeading()
         var k = try #require(phone.core.keyring)
         let g = try #require(k.group)
 
@@ -200,11 +200,11 @@ struct DeviceSyncCoordinatorTests {
     /// holding what memory holds. A state whose save is still on its way to the file is started over from memory.
     @Test func stepsAfterTheFirstReadRunOnMemory() throws {
         let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
-        try phone.createGroupIfLeading()
+        try phone.core.createGroupIfLeading()
         let first = try #require(phone.core.keyring?.group)
         phone.keyring.failLoads = true
-        try phone.rekey(recovery: .keep)
-        try phone.rekey(recovery: .keep)
+        try phone.core.rekey(recovery: .keep)
+        try phone.core.rekey(recovery: .keep)
         #expect(phone.core.keyring?.group?.epoch == first.epoch + 2)
         phone.keyring.failLoads = false
         #expect(try phone.keyring.load()?.group == phone.core.keyring?.group)
@@ -213,7 +213,7 @@ struct DeviceSyncCoordinatorTests {
         ahead.receivedItemIDs = ["item-2"]
         phone.core.state = ahead
         #expect(phone.saved?.receivedItemIDs.isEmpty == true)
-        phone.resetState()
+        phone.core.resetState()
         #expect(phone.saved?.receivedItemIDs == ["item-2"] && phone.core.state?.receivedItemIDs == ["item-2"])
         #expect(phone.saved?.sessionID != ahead.sessionID && phone.core.state?.sessionID == phone.saved?.sessionID)
     }
@@ -246,13 +246,13 @@ struct DeviceSyncCoordinatorTests {
     /// the keyring stays, to name who closed the group. With no state loaded nothing is saved.
     @Test func saveNoticeSavesItAndStopsTheListener() async throws {
         let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
-        try phone.createGroupIfLeading()
+        try phone.core.createGroupIfLeading()
         let g = try #require(phone.core.keyring?.group)
         phone.setMode(.nearby)
         phone.restartListener()
         #expect(phone.listenerKeys != nil)
 
-        phone.saveNotice(.closed)
+        phone.core.saveNotice(.closed)
         #expect(phone.saved?.groupNotice == .closed && phone.core.state?.groupNotice == .closed)
         #expect(phone.listenerKeys == nil)
         #expect(try phone.keyring.load()?.group?.groupID == g.groupID)
@@ -260,7 +260,7 @@ struct DeviceSyncCoordinatorTests {
         try await phone.relaunch()
         #expect(phone.listenerKeys == nil)
         phone.core.state = nil
-        phone.saveNotice(.removed)
+        phone.core.saveNotice(.removed)
         #expect(phone.saved?.groupNotice == .closed && phone.core.state == nil)
     }
 
@@ -270,10 +270,10 @@ struct DeviceSyncCoordinatorTests {
     @Test func applyEpochFollowsTheMainAndStopsOnARemovalOrAClose() throws {
         let time = SimTime()
         let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: time)
-        try phone.createGroupIfLeading()
+        try phone.core.createGroupIfLeading()
         let mac = try SimDevice(label: "Mac A", role: .mac, deviceID: "sim-mac-a", time: time)
         _ = mac.loadState()
-        var mk = try mac.keyringMakingIdentity()
+        var mk = try mac.core.keyringMakingIdentity()
         var pk = try #require(phone.core.keyring)
         let signer = try #require(pk.signer)
         let (withMac, added) = try #require(pk.group).adding(mac.core.member(mk, engineID: "sim-mac-a",
@@ -281,9 +281,9 @@ struct DeviceSyncCoordinatorTests {
                                                                signer: signer, now: time.clock)
         #expect(mac.core.applyEpoch(added.encoded()) == .ignored)
         pk.group = withMac
-        try phone.saveKeyring(pk)
+        try phone.core.saveKeyring(pk)
         mk.group = withMac
-        try mac.saveKeyring(mk)
+        try mac.core.saveKeyring(mk)
 
         let (next, rekeyed) = try withMac.rekeyed(recoveryKey: nil, signer: signer, now: time.clock)
         #expect(mac.core.applyEpoch(Data([1, 2, 3])) == .ignored)
@@ -520,16 +520,16 @@ struct DeviceSyncCoordinatorTests {
     @Test func applyEpochWorksFromMemoryAndIgnoresARecordItCouldNotSave() throws {
         let time = SimTime()
         let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: time)
-        try phone.createGroupIfLeading()
+        try phone.core.createGroupIfLeading()
         let mac = try SimDevice(label: "Mac A", role: .mac, deviceID: "sim-mac-a", time: time)
         _ = mac.loadState()
-        var mk = try mac.keyringMakingIdentity()
+        var mk = try mac.core.keyringMakingIdentity()
         let pk = try #require(phone.core.keyring)
         let signer = try #require(pk.signer)
         let (withMac, _) = try #require(pk.group).adding(mac.core.member(mk, engineID: "sim-mac-a", joinedAt: time.clock),
                                                          signer: signer, now: time.clock)
         mk.group = withMac
-        try mac.saveKeyring(mk)
+        try mac.core.saveKeyring(mk)
 
         let (next, rekeyed) = try withMac.rekeyed(recoveryKey: nil, signer: signer, now: time.clock)
         mac.keyring.failSaves = true
@@ -566,11 +566,11 @@ struct DeviceSyncCoordinatorTests {
         #expect(phone.heard == [.stateWasChanged, .stateSaved])
 
         phone.heard = []
-        _ = try phone.keyringMakingIdentity()
+        _ = try phone.core.keyringMakingIdentity()
         #expect(phone.heard == [.groupWasChanged, .listenerRestarted])
 
         phone.heard = []
-        phone.saveNotice(.closed)
+        phone.core.saveNotice(.closed)
         #expect(phone.heard == [.stateSaved, .stateWasChanged, .groupWasChanged, .listenerRestarted])
 
         phone.saveState(DeviceSyncState(deviceID: "sim-mac-a", role: .mac))

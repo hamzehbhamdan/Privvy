@@ -134,7 +134,7 @@ extension DeviceSyncCoordinatorTests {
         let unsent = try DeviceSyncCodec.decode(try #require(world.built[phone.deviceID]?.last))
         #expect(phone.peerView.needsSend(unsent) && mac.inbox.isEmpty)
 
-        phone.saveNotice(.removed)
+        phone.core.saveNotice(.removed)
         let built = world.built[phone.deviceID]?.count
         let removed = await phone.core.exchangeWithMac(anyExchange: true)
         #expect(removed == nil && world.built[phone.deviceID]?.count == built)
