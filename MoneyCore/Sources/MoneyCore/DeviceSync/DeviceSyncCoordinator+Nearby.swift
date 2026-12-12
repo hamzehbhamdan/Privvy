@@ -133,10 +133,28 @@ extension DeviceSyncCoordinator {
     /// other kind of device; and once bound, only from that device. (iCloud's are opened and queued by the iCloud
     /// cycle.)
     public func takesNearbyBundle(_ bundle: DeviceSyncBundle) -> Bool {
-        let bound = state?.peerDeviceID
         let member = SyncGroupRules.mayExchange(groupStatus())
             && (keyring?.group?.members ?? []).contains { $0.engineID == bundle.deviceID && $0.role == bundle.role }
-        return isOn && member && bundle.role != role && bundle.deviceID != state?.deviceID
+        return member && isFromThePeer(bundle)
+    }
+
+    /// Whether a member's bundle opened from iCloud goes to the merge, under the rules Nearby's keep too: sync is on,
+    /// it's from the other kind of device, and once bound only from that device. One from a device of the other kind
+    /// this one isn't bound to is a stray, and the screen hears of it. (The iCloud cycle checks the group and the
+    /// member before, and consumes one turned away.)
+    public func takesICloudBundle(_ bundle: DeviceSyncBundle) -> Bool {
+        if isFromThePeer(bundle) { return true }
+        if let state, DeviceSyncPolicy.isFromAnotherDevice(bundle, state: state) {
+            log.notice("bundle from a device this one isn't bound to was ignored")
+            screen?.strayBundleIgnored()
+        }
+        return false
+    }
+
+    /// Sync is on, and the bundle is from the other kind of device, not this one, and once bound only from that device.
+    private func isFromThePeer(_ bundle: DeviceSyncBundle) -> Bool {
+        let bound = state?.peerDeviceID
+        return isOn && bundle.role != role && bundle.deviceID != state?.deviceID
             && (bound == nil || bundle.deviceID == bound)
     }
 }

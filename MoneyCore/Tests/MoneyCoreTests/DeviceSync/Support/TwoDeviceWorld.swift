@@ -540,18 +540,11 @@ final class SimWorld: @unchecked Sendable {
         try await fetchBundles(d)
     }
 
-    /// `queueFromICloud`: a member's opened bundle goes to the merge from the other kind of device, and once bound only
-    /// from that device; one from another device than the bound one is a stray.
+    /// The controller's `queueFromICloud` in an iCloud cycle: a member's opened bundle goes to the merge if the
+    /// coordinator takes it (`takesICloudBundle`, which calls a stray out).
     @discardableResult
     func queueFromICloud(_ b: DeviceSyncBundle, to d: SimDevice) async -> Bool {
-        guard await d.mode == .iCloud else { return false }
-        if let s = await d.saved, DeviceSyncPolicy.isFromAnotherDevice(b, state: s) {
-            strays += 1
-            note("\(d.label) ignores a bundle from \(b.deviceID)")
-            return false
-        }
-        guard b.role != d.role, b.deviceID != d.deviceID else { return false }
-        if let peer = await d.saved?.peerDeviceID, b.deviceID != peer { return false }
+        guard await d.mode == .iCloud, await d.core.takesICloudBundle(b) else { return false }
         await d.enqueue(b)
         return true
     }

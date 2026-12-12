@@ -160,4 +160,24 @@ extension DeviceSyncCoordinatorTests {
         await mac.core.listen()
         #expect(mac.listenerKeys == nil)
     }
+
+    /// A member's bundle opened from iCloud goes to the merge from the device this one is bound to. Another device of
+    /// the other kind is a stray, turned away and called out; this device's own is turned away without a word, and with
+    /// sync off nothing is taken.
+    @Test func takesICloudBundleTakesThePeersAndCallsAStrayOut() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
+        let (phone, mac) = (world.phone, world.mac)
+        let bundle = try await world.build(phone).bundle
+        #expect(mac.core.state?.peerDeviceID == phone.deviceID && mac.core.takesICloudBundle(bundle))
+
+        var stray = bundle
+        stray.deviceID = "sim-iphone-b"
+        #expect(!mac.core.takesICloudBundle(stray))
+        #expect(mac.heard.last == .strayBundleIgnored && world.strays == 1)
+
+        let own = try await world.build(mac).bundle
+        #expect(!mac.core.takesICloudBundle(own) && world.strays == 1)
+        mac.setMode(.off)
+        #expect(!mac.core.takesICloudBundle(bundle))
+    }
 }

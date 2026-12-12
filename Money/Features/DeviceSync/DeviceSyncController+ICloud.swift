@@ -295,18 +295,11 @@ extension DeviceSyncController {
         }
     }
 
-    /// Queues a member's opened bundle for the merge at the end of this cycle, under the rules Nearby's keep too
-    /// (`DeviceSyncCoordinator.takesNearbyBundle`): the other kind of device, once bound only that device. One turned
-    /// away is consumed (the keyring was read: this runs only then).
+    /// Queues a member's opened bundle for the merge at the end of this cycle, if the coordinator takes it
+    /// (`DeviceSyncCoordinator.takesICloudBundle`). One turned away is consumed (the keyring was read: this runs only
+    /// then).
     private func queueFromICloud(_ bundle: DeviceSyncBundle, header: BundleHeader, transport t: ICloudTransport) {
-        let bound = state?.peerDeviceID
-        guard isOn, bundle.role != role, bundle.deviceID != state?.deviceID,
-              bound == nil || bundle.deviceID == bound else {
-            if let state, DeviceSyncPolicy.isFromAnotherDevice(bundle, state: state) {
-                strayDeviceSeen = true
-                setProblem(strayMessage)
-                log.notice("bundle from a device this one isn't bound to was ignored")
-            }
+        guard core.takesICloudBundle(bundle) else {
             t.consume(header)
             return
         }

@@ -141,7 +141,7 @@ enum SimHeard: Equatable {
     case recoverySealsOwed, closePublished, closeDelivered
     case failed(DeviceSyncCoordinator.Phase)
     case undoCopyGone, undoNotFinished(savesKeptLanding: Bool), undoWasChanged
-    case addRefused(SyncGroupRules.AddRefusal), strayDeviceForgotten
+    case addRefused(SyncGroupRules.AddRefusal), strayDeviceForgotten, strayBundleIgnored
 }
 
 /// A device's last store export and the edit armed for its next store write, read and written from any thread.
@@ -423,6 +423,13 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     func addWasRefused(_ refusal: SyncGroupRules.AddRefusal, joining m: SyncMember) { heard.append(.addRefused(refusal)) }
 
     func strayDeviceIsForgotten() { heard.append(.strayDeviceForgotten) }
+
+    /// Counted by the world, as the controller's problem line says another device is syncing.
+    func strayBundleIgnored() {
+        heard.append(.strayBundleIgnored)
+        world?.strays += 1
+        world?.note("\(label) ignores a stray bundle")
+    }
 
     /// The problem line says to update, as the controller's does.
     func bundleNeedsNewerVersion(_ error: Error) { problem = error as? DeviceSyncError }
@@ -785,7 +792,6 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         defer { mergeNotes = [] }
         return mergeNotes
     }
-    func setSkew(_ s: TimeInterval) { skew = s }
     func setBackup(_ b: BackupPayload?) { backup = b }
 
     // MARK: The group's memory and files
