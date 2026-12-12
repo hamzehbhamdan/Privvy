@@ -150,8 +150,8 @@ extension SimWorld {
         return true
     }
 
-    /// The coordinator's `keepJoinedGroup` on `d`, then the problem goes (the controller's `joinSucceeded`). The group's
-    /// sync key joins the secrets the check looks for. A keyring that can't be read or saved is a failure.
+    /// The coordinator's `keepJoinedGroup` on `d`. The group's sync key joins the secrets the check looks for. A keyring
+    /// that can't be read or saved is a failure.
     func keepJoinedGroup(_ d: SimDevice, _ result: JoinResult) async throws -> SyncKeyring {
         let k: SyncKeyring
         do {
@@ -160,7 +160,6 @@ extension SimWorld {
             throw fail("\(d.label) couldn't keep the group it joined: \(error)")
         }
         if let g = k.group { secrets.add(g.syncKey.withUnsafeBytes { Data($0) }, kind: "a sync key") }
-        await d.setProblem(nil)
         return k
     }
 

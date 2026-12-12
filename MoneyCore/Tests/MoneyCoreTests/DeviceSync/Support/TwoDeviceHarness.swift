@@ -427,6 +427,8 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     func newerFormatGone() { problem = nil }
 
+    func joinWentThrough() { problem = nil }
+
     /// Kept for the world's checks of a merge (`SimWorld.merging`); the simulation keeps no merge backoff.
     func mergeEnded(_ outcome: DeviceSyncCoordinator.MergeOutcome) async { mergeOutcome = outcome }
     var mergeOutcome: DeviceSyncCoordinator.MergeOutcome?

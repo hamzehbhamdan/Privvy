@@ -260,10 +260,8 @@ extension DeviceSyncController {
         answer?.resume(returning: yes)
     }
 
-    /// After a join went through, on either side: the group first (`DeviceSyncCoordinator.keepJoinedGroup`), then,
-    /// with the gate held, the problem goes, the retries start over, and `DeviceSyncCoordinator.settleJoin` (the notice
-    /// goes; the shower lets go of a binding to another device; the scanner starts its records over if the shower is
-    /// another device than the one it synced with, and makes what came from any other device its own).
+    /// After a join went through, on either side: the group first (`DeviceSyncCoordinator.keepJoinedGroup`), then
+    /// `DeviceSyncCoordinator.settleJoin`, then an exchange as if the person asked for one.
     private func joinSucceeded(_ result: JoinResult, other otherID: SyncDeviceID?, showed: Bool) async {
         // Sync went off while it ran: Off took the keys, and nothing of the join is kept.
         guard isOn else { return }
@@ -277,15 +275,9 @@ extension DeviceSyncController {
         }
         joinProblem = nil
         lastJoinedAt = Date()
-        defer {
-            refreshGroup()
-            publish()
-            cycles.request { $0.exchange = true; $0.userStarted = true }
-        }
-        guard await gate.enter() else { return }
-        defer { gate.leave() }
-        setProblem(nil)
-        cycles.resetRetries()
         await core.settleJoin(k, other: otherID, showed: showed)
+        refreshGroup()
+        publish()
+        cycles.request { $0.exchange = true; $0.userStarted = true }
     }
 }

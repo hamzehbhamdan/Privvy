@@ -82,13 +82,17 @@ extension DeviceSyncCoordinator {
         return joined
     }
 
-    /// Then, with the gate held: the group's notice goes, the Nearby gate and the peer view are forgotten, a bundle
-    /// still queued from a device outside the group joined goes, and `SyncGroupRules.afterJoin` with the device on the
-    /// other end (`otherID`): the shower lets go of a binding to another device; the scanner starts its records over
-    /// (keeping the group) if the shower is another device than the one it synced with, and makes what came from any
-    /// other device its own. Why the bundle goes: DECISIONS, "A new pairing lets go of a bundle left from the old
-    /// group".
+    /// Then, with the gate held: the problem line goes and the retries start over, the group's notice goes, the
+    /// Nearby gate and the peer view are forgotten, a bundle still queued from a device outside the group joined goes,
+    /// and `SyncGroupRules.afterJoin` with the device on the other end (`otherID`): the shower lets go of a binding to
+    /// another device; the scanner starts its records over (keeping the group) if the shower is another device than the
+    /// one it synced with, and makes what came from any other device its own. Why the bundle goes: DECISIONS, "A new
+    /// pairing lets go of a bundle left from the old group".
     public func settleJoin(_ k: SyncKeyring, other otherID: SyncDeviceID?, showed: Bool) async {
+        guard await gate.enter() else { return }
+        defer { gate.leave() }
+        screen?.joinWentThrough()
+        cycles?.resetRetries()
         if state?.groupNotice != nil { changeOutside { $0.groupNotice = nil } }
         peerGate.reset()
         peerView = DeviceSyncPeerView()

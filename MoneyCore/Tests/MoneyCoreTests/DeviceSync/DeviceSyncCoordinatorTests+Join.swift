@@ -117,4 +117,26 @@ extension DeviceSyncCoordinatorTests {
         #expect(!phone.heard.contains(.leftICloud) && phone.core.state?.peerDeviceID == "sim-mac-a")
         #expect(phone.core.state?.receivedItemIDs.isEmpty == true && phone.saved?.receivedFrom == nil)
     }
+
+    /// The join settles in turn behind a running cycle: nothing changes while it waits; then the problem line goes, the
+    /// retries start over and the notice goes, and the gate is free again.
+    @Test func settleJoinWaitsForTheGate() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.nearby)
+        let phone = world.phone
+        let k = try #require(phone.core.keyring)
+        let queue = Self.idleQueue(phone)
+        _ = queue.exchangeFailed()
+        phone.problem = .connectionFailed
+        phone.core.changeOutside { $0.groupNotice = .closed }
+
+        #expect(await phone.core.gate.enter())
+        let settling = Task { await phone.core.settleJoin(k, other: nil, showed: false) }
+        for _ in 0..<1000 where phone.core.gate.waitingCount == 0 { await Task.yield() }
+        #expect(phone.core.gate.waitingCount == 1)
+        #expect(phone.problem != nil && queue.failures == 1 && phone.core.state?.groupNotice == .closed)
+        phone.core.gate.leave()
+        await settling.value
+        #expect(phone.problem == nil && queue.failures == 0 && phone.core.state?.groupNotice == nil)
+        #expect(!phone.core.gate.isBusy)
+    }
 }

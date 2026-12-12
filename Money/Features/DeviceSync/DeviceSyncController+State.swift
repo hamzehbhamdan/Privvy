@@ -113,6 +113,8 @@ extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
         publish()
     }
 
+    func joinWentThrough() { setProblem(nil) }
+
     func syncWasTurnedOn() {
         setProblem(nil)
         strayDeviceSeen = false

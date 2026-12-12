@@ -91,6 +91,8 @@ public protocol DeviceSyncScreen: AnyObject {
     /// Sync was turned on, or moved to another transport: the last problem goes, and so do the notes about another
     /// device syncing and about files that couldn't be read.
     func syncWasTurnedOn()
+    /// A join went through on this device: the last problem goes.
+    func joinWentThrough()
     /// Sync is being turned off, its group left: what the recovery key and the old copy offered go.
     func syncIsTurningOff()
     /// Sync is off and its records started over: the first sync's message, the problem and the notes about files
