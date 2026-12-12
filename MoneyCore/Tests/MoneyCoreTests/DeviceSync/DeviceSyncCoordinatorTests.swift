@@ -483,6 +483,58 @@ struct DeviceSyncCoordinatorTests {
         #expect(phone.core.stateDamaged && !phone.core.canRun)
     }
 
+    /// A merge of what arrived. Sync off: nothing, and the bundle stays. Bound to another device, so no bundle counts:
+    /// nothing, and the bundle is let go. The other device's bundle: merged and applied, the state saved through
+    /// commitNow (memory and file alike), and the bundles taken left for the caller to let go. An edit saved while the
+    /// merge is worked out: the merge is redone, and the edit kept.
+    @Test func mergeArrivedMergesTheBundleThatCountsAndRedoesAfterAnEdit() async throws {
+        let time = SimTime()
+        let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: time)
+        let mac = try SimDevice(label: "Mac A", role: .mac, deviceID: "sim-mac-a", time: time)
+        try await phone.bootstrap()
+        try await mac.bootstrap()
+        var p = try await phone.export()
+        p.items.append(Item(id: "item-1", institutionName: "Test Bank"))
+        p.accounts.append(Account(id: "acct-1", itemID: "item-1", name: "Test Checking", kind: .depository))
+        p.transactions.append(Transaction(id: "txn-1", accountID: "acct-1", day: DayKey(2026, 1, 1),
+                                          amountCents: Cents(100), name: "Test Coffee"))
+        try await phone.fillStore(with: p)
+        var m = try await mac.export()
+        m.items.append(Item(id: "import:1", institutionName: "Test Import"))
+        m.accounts.append(Account(id: "acct-2", itemID: "import:1", name: "Test Card", kind: .credit))
+        m.transactions.append(Transaction(id: "txn-2", accountID: "acct-2", day: DayKey(2026, 1, 2),
+                                          amountCents: Cents(200), name: "Test Grocer"))
+        try await mac.fillStore(with: m)
+        let prepared = try await DeviceSyncApply.prepare(mac.loadState(), io: mac.io, now: time.clock)
+        mac.saveState(prepared.state)
+
+        phone.enqueue(prepared.bundle)
+        guard case .nothing = await phone.core.mergeArrived() else { Issue.record("merged with sync off"); return }
+        #expect(phone.inbox.count == 1)
+
+        phone.setMode(.nearby)
+        _ = phone.loadState()
+        phone.core.changeOutside { $0.peerDeviceID = "sim-mac-b" }
+        guard case .nothing = await phone.core.mergeArrived() else { Issue.record("merged another device's"); return }
+        #expect(phone.inbox.isEmpty && phone.saved?.firstSyncAt == nil)
+
+        phone.core.changeOutside { $0.peerDeviceID = nil }
+        phone.enqueue(prepared.bundle)
+        phone.landEditBeforeNextWrite { store in try await store.setTransactionNote(id: "txn-1", note: "Test note") }
+        phone.heard = []
+        guard case .merged(let merged, let remote, let taken) = await phone.core.mergeArrived() else {
+            Issue.record("not merged")
+            return
+        }
+        #expect(remote.deviceID == "sim-mac-a" && taken == 1 && merged.isFirstSync && phone.inbox.count == 1)
+        #expect(phone.takeMergeNotes() == ["iPhone A merge redone: an edit landed"])
+        #expect(phone.saved?.peerDeviceID == "sim-mac-a" && same(phone.core.state, phone.saved))
+        #expect(phone.heard.suffix(2) == [.stateWasChanged, .stateSaved])
+        let after = try await phone.export()
+        #expect(after.transactions.first { $0.id == "txn-1" }?.note == "Test note")
+        #expect(after.transactions.contains { $0.id == "txn-2" })
+    }
+
     /// The two states encode alike: memory holds what the file holds.
     private func same(_ a: DeviceSyncState?, _ b: DeviceSyncState?) -> Bool {
         let e = JSONEncoder()

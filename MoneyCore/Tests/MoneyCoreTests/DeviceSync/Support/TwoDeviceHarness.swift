@@ -80,6 +80,35 @@ final class SimKeyCount: Sendable {
     func nextSigner() -> Int { held.withLock { $0.signers += 1; return $0.signers } }
 }
 
+/// The world's random source, shared with what its devices run for it (a merge's tries), so every draw comes from
+/// one sequence, in the order made.
+final class SimRandom: Sendable {
+    private let g: Mutex<SplitMix64>
+
+    init(seed: UInt64) { g = Mutex(SplitMix64(seed: seed)) }
+
+    private init(_ g: SplitMix64) { self.g = Mutex(g) }
+
+    /// Another source that goes on from here on its own (a forked world's).
+    func copy() -> SimRandom { SimRandom(g.withLock { $0 }) }
+
+    func next() -> UInt64 { g.withLock { $0.next() } }
+    func int(_ range: ClosedRange<Int>) -> Int { g.withLock { $0.int(range) } }
+    func chance(_ probability: Double) -> Bool { g.withLock { $0.chance(probability) } }
+    func pick<T>(_ options: [T]) -> T { options[int(0...(options.count - 1))] }
+}
+
+/// The store and the state as the last try of a merge found them, for the world's checks.
+final class SimMergeStart: Sendable {
+    private let held = Mutex<(BackupPayload, DeviceSyncState)?>(nil)
+
+    var value: (BackupPayload, DeviceSyncState)? { held.withLock { $0 } }
+
+    func set(before: BackupPayload, state: DeviceSyncState?) {
+        held.withLock { $0 = state.map { (before, $0) } }
+    }
+}
+
 /// What a coordinator told its device: a state save asked of its storage, a screen hook, a listener restart.
 enum SimHeard: Equatable {
     case stateSaved, stateWasLoaded, stateFileWasFoundDamaged, groupWasChanged, stateWasChanged, listenerRestarted
@@ -522,9 +551,17 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     }
 
     /// What the world does at the start of each attempt of a merge it runs; nil outside one.
-    var mergeAttempt: (@Sendable () async throws -> Void)?
+    private(set) var mergeAttempt: (@Sendable () async throws -> Void)?
     /// What happened during a merge the world ran, for its log, in order.
-    var mergeNotes: [String] = []
+    private var mergeNotes: [String] = []
+
+    func setMergeAttempt(_ attempt: (@Sendable () async throws -> Void)?) { mergeAttempt = attempt }
+    func noteDuringMerge(_ line: String) { mergeNotes.append(line) }
+
+    func takeMergeNotes() -> [String] {
+        defer { mergeNotes = [] }
+        return mergeNotes
+    }
     func setSkew(_ s: TimeInterval) { skew = s }
     func setBackup(_ b: BackupPayload?) { backup = b }
 

@@ -21,37 +21,24 @@ extension DeviceSyncController: DeviceSyncCycleHost {
 
 /// Merging what arrived, and the deliveries that queue it.
 extension DeviceSyncController {
-    /// Merges the one bundle that counts (the bound device's newest; before binding, the newest or first) and applies
-    /// it, through `DeviceSyncApply` (undo copy, journal, store, state, extras, in that order). Retried from a fresh
-    /// export if an edit was saved while the merge was worked out, so it's never overwritten. A merge that fails (the
-    /// store couldn't be written, or edits kept landing) is asked for again on the queue's merge backoff, and from the
-    /// second failure in a row the person is told. One made while the phone was locked is held for the unlock.
+    /// The coordinator's `mergeArrived`, then what the app does with it. Merged: the app reloads, the bundles taken
+    /// are let go (or held for the unlock if the phone was locked), and the problem line clears. A merge that fails
+    /// (the store couldn't be written, or edits kept landing) is asked for again on the queue's merge backoff, and
+    /// from the second failure in a row the person is told.
     func mergeArrived() async {
         guard let app else { return }
         defer { applying = false }
-        for _ in 1...5 {
-            guard canRun, !Task.isCancelled, let (snapshot, seq) = takeSnapshot() else { return }
-            let taken = inbox.count
-            guard let remote = DeviceSyncPolicy.pickBundle(inbox.map(\.bundle), state: snapshot,
-                                                          newestWhenUnbound: mode == .iCloud) else {
-                finishInbox(upTo: taken)
-                return
-            }
-            let result: DeviceSyncApplyResult
-            do {
-                result = try await DeviceSyncApply.mergeAndApply(remote, state: snapshot, io: io(since: seq), now: Date())
-            } catch {
-                // The bundle stays queued (its delivery waits) and is tried again on the next cycle. If the store was
-                // written, the journal brings everything else in line first.
-                failed(error, in: .merge)
-                mergeFailed(error)
-                if applying { try? await app.reload() }
-                return
-            }
-            guard case .merged(let merged) = result else {
-                applying = false
-                continue
-            }
+        switch await core.mergeArrived() {
+        case .nothing:
+            return
+        case .failed(let error):
+            failed(error, in: .merge)
+            mergeFailed(error)
+            if applying { try? await app.reload() }
+        case .putOff:
+            log.notice("merge put off: edits kept landing")
+            mergeFailed(nil)
+        case .merged(let merged, let remote, let taken):
             if merged.changed {
                 try? await app.reload()
                 await app.recompute()
@@ -75,10 +62,7 @@ extension DeviceSyncController {
             }
             let changedCount = merged.changed ? 1 : 0
             log.info("merged, changed count \(changedCount, privacy: .public)")
-            return
         }
-        log.notice("merge put off: edits kept landing")
-        mergeFailed(nil)
     }
 
     /// A merge failed (`error`), or was put off because edits kept landing (nil). Counted and asked for again on the

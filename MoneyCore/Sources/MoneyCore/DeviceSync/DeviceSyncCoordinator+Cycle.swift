@@ -1,7 +1,21 @@
 import Foundation
 
-/// A cycle on this device: whether one may run.
+/// A cycle on this device: whether one may run, and the merge of what arrived.
 extension DeviceSyncCoordinator {
+    /// What a merge of the bundles that arrived came to.
+    public enum MergeOutcome: Sendable {
+        /// Nothing was merged: a cycle can't run now, the state can't be loaded, or no bundle counts (the arrived ones
+        /// were let go).
+        case nothing
+        /// Merged and applied, from `remote`. The first `taken` arrived bundles are done with.
+        case merged(DeviceSyncMerged, remote: DeviceSyncBundle, taken: Int)
+        /// The merge failed: the bundles stay queued, and are tried again on the next cycle. If the store was written,
+        /// the journal brings everything else in line first.
+        case failed(Error)
+        /// An edit was saved while each of five tries was worked out: put off.
+        case putOff
+    }
+
     /// A cycle may run: the app lets it (`DeviceSyncCycleHost.appMayRunCycle`), it isn't the demo, the state file isn't
     /// damaged, and sync is on. A locked iPhone runs too: the place lists and statement formats are locked folders then
     /// (`DeviceSyncExtras.collect`), and sync's own files open once it's been unlocked since it started.
@@ -9,5 +23,35 @@ extension DeviceSyncCoordinator {
         guard let host, let cycleHost, cycleHost.appMayRunCycle, !host.isDemo, !stateDamaged,
               DeviceSyncPolicy.mayExchange(isDemo: host.isDemo, mode: mode) else { return false }
         return true
+    }
+
+    /// Merges the one bundle that counts (the bound device's newest; before binding, the newest or first) and applies
+    /// it, through `DeviceSyncApply` (undo copy, journal, store, state, extras, in that order). Worked out again from a
+    /// fresh export if an edit was saved meanwhile, so it's never overwritten. With no bundle that counts, the arrived
+    /// ones are let go.
+    public func mergeArrived() async -> MergeOutcome {
+        for _ in 1...5 {
+            guard canRun, !Task.isCancelled, let cycleHost, let (snapshot, seq) = takeSnapshot() else { return .nothing }
+            let arrived = cycleHost.arrivedBundles
+            let taken = arrived.count
+            guard let remote = DeviceSyncPolicy.pickBundle(arrived, state: snapshot, newestWhenUnbound: mode == .iCloud)
+            else {
+                cycleHost.finishInbox(upTo: taken)
+                return .nothing
+            }
+            let result: DeviceSyncApplyResult
+            do {
+                result = try await DeviceSyncApply.mergeAndApply(remote, state: snapshot, io: cycleHost.io(since: seq),
+                                                                 now: environment.now())
+            } catch {
+                return .failed(error)
+            }
+            guard case .merged(let merged) = result else {
+                cycleHost.mergeWillBeRedone()
+                continue
+            }
+            return .merged(merged, remote: remote, taken: taken)
+        }
+        return .putOff
     }
 }

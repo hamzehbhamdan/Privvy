@@ -22,7 +22,7 @@ final class SimWorld {
     }
 
     let seed: UInt64
-    var rng: SplitMix64
+    let rng: SimRandom
     var faults: Faults
     /// The true time, and each device's skew from it (each device's coordinator reads its own clock from here).
     let time: SimTime
@@ -79,7 +79,7 @@ final class SimWorld {
 
     init(seed: UInt64, faults: Faults = Faults()) async throws {
         self.seed = seed
-        self.rng = SplitMix64(seed: seed)
+        self.rng = SimRandom(seed: seed)
         self.faults = faults
         let time = SimTime()
         self.time = time
@@ -96,7 +96,7 @@ final class SimWorld {
     /// The same world at this moment, with every device copied: to run what's left in another order.
     init(forkOf w: SimWorld) async throws {
         seed = w.seed
-        rng = w.rng
+        rng = w.rng.copy()
         faults = w.faults
         let time = SimTime()
         time.clock = w.clock
@@ -344,42 +344,44 @@ final class SimWorld {
         await d.enqueue(b)
     }
 
-    /// `mergeArrived`: the bundle that counts, merged and applied, retried if an edit landed meanwhile.
+    /// The coordinator's `mergeArrived`, then what the controller does with a merge: the bundles taken are let go (or
+    /// held for the unlock). Each try starts with an edit that may land before its store write (`editDuringMerge`)
+    /// and a look at the store and the state as they were, for the checks. A merge that fails stops the run.
     @discardableResult
     func mergeArrived(_ d: SimDevice) async throws -> DeviceSyncMerged? {
-        for _ in 1...5 {
-            guard await d.mode != .off else { return nil }
-            let snapshot = await d.loadState()
-            let inbox = await d.inbox
-            guard let remote = DeviceSyncPolicy.pickBundle(inbox, state: snapshot,
-                                                          newestWhenUnbound: await d.mode == .iCloud) else {
-                await d.finishInbox(upTo: inbox.count)
-                return nil
-            }
-            if rng.chance(faults.editDuringMerge) { await armEditDuringMerge(d) }
-            let before = try await d.export()
-            let result = try await DeviceSyncApply.mergeAndApply(remote, state: snapshot, io: d.io, now: now(d))
-            await d.disarmEdit()
-            guard case .merged(let merged) = result else {
-                note("\(d.label) merge redone: an edit landed")
-                continue
-            }
+        let rng = self.rng, chance = faults.editDuringMerge
+        let start = SimMergeStart()
+        await d.setMergeAttempt {
+            if rng.chance(chance) { await SimWorld.armEditDuringMerge(d, rng: rng) }
+            start.set(before: try await d.export(), state: await d.core.state)
+        }
+        let outcome = await d.core.mergeArrived()
+        await d.setMergeAttempt(nil)
+        await d.disarmEdit()
+        for line in await d.takeMergeNotes() { note(line) }
+        switch outcome {
+        case .nothing, .putOff:
+            return nil
+        case .failed(let error):
+            throw error
+        case .merged(let merged, let remote, let taken):
             await d.received(remote)
             if merged.isFirstSync { await d.firstSyncMerged() }
-            await d.finishInbox(upTo: inbox.count)
+            if merged.lockedFolders.isEmpty { await d.finishInbox(upTo: taken) } else { await d.holdForUnlock(upTo: taken) }
             lastMerged[d.label] = remote
             mergesThisStep.append(merged)
             note("\(d.label) merged \(remote.deviceID) (\(merged.changed ? "changed" : "no change")\(merged.isFirstSync ? ", first sync" : ""))")
+            guard let (before, snapshot) = start.value else { throw fail("\(d.label) merged without starting a try") }
             try await checkMerge(on: d, remote: remote, before: before, state: snapshot)
             return merged
         }
-        return nil
     }
 
-    func armEditDuringMerge(_ d: SimDevice) async {
+    /// An edit armed to land just before the merge's next store write (on the first transaction by ID).
+    static func armEditDuringMerge(_ d: SimDevice, rng: SimRandom) async {
         guard let t = try? await d.export().transactions.sorted(by: { $0.id < $1.id }).first else { return }
         let text = "Test note \(rng.int(0...9))"
-        note("\(d.label) edits \(t.id) while a merge is worked out")
+        await d.noteDuringMerge("\(d.label) edits \(t.id) while a merge is worked out")
         await d.landEditBeforeNextWrite { store in try await store.setTransactionNote(id: t.id, note: text) }
     }
 
