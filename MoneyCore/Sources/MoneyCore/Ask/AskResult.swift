@@ -42,6 +42,26 @@ public struct AskExport: Sendable, Hashable, Codable, Identifiable {
     public var title: String
 }
 
+/// The one figure a tool's result answers with, chosen by the model's `figure` argument.
+public struct AskHeadline: Sendable, Equatable {
+    public enum Value: Sendable, Equatable { case money(Cents), count(Int) }
+    public var value: Value
+    /// As it reads in a sentence: "free to spend", "spent so far".
+    public var label: String
+
+    public init(_ value: Value, _ label: String) { self.value = value; self.label = label }
+    static func money(_ cents: Cents, _ label: String) -> AskHeadline { AskHeadline(.money(cents), label) }
+    static func count(_ n: Int, _ label: String) -> AskHeadline { AskHeadline(.count(n), label) }
+
+    /// The value as the app writes it: money as money, a count as a plain number.
+    var text: String {
+        switch value {
+        case .money(let c): MoneyFormat.string(c)
+        case .count(let n): n.formatted()
+        }
+    }
+}
+
 /// One tool result: `detail` goes to the model, `source` is shown under the answer, `sentence` is the answer
 /// written straight from the numbers (used offline, and whenever the model's wording can't be trusted).
 public struct AskResult: Sendable, Identifiable, Equatable {
@@ -60,6 +80,22 @@ public struct AskResult: Sendable, Identifiable, Equatable {
     public var guess: String? = nil
     /// A file to offer under the answer (exportData only).
     public var export: AskExport? = nil
+    /// The figure the model chose to answer with; nil when it chose none, or the tool can't give it.
+    public var headline: AskHeadline? = nil
+
+    /// The result with its headline first: in the sentence ("$787.72 free to spend."), and as the detail's first line.
+    /// The headline's amount joins the source's figures, so an answer that states it passes the made-up-figure check.
+    func leading(with h: AskHeadline?) -> AskResult {
+        guard let h, !isError else { return self }
+        var r = self
+        r.headline = h
+        r.sentence = "\(h.text) \(h.label). " + sentence
+        r.detail = "Headline: \(h.label) \(h.text).\n" + detail
+        if case .money(let c) = h.value, r.source != nil, !(r.source?.figures.contains(c) ?? false) {
+            r.source?.figures.append(c)
+        }
+        return r
+    }
 
     /// The tool refused the call (a bad argument): the model hears why, the person never does.
     var isError: Bool { detail.hasPrefix("Error:") }

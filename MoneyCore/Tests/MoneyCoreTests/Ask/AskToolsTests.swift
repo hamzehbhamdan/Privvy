@@ -202,7 +202,7 @@ struct AskToolsTests {
             #expect(schema["required"] == .array(tool.parameters.filter { !$0.optional }.map(\.name).sorted().map { .string($0) }))
         }
         let find = try #require(AskTool.named["findTransactions"]).ollama.parameters
-        #expect(find["required"] == ["category", "period", "words"])
+        #expect(find["required"] == ["category", "figure", "period", "words"])
         #expect(find["properties"]?["amount"] == ["type": "number", "description": "An amount in dollars; omit for none"])
         #expect(find["properties"]?["compare"]?["enum"] == ["over", "under", "about", "exactly"])
         #expect(find["properties"]?["minDollars"] == nil && find["properties"]?["maxDollars"] == nil)
@@ -507,6 +507,118 @@ struct AskToolsTests {
             for tool in ["spending", "income", "categoryBreakdown", "topMerchants", "findTransactions"] {
                 let r = await AskTool.run(tool, arguments: ["period": .string(period)], data: Self.data(), context: AskContext())
                 #expect(!r.isError, "\(tool) \(period)")
+            }
+        }
+    }
+
+    // MARK: The headline figure
+
+    @Test func budgetFreeLeadsSentence() {
+        let d = Self.data()
+        let r = d.budgetStatus(month: "thisMonth", figure: "free")
+        #expect(r.headline == .money(-39_599, "free to spend"), "\(String(describing: r.headline))")
+        #expect(r.sentence.hasPrefix(d.money(-39_599)), "\(r.sentence)")
+        #expect(r.detail.hasPrefix("Headline: free to spend \(d.money(-39_599))."), "\(r.detail)")
+        #expect(r.source?.figures.contains(-39_599) == true)
+        let under = d.budgetStatus(month: "thisMonth", figure: "overUnder")
+        #expect(under.headline?.label == "over plan" && under.headline?.value == .money(39_599))
+    }
+
+    /// A figure off the list means no headline and today's sentence, never a refusal.
+    @Test func unknownFigureMeansNoHeadline() async {
+        let plain = Self.data().budgetStatus(month: "thisMonth")
+        for figure in ["free to spend", ""] {
+            let r = Self.data().budgetStatus(month: "thisMonth", figure: figure)
+            #expect(r.headline == nil && r.sentence == plain.sentence && r.detail == plain.detail, "\(figure)")
+        }
+        let spend = await AskTool.run("spending", arguments: ["what": "", "period": "thisMonth", "per": "total", "figure": "how much"],
+                                      data: Self.data(), context: AskContext())
+        #expect(spend.headline == nil && spend.sentence == "You spent $80.00 this month, across 3 purchases.")
+        let spaced = await AskTool.run("spending", arguments: ["what": "", "period": "thisMonth", "figure": " TOTAL "],
+                                       data: Self.data(), context: AskContext())
+        #expect(spaced.headline == .money(8_000, "spent"))
+    }
+
+    @Test func spendingCountIsACount() async {
+        let r = await Self.data().spending(what: "", period: "thisMonth", figure: "count")
+        #expect(r.headline == .count(3, "purchases"))
+        #expect(r.sentence.hasPrefix("3 purchases."), "\(r.sentence)")
+        #expect(r.detail.hasPrefix("Headline: purchases 3."), "\(r.detail)")
+        let avg = await Self.data().spending(what: "", period: "thisMonth", figure: "average")
+        #expect(avg.headline?.value == .money(8_000 / 3))
+        #expect(avg.source?.figures.contains(8_000 / 3) == true)
+    }
+
+    @Test func zeroSpendingIsStillAHeadline() async {
+        let r = await Self.data().spending(what: "", period: "thisYear", figure: "total")
+        let none = await Self.data().spending(what: "groceries", period: "october", figure: "count")
+        #expect(r.headline != nil)
+        #expect(none.headline != nil)
+    }
+
+    @Test func perMonthHeadlineIsTheMonthlyAverage() async {
+        let r = await Self.data().spending(what: "", period: "last6Months", per: "month", figure: "total")
+        #expect(r.headline == .money(12_000 / 6, "a month spent"), "\(String(describing: r.headline)) \(r.sentence)")
+        #expect(r.sentence.hasPrefix(MoneyFormat.string(12_000 / 6) + " a month spent."), "\(r.sentence)")
+        let i = Self.data().income(period: "last6Months", per: "month", figure: "in")
+        #expect(i.headline == .money(600_000 / 6, "came in a month"), "\(String(describing: i.headline))")
+    }
+
+    @Test func everyMultiFigureToolHasFigure() {
+        let expected: [String: [String]] = [
+            "budgetStatus": ["free", "spent", "plan", "overUnder"], "income": ["in", "left", "spent"],
+            "spending": ["total", "count", "average"], "findTransactions": ["total", "count"],
+            "accounts": ["netWorth", "cash", "owed", "invested"], "netWorth": ["now", "change"],
+            "recurring": ["total", "next"], "subscriptions": ["perMonth", "perYear"],
+            "merchantProfile": ["total", "thisMonth", "lastMonth", "average"],
+            "monthlyTotals": ["average", "latest", "highest", "lowest"],
+            "cashFlow": ["leftAverage", "inAverage", "spentAverage"], "investments": ["total", "change"],
+        ]
+        for tool in AskTool.all {
+            let p = tool.parameters.first { $0.name == "figure" }
+            if let want = expected[tool.name] {
+                #expect(p?.kind == .choice(want) && p?.optional == false, "\(tool.name)")
+                #expect(p?.description.hasPrefix("Which figure answers the question: ") == true, "\(tool.name)")
+            } else {
+                #expect(p == nil, "\(tool.name)")
+            }
+        }
+    }
+
+    @Test func calculateIsItsOwnHeadline() {
+        #expect(AskTool.calculate("2+2", known: []).headline?.value == .money(400))
+    }
+
+    /// Each tool, given each of its figures, leads with it, and the amount is one the source stands behind.
+    @Test func everyFigureGivesAHeadlineThatChecks() async {
+        let figures: [String: [String]] = [
+            "budgetStatus": ["free", "spent", "plan", "overUnder"], "income": ["in", "left", "spent"],
+            "spending": ["total", "count", "average"], "findTransactions": ["total", "count"],
+            "accounts": ["netWorth", "cash", "owed", "invested"], "netWorth": ["now", "change"],
+            "recurring": ["total", "next"], "subscriptions": ["perMonth", "perYear"],
+            "merchantProfile": ["total", "thisMonth", "lastMonth", "average"],
+            "monthlyTotals": ["average", "latest", "highest", "lowest"],
+            "cashFlow": ["leftAverage", "inAverage", "spentAverage"], "investments": ["total", "change"],
+        ]
+        let base: [String: [String: JSONValue]] = [
+            "merchantProfile": ["name": "Whole Foods"], "monthlyTotals": ["months": 3], "cashFlow": ["months": 3],
+            "netWorth": ["range": "1Y"], "findTransactions": ["period": "allTime"],
+        ]
+        for (tool, names) in figures {
+            for name in names {
+                var args = base[tool] ?? [:]
+                args["figure"] = .string(name)
+                let r = await AskTool.run(tool, arguments: .object(args), data: Self.data(), context: AskContext())
+                guard let h = r.headline else {
+                    // Only a figure this fixture can't give: investments' change (one reading), the rest must give one.
+                    #expect(tool == "investments" && name == "change", "\(tool) \(name)")
+                    continue
+                }
+                #expect(r.sentence.hasPrefix(h.text + " "), "\(tool) \(name): \(r.sentence)")
+                #expect(r.detail.hasPrefix("Headline: \(h.label) \(h.text).\n"), "\(tool) \(name)")
+                if case .money(let c) = h.value {
+                    #expect(r.source?.figures.contains(c) == true || AnswerCheck.amounts(in: r.detail).contains(c), "\(tool) \(name)")
+                }
             }
         }
     }

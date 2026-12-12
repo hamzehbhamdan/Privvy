@@ -12,7 +12,8 @@ enum AskInstructions {
         Answer only the newest message.
         For any question about their money, call a tool first, then answer in one or two short sentences, talking to \
         the user as "you", for example "You spent $40.00 on coffee in November." Use only figures a tool returned, \
-        written as the tool wrote them; never add, subtract or estimate. When a tool result has "Answer:", reply with that sentence.
+        written as the tool wrote them; never add, subtract or estimate. Pick the figure that answers the question, and \
+        state it. When a tool result has "Answer:", reply with that sentence.
         Tools: spending for how much they spent on anything (a category like groceries, a kind of purchase like coffee \
         or gas, or a store like Starbucks; pass their own words as what). income for money coming in and what was left over. \
         findTransactions to find or count individual purchases. topMerchants for where their money goes. budgetStatus for \
@@ -42,6 +43,7 @@ enum AskInstructions {
         How to answer:
         - For anything about their money, call tools first. Call as many as the question needs: for a comparison, one \
         for each side; for "why", look at categories, months or merchants.
+        - Most tools take a figure: pick the one that answers the question, and state the "Headline:" figure in your answer.
         - Use only figures that tools returned, written as the tools wrote them, like $1,240.50. Never estimate or make \
         up a number.
         - For any arithmetic (a difference, sum, average, percentage, or a per-month or per-day figure), call calculate \
