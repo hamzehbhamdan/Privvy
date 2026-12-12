@@ -307,6 +307,21 @@ extension DeviceSyncSimulationTests {
 
     // MARK: iCloud only
 
+    /// Off on the main without its close put into iCloud (the app's Off for a switched iCloud account, whose close
+    /// could never reach the old one): the group's record there stays as it was, so the Mac's next fetch hears of no
+    /// close. Published, the same fetch says sync was turned off on the iPhone.
+    @Test func offWithoutPublishingTheClose() async throws {
+        for publishing in [false, true] {
+            let world = try await Self.groupWorld(.iCloud)
+            let g = try #require(world.group(world.phone))
+            let before = world.cloud.epochRecord(of: g.groupID)
+            try await world.turnOff(world.phone, removeSyncedBanks: false, publishClose: publishing)
+            #expect((world.cloud.epochRecord(of: g.groupID) == before) == !publishing)
+            try await world.iCloudCycle(world.mac)
+            #expect(await world.mac.saved?.groupNotice == (publishing ? .closed : nil))
+        }
+    }
+
     /// The recovery key: on, its two records are there; a new key is a new epoch, and the old seal opens a key that
     /// no current bundle takes; off, both records go, and that's a new epoch too.
     @Test func recoveryRotationRekeys() async throws {

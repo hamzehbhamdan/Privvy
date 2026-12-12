@@ -209,7 +209,9 @@ extension SimWorld {
         return JoinWelcome(mainKey: signer.publicKey, record: record)
     }
 
-    /// Both ends at once; each closes its end when it's done, so the other never waits on a side that gave up.
+    /// Both ends at once; each closes its end when it's done, so the other never waits on a side that gave up. The two
+    /// legs run side by side, so neither may reach the world (no coordinator step, no world call): `SimWorld` is
+    /// Sendable only because its steps run one at a time. Each leg runs `JoinDriver` on one device's side alone.
     static func runJoin(shower: JoinSide, offer: JoinOffer, uptime: Duration, scanner: JoinSide,
                         code: JoinCode) async -> (shower: Result<JoinResult, any Error>, scanner: Result<JoinResult, any Error>) {
         let (a, b) = MemoryJoinChannel.pair()

@@ -8,7 +8,9 @@ import Testing
 /// each device's in-memory store. Deterministic for a seed.
 ///
 /// Sendable without a check: a world runs one step at a time. Its devices' coordinators call back into it (the
-/// controller's steps mirrored here) only while the world's own step awaits them, never beside it.
+/// controller's steps mirrored here) only while the world's own step awaits them, never beside it. Nothing may run
+/// world code concurrently (no task group over a world; the join's two legs don't reach it), since the compiler
+/// won't catch it.
 final class SimWorld: @unchecked Sendable {
     /// How often things go wrong while operations run. Quiescence runs without faults.
     struct Faults {
@@ -220,10 +222,12 @@ final class SimWorld: @unchecked Sendable {
 
     /// Off: the coordinator's `turnOff` (its group step first, `leaveGroup`: on the main it closes, on a member it's
     /// Leave, and the keyring goes either way; then `leaveICloud`; then everything else starts over). The main's memory
-    /// of the epoch record it published goes with the group.
-    func turnOff(_ d: SimDevice, removeSyncedBanks: Bool, keepUndo: Bool = false) async throws {
+    /// of the epoch record it published goes with the group. Without `publishClose` (the app's Off for a switched
+    /// iCloud account), the close isn't put into iCloud.
+    func turnOff(_ d: SimDevice, removeSyncedBanks: Bool, keepUndo: Bool = false,
+                 publishClose: Bool = true) async throws {
         note("\(d.label) sync off\(removeSyncedBanks ? ", removing the other device's data" : "")")
-        await d.core.turnOff(removeSyncedBanks: removeSyncedBanks, keepUndo: keepUndo, publishClose: true)
+        await d.core.turnOff(removeSyncedBanks: removeSyncedBanks, keepUndo: keepUndo, publishClose: publishClose)
         await d.setEpochPublishedIn(nil)
         let failures = await d.takeFailures()
         if !failures.isEmpty { throw fail("\(d.label) turned sync off with steps that failed: \(failures)") }

@@ -339,6 +339,8 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     func stateWasChanged() { heard.append(.stateWasChanged) }
 
+    /// Turning on, and Off once it's done, clear the problem line, as the controller's do: a test that wants one set
+    /// sets it after.
     func syncWasTurnedOn() {
         heard.append(.syncWasTurnedOn)
         problem = nil
