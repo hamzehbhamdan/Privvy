@@ -614,7 +614,7 @@ final class AppModel {
         guard !AppProfile.isSyncTest else { return false }
         // Always the real store, even while a demo is showing in the app, and the app's own actor for it, never a second
         // actor on the same file, so every save goes through the one counter sync checks before it writes.
-        guard await app.storeOpenError == nil else { return false }
+        guard app.storeOpenError == nil else { return false }
         let store = await app.real.store
         let vault: any SecretVault = KeychainVault()
         guard let engine = try? PlaidClientFactory.make(mode: .production, store: store, vault: vault) else { return false }
