@@ -73,6 +73,8 @@ public enum SyncError: Error, Sendable, Equatable, LocalizedError {
     case duplicateInstitution(String)
     case missingAccessToken(itemID: String)
     case itemNotFound(String)
+    /// A sync of the bank holds its claim (`SyncStore.beginItemSync`); `background` when it's the background refresh.
+    case alreadySyncing(background: Bool)
 
     public var errorDescription: String? {
         switch self {
@@ -82,6 +84,8 @@ public enum SyncError: Error, Sendable, Equatable, LocalizedError {
             "This connection's access token is missing. Reconnect the account."
         case .itemNotFound:
             "That connection no longer exists."
+        case .alreadySyncing(let background):
+            background ? "Already syncing in the background. Try again in a moment." : "Already syncing. Try again in a moment."
         }
     }
 }

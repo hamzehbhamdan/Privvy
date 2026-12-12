@@ -152,6 +152,45 @@ struct SyncRobustnessTests {
         #expect(try #require(await app.syncAll(mode: .full).outcomes.only).result == .success)
     }
 
+    /// Removing a bank holds its sync claim. It's refused while the background refresh syncs the bank, which would save
+    /// the bank back after the delete, and a Sync that meets the removal skips the bank. A sync after it saves nothing.
+    @Test func removingABankAndSyncingItNeverOverlap() async throws {
+        let mock = MockPlaidAPI(today: TestWorld.today)
+        let store = InMemorySyncStore()
+        let vault = InMemoryVault()
+        let gate = SleepGate()
+        let utc = TimeZone(identifier: "UTC")!
+        let app = SyncEngine(api: mock, store: store, vault: vault, now: { TestWorld.noon }, sleep: { _ in }, timeZone: utc)
+        let background = SyncEngine(api: mock, store: store, vault: vault, now: { TestWorld.noon },
+                                    sleep: { _ in await gate.wait() }, timeZone: utc)
+        let token = try await mock.sandboxCreatePublicToken(institutionID: "ins_lakeshore", products: ["transactions"])
+        let item = try await app.completeLink(publicToken: token, institutionID: "ins_lakeshore", institutionName: "Lakeshore")
+
+        // The background refresh waits out a rate limit on the bank; Remove meanwhile is refused.
+        await mock.enqueueFailure(.rateLimited, on: .accountsGet)
+        let refresh = Task { await background.syncAll(mode: .light) }
+        while !(await gate.isWaiting) { await Task.yield() }
+        await #expect(throws: SyncError.alreadySyncing(background: true)) { try await app.removeItem(id: item.id) }
+        #expect(await mock.calls(to: .itemRemove).isEmpty)
+        await gate.release()
+        _ = await refresh.value
+        #expect(await store.item(item.id) != nil)
+        #expect(try vault.accessToken(itemID: item.id) != nil)
+
+        // The removal waits out a rate limit at Plaid; a Sync meanwhile skips the bank.
+        await mock.enqueueFailure(.rateLimited, on: .itemRemove)
+        let removal = Task { try await background.removeItem(id: item.id) }
+        while !(await gate.isWaiting) { await Task.yield() }
+        let refused = try #require(await app.syncAll(mode: .full).outcomes.only)
+        #expect(refused.result == .failed(message: "Already syncing. Try again in a moment."))
+        await gate.release()
+        try await removal.value
+        #expect(await store.item(item.id) == nil)
+        #expect(try vault.accessToken(itemID: item.id) == nil)
+        await #expect(throws: SyncError.itemNotFound(item.id)) { _ = try await app.sync(itemID: item.id) }
+        #expect(try await store.loadItems().isEmpty)
+    }
+
     @Test func emptyInvestmentAnswerKeepsStoredTrades() async throws {
         let rig = TestWorld.rig()
         _ = try await TestWorld.link(rig, "ins_summit")

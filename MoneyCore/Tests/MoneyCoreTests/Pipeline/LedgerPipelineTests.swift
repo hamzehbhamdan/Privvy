@@ -206,12 +206,12 @@ struct LedgerPipelineTests {
         let account = try #require(try await store.loadLedger().accounts.first { $0.kind == .depository })
         let reset = Task { try await pipeline.resetAccount(paused, accountID: account.id, itemID: account.itemID) }
         while !(await gate.isWaiting) { await Task.yield() }
-        #expect(Self.marked(pipeline, store, defaults))
+        #expect(Self.marked(pipeline, store, defaults) && pipeline.isSyncingBanks)
         await pipeline.recompute()
         #expect(Self.marked(pipeline, store, defaults))
         await gate.release()
         #expect(try await reset.value.result == .success)
-        #expect(shown.passes.count == 3 && !Self.marked(pipeline, store, defaults))
+        #expect(shown.passes.count == 3 && !Self.marked(pipeline, store, defaults) && !pipeline.isSyncingBanks)
     }
 
     /// A pass that read the store before a refresh saved the bank's news can't clear the refresh's mark.

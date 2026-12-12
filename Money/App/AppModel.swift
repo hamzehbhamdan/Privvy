@@ -1162,7 +1162,12 @@ final class AppModel {
     /// deleted, so no Plaid Item is left without its token. Then the store, the Keychain and the saved settings.
     func deleteAllData() async {
         guard !isDemo else { show("End the demo first."); return }
-        guard !isSyncing, !isLinking else { show("Wait for the sync to finish, then try again."); return }
+        // The background refresh doesn't set `isSyncing`; a bank it's syncing would be saved back after the delete.
+        // (Removing a bank at Plaid takes its sync claim too, so one that starts meanwhile stops the delete instead.)
+        guard !isSyncing, !isLinking, !realPipeline.isSyncingBanks else {
+            show("Wait for the sync to finish, then try again.")
+            return
+        }
         // What syncs from here is read before sync stops: on the Mac with sync on, the banks are the iPhone's and Plaid
         // is left to it. A bank with no sign-in here is a copy, deleted with the rest, no Plaid keys needed.
         let plaidHere = plaidHere

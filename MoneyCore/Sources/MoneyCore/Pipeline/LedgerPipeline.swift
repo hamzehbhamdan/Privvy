@@ -102,6 +102,9 @@ public final class LedgerPipeline {
         return outcome
     }
 
+    /// A refresh or an account's reset is inside its bank sync. Delete all data waits for it to end.
+    public var isSyncingBanks: Bool { banksSyncing > 0 }
+
     /// Runs a bank sync between the two marks, with no pass recording the numbers while it runs.
     private func syncing<Result>(_ sync: () async throws -> Result) async rethrows -> Result {
         markStale()

@@ -53,8 +53,24 @@ extension SyncEngine {
     }
 
     /// `/item/remove`, then delete the token and the stored item. If Plaid can't be reached the local item stays,
-    /// so a retry can still free the connection. Plaid already not knowing the item counts as removed.
+    /// so a retry can still free the connection. Plaid already not knowing the item counts as removed. It holds the
+    /// bank's sync claim (`SyncStore.beginItemSync`): it's refused while a sync of the bank runs, which would save the
+    /// bank back after the delete, and a sync that starts meanwhile is refused; one after it finds no token and saves
+    /// nothing.
     public func removeItem(id: String) async throws {
+        if let holder = await store.beginItemSync(id, mode: .full) {
+            throw SyncError.alreadySyncing(background: holder == .light)
+        }
+        do {
+            try await removeClaimed(id: id)
+        } catch {
+            await store.endItemSync(id)
+            throw error
+        }
+        await store.endItemSync(id)
+    }
+
+    private func removeClaimed(id: String) async throws {
         if let token = try vault.accessToken(itemID: id) {
             let api = self.api
             do {
