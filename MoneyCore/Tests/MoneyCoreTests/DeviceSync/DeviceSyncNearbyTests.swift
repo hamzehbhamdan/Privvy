@@ -848,26 +848,6 @@ import Testing
         #expect(try store.load() == nil)
     }
 
-    @Test(.enabled(if: KeychainVault.isUsable(), "The data-protection keychain needs an entitled process"))
-    func keychainPairingStoreKeepsOneItem() throws {
-        let store = KeychainPairingStore(service: "com.example.money.devicesync.tests", account: "nearby.pairing")
-        store.delete()
-        defer { store.delete() }
-        let a = NearbyPairing.generate(macDeviceID: "mac-test")
-        let b = NearbyPairing.generate(macDeviceID: "mac-test")
-        try store.save(a)
-        try store.save(b)
-        #expect(store.load() == b)
-        store.delete()
-        #expect(store.load() == nil)
-    }
-
-    @Test func keychainPairingStoreDefaultsToTheProductionItem() {
-        let store = KeychainPairingStore()
-        #expect(store.service == "com.example.money.devicesync")
-        #expect(store.account == "nearby.pairing")
-    }
-
     @Test func tlsIsKeyedWithADerivedKeyAndAllowsPeerToPeer() throws {
         let duo = NearbyDuo.make()
         let keys = duo.keys

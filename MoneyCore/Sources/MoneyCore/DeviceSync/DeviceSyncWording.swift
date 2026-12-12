@@ -16,15 +16,14 @@ public enum DeviceSyncWording {
     /// A recovery copy (its seals) that couldn't be deleted from iCloud yet (`ICloudOwedDeletes`).
     public static let oldRecoveryCopyLeftInICloud =
         "Finances couldn't remove your old recovery copy from iCloud yet. It will keep trying."
-    /// Synced data from before the update, or this device's own copy left when it stopped using iCloud, that couldn't be
-    /// deleted from iCloud yet (`ICloudOwedDeletes`).
+    /// This device's own copy left when it stopped using iCloud, that couldn't be deleted from iCloud yet
+    /// (`ICloudOwedDeletes`).
     public static let oldDataLeftInICloud = "Finances couldn't remove your old synced data from iCloud yet. It will keep trying."
     /// A recovery copy owed for deletion in another iCloud account than the one signed in (`ICloudOwedDeletes`): only
     /// that account can delete it.
     public static let oldRecoveryCopyInAnotherAccount =
         "Your old recovery copy is still in another iCloud account. Sign back in to it here to remove it."
-    /// Synced data (from before the update, or this device's own copy) owed for deletion in another iCloud account than
-    /// the one signed in.
+    /// This device's own copy owed for deletion in another iCloud account than the one signed in.
     public static let oldDataInAnotherAccount =
         "Your old synced data is still in another iCloud account. Sign back in to it here to remove it."
 
@@ -64,8 +63,8 @@ public enum DeviceSyncWording {
                 return Keys.needsAddingAgain(this: thisDevice)
             case .groupClosed:
                 return Keys.turnedOff(on: otherDevice)
-            case .needsNewScan:
-                return Keys.needsNewScan
+            case .setUpAgain:
+                return Keys.setUpAgain(this: thisDevice)
             case .cancelled:
                 return "Your \(otherDevice) didn't add this \(thisDevice)."
             case .wrongPair:
@@ -104,11 +103,11 @@ public enum DeviceSyncWording {
     }
 
     /// The pill beside Sync's title: nil while off, "On" once there's something to sync with, "Not paired" while
-    /// Nearby waits for a pairing, and "Needs a new scan" while the section says sync needs one (`needsNewScan`).
-    public static func headerPill(mode: DeviceSyncMode, isPaired: Bool, needsNewScan: Bool = false) -> String? {
+    /// Nearby waits for a pairing, and "Not set up" while the section says sync has to be set up again (`setUpAgain`).
+    public static func headerPill(mode: DeviceSyncMode, isPaired: Bool, setUpAgain: Bool = false) -> String? {
         switch mode {
         case .off: nil
-        case _ where needsNewScan: "Needs a new scan"
+        case _ where setUpAgain: "Not set up"
         case .nearby where !isPaired: "Not paired"
         case .nearby, .iCloud: "On"
         }

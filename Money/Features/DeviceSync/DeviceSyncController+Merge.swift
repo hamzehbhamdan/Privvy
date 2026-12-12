@@ -290,7 +290,7 @@ extension DeviceSyncController {
 
     /// Queues a Nearby bundle for the merge. Only the other kind of device, once bound only that device (carry 21), and
     /// only another member of this device's group, joined, by the engine ID and role the roster lists for it: nothing is
-    /// merged before a join, nor while the new scan is needed. (iCloud's are opened and queued by `takeICloudBundles`.)
+    /// merged before a join. (iCloud's are opened and queued by `takeICloudBundles`.)
     func deliver(_ bundle: DeviceSyncBundle, waits: Bool) async {
         let bound = state?.peerDeviceID
         let member = SyncGroupRules.mayExchange(groupStatus)

@@ -297,9 +297,6 @@ extension DeviceSyncController {
                 joined.recoveryMAC = nil
                 joined.lastRecord = nil
             }
-            legacyPairings.delete()
-            hasLegacyPairing = false
-            oldMacSeen = false
             try saveKeyring(joined)
             k = joined
         } catch {

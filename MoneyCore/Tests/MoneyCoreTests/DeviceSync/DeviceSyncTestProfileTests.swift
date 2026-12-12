@@ -50,8 +50,6 @@ import Testing
         #expect(real.storeURL(base: base) == base.appendingPathComponent("Money", isDirectory: true)
             .appendingPathComponent("Money.store"))
         #expect(real.syncFiles(base: base).directory == base)
-        #expect(real.pairingStore().service == KeychainPairingStore().service)
-        #expect(real.pairingStore().account == KeychainPairingStore().account)
         #expect(real.defaultsSuiteName == nil)
 
         // The same store the app has always opened.
@@ -80,9 +78,7 @@ import Testing
         #expect(Set([files.state, files.undo, files.iCloudState, files.journal])
             .isDisjoint(with: [realFiles.state, realFiles.undo, realFiles.iCloudState, realFiles.journal]))
 
-        // Its own Keychain item and its own settings.
-        #expect(test.pairingStore().service == "com.example.money.devicesync.synctest")
-        #expect(test.pairingStore().service != real.pairingStore().service)
+        // Its own settings (its own Keychain item: `testProfileKeepsItsOwnKeyring`).
         #expect(test.defaultsSuiteName == "com.example.money.synctest")
     }
 

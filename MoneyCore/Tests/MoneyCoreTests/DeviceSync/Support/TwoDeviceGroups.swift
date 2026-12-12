@@ -44,24 +44,25 @@ extension SimWorld {
         return nil
     }
 
-    /// `SyncGroupRules.status`, from the keyring, the legacy pairing, the state's notice and `mayLead`.
+    /// `SyncGroupRules.status`, from the keyring, the state (its notice, and `needsSettingUpAgain`) and `mayLead`.
     func status(_ d: SimDevice) async -> SyncGroupStatus {
         let loaded = Result { try d.keyring.load() }
         let hasGroup = (try? loaded.get())?.group != nil
-        let legacy = DeviceSyncUpgrade.isLegacy(state: await d.saved, hasLegacyPairing: await d.legacyPairing,
-                                                hasGroup: hasGroup)
-        return SyncGroupRules.status(mode: await d.mode, keyring: loaded, legacy: legacy, notice: await d.saved?.groupNotice,
-                                     mayLead: await d.mayLead())
+        let setUpAgain = SyncGroupRules.needsSettingUpAgain(state: await d.saved, hasGroup: hasGroup)
+        return SyncGroupRules.status(mode: await d.mode, keyring: loaded, setUpAgain: setUpAgain,
+                                     notice: await d.saved?.groupNotice, mayLead: await d.mayLead())
     }
 
-    /// The problem line: a notice first (removed, or turned off on the other device), else the last problem.
+    /// The problem line: a notice first (removed, or turned off on the other device), then sync to be set up again,
+    /// else the last problem.
     func problemLine(_ d: SimDevice) async -> String? {
         let this = d.role == .phone ? "iPhone" : "Mac", other = d.role == .phone ? "Mac" : "iPhone"
         let error: DeviceSyncError?
         switch await d.saved?.groupNotice {
         case .closed?: error = .groupClosed
         case .removed?: error = .notInGroup
-        case nil: error = await d.problem
+        case nil:
+            if await status(d) == .setUpAgain { error = .setUpAgain } else { error = await d.problem }
         }
         return error.map { DeviceSyncWording.problem(for: $0, during: .syncing, thisDevice: this, otherDevice: other) }
     }
@@ -75,9 +76,8 @@ extension SimWorld {
     // MARK: Turning on
 
     /// **Turning on:** the coordinator's `createGroupIfLeading`: a device that may lead and has no group creates one,
-    /// as its only member and main. Any other waits to be added. Before the update (`oldWay`) there are no groups.
+    /// as its only member and main. Any other waits to be added, and one whose records name another device makes none.
     func createGroupIfLeading(_ d: SimDevice) async throws {
-        guard !oldWay else { return }
         let before = group(d)?.groupID
         try await d.createGroupIfLeading()
         guard let g = group(d), g.groupID != before else { return }
@@ -93,13 +93,12 @@ extension SimWorld {
         return offer.secondsLeft(uptime: uptime) > 0
     }
 
-    /// Both in the same group, each listing the other, neither told it was removed or closed, neither on today's
-    /// pairing. With either on Nearby, at the same epoch too (an epoch reaches a Nearby member only through a join).
+    /// Both in the same group, each listing the other, neither told it was removed or closed. With either on Nearby,
+    /// at the same epoch too (an epoch reaches a Nearby member only through a join).
     func joinedTogether() async -> Bool {
         guard let pg = group(phone), let mg = group(mac), pg.groupID == mg.groupID,
               let pi = identityIfAny(phone), let mi = identityIfAny(mac), pg.member(mi) != nil, mg.member(pi) != nil,
-              await phone.saved?.groupNotice == nil, await mac.saved?.groupNotice == nil,
-              await !phone.legacyPairing, await !mac.legacyPairing else { return false }
+              await phone.saved?.groupNotice == nil, await mac.saved?.groupNotice == nil else { return false }
         let pm = await phone.mode, mm = await mac.mode
         if pm == .nearby || mm == .nearby { return pg.epoch == mg.epoch }
         return true
@@ -110,7 +109,7 @@ extension SimWorld {
     /// full group a device that stopped syncing (Leave, or Off on it): "Add a device…" shows only while there's room.
     /// After it, each side applies `SyncGroupRules.afterJoin`: the shower lets go of a binding to another device; the
     /// scanner starts its records over if the shower is another device than the one it synced with, then makes what
-    /// it received from any other device its own. Both drop a notice and today's pairing.
+    /// it received from any other device its own. Both drop a notice.
     func join(scanner p: SimDevice, shower m: SimDevice, offer: JoinOffer, code: JoinCode) async throws -> Bool {
         try await createGroupIfLeading(p)
         try await createGroupIfLeading(m)
@@ -128,7 +127,6 @@ extension SimWorld {
         }
         for (d, out) in [(p, pOut), (m, mOut)] {
             await d.clearNotice()
-            await d.setLegacyPairing(false)
             await d.setProblem(nil)
             var k = try await keyring(d)
             if case .joined(let g) = out {
@@ -421,8 +419,7 @@ extension SimWorld {
     static let simChunkBytes = 4096
 
     /// **iCloud, step 3 (`sendThroughICloud`):** the bundle, sealed for the group's current epoch with the next
-    /// generation from iCloud, if the other device lacks something or the epoch moved since the last upload. The first
-    /// new upload takes today's record under this engine ID away.
+    /// generation from iCloud, if the other device lacks something or the epoch moved since the last upload.
     func upload(_ d: SimDevice) async throws {
         guard SyncGroupRules.mayUpload(await status(d), mode: await d.mode), let k = try? d.keyring.load(),
               let g = k.group else { return }
@@ -440,16 +437,11 @@ extension SimWorld {
         await d.sent(mine.bundle)
         await d.setUploadedIn(epoch)
         note("\(d.label) uploads\(delayed ? " (late)" : "") at epoch \(g.epoch)")
-        if cloud.legacy[d.deviceID] != nil {
-            await owe(d, .legacyRecords, d.deviceID)
-            if cloud.legacy[d.deviceID] == nil { note("\(d.label)'s record from before the update goes") }
-        }
     }
 
     // MARK: Deletes still owed in iCloud (Task 16, fix round 1)
 
-    /// `oweRecoverySeals` and `oweLegacyRecords`: saved as owed in the state first, in the one account both devices
-    /// use, then tried at once.
+    /// `oweRecoverySeals`: saved as owed in the state first, in the one account both devices use, then tried at once.
     func owe(_ d: SimDevice, _ kind: ICloudOwedDeletes.Item.Kind, _ id: String) async {
         var s = await d.loadState()
         s.iCloudOwed.owe(kind, id, in: Self.account)
@@ -474,8 +466,6 @@ extension SimWorld {
                     let names = [ICloudRecords2.recoveryPrefix, ICloudRecords2.recoveryBanksPrefix].map { $0 + item.id }
                     found = names.contains { cloud.names.contains($0) }
                     for name in names { cloud.delete(name) }
-                case .legacyRecords:
-                    found = cloud.legacy.removeValue(forKey: item.id) != nil
                 case .ownBundles:
                     // A device's own bundles left when leaving iCloud failed (final review, minor 1).
                     let names = cloud.names.filter { name in
@@ -493,6 +483,18 @@ extension SimWorld {
             }
         }
         await d.saveState(s)
+    }
+
+    /// The transport's v1 deletes (`ICloudTransport.deleteV1`): every fetch deletes each v1 record in the zone. While
+    /// deletes fail (`SimCloud.failingDeletes`), they stay, and the next fetch deletes them again.
+    func deleteV1Records(_ d: SimDevice) {
+        guard !cloud.v1.isEmpty else { return }
+        if cloud.failingDeletes {
+            note("\(d.label)'s deletes of the v1 records fail: they stay")
+            return
+        }
+        cloud.v1 = [:]
+        note("\(d.label) deletes the v1 records")
     }
 
     /// The one iCloud account both devices are signed in to.
@@ -746,56 +748,6 @@ extension SimWorld {
                                                nextCursor: SimSecrets.cursor(nextSeq()))
     }
 
-    // MARK: Before the update (for `upgradeKeepsEngineID`)
-
-    /// The update: format 2 from here on. The keyrings start empty, today's pairing stays (the legacy flag), and
-    /// today's records stay in iCloud until each device's first new upload.
-    func update() async {
-        note("both devices update")
-        oldWay = false
-        for d in phones + macs { await d.restartListener() }
-    }
-
-    /// Today's Nearby pairing: a new code on the Mac (it lets its iPhone go), scanned by the iPhone.
-    func pairUpTheOldWay() async throws -> Bool {
-        guard await phone.mode == .nearby, await mac.mode == .nearby, await !phone.legacyPairing else { return false }
-        await markEvent()
-        await newCode(mac)
-        return try await scanTheOldWay(phone, mac)
-    }
-
-    /// Today's `pair(qrString:)`: another Mac than the one it synced with starts sync over first.
-    func scanTheOldWay(_ p: SimDevice, _ m: SimDevice) async throws -> Bool {
-        note("\(p.label) scans \(m.label)'s code (today's pairing)")
-        if await p.mode != .nearby { try await turnOn(p, .nearby) }
-        if DeviceSyncPolicy.startsOverBeforePairing(await p.loadState(), with: m.deviceID) {
-            try await turnOff(p, removeSyncedBanks: false)
-            try await turnOn(p, .nearby)
-        }
-        var s = await p.loadState()
-        if s.releaseCopies(notFrom: m.deviceID) { await p.saveState(s) }
-        await p.setLegacyPairing(true)
-        await m.setLegacyPairing(true)
-        await p.resetPeerView()
-        return true
-    }
-
-    /// Today's iCloud cycle: the bundle as it is (format 1) under the engine ID, then the other device's.
-    func iCloudCycleTheOldWay(_ d: SimDevice, fetch: Bool) async throws {
-        let mine = try await build(d)
-        if await d.needsSend(mine.bundle) {
-            _ = rng.chance(faults.delayUpload)
-            cloud.legacy[d.deviceID] = mine.data
-            await d.sent(mine.bundle)
-            note("\(d.label) uploads (today's format)")
-        }
-        guard fetch else { return }
-        for (engine, data) in cloud.legacy.sorted(by: { $0.key < $1.key }) where engine != d.deviceID {
-            if let b = try? DeviceSyncCodec.decode(data) { await receiveFromICloud(d, b) }
-        }
-        try await mergeArrived(d)
-    }
-
     // MARK: The secrets check
 
     /// No sync key, join secret or recovery seed in any of sync's files on any device or in anything in iCloud (held
@@ -824,10 +776,10 @@ extension SimWorld {
                 if let kind = secrets.find(in: payload, from: cloudScanned.secrets) { throw fail("iCloud holds \(kind)") }
             }
         }
-        for data in cloud.legacy.values {
+        for data in cloud.v1.values {
             let json = SimSecrets.bundleJSON(data)
-            if let kind = secrets.find(in: json) { throw fail("today's record in iCloud holds \(kind)") }
-            if SimSecrets.containsToken(json) { throw fail("today's record in iCloud holds a Plaid token") }
+            if let kind = secrets.find(in: json) { throw fail("a v1 record in iCloud holds \(kind)") }
+            if SimSecrets.containsToken(json) { throw fail("a v1 record in iCloud holds a Plaid token") }
         }
         cloudScanned = (cloud.seq, secrets.count)
     }

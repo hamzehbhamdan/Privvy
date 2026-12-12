@@ -29,9 +29,6 @@ extension DeviceSyncWording {
             "That code is from a newer version of Finances. Update Finances on this \(thisDevice)."
         }
 
-        /// Only where the app knows the other device is the older one (from a legacy sighting).
-        public static func update(device: String) -> String { "Update Finances on your \(device)." }
-
         public static func removePrompt(name: String) -> String {
             "Remove '\(name)'? It won't get anything synced from now on. It keeps what it already has."
         }
@@ -40,7 +37,10 @@ extension DeviceSyncWording {
             "Add or remove devices on your \(device), the main device."
         }
 
-        public static let needsNewScan = "Sync needs one new scan for the new encryption."
+        /// Sync's records name another device and this one holds no group (`SyncGroupStatus.setUpAgain`).
+        public static func setUpAgain(this device: String) -> String {
+            "Sync on this \(device) has to be set up again. Turn sync off and on again."
+        }
 
         public static let recoveryWarning = "Anyone with this key can read your synced data in iCloud. With your Plaid keys too, they could reach your banks. Save it in your password manager or print it."
 
@@ -70,9 +70,8 @@ extension DeviceSyncWording {
         /// After a restore: the key that was used opened a group that's gone, so a new one is offered.
         public static let newRecoveryKeyOffer = "Make a new recovery key so you can restore again."
 
-        /// On the iPhone's scanner: where the code is. The Mac's button reads "Pair iPhone…", or "Pair again" while it
-        /// needs one new scan: the scanner can't tell which, so it names both.
-        public static let scannerInstruction = "On your Mac, choose Pair iPhone or Pair again in Settings \u{203A} Sync. Point this camera at its code."
+        /// On the iPhone's scanner: where the code is. The Mac's button reads "Pair iPhone…".
+        public static let scannerInstruction = "On your Mac, choose Pair iPhone in Settings \u{203A} Sync. Point this camera at its code."
 
         /// While a restore imports.
         public static let restoring = "Restoring\u{2026}"

@@ -78,11 +78,11 @@ private struct DeviceSyncOldCopyPrompt: ViewModifier {
     }
 }
 
-/// Devices, then what the person can do about them: add one, remove one, pair again, or leave. The status line
+/// Devices, then what the person can do about them: add one, remove one, or leave. The status line
 /// (`DeviceSyncStatusLine`) carries the controller's problem line under it, so the banners' sentences show there.
 struct DeviceSyncDevices: View {
     @Environment(AppModel.self) private var app
-    /// "Add a device…" / "Pair again" / "Pair iPhone": the iPhone opens its scanner, the Mac shows a code.
+    /// "Add a device…" / "Pair iPhone": the iPhone opens its scanner, the Mac shows a code.
     let addDevice: () -> Void
     /// "Leave sync…" on a member: the caller asks first.
     let leaveSync: () -> Void
@@ -115,10 +115,9 @@ struct DeviceSyncDevices: View {
                         .syncAction()
                         .accessibilityIdentifier(DeviceSyncID.unpair)
                 }
-            case .needsNewScan:
-                Button("Pair again", action: addDevice)
-                    .syncAction(primary: true)
-                    .accessibilityIdentifier(DeviceSyncID.pair)
+            case .setUpAgain:
+                // The problem line says to turn sync off and on: nothing to pair until then.
+                EmptyView()
             case .waitingToJoin:
                 Button("Pair \(sync.otherDevice)\u{2026}", action: addDevice)
                     .syncAction(primary: true)

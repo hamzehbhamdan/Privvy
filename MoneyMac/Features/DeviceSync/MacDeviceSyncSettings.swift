@@ -69,7 +69,7 @@ struct MacDeviceSyncSettings: View {
             }
 
             if sync.isOn && !app.isDemo {
-                // Join works in either mode: the devices, "Pair iPhone…", "Pair again", Leave sync….
+                // Join works in either mode: the devices, "Pair iPhone…", Leave sync….
                 Section {
                     DeviceSyncDevices(addDevice: { showCode(sync) }, leaveSync: { confirmOff = true })
                 } footer: {

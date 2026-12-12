@@ -343,7 +343,7 @@ Why: Finances is meant to be fully local, private and safe, and sync fell short 
 - **Nearby has a post-quantum inner layer** (X-Wing HPKE) inside the TLS, so old recordings stay unreadable even if a key leaks later.
 - **A main device** (the one that holds the bank links, the iPhone today) adds and removes devices. Membership changes are signed (ML-DSA-65 and Ed25519, both must verify). Removing a device rekeys.
 - **An optional recovery key** for iCloud mode. With it, a new iPhone can restore the iCloud copy and keep the banks linked.
-- **Upgrade:** every device pairs once with the new QR. The engine ID stays, so the same two devices reconnect with no new first sync.
+- **Upgrade:** every device pairs once with the new QR. The engine ID stays, so the same two devices reconnect with no new first sync. *Removed the same day: see "v1 sync is gone" below.*
 
 **The token rule (design section 8)**
 - **Bank tokens leave the main device only sealed to the recovery key, in iCloud.** While the recovery key is on, the main device uploads each bank's Plaid access token and cursor, sealed with HPKE to the recovery public key alone. No member device and not Apple can open them. The Plaid client ID and secret are never synced; after a restore the person types them, and tokens are useless without them. This replaces the Dec 8 rule that tokens never leave the iPhone's Keychain, and the guard's A2 rule now reads "tokens are used on one device at a time; the only other copy is sealed to the recovery key". Cost: anyone with the recovery key and the Plaid secret could pull new transactions until the banks are unlinked. The screen says so.
@@ -371,7 +371,7 @@ Why: Finances is meant to be fully local, private and safe, and sync fell short 
 - **Recovery seals:** Settings shows "On · not saved to iCloud yet" until iCloud confirms this epoch's seals, and a failed try is retried with the sync cycle's backoff. The epoch record and its seals still go up in separate sends: one atomic batch would need its own batch path in the CloudKit engine delegate, which serves every pending change, so it wasn't done. A restore whose seals and record are of different epochs says "The copy in iCloud was only partly saved. If your old iPhone works, open Finances on it, then try again."
 - **Owed iCloud deletes:** a delete CloudKit drops after a failure it doesn't retry is no longer counted as done; a try confirms nothing if the iCloud account changed while it ran; and this device's own bundles are owed too when leaving iCloud can't delete them.
 - **Restore:** the sheet says "This replaces your data on this iPhone with your copy from iCloud." and asks "Replace what's on this iPhone?" when there's data here. Its errors have their own sentences (signed out, the copy closed, no copy of the old iPhone's data, iCloud not reached). It isn't offered in the sync test profile.
-- **Smaller:** Off on the iPhone main asks first when it closes a group with a Mac in it or turns the recovery key off; the header pill says "Needs a new scan" with the section; the scanner names "Pair again" too; a Mac's old-format records say "Sync needs one new scan…" rather than "Update Finances on your Mac".
+- **Smaller:** Off on the iPhone main asks first when it closes a group with a Mac in it or turns the recovery key off; the header pill says "Needs a new scan" with the section; the scanner names "Pair again" too; a Mac's old-format records say "Sync needs one new scan…" rather than "Update Finances on your Mac". *The new-scan wording and Pair again went with v1, below.*
 
 **Not run live**
 - **iCloud and the recovery key.** The test profile is barred from iCloud (`AppProfile`), so they're covered by the tests of the key, seal, iCloud transport, recovery and restore code only. That includes VoiceOver reading the recovery key, the key text not being selectable, and the after-restore "Delete it now?" prompt and the old-copy prompt chained with "Add?".
@@ -385,3 +385,12 @@ Why: Finances is meant to be fully local, private and safe, and sync fell short 
 6. After a restore on a new iPhone, check the "Delete it now?" prompt appears.
 
 **A live iCloud test first** would need a separate test-only CloudKit zone, so a trial can't touch the real copy. Not built.
+
+## 2026-12-11: v1 sync is gone
+Why: v1 shipped on Dec 9 and was replaced by the sealed v2 on Dec 11. v1 was never released, so the upgrade path (the "Sync needs one new scan…" flow, Pair again, the old Nearby pairing item, the old-Mac sighting, and owed deletes for v1 records) was more code to keep right than it saved.
+
+- **A v1 leftover:** a device whose saved sync records name the other device but that holds no group (v1 kept none) says "Sync on this iPhone has to be set up again. Turn sync off and on again." (or "this Mac"), and the header pill says "Not set up". It exchanges nothing and uploads nothing, and an iPhone makes no group at launch. Off and On on each device, then one scan, joins them. Off keeps the engine ID, so the other device keeps treating its copies as the same device's, and a bank the iPhone unlinked meanwhile is still removed from the Mac. Like any Off, it starts the records over: one first sync, with an undo copy.
+- **Old codes:** `FINSYNC1:` pairing and join codes, v1 bundles and format-1 sealed bundles are still refused by version, with the same sentences as before ("That code is from an older version of Finances. Update both devices.").
+- **v1 records in iCloud** are deleted by any device on iCloud when a fetch shows them, with no owed-delete bookkeeping: a delete that fails is sent again after the next fetch. Older state files that still owe v1 deletes drop those items when read.
+- **Left behind:** the old Nearby pairing item stays in the Keychain of a device that had one; nothing reads it. A pair that only uses Nearby never fetches from iCloud, so v1 records there stay until a device in iCloud mode fetches.
+- **A rare edge:** a v2 iPhone whose keyring was lost while its records still name the Mac now says it has to be set up again, instead of making a new group of one at launch.

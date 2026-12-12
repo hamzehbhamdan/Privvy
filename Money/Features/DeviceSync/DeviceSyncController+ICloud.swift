@@ -185,7 +185,7 @@ extension DeviceSyncController {
 
     /// **Step 3:** this device's bundle, sealed for the group's current epoch with the next generation, if the other
     /// device lacks something in it or the epoch moved since the last upload (so a rekey re-uploads it under the new
-    /// key). The first upload of a run takes this engine's records from before the update away.
+    /// key).
     func uploadThroughICloud(_ t: ICloudTransport) async {
         guard SyncGroupRules.mayUpload(groupStatus, mode: .iCloud), let k = keyring, let g = k.group,
               let (snapshot, seq) = takeSnapshot() else { return }
@@ -212,10 +212,6 @@ extension DeviceSyncController {
         } catch {
             failed(error, in: .upload)
             return
-        }
-        if !legacyRemoved {
-            legacyRemoved = true
-            await oweLegacyRecords(of: state.deviceID)
         }
     }
 
@@ -319,24 +315,12 @@ extension DeviceSyncController {
     }
 
     /// A manifest of this group in a newer format says to update (the neutral sentence: which device is older isn't
-    /// known from it), until a bundle opens again. v1 records under another engine ID than any member's are a device
-    /// that hasn't joined since the update: an older Finances still syncing the old way, or an updated one that hasn't
-    /// scanned again (its old records stay until it joins). The app can't tell which, so the line is the neutral
-    /// "Sync needs one new scan…" (final review, minor 14).
+    /// known from it), until a bundle opens again.
     func noteICloudVersions(_ t: ICloudTransport) {
-        guard let g = keyring?.group, let state else { return }
+        guard let g = keyring?.group else { return }
         if let v = t.newerFormat(group: g.groupID) {
             newerFormatSeen = true
             setProblem(Self.sentence(for: DeviceSyncError.unsupportedVersion(v), during: .syncing))
-            return
-        }
-        let members = Set(g.members.map(\.engineID)).union([state.deviceID])
-        let oldOnes = t.legacyEngineIDs().subtracting(members)
-        let line = DeviceSyncWording.Keys.needsNewScan
-        if !oldOnes.isEmpty {
-            setProblem(line)
-        } else if lastProblem == line {
-            clearProblem()
         }
     }
 
@@ -406,7 +390,7 @@ extension DeviceSyncController {
             iCloudSignedOut = false
             log.notice("icloud account switched: the close isn't published into the new account")
             guard await gate.enter() else { return }
-            // What Off owes in iCloud (the recovery seals, records from before the update) is the old account's.
+            // What Off owes in iCloud (the recovery seals, this device's own bundles) is the old account's.
             if case .switchAccounts(let previous, _) = change { switchedFromAccount = previous.recordName }
             await turnOffHoldingGate(removeSyncedBanks: false, keepUndo: false, publishClose: false)
             switchedFromAccount = nil
@@ -435,14 +419,10 @@ extension DeviceSyncController {
         #endif
     }
 
-    /// Leaving iCloud: this device's records from before the update and its own bundles come down (never the group's
-    /// epoch record or seals, so the "seen" memory stays and coming back checks it), and the transport stops. If iCloud
-    /// can't be reached, its local files are deleted instead, so turning iCloud on again starts with a full fetch; the
-    /// records from before the update stay owed.
+    /// Leaving iCloud: this device's own bundles come down (never the group's epoch record or seals, so the "seen"
+    /// memory stays and coming back checks it), and the transport stops. If iCloud can't be reached, its local files are
+    /// deleted instead, so turning iCloud on again starts with a full fetch; the bundles stay owed.
     func leaveICloud() async {
-        // This engine's records from before the update go too (fetched first if no fetch ran): owed until confirmed,
-        // and tried again after this device left iCloud (`settleICloudDeletes`).
-        if let engine = loadState()?.deviceID { await oweLegacyRecords(of: engine) }
         guard let t = transport ?? ensureTransport() else {
             if let files { ICloudTransport.deleteLocalFiles(stateURL: files.iCloudState) }
             return

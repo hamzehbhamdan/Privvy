@@ -638,10 +638,11 @@ import Testing
         let saved = SyncKeyring(identity: p.b.identity, group: p.b2).encoded()
         #expect(try KeychainSyncKeyringStore.keyring(status: errSecSuccess, data: saved as CFData)?.group == p.b2)
 
-        // Its item: the sync service and its own account, beside the Nearby pairing's.
+        // Its item: the sync service and its own account, never the account of the pairing item an older version of
+        // Finances kept under the same service.
         let keychain = KeychainSyncKeyringStore()
         #expect(keychain.service == "com.example.money.devicesync" && keychain.account == "sync.keyring")
-        #expect(keychain.account != KeychainPairingStore().account)
+        #expect(keychain.account != "nearby.pairing")
     }
 
     // MARK: Redaction and fuzzing

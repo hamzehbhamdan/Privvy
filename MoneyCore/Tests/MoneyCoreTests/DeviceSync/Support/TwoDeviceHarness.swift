@@ -196,8 +196,6 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     private(set) var offer: JoinOffer?
     /// That code as the screen shows it, for a scanner (a second scan finds it spent).
     private(set) var shownCode: JoinCode?
-    /// A pairing from before the update (today's Nearby pairing), kept until the new scan is done.
-    var legacyPairing = false
     /// The iCloud inbox (`ICloudInbox2`, a file) and the change token it was fetched to.
     private(set) var inbox2 = ICloudInbox2()
     private(set) var changeToken = 0
@@ -445,7 +443,7 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         try await twin.fillStore(with: try await export())
         await twin.restore(extras: extras, saved: saved, undo: undo, journal: journal, mode: mode, gate: gate,
                            peerView: peerView, inbox: inbox, skew: skew, backup: backup)
-        await twin.restoreGroup(canHoldBankLinks: canHoldBankLinks, legacyPairing: legacyPairing, inbox2: inbox2,
+        await twin.restoreGroup(canHoldBankLinks: canHoldBankLinks, inbox2: inbox2,
                                 changeToken: changeToken, listenerKeys: listenerKeys, problem: problem,
                                 uploadedIn: uploadedIn, epochPublishedIn: epochPublishedIn, identities: identities,
                                 signers: signers)
@@ -480,11 +478,10 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         core.keyringRead = original.keyringRead
     }
 
-    private func restoreGroup(canHoldBankLinks: Bool, legacyPairing: Bool, inbox2: ICloudInbox2, changeToken: Int,
+    private func restoreGroup(canHoldBankLinks: Bool, inbox2: ICloudInbox2, changeToken: Int,
                               listenerKeys: NearbySessionKeys?, problem: DeviceSyncError?, uploadedIn: String?,
                               epochPublishedIn: String?, identities: Int, signers: Int) {
         self.canHoldBankLinks = canHoldBankLinks
-        self.legacyPairing = legacyPairing
         self.inbox2 = inbox2
         self.changeToken = changeToken
         self.listenerKeys = listenerKeys
@@ -570,6 +567,9 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     /// The coordinator's `createGroupIfLeading`.
     func createGroupIfLeading() throws { try core.createGroupIfLeading() }
 
+    /// The coordinator's `createGroupAtLaunch`.
+    func createGroupAtLaunch() throws { try core.createGroupAtLaunch() }
+
     /// The coordinator's `resetState`.
     func resetState() { core.resetState() }
 
@@ -609,7 +609,6 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     func mayLead() -> Bool { core.mayLead(core.keyring) }
 
     func setCanHoldBankLinks(_ v: Bool) { canHoldBankLinks = v }
-    func setLegacyPairing(_ v: Bool) { legacyPairing = v }
     func setProblem(_ e: DeviceSyncError?) { problem = e }
     func setUploadedIn(_ v: String?) { uploadedIn = v }
     func setEpochPublishedIn(_ v: String?) { epochPublishedIn = v }
@@ -767,8 +766,8 @@ struct SimSecretBook: Sendable {
 
 /// The iCloud zone, as format 2 keeps it: every record by name (each device's sealed bundle as a manifest and its
 /// chunks, each group's epoch record, the recovery seals), what was deleted, and a change counter the devices fetch
-/// from. Uploads not on the server yet wait in `pending` (CloudKit retries them). Today's format-1 records are kept
-/// apart, by engine ID, for the update.
+/// from. Uploads not on the server yet wait in `pending` (CloudKit retries them). v1 records (format 1, written by an
+/// older version of Finances) are kept apart, by engine ID: a test puts them there.
 struct SimCloud: Sendable {
     struct Entry: Sendable {
         var piece: ICloudPiece2
@@ -782,8 +781,8 @@ struct SimCloud: Sendable {
     var pending: [SealedBundle] = []
     /// The generation each device (by its group device ID) gave out last. It only grows, even across a removal.
     private var generations: [String: UInt64] = [:]
-    /// Today's bundle records (format 1), by engine ID.
-    var legacy: [String: Data] = [:]
+    /// v1 bundle records (format 1), by engine ID.
+    var v1: [String: Data] = [:]
     /// iCloud can't be reached for deletes now (offline, a server error): every delete a device owes stays owed
     /// (Task 16, fix round 1).
     var failingDeletes = false

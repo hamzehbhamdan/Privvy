@@ -22,8 +22,8 @@ extension DeviceSyncCoordinator {
         case .unavailable:
             return nil
         }
-        // The upgrade: with the state read, whether this device is still on today's pairing
-        // (`DeviceSyncUpgrade.isLegacy`, with the real `hasGroup`) and so where it stands.
+        // With the state read, where this device stands is worked out again (`SyncGroupRules.needsSettingUpAgain`
+        // reads it).
         screen?.stateWasLoaded()
         return state
     }

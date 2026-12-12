@@ -441,10 +441,9 @@ extension SimWorld {
     }
 
     /// Both in one group, in either mode: when they aren't joined together, the Mac shows a code (a new one unless
-    /// one is live) and the iPhone scans it. Before the update, today's Nearby pairing.
+    /// one is live) and the iPhone scans it.
     @discardableResult
     func pairUp() async throws -> Bool {
-        if oldWay { return try await pairUpTheOldWay() }
         let pm = await phone.mode, mm = await mac.mode
         guard pm != .off || mm != .off, await !joinedTogether() else { return false }
         if mm != .off, await !codeIsLive(mac) {

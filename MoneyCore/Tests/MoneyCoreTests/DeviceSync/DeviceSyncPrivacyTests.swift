@@ -331,7 +331,7 @@ import Testing
     /// ID and secret in the vault and in the extras the device reads; the full account and routing number in the extras
     /// under unknown keys; a mask and notes that are meant to travel. Scanned by
     /// value (as text, base64 at each alignment, hex; through compression, the bundle's edit values and every JSON or
-    /// property-list string, decoded again and again), together with the Nearby pairing key: every bundle either device
+    /// property-list string, decoded again and again), together with the Nearby keys: every bundle either device
     /// built; the iCloud records each would be and the bundle assembled back from them; the files sync wrote on both
     /// devices; the iCloud inbox file; the Mac's store and extras; and, over a real loopback exchange, the hello and bundle
     /// each side received, and the encrypted wire.
@@ -431,7 +431,7 @@ import Testing
 
     /// The scan itself works: each planted value, in each form, is found where it is hidden, and the mask isn't one.
     @Test func theScanFindsWhatItLooksFor() throws {
-        let key = Needle("Nearby pairing key", bytes: NearbyPairing.generate(macDeviceID: "mac-test").key)
+        let key = Needle("Nearby session key", bytes: NearbyDuo.make().keys.psk.withUnsafeBytes { Data($0) })
         for needle in Planted.needles + [key] {
             for variant in Self.variants(of: needle.bytes) {
                 let hidden = Data("x".utf8) + variant.bytes + Data("y".utf8)
@@ -523,7 +523,7 @@ import Testing
     }
 
     /// Demo data never syncs, in any mode (the controller asks this before every cycle), and the sync test profile
-    /// never resolves to a real path: its store, sync files, support folder, pairing item and settings suite all differ
+    /// never resolves to a real path: its store, sync files, support folder, keyring item and settings suite all differ
     /// from the real ones, for any base folder, and a release build or a missing argument never enters it.
     @Test func demoNeverSyncsAndTheTestProfileNeverTouchesRealPaths() {
         for mode in [DeviceSyncMode.off, .iCloud, .nearby] {
@@ -545,7 +545,7 @@ import Testing
             }
             #expect(test.supportDirectory(base: base) != real.supportDirectory(base: base))
         }
-        #expect(test.pairingStore().service != real.pairingStore().service)
+        #expect(test.keyringStore().service != real.keyringStore().service)
         #expect(test.defaultsSuiteName != nil && test.defaultsSuiteName != real.defaultsSuiteName)
         // Not entered by a release build, nor without the argument.
         for profile in [DeviceSyncTestProfile(arguments: [DeviceSyncTestProfile.storeArgument], debugBuild: false),

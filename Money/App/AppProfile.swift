@@ -45,11 +45,6 @@ enum AppProfile {
         DeviceSyncFiles(directory: try supportDirectory())
     }
 
-    /// The pairing from before the update: only read (to tell a device paired the old way) and deleted.
-    static func pairingStore() -> KeychainPairingStore {
-        syncTest.pairingStore()
-    }
-
     /// Sync's keyring: this device's identity, and its group once it has one.
     static func keyringStore() -> KeychainSyncKeyringStore {
         syncTest.keyringStore()

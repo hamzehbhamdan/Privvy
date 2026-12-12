@@ -5,13 +5,12 @@ import os
 private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 
 /// The iCloud deletes this device still owes (`DeviceSyncState.iCloudOwed`, Task 16 fix round 1): a group's recovery
-/// seals (the bank logins sealed to a recovery key) once its recovery key is off or the group closed, this engine's
-/// records from before the update once it leaves iCloud or uploads in the new format, and this device's own bundles when
-/// leaving iCloud couldn't delete them. Each is saved as owed, with the
-/// iCloud account it's owed in, before it's tried; tried in its own do/catch (so nothing else failing skips it); and
-/// kept until that account confirms it: on later launches, activations and cycles, after this device left iCloud too,
-/// with a transport made just for them. Another account never tries or confirms it (Q2). The person is told at once
-/// when it waits in another account, else after a few failed tries.
+/// seals (the bank logins sealed to a recovery key) once its recovery key is off or the group closed, and this device's
+/// own bundles when leaving iCloud couldn't delete them. Each is saved as owed, with the iCloud account it's owed in,
+/// before it's tried; tried in its own do/catch (so nothing else failing skips it); and kept until that account confirms
+/// it: on later launches, activations and cycles, after this device left iCloud too, with a transport made just for
+/// them. Another account never tries or confirms it (Q2). The person is told at once when it waits in another account,
+/// else after a few failed tries.
 extension DeviceSyncController {
     typealias OwedKind = ICloudOwedDeletes.Item.Kind
 
@@ -26,21 +25,6 @@ extension DeviceSyncController {
             } catch {
                 let code = Self.code(error)
                 log.error("icloud recovery seals not deleted, and not kept owed, code \(code, privacy: .public)")
-            }
-        }
-    }
-
-    /// The records from before the update under `engineID` must go: owed (saved) first, then tried now. If sync's
-    /// records can't be read, so it can't be kept owed, it's tried once now instead.
-    func oweLegacyRecords(of engineID: String) async {
-        if await owe(.legacyRecords, engineID) {
-            await settleICloudDeletes()
-        } else if let t = transport ?? ensureTransport() {
-            do {
-                try await t.removeLegacyRecords(engineID: engineID)
-            } catch {
-                let code = Self.code(error)
-                log.error("icloud old records not deleted, and not kept owed, code \(code, privacy: .public)")
             }
         }
     }
@@ -150,7 +134,6 @@ extension DeviceSyncController {
                 let code = Self.code(error)
                 switch item.kind {
                 case .recoverySeals: log.error("icloud recovery seals not deleted yet, code \(code, privacy: .public)")
-                case .legacyRecords: log.error("icloud old records not deleted yet, code \(code, privacy: .public)")
                 case .ownBundles: log.error("icloud old bundles not deleted yet, code \(code, privacy: .public)")
                 }
             }
@@ -176,8 +159,6 @@ extension DeviceSyncController {
             if item.account == nil, !(try await t.recoverySealsFound(groupID: id)) { return false }
             try await t.publish(recovery: nil, banks: nil, groupID: id)
             return true
-        case .legacyRecords:
-            return try await t.removeLegacyRecords(engineID: item.id) > 0
         case .ownBundles:
             return try await t.removeBundles(device: item.id) > 0
         }

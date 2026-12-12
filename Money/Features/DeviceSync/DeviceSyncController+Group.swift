@@ -11,11 +11,10 @@ private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 extension DeviceSyncController {
     // MARK: The keyring
 
-    /// Reads the keyring and the old pairing again, and works out where this device stands. A keyring that can't be read
-    /// now (an iPhone not unlocked since it started) is `.unavailable`, never "no group".
+    /// Reads the keyring again, and works out where this device stands. A keyring that can't be read now (an iPhone not
+    /// unlocked since it started) is `.unavailable`, never "no group".
     func reloadGroup() {
         core.reloadKeyring()
-        hasLegacyPairing = legacyPairings.load() != nil
         refreshGroup()
         restartListener()
     }
@@ -47,16 +46,16 @@ extension DeviceSyncController {
 
     // MARK: Where this device stands
 
-    /// `groupStatus`, `members`, `isMain` and the group's line, from the keyring as last read, the old pairing and the
-    /// state's notice. The upgrade check (`DeviceSyncUpgrade.isLegacy`) takes the real `hasGroup`: a main left alone in
-    /// a group of one isn't on today's pairing.
+    /// `groupStatus`, `members`, `isMain` and the group's line, from the keyring as last read and the state (its notice,
+    /// and whether sync has to be set up again: `SyncGroupRules.needsSettingUpAgain`, with the real `hasGroup`, so a
+    /// main left alone in a group of one isn't).
     func refreshGroup() {
         let read: Result<SyncKeyring?, Error> = keyringRead ?? .success(nil)
         let k = keyring
         let group = k?.group
         let saved = state ?? (isOn ? nil : savedStateWhileOff())
-        let legacy = DeviceSyncUpgrade.isLegacy(state: saved, hasLegacyPairing: hasLegacyPairing, hasGroup: group != nil)
-        let status = SyncGroupRules.status(mode: mode, keyring: read, legacy: legacy, notice: saved?.groupNotice,
+        let setUpAgain = SyncGroupRules.needsSettingUpAgain(state: saved, hasGroup: group != nil)
+        let status = SyncGroupRules.status(mode: mode, keyring: read, setUpAgain: setUpAgain, notice: saved?.groupNotice,
                                            mayLead: mayLead(k))
         if groupStatus != status { groupStatus = status }
         let listed = (group?.members ?? []).sorted { a, b in
@@ -72,8 +71,7 @@ extension DeviceSyncController {
     }
 
     /// What the group says on the problem line: the device that closed it (the main's kind: after a restore that's
-    /// the new iPhone, not the other device), that this one was removed, that one new scan is needed, or that the Mac
-    /// still runs the old version (a `"Finances-"` service seen while joined or needing the new scan).
+    /// the new iPhone, not the other device), that this one was removed, or that sync has to be set up again here.
     private func groupLine(_ status: SyncGroupStatus, group: SyncGroup?) -> String? {
         switch status {
         case .closed:
@@ -81,14 +79,12 @@ extension DeviceSyncController {
             return DeviceSyncWording.Keys.turnedOff(on: closer ?? otherDevice)
         case .removed:
             return DeviceSyncWording.Keys.needsAddingAgain(this: Device.model)
-        case .needsNewScan:
-            return oldMacSeen ? DeviceSyncWording.Keys.update(device: "Mac") : DeviceSyncWording.Keys.needsNewScan
-        case .joined:
-            return oldMacSeen ? DeviceSyncWording.Keys.update(device: "Mac") : nil
+        case .setUpAgain:
+            return DeviceSyncWording.Keys.setUpAgain(this: Device.model)
         case .waitingToJoin:
             // Only the main adds devices: a member waiting (after an iCloud account switch too) is told where.
             return DeviceSyncWording.Keys.addOrRemoveOnMain(device: mainDevice)
-        case .off, .unavailable, .alone:
+        case .off, .unavailable, .alone, .joined:
             return nil
         }
     }
@@ -104,6 +100,9 @@ extension DeviceSyncController {
     /// **Turning on, and joining:** a device that may lead and has no group creates one
     /// (`DeviceSyncCoordinator.createGroupIfLeading`).
     func createGroupIfLeading() throws { try core.createGroupIfLeading() }
+
+    /// **At launch:** the same, unless sync has to be set up again here (`DeviceSyncCoordinator.createGroupAtLaunch`).
+    func createGroupAtLaunch() throws { try core.createGroupAtLaunch() }
 
     func member(_ k: SyncKeyring, engineID: String, joinedAt: Date) -> SyncMember {
         core.member(k, engineID: engineID, joinedAt: joinedAt)
@@ -174,9 +173,9 @@ extension DeviceSyncController {
     /// confirms, after leaving iCloud too, and in the old account after a switch). `closing()` is saved as its last
     /// record (as every epoch it makes), then goes out: in iCloud as the group's epoch record, through the transport
     /// still running (unless the account was switched: CloudKit would write it into the new account), and on Nearby to
-    /// the other device if it can be reached now. On a member it's Leave. Either way the keyring goes, and the old
-    /// pairing with it. If the keyring can't be deleted, it's saved without the group, its signer, last record and
-    /// recovery MAC key, so nothing can resume the closed group (carry 20).
+    /// the other device if it can be reached now. On a member it's Leave. Either way the keyring goes. If the keyring
+    /// can't be deleted, it's saved without the group, its signer, last record and recovery MAC key, so nothing can
+    /// resume the closed group (carry 20).
     func leaveGroup(publishClose: Bool = true) async {
         if var k = try? currentKeyring(), let g = k.group, let signer = k.signer, g.mainID == k.identity.deviceID {
             // A closed group can't be restored (`DeviceSyncRestore.roster`): its recovery seals go.
@@ -213,9 +212,6 @@ extension DeviceSyncController {
             }
         }
         if state?.epochSeenIn != nil { changeOutside { $0.epochSeenIn = nil } }
-        legacyPairings.delete()
-        hasLegacyPairing = false
-        oldMacSeen = false
         refreshGroup()
         restartListener()
     }

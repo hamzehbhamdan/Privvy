@@ -917,37 +917,3 @@ final class NearbySighting: Sendable {
 
     func stop() { browser.cancel() }
 }
-
-/// A Mac still on the version before this one advertises its old pairing's service, `Finances-` and six hex digits.
-/// Only the iPhone looks (nothing else advertised then), to say "Update Finances on your Mac."
-/// (`DeviceSyncWording.Keys.update(device:)`): the one place the app knows which device is the older one.
-public enum NearbyOldMac {
-    /// The start of every service name the old version gave a pairing.
-    public static let servicePrefix = "Finances-"
-
-    /// Whether `name` is an old Mac's service: the old pairing's own service when this device still holds that pairing
-    /// (`pairedName`), else any name the old version made.
-    public static func isOldService(_ name: String, pairedName: String?) -> Bool {
-        if let pairedName { return name == pairedName }
-        guard name.hasPrefix(servicePrefix) else { return false }
-        let tag = name.utf8.dropFirst(servicePrefix.utf8.count)
-        return tag.count == 6 && tag.allSatisfy { (0x30...0x39).contains($0) || (0x61...0x66).contains($0) }
-    }
-
-    /// Browses `_finsync._tcp` on the local network for up to `limit`: true as soon as an old Mac's service shows.
-    /// Connects to nothing and logs nothing.
-    public static func seen(pairedName: String?, within limit: Duration) async -> Bool {
-        // The browse only reads names: these parameters say which interfaces (peer-to-peer Wi-Fi too), nothing more.
-        let parameters = NWParameters(tls: NWProtocolTLS.Options(), tcp: NWProtocolTCP.Options())
-        parameters.includePeerToPeer = true
-        let sighting = NearbySighting(type: NearbyTLS.serviceType, parameters: parameters) {
-            isOldService($0, pairedName: pairedName)
-        }
-        defer { sighting.stop() }
-        let deadline = ContinuousClock.now + limit
-        while !sighting.seen, ContinuousClock.now < deadline, !Task.isCancelled {
-            try? await Task.sleep(for: .milliseconds(100))
-        }
-        return sighting.seen
-    }
-}

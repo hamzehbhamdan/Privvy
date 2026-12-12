@@ -95,6 +95,41 @@ import Testing
         #expect(inbox.pieces.isEmpty)
         // The old join code is refused by version.
         #expect(throws: DeviceSyncError.unsupportedVersion(1)) { try JoinCode.parse("FINSYNC1:abcdef") }
+
+        // An old pairing code (`FINSYNC1:` and the old pairing's JSON) is refused by version too.
+        let pairing = DeviceSyncNearbyLegacyTests.OldPairing.make(macDeviceID: "mac-test")
+        #expect(throws: DeviceSyncError.unsupportedVersion(1)) {
+            try JoinCode.parse(try DeviceSyncNearbyLegacyTests.oldCode(pairing))
+        }
+        // A sealed bundle of format 1 is refused by version as soon as its manifest is read, before anything opens.
+        let v1Manifest = Data([0x46, 0x53, 0x42, 0x32, 1]) + Data(count: 169)
+        #expect(throws: DeviceSyncError.unsupportedVersion(1)) { try BundleSeal.header(ofManifest: v1Manifest) }
+        // What the person reads: pairing with an old code, both devices to update; syncing, the same.
+        func say(_ moment: DeviceSyncWording.Moment) -> String {
+            DeviceSyncWording.problem(for: DeviceSyncError.unsupportedVersion(1), during: moment, thisDevice: "iPhone",
+                                      otherDevice: "Mac")
+        }
+        #expect(say(.pairing) == DeviceSyncWording.Keys.olderVersionCode)
+        #expect(say(.pairing) == "That code is from an older version of Finances. Update both devices.")
+        #expect(say(.syncing) == "Update Finances on your iPhone and Mac so they can sync.")
+    }
+
+    /// v1 records the zone is known to hold are what the transport deletes after each fetch (`deleteV1`): every name a
+    /// v1 manifest or chunk has, and nothing else. A confirmed delete forgets the name; until then it's deleted again
+    /// after the next fetch.
+    @Test func v1RecordsAreTheOnesDeleted() {
+        let g = String(repeating: "a", count: 32), d = String(repeating: "d", count: 32)
+        var books = ICloudBooks()
+        let v2 = ["m2-\(g)-\(d)", "c2-\(g)-\(d)-0", "e2-\(g)", "r2-\(g)", "rb2-\(g)"]
+        let v1 = ["manifest-phone-1", "chunk-phone-1-0", "chunk-11111111-2222-3333-4444-555555555555-12"]
+        for name in v2 + v1 + ["chunk-phone-1-x", "manifest-"] { books.saw(name) }
+        #expect(books.ledger.v1Names() == Set(v1))
+        books.gone("manifest-phone-1")
+        #expect(books.ledger.v1Names() == Set(v1.dropFirst()))
+        // Not confirmed gone: still listed, so the next fetch deletes it again.
+        books.fetchStarting()
+        books.fetchFinished()
+        #expect(books.ledger.v1Names() == Set(v1.dropFirst()))
     }
 
     @Test func pieceReadingIsStrict() throws {

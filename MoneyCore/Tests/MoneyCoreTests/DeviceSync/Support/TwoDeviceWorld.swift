@@ -43,8 +43,6 @@ final class SimWorld {
     var log: [String] = []
     var step = 0
     var seq = 0
-    /// Before the update: today's pairing and format-1 records, no groups (for `upgradeKeepsEngineID`).
-    var oldWay = false
     /// Every sync key, join secret and recovery seed made so far, and what the secrets check has read: each device's
     /// files by version, and iCloud's records by change number.
     var secrets = SimSecretBook()
@@ -114,7 +112,6 @@ final class SimWorld {
         log = w.log
         step = w.step
         seq = w.seq
-        oldWay = w.oldWay
         secrets = w.secrets
         forged = w.forged
         oracle = w.oracle
@@ -201,7 +198,6 @@ final class SimWorld {
         if await d.mode == .iCloud { await leaveICloud(d) }
         try await leaveGroup(d)
         await d.setMode(.off)
-        await d.setLegacyPairing(false)
         await d.show(nil)
         await d.restartListener()
         await d.resetGate()
@@ -219,31 +215,23 @@ final class SimWorld {
         await d.resetState()
     }
 
-    /// `leaveICloud`: this device's records come down (its sealed bundles in every group, and today's record under
-    /// its engine ID). The inbox forgets its pieces and change token, so coming back fetches everything again; the
-    /// marks stay, so nothing older than what was taken is taken again. A main's epoch record and recovery seals stay
-    /// (the group goes on), and so does its memory of publishing that record: back on iCloud, the full fetch finds it
-    /// there, older (and republishes), or gone with the group (and stops).
+    /// `leaveICloud`: this device's records come down (its sealed bundles in every group). The inbox forgets its pieces
+    /// and change token, so coming back fetches everything again; the marks stay, so nothing older than what was taken
+    /// is taken again. A main's epoch record and recovery seals stay (the group goes on), and so does its memory of
+    /// publishing that record: back on iCloud, the full fetch finds it there, older (and republishes), or gone with the
+    /// group (and stops).
     func leaveICloud(_ d: SimDevice) async {
-        await owe(d, .legacyRecords, d.deviceID)
         if let id = (try? d.keyring.load())?.identity.deviceID { cloud.removeBundles(of: id) }
         await d.forgetPieces()
         await d.setUploadedIn(nil)
     }
 
     /// Mac, "Add a device": a new code (a `JoinOffer` from this device's identity), shown until it's spent or runs
-    /// out. It lets nothing go: the join does that (`SyncGroupRules.afterJoin`). Before the update, today's
-    /// `makePairing`: a new code lets the bound iPhone go, remembering it.
+    /// out. It lets nothing go: the join does that (`SyncGroupRules.afterJoin`).
     func newCode(_ m: SimDevice) async {
         note("\(m.label) shows a new code")
-        var s = await m.loadState()
+        _ = await m.loadState()
         await m.resetGate()
-        if oldWay {
-            s.letPeerGo()
-            await m.saveState(s)
-            await m.setLegacyPairing(false)
-            return
-        }
         let k: SyncKeyring
         do {
             k = try await keyring(m)
@@ -261,7 +249,6 @@ final class SimWorld {
     /// failed (its error is the scanner's problem line).
     @discardableResult
     func scan(_ p: SimDevice, _ m: SimDevice) async throws -> Bool {
-        if oldWay { return try await scanTheOldWay(p, m) }
         guard let offer = await m.offer, let code = await m.shownCode else { return false }
         note("\(p.label) scans \(m.label)'s code")
         if await p.mode == .off { try await turnOn(p, await m.mode == .off ? .nearby : m.mode) }
@@ -416,26 +403,13 @@ final class SimWorld {
     /// member's engine ID and role).
     @discardableResult
     func nearbyExchange(_ p: SimDevice, _ m: SimDevice, duringWait: (() async throws -> Void)? = nil) async throws -> Bool {
-        guard await p.mode == .nearby else { return false }
-        if oldWay {
-            guard await p.legacyPairing else { return false }
-        } else {
-            guard SyncGroupRules.mayExchange(await status(p)) else { return false }
-        }
+        guard await p.mode == .nearby, SyncGroupRules.mayExchange(await status(p)) else { return false }
         let mine = try await build(p)
-        var channels: (phone: NearbyInnerChannel, mac: NearbyInnerChannel)?
-        if oldWay {
-            guard await m.mode == .nearby, await m.legacyPairing else {
-                note("\(p.label) couldn't reach \(m.label)")
-                return false
-            }
-        } else {
-            guard await nearbyReachable(p, m) else {
-                note("\(p.label) couldn't reach \(m.label)")
-                return false
-            }
-            channels = try await innerChannels(p, m)
+        guard await nearbyReachable(p, m) else {
+            note("\(p.label) couldn't reach \(m.label)")
+            return false
         }
+        var channels: (phone: NearbyInnerChannel, mac: NearbyInnerChannel)? = try await innerChannels(p, m)
         if rng.chance(faults.dropExchange / 2) { note("exchange dropped before the hello"); return false }
         var phoneEngine = p.deviceID
         var phoneMember: SyncMember?, macMember: SyncMember?
@@ -487,12 +461,13 @@ final class SimWorld {
     ///    epoch moved (`upload`);
     /// 4. the fetch's bundles, each opened after the mark held for its sender, its engine ID checked against the
     ///    member's, then `receiveFromICloud` and the merge (`fetchBundles`).
-    /// A device that isn't in a group, waits to be added or needs the new scan does nothing.
+    /// Every fetch deletes the v1 records in the zone first (`deleteV1Records`). A device that isn't in a group or
+    /// waits to be added does nothing.
     func iCloudCycle(_ d: SimDevice, fetch: Bool = true) async throws {
         guard await d.mode == .iCloud else { return }
         await settleOwed(d)
-        if oldWay { try await iCloudCycleTheOldWay(d, fetch: fetch); return }
         guard await d.saved?.groupNotice == nil, group(d) != nil else { return }
+        if fetch { deleteV1Records(d) }
         if fetch, !(try await fetchEpochs(d)) { return }
         try await republish(d)
         try await upload(d)

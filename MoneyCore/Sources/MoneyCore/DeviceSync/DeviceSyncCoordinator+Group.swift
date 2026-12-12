@@ -93,6 +93,16 @@ extension DeviceSyncCoordinator {
 
     // MARK: Epochs the main makes
 
+    /// **At launch:** `createGroupIfLeading`, unless sync has to be set up again here (its records name another device
+    /// and it holds no group, `SyncGroupRules.needsSettingUpAgain`): then it makes none, and says so until sync is
+    /// turned off and on. Turning on, a restore and a join still make one.
+    public func createGroupAtLaunch() throws {
+        guard let state = loadState(),
+              !SyncGroupRules.needsSettingUpAgain(state: state, hasGroup: try currentKeyring()?.group != nil)
+        else { return }
+        try createGroupIfLeading()
+    }
+
     /// **Turning on, and joining:** a device that may lead and has no group creates one, as its only member and main
     /// (epoch 1, a new signer, no recovery key). Any other waits to be added.
     public func createGroupIfLeading() throws {

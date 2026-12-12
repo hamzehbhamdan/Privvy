@@ -18,7 +18,7 @@ import Testing
 
     static let everyError: [DeviceSyncError] = [.malformed, .unsupportedVersion(2), .connectionFailed, .timedOut,
                                                 .noAnswer, .filesUnavailable, .forged, .stale, .codeUsed, .codeExpired,
-                                                .notInGroup, .groupClosed, .needsNewScan, .cancelled, .wrongPair]
+                                                .notInGroup, .groupClosed, .setUpAgain, .cancelled, .wrongPair]
 
     @Test func everySyncErrorHasAShortPlainSentence() {
         for moment in [DeviceSyncWording.Moment.pairing, .syncing] {
@@ -79,7 +79,8 @@ import Testing
         #expect(say(.notInGroup) == "This iPhone needs to be added again.")
         #expect(say(.notInGroup, on: "Mac") == "This Mac needs to be added again.")
         #expect(say(.groupClosed, on: "Mac") == "Sync was turned off on your iPhone.")
-        #expect(say(.needsNewScan) == "Sync needs one new scan for the new encryption.")
+        #expect(say(.setUpAgain) == "Sync on this iPhone has to be set up again. Turn sync off and on again.")
+        #expect(say(.setUpAgain, on: "Mac") == "Sync on this Mac has to be set up again. Turn sync off and on again.")
         #expect(say(.cancelled, .pairing) == "Your Mac didn't add this iPhone.")
         #expect(say(.wrongPair, .pairing) == "Pair an iPhone with a Mac. One shows the code and the other scans it.")
         #expect(say(.unsupportedVersion(1), .pairing, on: "Mac")
@@ -157,14 +158,14 @@ import Testing
         #expect(DeviceSyncWording.headerPill(mode: .iCloud, isPaired: false) == "On")
     }
 
-    /// Final review, minor 6: while the section says "Sync needs one new scan…", the pill says the same, in either
-    /// mode, never "Not paired" or "On". Off still shows none.
-    @Test func theHeaderPillMatchesANeededNewScan() {
+    /// While the section says sync has to be set up again, the pill says it isn't set up, in either mode, never
+    /// "Not paired" or "On". Off still shows none.
+    @Test func theHeaderPillMatchesSetUpAgain() {
         for mode in [DeviceSyncMode.nearby, .iCloud] {
-            #expect(DeviceSyncWording.headerPill(mode: mode, isPaired: false, needsNewScan: true) == "Needs a new scan")
+            #expect(DeviceSyncWording.headerPill(mode: mode, isPaired: false, setUpAgain: true) == "Not set up")
         }
-        #expect(DeviceSyncWording.headerPill(mode: .off, isPaired: false, needsNewScan: true) == nil)
-        #expect(DeviceSyncWording.headerPill(mode: .nearby, isPaired: false, needsNewScan: false) == "Not paired")
+        #expect(DeviceSyncWording.headerPill(mode: .off, isPaired: false, setUpAgain: true) == nil)
+        #expect(DeviceSyncWording.headerPill(mode: .nearby, isPaired: false, setUpAgain: false) == "Not paired")
     }
 
     /// A Delete all data that stopped part way after it turned sync off says so (m4); one that hadn't, doesn't.
@@ -209,11 +210,10 @@ import Testing
         #expect(K.codeUsed == "That code was already used. Show a new one.")
         #expect(K.olderVersionCode == "That code is from an older version of Finances. Update both devices.")
         #expect(K.newerVersionCode(thisDevice: "Mac") == "That code is from a newer version of Finances. Update Finances on this Mac.")
-        #expect(K.update(device: "Mac") == "Update Finances on your Mac.")
         #expect(K.removePrompt(name: "Jordan's MacBook Pro")
             == "Remove 'Jordan's MacBook Pro'? It won't get anything synced from now on. It keeps what it already has.")
         #expect(K.addOrRemoveOnMain(device: "iPhone") == "Add or remove devices on your iPhone, the main device.")
-        #expect(K.needsNewScan == "Sync needs one new scan for the new encryption.")
+        #expect(K.setUpAgain(this: "Mac") == "Sync on this Mac has to be set up again. Turn sync off and on again.")
         #expect(K.recoveryWarning == "Anyone with this key can read your synced data in iCloud. With your Plaid keys too, they could reach your banks. Save it in your password manager or print it.")
         #expect(K.unreadableOldCopy == "Your old synced copy in iCloud can't be read without the old devices. Delete it?")
         #expect(K.oldCopyStillThere == "Your old synced copy is still in iCloud. Delete it now?")
@@ -226,17 +226,17 @@ import Testing
         #expect(K.iCloudChoiceDetail == "Works anywhere. Encrypted on your devices with a key only your devices have. Apple can't read it.")
         #expect(K.iCloudInfo == "iCloud works anywhere, encrypted on your devices with a key only your devices have. Apple can't read it.")
         #expect(K.newRecoveryKeyOffer == "Make a new recovery key so you can restore again.")
-        // Final review, minor 5: the Mac's button reads "Pair iPhone…" or, needing a new scan, "Pair again".
+        // The Mac's button reads "Pair iPhone…".
         #expect(K.scannerInstruction
-            == "On your Mac, choose Pair iPhone or Pair again in Settings \u{203A} Sync. Point this camera at its code.")
+            == "On your Mac, choose Pair iPhone in Settings \u{203A} Sync. Point this camera at its code.")
         #expect(K.restoring == "Restoring\u{2026}")
         for s in [K.scanThis(onYour: "Mac"), K.newRecoveryKeyOffer, K.scannerInstruction] { #expect(isPlainSentence(s), "\(s)") }
     }
 
     @Test func newSentencesArePlain() {
         typealias K = DeviceSyncWording.Keys
-        for s in [K.needsAddingAgain(this: "Mac"), K.wrongRecoveryKey, K.codeUsed, K.olderVersionCode, K.needsNewScan,
-                  K.turnedOff(on: "iPhone"), K.newerVersionCode(thisDevice: "iPhone"), K.update(device: "Mac"),
+        for s in [K.needsAddingAgain(this: "Mac"), K.wrongRecoveryKey, K.codeUsed, K.olderVersionCode,
+                  K.setUpAgain(this: "iPhone"), K.turnedOff(on: "iPhone"), K.newerVersionCode(thisDevice: "iPhone"),
                   DeviceSyncWording.oldRecoveryCopyLeftInICloud, DeviceSyncWording.oldDataLeftInICloud,
                   DeviceSyncWording.oldRecoveryCopyInAnotherAccount, DeviceSyncWording.oldDataInAnotherAccount] {
             // `isPlainSentence` rejects digits; none of these has one.
@@ -264,7 +264,7 @@ import Testing
             DeviceSyncWording.problem(for: e, during: m, thisDevice: "iPhone", otherDevice: "Mac")
         }
         #expect(say(.codeUsed) == K.codeUsed)
-        #expect(say(.needsNewScan) == K.needsNewScan)
+        #expect(say(.setUpAgain) == K.setUpAgain(this: "iPhone"))
         #expect(say(.notInGroup) == K.needsAddingAgain(this: "iPhone"))
         #expect(say(.groupClosed) == K.turnedOff(on: "Mac"))
         #expect(say(.unsupportedVersion(1), .pairing) == K.olderVersionCode)

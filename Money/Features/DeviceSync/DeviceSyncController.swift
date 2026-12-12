@@ -64,7 +64,7 @@ final class DeviceSyncController {
     /// different iPhone would start sync over.
     private(set) var hasSyncedBefore = false
     /// Why sync isn't working, in words for the person. Nil when it is. What the group said (removed, turned off on the
-    /// other device, needs a new scan) comes first; else the last problem a cycle had.
+    /// other device, has to be set up again) comes first; else the last problem a cycle had.
     var problem: String? { groupLine ?? lastProblem }
     /// The last problem a cycle or an action had.
     private(set) var lastProblem: String?
@@ -133,7 +133,7 @@ final class DeviceSyncController {
     var offerNewRecoveryKey = false
     /// A restore's import, from 0 to 1, while it runs; nil otherwise.
     var restoreProgress: Double?
-    /// iCloud deletes still owed after a few tries (a recovery copy, data from before the update): a plain line saying
+    /// iCloud deletes still owed after a few tries (a recovery copy, this device's own copy): a plain line saying
     /// they'll keep being tried (`ICloudOwedDeletes.line`). Nil otherwise.
     var iCloudCleanupLine: String?
 
@@ -167,8 +167,6 @@ final class DeviceSyncController {
     @ObservationIgnored var filesUnreadableThisCycle = false
     /// Beside the store: the real profile's, or the sync test profile's (`AppProfile`).
     @ObservationIgnored lazy var files: DeviceSyncFiles? = try? AppProfile.deviceSyncFiles()
-    /// The pairing from before the update: read to tell a device paired the old way, deleted once it has joined.
-    @ObservationIgnored let legacyPairings: any PairingStore = AppProfile.pairingStore()
     var keyrings: any SyncKeyringStore { core.keyrings }
     /// The keyring as last read or written (nil before the first read, or after a read failed: read again).
     /// Observed: Settings' restore row waits on it (an iPhone's first unlock).
@@ -176,10 +174,6 @@ final class DeviceSyncController {
         get { core.keyringRead }
         set { core.keyringRead = newValue }
     }
-    /// The old pairing is still in the Keychain, as last looked.
-    @ObservationIgnored var hasLegacyPairing = false
-    /// An old Mac's service was seen while joined or needing a new scan: the line says to update it.
-    @ObservationIgnored var oldMacSeen = false
     @ObservationIgnored var transport: ICloudTransport?
     /// The running transport finished a fetch: until then nothing is republished (a group deleted meanwhile is seen
     /// first).
@@ -191,8 +185,6 @@ final class DeviceSyncController {
     @ObservationIgnored var epochPublished: String?
     /// The group and epoch whose recovery seals went up, this run.
     @ObservationIgnored var sealsPublished: String?
-    /// This engine's records from before the update were owed for deletion after an upload, this run.
-    @ObservationIgnored var legacyRemoved = false
     /// The owed iCloud deletes are being tried (`settleICloudDeletes`).
     @ObservationIgnored var settlingDeletes = false
     /// A try was asked for while one ran: another follows it.
@@ -348,8 +340,9 @@ final class DeviceSyncController {
         guard isOn, let app, !app.isDemo else { return }
         loadState()
         reloadGroup()
-        // A device that may lead starts its group at launch too, not only when sync is turned on (carry 23).
-        do { try createGroupIfLeading() } catch { failed(error, in: .group) }
+        // A device that may lead starts its group at launch too, not only when sync is turned on (carry 23), unless
+        // sync has to be set up again here.
+        do { try createGroupAtLaunch() } catch { failed(error, in: .group) }
         registerForPushIfNeeded()
         if reach { request { $0.exchange = true } }
     }

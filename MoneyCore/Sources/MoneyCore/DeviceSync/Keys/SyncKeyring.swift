@@ -145,8 +145,7 @@ public protocol SyncKeyringStore: Sendable {
     func delete() throws
 }
 
-/// The keyring as one generic-password Keychain item, readable after first unlock, on this device only, never synced:
-/// the same attributes as `KeychainPairingStore`.
+/// The keyring as one generic-password Keychain item, readable after first unlock, on this device only, never synced.
 public struct KeychainSyncKeyringStore: SyncKeyringStore {
     public let service: String
     public let account: String

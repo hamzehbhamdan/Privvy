@@ -6,8 +6,9 @@ public enum SyncGroupStatus: Equatable, Sendable {
     case off
     /// The keyring can't be read right now (an iPhone not unlocked since it started). Never "no group".
     case unavailable
-    /// Paired the old way: one new scan sets up the new encryption.
-    case needsNewScan
+    /// Its records name another device, yet it holds no group (`SyncGroupRules.needsSettingUpAgain`): it exchanges
+    /// nothing until sync is turned off and on.
+    case setUpAgain
     /// No group yet, and this device can't start one: it waits to be added by the main device.
     case waitingToJoin
     /// This device is the only member, or can start the group: nothing to sync with yet.
@@ -23,18 +24,6 @@ public enum SyncGroupStatus: Equatable, Sendable {
 /// What the other device last said about the group, kept in `DeviceSyncState.groupNotice` until the person acts on it.
 public enum GroupNotice: String, Codable, Sendable {
     case removed, closed
-}
-
-/// Whether a device is still on today's pairing, from before the update.
-public enum DeviceSyncUpgrade {
-    /// A pre-update pairing is still held (§9: each device keeps it until it has joined), or the state names a peer
-    /// (bound, or let go by a new code) and there is no keyring group: it synced the old way and needs one new scan.
-    /// With a group, the peer in the state is only the engine ID carried over, so only the pairing counts.
-    public static func isLegacy(state: DeviceSyncState?, hasLegacyPairing: Bool, hasGroup: Bool) -> Bool {
-        if hasLegacyPairing { return true }
-        guard let state, !hasGroup else { return false }
-        return state.peerDeviceID != nil || state.lastPeerDeviceID != nil
-    }
 }
 
 /// Whether the zone holds a group's epoch record, as the iCloud transport knows it: unknown until a fetch finished
@@ -56,13 +45,10 @@ public enum SyncGroupRules {
     }
 
     /// In this order: off; an unreadable keyring (never read as "no group", so never `.waitingToJoin` or
-    /// `.needsNewScan`); a notice; a group of two or more; a legacy pairing; then the group of one or none, where a
-    /// device that `mayLead` is `.alone` (it can create the group, so iCloud upload works alone, §9) and any other
-    /// waits to join.
-    ///
-    /// A group of two or more is `.joined` even if the old pairing is still listed: the new scan is done, and the old
-    /// pairing is only waiting to be cleaned up.
-    public static func status(mode: DeviceSyncMode, keyring: Result<SyncKeyring?, Error>, legacy: Bool,
+    /// `.setUpAgain`); a notice; a group of two or more; `setUpAgain` (`needsSettingUpAgain`); then the group of one
+    /// or none, where a device that `mayLead` is `.alone` (it can create the group, so iCloud upload works alone, §9)
+    /// and any other waits to join.
+    public static func status(mode: DeviceSyncMode, keyring: Result<SyncKeyring?, Error>, setUpAgain: Bool,
                               notice: GroupNotice?, mayLead: Bool) -> SyncGroupStatus {
         guard mode != .off else { return .off }
         let loaded: SyncKeyring?
@@ -77,9 +63,19 @@ public enum SyncGroupRules {
         }
         let members = loaded?.group?.members.count ?? 0
         if members >= 2 { return .joined }
-        if legacy { return .needsNewScan }
+        if setUpAgain { return .setUpAgain }
         if members == 1 { return .alone }
         return mayLead ? .alone : .waitingToJoin
+    }
+
+    /// Sync's records name another device (bound to it, or let go of it by a new code) and this device holds no group:
+    /// sync was set up here by an older version of Finances, which kept no group, or the keyring is gone. It exchanges
+    /// nothing and makes no group at launch (`DeviceSyncCoordinator.createGroupAtLaunch`) until sync is turned off and
+    /// on: Off starts the records over with the same engine ID, and they name no other device then. A main whose only
+    /// other member was removed still holds its group of one, so it isn't one.
+    public static func needsSettingUpAgain(state: DeviceSyncState?, hasGroup: Bool) -> Bool {
+        guard let state, !hasGroup else { return false }
+        return state.peerDeviceID != nil || state.lastPeerDeviceID != nil
     }
 
     /// Nothing is exchanged with another device before it's joined.

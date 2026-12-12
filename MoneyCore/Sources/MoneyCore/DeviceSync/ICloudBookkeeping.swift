@@ -27,6 +27,11 @@ struct ICloudUploadLedger: Codable, Sendable, Equatable {
         max(generation + 1, UInt64(max(0, (now.timeIntervalSince1970 * 1000).rounded(.down))))
     }
 
+    /// The v1 records the zone is known to hold, by name (`ICloudChunks.legacyOwner`): each one is to be deleted.
+    func v1Names() -> Set<String> {
+        serverNames.filter { ICloudChunks.legacyOwner(ofRecordName: $0) != nil }
+    }
+
     /// This device's manifest and chunk records (v2, under any of its own device IDs), by name.
     func ownBundleNames() -> Set<String> {
         Set(serverNames.union(systemFields.keys).filter { name in

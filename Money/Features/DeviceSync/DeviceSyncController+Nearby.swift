@@ -15,13 +15,9 @@ extension DeviceSyncController: DeviceSyncTransports {
     // MARK: iPhone
 
     /// Connects to the Mac in its group and swaps bundles. A local change only connects when the Mac lacks something;
-    /// launch, activation and Sync now always do, to fetch the Mac's changes. Nothing is exchanged before it's joined
-    /// (and not while the new scan is needed).
+    /// launch, activation and Sync now always do, to fetch the Mac's changes. Nothing is exchanged before it's joined.
     func exchangeWithMac(_ work: DeviceSyncWork) async {
-        guard SyncGroupRules.mayExchange(groupStatus), let k = keyring, let g = k.group else {
-            if groupStatus == .needsNewScan, work.anyExchange { await lookForOldMac() }
-            return
-        }
+        guard SyncGroupRules.mayExchange(groupStatus), let k = keyring, let g = k.group else { return }
         guard let (snapshot, seq) = takeSnapshot(), let built = await build(snapshot, seq: seq) else { return }
         guard work.anyExchange || peerView.needsSend(built.bundle) else { return }
         let keys = NearbySessionKeys(group: g)
@@ -33,31 +29,13 @@ extension DeviceSyncController: DeviceSyncTransports {
             peerView.sent(built.bundle)
             cycles.resetRetries()
             clearProblem()
-            // The Mac in the group answered: an old one seen before is no longer the one to update.
-            if oldMacSeen {
-                oldMacSeen = false
-                refreshGroup()
-            }
             if case .bundle(let bundle) = await decode(data), bundle.deviceID == macHello.engineID,
                bundle.role == macHello.role {
                 inbox.append(Inbound(bundle: bundle, waiter: nil))
             }
         } catch {
             exchangeFailed(error, userStarted: work.userStarted)
-            if work.anyExchange { await lookForOldMac() }
         }
-    }
-
-    /// iPhone, joined or needing the new scan: is a Mac on the old version still advertising today's service
-    /// (`"Finances-"`)? Then the line says to update it. Looked for only when an exchange was asked for and didn't go
-    /// through (or couldn't run), for a few seconds.
-    func lookForOldMac() async {
-        guard role == .phone, mode == .nearby, groupStatus == .joined || groupStatus == .needsNewScan else { return }
-        let paired = legacyPairings.load()?.serviceName
-        let seen = await NearbyOldMac.seen(pairedName: paired, within: .seconds(3))
-        guard seen != oldMacSeen else { return }
-        oldMacSeen = seen
-        refreshGroup()
     }
 
     /// Runs in the cycle that tried: the queue decides whether it counts and when it's tried again
@@ -192,8 +170,8 @@ extension DeviceSyncController: DeviceSyncTransports {
     }
     #endif
 
-    /// The keyring and group the Mac listens for: on Nearby, in a group, with nothing said against it (removed, closed)
-    /// and no new scan needed. Nil when it shouldn't listen.
+    /// The keyring and group the Mac listens for: on Nearby, in a group, with nothing said against it (removed, closed).
+    /// Nil when it shouldn't listen.
     var listenable: (SyncKeyring, SyncGroup)? {
         guard mode == .nearby, let k = keyring, let g = k.group,
               groupStatus == .joined || groupStatus == .alone else { return nil }

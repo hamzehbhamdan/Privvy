@@ -40,6 +40,36 @@ struct DeviceSyncCoordinatorTests {
         #expect(mac.identities == 0 && mac.signers == 0)
     }
 
+    /// At launch a device that may lead starts its group as when turned on, unless sync has to be set up again there:
+    /// its records name another device and it holds no group (set up by an older version). Then it makes none, writes
+    /// no keyring and says so. Turning on, a restore and a join (`createGroupIfLeading`) still make one, and with a
+    /// group the launch step leaves it as it is. Records that name no other device are no reason to stop.
+    @Test func createGroupAtLaunchMakesNoneWhereSyncHasToBeSetUpAgain() throws {
+        let time = SimTime()
+        let fresh = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: time)
+        try fresh.createGroupAtLaunch()
+        #expect(try fresh.keyring.load()?.group?.members.count == 1)
+
+        for named in [(peer: "sim-mac-a", last: nil), (peer: nil, last: "sim-mac-a")] as [(peer: String?, last: String?)] {
+            let phone = try SimDevice(label: "iPhone B", role: .phone, deviceID: "sim-iphone-b", time: time)
+            var s = DeviceSyncState(deviceID: "sim-iphone-b", role: .phone)
+            s.peerDeviceID = named.peer
+            s.lastPeerDeviceID = named.last
+            phone.saveState(s)
+            try phone.createGroupAtLaunch()
+            #expect(try phone.keyring.load() == nil)
+            #expect(phone.identities == 0 && phone.signers == 0)
+            #expect(SyncGroupRules.needsSettingUpAgain(state: phone.saved, hasGroup: false))
+
+            try phone.createGroupIfLeading()
+            let g = try #require(try phone.keyring.load()?.group)
+            #expect(g.members.count == 1 && g.members.first?.engineID == "sim-iphone-b")
+            try phone.createGroupAtLaunch()
+            #expect(try phone.keyring.load()?.group?.groupID == g.groupID)
+            #expect(phone.saved?.peerDeviceID == named.peer && phone.saved?.lastPeerDeviceID == named.last)
+        }
+    }
+
     /// A device never set up has nothing to reset: nothing is written. One with records starts them over: the same
     /// engine ID, another session, no binding or first sync, the copies it received still the other device's; the
     /// journal of an apply cut short and the changes kept for a running cycle go with the old records. A file holding
@@ -70,13 +100,13 @@ struct DeviceSyncCoordinatorTests {
 
         var other = DeviceSyncState(deviceID: "sim-mac-a", role: .mac)
         other.sessionID = "session-2"
-        other.iCloudOwed.owe(.legacyRecords, "sim-mac-a", in: "an account")
+        other.iCloudOwed.owe(.ownBundles, "sim-mac-a", in: "an account")
         phone.saveState(other)
         try phone.relaunch()
         phone.resetState()
         let mine = try #require(phone.saved)
         #expect(mine.role == .phone && mine.deviceID == "sim-mac-a" && mine.sessionID != "session-2")
-        #expect(mine.iCloudOwed.legacyEngines == ["sim-mac-a"] && !phone.core.stateDamaged)
+        #expect(mine.iCloudOwed.ownBundleDevices == ["sim-mac-a"] && !phone.core.stateDamaged)
     }
 
     /// The main rekeys: the next epoch, the same members and a new sync key, its record saved as the last one. A new
