@@ -66,17 +66,10 @@ struct MerchantDetailView: View {
             Text(Fmt.money(isIncome ? m.incomeCents : m.spendingCents, cents: false))
                 .font(Typography.big).foregroundStyle(Theme.ink)
             HStack(spacing: 18) {
-                stat("Transactions", "\(m.count)")
-                stat("Usually", Fmt.money(m.typicalCents))
-                stat("Last", Fmt.relative(m.lastDay, today: ins.today))
+                spendingStat("Transactions", "\(m.count)")
+                spendingStat("Usually", Fmt.money(m.typicalCents))
+                spendingStat("Last", Fmt.relative(m.lastDay, today: ins.today))
             }
-        }
-    }
-
-    private func stat(_ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(Typography.tiny).foregroundStyle(Theme.muted)
-            Text(value).font(.system(size: 15, weight: .medium)).monospacedDigit().foregroundStyle(Theme.ink)
         }
     }
 

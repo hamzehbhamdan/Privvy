@@ -66,9 +66,9 @@ struct BillDetailView: View {
                 if s.amountVaries { Text("varies").font(Typography.sub).foregroundStyle(Theme.muted) }
             }
             HStack(spacing: 18) {
-                stat("How often", s.cadence.label)
-                stat("Due", billDueText(s))
-                if let n = s.nextDay { stat("Next", Fmt.dated(n, today: ins.today)) }
+                spendingStat("How often", s.cadence.label)
+                spendingStat("Due", billDueText(s))
+                if let n = s.nextDay { spendingStat("Next", Fmt.dated(n, today: ins.today)) }
             }
             if let account {
                 let mask = account.mask.map { " ••\($0)" } ?? ""
@@ -78,13 +78,6 @@ struct BillDetailView: View {
             if let wording = latest?.name, wording.localizedCaseInsensitiveCompare(s.merchant) != .orderedSame {
                 Text("Shows at your bank as “\(wording)”").font(Typography.tiny).foregroundStyle(Theme.muted)
             }
-        }
-    }
-
-    private func stat(_ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(Typography.tiny).foregroundStyle(Theme.muted)
-            Text(value).font(.system(size: 15, weight: .medium)).monospacedDigit().foregroundStyle(Theme.ink)
         }
     }
 }

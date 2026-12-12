@@ -28,6 +28,14 @@ func spendingMonthlyCents(_ s: RecurringStream) -> Cents {
     }
 }
 
+/// A figure under a bill or merchant's name: a small label over the value.
+func spendingStat(_ label: String, _ value: String) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
+        Text(label).font(Typography.tiny).foregroundStyle(Theme.muted)
+        Text(value).font(.system(size: 15, weight: .medium)).monospacedDigit().foregroundStyle(Theme.ink)
+    }
+}
+
 /// Day heading for a list: "Today, Dec 7", or "Friday, Dec 4" (with the year when it isn't this year).
 func spendingDayTitle(_ d: DayKey, today: DayKey) -> String {
     let rel = Fmt.relative(d, today: today)
