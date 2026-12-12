@@ -190,6 +190,30 @@ struct LedgerPipelineTests {
         #expect(shown.passes.count == 3 && !Self.marked(pipeline, store, defaults))
     }
 
+    /// An account's reset is marked as a refresh is: an app ended while it downloads finds the numbers marked at the next
+    /// launch, and the reset's own recompute clears the mark.
+    @Test func aResetMarksTheNumbersUntilItsRecompute() async throws {
+        let (store, engine) = try await Self.synced()
+        let defaults = Defaults(), shown = Shown(), gate = SleepGate()
+        let pipeline = Self.pipeline(store, defaults, shown: shown)
+        await pipeline.recompute()
+        #expect(!Self.marked(pipeline, store, defaults))
+        let mock = try #require(engine.api as? MockPlaidAPI)
+        // The bank waits out a rate limit on recurring streams, which come after its transactions.
+        await mock.enqueueFailure(.rateLimited, on: .recurring)
+        let paused = SyncEngine(api: mock, store: store, vault: engine.vault, now: { Self.noon },
+                                sleep: { _ in await gate.wait() })
+        let account = try #require(try await store.loadLedger().accounts.first { $0.kind == .depository })
+        let reset = Task { try await pipeline.resetAccount(paused, accountID: account.id, itemID: account.itemID) }
+        while !(await gate.isWaiting) { await Task.yield() }
+        #expect(Self.marked(pipeline, store, defaults))
+        await pipeline.recompute()
+        #expect(Self.marked(pipeline, store, defaults))
+        await gate.release()
+        #expect(try await reset.value.result == .success)
+        #expect(shown.passes.count == 3 && !Self.marked(pipeline, store, defaults))
+    }
+
     /// A pass that read the store before a refresh saved the bank's news can't clear the refresh's mark.
     @Test func aPassOlderThanTheBanksNewsLeavesTheMark() async throws {
         let (store, engine) = try await Self.synced()

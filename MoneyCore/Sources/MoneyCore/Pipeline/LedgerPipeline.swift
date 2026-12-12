@@ -87,15 +87,35 @@ public final class LedgerPipeline {
     /// so a refresh whose recompute doesn't run (under 3 seconds left before `deadline`, the background refresh's),
     /// fails or is cut off leaves them marked, even when an edit recomputed during its bank sync.
     public func refresh(_ engine: SyncEngine, mode: SyncMode, deadline: Date? = nil) async -> SyncReport {
-        markStale()
-        banksSyncing += 1
-        let report = await engine.syncAll(mode: mode, deadline: deadline)
-        banksSyncing -= 1
-        markStale()
+        let report = await syncing { await engine.syncAll(mode: mode, deadline: deadline) }
         if deadline.map({ now() < $0.addingTimeInterval(-3) }) ?? true {
             await recompute(background: deadline != nil)
         }
         return report
+    }
+
+    /// One account's history downloaded again (`SyncEngine.resetAccount`), then a recompute, marked as a refresh's bank
+    /// sync is. A reset that throws (no such bank) leaves the first mark, for the next recompute to clear.
+    public func resetAccount(_ engine: SyncEngine, accountID: String, itemID: String) async throws -> ItemSyncOutcome {
+        let outcome = try await syncing { try await engine.resetAccount(accountID, itemID: itemID) }
+        await recompute()
+        return outcome
+    }
+
+    /// Runs a bank sync between the two marks, with no pass recording the numbers while it runs.
+    private func syncing<Result>(_ sync: () async throws -> Result) async rethrows -> Result {
+        markStale()
+        banksSyncing += 1
+        let result: Result
+        do {
+            result = try await sync()
+        } catch {
+            banksSyncing -= 1
+            throw error
+        }
+        banksSyncing -= 1
+        markStale()
+        return result
     }
 
     /// Waits for the pass under way, and any queued behind it.

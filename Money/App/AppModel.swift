@@ -596,8 +596,7 @@ final class AppModel {
         isSyncing = true
         defer { isSyncing = false }
         do {
-            let outcome = try await engine.resetAccount(account.id, itemID: account.itemID)
-            await recompute()
+            let outcome = try await pipeline.resetAccount(engine, accountID: account.id, itemID: account.itemID)
             let after = accountCoverage()[account.id] ?? AccountCoverage(accountID: account.id)
             let problem: String? = if case .success = outcome.result { nil } else { message(for: outcome.result) }
             accountResets[account.id] = AccountReset(before: before, after: after, at: Date(), problem: problem)
