@@ -167,4 +167,68 @@ extension DeviceSyncCoordinatorTests {
         await main.core.leaveGroup(publishClose: true)
         #expect(main.core.keyringRead == nil && main.takeFailures().count == 1)
     }
+
+    /// Undo first sync, from a first sync with its copy kept. A demo does nothing. A copy that can't be saved with its
+    /// starting point changes nothing. A write that fails leaves sync off with the copy, its starting point and its
+    /// note kept, and Settings still offers it; tried again with an edit landing before the write, it's worked out
+    /// again and written: the copy's data is back and the copy goes with its clock. Past the 7 days the copy is gone:
+    /// nothing is put back, and Settings no longer offers it and deletes the copy.
+    @Test func undoFirstSyncPutsTheCopyBackFromTheSameStartingPoint() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.nearby)
+        let phone = world.phone
+        let copy = try #require(phone.undo)
+        let firstSync = try #require(phone.saved?.firstSyncAt)
+        #expect(phone.core.undoOffered() && copy.stateBeforeUndo == nil)
+
+        phone.isDemo = true
+        phone.heard = []
+        await phone.core.undoFirstSync()
+        #expect(phone.heard.isEmpty && phone.mode == .nearby)
+        phone.isDemo = false
+
+        phone.failUndoSaves = true
+        await phone.core.undoFirstSync()
+        #expect(phone.heard == [.failed(.undo), .undoNotFinished(savesKeptLanding: false)])
+        #expect(phone.mode == .nearby && phone.undo?.stateBeforeUndo == nil && phone.undoStartedFor == nil)
+        #expect(phone.takeFailures().count == 2)
+        phone.failUndoSaves = false
+
+        let before = try #require(phone.core.state)
+        phone.landEditBeforeNextWrite { _ in throw DeviceSyncError.filesUnavailable }
+        phone.heard = []
+        await phone.core.undoFirstSync()
+        let kept = try #require(phone.undo?.stateBeforeUndo)
+        let sorted = JSONEncoder()
+        sorted.outputFormatting = .sortedKeys
+        #expect(try sorted.encode(kept) == sorted.encode(before))
+        #expect(phone.mode == .off && phone.undoStartedFor == firstSync)
+        #expect(phone.heard.contains(.syncWasTurnedOff))
+        #expect(Array(phone.heard.suffix(3)) == [.failed(.undo), .undoNotFinished(savesKeptLanding: false), .undoWasChanged])
+        #expect(phone.takeFailures().count == 2)
+        #expect(phone.core.undoOffered())
+
+        let note = try #require(try await phone.export().transactions.first)
+        phone.landEditBeforeNextWrite { store in try await store.setTransactionNote(id: note.id, note: "Test note") }
+        let deletes = phone.undoCopyDeletes
+        phone.heard = []
+        await phone.core.undoFirstSync()
+        #expect(phone.storeAccess.editBeforeWrite == nil && phone.takeFailures().isEmpty)
+        #expect(phone.undo == nil && phone.undoStartedFor == nil && phone.undoClockKept == nil)
+        #expect(phone.undoCopyDeletes == deletes + [true] && phone.heard.last == .undoWasChanged)
+        #expect(Set(try await phone.export().rules.map(\.id)) == Set(copy.payload.rules.map(\.id)))
+        #expect(!phone.core.undoOffered())
+
+        let late = try await DeviceSyncSimulationTests.groupWorld(.nearby)
+        let mac = late.mac
+        #expect(mac.undo != nil && mac.core.undoOffered())
+        late.advance(8 * 86_400)
+        mac.heard = []
+        await mac.core.undoFirstSync()
+        #expect(mac.heard == [.undoCopyGone, .undoWasChanged] && mac.mode == .nearby && mac.undo != nil)
+        #expect(mac.takeFailures().count == 1)
+        let lateDeletes = mac.undoCopyDeletes
+        #expect(!mac.core.undoOffered())
+        #expect(mac.undo == nil && mac.undoCopyDeletes == lateDeletes + [true])
+    }
 }
+

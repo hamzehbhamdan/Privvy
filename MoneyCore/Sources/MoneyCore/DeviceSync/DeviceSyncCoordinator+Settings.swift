@@ -73,4 +73,71 @@ extension DeviceSyncCoordinator {
         screen?.syncWasTurnedOff()
         if removeSyncedBanks && !received.isEmpty { await host.reloadAfterSync() }
     }
+
+    /// Whether Settings offers Undo first sync: for 7 days after the first sync while the copy is kept, and with sync
+    /// off while an undo that didn't finish can be tried again. The 7 days are counted by `undoClock`, not the clock's
+    /// date. Past them the copy goes, with its note and its clock; before the first sync finished, a copy waiting for
+    /// it is kept.
+    public func undoOffered() -> Bool {
+        guard let storage else { return false }
+        let exists = storage.undoCopyExists()
+        let started = storage.undoStarted()
+        let since = started ?? (isOn ? state?.firstSyncAt : nil)
+        let clock = exists ? since.map(storage.undoClock) : nil
+        if let clock, !clock.isExpired { return true }
+        guard exists, let goneSince = started ?? state?.firstSyncAt else { return false }
+        if (clock?.since == goneSince ? clock : storage.undoClock(since: goneSince))?.isExpired == true {
+            storage.deleteUndoCopy(clockToo: true)
+        }
+        return false
+    }
+
+    /// Undo first sync, with the gate held, once Settings offered it: puts back what this device had before the
+    /// first sync, and turns sync off. The copy is read again and its 7 days checked again; gone, nothing changes. The
+    /// first try saves the copy with the state it starts from, and notes the first sync it counts from, before sync
+    /// turns off (which starts the state over), so a try again starts from the same point; if that save fails,
+    /// nothing changes. Then Off (`turnOff`, the copy kept), then the copy written with the store's checked write,
+    /// worked out again from a fresh read when a save landed (`DeviceSyncUndo.restore`): this device's own banks and
+    /// statements stay as they are now, with every row. Written, the side data goes back too and the copy goes, with
+    /// its note and its clock. Not written (saves kept landing, or a step failed), the copy and its note are kept, to
+    /// try again with sync off. Either way the app reads the store again.
+    public func undoFirstSync() async {
+        guard let host, !host.isDemo, let storage else { return }
+        let started = storage.undoStarted()
+        guard var copy = await storage.loadUndoCopy(),
+              !storage.undoClock(since: started ?? state?.firstSyncAt ?? copy.savedAt).isExpired else {
+            screen?.undoCopyIsGone()
+            storage.keepUndoStarted(nil)
+            screen?.undoWasChanged()
+            return
+        }
+        let before = copy.stateBeforeUndo ?? state ?? copy.state
+        if copy.stateBeforeUndo == nil {
+            copy.stateBeforeUndo = before
+            do {
+                try await storage.saveUndoCopy(copy)
+            } catch {
+                screen?.failed(error, in: .undo)
+                screen?.undoDidNotFinish(savesKeptLanding: false)
+                return
+            }
+            storage.keepUndoStarted(before.firstSyncAt ?? copy.savedAt)
+        }
+        await turnOff(removeSyncedBanks: false, keepUndo: true, publishClose: true)
+        do {
+            let io = host.storeIO
+            let written = try await DeviceSyncUndo.restore(copy, state: before, export: io.export, write: io.write)
+            if written {
+                try await storage.putBackExtras(SyncExtras(copy.extras))
+                storage.deleteUndoCopy(clockToo: true)
+            } else {
+                screen?.undoDidNotFinish(savesKeptLanding: true)
+            }
+        } catch {
+            screen?.failed(error, in: .undo)
+            screen?.undoDidNotFinish(savesKeptLanding: false)
+        }
+        screen?.undoWasChanged()
+        await host.reloadAfterSync()
+    }
 }

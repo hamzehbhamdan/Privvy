@@ -278,22 +278,16 @@ final class SimWorld: @unchecked Sendable {
         return try await join(scanner: p, shower: m, offer: offer, code: code)
     }
 
-    /// `undoFirstSync`, offered while sync is on after a first sync and the copy is kept.
+    /// Undo first sync, as Settings offers it: the coordinator's `undoOffered`, then its `undoFirstSync` (the copy
+    /// saved with the state it starts from, Off with the copy kept, the copy put back with the store's checked write,
+    /// then the side data, and the copy gone). One that doesn't finish stops the run.
     func undoFirstSync(_ d: SimDevice) async throws {
-        guard var copy = await d.undo, await d.mode != .off, await d.saved?.firstSyncAt != nil else { return }
+        guard await d.core.undoOffered() else { return }
         note("\(d.label) undoes the first sync")
-        let saved = await d.saved
-        let before = copy.stateBeforeUndo ?? saved ?? copy.state
-        if copy.stateBeforeUndo == nil {
-            copy.stateBeforeUndo = before
-            await d.setUndo(copy)
-        }
-        let current = try await d.export()
-        let restored = DeviceSyncUndo.restoredPayload(copy, current: current, state: before)
-        try await turnOff(d, removeSyncedBanks: false, keepUndo: true)
-        try await d.store.applySyncedPayload(restored)
-        await d.writeExtras(SyncExtras(copy.extras))
-        await d.setUndo(nil)
+        await d.core.undoFirstSync()
+        await d.setEpochPublishedIn(nil)
+        let failures = await d.takeFailures()
+        if !failures.isEmpty { throw fail("\(d.label) undid its first sync with steps that failed: \(failures)") }
     }
 
     /// The coordinator's `recordRemoval`: on, any removal; off, only of what this device owns, and only if sync was

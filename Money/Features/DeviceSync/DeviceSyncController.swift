@@ -567,26 +567,10 @@ final class DeviceSyncController {
         refreshCleanupLine()
     }
 
-    /// Undo is offered for 7 days after the first sync while the copy is kept, and, with sync off, while an undo that
-    /// didn't finish can be tried again. The 7 days are counted by `undoClock`, not the clock's date.
+    /// Whether Settings offers Undo first sync (`DeviceSyncCoordinator.undoOffered`): for 7 days after the first sync
+    /// while the copy is kept, and, with sync off, while an undo that didn't finish can be tried again.
     func refreshUndo() {
-        guard let files else { canUndoFirstSync = false; return }
-        let exists = FileManager.default.fileExists(atPath: files.undo.path)
-        let undoStarted = AppProfile.defaults.object(forKey: Self.undoStartedKey) as? Date
-        let since = undoStarted ?? (isOn ? state?.firstSyncAt : nil)
-        let clock = exists ? since.map(undoClock) : nil
-        if let clock, !clock.isExpired {
-            canUndoFirstSync = true
-            return
-        }
-        canUndoFirstSync = false
-        // Past the 7 days: the copy goes. (Before the first sync finished, a copy may be waiting for it: kept.)
-        guard exists, let goneSince = undoStarted ?? state?.firstSyncAt else { return }
-        if (clock?.since == goneSince ? clock : undoClock(since: goneSince))?.isExpired == true {
-            DeviceSyncUndo.delete(at: files.undo)
-            AppProfile.defaults.removeObject(forKey: Self.undoStartedKey)
-            AppProfile.defaults.removeObject(forKey: Self.undoClockKey)
-        }
+        canUndoFirstSync = files != nil && core.undoOffered()
     }
 
     /// How long the copy for the first sync at `since` has been kept, counted on from the clock saved for it (a new one

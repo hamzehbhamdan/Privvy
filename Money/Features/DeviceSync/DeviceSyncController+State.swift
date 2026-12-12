@@ -32,6 +32,38 @@ extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
         if clockToo { AppProfile.defaults.removeObject(forKey: Self.undoClockKey) }
     }
 
+    func undoCopyExists() -> Bool {
+        files.map { FileManager.default.fileExists(atPath: $0.undo.path) } ?? false
+    }
+
+    func loadUndoCopy() async -> UndoCopy? {
+        guard let url = files?.undo else { return nil }
+        return await Task.detached(priority: .userInitiated) { DeviceSyncUndo.load(from: url) }.value
+    }
+
+    func saveUndoCopy(_ copy: UndoCopy) async throws {
+        guard let url = files?.undo else { throw ControllerError.notReady }
+        try await Task.detached(priority: .userInitiated) { try DeviceSyncUndo.save(copy, to: url) }.value
+    }
+
+    func undoStarted() -> Date? {
+        AppProfile.defaults.object(forKey: Self.undoStartedKey) as? Date
+    }
+
+    func keepUndoStarted(_ since: Date?) {
+        if let since {
+            AppProfile.defaults.set(since, forKey: Self.undoStartedKey)
+        } else {
+            AppProfile.defaults.removeObject(forKey: Self.undoStartedKey)
+        }
+    }
+
+    func putBackExtras(_ extras: SyncExtras) async throws {
+        guard let app else { throw ControllerError.notReady }
+        try await DeviceSyncExtras.apply(extras, app: app)
+        settingsSeen = DeviceSyncExtras.sharedSettingsSnapshot()
+    }
+
     func stateWasLoaded() {
         refreshGroup()
         publish()
@@ -45,6 +77,17 @@ extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
     func groupWasChanged() { refreshGroup() }
 
     func stateWasChanged() { publish() }
+
+    func undoCopyIsGone() {
+        setProblem("The copy from before the first sync is gone.")
+    }
+
+    func undoDidNotFinish(savesKeptLanding: Bool) {
+        if savesKeptLanding { log.notice("undo put off: saves kept landing") }
+        setProblem("Couldn't put back the data from before the first sync. Try again.")
+    }
+
+    func undoWasChanged() { refreshUndo() }
 
     func syncIsTurningOff() {
         oldCopyPrompt = nil

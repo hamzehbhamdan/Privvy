@@ -58,69 +58,22 @@ extension DeviceSyncController {
         gate.leave()
     }
 
-    /// Every way to Off goes through here: Off and Leave, Delete all data, Undo first sync and an iCloud account switch
-    /// (which doesn't publish the main's close: CloudKit would put it in the new account). `DeviceSyncCoordinator.turnOff`.
+    /// Off and Leave, Delete all data and an iCloud account switch (which doesn't publish the main's close: CloudKit
+    /// would put it in the new account) go through here; Undo first sync calls the same step from its own
+    /// (`DeviceSyncCoordinator.turnOff`).
     func turnOffHoldingGate(removeSyncedBanks: Bool, keepUndo: Bool, publishClose: Bool = true) async {
         await core.turnOff(removeSyncedBanks: removeSyncedBanks, keepUndo: keepUndo, publishClose: publishClose)
     }
 
-    /// Puts back what this device had before the first sync, and turns sync off. This device's own banks and
-    /// statements stay as they are now, with every row (`DeviceSyncUndo.restoredPayload`), rows a refresh saves while
-    /// it runs included: it's written with the store's checked write and worked out again if a save landed
-    /// (`DeviceSyncUndo.restore`). If it doesn't finish, it can be tried again with sync off, from the same starting
-    /// point, for as long as the copy is kept.
+    /// Puts back what this device had before the first sync, and turns sync off, while Settings offers it
+    /// (`DeviceSyncCoordinator.undoFirstSync`). This device's own banks and statements stay as they are now, with
+    /// every row, rows a refresh saves while it runs included. If it doesn't finish, it can be tried again with sync
+    /// off, from the same starting point, for as long as the copy is kept.
     func undoFirstSync() async {
-        guard canUndoFirstSync, let app, !app.isDemo, let files else { return }
+        guard canUndoFirstSync, let app, !app.isDemo, files != nil else { return }
         guard await gate.enter() else { return }
         defer { gate.leave() }
-        let url = files.undo
-        let undoStarted = AppProfile.defaults.object(forKey: Self.undoStartedKey) as? Date
-        guard var copy = await Task.detached(priority: .userInitiated, operation: { DeviceSyncUndo.load(from: url) }).value,
-              !undoClock(since: undoStarted ?? state?.firstSyncAt ?? copy.savedAt).isExpired else {
-            setProblem("The copy from before the first sync is gone.")
-            AppProfile.defaults.removeObject(forKey: Self.undoStartedKey)
-            refreshUndo()
-            return
-        }
-        // Tried again: the state it started from, since sync's own was reset when it turned sync off.
-        let before = copy.stateBeforeUndo ?? state ?? copy.state
-        if copy.stateBeforeUndo == nil {
-            copy.stateBeforeUndo = before
-            let saved = copy
-            do {
-                try await Task.detached(priority: .userInitiated) { try DeviceSyncUndo.save(saved, to: url) }.value
-            } catch {
-                failed(error, in: .undo)
-                setProblem("Couldn't put back the data from before the first sync. Try again.")
-                return
-            }
-            AppProfile.defaults.set(before.firstSyncAt ?? copy.savedAt, forKey: Self.undoStartedKey)
-        }
-        await turnOffHoldingGate(removeSyncedBanks: false, keepUndo: true)
-        let store = app.syncedStore, started = copy
-        do {
-            let written = try await DeviceSyncUndo.restore(started, state: before, export: {
-                try await store.exportForSync(now: Date())
-            }, write: { payload, mark in
-                try await store.applySyncedPayload(payload, ifUnchangedSince: mark)
-            })
-            if written {
-                try await DeviceSyncExtras.apply(SyncExtras(copy.extras), app: app)
-                settingsSeen = DeviceSyncExtras.sharedSettingsSnapshot()
-                DeviceSyncUndo.delete(at: url)
-                AppProfile.defaults.removeObject(forKey: Self.undoStartedKey)
-                AppProfile.defaults.removeObject(forKey: Self.undoClockKey)
-            } else {
-                log.notice("undo put off: saves kept landing")
-                setProblem("Couldn't put back the data from before the first sync. Try again.")
-            }
-        } catch {
-            failed(error, in: .undo)
-            setProblem("Couldn't put back the data from before the first sync. Try again.")
-        }
-        refreshUndo()
-        try? await app.reload()
-        await app.recompute()
+        await core.undoFirstSync()
     }
 
     /// A bank or imported statement was removed here: the other device removes it too; with sync off only what this

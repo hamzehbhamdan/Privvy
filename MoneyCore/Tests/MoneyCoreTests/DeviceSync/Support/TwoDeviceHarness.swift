@@ -128,6 +128,7 @@ enum SimHeard: Equatable {
     case listenerStopped, syncWasTurnedOn, leftICloud, syncIsTurningOff, syncWasTurnedOff, joinsStopped
     case recoverySealsOwed, closePublished, closeDelivered
     case failed(DeviceSyncCoordinator.Phase)
+    case undoCopyGone, undoNotFinished(savesKeptLanding: Bool), undoWasChanged
 }
 
 /// A device's last store export and the edit armed for its next store write, read and written from any thread.
@@ -240,6 +241,8 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     var epochPublishedIn: String?
     /// How many identities and signers this device made (each a new one from `SimKeys`).
     nonisolated let keyCount: SimKeyCount
+    /// The world's time: the undo copy's clock counts on it, as the app's counts on the system's running time.
+    nonisolated let time: SimTime
     var identities: Int { keyCount.identities }
     var signers: Int { keyCount.signers }
     /// Sync's steps on this device, as the app runs them (`DeviceSyncCoordinator`).
@@ -273,6 +276,7 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         self.vault = vault
         let keyCount = SimKeyCount()
         self.keyCount = keyCount
+        self.time = time
         let environment = DeviceSyncEnvironment(
             now: { time.now(label) },
             newEngineID: { deviceID },
@@ -292,6 +296,11 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     /// A demo never syncs. False unless a test says otherwise.
     var isDemo = false
+
+    /// The store's export (`exportWithMark`), and its checked write, an edit armed for it landing first.
+    var storeIO: DeviceSyncStoreIO {
+        DeviceSyncStoreIO(export: { try await self.exportWithMark() }, write: { try await self.writeStore($0, $1) })
+    }
 
     func deleteReceivedItem(id: String) async throws { try await store.deleteItem(id: id) }
 
@@ -322,14 +331,46 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     func keepModeForNextLaunch(_ mode: DeviceSyncMode) { keptMode = mode }
 
-    /// Each time the undo copy was deleted, and whether the time it was kept went too. The simulation keeps no note
-    /// of an undo under way, nor its clock: the copy is all there is.
+    /// Each time the undo copy was deleted, and whether the time it was kept went too.
     private(set) var undoCopyDeletes: [Bool] = []
+    /// The first sync an undo under way counts from, and the undo copy's clock, kept as the app keeps them beside the
+    /// copy: a relaunch keeps them.
+    private(set) var undoStartedFor: Date?
+    private(set) var undoClockKept: DeviceSyncUndoClock?
 
     func deleteUndoCopy(clockToo: Bool) {
         undoCopyDeletes.append(clockToo)
+        undoStartedFor = nil
+        if clockToo { undoClockKept = nil }
         setUndo(nil)
     }
+
+    func undoCopyExists() -> Bool { undo != nil }
+
+    func loadUndoCopy() async -> UndoCopy? { undo }
+
+    /// A save of the undo copy fails while this is set.
+    var failUndoSaves = false
+
+    func saveUndoCopy(_ copy: UndoCopy) async throws {
+        if failUndoSaves { throw DeviceSyncError.filesUnavailable }
+        setUndo(copy)
+    }
+
+    func undoStarted() -> Date? { undoStartedFor }
+
+    func keepUndoStarted(_ since: Date?) { undoStartedFor = since }
+
+    /// Counted on the world's time, which never goes back, from this device's own clock at the start.
+    func undoClock(since: Date) -> DeviceSyncUndoClock {
+        let clock = DeviceSyncUndoClock.current(undoClockKept, since: since, now: core.environment.now(),
+                                                uptime: time.clock.timeIntervalSince1970, boot: "sim")
+        undoClockKept = clock
+        return clock
+    }
+
+    /// The undo's side data, written as a merge writes it.
+    func putBackExtras(_ extras: SyncExtras) async throws { writeExtras(extras) }
 
     func stateWasLoaded() { heard.append(.stateWasLoaded) }
 
@@ -338,6 +379,20 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     func groupWasChanged() { heard.append(.groupWasChanged) }
 
     func stateWasChanged() { heard.append(.stateWasChanged) }
+
+    /// Undo first sync found no copy to put back, or one past its 7 days: the world stops the run.
+    func undoCopyIsGone() {
+        heard.append(.undoCopyGone)
+        failures.append("undo: the copy is gone")
+    }
+
+    /// Undo first sync didn't finish: the world stops the run.
+    func undoDidNotFinish(savesKeptLanding: Bool) {
+        heard.append(.undoNotFinished(savesKeptLanding: savesKeptLanding))
+        failures.append("undo: not finished\(savesKeptLanding ? ", saves kept landing" : "")")
+    }
+
+    func undoWasChanged() { heard.append(.undoWasChanged) }
 
     /// Turning on, and Off once it's done, clear the problem line, as the controller's do: a test that wants one set
     /// sets it after.
@@ -541,6 +596,7 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
                                 uploadedIn: uploadedIn, uploadedAs: uploadedAs, epochPublishedIn: epochPublishedIn,
                                 identities: identities, signers: signers)
         await twin.restoreMemory(of: core)
+        await twin.restoreUndoNotes(started: undoStartedFor, clock: undoClockKept)
         if let offer, offer.code != nil, let id = try keyring.load()?.identity.deviceID {
             await twin.show(JoinOffer(deviceID: id, now: now, uptime: uptime))
         }
@@ -563,6 +619,11 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         self.heldForUnlock = heldForUnlock
         self.skew = skew
         self.backup = backup
+    }
+
+    private func restoreUndoNotes(started: Date?, clock: DeviceSyncUndoClock?) {
+        undoStartedFor = started
+        undoClockKept = clock
     }
 
     /// The coordinator's memory, as the original's holds it now (its keyring is the same as the copied one).

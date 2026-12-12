@@ -10,6 +10,21 @@ public protocol DeviceSyncHost: AnyObject {
     func deleteReceivedItem(id: String) async throws
     /// The store changed outside the app's own writes: it's read again and everything worked out from it again.
     func reloadAfterSync() async
+    /// The store's checked read and write, run off the main thread.
+    var storeIO: DeviceSyncStoreIO { get }
+}
+
+/// The store's payload now with a mark of the saves it includes, and a write of a payload in one save unless
+/// something was saved since the mark (false: nothing was written).
+public struct DeviceSyncStoreIO: Sendable {
+    public var export: @Sendable () async throws -> (BackupPayload, UInt64)
+    public var write: @Sendable (BackupPayload, UInt64) async throws -> Bool
+
+    public init(export: @escaping @Sendable () async throws -> (BackupPayload, UInt64),
+                write: @escaping @Sendable (BackupPayload, UInt64) async throws -> Bool) {
+        self.export = export
+        self.write = write
+    }
 }
 
 /// Where sync's records are kept on this device: its state file, and the journal of an apply cut short. The app's
@@ -29,6 +44,21 @@ public protocol DeviceSyncStorage: AnyObject {
     /// The first sync's undo copy is over: it's deleted, and so is the note of an undo that didn't finish. With
     /// `clockToo`, the time the copy was kept is forgotten as well.
     func deleteUndoCopy(clockToo: Bool)
+    /// Whether the first sync's undo copy is there.
+    func undoCopyExists() -> Bool
+    /// The undo copy, read off the main thread; nil if it isn't there or can't be read.
+    func loadUndoCopy() async -> UndoCopy?
+    /// Saves the undo copy, off the main thread, returning once it's on disk.
+    func saveUndoCopy(_ copy: UndoCopy) async throws
+    /// The first sync an undo that didn't finish counts its 7 days from; nil when none is under way.
+    func undoStarted() -> Date?
+    /// Notes the first sync an undo under way counts from, or forgets it (nil).
+    func keepUndoStarted(_ since: Date?)
+    /// How long the copy for the first sync at `since` has been kept: counted on from the clock kept for it (a new one
+    /// for another first sync), which is kept again.
+    func undoClock(since: Date) -> DeviceSyncUndoClock
+    /// Puts the side data back as the undo copy holds it; a write of the undo, not a change made here.
+    func putBackExtras(_ extras: SyncExtras) async throws
 }
 
 /// What this device shows of sync, worked out again as the state or the group changes.
@@ -54,6 +84,14 @@ public protocol DeviceSyncScreen: AnyObject {
     /// A step failed: logged with its phase and code only. A damaged journal stops sync like a damaged state does;
     /// files that can't be read until an unlock say so.
     func failed(_ error: Error, in phase: DeviceSyncCoordinator.Phase)
+    /// Undo first sync found its copy gone, or past its 7 days: nothing was put back.
+    func undoCopyIsGone()
+    /// Undo first sync didn't finish: its copy is kept, to try again. `savesKeptLanding`: the store kept changing
+    /// under it, rather than a step failing.
+    func undoDidNotFinish(savesKeptLanding: Bool)
+    /// The undo copy, or the note of an undo under way, changed: whether Undo first sync is offered is worked out
+    /// again.
+    func undoWasChanged()
 }
 
 /// This device's transports, as the group's keys change.
