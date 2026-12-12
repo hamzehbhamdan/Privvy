@@ -20,7 +20,7 @@ extension AppModel {
     /// else nil. Its statements and statement balances are added there, where the import lives: added here, the other
     /// device's next sync would replace them without a word.
     func receivedImportOwner(accountID: String) -> String? {
-        guard !isDemo, let a = ledger.account(accountID), a.itemID.hasPrefix(Item.importPrefix),
+        guard !isDemo, let a = ledger.account(accountID), Item.isImported(a.itemID),
               deviceSync.isPeersCopy(a.itemID) else { return nil }
         return Device.isMac ? "iPhone" : "Mac"
     }
@@ -123,7 +123,7 @@ extension AppModel {
                 try await store.upsertItem(item)
                 account = Account(id: "imported:" + key, itemID: item.id, name: name, kind: .investment, subtype: nil)
             }
-            let imported = account.itemID.hasPrefix(Item.importPrefix)
+            let imported = Item.isImported(account.itemID)
             if imported {
                 let asOf = closing.day.utcDate
                 if (account.balanceAsOf ?? .distantPast) <= asOf {

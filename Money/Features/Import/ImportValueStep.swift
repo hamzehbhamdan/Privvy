@@ -73,7 +73,7 @@ struct ImportValueStep: View {
                                       text: $model.form.newAccountName)
                                 .autocaps(.words)
                         }
-                    } else if app.ledger.account(model.form.accountChoice).map({ !$0.itemID.hasPrefix(Item.importPrefix) }) == true {
+                    } else if app.ledger.account(model.form.accountChoice).map({ !Item.isImported($0.itemID) }) == true {
                         Text("This account is linked, so its balance still comes from the bank. The statement's value fixes its history.")
                             .font(Typography.tiny).foregroundStyle(Theme.muted)
                     }
