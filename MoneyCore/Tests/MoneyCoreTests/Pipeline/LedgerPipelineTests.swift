@@ -165,7 +165,8 @@ struct LedgerPipelineTests {
     }
 
     /// A refresh cut off inside the bank sync, after a bank's transactions are saved, leaves the numbers marked. A
-    /// recompute that runs meanwhile doesn't clear the mark for what the sync saves after it read the store.
+    /// recompute that runs meanwhile (an edit's) shows its numbers but doesn't record them as current, so an app ended
+    /// right after it still finds the numbers marked at the next launch.
     @Test func aRefreshCutOffInTheBankSyncLeavesTheNumbersMarked() async throws {
         let (store, engine) = try await Self.synced()
         let defaults = Defaults(), shown = Shown(), gate = SleepGate()
@@ -180,10 +181,13 @@ struct LedgerPipelineTests {
         while !(await gate.isWaiting) { await Task.yield() }
         #expect(Self.marked(pipeline, store, defaults))
         await pipeline.recompute()
-        #expect(!Self.marked(pipeline, store, defaults))
+        #expect(shown.passes.count == 2 && Self.marked(pipeline, store, defaults))
         await gate.release()
         _ = await refresh.value
         #expect(shown.passes.count == 2 && Self.marked(pipeline, store, defaults))
+        // Once no bank sync is under way, a recompute records the numbers again.
+        await pipeline.recompute()
+        #expect(shown.passes.count == 3 && !Self.marked(pipeline, store, defaults))
     }
 
     /// A pass that read the store before a refresh saved the bank's news can't clear the refresh's mark.

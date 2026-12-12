@@ -55,6 +55,10 @@ public final class LedgerPipeline {
 
     /// Bumped by `markStale`: a pass records the numbers as current only when nothing marked them since it began.
     private var marks = 0
+    /// Refreshes inside their bank sync. While any is, no pass records the numbers as current: the sync can save a
+    /// bank's news after the pass read the store, and an app ended before the refresh's second mark would keep that
+    /// record.
+    private var banksSyncing = 0
 
     /// A failed recompute was told and none has finished since. A failure is told once, not again on every pass that
     /// meets it (the app recomputes marked numbers each time it comes to the front), and never for a pass only the
@@ -78,12 +82,15 @@ public final class LedgerPipeline {
         try await run(recompute: false, background: false)
     }
 
-    /// A bank refresh, then a recompute. The numbers are marked out of date while the bank's news is saved and again
-    /// once it is (a pass that read the store before then doesn't count), so a refresh whose recompute doesn't run
-    /// (under 3 seconds left before `deadline`, the background refresh's), fails or is cut off leaves them marked.
+    /// A bank refresh, then a recompute. The numbers are marked out of date before the bank sync starts and again once
+    /// it ends, and no pass records them as current in between (nor one that read the store before the second mark),
+    /// so a refresh whose recompute doesn't run (under 3 seconds left before `deadline`, the background refresh's),
+    /// fails or is cut off leaves them marked, even when an edit recomputed during its bank sync.
     public func refresh(_ engine: SyncEngine, mode: SyncMode, deadline: Date? = nil) async -> SyncReport {
         markStale()
+        banksSyncing += 1
         let report = await engine.syncAll(mode: mode, deadline: deadline)
+        banksSyncing -= 1
         markStale()
         if deadline.map({ now() < $0.addingTimeInterval(-3) }) ?? true {
             await recompute(background: deadline != nil)
@@ -137,7 +144,7 @@ public final class LedgerPipeline {
                 (ledger, summary) = try await Recompute.run(store: store, today: today, now: now(), prices: prices,
                                                             keepCategoriesForItems: received())
                 needsModel = summary.needsModel
-                if marks == mark {
+                if marks == mark && banksSyncing == 0 {
                     defaults?.set(Recompute.version, forKey: Self.versionKey)
                     defaults?.set(today.description, forKey: Self.dayKey)
                 }
