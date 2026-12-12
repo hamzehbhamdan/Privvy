@@ -195,6 +195,22 @@ struct AskEngineTests {
         }
     }
 
+    /// A reply with no words takes the sentence of the one tool that answered, a "nothing found" one included. Arithmetic
+    /// is never that tool: a figure worked out with `calculate` stays as the model wrote it.
+    @Test func aWordlessReplyTakesTheOneAnsweringToolsSentence() async throws {
+        let data = AskToolsTests.data()
+        let subscriptions = await AskTool.run("subscriptions", arguments: [:], data: data, context: AskContext())
+        let yearly = await AskTool.run("calculate", arguments: ["expression": "15.99 * 12"], data: data, context: AskContext(),
+                                       known: [1_599])
+        #expect(yearly.detail == "15.99 * 12 = 191.88 (as money, $191.88)")
+        #expect(AskEngine.repaired("$191.88", results: [subscriptions, yearly]) == "$191.88")
+        #expect(AskEngine(apple: Self.noModel).checked("$191.88", results: [subscriptions, yearly], ownModel: true) == "$191.88")
+        #expect(AskEngine.repaired("$191.88", results: [yearly]) == "$191.88")
+        let nothingDue = await AskTool.run("recurring", arguments: ["upcomingDays": 1], data: data, context: AskContext())
+        #expect(nothingDue.source == nil && !nothingDue.isError)
+        #expect(AskEngine.repaired("None.", results: [nothingDue]) == "Nothing is due in the next 1 day.")
+    }
+
     @Test func theirModelsMadeUpFigureIsNotShown() async throws {
         let engine = AskEngine(apple: Self.noModel)
         let local = Local(client: Script(answer: "You have $123.45 left."))

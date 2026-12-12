@@ -91,7 +91,7 @@ public struct OllamaAsk {
                 await progress(Self.label(call.function.name))
                 let r = await AskTool.run(call.function.name, arguments: call.function.arguments, data: data, context: context,
                                           known: figures)
-                Self.trace("\(call.function.name) \(call.function.arguments.jsonText)\(r.detail.hasPrefix("Error:") ? " refused" : "")")
+                Self.trace("\(call.function.name) \(call.function.arguments.jsonText)\(r.isError ? " refused" : "")")
                 results.append(r)
                 figures += AnswerCheck.amounts(in: r.detail) + AnswerCheck.amounts(in: r.sentence)
                 messages.append(.init(role: .tool, content: r.detail, toolName: call.function.name))

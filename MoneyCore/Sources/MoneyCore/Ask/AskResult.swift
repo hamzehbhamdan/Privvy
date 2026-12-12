@@ -60,6 +60,9 @@ public struct AskResult: Sendable, Identifiable, Equatable {
     public var guess: String? = nil
     /// A file to offer under the answer (exportData only).
     public var export: AskExport? = nil
+
+    /// The tool refused the call (a bad argument): the model hears why, the person never does.
+    var isError: Bool { detail.hasPrefix("Error:") }
 }
 
 /// What the tools know about the question beyond the model's arguments.
