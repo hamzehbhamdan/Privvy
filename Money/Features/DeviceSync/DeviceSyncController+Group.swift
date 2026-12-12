@@ -34,8 +34,6 @@ extension DeviceSyncController {
     /// (`DeviceSyncCoordinator.currentKeyring`).
     func currentKeyring() throws -> SyncKeyring? { try core.currentKeyring() }
 
-    func keyringMakingIdentity() throws -> SyncKeyring { try core.keyringMakingIdentity() }
-
     /// Saves the keyring (`DeviceSyncCoordinator.saveKeyring`); the listener moves to the group's keys of now.
     func saveKeyring(_ k: SyncKeyring) throws { try core.saveKeyring(k) }
 
@@ -97,10 +95,6 @@ extension DeviceSyncController {
     /// **Turning on, and joining:** a device that may lead and has no group creates one
     /// (`DeviceSyncCoordinator.createGroupIfLeading`).
     func createGroupIfLeading() throws { try core.createGroupIfLeading() }
-
-    func member(_ k: SyncKeyring, engineID: String, joinedAt: Date) -> SyncMember {
-        core.member(k, engineID: engineID, joinedAt: joinedAt)
-    }
 
     typealias RecoveryChange = DeviceSyncCoordinator.RecoveryChange
 

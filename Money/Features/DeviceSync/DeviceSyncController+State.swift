@@ -127,26 +127,17 @@ extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
     /// (`DeviceSyncCoordinator.savedStateWhileOff`).
     func savedStateWhileOff() -> DeviceSyncState? { core.savedStateWhileOff() }
 
-    /// Back to a fresh state, the journal gone with the old one (`DeviceSyncCoordinator.resetState`).
-    func resetState() { core.resetState() }
-
     /// The state a cycle works from, and how many changes were made outside one so far
     /// (`DeviceSyncCoordinator.takeSnapshot`).
     func takeSnapshot() -> (DeviceSyncState, Int)? { core.takeSnapshot() }
 
-    /// Takes a state a cycle worked out, with any change made outside it meanwhile put back on top, and saves it in
-    /// the background (`DeviceSyncCoordinator.commit`).
-    func commit(_ s: DeviceSyncState, since seq: Int) { core.commit(s, since: seq) }
-
-    /// The same, returning once the state is on disk, or throwing (`DeviceSyncCoordinator.commitNow`).
+    /// Saves a state a cycle worked out, with any change made outside it meanwhile put back on top, returning once it's
+    /// on disk, or throwing (`DeviceSyncCoordinator.commitNow`).
     func commitNow(_ s: DeviceSyncState, since seq: Int) async throws { try await core.commitNow(s, since: seq) }
 
     /// A change made outside a cycle, saved now and kept for a running cycle's commit
     /// (`DeviceSyncCoordinator.changeOutside`).
     func changeOutside(_ change: @escaping (inout DeviceSyncState) -> Void) { core.changeOutside(change) }
-
-    /// Saves the current state in the background, in order with every other save (`DeviceSyncCoordinator.saveState`).
-    func saveState() { core.saveState() }
 
     /// Saves in order, off the main actor. `DeviceSyncState.save` writes with the store's protection class.
     @discardableResult
