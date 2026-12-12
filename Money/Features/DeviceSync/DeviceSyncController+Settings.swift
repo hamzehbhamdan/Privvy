@@ -69,18 +69,6 @@ extension DeviceSyncController {
         await core.undoFirstSync()
     }
 
-    /// A bank or imported statement was removed here: the other device removes it too; with sync off only what this
-    /// device owns (`DeviceSyncCoordinator.recordRemoval`). Nothing is recorded where sync was never on.
-    func recordRemoval(itemID: String) { core.recordRemoval(itemID: itemID) }
-
-    /// Delete all data ran (sync was turned off first): the records keep what the other device needs to let its copies
-    /// go (`DeviceSyncCoordinator.deletedAllData`). Nothing is recorded where sync was never on.
-    func deletedAllData(_ outcome: DeviceSyncDeleteAll) { core.deletedAllData(outcome) }
-
-    /// A backup replaced the store's items: each item this device owned that's gone gets an owner's removal, on or off
-    /// (`DeviceSyncCoordinator.restoredBackup`). Nothing is recorded where sync was never on.
-    func restoredBackup(before: [Item], after: [Item]) { core.restoredBackup(before: before, after: after) }
-
     /// An account the other device added, with sync on or off (`DeviceSyncPolicy.isPeersCopy`): its statements are
     /// imported there.
     func isPeersCopy(_ itemID: String) -> Bool {

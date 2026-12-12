@@ -727,7 +727,7 @@ final class AppModel {
             }
             // The other device removes it too (never for the demo's banks).
             if !s.isDemo {
-                deviceSync.recordRemoval(itemID: id)
+                deviceSync.core.recordRemoval(itemID: id)
                 await deviceSync.core.bankLoginsChanged()
             }
             await s.pipeline.recompute()
@@ -1090,7 +1090,7 @@ final class AppModel {
             let before = try await real.store.loadItems()
             try await real.store.importPayload(payload)
             // What this device owned and the backup doesn't hold: the other device lets its copy go.
-            deviceSync.restoredBackup(before: before, after: try await real.store.loadItems())
+            deviceSync.core.restoredBackup(before: before, after: try await real.store.loadItems())
             try await reload()
             show("Backup restored. Sign in to each bank again to resume syncing.")
         } catch BackupError.wrongPassword, BackupError.malformed {
@@ -1138,7 +1138,7 @@ final class AppModel {
             let outcome = try await DeviceSyncDeleteAll.run(store: real.store, banks: linked) { id in
                 try await engine?.removeItem(id: id)
             }
-            deviceSync.deletedAllData(outcome)
+            deviceSync.core.deletedAllData(outcome)
             if !outcome.failed.isEmpty {
                 // Banks removed before the failure are already gone, so show what is left.
                 try? await reload()
