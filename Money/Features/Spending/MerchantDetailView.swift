@@ -75,12 +75,12 @@ struct MerchantDetailView: View {
 
     private func categoryCard(_ m: MerchantSummary, _ ins: Insights) -> some View {
         let cat = ins.category(m.categoryID)
-        let rule = ins.ledger.rules
-            .filter { r in Categorizer.matches(r, Transaction(id: "", accountID: "", day: ins.today, amountCents: m.typicalCents, name: m.id), merchant: m.id) }
-            .filter { $0.matchKind == .merchantEquals || $0.matchKind == .merchantContains }
-            .min { $0.priority < $1.priority }
+        // The merchant rule that wins, in the order rules are tried, so Remove rule removes the one deciding.
+        let rule = Categorizer.winningRule(ins.ledger.rules.filter { $0.matchKind == .merchantEquals || $0.matchKind == .merchantContains },
+                                           for: Transaction(id: "", accountID: "", day: ins.today, amountCents: m.typicalCents, name: m.id),
+                                           merchant: m.id)
         let cats = ins.ledger.categories.filter { $0.kind != .transfer || $0.id == .transfer }.sorted { $0.sortOrder < $1.sortOrder }
-        return Card("Category", info: "Changing it here adds a rule, so every past and future transaction from this merchant goes to the category you pick. Rules come before your bank's categories and Apple Intelligence.") {
+        return Card("Category", info: "Changing it here adds a rule, so this merchant's past and future transactions go to the category you pick, except any you set by hand. Rules come before your bank's categories and Apple Intelligence.") {
             HStack(spacing: 10) {
                 Circle().fill(cat.color).frame(width: 12, height: 12)
                 VStack(alignment: .leading, spacing: 2) {
