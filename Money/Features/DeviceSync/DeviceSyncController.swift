@@ -229,7 +229,11 @@ final class DeviceSyncController {
     @ObservationIgnored var nearbyTimeout = DeviceSyncController.nearbyTimeout
     /// One cycle or action at a time: `core`'s, which keeps the changes made outside a cycle while one runs.
     var gate: DeviceSyncSerialGate { core.gate }
-    @ObservationIgnored var peerView = DeviceSyncPeerView()
+    /// What the other device was last sent and has (`core`'s).
+    var peerView: DeviceSyncPeerView {
+        get { core.peerView }
+        set { core.peerView = newValue }
+    }
     @ObservationIgnored var peerGate = NearbyPeerGate()
     @ObservationIgnored var inbox: [Inbound] = []
     /// Bundles merged while the phone was locked, to merge again once it's unlocked (`holdForUnlock`).
@@ -263,8 +267,8 @@ final class DeviceSyncController {
 
     init(canHoldBankLinks: Bool) {
         core = DeviceSyncCoordinator(role: Device.isMac ? .mac : .phone, canHoldBankLinks: canHoldBankLinks,
-                                     keyrings: AppProfile.keyringStore(), environment: .live(deviceName: Device.model))
-        core.mode = Self.savedMode()
+                                     keyrings: AppProfile.keyringStore(), environment: .live(deviceName: Device.model),
+                                     mode: Self.savedMode())
         core.storage = self
         core.screen = self
         core.transports = self
@@ -528,10 +532,7 @@ final class DeviceSyncController {
     }
 
     /// For DeviceSync's own use; views call setMode/turnOff/scanned/showJoinCode/syncNow/undoFirstSync.
-    func saveMode(_ m: DeviceSyncMode) {
-        core.mode = m
-        AppProfile.defaults.set(m.rawValue, forKey: Self.modeKey)
-    }
+    func saveMode(_ m: DeviceSyncMode) { core.saveMode(m) }
 
     /// Just before a merge reaches the store: the items it brings count as received from here on, so a recompute
     /// that runs meanwhile leaves their categories alone.

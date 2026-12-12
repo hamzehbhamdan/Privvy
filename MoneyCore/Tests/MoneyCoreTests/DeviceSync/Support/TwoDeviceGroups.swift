@@ -80,6 +80,11 @@ extension SimWorld {
     func createGroupIfLeading(_ d: SimDevice) async throws {
         let before = group(d)?.groupID
         try await d.createGroupIfLeading()
+        noteGroupStarted(d, since: before)
+    }
+
+    /// A group `d` started since it held `before`: its sync key joins the secrets the check looks for.
+    func noteGroupStarted(_ d: SimDevice, since before: Data?) {
         guard let g = group(d), g.groupID != before else { return }
         secrets.add(g.syncKey.withUnsafeBytes { Data($0) }, kind: "a sync key")
         note("\(d.label) starts a group")
@@ -697,6 +702,7 @@ extension SimWorld {
         let device = try await SimDevice(label: "iPhone \(letters[min(phones.count, letters.count - 1)])", role: .phone,
                                          deviceID: mainBundle.deviceID, time: time, seed: seed)
         try await device.bootstrap()
+        await device.setWorld(self)
         phones.append(device)
         phone = device
         await markEvent()

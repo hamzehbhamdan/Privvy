@@ -22,6 +22,16 @@ extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
         if let files { try DeviceSyncJournal.delete(at: files.journal) }
     }
 
+    func keepModeForNextLaunch(_ mode: DeviceSyncMode) {
+        AppProfile.defaults.set(mode.rawValue, forKey: Self.modeKey)
+    }
+
+    func deleteUndoCopy(clockToo: Bool) {
+        if let files { DeviceSyncUndo.delete(at: files.undo) }
+        AppProfile.defaults.removeObject(forKey: Self.undoStartedKey)
+        if clockToo { AppProfile.defaults.removeObject(forKey: Self.undoClockKey) }
+    }
+
     func stateWasLoaded() {
         refreshGroup()
         publish()
@@ -35,6 +45,13 @@ extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
     func groupWasChanged() { refreshGroup() }
 
     func stateWasChanged() { publish() }
+
+    func syncWasTurnedOn() {
+        setProblem(nil)
+        strayDeviceSeen = false
+        listsUnreadable = false
+        layoutsUnreadable = false
+    }
 
     /// With sync off: the state as saved, without making one or calling a damaged one out
     /// (`DeviceSyncCoordinator.savedStateWhileOff`).

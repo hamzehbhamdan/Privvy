@@ -6,7 +6,10 @@ import Testing
 /// Each device runs the app's own `DeviceSyncCoordinator`; the harness mirrors the controller's other steps here
 /// (Money/Features/DeviceSync/DeviceSyncController*.swift). The work itself is the real `DeviceSyncApply` over
 /// each device's in-memory store. Deterministic for a seed.
-final class SimWorld {
+///
+/// Sendable without a check: a world runs one step at a time. Its devices' coordinators call back into it (the
+/// controller's steps mirrored here) only while the world's own step awaits them, never beside it.
+final class SimWorld: @unchecked Sendable {
     /// How often things go wrong while operations run. Quiescence runs without faults.
     struct Faults {
         /// A Nearby exchange fails part way (before the hello, after the Mac's reply was built).
@@ -87,7 +90,10 @@ final class SimWorld {
                           SimDevice(label: "Mac B", role: .mac, deviceID: "sim-mac-b", time: time, seed: seed)]
         phone = phones[0]
         mac = macs[0]
-        for d in phones + macs { try await d.bootstrap() }
+        for d in phones + macs {
+            try await d.bootstrap()
+            await d.setWorld(self)
+        }
         await markEvent()
     }
 
@@ -126,6 +132,7 @@ final class SimWorld {
         }
         iCloudMacFirst = w.iCloudMacFirst
         categoryEditor = w.categoryEditor
+        for d in phones + macs { await d.setWorld(self) }
     }
 
     // MARK: Time and the log
@@ -170,23 +177,43 @@ final class SimWorld {
 
     // MARK: The controller: modes and pairing
 
-    /// `setMode`: turning on (or switching transport) keeps the state; turning on deletes an undo copy left over.
-    /// Turning on with `mayLead` and no group creates one (the coordinator's `createGroupIfLeading`); without it, the
-    /// device waits to be added. The group is the same on either transport, so switching needs no new join. Turning
-    /// iCloud on, the main publishes its epoch record through `republish`'s check (`publishOnTurningOn`), never blindly.
+    /// `setMode`, on or to the other transport: the coordinator's `turnOn` (leaving iCloud, its recovery key off first;
+    /// the state loaded; turning on from off, an undo copy left over deleted and a group started by a device that may
+    /// lead). A group started on the way adds its sync key to the secrets. Turning iCloud on, the main publishes its
+    /// epoch record through `republish`'s check (`publishOnTurningOn`), as the cycle that follows does: never blindly.
     func turnOn(_ d: SimDevice, _ m: DeviceSyncMode) async throws {
         let current = await d.mode
         guard m != current else { return }
         if m == .off { try await turnOff(d, removeSyncedBanks: false); return }
         note("\(d.label) sync on, \(m.rawValue)")
-        if current == .iCloud { await leaveICloud(d) }
-        _ = await d.loadState()
-        if current == .off { await d.setUndo(nil) }
-        await d.setMode(m)
-        await d.resetPeerView()
-        if current == .off { try await createGroupIfLeading(d) }
-        await d.restartListener()
+        let before = group(d)?.groupID
+        switch await d.core.turnOn(m) {
+        case .stayed:
+            note("\(d.label) stays on iCloud: its recovery key couldn't be turned off")
+            return
+        case .notReady:
+            Issue.record(Comment(rawValue: "seed \(seed): \(d.label) can't load its state to turn sync on"))
+            return
+        case .on(let groupError):
+            if let groupError { throw groupError }
+        }
+        noteGroupStarted(d, since: before)
         if m == .iCloud { try await publishOnTurningOn(d) }
+    }
+
+    /// The controller's `turnRecoveryOffToLeaveICloud`: on the main with the recovery key on, its
+    /// `turnOffRecoveryHoldingGate` (a rekey without the key, its seals owed, the epoch published). False if the rekey
+    /// couldn't be made.
+    func turnRecoveryOffToLeaveICloud(_ d: SimDevice) async -> Bool {
+        guard let k = try? d.keyring.load(), let g = k.group, k.signer != nil, g.mainID == k.identity.deviceID,
+              g.recoveryKey != nil else { return true }
+        do {
+            try await rekey(d, recovery: .off, publish: true)
+        } catch {
+            note("\(d.label) couldn't turn its recovery key off: \(error)")
+            return false
+        }
+        return true
     }
 
     /// Off: this device's own records come down first (`leaveICloud` finds them by the keyring's identity), then the

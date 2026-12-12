@@ -7,9 +7,9 @@ private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 /// What Settings › Sync (and Delete all data, and removing a bank) call.
 extension DeviceSyncController {
     /// Turns sync on (iCloud or Nearby) or off. Choosing iCloud checks the account first and stays as it was if
-    /// there isn't one. Leaving one way for the other keeps what sync remembers, the group included (it's the same on
-    /// either transport, so switching needs no new join). Turning on from off, a device that may lead and has no group
-    /// creates one; any other waits to be added.
+    /// there isn't one. Then `DeviceSyncCoordinator.turnOn`: leaving one way for the other keeps what sync remembers,
+    /// the group included (it's the same on either transport, so switching needs no new join); turning on from off, a
+    /// device that may lead and has no group creates one, and any other waits to be added. Once on, a cycle runs.
     func setMode(_ newMode: DeviceSyncMode) async {
         guard let app, !app.isDemo, newMode != mode else { return }
         guard newMode != .off else {
@@ -32,41 +32,19 @@ extension DeviceSyncController {
                 return
             }
         }
-        let turningOn = mode == .off
-        if mode == .iCloud {
-            // Leaving iCloud turns the recovery key off first, with its rekey: its seals are iCloud's only (§8). If the
-            // key can't be turned off, iCloud isn't left (its seals would stay with the key on).
-            if isRecoveryOn, !(await turnOffRecoveryHoldingGate()) {
-                gate.leave()
-                return
-            }
-            await leaveICloud()
-        }
-        stopListener()
-        guard loadState() != nil else {
+        switch await core.turnOn(newMode) {
+        case .stayed:
+            break
+        case .notReady:
             setProblem(stateDamaged ? lastProblem : ControllerError.notReady.errorDescription)
+        case .on(let groupError):
+            if let groupError { failed(groupError, in: .group) }
+            registerForPushIfNeeded()
             gate.leave()
+            request { $0.exchange = true }
             return
         }
-        if turningOn {
-            // A copy from before this turn-on (an undo that didn't finish) belongs to a sync that's over: this one
-            // makes its own.
-            if let files { DeviceSyncUndo.delete(at: files.undo) }
-            AppProfile.defaults.removeObject(forKey: Self.undoStartedKey)
-        }
-        saveMode(newMode)
-        setProblem(nil)
-        strayDeviceSeen = false
-        listsUnreadable = false
-        layoutsUnreadable = false
-        peerView = DeviceSyncPeerView()
-        reloadGroup()
-        if turningOn {
-            do { try createGroupIfLeading() } catch { failed(error, in: .group) }
-        }
-        registerForPushIfNeeded()
         gate.leave()
-        request { $0.exchange = true }
     }
 
     /// Stops syncing. In iCloud mode this device's records are removed first (if iCloud can't be reached, its local

@@ -125,6 +125,7 @@ final class SimMergeStart: Sendable {
 /// by the coordinator, or by the harness's own steps).
 enum SimHeard: Equatable {
     case stateSaved, stateWasLoaded, stateFileWasFoundDamaged, groupWasChanged, stateWasChanged, listenerRestarted
+    case listenerStopped, syncWasTurnedOn, leftICloud
 }
 
 /// A device's last store export and the edit armed for its next store write, read and written from any thread.
@@ -176,12 +177,13 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     private(set) var journal: DeviceSyncJournal?
 
     /// The coordinator's mode (which the app keeps for the next launch).
-    var mode: DeviceSyncMode {
-        get { core.mode }
-        set { core.mode = newValue }
-    }
+    var mode: DeviceSyncMode { core.mode }
     var gate = NearbyPeerGate()
-    var peerView = DeviceSyncPeerView()
+    /// The coordinator's peer view.
+    var peerView: DeviceSyncPeerView {
+        get { core.peerView }
+        set { core.peerView = newValue }
+    }
     var inbox: [DeviceSyncBundle] = []
     /// Bundles merged while the phone was locked, as the controller holds them.
     var heldForUnlock: [DeviceSyncBundle] = []
@@ -232,6 +234,9 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     var signers: Int { keyCount.signers }
     /// Sync's steps on this device, as the app runs them (`DeviceSyncCoordinator`).
     let core: DeviceSyncCoordinator
+    /// The world this device is in: the controller's steps the harness still mirrors run there (its iCloud, Nearby and
+    /// recovery steps), called from the coordinator's hooks. Nil for a device on its own.
+    weak var world: SimWorld?
     /// The seed of the world this device is in, for a failure the device itself finds.
     let seed: UInt64?
     /// Each of sync's files counts its writes, so the secrets check reads only what changed.
@@ -296,6 +301,12 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     func deleteJournalFile() throws { setJournal(nil) }
 
+    /// The mode survives a relaunch in the coordinator's memory, which `relaunch` keeps.
+    func keepModeForNextLaunch(_ mode: DeviceSyncMode) {}
+
+    /// The simulation keeps no note of an undo under way, nor its clock: the copy is all there is.
+    func deleteUndoCopy(clockToo: Bool) { setUndo(nil) }
+
     func stateWasLoaded() { heard.append(.stateWasLoaded) }
 
     func stateFileWasFoundDamaged() { heard.append(.stateFileWasFoundDamaged) }
@@ -303,6 +314,11 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     func groupWasChanged() { heard.append(.groupWasChanged) }
 
     func stateWasChanged() { heard.append(.stateWasChanged) }
+
+    func syncWasTurnedOn() {
+        heard.append(.syncWasTurnedOn)
+        problem = nil
+    }
 
     nonisolated func bootstrap() async throws { try await store.bootstrap() }
 
@@ -485,7 +501,7 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         self.saved = saved
         self.undo = undo
         self.journal = journal
-        self.mode = mode
+        core.mode = mode
         self.gate = gate
         self.peerView = peerView
         self.inbox = inbox
@@ -519,7 +535,9 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     // MARK: Controller memory
 
-    func setMode(_ m: DeviceSyncMode) { mode = m }
+    /// The coordinator's `saveMode`.
+    func setMode(_ m: DeviceSyncMode) { core.saveMode(m) }
+    func setWorld(_ w: SimWorld) { world = w }
     func resetGate() { gate.reset() }
     func admission(_ phone: String, state: DeviceSyncState, now: Date) -> NearbyAdmission {
         gate.admission(phone, state: state, now: now)
@@ -653,6 +671,23 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
             return
         }
         listenerKeys = NearbySessionKeys(group: g)
+    }
+
+    func stopListener() {
+        heard.append(.listenerStopped)
+        listenerKeys = nil
+    }
+
+    /// The world's `turnRecoveryOffToLeaveICloud` (the controller's, mirrored there); true with no world.
+    func turnRecoveryOffToLeaveICloud() async -> Bool {
+        guard let world else { return true }
+        return await world.turnRecoveryOffToLeaveICloud(self)
+    }
+
+    /// The world's `leaveICloud` (the controller's, mirrored there).
+    func leaveICloud() async {
+        heard.append(.leftICloud)
+        await world?.leaveICloud(self)
     }
 
     /// The coordinator's `saveNotice`: the notice is saved in the state, and sync stops (the listener goes).

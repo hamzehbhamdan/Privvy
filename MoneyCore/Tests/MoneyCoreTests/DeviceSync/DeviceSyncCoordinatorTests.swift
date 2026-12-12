@@ -673,7 +673,7 @@ struct DeviceSyncCoordinatorTests {
     }
 
     /// An iPhone with sync on (Nearby) and a bank, and the Mac's first bundle, with an import of its own (`txn-2`).
-    private static func bundleFromTheMac() async throws -> (SimDevice, DeviceSyncBundle) {
+    static func bundleFromTheMac() async throws -> (SimDevice, DeviceSyncBundle) {
         let time = SimTime()
         let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: time)
         let mac = try SimDevice(label: "Mac A", role: .mac, deviceID: "sim-mac-a", time: time)
@@ -699,7 +699,7 @@ struct DeviceSyncCoordinatorTests {
     }
 
     /// The two states encode alike: memory holds what the file holds.
-    private func same(_ a: DeviceSyncState?, _ b: DeviceSyncState?) -> Bool {
+    func same(_ a: DeviceSyncState?, _ b: DeviceSyncState?) -> Bool {
         let e = JSONEncoder()
         e.outputFormatting = .sortedKeys
         return a != nil && (try? e.encode(a)) == (try? e.encode(b))

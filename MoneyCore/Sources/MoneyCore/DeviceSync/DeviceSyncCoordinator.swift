@@ -20,6 +20,11 @@ public protocol DeviceSyncStorage: AnyObject {
     @discardableResult func saveStateFile(_ state: DeviceSyncState) -> Task<Void, Error>
     /// Deletes the journal of an apply cut short. One that isn't there is already deleted.
     func deleteJournalFile() throws
+    /// Keeps the mode for the next launch.
+    func keepModeForNextLaunch(_ mode: DeviceSyncMode)
+    /// The first sync's undo copy is over: it's deleted, and so is the note of an undo that didn't finish. With
+    /// `clockToo`, the time the copy was kept is forgotten as well.
+    func deleteUndoCopy(clockToo: Bool)
 }
 
 /// What this device shows of sync, worked out again as the state or the group changes.
@@ -34,6 +39,9 @@ public protocol DeviceSyncScreen: AnyObject {
     /// The state changed, in a cycle's commit or outside one (a removal, the group's notice, a new pairing): what the
     /// screen shows from it is worked out again.
     func stateWasChanged()
+    /// Sync was turned on, or moved to another transport: the last problem goes, and so do the notes about another
+    /// device syncing and about files that couldn't be read.
+    func syncWasTurnedOn()
 }
 
 /// This device's transports, as the group's keys change.
@@ -42,6 +50,13 @@ public protocol DeviceSyncTransports: AnyObject {
     /// The Nearby listener answers to the group's keys of now: one made for other keys (an older epoch, a group left)
     /// stops at once.
     func restartListener()
+    /// The Nearby listener stops, whatever keys it answers to.
+    func stopListener()
+    /// Before leaving iCloud for another transport: the main's recovery key goes off (its seals are iCloud's only).
+    /// False if it's still on, so iCloud isn't left.
+    func turnRecoveryOffToLeaveICloud() async -> Bool
+    /// This device's own bundles come down from iCloud, and the iCloud transport stops.
+    func leaveICloud() async
 }
 
 /// What a cycle runs on, apart from the state and the keyring: whether the app lets one run, the bundles that arrived,
@@ -123,15 +138,27 @@ public final class DeviceSyncCoordinator {
     /// The keyring as last read or written (nil before the first read, or after a read failed: read again).
     /// Observed: Settings' restore row waits on it (an iPhone's first unlock).
     public var keyringRead: Result<SyncKeyring?, Error>?
-    /// Off, or the transport sync runs over. Observed: Settings shows it. The app keeps it for the next launch.
-    public var mode: DeviceSyncMode = .off
+    /// Off, or the transport sync runs over. Observed: Settings shows it. Set through `saveMode`, which keeps it for
+    /// the next launch.
+    public internal(set) var mode: DeviceSyncMode
     public var isOn: Bool { mode != .off }
+    /// What the other device was last sent and has, from this run's exchanges: a change goes out only when it lacks
+    /// something. A new pairing, turning on and Off forget it.
+    @ObservationIgnored public var peerView = DeviceSyncPeerView()
 
+    /// `mode` is the one kept from the last run.
     public init(role: DeviceRole, canHoldBankLinks: Bool, keyrings: any SyncKeyringStore,
-                environment: DeviceSyncEnvironment) {
+                environment: DeviceSyncEnvironment, mode: DeviceSyncMode = .off) {
         self.role = role
         self.canHoldBankLinks = canHoldBankLinks
         self.keyrings = keyrings
         self.environment = environment
+        self.mode = mode
+    }
+
+    /// The mode, kept for the next launch too.
+    public func saveMode(_ m: DeviceSyncMode) {
+        mode = m
+        storage?.keepModeForNextLaunch(m)
     }
 }
