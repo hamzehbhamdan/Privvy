@@ -34,6 +34,9 @@ public struct OllamaAsk {
                                  maxTokens: think == true ? maxThinkingTokens : maxAnswerTokens)
     }
 
+    /// What the model hears when it asks for a call it already made in this question.
+    static let alreadyHave = "You already have this result above. Answer from it."
+
     struct Outcome {
         var text: String
         var results: [AskResult]
@@ -58,6 +61,8 @@ public struct OllamaAsk {
         let offered = only.map { set in Self.tools.filter { set.contains($0.name) } } ?? Self.tools
         let offeredNames = Set(offered.map(\.name))
         let options = Self.options(think: think)
+        // Calls already run in this question: a small model sometimes asks for the same one round after round.
+        var made: [(tool: String, arguments: JSONValue)] = []
         for round in 0...Self.maxRounds {
             await progress(round == 0 ? "Thinking it through" : "Working it out")
             // The last round gets no tools, so the model answers with what it has.
@@ -109,6 +114,14 @@ public struct OllamaAsk {
             }
             messages.append(.init(role: .assistant, content: reply.content, toolCalls: calls))
             for call in calls.prefix(6) {
+                if made.contains(where: { $0.tool == call.function.name && $0.arguments == call.function.arguments }) {
+                    Self.trace("\(call.function.name) already run; skipped")
+                    trace.calls.append(.init(tool: call.function.name, arguments: call.function.arguments.jsonText, detail: "",
+                                             figures: [], refused: false, skipped: true))
+                    messages.append(.init(role: .tool, content: Self.alreadyHave, toolName: call.function.name))
+                    continue
+                }
+                made.append((call.function.name, call.function.arguments))
                 await progress(Self.label(call.function.name))
                 let r = await AskTool.run(call.function.name, arguments: call.function.arguments, data: data, context: context,
                                           known: figures)
