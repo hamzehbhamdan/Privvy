@@ -520,6 +520,128 @@ struct AskEngineTests {
         #expect(engine.checked("You took in $3,500.00 in November.", results: []) == nil)
     }
 
+    // MARK: The answer must state the figure it asked for
+
+    /// Asks for `income` (last month, figure `figure`), then gives each answer in turn; keeps the messages it saw.
+    final class Answers: OllamaChatting, @unchecked Sendable {
+        let figure: String?
+        let answers: [String]
+        private let lock = NSLock()
+        private var seen: [[OllamaMessage]] = []
+        private var given = 0
+
+        init(figure: String?, _ answers: [String]) { self.figure = figure; self.answers = answers }
+
+        var userMessages: [String] { lock.withLock { (seen.last ?? []).filter { $0.role == .user }.map(\.content) } }
+
+        func reply(model: String, messages: [OllamaMessage], tools: [OllamaTool], options: OllamaClient.ChatOptions) async throws
+            -> OllamaMessage {
+            lock.withLock { seen.append(messages) }
+            if !messages.contains(where: { $0.role == .tool }) {
+                var args: [String: JSONValue] = ["period": "lastMonth", "per": "total"]
+                if let figure { args["figure"] = .string(figure) }
+                return OllamaMessage(role: .assistant, content: "", toolCalls: [OllamaToolCall(name: "income", arguments: .object(args))])
+            }
+            let n = lock.withLock { () -> Int in defer { given += 1 }; return given }
+            return OllamaMessage(role: .assistant, content: answers[min(n, answers.count - 1)])
+        }
+    }
+
+    static func result(_ headline: AskHeadline?, sentence: String = "A sentence.", detail: String = "A detail.") -> AskResult {
+        var r = AskResult(tool: "t", source: AskSource(icon: "x", title: "T", detail: "d"), detail: detail, sentence: sentence)
+        r.headline = headline
+        return r
+    }
+
+    @Test func answerWithoutHeadlineIsReplaced() async throws {
+        let engine = AskEngine(apple: Self.noModel)
+        // $100.00 is a real figure from the tool, but the figure asked for was what came in ($3,000.00).
+        let local = Local(client: Answers(figure: "in", ["You spent $100.00 in November."]))
+        let a = try #require(await engine.ask("How much did I earn last month?", insights: insights, local: local))
+        #expect(a.text == "$3,000.00 came in. " + Self.incomeSentence, "\(a.text)")
+        #expect(engine.lastTrace.replaced == .headlineMissing)
+        #expect(engine.lastTrace.modelText == "You spent $100.00 in November.")
+    }
+
+    @Test func ollamaGetsOneHeadlineCorrection() async throws {
+        let engine = AskEngine(apple: Self.noModel)
+        let client = Answers(figure: "in", ["You spent $100.00 in November.", "You took in $3,000.00 in November."])
+        let local = Local(client: client)
+        let a = try #require(await engine.ask("How much did I earn last month?", insights: insights, local: local))
+        #expect(a.text == "You took in $3,000.00 in November.")
+        #expect(engine.lastTrace.replaced == nil)
+        #expect(engine.lastTrace.rounds == 3)
+        let asked = OllamaAsk.missedHeadline([.money(300_000, "came in")])
+        #expect(asked == "Your answer leaves out the figure you asked for: $3,000.00 (came in).")
+        #expect(client.userMessages.filter { $0 == asked }.count == 1)
+    }
+
+    @Test func zeroAndNegativeHeadlinesMatch() {
+        let engine = AskEngine(apple: Self.noModel)
+        let zero = Self.result(.money(0, "spent"), sentence: "$0.00 spent. You spent nothing.")
+        #expect(AnswerCheck.mentions("You spent $0.", .money(0, "spent")))
+        #expect(AnswerCheck.mentions("You spent $0.00.", .money(0, "spent")))
+        #expect(!AnswerCheck.mentions("You spent nothing.", .money(0, "spent")))
+        #expect(engine.checked("You spent $0.", results: [zero], ownModel: true) == "You spent $0.")
+        #expect(engine.checked("You spent nothing.", results: [zero], ownModel: true) == zero.sentence)
+        // overUnder is stored as an amount; its label says over or under.
+        let under = Self.result(.money(4_000, "under plan"), sentence: "$40.00 under plan.")
+        #expect(engine.checked("You're $40 under plan.", results: [under], ownModel: true) == "You're $40 under plan.")
+        // A change that fell is stored negative, and "$40" matches it.
+        let fell = Self.result(.money(-4_000, "change in net worth"), sentence: "$40.00 change in net worth.")
+        #expect(AnswerCheck.mentions("Your net worth fell by $40.", .money(-4_000, "change in net worth")))
+        #expect(engine.checked("Your net worth fell by $40.", results: [fell], ownModel: true) == "Your net worth fell by $40.")
+    }
+
+    @Test func countHeadlineMatchesDigitsOrWords() {
+        let three = AskHeadline.count(3, "purchases")
+        #expect(AnswerCheck.mentions("You made 3 purchases.", three))
+        #expect(AnswerCheck.mentions("You made three purchases.", three))
+        #expect(AnswerCheck.mentions("Three purchases.", three))
+        #expect(!AnswerCheck.mentions("You made 13 purchases.", three))
+        #expect(!AnswerCheck.mentions("You made 30 purchases.", three))
+        #expect(!AnswerCheck.mentions("You made 3.5 purchases.", three))
+        #expect(!AnswerCheck.mentions("You spent $3.", three))
+        #expect(AnswerCheck.mentions("There were twelve of them.", .count(12, "x")))
+        #expect(!AnswerCheck.mentions("There were twelve of them.", .count(21, "x")))
+        #expect(AnswerCheck.mentions("There were 1,234 of them.", .count(1_234, "x")))
+        #expect(!AnswerCheck.mentions("Someone paid.", .count(1, "x")))
+    }
+
+    @Test func missingFigureLeavesAnswerAlone() async throws {
+        let engine = AskEngine(apple: Self.noModel)
+        let client = Answers(figure: nil, ["You took in $3,000.00 in November."])
+        let a = try #require(await engine.ask("How much did I earn last month?", insights: insights, local: Local(client: client)))
+        #expect(a.text == "You took in $3,000.00 in November.")
+        #expect(engine.lastTrace.replaced == nil)
+        #expect(engine.lastTrace.rounds == 2)
+    }
+
+    @Test func anyOneHeadlineIsEnough() {
+        let engine = AskEngine(apple: Self.noModel)
+        let a = Self.result(.money(300_000, "came in"), sentence: "$3,000.00 came in.")
+        let b = Self.result(.money(10_000, "spent"), sentence: "$100.00 spent.", detail: "Spent $100.00.")
+        let text = "You spent $100.00."
+        #expect(engine.checked(text, results: [a, b], ownModel: true) == text)
+        #expect(engine.checked(text, results: [a, b]) == text)
+        #expect(engine.checked("Nothing to report.", results: [a, b]) == "$3,000.00 came in.\n$100.00 spent.")
+    }
+
+    @Test func refusedAndHeadlinelessResultsAddNoHeadline() {
+        let engine = AskEngine(apple: Self.noModel)
+        var refused = Self.result(.money(999, "spent"), detail: "Error: nope")
+        refused.sentence = "Refused."
+        let plain = Self.result(nil, sentence: "$100.00 spent.", detail: "Spent $100.00.")
+        #expect(engine.checked("You spent $100.00.", results: [refused, plain]) == "You spent $100.00.")
+    }
+
+    @Test func madeUpFigureStillWinsOverMissingHeadline() async throws {
+        let engine = AskEngine(apple: Self.noModel)
+        let local = Local(client: Answers(figure: "in", ["You have $123.45 left."]))
+        _ = await engine.ask("How much did I earn last month?", insights: insights, local: local)
+        #expect(engine.lastTrace.replaced == .madeUpFigure)
+    }
+
     // MARK: A guess stays a guess
 
     static func blueBottleGuess() async -> AskResult {

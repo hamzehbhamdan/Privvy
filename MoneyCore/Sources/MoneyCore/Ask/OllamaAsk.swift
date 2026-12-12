@@ -110,6 +110,18 @@ public struct OllamaAsk {
                     messages.append(.init(role: .user, content: Self.correction(unsupported)))
                     continue
                 }
+                // The figure the model chose for a tool isn't in its answer: ask once for it (the same budget as above). If
+                // it still isn't, `AskEngine.checked` shows the tools' own sentences.
+                let headlines = Self.headlines(of: results)
+                if !headlines.isEmpty, !headlines.contains(where: { AnswerCheck.mentions(text, $0) }),
+                   AnswerCheck.unsupported(in: text, known: figures).isEmpty,
+                   corrections < Self.maxCorrections, round < Self.maxRounds {
+                    corrections += 1
+                    Self.trace("answer left out the headline figure; asking again")
+                    messages.append(.init(role: .assistant, content: reply.content))
+                    messages.append(.init(role: .user, content: Self.missedHeadline(headlines)))
+                    continue
+                }
                 return Outcome(text: text, results: results, trace: trace)
             }
             messages.append(.init(role: .assistant, content: reply.content, toolCalls: calls))
@@ -166,6 +178,16 @@ public struct OllamaAsk {
         let list = figures.prefix(4).map { MoneyFormat.string($0) }.joined(separator: ", ")
         return "Check before answering: \(list) didn't come from any tool result. Call the tools that give the figures you need, "
             + "use calculate for any arithmetic, then answer again using only figures from tool results."
+    }
+
+    /// The headlines of the results that ran. A refused call has none, and a skipped call has no result.
+    static func headlines(of results: [AskResult]) -> [AskHeadline] {
+        results.filter { !$0.isError && !$0.verbatim }.compactMap(\.headline)
+    }
+
+    /// What the model hears when its answer leaves out the figure it asked the tools for.
+    static func missedHeadline(_ headlines: [AskHeadline]) -> String {
+        "Your answer leaves out the figure you asked for: " + headlines.map { "\($0.text) (\($0.label))" }.joined(separator: "; ") + "."
     }
 
     // MARK: Tools

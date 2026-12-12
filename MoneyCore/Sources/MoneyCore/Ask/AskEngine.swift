@@ -268,12 +268,13 @@ public final class AskEngine {
                 note("\(name) didn't finish an answer, so this one was worked out another way.")
                 return .failed
             }
-            guard let text = checked(outcome.text, results: outcome.results, ownModel: true) else {
+            let (shown, why) = check(outcome.text, results: outcome.results, ownModel: true)
+            guard let text = shown else {
                 lastTrace.replaced = .madeUpFigure
                 note("\(name)'s answer had figures that didn't come from your data, so it isn't shown.")
                 return .failed
             }
-            if text != outcome.text { lastTrace.replaced = .madeUpFigure }
+            if text != outcome.text { lastTrace.replaced = why ?? .madeUpFigure }
             return .answered(text, outcome.results, model: model)
         } catch {
             progress = nil
@@ -335,7 +336,16 @@ public final class AskEngine {
     ///
     /// `ownModel`: the person's Ollama model, which may combine several tools (and arithmetic) in one answer. When
     /// such an answer leans on a guess about which places count, it's kept, and a line saying so is added.
+    ///
+    /// Then the answer must state a figure its tools were asked for (`AnswerCheck.mentions`): at least one headline of
+    /// this question's results that ran. If it states none, the tools' sentences are shown, and they lead with those
+    /// headlines. A made-up figure is checked first, so an answer with both is recorded as the made-up figure.
     func checked(_ text: String, results: [AskResult], ownModel: Bool = false) -> String? {
+        check(text, results: results, ownModel: ownModel).text
+    }
+
+    /// `checked`, and why the model's words weren't shown as they were (nil when they were, or for a guess).
+    func check(_ text: String, results: [AskResult], ownModel: Bool = false) -> (text: String?, replaced: AskTrace.Replacement?) {
         // A guess about which places count says so, in the tools' own words: the model doesn't get to drop that.
         let plain = results.filter { $0.chart == nil && $0.source != nil }
         let combined = results.contains { $0.chart == nil && !$0.verbatim }
@@ -345,24 +355,29 @@ public final class AskEngine {
         // the check below, which lets one through only when it came from an earlier answer in this chat.
         if results.isEmpty,
            text.replacingOccurrences(of: #"\$\s?\d[\d,]*(\.\d+)?"#, with: "", options: .regularExpression)
-               .contains(where: \.isNumber) { return nil }
+               .contains(where: \.isNumber) { return (nil, .madeUpFigure) }
         let text = Self.repaired(text, results: results)
         let known = knownFigures + results.flatMap { AnswerCheck.amounts(in: $0.detail) + AnswerCheck.amounts(in: $0.sentence) }
         if ownModel, combined, plain.contains(where: \.verbatim),
            !text.isEmpty, AnswerCheck.unsupported(in: text, known: known).isEmpty {
             var seen = Set<String>()
             let guesses = results.compactMap(\.guess).filter { seen.insert($0).inserted }
-            return ([text] + guesses.map { "Which places count as \($0) is my best guess. " + AskResult.reviewBelow })
-                .joined(separator: "\n")
+            return (([text] + guesses.map { "Which places count as \($0) is my best guess. " + AskResult.reviewBelow })
+                .joined(separator: "\n"), nil)
         }
         if plain.contains(where: \.verbatim) {
             var seen = Set<String>()
-            return plain.map(\.sentence).filter { seen.insert($0).inserted }.joined(separator: "\n")
+            return (plain.map(\.sentence).filter { seen.insert($0).inserted }.joined(separator: "\n"), nil)
         }
-        if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, AnswerCheck.unsupported(in: text, known: known).isEmpty {
-            return text
+        let ownWords = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        if ownWords, AnswerCheck.unsupported(in: text, known: known).isEmpty {
+            // The figure the tools were asked for must be in the answer: any one of them will do.
+            let headlines = OllamaAsk.headlines(of: results)
+            if headlines.isEmpty || headlines.contains(where: { AnswerCheck.mentions(text, $0) }) { return (text, nil) }
+            let sentences = plain.isEmpty ? results.filter { $0.headline != nil && !$0.isError }.map(\.sentence) : plain.map(\.sentence)
+            return (sentences.isEmpty ? nil : sentences.joined(separator: "\n"), .headlineMissing)
         }
-        return plain.isEmpty ? nil : plain.map(\.sentence).joined(separator: "\n")
+        return (plain.isEmpty ? nil : plain.map(\.sentence).joined(separator: "\n"), .madeUpFigure)
     }
 
     /// Sources whose figures the answer mentions; all of them (up to 3) when it mentions none.
