@@ -100,14 +100,17 @@ public final class DeviceSyncCycleQueue {
     private var mergeRetry: Task<Void, Never>?
     /// The send a change asked for, waiting for the change's quiet.
     private var changeSend: Task<Void, Never>?
+    /// What the last change said about a bank refresh under way (`noteChange`).
+    private var refreshing: @MainActor () -> Bool = { false }
 
     /// The app is in front. Only then does a change ask for a send of its own: in the background (iOS) a cycle could
     /// still be running when iOS suspends the app or a background task's time runs out. What's saved there goes with
     /// the next exchange: a background refresh's own cycle (`requestInBackground`), or the one the app asks for as it
-    /// comes back to the front. Leaving the front sends at once a change still waiting for its quiet.
+    /// comes back to the front. Leaving the front sends at once a change still waiting for its quiet, unless a bank
+    /// refresh is still under way: that one goes once the refresh ends, as in front, never part of a refresh.
     public var inFront = true {
         didSet {
-            guard !inFront, let waiting = changeSend else { return }
+            guard !inFront, let waiting = changeSend, !refreshing() else { return }
             waiting.cancel()
             changeSend = nil
             request { $0.send = true }
@@ -189,6 +192,7 @@ public final class DeviceSyncCycleQueue {
     /// under way, once it ends: a refresh is sent once, whole.
     public func noteChange(refreshing: @escaping @MainActor () -> Bool) {
         guard inFront else { return }
+        self.refreshing = refreshing
         changeSend?.cancel()
         let sleep = self.sleep
         changeSend = Task { [weak self] in
