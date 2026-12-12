@@ -21,59 +21,66 @@ public final class LedgerPipeline {
 
     private let store: any LedgerStore & SyncStore
     private let defaults: UserDefaults?
-    private let received: @MainActor () -> Set<String>
+    private let received: @MainActor () async -> Set<String>
     private let prices: @Sendable (Ledger) async -> MarketPrices
     private let today: () -> DayKey
     private let now: () -> Date
-    private let failed: @MainActor (Error) -> Void
+    private let failed: @MainActor (_ error: Error, _ background: Bool) -> Void
     private let publish: @MainActor (Pass) async -> Void
 
     /// `defaults`: where the pipeline version and day of the last recompute are kept; nil keeps none (a demo, rebuilt
     /// each time). `received`: items another device owns, whose rows keep the categories they came with. `prices`:
     /// cached daily closes for the investment backfill, for the ledger being recomputed. `failed`: a recompute that
-    /// didn't finish, with the numbers already marked out of date. `publish`: shows a pass's numbers.
+    /// didn't finish, with the numbers already marked out of date, and whether only the background refresh asked for
+    /// it. `publish`: shows a pass's numbers.
     public init(store: any LedgerStore & SyncStore, defaults: UserDefaults?,
-                received: @escaping @MainActor () -> Set<String> = { [] },
+                received: @escaping @MainActor () async -> Set<String> = { [] },
                 prices: @escaping @Sendable (Ledger) async -> MarketPrices = { _ in MarketPrices() },
                 today: @escaping () -> DayKey = { DayKey.today() }, now: @escaping () -> Date = Date.init,
-                failed: @escaping @MainActor (Error) -> Void = { _ in },
+                failed: @escaping @MainActor (_ error: Error, _ background: Bool) -> Void = { _, _ in },
                 publish: @escaping @MainActor (Pass) async -> Void) {
         (self.store, self.defaults, self.received, self.prices) = (store, defaults, received, prices)
         (self.today, self.now, self.failed, self.publish) = (today, now, failed, publish)
     }
 
-    /// The stored numbers came from an older pipeline, an earlier day (history needs today's point) or a recompute
-    /// that didn't happen. Never for a pipeline that keeps no record.
+    /// The stored numbers are out of date: they came from an older pipeline or an earlier day (history needs today's
+    /// point), or new data reached the store and no recompute finished after it. The app recomputes when this is true
+    /// at launch and when it comes to the front. The record is kept in `defaults`, so a launch after the app was ended
+    /// mid-refresh still sees it. Never for a pipeline that keeps no record.
     public var isStale: Bool {
         guard let defaults else { return false }
         return defaults.integer(forKey: Self.versionKey) != Recompute.version
             || defaults.string(forKey: Self.dayKey) != today().description
     }
 
-    /// The next pass recomputes, whenever it runs: new data reached the store and nothing rebuilt from it yet.
-    public func markStale() {
+    /// Bumped by `markStale`: a pass records the numbers as current only when nothing marked them since it began.
+    private var marks = 0
+
+    /// New data is reaching the store, or a recompute didn't finish: out of date until a later recompute finishes.
+    private func markStale() {
+        marks += 1
         defaults?.removeObject(forKey: Self.dayKey)
     }
 
-    /// Recomputes and shows the numbers. False when the recompute failed (`failed` has heard why).
-    @discardableResult
-    public func recompute(background: Bool = false) async -> Bool {
-        (try? await run(recompute: true, background: background)) != nil
+    /// Recomputes and shows the numbers. A failure goes to `failed`.
+    public func recompute(background: Bool = false) async {
+        _ = try? await run(recompute: true, background: background)
     }
 
-    /// Reads and shows the stored numbers, with no recompute; a pass under way that recomputes doesn't cover it, since
-    /// what it read may be older than the caller's change.
+    /// Reads and shows the stored numbers. A pass under way that recomputes doesn't cover it, since what it read may be
+    /// older than the caller's change.
     public func load() async throws {
         try await run(recompute: false, background: false)
     }
 
-    /// A bank refresh, then a recompute. With a deadline (the background refresh) and under 3 seconds left, the
-    /// numbers are only marked out of date, so the next pass rebuilds them.
+    /// A bank refresh, then a recompute. The numbers are marked out of date while the bank's news is saved and again
+    /// once it is (a pass that read the store before then doesn't count), so a refresh whose recompute doesn't run
+    /// (under 3 seconds left before `deadline`, the background refresh's), fails or is cut off leaves them marked.
     public func refresh(_ engine: SyncEngine, mode: SyncMode, deadline: Date? = nil) async -> SyncReport {
+        markStale()
         let report = await engine.syncAll(mode: mode, deadline: deadline)
-        if let deadline, now() >= deadline.addingTimeInterval(-3) {
-            markStale()
-        } else {
+        markStale()
+        if deadline.map({ now() < $0.addingTimeInterval(-3) }) ?? true {
             await recompute(background: deadline != nil)
         }
         return report
@@ -86,6 +93,8 @@ public final class LedgerPipeline {
 
     // MARK: One pass at a time
 
+    /// Runs asked for so far (tests wait on it).
+    private(set) var asked = 0
     /// The last pass started or queued.
     private var tail: Task<Void, Error>?
     /// `tail` hasn't begun: a run asked for now joins it instead of queueing another.
@@ -94,6 +103,7 @@ public final class LedgerPipeline {
     private var tailInBackground = false
 
     private func run(recompute: Bool, background: Bool) async throws {
+        asked += 1
         if let tail, tailWaiting {
             tailRecomputes = tailRecomputes || recompute
             tailInBackground = tailInBackground && background
@@ -113,7 +123,7 @@ public final class LedgerPipeline {
     }
 
     private func pass(recompute: Bool, background: Bool) async throws {
-        let today = today()
+        let today = today(), mark = marks
         do {
             let ledger: Ledger
             var needsModel: [String]?
@@ -122,8 +132,10 @@ public final class LedgerPipeline {
                 (ledger, summary) = try await Recompute.run(store: store, today: today, now: now(), prices: prices,
                                                             keepCategoriesForItems: received())
                 needsModel = summary.needsModel
-                defaults?.set(Recompute.version, forKey: Self.versionKey)
-                defaults?.set(today.description, forKey: Self.dayKey)
+                if marks == mark {
+                    defaults?.set(Recompute.version, forKey: Self.versionKey)
+                    defaults?.set(today.description, forKey: Self.dayKey)
+                }
             } else {
                 ledger = try await store.loadLedger()
             }
@@ -135,7 +147,7 @@ public final class LedgerPipeline {
         } catch {
             if recompute {
                 markStale()
-                failed(error)
+                failed(error, background)
             }
             throw error
         }

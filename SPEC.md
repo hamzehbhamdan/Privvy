@@ -448,7 +448,7 @@ Light theme by default. A dark variant can come later.
 - `BGAppRefreshTask` with identifier `money.sync`. iOS decides when it runs, so the app also syncs on launch.
 - **Light sync only, within a 25-second budget:** `/item/get` and `/accounts/get` for every Item, then one `/transactions/sync` page per Item in order, saving a cursor only on a page with `has_more == false` (5.1). Then update today's `BalanceSnapshot` and `NetWorthDay`. Stop cleanly when the budget runs low.
 - Liabilities, holdings, investment transactions, recurring streams, the history check, and multi-page catch-up all run in the foreground.
-- Then the same pipeline as the Sync button (`LedgerPipeline`): recompute, widgets, notifications, and the open app's screens. With under 3 seconds left it marks the numbers out of date instead, and the app's next pass rebuilds them.
+- Then the same pipeline as the Sync button (`LedgerPipeline`): recompute, widgets, notifications, and the open app's screens. The numbers are marked out of date while the banks' news is saved, and only a recompute that read it clears the mark. With under 3 seconds left the recompute is skipped; skipped, failed or cut off, the mark stays, and the app recomputes when it next launches or comes to the front.
 - A bank is synced by one engine at a time: a background refresh and a foreground Sync that reach the same bank at once don't both run `/transactions/sync` on it; the second is refused ("Already syncing").
 - Widget (v2): net worth and safe to spend per day, read from a small App Group snapshot file written after each sync. The file contains no secrets.
 

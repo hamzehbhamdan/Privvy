@@ -162,15 +162,18 @@ final class AppModel {
         LedgerPipeline(
             store: source, defaults: demo ? nil : AppProfile.defaults,
             received: { [weak self] in
-                guard let self, !demo else { return [] }
+                guard !demo else { return [] }
                 // Rows the other device owns keep the categories they came with: the items sync holds as its, and the
-                // ones it saved, which are all there is before sync starts (a background refresh at launch).
-                return deviceSync.receivedItemIDs.union(DeviceSyncController.receivedItemsInBackground())
+                // ones it saved, which are all there is before sync starts (a background refresh at launch). The saved
+                // ones are read from disk off the main actor.
+                let saved = await Task.detached(priority: .userInitiated) { DeviceSyncController.receivedItemsInBackground() }.value
+                return saved.union(self?.deviceSync.receivedItemIDs ?? [])
             },
             prices: { ledger in await AppModel.marketPrices(ledger: ledger, isDemo: demo) },
-            failed: { [weak self] error in
+            failed: { [weak self] error, background in
                 log.error("Recompute failed")
-                self?.show("Couldn't update the numbers: \(error.localizedDescription)")
+                // A toast from the background refresh would wait, unseen, for the app to come back.
+                if !background { self?.show("Couldn't update the numbers: \(error.localizedDescription)") }
             },
             publish: { [weak self] pass in await self?.apply(pass, from: source) })
     }
@@ -245,11 +248,11 @@ final class AppModel {
         await runDueChecks()
     }
 
-    /// Syncs when the data is stale, else recomputes when the pipeline or the day changed, else just notifies.
+    /// Syncs when the data is stale, else recomputes when the numbers are out of date, else just notifies.
     private func runDueChecks() async {
         if hasLinkedItems, SyncEngine.isSyncDue(lastSync: oldestSyncAt, now: Date()) {
             await refresh()
-        } else if needsRecomputeOnLaunch {
+        } else if numbersOutOfDate {
             await recompute()
         } else {
             await notify()
@@ -266,10 +269,15 @@ final class AppModel {
     }
     var hasLinkedItems: Bool { ledger.items.contains { !$0.isImported } }
 
-    /// The app came back to the front: a new day since the last reload moves "today" for every screen.
-    func refreshIfDayChanged() async {
-        guard phase == .ready, !isSyncing, DayKey.today() != insights.today else { return }
-        if needsRecomputeOnLaunch { await recompute() } else { try? await reload() }
+    /// The app came back to the front: numbers out of date (a new day, or a background refresh that couldn't rebuild
+    /// them) are rebuilt, and a new day moves "today" for every screen.
+    func refreshIfOutOfDate() async {
+        guard phase == .ready, !isSyncing else { return }
+        if numbersOutOfDate {
+            await recompute()
+        } else if DayKey.today() != insights.today {
+            try? await reload()
+        }
     }
 
     private func rebuildEngine() {
@@ -305,6 +313,14 @@ final class AppModel {
         func shown() -> Bool { source === store && !(source === realStore && (isDemo || isBuildingDemo)) }
         guard shown() else { return }
         let fresh = pass.insights
+        if pass.background && phase != .ready {
+            // A background refresh before the app has loaded: nothing is on screen, so only widgets and notifications.
+            insights = fresh
+            if let needsModel = pass.needsModel { needsModelMerchants = needsModel }
+            updateWidgets()
+            await notify()
+            return
+        }
         // Same rows as the lists: hidden and uncounted accounts stay out of merchant totals.
         let merchantList = await Task.detached(priority: .userInitiated) { MerchantDirectory.build(rows: fresh.countedRows) }.value
         guard shown() else { return }
@@ -317,8 +333,12 @@ final class AppModel {
         let mapped = Set(fresh.ledger.merchantMap.filter { $0.source != .model }.map(\.normalizedMerchant))
         aiReview.removeAll { mapped.contains($0.normalizedMerchant) }
         updateWidgets()
+        guard !pass.background else {
+            // The background task ends when the pass does: the notifications are out before then.
+            await notify()
+            return
+        }
         Task { await notify() }
-        guard !pass.background else { return }
         // Siri phrases name the person's own categories ("how much did I spend on groceries"); never merchants. Not
         // the sync test profile's made-up ones.
         if !AppProfile.isSyncTest { MoneyShortcuts.updateAppShortcutParameters() }
@@ -453,7 +473,7 @@ final class AppModel {
     private var widgetTask: Task<Void, Never>?
 
     /// The real numbers are out of date (`LedgerPipeline.isStale`), and there's something to compute.
-    private var needsRecomputeOnLaunch: Bool {
+    private var numbersOutOfDate: Bool {
         !isDemo && !ledger.accounts.isEmpty && realPipeline.isStale
     }
 
@@ -1152,6 +1172,8 @@ final class AppModel {
         await deviceSync.turnOff(removeSyncedBanks: false)
         isSyncing = true
         defer { isSyncing = false }
+        // A recompute under way (the background refresh's) finishes first, so it can't write back after the delete.
+        await realPipeline.settled()
         // Stopped part way: sync is off by now (with Nearby, the pairing is gone), so the message says so.
         let stopped: (String) -> String = { [deviceSync] message in
             DeviceSyncWording.deleteAllStopped(message, turnedSyncOff: syncWasOn, otherDevice: deviceSync.otherDevice)

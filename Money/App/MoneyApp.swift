@@ -52,8 +52,8 @@ struct MoneyApp: App {
                     if !AppProfile.isSyncTest { BackgroundSync.schedule() }
                 case .active:
                     lock.willEnterForeground()
-                    // Left open overnight: "today" moved on, so the numbers are rebuilt for the new day.
-                    Task { await app.refreshIfDayChanged() }
+                    // Left open overnight, or a background refresh couldn't rebuild the numbers: they're rebuilt now.
+                    Task { await app.refreshIfOutOfDate() }
                 default: break
                 }
             }

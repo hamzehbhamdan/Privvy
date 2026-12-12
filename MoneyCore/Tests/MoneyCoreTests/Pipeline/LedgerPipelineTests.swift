@@ -42,11 +42,19 @@ struct LedgerPipelineTests {
             + i.netWorthDays.map { "\($0.day) \($0.totalCents)" }
     }
 
-    /// The Sync button's refresh (full) and the background one (light, with time left) show the same numbers, and both
-    /// record that the stored numbers are this pipeline's, today's.
+    /// A charge the bank adds after the last sync, as both refreshes bring it.
+    static let fresh = PlaidTransaction(transactionId: "fresh1", accountId: SyntheticBank.AccountIDs.graniteCard,
+                                        amount: Decimal(string: "18.40")!, date: today.iso, name: "Corner Bean Coffee",
+                                        pending: false)
+
+    /// The Sync button's refresh (full) and the background one (light, with time left) bring the bank's new charge and
+    /// show the same numbers built from it, and both record that the stored numbers are this pipeline's, today's.
     @Test func foregroundAndBackgroundRefreshShowTheSameNumbers() async throws {
         let (fgStore, fgEngine) = try await Self.synced()
         let (bgStore, bgEngine) = try await Self.synced()
+        for engine in [fgEngine, bgEngine] {
+            await (try #require(engine.api as? MockPlaidAPI)).appendTransactions([Self.fresh], institutionID: "ins_granite")
+        }
         let fgDefaults = Defaults(), bgDefaults = Defaults()
         let fgShown = Shown(), bgShown = Shown()
         let foreground = Self.pipeline(fgStore, fgDefaults, shown: fgShown)
@@ -59,7 +67,9 @@ struct LedgerPipelineTests {
         let fg = try #require(fgShown.passes.only), bg = try #require(bgShown.passes.only)
         #expect(!fg.background && bg.background)
         #expect(fg.needsModel == bg.needsModel)
-        #expect(Self.shown(fg.insights) == Self.shown(bg.insights) && !Self.shown(fg.insights).isEmpty)
+        #expect(Self.shown(fg.insights) == Self.shown(bg.insights))
+        let charge = try #require(fg.insights.summary.rows.first { $0.txn.id == "fresh1" })
+        #expect(fg.needsModel?.contains(MerchantNormalizer.normalize(charge.txn)) == true)
         #expect(WidgetSnapshot.make(insights: fg.insights, isDemo: false, now: Self.noon)
             == WidgetSnapshot.make(insights: bg.insights, isDemo: false, now: Self.noon))
         for defaults in [fgDefaults, bgDefaults] {
@@ -69,26 +79,106 @@ struct LedgerPipelineTests {
         #expect(!foreground.isStale && !background.isStale)
     }
 
-    /// A background refresh with under 3 seconds left stores the banks' news without rebuilding from it, and marks the
-    /// numbers out of date so the next pass does.
-    @Test func aRefreshOutOfTimeLeavesTheNumbersMarkedOutOfDate() async throws {
+    /// Out of date by the record a relaunched app reads (a new pipeline on the same settings), and by this one's.
+    static func marked(_ pipeline: LedgerPipeline, _ store: StoreActor, _ defaults: Defaults) -> Bool {
+        let relaunched = Self.pipeline(store, defaults, shown: Shown())
+        #expect(pipeline.isStale == relaunched.isStale)
+        return relaunched.isStale
+    }
+
+    /// A background refresh with under 3 seconds left saves the bank's news without rebuilding from it. The numbers stay
+    /// marked out of date until a recompute: a read of the store doesn't clear the mark.
+    @Test func aRefreshOutOfTimeLeavesTheNumbersMarked() async throws {
         let (store, engine) = try await Self.synced()
         let defaults = Defaults(), shown = Shown()
         let pipeline = Self.pipeline(store, defaults, shown: shown)
         await pipeline.recompute()
-        #expect(!pipeline.isStale)
+        #expect(!Self.marked(pipeline, store, defaults))
         _ = await pipeline.refresh(engine, mode: .light, deadline: Self.noon.addingTimeInterval(2))
-        #expect(shown.passes.count == 1 && pipeline.isStale)
+        #expect(shown.passes.count == 1 && Self.marked(pipeline, store, defaults))
+        try await pipeline.load()
+        #expect(Self.marked(pipeline, store, defaults))
+        await pipeline.recompute()
+        #expect(!Self.marked(pipeline, store, defaults))
     }
 
-    /// A pipeline that keeps no record (the demo's) is never out of date and records nothing.
+    /// A recompute that fails leaves the numbers marked out of date until one finishes.
+    @Test func aFailedRecomputeLeavesTheNumbersMarked() async throws {
+        let (store, _) = try await Self.synced()
+        let defaults = Defaults(), shown = Shown()
+        let pipeline = Self.pipeline(store, defaults, shown: shown)
+        await pipeline.recompute()
+        await store.setBeforeSaveHook { throw StoreError.lastValue }
+        await pipeline.recompute()
+        #expect(shown.passes.count == 1 && Self.marked(pipeline, store, defaults))
+        await store.setBeforeSaveHook(nil)
+        await pipeline.recompute()
+        #expect(shown.passes.count == 2 && !Self.marked(pipeline, store, defaults))
+    }
+
+    /// Numbers recorded as current by an earlier recompute, and a pipeline whose next recompute waits at `gate`.
+    static func recordedThenGated(_ store: StoreActor, _ defaults: Defaults, shown: Shown, gate: Gate) async -> LedgerPipeline {
+        await pipeline(store, defaults, shown: Shown()).recompute()
+        return pipeline(store, defaults, shown: shown, prices: { _ in await gate.pass(); return MarketPrices() })
+    }
+
+    /// A refresh cut off while it recomputes (iOS ends the background task) has already marked the numbers out of date,
+    /// in the record a relaunch reads.
+    @Test func aRefreshCutOffLeavesTheNumbersMarkedOutOfDate() async throws {
+        let (store, engine) = try await Self.synced()
+        let defaults = Defaults(), shown = Shown(), gate = Gate()
+        let pipeline = await Self.recordedThenGated(store, defaults, shown: shown, gate: gate)
+        #expect(!Self.marked(pipeline, store, defaults))
+        let refresh = Task { await pipeline.refresh(engine, mode: .light, deadline: Self.noon.addingTimeInterval(30)) }
+        await gate.firstInside()
+        #expect(Self.marked(pipeline, store, defaults))
+        await gate.open()
+        _ = await refresh.value
+        #expect(shown.passes.count == 1 && !Self.marked(pipeline, store, defaults))
+    }
+
+    /// A refresh cut off inside the bank sync, after a bank's transactions are saved, leaves the numbers marked. A
+    /// recompute that runs meanwhile doesn't clear the mark for what the sync saves after it read the store.
+    @Test func aRefreshCutOffInTheBankSyncLeavesTheNumbersMarked() async throws {
+        let (store, engine) = try await Self.synced()
+        let defaults = Defaults(), shown = Shown(), gate = SleepGate()
+        let pipeline = Self.pipeline(store, defaults, shown: shown)
+        await pipeline.recompute()
+        let mock = try #require(engine.api as? MockPlaidAPI)
+        // The first bank waits out a rate limit on recurring streams, which come after its transactions.
+        await mock.enqueueFailure(.rateLimited, on: .recurring)
+        let paused = SyncEngine(api: mock, store: store, vault: engine.vault, now: { Self.noon },
+                                sleep: { _ in await gate.wait() })
+        let refresh = Task { await pipeline.refresh(paused, mode: .full, deadline: Self.noon.addingTimeInterval(2)) }
+        while !(await gate.isWaiting) { await Task.yield() }
+        #expect(Self.marked(pipeline, store, defaults))
+        await pipeline.recompute()
+        #expect(!Self.marked(pipeline, store, defaults))
+        await gate.release()
+        _ = await refresh.value
+        #expect(shown.passes.count == 2 && Self.marked(pipeline, store, defaults))
+    }
+
+    /// A pass that read the store before a refresh saved the bank's news can't clear the refresh's mark.
+    @Test func aPassOlderThanTheBanksNewsLeavesTheMark() async throws {
+        let (store, engine) = try await Self.synced()
+        let defaults = Defaults(), shown = Shown(), gate = Gate()
+        let pipeline = await Self.recordedThenGated(store, defaults, shown: shown, gate: gate)
+        let early = Task { await pipeline.recompute() }
+        await gate.firstInside()
+        _ = await pipeline.refresh(engine, mode: .light, deadline: Self.noon.addingTimeInterval(2))
+        await gate.open()
+        await early.value
+        #expect(shown.passes.count == 1 && Self.marked(pipeline, store, defaults))
+    }
+
+    /// A pipeline that keeps no record (the demo's) is never out of date by a record, and records nothing.
     @Test func aPipelineWithoutSettingsKeepsNoRecord() async throws {
         let (store, _) = try await Self.synced()
         let shown = Shown()
         let pipeline = Self.pipeline(store, nil, shown: shown)
         #expect(!pipeline.isStale)
         await pipeline.recompute()
-        pipeline.markStale()
         #expect(!pipeline.isStale && shown.passes.count == 1)
     }
 
@@ -139,10 +229,9 @@ struct LedgerPipelineTests {
         try await edit(store)
         let second = Task { await pipeline.recompute() }
         let third = Task { await pipeline.recompute() }
-        for _ in 0..<20 { await Task.yield() }
+        while pipeline.asked < 3 { await Task.yield() }
         await gate.open()
-        let (a, b, c) = (await first.value, await second.value, await third.value)
-        #expect(a && b && c)
+        _ = (await first.value, await second.value, await third.value)
         #expect(await gate.calls == 2 && shown.passes.count == 2)
 
         try await edit(single)
@@ -165,9 +254,9 @@ struct LedgerPipelineTests {
         let first = Task { await pipeline.recompute() }
         await gate.firstInside()
         let read = Task { try await pipeline.load() }
-        for _ in 0..<20 { await Task.yield() }
+        while pipeline.asked < 2 { await Task.yield() }
         let again = Task { await pipeline.recompute() }
-        for _ in 0..<20 { await Task.yield() }
+        while pipeline.asked < 3 { await Task.yield() }
         await gate.open()
         _ = await first.value
         try await read.value
