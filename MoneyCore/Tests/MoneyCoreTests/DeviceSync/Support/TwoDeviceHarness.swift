@@ -224,7 +224,7 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     func readStateFile() -> DeviceSyncStateRead? { saved.map { .loaded($0) } ?? .missing }
 
     func saveStateFile(_ state: DeviceSyncState) -> Task<Void, Error> {
-        saveState(state)
+        writeStateFile(state)
         return Task {}
     }
 
@@ -246,6 +246,11 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     /// harness's own steps goes through here, so the coordinator always holds what was last written.
     func saveState(_ s: DeviceSyncState) {
         core.state = s
+        writeStateFile(s)
+    }
+
+    /// The state file alone, as the app's storage writes it: the coordinator's memory is the coordinator's to set.
+    func writeStateFile(_ s: DeviceSyncState) {
         if let prev = saved {
             if prev.sessionID != s.sessionID { epochs += 1 }
             if let a = prev.peerSessionID, let b = s.peerSessionID, a != b { epochs += 1 }

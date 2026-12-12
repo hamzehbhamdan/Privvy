@@ -371,6 +371,7 @@ struct DeviceSyncCoordinatorTests {
         worked.peerDeviceID = "sim-mac-a"
         phone.core.commit(worked, since: seq)
         #expect(phone.saved?.peerDeviceID == "sim-mac-a" && phone.saved?.groupNotice == .removed)
+        #expect(same(phone.core.state, phone.saved))
         #expect(phone.core.state?.receivedItemIDs == ["before"])
 
         let (again, seq2) = try #require(phone.core.takeSnapshot())
@@ -379,6 +380,7 @@ struct DeviceSyncCoordinatorTests {
         worked2.peerDeviceID = nil
         try await phone.core.commitNow(worked2, since: seq2)
         #expect(phone.saved?.peerDeviceID == nil && phone.saved?.receivedFrom == "sim-mac-a")
+        #expect(same(phone.core.state, phone.saved))
         #expect(phone.saved?.groupNotice == .removed)
         phone.core.gate.leave()
 
@@ -386,5 +388,12 @@ struct DeviceSyncCoordinatorTests {
         try phone.relaunch()
         _ = phone.core.loadState()
         #expect(phone.core.takeSnapshot() == nil)
+    }
+
+    /// The two states encode alike: memory holds what the file holds.
+    private func same(_ a: DeviceSyncState?, _ b: DeviceSyncState?) -> Bool {
+        let e = JSONEncoder()
+        e.outputFormatting = .sortedKeys
+        return a != nil && (try? e.encode(a)) == (try? e.encode(b))
     }
 }
