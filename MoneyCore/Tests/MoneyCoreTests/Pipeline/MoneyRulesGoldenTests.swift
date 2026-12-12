@@ -54,15 +54,6 @@ struct MoneyRulesGoldenTests {
         let ins = Self.everyKind(try await Self.demo(today: DayKey(2026, 12, 15)).insights)
         let manual = "manual:00000000-0000-0000-0000-00000000CA45"
 
-        let b = ins.netWorthBreakdown()
-        // `.other` accounts count as checking, and manual assets as cash.
-        #expect(b.checking == 1_692_192)
-        #expect(b.savings == 3_508_334)
-        #expect(b.cash == 1_800_000)
-        #expect(b.investments == 6_648_651)
-        #expect(b.owed == 1_456_130)
-        #expect(b.checking + b.savings + b.cash + b.investments - b.owed == ins.netWorthCents)
-
         let p = NetWorthParts.build(ins)
         let groups = (p.assets + p.debts).map { g in "\(g.kind.rawValue) \(g.cents) " + g.lines.map(\.id).joined(separator: ",") }
         // `.other` accounts and manual assets are both other assets; cards and loans are apart.

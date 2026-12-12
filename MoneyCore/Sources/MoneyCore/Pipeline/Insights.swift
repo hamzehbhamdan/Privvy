@@ -65,22 +65,6 @@ public struct Insights: Sendable {
         return accounts + manual
     }
 
-    /// Signed totals by account group for counted accounts, plus manual assets as "Cash".
-    public func netWorthBreakdown() -> (checking: Cents, savings: Cents, cash: Cents, investments: Cents, owed: Cents) {
-        var checking: Cents = 0, savings: Cents = 0, investments: Cents = 0, owed: Cents = 0
-        for a in ledger.accounts where a.includeInNetWorth {
-            let c = a.currentCents ?? 0
-            switch a.kind {
-            case .depository: if a.subtype == "savings" || a.subtype == "money market" || a.subtype == "cd" { savings += c } else { checking += c }
-            case .credit, .loan: owed += c
-            case .investment: investments += c
-            case .other: checking += c
-            }
-        }
-        let cash = ledger.manualAssets.filter(\.includeInNetWorth).reduce(Cents(0)) { $0 + $1.valueCents }
-        return (checking, savings, cash, investments, owed)
-    }
-
     public func netWorthPoints(range: NetWorthRange) -> [NetWorthDay] {
         NetWorthSeries.downsample(netWorthDays, range: range, today: today)
     }

@@ -53,11 +53,8 @@ import Testing
         #expect(Set(items.map(\.id)).count == items.count)
     }
 
-    @Test func netWorthViewsAgree() async throws {
+    @Test func netWorthChartEndsAtTheTotal() async throws {
         let insights = try await Self.demoInsights()
-        let b = insights.netWorthBreakdown()
-        let total = b.checking + b.savings + b.cash + b.investments - b.owed
-        #expect(total == insights.netWorthCents)
         for range in [NetWorthRange.oneWeek, .oneMonth, .threeMonths, .oneYear, .all] {
             let points = insights.netWorthPoints(range: range)
             #expect(!points.isEmpty)
