@@ -36,10 +36,9 @@ struct RuleEditorSheet: View {
         let isMerchant = r?.matchKind == .merchantEquals || r?.matchKind == .merchantContains
         _text = State(initialValue: isMerchant ? r?.matchValue ?? "" : "")
         let range = r?.matchKind == .amountRange ? r.flatMap { Categorizer.parseAmountRange($0.matchValue) } : nil
-        func dollars(_ c: Cents) -> String { c % 100 == 0 ? String(c / 100) : String(format: "%.2f", Double(c) / 100) }
-        _minText = State(initialValue: range.map { dollars($0.lowerBound) } ?? "")
+        _minText = State(initialValue: range.map { MoneyFormat.typed($0.lowerBound) } ?? "")
         // An empty "To" field means no upper limit (stored as $1,000,000).
-        _maxText = State(initialValue: range.flatMap { $0.upperBound >= 100_000_000 ? nil : dollars($0.upperBound) } ?? "")
+        _maxText = State(initialValue: range.flatMap { $0.upperBound >= 100_000_000 ? nil : MoneyFormat.typed($0.upperBound) } ?? "")
         _pfc = State(initialValue: r?.matchKind == .pfcDetailed ? r?.matchValue ?? "" : CategoryMap.allDetailedValues.first ?? "")
         _account = State(initialValue: r?.matchKind == .account ? r?.matchValue ?? "" : "")
         _category = State(initialValue: r?.categoryID ?? .dining)

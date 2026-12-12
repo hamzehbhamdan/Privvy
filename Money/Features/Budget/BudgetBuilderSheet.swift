@@ -58,7 +58,7 @@ struct BudgetBuilderSheet: View {
             guard !loaded else { return }
             loaded = true
             let saved = currentPlan.savingsGoalCents
-            if saved > 0 { savingsText = String(saved / 100) }
+            if saved > 0 { savingsText = MoneyFormat.typed(saved) }
             if inputs.takeHomeCents == 0 { source = .custom }
         }
     }

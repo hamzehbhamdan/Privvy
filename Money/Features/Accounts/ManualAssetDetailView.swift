@@ -208,10 +208,7 @@ private struct ManualValueSheet: View {
             }
             .onAppear {
                 if let day = draft.day { date = ManualAssetDays.date(day) }
-                if let c = draft.cents {
-                    value = MoneyFormat.string(c, showCents: c % 100 != 0).replacingOccurrences(of: "$", with: "")
-                        .replacingOccurrences(of: ",", with: "")
-                }
+                if let c = draft.cents { value = MoneyFormat.typed(c) }
             }
         }
         .presentationDetents([.medium])

@@ -22,6 +22,14 @@ public enum MoneyFormat {
         return signed ? "+" + body : body
     }
 
+    /// An amount as a field shows it to edit: "1234.50", "1200" for whole dollars, "-3.07". No symbol, grouping or
+    /// locale, so `Cents(dollars:)` reads it back as the same cents on any device.
+    public static func typed(_ cents: Cents) -> String {
+        let sign = cents < 0 ? "-" : ""
+        let whole = cents.magnitude / 100, frac = cents.magnitude % 100
+        return frac == 0 ? "\(sign)\(whole)" : "\(sign)\(whole).\(frac < 10 ? "0" : "")\(frac)"
+    }
+
     /// A transaction as lists show it, from its Plaid-sign amount: money in with a plus ("+$2,900.00"), money out
     /// without a sign ("$12.00").
     public static func transaction(_ amountCents: Cents, locale: Locale = .current) -> String {

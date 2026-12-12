@@ -74,6 +74,22 @@ import Foundation
         #expect(Cents(dollars: "1,") == 100)
     }
 
+    /// A field prefilled with an amount to edit (a manual asset's value, a rule's range, the plan's savings goal) reads
+    /// back as the same cents on any device: no symbol, grouping or locale, and the cents kept.
+    @Test func aPrefilledAmountReadsBackTheSame() {
+        #expect(MoneyFormat.typed(123_450) == "1234.50")
+        #expect(MoneyFormat.typed(120_000) == "1200")
+        #expect(MoneyFormat.typed(-307) == "-3.07")
+        #expect(MoneyFormat.typed(5) == "0.05")
+        for cents: Cents in [0, 5, 50, 99, 100, 15_050, 123_450, 100_000_000, 999_999_999_999_99, -307, -100] {
+            #expect(Cents(dollars: MoneyFormat.typed(cents)) == cents, "\(cents)")
+        }
+        // What the manual-asset prefill did before: a decimal-comma locale's currency text isn't read back as the value.
+        let french = MoneyFormat.string(123_450, locale: Locale(identifier: "fr_CA"))
+            .replacingOccurrences(of: "$", with: "").replacingOccurrences(of: ",", with: "")
+        #expect(Cents(dollars: french) != 123_450)
+    }
+
     /// An amount that could be read two ways is not an amount (the field shows it as invalid), never a wrong number:
     /// a comma after the point, or commas that don't group thousands. The other readings stay as they were.
     @Test func refusesAnAmountThatReadsTwoWays() {
