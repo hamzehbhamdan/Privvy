@@ -33,4 +33,42 @@ extension DeviceSyncCoordinatorTests {
         #expect(world.cloud.epoch(of: after.groupID) == after.epoch)
         #expect(queue.pending.send && !phone.core.gate.isBusy)
     }
+
+    /// The recovery key on the main in iCloud: a key made and shown changes nothing until its last group of four is
+    /// typed back; then the group is rekeyed with it, the new epoch's seals go up and a send is asked for. A wrong last
+    /// group changes nothing. Off is a rekey without it, its seals owed for deletion and gone. A member makes no key,
+    /// and has nothing to turn off.
+    @Test func recoveryKeyChangesTheGroupOnlyOnceConfirmed() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
+        let (phone, mac) = (world.phone, world.mac)
+        let before = try #require(world.group(phone))
+        let queue = Self.idleQueue(phone)
+        #expect(throws: DeviceSyncError.notInGroup) { try mac.core.makeRecoveryKey() }
+
+        let key = try phone.core.makeRecoveryKey()
+        let wrong = String(key.lastGroup.reversed()) == key.lastGroup ? "ZZZZ" : String(key.lastGroup.reversed())
+        #expect(try await !phone.core.confirmRecovery(lastGroup: wrong))
+        #expect(world.group(phone) == before && queue.pending.isEmpty && phone.core.pendingRecoveryKey != nil)
+
+        #expect(try await phone.core.confirmRecovery(lastGroup: key.lastGroup))
+        let on = try #require(world.group(phone))
+        let publicKey = try key.publicKey()
+        #expect(on.epoch == before.epoch + 1 && on.recoveryKey == publicKey)
+        #expect(try phone.keyring.load()?.recoveryMAC != nil && phone.core.pendingRecoveryKey == nil)
+        #expect(phone.core.state?.recoverySealsSaved == DeviceSyncCoordinator.epochName(on))
+        #expect(world.cloud.epoch(of: on.groupID) == on.epoch && world.cloud.recovery(of: on.groupID) != nil)
+        #expect(queue.pending.send)
+        await #expect(throws: DeviceSyncError.notInGroup) { try await phone.core.confirmRecovery(lastGroup: key.lastGroup) }
+
+        let macGroup = world.group(mac)
+        await mac.core.turnOffRecovery()
+        #expect(world.group(mac) == macGroup)
+        phone.heard = []
+        await phone.core.turnOffRecovery()
+        let off = try #require(world.group(phone))
+        #expect(off.epoch == on.epoch + 1 && off.recoveryKey == nil)
+        #expect(try phone.keyring.load()?.recoveryMAC == nil)
+        #expect(phone.heard.contains(.recoverySealsOwed) && world.cloud.recovery(of: off.groupID) == nil)
+        #expect(world.cloud.epoch(of: off.groupID) == off.epoch && !phone.core.gate.isBusy)
+    }
 }

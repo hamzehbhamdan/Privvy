@@ -6,13 +6,7 @@ import SwiftUI
 //
 // The recovery key is a secret. It is shown once, on screen only: never copied, saved, logged or put in an
 // accessibility label beyond what VoiceOver reads to the person. What the screen holds of it lives in `@State` that is
-// cleared when the screen goes away, and the controller's copy is dropped then too
-// (`discardPendingRecoveryKey`).
-
-extension DeviceSyncController {
-    /// The key made for "Turn on" or "Make a new key" but never confirmed goes: the old state stays as it was.
-    func discardPendingRecoveryKey() { pendingRecoveryKey = nil }
-}
+// cleared when the screen goes away, and the coordinator's copy (`pendingRecoveryKey`) is dropped then too.
 
 /// The recovery key's own screen: off, on, the key shown once with its confirmation, "Make a new key" and "Turn off".
 struct DeviceSyncRecoveryView: View {
@@ -115,7 +109,7 @@ struct DeviceSyncRecoveryView: View {
         Task {
             defer { working = false }
             do {
-                let key = sync.isRecoveryOn ? try await sync.newRecoveryKey() : try await sync.turnOnRecovery()
+                let key = try sync.core.makeRecoveryKey()
                 shown = key.displayText
             } catch {
                 self.error = DeviceSyncController.sentence(for: error, during: .syncing)
@@ -145,7 +139,7 @@ struct DeviceSyncRecoveryView: View {
         error = nil
         working = true
         Task {
-            await sync.turnOffRecovery()
+            await sync.core.turnOffRecovery()
             working = false
         }
     }
@@ -154,7 +148,8 @@ struct DeviceSyncRecoveryView: View {
     private func clear() {
         shown = nil
         lastGroup = ""
-        app.deviceSync.discardPendingRecoveryKey()
+        // A key made for "Turn on" or "Make a new key" but never confirmed goes: the old state stays as it was.
+        app.deviceSync.core.pendingRecoveryKey = nil
     }
 }
 

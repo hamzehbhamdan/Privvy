@@ -46,7 +46,7 @@ extension DeviceSyncController {
             a.deviceID == group?.mainID || (b.deviceID != group?.mainID && a.joinedAt < b.joinedAt)
         }
         if members != listed { members = listed }
-        let main = group != nil && group?.mainID == k?.identity.deviceID && k?.signer != nil
+        let main = core.isMain
         if isMain != main { isMain = main }
         let sealsSaved = !main || group.map { saved?.recoverySealsSaved == DeviceSyncCoordinator.epochName($0) } ?? true
         if recoverySaved != sealsSaved { recoverySaved = sealsSaved }

@@ -22,8 +22,8 @@ extension DeviceSyncCoordinator {
     public func turnOn(_ newMode: DeviceSyncMode) async -> TurnOnOutcome {
         let turningOn = mode == .off
         if mode == .iCloud {
-            guard let transports, await transports.turnRecoveryOffToLeaveICloud() else { return .stayed }
-            await transports.leaveICloud()
+            guard await turnRecoveryOff() else { return .stayed }
+            await transports?.leaveICloud()
         }
         transports?.stopListener()
         guard loadState() != nil else { return .notReady }
@@ -57,6 +57,7 @@ extension DeviceSyncCoordinator {
         cycleHost?.stopAskingForCycles()
         await leaveGroup(publishClose: publishClose)
         if mode == .iCloud { await transports?.leaveICloud() }
+        pendingRecoveryKey = nil
         screen?.syncIsTurningOff()
         saveMode(.off)
         transports?.stopListener()

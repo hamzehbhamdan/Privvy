@@ -103,7 +103,6 @@ extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
     func syncIsTurningOff() {
         oldCopyPrompt = nil
         offerNewRecoveryKey = false
-        pendingRecoveryKey = nil
     }
 
     func syncWasTurnedOff() {

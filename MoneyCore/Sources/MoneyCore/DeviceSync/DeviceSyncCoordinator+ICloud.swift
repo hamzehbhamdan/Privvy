@@ -300,15 +300,18 @@ extension DeviceSyncCoordinator {
         }
     }
 
-    /// A bank linked or unlinked on the main with the recovery key on, in iCloud: what iCloud holds is out of date, so
-    /// the recovery row says the key isn't saved until the seals go up again, now (with a transport) or in the next
-    /// cycle's republish.
-    public func bankLoginsChanged(_ t: (any DeviceSyncICloud)?) async {
-        guard mode == .iCloud, let k = keyring, let g = k.group, g.mainID == k.identity.deviceID, g.recoveryKey != nil
-        else { return }
+    /// A bank linked or unlinked on the main with the recovery key on, in iCloud, with the gate held: what iCloud holds
+    /// is out of date, so the recovery row says the key isn't saved until the seals go up again (with this epoch's
+    /// sync key seal, as the two always go together), now (with a transport) or in the next cycle's republish.
+    public func bankLoginsChanged() async {
+        // Checked before waiting for the gate too, so a bank linked with the key off never waits on a cycle.
+        let sealed = { self.mode == .iCloud && self.isMain && self.keyring?.group?.recoveryKey != nil }
+        guard sealed(), await gate.enter() else { return }
+        defer { gate.leave() }
+        guard sealed() else { return }
         iCloudRun.sealsPublishedIn = nil
         if state?.recoverySealsSaved != nil { changeOutside { $0.recoverySealsSaved = nil } }
-        if let t { await publishRecoverySeals(t) }
+        if let t = transports?.iCloud(evenIfOff: false) { await publishRecoverySeals(t) }
     }
 
     // MARK: Deletes owed in iCloud

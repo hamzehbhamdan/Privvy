@@ -148,9 +148,6 @@ public protocol DeviceSyncICloudSide: AnyObject {
     /// deletes still owed after this device left iCloud). Nil where sync never reaches iCloud (a demo, the sync test
     /// profile).
     func iCloud(evenIfOff: Bool) -> (any DeviceSyncICloud)?
-    /// Before leaving iCloud for another transport: the main's recovery key goes off (its seals are iCloud's only).
-    /// False if it's still on, so iCloud isn't left.
-    func turnRecoveryOffToLeaveICloud() async -> Bool
     /// This device's own bundles come down from iCloud, and the iCloud transport stops.
     func leaveICloud() async
     /// A group's recovery seals must go from iCloud: owed (saved, with the account they're in) first, then tried now.
@@ -284,6 +281,8 @@ public final class DeviceSyncCoordinator {
     @ObservationIgnored public var iCloudRun = ICloudRun()
     /// A bundle of the group in a newer format was seen in iCloud, and the problem line says to update.
     @ObservationIgnored var newerFormatSeen = false
+    /// A recovery key made and shown, waiting for `confirmRecovery(lastGroup:)` before the group changes.
+    @ObservationIgnored public var pendingRecoveryKey: RecoveryKey?
 
     /// `mode` is the one kept from the last run.
     public init(role: DeviceRole, canHoldBankLinks: Bool, keyrings: any SyncKeyringStore,

@@ -171,8 +171,6 @@ final class DeviceSyncController {
     @ObservationIgnored var switchedFromAccount: String?
     /// The account signed out of (while `iCloudSignedOut`): deletes owed meanwhile (Off) belong to it.
     @ObservationIgnored var signedOutFrom: String?
-    /// A recovery key turned on and shown, waiting for `confirmRecovery(lastGroup:)` before the group changes.
-    @ObservationIgnored var pendingRecoveryKey: RecoveryKey?
     /// Old copies the person chose to keep, not offered again this run (group IDs in hex).
     @ObservationIgnored var oldCopiesKept: Set<String> = []
     @ObservationIgnored var listener: NearbyListener?

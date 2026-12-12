@@ -58,7 +58,7 @@ extension DeviceSyncCoordinatorTests {
         let main = world.phone
         main.keyring.failSaves = true
         let error = await #expect(throws: SimViolation.self) { try await world.turnOn(main, .nearby) }
-        #expect(error?.description.contains("turning the recovery key off to leave iCloud") == true)
+        #expect(error?.description.contains("its recovery key couldn't be turned off: [\"group: ") == true)
         #expect(main.mode == .iCloud && main.takeFailures().isEmpty)
     }
 

@@ -91,7 +91,7 @@ extension DeviceSyncCoordinatorTests {
 
         phone.iCloud.world = nil
         phone.heard = []
-        await phone.core.bankLoginsChanged(phone.iCloud)
+        await phone.core.bankLoginsChanged()
         #expect(phone.core.state?.recoverySealsSaved == nil && phone.core.iCloudRun.sealsPublishedIn == nil)
         #expect(phone.heard.contains(.recoverySeals(saved: false)) && phone.takeFailures().count == 1)
 

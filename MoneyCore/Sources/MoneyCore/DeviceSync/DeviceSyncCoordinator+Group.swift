@@ -204,6 +204,65 @@ extension DeviceSyncCoordinator {
         return .removed
     }
 
+    // MARK: The recovery key (design §8)
+
+    /// This device signs its group's epochs (as the keyring was last read): it adds and removes devices, and only it
+    /// turns the recovery key on or off.
+    public var isMain: Bool {
+        guard let k = keyring, let g = k.group else { return false }
+        return g.mainID == k.identity.deviceID && k.signer != nil
+    }
+
+    /// A new recovery key to show once, turning it on or in place of the one on. The group doesn't change until the
+    /// person types its last group of four (`confirmRecovery(lastGroup:)`). Only the main, in iCloud mode.
+    public func makeRecoveryKey() throws -> RecoveryKey {
+        guard let host, !host.isDemo, mode == .iCloud, isMain else { throw DeviceSyncError.notInGroup }
+        let key = try RecoveryKey.make()
+        pendingRecoveryKey = key
+        return key
+    }
+
+    /// The person typed the shown key's last group of four. If it matches, with the gate held, the group is rekeyed
+    /// with the key's public half (its MAC key in the same keyring write), and the new epoch goes up with both seals: a
+    /// new key replaces the old one, which opens nothing new. False, and nothing changes, if it doesn't match.
+    public func confirmRecovery(lastGroup typed: String) async throws -> Bool {
+        guard let key = pendingRecoveryKey else { throw DeviceSyncError.notInGroup }
+        guard key.confirms(typed) else { return false }
+        guard await gate.enter() else { throw DeviceSyncError.cancelled }
+        defer { gate.leave() }
+        guard mode == .iCloud, isMain else { throw DeviceSyncError.notInGroup }
+        try rekey(recovery: .on(key))
+        pendingRecoveryKey = nil
+        await publishNewEpoch()
+        return true
+    }
+
+    /// The recovery key off, with the gate held (`turnRecoveryOff`).
+    public func turnOffRecovery() async {
+        guard await gate.enter() else { return }
+        await turnRecoveryOff()
+        gate.leave()
+    }
+
+    /// The recovery key goes off, the gate held: a rekey without it (its MAC key goes in the same write), its seals owed
+    /// for deletion from iCloud whatever the new epoch did, and the new epoch published. A key shown and not confirmed
+    /// goes too. False if the main's key is still on (the rekey couldn't be saved): leaving iCloud then stops, so its
+    /// seals are never left behind with the key on. A member has nothing to turn off (the seals are the main's).
+    @discardableResult
+    func turnRecoveryOff() async -> Bool {
+        pendingRecoveryKey = nil
+        guard isMain, let g = keyring?.group, g.recoveryKey != nil else { return true }
+        do {
+            try rekey(recovery: .off)
+        } catch {
+            screen?.failed(error, in: .group)
+            return false
+        }
+        await transports?.oweRecoverySeals(of: g.groupID)
+        await publishNewEpoch()
+        return true
+    }
+
     // MARK: What the group says
 
     /// One epoch record from the main, through `SyncGroup.accept`: a newer epoch is saved; a close or a removal is saved

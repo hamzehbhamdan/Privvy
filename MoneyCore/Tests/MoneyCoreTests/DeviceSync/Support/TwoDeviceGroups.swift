@@ -218,30 +218,22 @@ extension SimWorld {
             throw fail("\(main.label) couldn't remove \(id)")
         }
         secrets.add(g.syncKey.withUnsafeBytes { Data($0) }, kind: "a sync key")
-        let failures = await main.takeFailures()
-        if !failures.isEmpty { throw fail("\(main.label) removed a member with steps that failed: \(failures)") }
+        try await stopOnFailures(main, "removed a member")
     }
 
-    /// A full rekey on the main (same members, same recovery key), published unless `publish` is false (the main
-    /// stopped right after saving it).
+    /// A full rekey on the main (same members, same recovery key: the coordinator's `rekey(recovery: .keep)`),
+    /// published unless `publish` is false (the main stopped right after saving it).
     func rekey(_ d: SimDevice, publish: Bool = true) async throws {
-        try await rekey(d, recovery: .keep, publish: publish)
+        try await d.rekey(recovery: .keep)
+        try noteRekey(d)
+        if publish { try await publishEpoch(d) }
     }
 
-    typealias RecoveryChange = DeviceSyncCoordinator.RecoveryChange
-
-    /// The coordinator's `rekey(recovery:)` on the main, then what the main does next: with the recovery key turned
-    /// off its seals are owed for deletion, and the new epoch is published unless `publish` is false.
-    func rekey(_ d: SimDevice, recovery: RecoveryChange, publish: Bool) async throws {
-        try await d.rekey(recovery: recovery)
+    /// `d` rekeyed: its new sync key joins the secrets the check looks for.
+    func noteRekey(_ d: SimDevice) throws {
         guard let next = group(d) else { throw fail("\(d.label) rekeyed and has no group") }
         secrets.add(next.syncKey.withUnsafeBytes { Data($0) }, kind: "a sync key")
         note("\(d.label) rekeys the group to epoch \(next.epoch)")
-        if case .off = recovery {
-            let hex = ICloudRecords2.hex(next.groupID)
-            await owe(d, .recoverySeals, hex)
-        }
-        if publish { try await publishEpoch(d) }
     }
 
     // MARK: Off's close
@@ -278,8 +270,7 @@ extension SimWorld {
     /// The coordinator's `publishEpoch`, which may fail: then the run stops.
     func publishEpoch(_ d: SimDevice) async throws {
         await d.core.publishEpoch(d.iCloud)
-        let failures = await d.takeFailures()
-        if !failures.isEmpty { throw fail("\(d.label) published its epoch with steps that failed: \(failures)") }
+        try await stopOnFailures(d, "published its epoch")
     }
 
     // MARK: Deletes still owed in iCloud (Task 16, fix round 1)
@@ -359,29 +350,40 @@ extension SimWorld {
 
     // MARK: The recovery key (iCloud only)
 
-    /// Turning the recovery key on: a full rekey with its public key, and the seals of the new epoch published.
+    /// Turning the recovery key on, or a new one: the main's coordinator makes a key, the person types its last group
+    /// back (`confirmRecovery`), and the group is rekeyed with it, the new epoch's seals published.
     func turnOnRecovery() async throws -> RecoveryKey {
         guard let main = await mainDevice() else { throw fail("no main to turn the recovery key on") }
-        let key = try RecoveryKey.make()
+        let key = try await main.core.makeRecoveryKey()
         secrets.add(key.seed, kind: "a recovery seed")
-        try await rekey(main, recovery: .on(key), publish: true)
+        guard try await main.core.confirmRecovery(lastGroup: key.lastGroup) else { throw fail("the key's last group didn't match") }
+        try noteRekey(main)
+        try await stopOnFailures(main, "turned the recovery key on")
         return key
-    }
-
-    /// `bankLoginsChanged`: a bank linked or unlinked on the main, with the recovery key on, seals the logins again.
-    func bankLoginsChanged(_ d: SimDevice) async throws {
-        await d.core.bankLoginsChanged(d.iCloud)
-        let failures = await d.takeFailures()
-        if !failures.isEmpty { throw fail("\(d.label) sealed its bank logins again with steps that failed: \(failures)") }
     }
 
     /// A new key: the same as turning it on again.
     func newRecoveryKey() async throws -> RecoveryKey { try await turnOnRecovery() }
 
-    /// Off: a full rekey without it, and both recovery records go.
+    /// The coordinator's `bankLoginsChanged`: a bank linked or unlinked on the main, with the recovery key on, seals
+    /// the logins again.
+    func bankLoginsChanged(_ d: SimDevice) async throws {
+        await d.core.bankLoginsChanged()
+        try await stopOnFailures(d, "sealed its bank logins again")
+    }
+
+    /// The coordinator's `turnOffRecovery` on the main: a full rekey without it, and both recovery records go.
     func turnOffRecovery() async throws {
         guard let main = await mainDevice() else { throw fail("no main to turn the recovery key off") }
-        try await rekey(main, recovery: .off, publish: true)
+        await main.core.turnOffRecovery()
+        try noteRekey(main)
+        try await stopOnFailures(main, "turned the recovery key off")
+    }
+
+    /// A step on `d` that failed stops the run.
+    func stopOnFailures(_ d: SimDevice, _ what: String) async throws {
+        let failures = await d.takeFailures()
+        if !failures.isEmpty { throw fail("\(d.label) \(what) with steps that failed: \(failures)") }
     }
 
     /// A new iPhone restores with the recovery key (design §8):

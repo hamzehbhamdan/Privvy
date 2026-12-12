@@ -107,13 +107,6 @@ extension DeviceSyncController {
         #endif
     }
 
-    /// Leaving iCloud for Nearby: the main's recovery key goes off first, with its rekey (its seals are iCloud's only,
-    /// §8). False if it couldn't be turned off: iCloud isn't left, so its seals never stay with the key on.
-    func turnRecoveryOffToLeaveICloud() async -> Bool {
-        guard isRecoveryOn else { return true }
-        return await turnOffRecoveryHoldingGate()
-    }
-
     /// Leaving iCloud: this device's own bundles come down (never the group's epoch record or seals, so the "seen"
     /// memory stays and coming back checks it), and the transport stops. If iCloud can't be reached, its local files are
     /// deleted instead, so turning iCloud on again starts with a full fetch; the bundles stay owed.

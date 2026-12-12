@@ -5,10 +5,9 @@ import os
 
 private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 
-/// The recovery key and the restore (design §8), as Task 13's simulation runs them (`turnOnRecovery`,
-/// `bankLoginsChanged`, `turnOffRecovery`, `restoreOnNewPhone`, `deleteOldCopy`). Only the main turns the key on or off,
-/// only in iCloud mode; every change is a full rekey, its MAC key written in the same keyring write as its public key
-/// (`rekey(recovery:)`), and every epoch's two seals go up together (`publishRecoverySeals`).
+/// The recovery key and the restore (design §8). Turning the key on or off is the coordinator's
+/// (`DeviceSyncCoordinator.makeRecoveryKey`, `confirmRecovery`, `turnOffRecovery`): only the main, only in iCloud mode,
+/// every change a full rekey. Here is what the screen shows of it.
 extension DeviceSyncController {
     /// This device's group has a recovery key.
     var isRecoveryOn: Bool { keyring?.group?.recoveryKey != nil }
@@ -43,71 +42,14 @@ extension DeviceSyncController {
         return keyring?.group == nil
     }
 
-    // MARK: Turning it on, a new one, off
+    // MARK: Confirming a new key
 
-    /// A new recovery key, to show once. The group doesn't change until the person types its last group of four
-    /// (`confirmRecovery(lastGroup:)`). Only the main, in iCloud mode.
-    func turnOnRecovery() async throws -> RecoveryKey {
-        guard let app, !app.isDemo, mode == .iCloud, isMain else { throw DeviceSyncError.notInGroup }
-        let key = try RecoveryKey.make()
-        pendingRecoveryKey = key
-        return key
-    }
-
-    /// A new key in place of the one on: made and shown the same way, and it replaces the old one only once confirmed,
-    /// with a rekey (so the old key opens nothing new, and its seals are replaced).
-    func newRecoveryKey() async throws -> RecoveryKey {
-        try await turnOnRecovery()
-    }
-
-    /// The person typed the shown key's last group of four. If it matches, the group is rekeyed with the key's public
-    /// half (its MAC key in the same keyring write), the new epoch goes up with both seals, and this device's bundle
-    /// goes up again under the new key. False, and nothing changes, if it doesn't match.
+    /// `DeviceSyncCoordinator.confirmRecovery`: once it went through, the offer of a new key after a restore goes.
     @discardableResult
     func confirmRecovery(lastGroup typed: String) async throws -> Bool {
-        guard let key = pendingRecoveryKey else { throw DeviceSyncError.notInGroup }
-        guard key.confirms(typed) else { return false }
-        guard await gate.enter() else { throw DeviceSyncError.cancelled }
-        defer { gate.leave() }
-        guard mode == .iCloud, isMain else { throw DeviceSyncError.notInGroup }
-        try core.rekey(recovery: .on(key))
-        pendingRecoveryKey = nil
+        guard try await core.confirmRecovery(lastGroup: typed) else { return false }
         offerNewRecoveryKey = false
-        await core.publishNewEpoch()
         return true
-    }
-
-    /// Off: a rekey without it (its MAC key goes in the same write), and both seals are deleted from iCloud.
-    func turnOffRecovery() async {
-        guard await gate.enter() else { return }
-        await turnOffRecoveryHoldingGate()
-        gate.leave()
-    }
-
-    /// False if the main's key is still on (the rekey couldn't be saved): leaving iCloud then stops, so its seals are
-    /// never left behind with the key still on. A member has nothing to turn off (the seals are the main's).
-    @discardableResult
-    func turnOffRecoveryHoldingGate() async -> Bool {
-        pendingRecoveryKey = nil
-        guard isMain, isRecoveryOn, let g = keyring?.group else { return true }
-        do {
-            try core.rekey(recovery: .off)
-        } catch {
-            failed(error, in: .group)
-            return false
-        }
-        // The seals go whatever the new epoch did: owed until iCloud confirms, after leaving iCloud too.
-        await oweRecoverySeals(of: g.groupID)
-        await core.publishNewEpoch()
-        return true
-    }
-
-    /// A bank linked or unlinked on the main, with the recovery key on: the bank logins are sealed again (with this
-    /// epoch's sync key seal, as the two always go together).
-    func bankLoginsChanged() async {
-        guard mode == .iCloud, isMain, isRecoveryOn, await gate.enter() else { return }
-        defer { gate.leave() }
-        await core.bankLoginsChanged(ensureTransport())
     }
 
     // MARK: Restore

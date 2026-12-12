@@ -218,21 +218,6 @@ final class SimWorld: @unchecked Sendable {
         noteGroupStarted(d, since: before)
     }
 
-    /// The controller's `turnRecoveryOffToLeaveICloud`: on the main with the recovery key on, its
-    /// `turnOffRecoveryHoldingGate` (a rekey without the key, its seals owed, the epoch published). False if the rekey
-    /// couldn't be made.
-    func turnRecoveryOffToLeaveICloud(_ d: SimDevice) async -> Bool {
-        guard let k = try? d.keyring.load(), let g = k.group, k.signer != nil, g.mainID == k.identity.deviceID,
-              g.recoveryKey != nil else { return true }
-        do {
-            try await rekey(d, recovery: .off, publish: true)
-        } catch {
-            await d.recordFailure("turning the recovery key off to leave iCloud: \(error)")
-            return false
-        }
-        return true
-    }
-
     /// Off: the coordinator's `turnOff` (its group step first, `leaveGroup`: on the main it closes, on a member it's
     /// Leave, and the keyring goes either way; then `leaveICloud`; then everything else starts over). The main's memory
     /// of the epoch record it published goes with the group. Without `publishClose` (the app's Off for a switched
