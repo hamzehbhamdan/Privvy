@@ -91,8 +91,8 @@ extension DeviceSyncCoordinatorTests {
             DeviceSyncBundle(deviceID: engine, role: .phone, createdAt: time.clock, owned: [:], bank: BankData(),
                              edits: [], removals: [])
         }
-        mac.enqueue(bundle(from: "sim-iphone-old"))
-        mac.enqueue(bundle(from: "sim-iphone-a"))
+        mac.core.queue(bundle(from: "sim-iphone-old"))
+        mac.core.queue(bundle(from: "sim-iphone-a"))
         await mac.core.settleJoin(mKept, other: pk.identity.deviceID, showed: true)
         #expect(mac.inbox.map(\.deviceID) == ["sim-iphone-a"])
         #expect(mac.core.state?.groupNotice == nil && mac.core.state?.peerDeviceID == nil)

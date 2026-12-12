@@ -96,7 +96,7 @@ extension DeviceSyncCoordinator {
         if state?.groupNotice != nil { changeOutside { $0.groupNotice = nil } }
         peerGate.reset()
         peerView = DeviceSyncPeerView()
-        cycleHost?.dropInbox(except: Set(k.group?.members.map(\.engineID) ?? []))
+        dropInbox(except: Set(k.group?.members.map(\.engineID) ?? []))
         guard let g = k.group, let otherID, let other = g.member(otherID), let s = loadState() else { return }
         if showed {
             if SyncGroupRules.afterJoin(state: s, other: other, showed: true) == .letPeerGo {
@@ -118,7 +118,7 @@ extension DeviceSyncCoordinator {
     func startOverRecords() async {
         if mode == .iCloud { await transports?.leaveICloud() }
         peerGate.reset()
-        cycleHost?.dropInbox(except: [])
+        dropInbox(except: [])
         peerView = DeviceSyncPeerView()
         screen?.strayDeviceIsForgotten()
         resetState()

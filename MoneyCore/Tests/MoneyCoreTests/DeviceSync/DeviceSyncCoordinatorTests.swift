@@ -472,7 +472,7 @@ struct DeviceSyncCoordinatorTests {
         #expect(try await phone.core.settle())
         #expect(phone.version(.state) == writes && phone.journal == nil)
 
-        phone.enqueue(bundle)
+        phone.core.queue(bundle)
         phone.failNextStateSave = true
         guard case .failed = await phone.core.mergeArrived() else { Issue.record("not failed"); return }
         let journal = try #require(phone.journal)
@@ -620,7 +620,7 @@ struct DeviceSyncCoordinatorTests {
         let prepared = try await DeviceSyncApply.prepare(mac.loadState(), io: mac.io, now: time.clock)
         mac.saveState(prepared.state)
 
-        phone.enqueue(prepared.bundle)
+        phone.core.queue(prepared.bundle)
         guard case .nothing = await phone.core.mergeArrived() else { Issue.record("merged with sync off"); return }
         #expect(phone.inbox.count == 1)
 
@@ -631,7 +631,7 @@ struct DeviceSyncCoordinatorTests {
         #expect(phone.inbox.isEmpty && phone.saved?.firstSyncAt == nil)
 
         phone.core.changeOutside { $0.peerDeviceID = nil }
-        phone.enqueue(prepared.bundle)
+        phone.core.queue(prepared.bundle)
         phone.landEditBeforeNextWrite { store in try await store.setTransactionNote(id: "txn-1", note: "Test note") }
         phone.heard = []
         guard case .merged(let merged, let remote, let taken) = await phone.core.mergeArrived() else {
@@ -652,7 +652,7 @@ struct DeviceSyncCoordinatorTests {
     /// kept, and every edit kept.
     @Test func mergeArrivedFailsOrIsPutOffAndKeepsTheBundle() async throws {
         let (phone, bundle) = try await Self.bundleFromTheMac()
-        phone.enqueue(bundle)
+        phone.core.queue(bundle)
         phone.landEditBeforeNextWrite { _ in throw DeviceSyncError.filesUnavailable }
         guard case .failed = await phone.core.mergeArrived() else { Issue.record("not failed"); return }
         #expect(phone.inbox.count == 1)
@@ -661,7 +661,7 @@ struct DeviceSyncCoordinatorTests {
         #expect(try await phone.export().transactions.contains { $0.id == "txn-2" })
 
         let (other, next) = try await Self.bundleFromTheMac()
-        other.enqueue(next)
+        other.core.queue(next)
         let notes = SimNotes()
         other.setMergeAttempt {
             let text = notes.next()
@@ -680,7 +680,7 @@ struct DeviceSyncCoordinatorTests {
     /// merged: the bundle kept, the edit kept.
     @Test func aMergeStopsInADemoOrOnceTheAppStopsCycles() async throws {
         let (phone, bundle) = try await Self.bundleFromTheMac()
-        phone.enqueue(bundle)
+        phone.core.queue(bundle)
         phone.isDemo = true
         #expect(!phone.core.canRun)
         guard case .nothing = await phone.core.mergeArrived() else { Issue.record("merged in a demo"); return }

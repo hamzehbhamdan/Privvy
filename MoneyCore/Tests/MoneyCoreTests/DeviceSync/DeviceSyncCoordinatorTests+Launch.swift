@@ -12,7 +12,7 @@ extension DeviceSyncCoordinatorTests {
         let (phone, bundle) = try await Self.bundleFromTheMac()
         #expect(await phone.core.settleAtLaunch() == nil)
 
-        phone.enqueue(bundle)
+        phone.core.queue(bundle)
         phone.failNextStateSave = true
         guard case .failed = await phone.core.mergeArrived() else { Issue.record("not failed"); return }
         #expect(phone.journal?.after.receivedItemIDs == ["import:1"] && phone.saved?.peerDeviceID == nil)
@@ -31,7 +31,7 @@ extension DeviceSyncCoordinatorTests {
         phone.core.gate.leave()
 
         let (again, sent) = try await Self.bundleFromTheMac()
-        again.enqueue(sent)
+        again.core.queue(sent)
         again.failNextStateSave = true
         guard case .failed = await again.core.mergeArrived() else { Issue.record("not failed"); return }
         _ = again.takeFailures()

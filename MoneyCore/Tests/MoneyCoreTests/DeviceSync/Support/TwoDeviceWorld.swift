@@ -342,7 +342,7 @@ final class SimWorld: @unchecked Sendable {
     @discardableResult
     func deliver(_ b: DeviceSyncBundle, to d: SimDevice) async -> Bool {
         let takes = await d.mode == .iCloud ? await d.core.takesICloudBundle(b) : await d.core.takesNearbyBundle(b)
-        if takes { await d.enqueue(b) }
+        if takes { await d.core.queue(b) }
         return takes
     }
 
@@ -424,7 +424,7 @@ final class SimWorld: @unchecked Sendable {
         try await merging(p) { await p.core.runCycle(DeviceSyncWork(exchange: true)) }
         if await !p.appMayRunCycle {
             await MainActor.run { p.appMayRunCycle = true }
-            await p.dropInbox(except: [])
+            await p.core.dropInbox(except: [])
             note("\(p.label) quit before merging")
         }
         let failures = await p.takeFailures()
@@ -440,7 +440,7 @@ final class SimWorld: @unchecked Sendable {
             // A bundle the Mac kept though its reply was lost merges in the cycle that delivery asks for.
             if await !m.inbox.isEmpty {
                 if rng.chance(faults.loseDelivery / 2) {
-                    await m.dropInbox(except: [])
+                    await m.core.dropInbox(except: [])
                     note("\(m.label) quit before merging")
                 } else {
                     try await mergeArrived(m)
@@ -452,7 +452,7 @@ final class SimWorld: @unchecked Sendable {
         }
         guard let after = afterExchange else { throw fail("\(p.label)'s exchange went through without the Mac") }
         if !after.macFirst, after.macMerges { try await mergeArrived(m) }
-        if !after.macMerges { await m.dropInbox(except: []); note("\(m.label) quit before merging") }
+        if !after.macMerges { await m.core.dropInbox(except: []); note("\(m.label) quit before merging") }
         return true
     }
 
@@ -461,7 +461,7 @@ final class SimWorld: @unchecked Sendable {
     /// only on the keys it listens on (the same PSK and service name). Inside, `NearbyInner` over a random exporter
     /// carries the hellos (each must be its member's, as the other's roster lists it) and the bundles. The Mac's
     /// coordinator lets the iPhone in (`admitPhone`), makes its reply (`macOutgoing`) and takes the iPhone's bundle
-    /// (`receiveFromPhone`), which the controller queues for the merge. It may drop before the hello or after the reply
+    /// (`receiveFromPhone`), queued for the merge (`queue`). It may drop before the hello or after the reply
     /// was made, the Mac keeping the iPhone's bundle or not. Not gone through: `SimDropped`, as a connection failure.
     /// Gone through in the iPhone's cycle, what each does next is drawn here, and a Mac that merges first does so here,
     /// while the iPhone's cycle waits for the reply.
@@ -489,7 +489,7 @@ final class SimWorld: @unchecked Sendable {
             // The listener hands the iPhone's bundle on once it arrived whole, even if the reply never got back: then
             // the Mac merges a bundle the iPhone counts as unsent, and sends again.
             if rng.chance(0.5), let b = await m.core.receiveFromPhone(heard, mineData) {
-                await m.enqueue(b)
+                await m.core.queue(b)
                 note("exchange dropped after the reply was made; \(m.label) kept \(p.label)'s bundle")
             } else {
                 note("exchange dropped after the reply was made")
@@ -498,7 +498,7 @@ final class SimWorld: @unchecked Sendable {
         }
         note("\(p.label) and \(m.label) swapped bundles")
         let replyData = try c.phone.open(c.mac.seal(kind: NearbyInner.Kind.bundle, reply)).body
-        if let b = await m.core.receiveFromPhone(heard, mineData) { await m.enqueue(b) }
+        if let b = await m.core.receiveFromPhone(heard, mineData) { await m.core.queue(b) }
         guard inNearbyCycle else { return (answer, replyData) }
         // What each does next: the iPhone may quit before it merges the reply (its cycle may not run on, and the world
         // drops what it queued), the Mac before it merges the iPhone's bundle, and either may merge first.

@@ -73,13 +73,13 @@ extension DeviceSyncCoordinatorTests {
     @Test func turnOffLeavesTheGroupFirstThenStartsEverythingOver() async throws {
         for removing in [true, false] {
             let (phone, bundle) = try await Self.bundleFromTheMac()
-            phone.enqueue(bundle)
+            phone.core.queue(bundle)
             guard case .merged = await phone.core.mergeArrived() else { Issue.record("not merged"); return }
             phone.setMode(.off)
             guard case .on(nil) = await phone.core.turnOn(.iCloud) else { Issue.record("not turned on"); return }
             phone.setUndo(UndoCopy(payload: try await phone.export(), extras: [:], state: phone.loadState(), savedAt: .now))
             phone.setProblem(.connectionFailed)
-            phone.enqueue(bundle)
+            phone.core.queue(bundle)
             phone.peerView.sent(bundle)
             let held = phone.core.peerGate.admit("sim-iphone-b", boundPeer: nil, now: .now)
             let refused = !phone.core.peerGate.admit("sim-iphone-c", boundPeer: nil, now: .now)

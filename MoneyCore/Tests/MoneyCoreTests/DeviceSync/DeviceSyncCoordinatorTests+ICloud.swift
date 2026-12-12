@@ -166,7 +166,7 @@ extension DeviceSyncCoordinatorTests {
         _ = try await mac.iCloud.fetchNow()
         await mac.core.takeICloudBundles(mac.iCloud)
         mac.core.noteICloudVersions(mac.iCloud)
-        #expect(mac.queued.isEmpty && mac.problem == .unsupportedVersion(3))
+        #expect(mac.inbox.isEmpty && mac.problem == .unsupportedVersion(3))
 
         try await phone.store.setTransactionNote(id: txn.id, note: "another note the Mac hasn't seen")
         await phone.core.uploadThroughICloud(phone.iCloud)
@@ -175,9 +175,9 @@ extension DeviceSyncCoordinatorTests {
             .header
         await mac.core.takeICloudBundles(mac.iCloud)
         await mac.core.takeICloudBundles(mac.iCloud)
-        #expect(mac.queued.map(\.header) == [header] && mac.problem == nil)
+        #expect(mac.core.inbox.map(\.header) == [header] && mac.problem == nil)
         _ = await mac.core.mergeArrived()
-        #expect(mac.queued.isEmpty && mac.iCloud.mark(for: header) == header.mark)
+        #expect(mac.inbox.isEmpty && mac.iCloud.mark(for: header) == header.mark)
         #expect(!mac.iCloud.ready(group: g.groupID).contains { if case .bundle = $0 { true } else { false } })
 
         let refused = world.refused
@@ -190,7 +190,7 @@ extension DeviceSyncCoordinatorTests {
                                payload: damaged))
         _ = try await mac.iCloud.fetchNow()
         await mac.core.takeICloudBundles(mac.iCloud)
-        #expect(mac.queued.isEmpty && world.refused == refused + 1)
+        #expect(mac.inbox.isEmpty && world.refused == refused + 1)
     }
 
     /// After a reset the whole zone comes back, this device's own bundle included: it's skipped, never consumed. One
@@ -216,7 +216,7 @@ extension DeviceSyncCoordinatorTests {
         #expect(waiting().isSuperset(of: [world.identity(mac), outsider]))
         let refused = world.refused
         await mac.core.takeICloudBundles(mac.iCloud)
-        #expect(!mac.queued.contains { $0.bundle.deviceID == mac.deviceID || $0.bundle.deviceID == theirs.deviceID })
+        #expect(!mac.inbox.contains { $0.deviceID == mac.deviceID || $0.deviceID == theirs.deviceID })
         #expect(waiting().contains(world.identity(mac)) && !waiting().contains(outsider) && world.refused > refused)
     }
 
@@ -243,7 +243,7 @@ extension DeviceSyncCoordinatorTests {
         mac.heard = []
         let refused = world.refused
         await mac.core.takeICloudBundles(mac.iCloud)
-        #expect(mac.queued.isEmpty && !phonesWaiting() && world.refused == refused + 1)
+        #expect(mac.inbox.isEmpty && !phonesWaiting() && world.refused == refused + 1)
         #expect(mac.heard.contains(.strayBundleIgnored))
     }
 
@@ -260,11 +260,11 @@ extension DeviceSyncCoordinatorTests {
         _ = try await mac.iCloud.fetchNow()
         let refused = world.refused
         await mac.core.takeICloudBundles(mac.iCloud)
-        #expect(mac.queued.isEmpty && world.refused == refused && world.group(mac)?.epoch == g.epoch)
+        #expect(mac.inbox.isEmpty && world.refused == refused && world.group(mac)?.epoch == g.epoch)
         #expect(mac.iCloud.ready(group: g.groupID).contains { if case .bundle = $0 { true } else { false } })
         #expect(mac.core.applyICloudEpochs(mac.iCloud) && world.group(mac)?.epoch == g.epoch + 1)
         await mac.core.takeICloudBundles(mac.iCloud)
-        #expect(mac.queued.map(\.bundle.deviceID) == [phone.deviceID] && world.refused == refused)
+        #expect(mac.inbox.map(\.deviceID) == [phone.deviceID] && world.refused == refused)
     }
 
     /// A cycle fetches first when an exchange is asked for, and goes on only once this transport has fetched: in a run
@@ -286,7 +286,7 @@ extension DeviceSyncCoordinatorTests {
         }
         let uploaded = macsUploads()
         #expect(await !mac.core.sendThroughICloud(mac.iCloud, DeviceSyncWork(send: true)))
-        #expect(mac.queued.isEmpty && !mac.core.iCloudRun.fetched && macsUploads() == uploaded)
+        #expect(mac.inbox.isEmpty && !mac.core.iCloudRun.fetched && macsUploads() == uploaded)
 
         mac.iCloud.world = nil
         mac.heard = []
@@ -295,7 +295,7 @@ extension DeviceSyncCoordinatorTests {
         mac.iCloud.world = world
         mac.core.changeOutside { $0.iCloudOwed = ICloudOwedDeletes() }
         #expect(await mac.core.sendThroughICloud(mac.iCloud, DeviceSyncWork(exchange: true)))
-        #expect(mac.core.iCloudRun.fetched && mac.queued.count == 1)
+        #expect(mac.core.iCloudRun.fetched && mac.inbox.count == 1)
         #expect(mac.core.state?.iCloudOwed.lastAccount == SimWorld.account)
     }
 

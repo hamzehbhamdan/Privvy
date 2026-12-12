@@ -191,11 +191,10 @@ extension DeviceSyncCoordinator {
     /// coordinator must take it (`takesICloudBundle`): then it's queued, to be accepted and consumed after the merge.
     /// One refused is consumed now, and never retried as if it might work.
     public func takeICloudBundles(_ t: any DeviceSyncICloud) async {
-        guard keyringIsRead, let k = keyring, let g = k.group, SyncGroupRules.mayExchange(groupStatus()),
-              let cycleHost else { return }
+        guard keyringIsRead, let k = keyring, let g = k.group, SyncGroupRules.mayExchange(groupStatus()) else { return }
         for case .bundle(let manifest, let chunks) in t.ready(group: g.groupID) {
             guard let header = try? BundleSeal.header(ofManifest: manifest) else { continue }
-            if header.deviceID == k.identity.deviceID || header.epoch > g.epoch || cycleHost.holdsICloudBundle(header) {
+            if header.deviceID == k.identity.deviceID || header.epoch > g.epoch || holdsICloudBundle(header) {
                 continue
             }
             let opened: (plaintext: Data, header: BundleHeader)
@@ -224,7 +223,7 @@ extension DeviceSyncCoordinator {
                     continue
                 }
                 if takesICloudBundle(b) {
-                    cycleHost.queueBundle(b, header: opened.header)
+                    queue(b, header: opened.header)
                 } else {
                     t.consume(header)
                 }

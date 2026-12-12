@@ -9,7 +9,7 @@ extension DeviceSyncCoordinatorTests {
     @Test func runCycleReadsTheKeyringThenMergesWhatWasHeldOnceUnlocked() async throws {
         let (phone, first) = try await Self.bundleFromTheMac()
         let merge = DeviceSyncWork(merge: true)
-        phone.enqueue(first)
+        phone.core.queue(first)
         guard case .merged = await phone.core.runCycle(merge) else {
             Issue.record("the first sync wasn't merged")
             return
@@ -17,17 +17,17 @@ extension DeviceSyncCoordinatorTests {
         var bundle = first
         bundle.createdAt = first.createdAt.addingTimeInterval(60)
         phone.lockedFolders = ["placelist/"]
-        phone.enqueue(bundle)
+        phone.core.queue(bundle)
         guard case .merged = await phone.core.runCycle(merge) else {
             Issue.record("not merged while locked")
             return
         }
-        #expect(phone.inbox.isEmpty && phone.heldForUnlock.count == 1)
+        #expect(phone.inbox.isEmpty && phone.core.heldForUnlock.count == 1)
         guard case .nothing = await phone.core.runCycle(merge) else {
             Issue.record("merged again while still locked")
             return
         }
-        #expect(phone.heldForUnlock.count == 1)
+        #expect(phone.core.heldForUnlock.count == 1)
 
         phone.lockedFolders = []
         phone.appMayRunCycle = false
@@ -35,7 +35,7 @@ extension DeviceSyncCoordinatorTests {
             Issue.record("ran while a cycle may not")
             return
         }
-        #expect(phone.heldForUnlock.count == 1)
+        #expect(phone.core.heldForUnlock.count == 1)
         phone.appMayRunCycle = true
 
         phone.core.keyringRead = .failure(DeviceSyncError.filesUnavailable)
@@ -45,7 +45,7 @@ extension DeviceSyncCoordinatorTests {
             return
         }
         #expect(remote.createdAt == bundle.createdAt && taken == 1)
-        #expect(phone.inbox.isEmpty && phone.heldForUnlock.isEmpty)
+        #expect(phone.inbox.isEmpty && phone.core.heldForUnlock.isEmpty)
         #expect(phone.core.keyringIsRead && phone.heard.prefix(2) == [.groupWasChanged, .listenerRestarted])
     }
 
@@ -74,5 +74,37 @@ extension DeviceSyncCoordinatorTests {
         await mac.core.runCycle(DeviceSyncWork(exchange: true))
         let g = try #require(mac.core.keyring?.group)
         #expect(mac.listenerKeys?.psk == NearbySessionKeys(group: g).psk)
+    }
+
+    /// What arrived waits in the coordinator until a merge is done with it. A delivery that waits for its merge (the
+    /// Mac's Nearby session) is told once: when its bundle is merged, held for the unlock, or let go. Letting go keeps
+    /// what the named senders sent, queued or held.
+    @Test func theInboxTellsEachDeliveryOnceItsDoneWith() async throws {
+        let (phone, first) = try await Self.bundleFromTheMac()
+        var told: [String] = []
+        phone.core.queue(first, done: { told.append("first") })
+        guard case .merged = await phone.core.mergeArrived() else {
+            Issue.record("not merged")
+            return
+        }
+        #expect(told == ["first"] && phone.inbox.isEmpty)
+
+        var later = first
+        later.createdAt = first.createdAt.addingTimeInterval(60)
+        phone.lockedFolders = ["placelist/"]
+        phone.core.queue(later, done: { told.append("held") })
+        guard case .merged = await phone.core.mergeArrived() else {
+            Issue.record("not merged while locked")
+            return
+        }
+        #expect(told == ["first", "held"] && phone.inbox.isEmpty && phone.core.heldForUnlock.count == 1)
+
+        var stray = later
+        stray.deviceID = "sim-mac-b"
+        phone.core.queue(stray, done: { told.append("stray") })
+        phone.core.dropInbox(except: [first.deviceID])
+        #expect(told == ["first", "held", "stray"] && phone.inbox.isEmpty && phone.core.heldForUnlock.count == 1)
+        phone.core.dropInbox(except: [])
+        #expect(told.count == 3 && phone.core.heldForUnlock.isEmpty)
     }
 }

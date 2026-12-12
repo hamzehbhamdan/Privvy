@@ -4,21 +4,11 @@ import os
 
 private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 
-/// What the coordinator's cycle runs on here: the app's readiness, the inbox, and the real reads and writes.
+/// What the coordinator's cycle runs on here: the app's readiness and the real reads and writes.
 extension DeviceSyncController: DeviceSyncCycleHost {
     var appMayRunCycle: Bool {
         guard let app, app.phase == .ready, !paused else { return false }
         return !(mode == .iCloud && core.iCloudSignedOut)
-    }
-
-    var arrivedBundles: [DeviceSyncBundle] { inbox.map(\.bundle) }
-
-    func holdsICloudBundle(_ header: BundleHeader) -> Bool {
-        (inbox + heldForUnlock).contains { $0.header == header }
-    }
-
-    func queueBundle(_ bundle: DeviceSyncBundle, header: BundleHeader?) {
-        inbox.append(Inbound(bundle: bundle, waiter: nil, header: header))
     }
 
 }
@@ -66,28 +56,6 @@ extension DeviceSyncController {
         if let sentence = DeviceSyncWording.mergeProblem(afterFailures: attempt, otherDevice: otherDevice), !strayDeviceSeen {
             setProblem(sentence)
         }
-    }
-
-    /// Merged while the phone was locked: the place lists and statement formats in it couldn't be taken. The bundles
-    /// taken stay unacknowledged, held for a merge again once the phone is unlocked (`requeueHeldForUnlock`), so a newer
-    /// edit of the other device's waiting in them isn't missed; their deliveries don't wait meanwhile. If the app stops
-    /// first, iCloud delivers them again at the next launch.
-    func holdForUnlock(upTo count: Int) {
-        let taken = inbox.prefix(count)
-        inbox.removeFirst(min(count, inbox.count))
-        for var item in taken {
-            item.waiter?.resume()
-            item.waiter = nil
-            heldForUnlock.append(item)
-        }
-        let heldCount = heldForUnlock.count
-        log.info("merged while locked, held count \(heldCount)")
-    }
-
-    func requeueHeldForUnlock() {
-        guard !heldForUnlock.isEmpty, !DeviceSyncExtras.filesLocked else { return }
-        inbox.insert(contentsOf: heldForUnlock, at: 0)
-        heldForUnlock = []
     }
 
     /// The real reads and writes, for `DeviceSyncApply`. Writes of the state go through the save chain, with any change
@@ -155,34 +123,6 @@ extension DeviceSyncController {
         try await DeviceSyncExtras.apply(extras, app: app)
     }
 
-    /// The bundles taken are done with (merged, or replaced by the one merged): iCloud's rise to their marks and their
-    /// pieces go (`ICloudTransport.accept`, `consume`), and their deliveries stop waiting.
-    func finishInbox(upTo count: Int) {
-        let done = inbox.prefix(count)
-        inbox.removeFirst(min(count, inbox.count))
-        for item in done { finish(item, merged: true) }
-    }
-
-    /// What's queued or held is let go (sync off, another iCloud account, a join), except bundles from `senders`.
-    /// Nothing of it was merged: no mark moves and iCloud's pieces stay, to be read again if sync comes back in the
-    /// same group.
-    func dropInbox(except senders: Set<String>) {
-        let kept: (Inbound) -> Bool = { senders.contains($0.bundle.deviceID) }
-        let dropped = (inbox + heldForUnlock).filter { !kept($0) }
-        inbox = inbox.filter(kept)
-        heldForUnlock = heldForUnlock.filter(kept)
-        for item in dropped { finish(item, merged: false) }
-    }
-
-    /// The marks rise only after a merge ran, so `accepted` stays bounded by real members (carry 4).
-    private func finish(_ item: Inbound, merged: Bool) {
-        if merged, let header = item.header, let transport {
-            transport.accept(header)
-            transport.consume(header)
-        }
-        item.waiter?.resume()
-    }
-
     // MARK: Deliveries
 
     var strayMessage: String {
@@ -232,7 +172,7 @@ extension DeviceSyncController {
     func receiveFromPhone(_ hello: NearbySessionHello, _ data: Data) async {
         guard let bundle = await core.receiveFromPhone(hello, data) else { return }
         await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
-            inbox.append(Inbound(bundle: bundle, waiter: c))
+            core.queue(bundle, done: { c.resume() })
             cycles.request { $0.merge = true }
         }
     }

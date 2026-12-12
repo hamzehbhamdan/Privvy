@@ -109,15 +109,6 @@ final class DeviceSyncController {
 
     // MARK: Inner state
 
-    struct Inbound {
-        let bundle: DeviceSyncBundle
-        /// The delivery waiting for its merge (the Mac's Nearby session), resumed once it's merged.
-        var waiter: CheckedContinuation<Void, Never>?
-        /// iCloud: the opened bundle's header. Once the merge is done with it, its mark rises and its pieces go
-        /// (`ICloudTransport.accept`, `consume`); until then a relaunch lists it again.
-        var header: BundleHeader? = nil
-    }
-
     /// What "Delete old copy" offers to delete (design §8, §10): the old group after a restore, or groups this device
     /// can't read (a fresh setup without the recovery key). Each is a group ID, 32 lowercase hex characters.
     enum OldCopyPrompt: Equatable {
@@ -188,9 +179,6 @@ final class DeviceSyncController {
     @ObservationIgnored var nearbyTimeout = DeviceSyncController.nearbyTimeout
     /// One cycle or action at a time: `core`'s, which keeps the changes made outside a cycle while one runs.
     var gate: DeviceSyncSerialGate { core.gate }
-    @ObservationIgnored var inbox: [Inbound] = []
-    /// Bundles merged while the phone was locked, to merge again once it's unlocked (`holdForUnlock`).
-    @ObservationIgnored var heldForUnlock: [Inbound] = []
     /// The cycles, one at a time through `gate`: what's asked for, their numbers (so Sync now waits for its own and a
     /// background deadline stops just its own), and the backoff of failed exchanges.
     @ObservationIgnored lazy var cycles = DeviceSyncCycleQueue(gate: gate,

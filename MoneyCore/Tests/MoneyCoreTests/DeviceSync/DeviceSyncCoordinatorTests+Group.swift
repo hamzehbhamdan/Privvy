@@ -93,14 +93,14 @@ extension DeviceSyncCoordinatorTests {
         await #expect(throws: DeviceSyncError.notInGroup) { try await device.core.restore(with: key) }
         device.isDemo = false
         await #expect(throws: DeviceSyncError.forged) { try await device.core.restore(with: try RecoveryKey.make()) }
-        #expect(device.mode == .off && device.saved == nil && world.group(device) == nil && device.queued.isEmpty)
+        #expect(device.mode == .off && device.saved == nil && world.group(device) == nil && device.inbox.isEmpty)
 
         let (plan, oldGroup) = try await device.core.restore(with: key)
         #expect(oldGroup == old.groupID && plan.relink.isEmpty)
         #expect(device.saved?.deviceID == lost.deviceID && device.saved?.sessionID != nil)
         #expect(Set(try await device.export().transactions.map(\.id)) == Set(try await lost.export().transactions.map(\.id)))
         #expect(device.mode == .iCloud && device.keptMode == .iCloud && device.core.iCloudRun.fetched)
-        #expect(device.saved?.peerDeviceID == world.mac.deviceID && device.saved?.peerBundleAt != nil && device.queued.isEmpty)
+        #expect(device.saved?.peerDeviceID == world.mac.deviceID && device.saved?.peerBundleAt != nil && device.inbox.isEmpty)
         let new = try #require(world.group(device))
         #expect(new.groupID != old.groupID && new.mainID == world.identity(device) && new.recoveryKey == nil)
         #expect(world.cloud.epoch(of: new.groupID) == new.epoch && world.cloud.epoch(of: old.groupID) == old.epoch)

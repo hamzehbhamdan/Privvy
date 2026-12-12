@@ -63,7 +63,7 @@ extension DeviceSyncCoordinator {
         transports?.stopListener()
         transports?.stopJoins()
         peerGate.reset()
-        cycleHost?.dropInbox(except: [])
+        dropInbox(except: [])
         peerView = DeviceSyncPeerView()
         cycles?.resetRetries()
         cycles?.mergeWentThrough()

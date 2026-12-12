@@ -10,14 +10,14 @@ extension DeviceSyncCoordinatorTests {
     /// the bundles taken for a merge again after the unlock instead.
     @Test func aMergeReloadsFirstThenLetsTheBundlesGoOrHoldsThemForTheUnlock() async throws {
         let (phone, bundle) = try await Self.bundleFromTheMac()
-        phone.enqueue(bundle)
-        phone.enqueue(bundle)
+        phone.core.queue(bundle)
+        phone.core.queue(bundle)
         guard case .merged(let merged, _, let taken) = await phone.core.mergeArrived() else {
             Issue.record("not merged")
             return
         }
         #expect(merged.changed && taken == 2)
-        #expect(phone.inboxAtReload == [2] && phone.inbox.isEmpty && phone.heldForUnlock.isEmpty)
+        #expect(phone.inboxAtReload == [2] && phone.inbox.isEmpty && phone.core.heldForUnlock.isEmpty)
         try #require(!bundle.edits.isEmpty)
         let probe = DeviceSyncBundle(deviceID: "sim-iphone-a", role: .phone, createdAt: bundle.createdAt, owned: [:],
                                      bank: BankData(), edits: bundle.edits, removals: bundle.removals)
@@ -32,13 +32,13 @@ extension DeviceSyncCoordinatorTests {
         phone.lockedFolders = ["placelist/"]
         var later = bundle
         later.createdAt = bundle.createdAt.addingTimeInterval(60)
-        phone.enqueue(later)
+        phone.core.queue(later)
         guard case .merged(let held, _, _) = await phone.core.mergeArrived() else {
             Issue.record("not merged while locked")
             return
         }
         #expect(held.lockedFolders == ["placelist/"] && !held.changed)
         #expect(phone.inboxAtReload == [2] && phone.inbox.isEmpty)
-        #expect(phone.heldForUnlock.map(\.bundle.createdAt) == [later.createdAt])
+        #expect(phone.core.heldForUnlock.map(\.bundle.createdAt) == [later.createdAt])
     }
 }

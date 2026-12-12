@@ -124,8 +124,6 @@ enum SimHeard: Equatable {
     case addRefused(SyncGroupRules.AddRefusal), strayDeviceForgotten, strayBundleIgnored
 }
 
-/// A bundle queued for the merge, and its header if it was opened from iCloud.
-typealias SimArrival = (bundle: DeviceSyncBundle, header: BundleHeader?)
 
 /// A device's last store export and the edit armed for its next store write, read and written from any thread.
 final class SimStoreAccess: Sendable {
@@ -187,13 +185,11 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         get { core.peerView }
         set { core.peerView = newValue }
     }
-    /// What arrived for the merge, as the controller queues it: one opened from iCloud with its header.
-    var queued: [SimArrival] = []
-    var inbox: [DeviceSyncBundle] { queued.map(\.bundle) }
-    /// Bundles merged while the phone was locked, as the controller holds them.
-    var heldForUnlock: [SimArrival] = []
+    /// The bundles queued for the merge in the coordinator.
+    var inbox: [DeviceSyncBundle] { core.arrivedBundles }
     /// The folders a merge finds locked (an iPhone before its first unlock): none unless a test sets them.
     var lockedFolders: Set<String> = []
+    var filesLocked: Bool { !lockedFolders.isEmpty }
     /// A backup this device exported earlier, for "restore from backup".
     var backup: BackupPayload?
 
@@ -589,8 +585,6 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         wire(fresh)
         core = fresh
         problem = nil
-        queued = []
-        heldForUnlock = []
         offer = nil
         shownCode = nil
         try iCloud.relaunch()
@@ -671,7 +665,7 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
                                  keyring: MemorySyncKeyringStore(try keyring.load()), vault: vault)
         try await twin.fillStore(with: try await export())
         await twin.restore(extras: extras, saved: saved, undo: undo, journal: journal, mode: mode, gate: gate,
-                           peerView: peerView, queued: queued, heldForUnlock: heldForUnlock, backup: backup)
+                           peerView: peerView, backup: backup)
         await twin.restoreGroup(canHoldBankLinks: canHoldBankLinks, iCloud: iCloud, listenerKeys: listenerKeys,
                                 problem: problem, identities: identities, signers: signers)
         await twin.restoreMemory(of: core)
@@ -684,7 +678,7 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     private func restore(extras: [String: Data], saved: DeviceSyncState?, undo: UndoCopy?, journal: DeviceSyncJournal?,
                          mode: DeviceSyncMode, gate: NearbyPeerGate, peerView: DeviceSyncPeerView,
-                         queued: [SimArrival], heldForUnlock: [SimArrival], backup: BackupPayload?) {
+                         backup: BackupPayload?) {
         self.extras = extras
         self.saved = saved
         self.undo = undo
@@ -693,8 +687,6 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         keptMode = mode
         self.gate = gate
         self.peerView = peerView
-        self.queued = queued
-        self.heldForUnlock = heldForUnlock
         self.backup = backup
     }
 
@@ -711,6 +703,8 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         core.outsideSeq = original.outsideSeq
         core.keyringRead = original.keyringRead
         core.iCloudRun = original.iCloudRun
+        core.inbox = original.inbox
+        core.heldForUnlock = original.heldForUnlock
     }
 
     private func restoreGroup(canHoldBankLinks: Bool, iCloud: SimICloud, listenerKeys: NearbySessionKeys?,
@@ -731,44 +725,11 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         world = w
         iCloud.world = w
     }
-    func enqueue(_ b: DeviceSyncBundle) { queued.append((b, nil)) }
-    func dropInbox(except senders: Set<String>) {
-        queued = queued.filter { senders.contains($0.bundle.deviceID) }
-        heldForUnlock = heldForUnlock.filter { senders.contains($0.bundle.deviceID) }
-    }
 
     // MARK: The coordinator's cycle host
 
     /// The simulated app is set up, not paused and signed in to iCloud, unless a test says otherwise.
     var appMayRunCycle = true
-
-    var arrivedBundles: [DeviceSyncBundle] { inbox }
-
-    func finishInbox(upTo n: Int) {
-        for case let h? in queued.prefix(n).map(\.header) {
-            iCloud.accept(h)
-            iCloud.consume(h)
-        }
-        queued.removeFirst(min(n, queued.count))
-    }
-
-    func holdsICloudBundle(_ header: BundleHeader) -> Bool { (queued + heldForUnlock).contains { $0.header == header } }
-
-    func queueBundle(_ bundle: DeviceSyncBundle, header: BundleHeader?) { queued.append((bundle, header)) }
-
-    /// As the controller's: the bundles merged while locked are kept, to merge again after the unlock. The simulation's
-    /// runs have no locked folders (only a test sets `lockedFolders`), so none is held there.
-    func holdForUnlock(upTo n: Int) {
-        heldForUnlock.append(contentsOf: queued.prefix(n))
-        queued.removeFirst(min(n, queued.count))
-    }
-
-    /// As the controller's, with no folder locked standing for the unlock.
-    func requeueHeldForUnlock() {
-        guard !heldForUnlock.isEmpty, lockedFolders.isEmpty else { return }
-        queued.insert(contentsOf: heldForUnlock, at: 0)
-        heldForUnlock = []
-    }
 
     /// While the world runs a merge (`mergeAttempt` set), each try starts with the world's step.
     func mergeWillTry() async throws { try await mergeAttempt?() }

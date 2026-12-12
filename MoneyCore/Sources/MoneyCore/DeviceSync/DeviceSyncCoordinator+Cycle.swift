@@ -47,7 +47,7 @@ extension DeviceSyncCoordinator {
             screen?.failed(error, in: .merge)
             return .nothing
         }
-        cycleHost?.requeueHeldForUnlock()
+        requeueHeldForUnlock()
         if work.anyExchange || work.send {
             switch (mode, role) {
             case (.iCloud, _):
@@ -60,7 +60,7 @@ extension DeviceSyncCoordinator {
                 await settleICloudDeletes(now: false)
             case (.nearby, .phone):
                 switch await exchangeWithMac(anyExchange: work.anyExchange) {
-                case .success(let reply?)?: cycleHost?.queueBundle(reply, header: nil)
+                case .success(let reply?)?: queue(reply)
                 case .failure(let error)?: screen?.exchangeFailed(error, userStarted: work.userStarted)
                 case .success(nil)?, nil: break
                 }
@@ -70,7 +70,7 @@ extension DeviceSyncCoordinator {
                 break
             }
         }
-        guard cycleHost?.arrivedBundles.isEmpty == false, !Task.isCancelled else { return .nothing }
+        guard !inbox.isEmpty, !Task.isCancelled else { return .nothing }
         return await mergeArrived()
     }
 
@@ -128,11 +128,11 @@ extension DeviceSyncCoordinator {
     private func mergeOnce() async -> MergeOutcome {
         for _ in 1...5 {
             guard canRun, !Task.isCancelled, let cycleHost, let (snapshot, seq) = takeSnapshot() else { return .nothing }
-            let arrived = cycleHost.arrivedBundles
+            let arrived = arrivedBundles
             let taken = arrived.count
             guard let remote = DeviceSyncPolicy.pickBundle(arrived, state: snapshot, newestWhenUnbound: mode == .iCloud)
             else {
-                cycleHost.finishInbox(upTo: taken)
+                finishInbox(upTo: taken)
                 return .nothing
             }
             let result: DeviceSyncApplyResult
@@ -148,9 +148,9 @@ extension DeviceSyncCoordinator {
             if merged.changed { await host?.reloadAfterSync() }
             peerView.received(remote)
             if merged.lockedFolders.isEmpty {
-                cycleHost.finishInbox(upTo: taken)
+                finishInbox(upTo: taken)
             } else {
-                cycleHost.holdForUnlock(upTo: taken)
+                holdForUnlock(upTo: taken)
             }
             return .merged(merged, remote: remote, taken: taken)
         }

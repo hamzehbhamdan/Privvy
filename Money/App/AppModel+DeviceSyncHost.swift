@@ -13,6 +13,8 @@ extension AppModel: DeviceSyncHost {
         await real.pipeline.recompute()
     }
 
+    var filesLocked: Bool { DeviceSyncExtras.filesLocked }
+
     var storeIO: DeviceSyncStoreIO {
         let store = syncedStore
         return DeviceSyncStoreIO(export: { try await store.exportForSync(now: Date()) },

@@ -18,6 +18,9 @@ public protocol DeviceSyncHost: AnyObject {
     func sealedBankLogins(groupID: Data, epoch: UInt32, recoveryPublicKey: Data, macKey: SymmetricKey) async throws -> Data
     /// Some bank here syncs from this device: a restore, which replaces the store, would leave its login behind.
     var hasBanksLinkedHere: Bool { get }
+    /// The files the place lists and statement formats are kept in can't be opened yet (an iPhone not unlocked since it
+    /// started, or locked now): bundles merged meanwhile stay held for the unlock.
+    var filesLocked: Bool { get }
     /// A restore's import (`RecoveryRestore.apply`): the old main's bank logins into this device's vault, then its data
     /// into the store as `plan` decides from the logins that opened, with the import's progress.
     func applyRestore(banksPayload: Data?, groupID: Data, key: RecoveryKey, progress: (@Sendable (Double) -> Void)?,
@@ -185,33 +188,17 @@ public protocol DeviceSyncICloudSide: AnyObject {
     func publishClose(_ record: EpochRecord, groupID: Data) async
 }
 
-/// What a cycle runs on, apart from the state and the keyring: whether the app lets one run, the bundles that arrived,
-/// and the reads and writes `DeviceSyncApply` makes. The app's `DeviceSyncController` keeps them; each device of the
+/// What a cycle runs on, apart from the state and the keyring: whether the app lets one run, and the reads and writes
+/// `DeviceSyncApply` makes. The app's `DeviceSyncController` keeps them; each device of the
 /// two-device simulation keeps its own.
 @MainActor
 public protocol DeviceSyncCycleHost: AnyObject {
     /// The app lets a cycle run now, apart from the mode and the state (which the coordinator checks): it's set up,
     /// sync isn't paused, and it's signed in to iCloud while sync runs over it.
     var appMayRunCycle: Bool { get }
-    /// The bundles that arrived for a merge, oldest first.
-    var arrivedBundles: [DeviceSyncBundle] { get }
     /// A cycle's bundle was made and its state committed (`DeviceSyncCoordinator.buildBundle`): the side files were
     /// read.
     func bundleWasBuilt(_ prepared: DeviceSyncPrepared)
-    /// The first `count` arrived bundles are done with (merged, or replaced by the one merged): let go. One opened from
-    /// iCloud is accepted (its mark rises) and consumed (its pieces leave the transport's inbox).
-    func finishInbox(upTo count: Int)
-    /// A bundle with this header is queued for the merge or held for the unlock: it isn't opened again.
-    func holdsICloudBundle(_ header: BundleHeader) -> Bool
-    /// A bundle queued for the merge: a member's opened from iCloud, with its header, or one with none, of which nothing
-    /// of iCloud's moves once it's merged (the Mac's reply over Nearby, or a restore's, opened under the old group).
-    func queueBundle(_ bundle: DeviceSyncBundle, header: BundleHeader?)
-    /// The first `count` arrived bundles were merged while locked folders couldn't be read: they're kept,
-    /// unacknowledged, to be merged again once the iPhone is unlocked, and their deliveries stop waiting.
-    func holdForUnlock(upTo count: Int)
-    /// At the start of a cycle: once the files can be read (the iPhone was unlocked), the bundles held for the unlock
-    /// go back to the front of the queue, to be merged again.
-    func requeueHeldForUnlock()
     /// Each try of a merge starts here, just before it reads anything. The simulation starts each try with its own
     /// step; the app has nothing to do (the default).
     func mergeWillTry() async throws
@@ -219,9 +206,6 @@ public protocol DeviceSyncCycleHost: AnyObject {
     /// cycle, the state saved through `commitNow(_:since: seq)`. Each read or write keeps the isolation it's made with:
     /// the files' are made off the main actor.
     func io(since seq: Int) -> DeviceSyncIO
-    /// What arrived, queued or held, is let go unmerged, except bundles from the engines in `senders`: no mark moves,
-    /// and a delivery waiting stops.
-    func dropInbox(except senders: Set<String>)
 }
 
 extension DeviceSyncCycleHost {
@@ -310,6 +294,9 @@ public final class DeviceSyncCoordinator {
     /// Which iPhone this Mac lets in over Nearby before it's bound to one (`NearbyPeerGate`). A new pairing and Off
     /// forget it.
     @ObservationIgnored public var peerGate = NearbyPeerGate()
+    /// What arrived for the merge (`queue`), and what a merge that met locked folders holds for the unlock.
+    @ObservationIgnored public internal(set) var inbox: [Arrival] = []
+    @ObservationIgnored public internal(set) var heldForUnlock: [Arrival] = []
     /// What this device did through its iCloud transport since the transport started: the app starts it over with each
     /// transport it makes.
     @ObservationIgnored public var iCloudRun = ICloudRun()
