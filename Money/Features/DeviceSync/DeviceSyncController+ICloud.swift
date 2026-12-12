@@ -119,7 +119,7 @@ extension DeviceSyncController {
               g.mainID == k.identity.deviceID, let last = k.lastRecord,
               let record = try? EpochRecord(decoding: last), record.kind == .members, record.groupID == g.groupID
         else { return }
-        guard await groupStillInICloud(t) else { return }
+        guard await core.groupStillInICloud(t) else { return }
         do {
             try await t.publish(epoch: last, groupID: g.groupID)
             let hex = Self.hex(g.groupID)
@@ -140,7 +140,7 @@ extension DeviceSyncController {
     func publishRecoverySeals(_ t: ICloudTransport) async {
         guard mode == .iCloud, state?.groupNotice == nil, let app, let k = keyring, let g = k.group, k.signer != nil,
               g.mainID == k.identity.deviceID, let mac = k.recoveryMAC, let key = g.recoveryKey else { return }
-        guard await groupStillInICloud(t) else {
+        guard await core.groupStillInICloud(t) else {
             sealsNotSaved()
             return
         }
@@ -191,7 +191,7 @@ extension DeviceSyncController {
         guard let built = await core.buildBundle(), let state else { return }
         let epoch = "\(Self.hex(g.groupID))-\(g.epoch)"
         guard peerView.needsSend(built.bundle) || uploadedEpoch != epoch else { return }
-        guard await groupStillInICloud(t), let generation = t.nextGeneration() else { return }
+        guard await core.groupStillInICloud(t), let generation = t.nextGeneration() else { return }
         let me = k.identity.deviceID
         if state.iCloudOwed.ownBundleDevices.contains(me.hex) {
             // This device's bundle left behind when it stopped using iCloud is owed: this upload replaces it under the
@@ -212,41 +212,6 @@ extension DeviceSyncController {
             failed(error, in: .upload)
             return
         }
-    }
-
-    /// Before anything goes into the group in iCloud (an epoch record, the recovery seals, a bundle): its epoch record
-    /// must still be there. CKSyncEngine refetches the zone from the start on its own when its change token expires,
-    /// and that fetch reports no deletions, so a group deleted meanwhile ("Delete old copy" after a restore elsewhere)
-    /// would only go unreported. A record this device knows of, or one it put there or saw while the transport doesn't
-    /// know yet, that no fetch, save or look-up reported since the last fetch began or its last upload is looked up by
-    /// ID: gone closes the group, with nothing written; any other error writes nothing this time. Only a confirmed
-    /// absence closes (a tombstone, a finished full fetch, the look-up). A record never put there nor seen has nothing
-    /// to have been deleted.
-    func groupStillInICloud(_ t: ICloudTransport) async -> Bool {
-        guard let g = keyring?.group, let state, state.groupNotice == nil else { return false }
-        switch SyncGroupRules.beforeWriting(heard: t.epochRecordHeard(groupID: g.groupID),
-                                            record: t.epochRecordPresence(groupID: g.groupID),
-                                            seenIn: state.epochSeenIn, groupHex: Self.hex(g.groupID)) {
-        case .write:
-            return true
-        case .closed:
-            log.notice("icloud epoch record gone: the group was deleted")
-        case .lookUp:
-            do {
-                guard try await t.lookUpEpochRecord(groupID: g.groupID) else {
-                    log.notice("icloud epoch record gone on look-up: the group was deleted")
-                    break
-                }
-                return true
-            } catch {
-                let code = Self.code(error)
-                log.error("icloud epoch look-up failed, code \(code, privacy: .public)")
-                return false
-            }
-        }
-        // Still this group (the keyring didn't move on meanwhile): sync stops as closed.
-        if keyring?.group?.groupID == g.groupID { saveNotice(.closed) }
-        return false
     }
 
     /// This device's own bundle (its group device ID): skipped, never opened, marked or consumed.

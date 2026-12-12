@@ -248,10 +248,10 @@ extension SimWorld {
     // MARK: Off's close
 
     /// The main's close into iCloud (the coordinator's `leaveGroup` asks for it): published as the group's epoch
-    /// record, unless the group is no longer there (`groupStillInICloud`).
+    /// record, unless the group is no longer there (the coordinator's `groupStillInICloud`).
     func publishClose(_ record: EpochRecord, groupID: Data, from d: SimDevice) async {
         note("\(d.label) closes the group")
-        guard await groupStillInICloud(d) else { return }
+        guard await d.core.groupStillInICloud(d.iCloud) else { return }
         cloud.publish(epoch: record.encoded(), group: groupID)
     }
 
@@ -353,7 +353,7 @@ extension SimWorld {
     func publishEpoch(_ d: SimDevice) async throws {
         guard await d.mode == .iCloud, await d.saved?.groupNotice == nil, let k = try? d.keyring.load(), let g = k.group,
               k.signer != nil, g.mainID == k.identity.deviceID, let last = k.lastRecord else { return }
-        guard await groupStillInICloud(d) else { return }
+        guard await d.core.groupStillInICloud(d.iCloud) else { return }
         try await d.iCloud.publish(epoch: last, groupID: g.groupID)
         let hex = ICloudRecords2.hex(g.groupID)
         await d.setEpochPublishedIn(hex)
@@ -382,7 +382,7 @@ extension SimWorld {
         let epoch = "\(ICloudRecords2.hex(g.groupID))-\(g.epoch)"
         let moved = await d.uploadedIn != epoch
         guard await d.peerView.needsSend(mine.bundle) || moved else { return }
-        guard await groupStillInICloud(d), let generation = await d.iCloud.nextGeneration() else { return }
+        guard await d.core.groupStillInICloud(d.iCloud), let generation = await d.iCloud.nextGeneration() else { return }
         let chunk = mine.data.count <= 64 * Self.simChunkBytes ? Self.simChunkBytes : BundleSeal.chunkBytes
         let sealed = try BundleSeal.seal(mine.data, group: g, me: k.identity.deviceID, role: d.role,
                                          generation: generation, chunkBytes: chunk)
@@ -439,29 +439,6 @@ extension SimWorld {
 
     /// The one iCloud account both devices are signed in to.
     static let account = "the simulation's account"
-
-    /// **Before anything goes into the group in iCloud** (`groupStillInICloud`, Task 16's pre-review fix): an epoch
-    /// record this device published, or holds from a fetch, that no fetch, publish or look-up reported since the last
-    /// fetch began or its last upload is looked up by ID. CKSyncEngine refetches from the start on its own when its
-    /// change token expires, reporting no deletions, so a group deleted meanwhile would go unreported. Gone closes it.
-    func groupStillInICloud(_ d: SimDevice) async -> Bool {
-        guard await d.saved?.groupNotice == nil, let g = group(d) else { return false }
-        let hex = ICloudRecords2.hex(g.groupID)
-        let published = await d.epochPublishedIn == hex
-        let held = await d.iCloud.books.inbox.pieces["\(ICloudRecords2.epochPrefix)\(hex)"] != nil
-        let heard = await d.iCloud.epochRecordHeard(groupID: g.groupID)
-        switch SyncGroupRules.beforeWriting(heard: heard, record: published || held ? .there : .absent, seenIn: nil,
-                                            groupHex: hex) {
-        case .write:
-            return true
-        case .lookUp where (try? await d.iCloud.lookUpEpochRecord(groupID: g.groupID)) == true:
-            return true
-        case .lookUp, .closed:
-            await d.saveNotice(.closed)
-            note("\(d.label) looks its group up: gone from iCloud")
-            return false
-        }
-    }
 
     /// CKSyncEngine's own refetch after its change token expired: the zone's records from the start and no deletions,
     /// in what the device takes for an ordinary fetch (it can't tell).

@@ -853,7 +853,7 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         await world?.owe(self, .recoverySeals, ICloudRecords2.hex(groupID))
     }
 
-    /// The world's `publishClose` (the iCloud transport's publish, after the controller's `groupStillInICloud`).
+    /// The world's `publishClose` (the iCloud transport's publish, after the coordinator's `groupStillInICloud`).
     func publishClose(_ record: EpochRecord, groupID: Data) async {
         heard.append(.closePublished)
         await world?.publishClose(record, groupID: groupID, from: self)

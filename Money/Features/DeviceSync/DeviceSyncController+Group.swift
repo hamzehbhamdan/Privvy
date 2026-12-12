@@ -159,7 +159,7 @@ extension DeviceSyncController {
     /// Off on the main, in iCloud (`DeviceSyncCoordinator.leaveGroup`): its close goes up as the group's epoch record,
     /// through the transport still running, unless sync stopped or the group was deleted from iCloud.
     func publishClose(_ record: EpochRecord, groupID: Data) async {
-        guard let t = transport ?? ensureTransport(), await groupStillInICloud(t) else { return }
+        guard let t = transport ?? ensureTransport(), await core.groupStillInICloud(t) else { return }
         do {
             try await t.publish(epoch: record.encoded(), groupID: groupID)
         } catch {
