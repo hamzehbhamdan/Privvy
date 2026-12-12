@@ -39,22 +39,7 @@ extension AppModel {
         // Taken once, with the ledger it holds: a demo started meanwhile never gets the rest of the import.
         let store = session.store, ledger = self.ledger
         do {
-            var account: Account
-            switch target {
-            case .existing(let id):
-                guard let a = ledger.account(id) else { show("That account is gone."); return false }
-                if let device = receivedImportOwner(accountID: id) {
-                    show(DeviceSyncWording.importRefusal(otherDevice: device))
-                    return false
-                }
-                account = a
-            case .new(let name, let kind):
-                let key = UUID().uuidString.lowercased()
-                let item = Item(id: Item.importPrefix + key, institutionName: name, lastSyncAt: Date(), historyComplete: true)
-                try await store.upsertItem(item)
-                account = Account(id: "imported:" + key, itemID: item.id, name: name, kind: kind,
-                                  subtype: kind == .depository ? "checking" : kind == .credit ? "credit card" : nil)
-            }
+            guard var account = try await importAccount(target, in: ledger, store: store) else { return false }
             // The newest statement sets the current balance.
             let statementDate = lastDay.utcDate
             if let closingCents, (account.balanceAsOf ?? .distantPast) <= statementDate {
@@ -97,6 +82,26 @@ extension AppModel {
         }
     }
 
+    /// The account an import goes into: the chosen one, or a new one under its own item. Nil, with the reason shown,
+    /// when the chosen account is gone or is the other device's import.
+    private func importAccount(_ target: ImportTarget, in ledger: Ledger, store: StoreActor) async throws -> Account? {
+        switch target {
+        case .existing(let id):
+            guard let a = ledger.account(id) else { show("That account is gone."); return nil }
+            if let device = receivedImportOwner(accountID: id) {
+                show(DeviceSyncWording.importRefusal(otherDevice: device))
+                return nil
+            }
+            return a
+        case .new(let name, let kind):
+            let key = UUID().uuidString.lowercased()
+            let item = Item(id: Item.importPrefix + key, institutionName: name, lastSyncAt: Date(), historyComplete: true)
+            try await store.upsertItem(item)
+            return Account(id: "imported:" + key, itemID: item.id, name: name, kind: kind,
+                           subtype: kind == .depository ? "checking" : kind == .credit ? "credit card" : nil)
+        }
+    }
+
     /// Investment accounts a statement's value can go to: linked or imported.
     var investmentAccounts: [Account] {
         ledger.accounts.filter { $0.kind == .investment && !$0.isHidden && receivedImportOwner(accountID: $0.id) == nil }
@@ -111,21 +116,7 @@ extension AppModel {
         guard !isDemo else { show("End the demo to import statements."); return false }
         let store = session.store, ledger = self.ledger
         do {
-            var account: Account
-            switch target {
-            case .existing(let id):
-                guard let a = ledger.account(id) else { show("That account is gone."); return false }
-                if let device = receivedImportOwner(accountID: id) {
-                    show(DeviceSyncWording.importRefusal(otherDevice: device))
-                    return false
-                }
-                account = a
-            case .new(let name, _):
-                let key = UUID().uuidString.lowercased()
-                let item = Item(id: Item.importPrefix + key, institutionName: name, lastSyncAt: Date(), historyComplete: true)
-                try await store.upsertItem(item)
-                account = Account(id: "imported:" + key, itemID: item.id, name: name, kind: .investment, subtype: nil)
-            }
+            guard var account = try await importAccount(target, in: ledger, store: store) else { return false }
             let imported = Item.isImported(account.itemID)
             if imported {
                 let asOf = closing.day.utcDate
