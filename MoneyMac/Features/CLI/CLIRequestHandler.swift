@@ -215,48 +215,37 @@ struct CLIRequestHandler: CLIRequestHandling {
         guard sessions.claims.began(connection) else { return Self.failure(request, .other, Message.cancelled) }
         if ollama?.usable == true { sessions.claims.usedEngine(connection) }
         let runtime = app.ollama
-        let finished: Bool = await withCheckedContinuation { continuation in
+        let wait: AskWait = await withCheckedContinuation { continuation in
             let once = AskOnce(continuation)
             let task = Task { @MainActor in
-                await model.ask(question, insights: app.insights, version: app.insightsVersion,
-                                matcher: app.merchantMatcher, ollama: ollama, history: history, holder: .cli)
+                let answer = await model.ask(question, insights: app.insights, version: app.insightsVersion,
+                                             matcher: app.merchantMatcher, local: ollama?.asker(.cli), history: history)
                 if sessions.claims.finished(connection) { runtime.release(.cli) }
-                once.resume(true)
+                once.resume(.answered(answer))
             }
             cancelled.onCancel {
                 task.cancel()
-                once.resume(false)
+                once.resume(.hungUp)
             }
         }
-        guard finished, !cancelled.isCancelled else { return Self.failure(request, .other, Message.cancelled) }
+        guard case .answered(let answer) = wait, !cancelled.isCancelled else {
+            return Self.failure(request, .other, Message.cancelled)
+        }
         // Locked, or access turned off, while the engine worked: nothing more comes out, files included.
         if let refusal = interrupted(request, admittedAt: generation, cancelled: cancelled) { return refusal }
-        // Another question was still being worked out, or the engine produced nothing: there's no answer for this one.
-        guard let message = model.messages.last, message.question == question, !message.pending else {
-            return Self.failure(request, .other, Message.askFailed)
+        // Another question was still being worked out: there's no answer for this one.
+        guard let answer else { return Self.failure(request, .other, Message.askFailed) }
+        // Nothing could answer: "couldn't answer" is a failure, not an answer. Finances' help text is an answer, "help".
+        guard var out = CLIAnswer(question: question, answer: answer, demo: app.isDemo) else {
+            return Self.failure(request, .other, answer.text)
         }
-        // Nothing could answer. Finances' help text (no Apple Intelligence) goes back labelled "help"; "couldn't answer"
-        // is a failure, not an answer, so nothing reads it as worked out.
-        let helpText = message.unanswered == true && message.answer == AskFallback.help
-        if message.unanswered == true, !helpText { return Self.failure(request, .other, message.answer) }
-
-        let exports = message.exports ?? []
-        var files: [CLIExportFile] = []
-        if args.wantFiles == true, !exports.isEmpty {
-            let insights = app.insights, demo = app.isDemo
-            files = await Task.detached { Self.files(for: exports, insights: insights, demo: demo) }.value
+        if args.wantFiles == true, !answer.exports.isEmpty {
+            let insights = app.insights, demo = app.isDemo, exports = answer.exports
+            out.files = await Task.detached { Self.files(for: exports, insights: insights, demo: demo) }.value
             // The main actor was free while the files were made: a Lock in that time stops them too.
             if let refusal = interrupted(request, admittedAt: generation, cancelled: cancelled) { return refusal }
         }
-        let answer = CLIAnswer.make(
-            question: question, answer: message.answer, ollamaModel: message.answeredBy,
-            // Only a message Apple Intelligence wrote says so; anything else was worked out without a model.
-            computedDirectly: message.answeredByApple != true, helpText: helpText,
-            sources: message.sources.map { CLISource(title: $0.title, detail: $0.detail, value: $0.value) },
-            followUps: message.followUps,
-            exports: exports.map { CLIExportNote(title: $0.title, format: $0.request.format.rawValue) },
-            files: files, note: message.note, demo: app.isDemo)
-        return Self.success(request, .answer(answer))
+        return Self.success(request, .answer(out))
     }
 
     /// The CSV of each export, made with the app's export code: one file per table. Excel is saved as CSV here; the
@@ -421,29 +410,36 @@ struct CLIRequestHandler: CLIRequestHandling {
 
 /// Resumes a continuation once, from whichever of the engine finishing or the client hanging up comes first.
 private final class AskOnce: Sendable {
-    private let continuation: Mutex<CheckedContinuation<Bool, Never>?>
+    private let continuation: Mutex<CheckedContinuation<AskWait, Never>?>
 
-    init(_ continuation: CheckedContinuation<Bool, Never>) { self.continuation = Mutex(continuation) }
+    init(_ continuation: CheckedContinuation<AskWait, Never>) { self.continuation = Mutex(continuation) }
 
-    func resume(_ finished: Bool) {
-        let taken = continuation.withLock { c -> CheckedContinuation<Bool, Never>? in
+    func resume(_ wait: AskWait) {
+        let taken = continuation.withLock { c -> CheckedContinuation<AskWait, Never>? in
             defer { c = nil }
             return c
         }
-        taken?.resume(returning: finished)
+        taken?.resume(returning: wait)
     }
+}
+
+/// How the wait for an answer ended: the engine's answer (nil when another question was still being worked out), or
+/// the client hung up first.
+private enum AskWait: Sendable {
+    case answered(AskAnswer?)
+    case hungUp
 }
 
 /// One Ask chat per connection, dropped when the connection closes.
 @MainActor
 private final class CLIAskSessions {
-    private var models: [CLIConnectionID: AskModel] = [:]
+    private var models: [CLIConnectionID: AskEngine] = [:]
     /// Which connections hold the person's Ollama model, and when it may be let go.
     var claims = CLIEngineClaims<CLIConnectionID>()
 
-    func model(for id: CLIConnectionID, fresh: Bool) -> AskModel {
+    func model(for id: CLIConnectionID, fresh: Bool) -> AskEngine {
         if !fresh, let model = models[id] { return model }
-        let model = AskModel()
+        let model = AskEngine(apple: AppleAskModel())
         models[id] = model
         return model
     }

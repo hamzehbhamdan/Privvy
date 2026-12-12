@@ -1,15 +1,4 @@
 import Foundation
-import FoundationModels
-import MoneyCore
-
-/// A file Ask offers under an answer. Only the request is kept, in the chat and its history: the file itself is
-/// made when the person saves or shares it, from the numbers as they are then.
-struct AskExport: Sendable, Hashable, Codable, Identifiable {
-    var id = UUID()
-    var request: ExportRequest
-    /// "Starbucks transactions".
-    var title: String
-}
 
 extension AskData {
     /// Makes an export. The question read on its own decides what it names: tables, format, dates, accounts,
@@ -119,7 +108,7 @@ extension AskData {
         guard s.rowCount > 0 else {
             let none = r.datasets.count == 1 ? "any \(noun(2))" : "anything to export"
             let sentence = "I didn't find \(none)\(filtered)\(when), so there's no file."
-            return AskResult(tool: "exportData", source: nil, detail: "Nothing matched, so no file was made. Answer: \(sentence)",
+            return AskResult(tool: AskToolName.exportData, source: nil, detail: "Nothing matched, so no file was made. Answer: \(sentence)",
                              sentence: sentence, range: r.range)
         }
         let what = r.datasets.count == 1
@@ -138,14 +127,14 @@ extension AskData {
         let sentence = "Here's \(format) of \(what)\(filtered)\(when).\(totals)" + (guess.map { " " + $0 } ?? "")
             + " Download it below."
         return AskResult(
-            tool: "exportData", source: nil,
+            tool: AskToolName.exportData, source: nil,
             detail: "Made \(format): \(list(tables))\(r.range.map { " (\($0.start.iso) to \($0.end.iso))" } ?? "").\(totals) "
                 + "The person saves or shares it from the answer. Answer: \(sentence)",
             sentence: sentence, range: r.range, export: AskExport(request: r, title: s.title))
     }
 
     /// "12 transactions, 3 accounts and 2 holdings".
-    private func list(_ items: [String]) -> String {
+    func list(_ items: [String]) -> String {
         guard items.count > 1 else { return items.first ?? "" }
         return items.dropLast().joined(separator: ", ") + " and " + items.last!
     }
@@ -159,11 +148,11 @@ extension AskData {
 
 extension ExportRequest {
     /// "over $50.00", "under $20.00", "from $5.00 to $10.00": the amount filter as the person said it.
-    var amountsPhrase: String? {
+    public var amountsPhrase: String? {
         switch (minCents, maxCents) {
-        case let (lo?, hi?): return "from \(Fmt.money(lo)) to \(Fmt.money(hi))"
-        case let (lo?, nil): return lo % 100 == 1 ? "over \(Fmt.money(lo - 1))" : "of \(Fmt.money(lo)) or more"
-        case let (nil, hi?): return hi % 100 == 99 ? "under \(Fmt.money(hi + 1))" : "of up to \(Fmt.money(hi))"
+        case let (lo?, hi?): return "from \(MoneyFormat.string(lo)) to \(MoneyFormat.string(hi))"
+        case let (lo?, nil): return lo % 100 == 1 ? "over \(MoneyFormat.string(lo - 1))" : "of \(MoneyFormat.string(lo)) or more"
+        case let (nil, hi?): return hi % 100 == 99 ? "under \(MoneyFormat.string(hi + 1))" : "of up to \(MoneyFormat.string(hi))"
         default: return nil
         }
     }
@@ -174,39 +163,5 @@ extension AskFallback {
     static func export(_ question: String, data: AskData, range: DayRange?, previous: String?) async -> AskResult {
         await data.export(what: "", format: "", words: "", category: "", account: "", investment: "", from: "", to: "",
                           context: AskContext(question: question, range: range, previous: previous))
-    }
-}
-
-struct ExportTool: Tool {
-    let data: AskData
-    let log: AskToolLog
-    let name = "exportData"
-    let description = "Makes a CSV or Excel file of the user's transactions, accounts, holdings, investment activity, net worth or bills, filtered by words, category, account, investment and dates. The app shows the file for them to save or share."
-
-    @Generable
-    struct Arguments {
-        @Guide(description: "What to export: transactions, accounts, holdings, investment activity, net worth, bills, or everything")
-        var what: String
-        @Guide(description: "csv or excel")
-        var format: String
-        @Guide(description: "Store or purchase words, lowercase; empty for none")
-        var words: String
-        @Guide(description: "Category name; empty for any")
-        var category: String
-        @Guide(description: "Account name, last 4 digits or kind like checking or credit card; empty for all accounts")
-        var account: String
-        @Guide(description: "Ticker or fund name; empty for none")
-        var investment: String
-        @Guide(description: "First day, yyyy-mm-dd; empty unless the user named dates")
-        var from: String
-        @Guide(description: "Last day, yyyy-mm-dd; empty unless the user named dates")
-        var to: String
-    }
-
-    func call(arguments a: Arguments) async throws -> String {
-        let r = await data.export(what: a.what, format: a.format, words: a.words, category: a.category, account: a.account,
-                                  investment: a.investment, from: a.from, to: a.to, context: log.context)
-        log.record(r)
-        return r.detail
     }
 }

@@ -17,7 +17,7 @@ import MoneyCore
 /// All of this is a guess until the person reviews a phrase's list (`review`): answers say so and list the places
 /// they counted. A reviewed list always wins, and places that look like a match but aren't on it are only mentioned.
 /// (Measured on 132 synthetic merchants and 8 subjects with tools/eval_merchant_match.swift; see DECISIONS.md.)
-actor MerchantMatcher {
+actor MerchantMatcher: MerchantMatching {
     /// The answers and the person's lists, and the file they're kept in between launches (none for demo data, which
     /// never touches disk). A file that can't be decoded is damaged: until sync lets go of the lists it held, they're
     /// unknown to sync, so it neither sends "no lists" nor takes the other device's (`MerchantMatchFile`).

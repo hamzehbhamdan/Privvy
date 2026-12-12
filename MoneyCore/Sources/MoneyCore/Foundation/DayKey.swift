@@ -66,6 +66,9 @@ public struct DayKey: Hashable, Comparable, Codable, Sendable, CustomStringConve
         daysSinceEpoch - other.daysSinceEpoch
     }
 
+    /// "Sunday" ... "Saturday", indexed by `weekday`.
+    public static let weekdayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+
     /// 0 = Sunday ... 6 = Saturday.
     public var weekday: Int {
         let w = (daysSinceEpoch + 4) % 7 // 1970-01-01 was a Thursday

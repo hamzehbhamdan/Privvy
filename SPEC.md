@@ -311,14 +311,18 @@ Each month's budget is editable and saved with that month.
 
 ### 8.4 Ask (floating button, bottom right)
 
-- A `LanguageModelSession` with tools. The model never does arithmetic itself.
-  - `spending(category?, merchant?, from, to)` returns total and count
+- A `LanguageModelSession` with tools, from the one list of Ask tools (`AskTool`) that 8.5 uses too. The model never does arithmetic itself.
+  - `spending(what, from, to)` returns total and count; `what` is a category, a kind of purchase or a store, in the person's words
+  - `income(from, to)` returns money in, spending and what was left over
+  - `findTransactions(words, category, minDollars?, maxDollars?, from, to)` returns count and total
   - `topMerchants(from, to, limit)`
   - `budgetStatus(month)` returns target, spent, projected, and status per line
   - `netWorth(range)` returns start, end, change, min, max
   - `recurring(upcomingDays)` returns upcoming charges
   - `accounts()` returns balances by type
-- Instructions: answer in 1 to 3 sentences using only numbers the tools return, and say when a question is outside the data.
+  - `showChart(subject, by, period, category, merchant, title)` draws a chart of spending, income, net worth or investments
+  - `exportData` makes a file (Export, below)
+- Instructions (`AskInstructions`; today's dates, lists, caveats and small talk are worded once for both models, 8.5 included): answer in one or two short sentences using only numbers the tools return; small talk or a question not about money gets one friendly sentence saying what Ask can help with.
 - Show the tool results under each answer as small chips, so every number is traceable.
 - Keep a rolling transcript and start a fresh session before the context fills.
 - **History** (iPhone and Mac): every chat is saved on the device, newest first, grouped by day (Today, Yesterday, Previous 7 Days, Previous 30 Days, then by month), searchable by question and answer. Opening one shows its answers, charts and chips as they were, and a follow-up continues it. Swipe or right-click to delete one, or delete all. Kept to the newest 200. Settings › Ask (Intelligence on the Mac) has Keep chat history, on by default; turning it off deletes what's saved. Chats that are only small talk aren't saved. The demo keeps its chats in memory only and can't change the setting.

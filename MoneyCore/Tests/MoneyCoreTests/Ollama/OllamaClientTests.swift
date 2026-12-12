@@ -136,6 +136,18 @@ struct OllamaClientTests {
         #expect(JSONValue.objects(in: "No braces here.").isEmpty)
     }
 
+    /// A whole number only when there is one: a number too big for any, of either sign, or one a model wrote as "nan"
+    /// or "inf", is none (converting it would crash). JSON text can't carry anything past a Double, so 1e400 doesn't read.
+    @Test func wholeNumbersOnlyWhenTheyFit() {
+        #expect(JSONValue.number(2.6).int == 3)
+        #expect(JSONValue.string("12").int == 12)
+        for value: JSONValue in [.number(1e300), .number(-1e300), .number(9_223_372_036_854_775_808.0), "nan", "inf", "-infinity"] {
+            #expect(value.int == nil, "\(value)")
+        }
+        #expect(JSONValue.parse(#"{"months": 1e300}"#) == ["months": .number(1e300)])
+        #expect(JSONValue.parse(#"{"months": 1e400}"#) == nil)
+    }
+
     @Test func answersLoseTheirWorkings() {
         let tools: Set<String> = ["spending", "categoryBreakdown", "cashFlow"]
         // Talk about tools, a pasted tool result and a written-out call go; the answer stays.

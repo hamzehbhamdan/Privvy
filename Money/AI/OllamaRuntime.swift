@@ -253,3 +253,21 @@ final class OllamaRuntime {
         _ = done.wait(timeout: .now() + 1.5)
     }
 }
+
+extension OllamaRuntime {
+    /// The person's model for Ask, loaded on `holder`'s claim.
+    func asker(_ holder: Holder) -> OllamaAskModel { OllamaAskModel(runtime: self, holder: holder) }
+}
+
+/// The person's Ollama model as Ask uses it (`AskEngine`).
+struct OllamaAskModel: AskLocalModel {
+    let runtime: OllamaRuntime
+    let holder: OllamaRuntime.Holder
+
+    var usable: Bool { runtime.usable }
+    var name: String { runtime.engine.name }
+    func prepare() async throws -> (model: String, think: Bool?) {
+        (try await runtime.prepare(holder), runtime.thinking(forAnswers: true))
+    }
+    var client: any OllamaChatting { OllamaClient() }
+}

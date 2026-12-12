@@ -68,7 +68,8 @@ public enum JSONValue: Sendable, Equatable, Codable, ExpressibleByStringLiteral,
         }
     }
 
-    public var int: Int? { number.flatMap { $0.isFinite ? Int($0.rounded()) : nil } }
+    /// A whole number, rounded; nil when no Int holds it (1e300, "nan", "inf").
+    public var int: Int? { number.flatMap { Int(exactly: $0.rounded()) } }
 
     /// Parses JSON text; nil when it isn't JSON.
     public static func parse(_ text: String) -> JSONValue? {

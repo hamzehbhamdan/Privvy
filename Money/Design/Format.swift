@@ -10,7 +10,7 @@ enum Fmt {
     static func compact(_ cents: Cents) -> String { MoneyFormat.compact(cents) }
 
     static let monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-    static let dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+    static let dayNames = DayKey.weekdayNames
 
     /// "Dec 4"
     static func short(_ d: DayKey) -> String { d.shortTitle }
