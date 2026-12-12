@@ -32,7 +32,7 @@ enum CSVEngine {
 
     // MARK: - Reading with a template
 
-    static func rawRows(_ rows: [[String]], mapping m: CSVMapping, spec: DateFormatSpec, startAfterHeader: Bool) -> (raws: [RawPDFRow], preamble: [String]) {
+    static func rawRows(_ rows: [[String]], mapping m: CSVMapping, spec: DateFormatSpec) -> (raws: [RawPDFRow], preamble: [String]) {
         let h = m.headers.isEmpty ? nil : headerIndex(rows, headers: m.headers)
         let start = (h ?? -1) + 1
         guard start < rows.count else { return ([], []) }
@@ -59,7 +59,7 @@ enum CSVEngine {
 
     static func parse(_ rows: [[String]], template: StatementTemplate, today: DayKey) -> [ParsedRow] {
         guard let m = template.csv, let spec = ImportDateFormats.spec(template.dateFormat) else { return [] }
-        let (raws, preamble) = rawRows(rows, mapping: m, spec: spec, startAfterHeader: true)
+        let (raws, preamble) = rawRows(rows, mapping: m, spec: spec)
         let resolver = PDFEngine.resolver(texts: preamble, spec: spec, today: today)
         return PDFEngine.makeRows(raws, style: template.amountStyle, resolver: resolver).map { var r = $0; r.page = nil; return r }
     }
