@@ -245,6 +245,10 @@ final class DeviceSyncController {
         started = true
         self.app = app
         installObservers()
+        #if os(iOS)
+        // Read once the observers are in, so a move to or from the front after this is heard.
+        cycles.inFront = UIApplication.shared.applicationState != .background
+        #endif
         // What's saved in the store is sent, but never back what sync wrote from the other device. So is a place list
         // the person saves or forgets.
         let listsChanged: @Sendable () -> Void = { [weak self] in
@@ -317,6 +321,10 @@ final class DeviceSyncController {
                                             object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.unlocked() }
         })
+        observers.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil,
+                                            queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.cycles.inFront = false }
+        })
         #else
         let active = NSApplication.didBecomeActiveNotification
         installListenerObservers()
@@ -331,7 +339,7 @@ final class DeviceSyncController {
     }
 
     private func becameActive() {
-        cycles.cameToFront()
+        cycles.inFront = true
         Task { await settleICloudDeletes(now: false) }
         readKeyringIfNeeded()
         guard isOn, !paused, app != nil else { return }
@@ -366,7 +374,7 @@ final class DeviceSyncController {
     // MARK: Triggers
 
     /// Something changed here (a save in the store, a value kept outside it): sent if the other device lacks it, once
-    /// things are quiet (`DeviceSyncCycleQueue.noteChange`).
+    /// things are quiet, or with the next exchange if the app isn't in front (`DeviceSyncCycleQueue.noteChange`).
     func noteLocalChange() {
         guard isOn, !paused, let app else { return }
         cycles.noteChange { [weak app] in app?.isRefreshingBanks ?? false }
@@ -387,7 +395,6 @@ final class DeviceSyncController {
     /// stands.
     func backgroundCycle(deadline: Date) async {
         guard isOn, !paused, app != nil else { return }
-        cycles.holdChanges()
         guard let timeout = DeviceSyncCycleQueue.backgroundExchangeTimeout(deadline: deadline, now: Date()) else { return }
         nearbyTimeout = .seconds(timeout)
         defer { nearbyTimeout = Self.nearbyTimeout }

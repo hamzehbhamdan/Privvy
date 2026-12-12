@@ -51,8 +51,8 @@ public struct DeviceSyncWork: Equatable, Sendable {
 ///
 /// It also keeps the backoff of failed exchanges with the other device: each is asked for again after
 /// `DeviceSyncBackoff`'s wait, and an exchange the deadline cut short isn't a failure. Failed merges of what arrived
-/// keep a backoff of their own, on the same steps. And it asks for the send that follows a change made here
-/// (`noteChange`).
+/// keep a backoff of their own, on the same steps. And it asks for the send that follows a change made here while the
+/// app is in front (`noteChange`, `inFront`).
 @MainActor
 public final class DeviceSyncCycleQueue {
     /// Waits the given seconds. Tests pass their own, to say when a deadline or a retry's wait is up.
@@ -100,8 +100,19 @@ public final class DeviceSyncCycleQueue {
     private var mergeRetry: Task<Void, Never>?
     /// The send a change asked for, waiting for the change's quiet.
     private var changeSend: Task<Void, Never>?
-    /// From a background refresh until the app comes to the front (`holdChanges`).
-    private var changesHeld = false
+
+    /// The app is in front. Only then does a change ask for a send of its own: in the background (iOS) a cycle could
+    /// still be running when iOS suspends the app or a background task's time runs out. What's saved there goes with
+    /// the next exchange: a background refresh's own cycle (`requestInBackground`), or the one the app asks for as it
+    /// comes back to the front. Leaving the front sends at once a change still waiting for its quiet.
+    public var inFront = true {
+        didSet {
+            guard !inFront, let waiting = changeSend else { return }
+            waiting.cancel()
+            changeSend = nil
+            request { $0.send = true }
+        }
+    }
 
     /// - Parameters:
     ///   - gate: held by each cycle while it runs (and by every other sync step that mustn't overlap one).
@@ -173,31 +184,19 @@ public final class DeviceSyncCycleQueue {
 
     // MARK: Changes made here
 
-    /// Something changed here (a save in the store, a value kept outside it): a send is asked for `changeQuiet` seconds
-    /// after the last of a burst, and while `refreshing` says a bank refresh is still saving bank by bank, once it
-    /// ends: a refresh is sent once, whole.
+    /// Something changed here (a save in the store, a value kept outside it) while the app is in front: a send is
+    /// asked for `changeQuiet` seconds after the last of a burst, and while `refreshing` says a bank refresh is still
+    /// under way, once it ends: a refresh is sent once, whole.
     public func noteChange(refreshing: @escaping @MainActor () -> Bool) {
-        guard !changesHeld else { return }
+        guard inFront else { return }
         changeSend?.cancel()
         let sleep = self.sleep
         changeSend = Task { [weak self] in
             repeat { await sleep(Self.changeQuiet) } while !Task.isCancelled && refreshing()
-            guard !Task.isCancelled else { return }
-            self?.request { $0.send = true }
+            guard !Task.isCancelled, let self else { return }
+            changeSend = nil
+            request { $0.send = true }
         }
-    }
-
-    /// A background refresh is done saving: its own cycle (`requestInBackground`) sends what it saved, if there's time.
-    /// Until the app comes to the front, changes ask for no send, so no cycle runs past the background task's deadline:
-    /// what's saved meanwhile (the background cycle's merge) goes with the exchange the app makes then.
-    public func holdChanges() {
-        changeSend?.cancel()
-        changesHeld = true
-    }
-
-    /// The app came to the front: changes ask for sends again.
-    public func cameToFront() {
-        changesHeld = false
     }
 
     // MARK: Retries
@@ -235,6 +234,7 @@ public final class DeviceSyncCycleQueue {
         retry?.cancel()
         mergeRetry?.cancel()
         changeSend?.cancel()
+        changeSend = nil
     }
 
     /// A merge of what arrived failed: the store couldn't be written (a full disk), or edits kept landing and it was
