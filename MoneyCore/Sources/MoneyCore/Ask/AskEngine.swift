@@ -149,7 +149,8 @@ public final class AskEngine {
                                charts: Array(r.results.compactMap(\.chart).suffix(2)), exports: Self.exports(r.results), note: note)
         } else if wantsFile {
             // No model made the file: read the request from the question (and, for "export those", the one before).
-            let r = await AskFallback.export(question, data: data, range: range, previous: previousQuestion)
+            let r = await data.export(what: "", format: "", words: "", category: "", account: "", investment: "", from: "", to: "",
+                                      context: AskContext(question: question, range: range, previous: previousQuestion))
             remember([r], for: id)
             answer = AskAnswer(text: r.sentence, provenance: .computed, recap: r.sentence, exports: Self.exports([r]), note: note)
         } else if let r = await AskFallback.answer(question, data: data, range: range) {

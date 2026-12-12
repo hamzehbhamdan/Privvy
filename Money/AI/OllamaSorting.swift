@@ -28,7 +28,7 @@ enum OllamaSorting {
         let reply = try? await OllamaClient().chat(
             model: model, messages: [.init(role: .system, content: system), .init(role: .user, content: prompt)],
             format: format, options: options)
-        return reply.flatMap { JSONValue.parse(OllamaAsk.withoutThinking($0.content)) }
+        return reply.flatMap { JSONValue.parse(OllamaClient.withoutThinking($0.content)) }
     }
 
     // MARK: Which merchants a phrase covers

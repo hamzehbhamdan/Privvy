@@ -49,7 +49,7 @@ public struct OllamaAsk {
             if calls.isEmpty, !tools.isEmpty, let written = OllamaToolCall.writtenAsText(reply.content, tools: Self.toolNames) { calls = [written] }
             guard !calls.isEmpty, !tools.isEmpty else {
                 // Without the workings a small model leaves in: a call written out, talk about tools, a pasted result.
-                let text = AnswerCheck.withoutWorkings(Self.withoutThinking(reply.content), tools: Self.toolNames)
+                let text = AnswerCheck.withoutWorkings(OllamaClient.withoutThinking(reply.content), tools: Self.toolNames)
                 // JSON on its own isn't an answer.
                 if text.hasPrefix("["), JSONValue.parse(text) != nil { return Outcome(text: "", results: results) }
                 // It looked things up, then left nothing but workings, or answered as if the question were small talk
@@ -109,9 +109,6 @@ public struct OllamaAsk {
         }
         #endif
     }
-
-    /// Reasoning some models write into the answer itself, removed.
-    public static func withoutThinking(_ text: String) -> String { OllamaClient.withoutThinking(text) }
 
     /// True when a question weighs periods against each other ("compare", "than last month", "month to month"), so
     /// the one period it names mustn't override the model's dates for every tool.

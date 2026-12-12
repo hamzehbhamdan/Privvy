@@ -157,11 +157,3 @@ extension ExportRequest {
         }
     }
 }
-
-extension AskFallback {
-    /// An export worked out without a model, from the question (and, for "export those", the one before it).
-    static func export(_ question: String, data: AskData, range: DayRange?, previous: String?) async -> AskResult {
-        await data.export(what: "", format: "", words: "", category: "", account: "", investment: "", from: "", to: "",
-                          context: AskContext(question: question, range: range, previous: previous))
-    }
-}

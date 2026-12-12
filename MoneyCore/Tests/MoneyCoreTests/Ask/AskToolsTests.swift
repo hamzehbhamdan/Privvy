@@ -282,7 +282,8 @@ struct AskToolsTests {
     }
 
     @Test func exportReadsTheQuestion() async {
-        let r = await AskFallback.export("export my groceries as csv", data: Self.data(), range: nil, previous: nil)
+        let r = await Self.data().export(what: "", format: "", words: "", category: "", account: "", investment: "", from: "",
+                                         to: "", context: AskContext(question: "export my groceries as csv"))
         #expect(r.sentence == "Here's a CSV file of 6 transactions in Groceries from all your history. They come to $322.00. Download it below.")
         #expect(r.detail == "Made a CSV file: 6 transactions. They come to $322.00. The person saves or shares it from the answer. Answer: Here's a CSV file of 6 transactions in Groceries from all your history. They come to $322.00. Download it below.")
         #expect(r.export?.request.format == .csv)
