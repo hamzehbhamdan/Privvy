@@ -180,9 +180,10 @@ struct RulesView: View {
     // MARK: Saved rules
 
     private func rulesCard(_ ins: Insights, matched: [UUID: Int]) -> some View {
-        let rules = ins.ledger.rules.sorted { ($0.priority, $0.matchValue) < ($1.priority, $1.matchValue) }
+        // Listed in the order they're tried, so the one listed higher is the one that wins.
+        let rules = Categorizer.order(ins.ledger.rules)
         return Card("Your rules", warning: rules.isEmpty ? nil : "\(rules.count)",
-                    info: "Rules run first, before your own one-off changes, learned merchants, your bank's categories and Apple Intelligence. When two rules match, the one listed higher wins.") {
+                    info: "A category you set on a transaction by hand stays. Otherwise rules come first, before learned merchants, your bank's categories and Apple Intelligence. When two rules match, the one listed higher wins.") {
             if rules.isEmpty {
                 Text("No rules yet. Turn on \u{201C}Always use this category\u{201D} when you edit a transaction, describe one above, or \(Device.tap) +.")
                     .font(Typography.sub).foregroundStyle(Theme.muted)

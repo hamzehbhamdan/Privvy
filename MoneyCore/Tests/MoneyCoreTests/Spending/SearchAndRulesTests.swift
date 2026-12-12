@@ -170,7 +170,8 @@ private func parse(_ s: String) -> TransactionQuery { QueryParser.parse(s, today
     }
 
     /// Between rules of equal priority the preview names the winner `Categorizer` picks (the lower id), whichever order
-    /// the rules are listed in, so "changes N" is what saving does.
+    /// the rules are listed in, so "changes N" is what saving does. The Rules screen lists them in `order`, so the one
+    /// listed higher is that winner, even when its text sorts after the other's.
     @Test func previewAndCategorizerAgreeOnATie() throws {
         let low = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
         let high = UUID(uuidString: "00000000-0000-0000-0000-000000000002")!
@@ -181,7 +182,13 @@ private func parse(_ s: String) -> TransactionQuery { QueryParser.parse(s, today
             let result = Categorizer.categorize([txn], rules: listed, merchantMap: [])
             #expect(result.assignments[txn.id]?.0 == .travel)
             #expect(Categorizer.winningRule(listed, for: txn)?.id == low)
+            #expect(Categorizer.order(listed).map(\.id) == [low, high])
         }
+        let eatsFirst = Rule(id: low, matchKind: .merchantContains, matchValue: "uber eats", categoryID: .gifts, priority: 60)
+        let uberSecond = Rule(id: high, matchKind: .merchantContains, matchValue: "uber", categoryID: .travel, priority: 60)
+        let listed = Categorizer.order([uberSecond, eatsFirst])
+        #expect(listed.first { Categorizer.matches($0, txn) }?.id == Categorizer.winningRule(listed, for: txn)?.id)
+        #expect(Categorizer.winningRule(listed, for: txn)?.id == low)
         let winner = RulePreview.impact(of: uber, rows: rows.filter { $0.txn.id == "5" }, existing: [eats])
         #expect(winner.changed == 1 && winner.shadowed == 0)
         let loser = RulePreview.impact(of: eats, rows: rows.filter { $0.txn.id == "5" }, existing: [uber])
