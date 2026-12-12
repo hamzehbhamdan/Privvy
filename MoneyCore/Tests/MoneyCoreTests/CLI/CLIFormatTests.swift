@@ -578,10 +578,25 @@ struct CLIFormatFitTests {
         #expect(rows.count == 4)
         #expect(rows.allSatisfy { CLIScreenText.width($0) <= 61 })
         #expect(rows[1].hasPrefix("Dec 8 ") && rows[1].hasSuffix("  -$12,345.67"))
-        #expect(rows[2].contains("Comcast Cable Communications (") && rows[2].hasSuffix("  -$120.00"))
+        #expect(rows[2].contains("  Comcast Cable Communica… (pending)  ") && rows[2].hasSuffix("  -$120.00"))
         #expect(rows[3].hasPrefix("Dec 28, 2025  Paycheck") && rows[3].hasSuffix("  $3,000.00"))
         // Every row ends at the same column: the amounts are still flush right.
         #expect(Set(rows.map { CLIScreenText.width($0) }).count == 1)
+    }
+
+    /// A cut name keeps the " (pending)" or " (hidden)" after it whole: the name is what's shortened. Only when
+    /// there's no room for a Character of the name beside it is it cut like any text.
+    @Test func aCutNameKeepsItsMark() {
+        #expect(CLITable.cut("Comcast Cable Communications (pending)", to: 25) == "Comcast Cable… (pending)")
+        #expect(CLITable.cut("Travel Card (hidden)", to: 15) == "Trave… (hidden)")
+        #expect(CLITable.cut("Travel Card (hidden)", to: 11) == "T… (hidden)")
+        #expect(CLITable.cut("Travel Card (hidden)", to: 10) == "Travel Ca…")
+        #expect(CLITable.cut("Travel Card (hidden)", to: 20) == "Travel Card (hidden)")
+
+        var t = CLITable([("Name", .left), ("Balance", .right)])
+        t.add(["Everyday Checking for Household Bills (hidden)", "$1,234.56"])
+        t.fit(36, dropping: [])
+        #expect(t.lines().map { $0.printed(color: false) }[1] == "Everyday Checki… (hidden)  $1,234.56")
     }
 
     /// The widest text column loses a Character at a time (the leftmost when two are as wide), never below its

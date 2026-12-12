@@ -139,11 +139,17 @@ struct CLITable {
         }
     }
 
-    /// `text` in at most `width` Characters: longer text keeps its start, without the spaces at its end, and "…".
+    /// What CLIFormat writes after a name. A cut name keeps it whole.
+    static let pending = " (pending)", hidden = " (hidden)"
+    static let marks = [pending, hidden]
+
+    /// `text` in at most `width` Characters: longer text keeps its start, without the spaces at its end, and "…",
+    /// then its mark (see `marks`) when there's room for a Character of the name too.
     static func cut(_ text: String, to width: Int) -> String {
         guard text.count > width else { return text }
-        let kept = text.prefix(max(0, width - 1))
-        return String(kept.reversed().drop { $0 == " " }.reversed()) + "…"
+        let mark = marks.first { text.hasSuffix($0) && $0.count + 2 <= width } ?? ""
+        let kept = text.dropLast(mark.count).prefix(max(0, width - 1 - mark.count))
+        return String(kept.reversed().drop { $0 == " " }.reversed()) + "…" + mark
     }
 
     /// A cell on one line: every control character (newline, tab, return, escape, …) becomes one space.

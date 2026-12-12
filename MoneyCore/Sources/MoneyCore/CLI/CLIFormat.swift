@@ -177,7 +177,7 @@ public enum CLIFormat {
                 var t = CLITable([("Name", .left), ("Institution", .left), ("Kind", .left), ("Account", .left),
                                   ("Balance", .right), ("Available", .right)])
                 for a in p.accounts {
-                    t.add([a.name + (a.hidden ? " (hidden)" : ""), a.institution, w.accountKind(a.kind),
+                    t.add([a.name + (a.hidden ? CLITable.hidden : ""), a.institution, w.accountKind(a.kind),
                            a.mask.map { "•••• \($0)" } ?? "", opt(a.balanceCents), opt(a.availableCents)])
                 }
                 t.fit(width, dropping: ["Account", "Kind", "Institution", "Available"])
@@ -194,7 +194,7 @@ public enum CLIFormat {
                 var t = CLITable([("Date", .left), ("Account", .left), ("Merchant", .left), ("Category", .left),
                                   ("Amount", .right)])
                 for x in p.transactions {
-                    t.add([w.day(x.day), x.account, x.merchant + (x.pending ? " (pending)" : ""), x.category,
+                    t.add([w.day(x.day), x.account, x.merchant + (x.pending ? CLITable.pending : ""), x.category,
                            m(x.amountCents)], styles: [4: x.amountCents > 0 ? .good : nil])
                 }
                 t.fit(width, dropping: ["Account", "Category"])
