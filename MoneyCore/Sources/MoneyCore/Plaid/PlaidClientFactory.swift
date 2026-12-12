@@ -3,14 +3,6 @@ import Foundation
 /// Which Plaid the app talks to. Demo never touches the network.
 public enum PlaidMode: String, Codable, Sendable, CaseIterable {
     case demo, sandbox, production
-
-    public var environment: PlaidEnvironment? {
-        switch self {
-        case .demo: nil
-        case .sandbox: .sandbox
-        case .production: .production
-        }
-    }
 }
 
 public enum PlaidClientError: Error, Sendable, Equatable, LocalizedError {

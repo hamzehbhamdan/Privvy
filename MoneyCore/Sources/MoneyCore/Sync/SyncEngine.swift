@@ -49,10 +49,6 @@ public actor SyncEngine {
         return now.timeIntervalSince(lastSync) > staleSyncInterval
     }
 
-    public nonisolated func isSyncDue(lastSync: Date?) -> Bool {
-        Self.isSyncDue(lastSync: lastSync, now: now())
-    }
-
     // MARK: Sync
 
     /// Sync every item. `deadline` bounds the whole run (background budget); checked before each Plaid call.
