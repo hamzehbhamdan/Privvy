@@ -221,6 +221,11 @@ public struct Transaction: Identifiable, Hashable, Codable, Sendable {
         self.note = note
     }
 
+    /// The category the row counts and shows under: the one set by hand, else the stored one (a rule's, the model's or
+    /// Plaid's). They differ only until the next recompute after something left them apart (Undo first sync), which
+    /// stores the hand-set one too. Every screen and calculator reads a row's category here.
+    public var effectiveCategoryID: CategoryID? { userCategoryID ?? categoryID }
+
     /// Merchant name if Plaid gave one, otherwise the raw name.
     public var displayMerchant: String {
         if let m = merchantName, !m.trimmingCharacters(in: .whitespaces).isEmpty { return m }

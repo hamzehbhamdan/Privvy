@@ -52,7 +52,7 @@ public enum RecurringDetector {
         let kinds = Dictionary(categories.map { ($0.id, $0.kind) }, uniquingKeysWith: { a, _ in a })
         var groups: [String: [Transaction]] = [:]
         for t in txns where !t.pending && t.amountCents > 0 {
-            let cat = t.categoryID ?? t.userCategoryID
+            let cat = t.effectiveCategoryID
             if let cat, let k = kinds[cat], k != .spending { continue }
             if TransferMatcher.isPlaidTransfer(t) || t.pfcDetailed == "LOAN_PAYMENTS_CREDIT_CARD_PAYMENT" { continue }
             groups[MerchantNormalizer.normalize(t), default: []].append(t)
@@ -125,7 +125,7 @@ public enum RecurringDetector {
 
         return RecurringStream(
             id: "local:\(key)", accountID: last.accountID, merchant: last.displayMerchant, cadence: cadence,
-            typicalCents: typical, lastDay: last.day, nextDay: next, categoryID: last.categoryID ?? last.userCategoryID,
+            typicalCents: typical, lastDay: last.day, nextDay: next, categoryID: last.effectiveCategoryID,
             isSubscription: subscription, isActive: isActive(nextDay: next, cadence: cadence, today: today),
             source: .local, direction: .outflow, amountVaries: varies,
             transactionIDs: kept.map(\.id), firstDay: kept.first?.day)

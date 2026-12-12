@@ -51,7 +51,7 @@ struct SpendingTxnRow: View {
 
     var body: some View {
         let ins = app.insights
-        let cat = ins.category(txn.userCategoryID ?? txn.categoryID)
+        let cat = ins.category(txn.effectiveCategoryID)
         let isIn = txn.amountCents < 0
         HStack(spacing: 12) {
             InitialDot(name: txn.displayMerchant, color: cat.color)
@@ -112,8 +112,8 @@ struct SpendingEditSheet: View {
 
     init(txn: Transaction) {
         self.txn = txn
-        originalCategory = txn.userCategoryID ?? txn.categoryID ?? .uncategorized
-        _selected = State(initialValue: txn.userCategoryID ?? txn.categoryID ?? .uncategorized)
+        originalCategory = txn.effectiveCategoryID ?? .uncategorized
+        _selected = State(initialValue: originalCategory)
         _note = State(initialValue: txn.note ?? "")
     }
 
@@ -125,6 +125,12 @@ struct SpendingEditSheet: View {
         return app.ledger.merchantMap.contains { $0.normalizedMerchant == key && $0.source == .model }
     }
 
+    /// Where the shown category came from: set by hand whenever the row has a hand-set one.
+    private var source: CategorySource {
+        if txn.userCategoryID != nil { return .user }
+        return txn.categorySource == .merchantMap && isModelMerchant ? .model : txn.categorySource
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -133,7 +139,7 @@ struct SpendingEditSheet: View {
                         Text(txn.displayMerchant).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink)
                         Text("\(Fmt.money(abs(txn.amountCents))) · \(Fmt.long(txn.day)) · \(app.insights.accountName(txn.accountID))")
                             .font(Typography.sub).foregroundStyle(Theme.muted)
-                        Text("\(categorySourceLabel(txn.categorySource == .merchantMap && isModelMerchant ? .model : txn.categorySource)) · \(app.insights.category(txn.categoryID ?? .uncategorized).name)")
+                        Text("\(categorySourceLabel(source)) · \(app.insights.category(txn.effectiveCategoryID ?? .uncategorized).name)")
                             .font(Typography.tiny).foregroundStyle(Theme.muted)
                         if txn.pending || txn.possibleDuplicate {
                             HStack(spacing: 5) {

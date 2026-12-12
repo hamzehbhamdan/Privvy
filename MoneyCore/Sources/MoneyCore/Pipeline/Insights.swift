@@ -43,7 +43,7 @@ public struct Insights: Sendable {
         historyGap = NetWorthSeries.historyGap(accounts: ledger.accounts, transactions: ledger.transactions, today: today)
         summary = SpendingSummary(ledger: ledger)
         // Pending paychecks are passed too: the projector counts them as received but doesn't use them to find the cadence.
-        let salary = ledger.transactions.filter { $0.categoryID == .salary }
+        let salary = ledger.transactions.filter { $0.effectiveCategoryID == .salary }
         payroll = PayrollProjector(transactions: salary)
         let plaid = ledger.recurring.filter { $0.source == .plaid }
         let source = plaid.isEmpty ? ledger.recurring : plaid

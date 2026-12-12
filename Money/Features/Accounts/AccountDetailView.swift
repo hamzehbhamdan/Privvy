@@ -170,7 +170,7 @@ struct AccountDetailView: View {
             } else {
                 VStack(spacing: 0) {
                     ForEach(rows) { t in
-                        let cat = app.insights.category(t.userCategoryID ?? t.categoryID)
+                        let cat = app.insights.category(t.effectiveCategoryID)
                         MoneyRow(title: t.displayMerchant,
                                  subtitle: [Fmt.relative(t.day, today: app.insights.today), cat.name, t.pending ? "Pending" : nil]
                                     .compactMap { $0 }.joined(separator: " · "),

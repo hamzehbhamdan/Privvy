@@ -46,9 +46,9 @@ public struct SpendingClassifier: Sendable {
         self.pairAccounts = pairs
     }
 
-    /// The category a row is filed under: stored category, else the user's, else uncategorized.
+    /// The category a row is filed under (`Transaction.effectiveCategoryID`), else uncategorized.
     public static func effectiveCategory(_ t: Transaction) -> CategoryID {
-        t.categoryID ?? t.userCategoryID ?? .uncategorized
+        t.effectiveCategoryID ?? .uncategorized
     }
 
     /// Whether the account counts (`Account.isCounted`). Unknown accounts count.

@@ -27,7 +27,7 @@ public struct PayrollProjector: Sendable {
     /// Uses deposits in category `.salary` (negative amounts, Plaid sign). Pending deposits count as
     /// received but are not used to detect the cadence.
     public init(transactions: [Transaction]) {
-        let salary = transactions.filter { ($0.categoryID ?? $0.userCategoryID) == .salary && $0.amountCents < 0 }
+        let salary = transactions.filter { $0.effectiveCategoryID == .salary && $0.amountCents < 0 }
         func daily(_ rows: [Transaction]) -> [(day: DayKey, cents: Cents)] {
             Dictionary(grouping: rows, by: \.day).map { (day: $0.key, cents: -$0.value.reduce(0) { $0 + $1.amountCents }) }
                 .sorted { $0.day < $1.day }

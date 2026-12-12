@@ -375,7 +375,7 @@ struct MacTxnRow: Identifiable {
         date = t.day.raw
         dateText = t.day.year == ins.today.year ? Fmt.short(t.day) : "\(Fmt.short(t.day)), \(t.day.year)"
         merchant = t.displayMerchant
-        let cat = ins.category(t.userCategoryID ?? t.categoryID)
+        let cat = ins.category(t.effectiveCategoryID)
         category = cat.name
         categoryColor = cat.color
         account = ins.accountName(t.accountID)

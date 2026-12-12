@@ -115,6 +115,26 @@ import Testing
         #expect(!withPending.contains { $0.kind == .income && $0.day == today })
     }
 
+    /// A row whose stored category disagrees with its hand-set one (until the recompute after Undo first sync) counts
+    /// under the hand-set one in totals and pay projections, as the list shows it.
+    @Test func aHandSetCategoryCountsBeforeTheRecompute() {
+        let today = DayKey(2026, 10, 15)
+        var t = Fx.txn("t1", DayKey(2026, 10, 2), 1_200, name: "Corner Store", category: .dining)
+        t.userCategoryID = .groceries
+        #expect(t.effectiveCategoryID == .groceries && SpendingClassifier.effectiveCategory(t) == .groceries)
+        let ins = insights(Ledger(accounts: [Fx.checking], transactions: [t]), today: today)
+        #expect(ins.summary.rows.map(\.categoryID) == [.groceries])
+
+        let pay = [DayKey(2026, 7, 15), DayKey(2026, 7, 31), DayKey(2026, 8, 14), DayKey(2026, 8, 31),
+                   DayKey(2026, 9, 15), DayKey(2026, 9, 30)].map { day -> Transaction in
+            var p = Fx.txn("p\(day.raw)", day, -250_000, name: "ACME PAYROLL", category: .otherIncome)
+            p.userCategoryID = .salary
+            return p
+        }
+        let paid = insights(Ledger(accounts: [Fx.checking], transactions: pay), today: today).upcoming(days: 3)
+        #expect(paid.contains { $0.kind == .income && $0.day == today })
+    }
+
     // MARK: Small helpers
 
     @Test func cadenceMonthlyCents() {

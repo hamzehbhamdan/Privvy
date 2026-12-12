@@ -89,7 +89,7 @@ public enum BillResolver {
     /// The category most of its charges are filed under (the user's choice first), else Plaid's category for the stream.
     static func category(of s: RecurringStream, charges: [Transaction]) -> CategoryID? {
         var votes: [CategoryID: Int] = [:]
-        for t in charges { if let c = t.userCategoryID ?? t.categoryID { votes[c, default: 0] += 1 } }
+        for t in charges { if let c = t.effectiveCategoryID { votes[c, default: 0] += 1 } }
         if let best = votes.max(by: { ($0.value, $1.key) < ($1.value, $0.key) })?.key { return best }
         if s.pfcPrimary != nil || s.pfcDetailed != nil {
             return CategoryMap.category(detailed: s.pfcDetailed, primary: s.pfcPrimary)
