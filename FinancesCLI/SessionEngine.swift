@@ -8,6 +8,7 @@
 import Darwin
 import Foundation
 import MoneyCore
+import notify
 
 final class SessionEngine {
     enum Event {
@@ -52,6 +53,9 @@ final class SessionEngine {
     private var flushAt: ContinuousClock.Instant?
     /// When the terminal last sent bytes.
     private var lastInputAt: ContinuousClock.Instant = .now
+    /// Readable when Finances posts that the command line's lock changed; -1 if it can't be watched, and then the
+    /// keepalive brings the change within a minute.
+    private let lockNotice: Int32
 
     private static let escapeWait: Duration = .milliseconds(50)
     /// After a connection is lost, the keepalive looks again this soon, to learn whether Finances is still running.
@@ -63,6 +67,9 @@ final class SessionEngine {
     init(invocation: CLIInvocation, terminal: Terminal) {
         self.invocation = invocation
         self.terminal = terminal
+        var fd: Int32 = -1, token: Int32 = 0
+        let name = CLINames.lockNotice(testProfile: invocation.testProfile)
+        lockNotice = notify_register_file_descriptor(name, &fd, 0, &token) == NOTIFY_STATUS_OK ? fd : -1
     }
 
     /// The person's request is waiting or out (one at a time).
@@ -128,7 +135,8 @@ final class SessionEngine {
             let socket = connection?.descriptor ?? -1
             var fds = [pollfd(fd: STDIN_FILENO, events: Int16(POLLIN), revents: 0),
                        pollfd(fd: terminal.wakeDescriptor, events: Int16(POLLIN), revents: 0),
-                       pollfd(fd: socket, events: Int16(POLLIN), revents: 0)]
+                       pollfd(fd: socket, events: Int16(POLLIN), revents: 0),
+                       pollfd(fd: lockNotice, events: Int16(POLLIN), revents: 0)]
             let n = poll(&fds, nfds_t(fds.count), Self.milliseconds(until: wake))
             if n < 0 {
                 if errno == EINTR { continue }
@@ -148,6 +156,12 @@ final class SessionEngine {
             if socket >= 0, fds[2].revents & ready != 0 {
                 readConnection()
                 return events.isEmpty ? .tick : events.removeFirst()
+            }
+            if fds[3].revents & Int16(POLLIN) != 0 {
+                // Each notice is the token, 4 bytes; read them all, then ask for the status now.
+                var notices = [UInt8](repeating: 0, count: 64)
+                _ = notices.withUnsafeMutableBytes { Darwin.read(lockNotice, $0.baseAddress, $0.count) }
+                perform(flow.lockChanged())
             }
         }
     }

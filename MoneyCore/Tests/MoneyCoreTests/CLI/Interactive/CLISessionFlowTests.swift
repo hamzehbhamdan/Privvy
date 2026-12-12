@@ -315,6 +315,41 @@ struct CLISessionFlowTests {
         #expect(f.running)
     }
 
+    /// Finances says its lock changed (an unlock in its window or from another `finances`): the status goes now, not
+    /// at the next keepalive, so the status line shows the unlock at once.
+    @Test func aLockChangeAsksForTheStatusAtOnce() {
+        var f = Flow()
+        let locked = status(locked: true), unlocked = status()
+        _ = f.keepalive()
+        _ = f.received(statusResponse(locked))
+        #expect(f.lockChanged() == [sendStatus])
+        #expect(f.received(statusResponse(unlocked)) == [])
+        #expect(f.status == unlocked && f.isIdle)
+
+        // A status already out may have been answered before the change: another follows it, once.
+        _ = f.keepalive()
+        #expect(f.lockChanged() == [])
+        #expect(f.received(statusResponse(locked)) == [sendStatus])
+        #expect(f.received(statusResponse(unlocked)) == [])
+        #expect(f.status == unlocked && f.isIdle)
+
+        // The person's request out, or waiting behind a status: the status after it covers the change.
+        _ = f.start(.summary, CLIArgs())
+        #expect(f.lockChanged() == [])
+        #expect(f.received(ok(.summary)) == [.finished(.response(ok(.summary))), sendStatus])
+        _ = f.received(statusResponse(unlocked))
+        for lockFirst in [false, true] {
+            _ = f.keepalive()
+            if lockFirst { #expect(f.lockChanged() == []) }
+            _ = f.start(.summary, CLIArgs())
+            if !lockFirst { #expect(f.lockChanged() == []) }
+            #expect(f.received(statusResponse(locked)) == [.send(request(.summary), mayLaunch: true)])
+            #expect(f.received(ok(.summary)) == [.finished(.response(ok(.summary))), sendStatus])
+            #expect(f.received(statusResponse(unlocked)) == [])
+            #expect(f.isIdle && f.status == unlocked)
+        }
+    }
+
     @Test func aStatusThatFailsSaysWhyAndDoesntCallFinancesStopped() {
         // Running but refusing (updated while open, not answering): the status line shows that, not "isn't running".
         var f = Flow()
