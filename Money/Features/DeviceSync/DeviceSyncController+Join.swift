@@ -122,6 +122,13 @@ extension DeviceSyncController {
         joinListener = nil
     }
 
+    /// Sync turned off: the code shown and every spent code's listener stop, and the join's line goes.
+    func stopJoins() {
+        endJoin()
+        stopSpentJoins()
+        joinProblem = nil
+    }
+
     /// Stops every spent code's listener now (sync turned off).
     func stopSpentJoins() {
         let spent = spentJoins

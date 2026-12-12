@@ -46,6 +46,21 @@ extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
 
     func stateWasChanged() { publish() }
 
+    func syncIsTurningOff() {
+        oldCopyPrompt = nil
+        offerNewRecoveryKey = false
+        pendingRecoveryKey = nil
+    }
+
+    func syncWasTurnedOff() {
+        setFirstSyncMessage(nil)
+        setProblem(nil)
+        listsUnreadable = false
+        layoutsUnreadable = false
+        refreshGroup()
+        publish()
+    }
+
     func syncWasTurnedOn() {
         setProblem(nil)
         strayDeviceSeen = false

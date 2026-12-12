@@ -216,25 +216,14 @@ final class SimWorld: @unchecked Sendable {
         return true
     }
 
-    /// Off: this device's own records come down first (`leaveICloud` finds them by the keyring's identity), then the
-    /// group (`leaveGroup`: on the main it closes, on a member it's Leave; the keyring goes either way), then
-    /// `turnOffHoldingGate`.
+    /// Off: the coordinator's `turnOff`. Its hooks run the harness's group step first (`leaveGroup`: on the main it
+    /// closes, on a member it's Leave, and the keyring goes either way), then `leaveICloud`; then everything else starts
+    /// over.
     func turnOff(_ d: SimDevice, removeSyncedBanks: Bool, keepUndo: Bool = false) async throws {
         note("\(d.label) sync off\(removeSyncedBanks ? ", removing the other device's data" : "")")
-        let received = await d.saved?.receivedItemIDs ?? []
-        if await d.mode == .iCloud { await leaveICloud(d) }
-        try await leaveGroup(d)
-        await d.setMode(.off)
-        await d.show(nil)
-        await d.restartListener()
-        await d.resetGate()
-        await d.dropInbox()
-        await d.resetPeerView()
-        if removeSyncedBanks {
-            for id in received.sorted() { try await d.store.deleteItem(id: id) }
-        }
-        await resetState(d)
-        if !keepUndo { await d.setUndo(nil) }
+        await d.core.turnOff(removeSyncedBanks: removeSyncedBanks, keepUndo: keepUndo, publishClose: true)
+        let failures = await d.takeFailures()
+        if !failures.isEmpty { throw fail("\(d.label) turned sync off with steps that failed: \(failures)") }
     }
 
     /// The coordinator's `resetState`: the journal goes, and the state starts over (if there is one).
@@ -242,13 +231,13 @@ final class SimWorld: @unchecked Sendable {
         await d.resetState()
     }
 
-    /// `leaveICloud`: this device's records come down (its sealed bundles in every group). The inbox forgets its pieces
-    /// and change token, so coming back fetches everything again; the marks stay, so nothing older than what was taken
-    /// is taken again. A main's epoch record and recovery seals stay (the group goes on), and so does its memory of
-    /// publishing that record: back on iCloud, the full fetch finds it there, older (and republishes), or gone with the
-    /// group (and stops).
+    /// `leaveICloud`: this device's records come down (its sealed bundles in every group, under each group device ID
+    /// it uploaded as, as the transport's ledger knows them). The inbox forgets its pieces and change token, so coming
+    /// back fetches everything again; the marks stay, so nothing older than what was taken is taken again. A main's
+    /// epoch record and recovery seals stay (the group goes on), and so does its memory of publishing that record:
+    /// back on iCloud, the full fetch finds it there, older (and republishes), or gone with the group (and stops).
     func leaveICloud(_ d: SimDevice) async {
-        if let id = (try? d.keyring.load())?.identity.deviceID { cloud.removeBundles(of: id) }
+        for id in await d.uploadedAs { cloud.removeBundles(of: id) }
         await d.forgetPieces()
         await d.setUploadedIn(nil)
     }

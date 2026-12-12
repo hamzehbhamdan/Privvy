@@ -279,11 +279,12 @@ extension SimWorld {
         if publish { try await publishEpoch(d) }
     }
 
-    // MARK: Off and Leave
+    // MARK: Off's group step
 
-    /// **Off:** on the main, the group closes: `closing()` goes out as iCloud's epoch record, or on Nearby over an
-    /// open connection to the other device if there is one. On a member it's Leave (its own records came down just
-    /// before, with `leaveICloud`, while the keyring could still name them). Either way the keyring goes.
+    /// **Off's group step** (the controller's `leaveGroup`, which the coordinator's `turnOff` calls through its
+    /// hook first): on the main, the group closes: `closing()` goes out as iCloud's epoch record, or on Nearby over an
+    /// open connection to the other device if there is one. On a member it's Leave. Either way the keyring goes; this
+    /// device's iCloud bundles come down after (`leaveICloud`, by the device IDs it uploaded as).
     func leaveGroup(_ d: SimDevice) async throws {
         guard let k = try? d.keyring.load() else { return }
         if let g = k.group, let signer = k.signer, g.mainID == k.identity.deviceID {
@@ -439,6 +440,7 @@ extension SimWorld {
         let sealed = try BundleSeal.seal(mine.data, group: g, me: k.identity.deviceID, role: d.role,
                                          generation: cloud.nextGeneration(k.identity.deviceID), chunkBytes: chunk)
         cloud.upload(sealed, delayed: delayed)
+        await d.uploaded(as: k.identity.deviceID)
         await d.sent(mine.bundle)
         await d.setUploadedIn(epoch)
         note("\(d.label) uploads\(delayed ? " (late)" : "") at epoch \(g.epoch)")

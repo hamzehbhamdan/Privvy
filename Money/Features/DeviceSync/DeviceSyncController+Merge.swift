@@ -18,6 +18,20 @@ extension DeviceSyncController: DeviceSyncCycleHost {
     func mergeWillBeRedone() {
         applying = false
     }
+
+    func stopAskingForCycles() {
+        debounce?.cancel()
+        cycles.cancelRetry()
+        coalesce?.cancel()
+    }
+
+    func cyclesStartAfresh() {
+        cycles.resetRetries()
+        cycles.mergeWentThrough()
+        listenerPolicy.resetFailures()
+        iCloudSignedOut = false
+        strayDeviceSeen = false
+    }
 }
 
 /// Merging what arrived, and the deliveries that queue it.

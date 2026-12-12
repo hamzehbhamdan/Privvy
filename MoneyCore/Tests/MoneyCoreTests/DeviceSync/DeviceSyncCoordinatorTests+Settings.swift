@@ -44,4 +44,43 @@ extension DeviceSyncCoordinatorTests {
         #expect(other.mode == .off && other.version(.state) == 1)
         #expect(try other.keyring.load() == nil)
     }
+
+    /// Off on the main, on iCloud: no cycle is asked for, then the group step goes first (`leaveGroup`, the
+    /// transports' own, while the mode still says iCloud), then this device's iCloud bundles come down, then everything
+    /// else starts over. The mode is off, the listener and the join codes stop, the Nearby gate, the inbox and the peer
+    /// view are forgotten, the records start over with the engine ID kept, and the undo copy goes. Removing the synced
+    /// banks deletes what came from the other device, here only. With the undo copy kept and no close published (an
+    /// account switch), the copy and the banks stay, and the group step is told not to publish.
+    @Test func turnOffLeavesTheGroupFirstThenStartsEverythingOver() async throws {
+        for removing in [true, false] {
+            let (phone, bundle) = try await Self.bundleFromTheMac()
+            phone.enqueue(bundle)
+            guard case .merged = await phone.core.mergeArrived() else { Issue.record("not merged"); return }
+            phone.setMode(.off)
+            guard case .on(nil) = await phone.core.turnOn(.iCloud) else { Issue.record("not turned on"); return }
+            phone.setUndo(UndoCopy(payload: try await phone.export(), extras: [:], state: phone.loadState(), savedAt: .now))
+            phone.setProblem(.connectionFailed)
+            phone.enqueue(bundle)
+            phone.peerView.sent(bundle)
+            let held = phone.core.peerGate.admit("sim-iphone-b", boundPeer: nil, now: .now)
+            let refused = !phone.core.peerGate.admit("sim-iphone-c", boundPeer: nil, now: .now)
+            #expect(held && refused)
+            phone.heard = []
+
+            await phone.core.turnOff(removeSyncedBanks: removing, keepUndo: !removing, publishClose: removing)
+            let first: [SimHeard] = [.leftGroup(publishClose: removing), .leftICloud, .syncIsTurningOff, .listenerStopped,
+                                     .joinsStopped]
+            #expect(Array(phone.heard.prefix(first.count)) == first)
+            #expect(phone.heard.last == .syncWasTurnedOff)
+            #expect(phone.mode == .off && phone.problem == nil && phone.inbox.isEmpty && phone.listenerKeys == nil)
+            #expect(phone.peerView.needsSend(bundle))
+            let admitted = phone.core.peerGate.admit("sim-iphone-c", boundPeer: nil, now: .now)
+            #expect(admitted)
+            #expect(phone.saved?.deviceID == "sim-iphone-a" && phone.saved?.firstSyncAt == nil)
+            #expect(phone.saved?.peerDeviceID == nil && phone.saved?.receivedItemIDs == ["import:1"])
+            #expect((phone.undo != nil) == !removing)
+            let items = try await phone.export().items.map(\.id)
+            #expect(items.contains("item-1") && items.contains("import:1") == !removing)
+        }
+    }
 }

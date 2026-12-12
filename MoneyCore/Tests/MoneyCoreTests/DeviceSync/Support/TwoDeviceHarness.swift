@@ -125,7 +125,8 @@ final class SimMergeStart: Sendable {
 /// by the coordinator, or by the harness's own steps).
 enum SimHeard: Equatable {
     case stateSaved, stateWasLoaded, stateFileWasFoundDamaged, groupWasChanged, stateWasChanged, listenerRestarted
-    case listenerStopped, syncWasTurnedOn, leftICloud
+    case listenerStopped, syncWasTurnedOn, leftICloud, syncIsTurningOff, syncWasTurnedOff, joinsStopped
+    case leftGroup(publishClose: Bool)
 }
 
 /// A device's last store export and the edit armed for its next store write, read and written from any thread.
@@ -178,7 +179,11 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     /// The coordinator's mode (which the app keeps for the next launch).
     var mode: DeviceSyncMode { core.mode }
-    var gate = NearbyPeerGate()
+    /// The coordinator's Nearby peer gate.
+    var gate: NearbyPeerGate {
+        get { core.peerGate }
+        set { core.peerGate = newValue }
+    }
     /// The coordinator's peer view.
     var peerView: DeviceSyncPeerView {
         get { core.peerView }
@@ -224,6 +229,10 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     var problem: DeviceSyncError?
     /// The group and epoch of this device's last upload: a new epoch uploads again.
     var uploadedIn: String?
+    /// The group device IDs this device uploaded bundles as, as the transport's ledger keeps them (a file: it
+    /// survives a relaunch, and goes when the transport forgets everything, `forgetPieces`): leaving iCloud takes their
+    /// bundles down, the keyring gone or not.
+    private(set) var uploadedAs: Set<SyncDeviceID> = []
     /// The group (hex) whose epoch record this main put in iCloud and hasn't taken away itself. Kept with the
     /// controller's other memory (it survives a relaunch), so a full fetch that finds that record gone knows the group
     /// was deleted, not that the record was never published.
@@ -283,6 +292,11 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     /// A demo never syncs. False unless a test says otherwise.
     var isDemo = false
 
+    func deleteReceivedItem(id: String) async throws { try await store.deleteItem(id: id) }
+
+    /// The simulation keeps nothing worked out from the store.
+    func reloadAfterSync() async {}
+
     func readStateFile() -> DeviceSyncStateRead? { saved.map { .loaded($0) } ?? .missing }
 
     func saveStateFile(_ state: DeviceSyncState) -> Task<Void, Error> {
@@ -318,6 +332,21 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     func syncWasTurnedOn() {
         heard.append(.syncWasTurnedOn)
         problem = nil
+    }
+
+    func syncIsTurningOff() { heard.append(.syncIsTurningOff) }
+
+    func syncWasTurnedOff() {
+        heard.append(.syncWasTurnedOff)
+        problem = nil
+    }
+
+    /// What failed in a step a hook ran (hooks can't throw), since the world last looked: the world stops the run.
+    private(set) var failures: [String] = []
+
+    func takeFailures() -> [String] {
+        defer { failures = [] }
+        return failures
     }
 
     nonisolated func bootstrap() async throws { try await store.bootstrap() }
@@ -484,8 +513,8 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
                            peerView: peerView, inbox: inbox, heldForUnlock: heldForUnlock, skew: skew, backup: backup)
         await twin.restoreGroup(canHoldBankLinks: canHoldBankLinks, inbox2: inbox2,
                                 changeToken: changeToken, listenerKeys: listenerKeys, problem: problem,
-                                uploadedIn: uploadedIn, epochPublishedIn: epochPublishedIn, identities: identities,
-                                signers: signers)
+                                uploadedIn: uploadedIn, uploadedAs: uploadedAs, epochPublishedIn: epochPublishedIn,
+                                identities: identities, signers: signers)
         await twin.restoreMemory(of: core)
         if let offer, offer.code != nil, let id = try keyring.load()?.identity.deviceID {
             await twin.show(JoinOffer(deviceID: id, now: now, uptime: uptime))
@@ -521,13 +550,14 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     private func restoreGroup(canHoldBankLinks: Bool, inbox2: ICloudInbox2, changeToken: Int,
                               listenerKeys: NearbySessionKeys?, problem: DeviceSyncError?, uploadedIn: String?,
-                              epochPublishedIn: String?, identities: Int, signers: Int) {
+                              uploadedAs: Set<SyncDeviceID>, epochPublishedIn: String?, identities: Int, signers: Int) {
         self.canHoldBankLinks = canHoldBankLinks
         self.inbox2 = inbox2
         self.changeToken = changeToken
         self.listenerKeys = listenerKeys
         self.problem = problem
         self.uploadedIn = uploadedIn
+        self.uploadedAs = uploadedAs
         self.epochPublishedIn = epochPublishedIn
         keyCount.identities = identities
         keyCount.signers = signers
@@ -586,6 +616,12 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         }
         return io
     }
+
+    /// The simulation asks for no cycle: its world runs each one.
+    func stopAskingForCycles() {}
+
+    /// The simulation's cycles keep no backoffs.
+    func cyclesStartAfresh() {}
 
     func mergeWillBeRedone() {
         disarmEdit()
@@ -656,6 +692,7 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     func setCanHoldBankLinks(_ v: Bool) { canHoldBankLinks = v }
     func setProblem(_ e: DeviceSyncError?) { problem = e }
     func setUploadedIn(_ v: String?) { uploadedIn = v }
+    func uploaded(as id: SyncDeviceID) { uploadedAs.insert(id) }
     func setEpochPublishedIn(_ v: String?) { epochPublishedIn = v }
     func show(_ o: JoinOffer?) {
         offer = o
@@ -690,6 +727,22 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         await world?.leaveICloud(self)
     }
 
+    /// The world's `leaveGroup` (the controller's, mirrored there). The simulation always publishes the main's close.
+    func leaveGroup(publishClose: Bool) async {
+        heard.append(.leftGroup(publishClose: publishClose))
+        do {
+            try await world?.leaveGroup(self)
+        } catch {
+            failures.append("leaving the group: \(error)")
+        }
+    }
+
+    /// The code shown goes (the simulation has no spent codes' listeners, nor a join line).
+    func stopJoins() {
+        heard.append(.joinsStopped)
+        show(nil)
+    }
+
     /// The coordinator's `saveNotice`: the notice is saved in the state, and sync stops (the listener goes).
     func saveNotice(_ n: GroupNotice) { core.saveNotice(n) }
 
@@ -716,10 +769,12 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     func prune(keeping group: Data, members: Set<SyncDeviceID>) { inbox2.prune(keeping: group, members: members) }
     func consume(_ names: [String]) { for n in names { inbox2.remove(recordName: n) } }
     func accept(_ h: BundleHeader) { inbox2.accept(h) }
-    /// Leaving iCloud: the pieces and the change token go, so the next fetch starts over; the marks stay.
+    /// Leaving iCloud: the pieces and the change token go, so the next fetch starts over; the marks stay. The ledger
+    /// goes with them, and with it the device IDs this device uploaded as (the transport's `forgetAll`).
     func forgetPieces() {
         for name in inbox2.pieces.keys { inbox2.remove(recordName: name) }
         changeToken = 0
+        uploadedAs = []
     }
 }
 

@@ -234,7 +234,11 @@ final class DeviceSyncController {
         get { core.peerView }
         set { core.peerView = newValue }
     }
-    @ObservationIgnored var peerGate = NearbyPeerGate()
+    /// Which iPhone this Mac lets in before it's bound to one (`core`'s).
+    var peerGate: NearbyPeerGate {
+        get { core.peerGate }
+        set { core.peerGate = newValue }
+    }
     @ObservationIgnored var inbox: [Inbound] = []
     /// Bundles merged while the phone was locked, to merge again once it's unlocked (`holdForUnlock`).
     @ObservationIgnored var heldForUnlock: [Inbound] = []

@@ -6,6 +6,10 @@ import Observation
 public protocol DeviceSyncHost: AnyObject {
     /// While the demo runs, sync reads and writes nothing.
     var isDemo: Bool { get }
+    /// Deletes an item the other device owns from the store, here only (no removal stamp: the other device keeps it).
+    func deleteReceivedItem(id: String) async throws
+    /// The store changed outside the app's own writes: it's read again and everything worked out from it again.
+    func reloadAfterSync() async
 }
 
 /// Where sync's records are kept on this device: its state file, and the journal of an apply cut short. The app's
@@ -42,6 +46,11 @@ public protocol DeviceSyncScreen: AnyObject {
     /// Sync was turned on, or moved to another transport: the last problem goes, and so do the notes about another
     /// device syncing and about files that couldn't be read.
     func syncWasTurnedOn()
+    /// Sync is being turned off, its group left: what the recovery key and the old copy offered go.
+    func syncIsTurningOff()
+    /// Sync is off and its records started over: the first sync's message, the problem and the notes about files
+    /// that couldn't be read go, and what the screen shows is worked out again.
+    func syncWasTurnedOff()
 }
 
 /// This device's transports, as the group's keys change.
@@ -57,6 +66,11 @@ public protocol DeviceSyncTransports: AnyObject {
     func turnRecoveryOffToLeaveICloud() async -> Bool
     /// This device's own bundles come down from iCloud, and the iCloud transport stops.
     func leaveICloud() async
+    /// Off's group step: on the main the group closes, and its close goes out over the transport the mode still names
+    /// (into iCloud only with `publishClose`); on a member it's Leave. The keyring goes either way.
+    func leaveGroup(publishClose: Bool) async
+    /// The join code shown, and the listeners of codes already spent, stop; the join's line goes.
+    func stopJoins()
 }
 
 /// What a cycle runs on, apart from the state and the keyring: whether the app lets one run, the bundles that arrived,
@@ -78,6 +92,14 @@ public protocol DeviceSyncCycleHost: AnyObject {
     /// Something was saved here while a merge was worked out (an edit or an extra), so nothing was written: it's worked
     /// out again from a fresh export.
     func mergeWillBeRedone()
+    /// No cycle is asked for any more: a change waiting to be sent, a retry and a merge waiting for more deliveries
+    /// are let go.
+    func stopAskingForCycles()
+    /// Everything that arrived, queued or held, is let go unmerged: no mark moves, and a delivery waiting stops.
+    func dropInbox()
+    /// What the cycles learned is forgotten: their backoffs, the listener's failures, a sign-out from iCloud, another
+    /// device seen syncing.
+    func cyclesStartAfresh()
 }
 
 /// What differs from one device or run to another: the clock, new keys and IDs, and the name a group lists this
@@ -145,6 +167,9 @@ public final class DeviceSyncCoordinator {
     /// What the other device was last sent and has, from this run's exchanges: a change goes out only when it lacks
     /// something. A new pairing, turning on and Off forget it.
     @ObservationIgnored public var peerView = DeviceSyncPeerView()
+    /// Which iPhone this Mac lets in over Nearby before it's bound to one (`NearbyPeerGate`). A new pairing and Off
+    /// forget it.
+    @ObservationIgnored public var peerGate = NearbyPeerGate()
 
     /// `mode` is the one kept from the last run.
     public init(role: DeviceRole, canHoldBankLinks: Bool, keyrings: any SyncKeyringStore,

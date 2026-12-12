@@ -59,53 +59,9 @@ extension DeviceSyncController {
     }
 
     /// Every way to Off goes through here: Off and Leave, Delete all data, Undo first sync and an iCloud account switch
-    /// (which doesn't publish the main's close: CloudKit would put it in the new account).
+    /// (which doesn't publish the main's close: CloudKit would put it in the new account). `DeviceSyncCoordinator.turnOff`.
     func turnOffHoldingGate(removeSyncedBanks: Bool, keepUndo: Bool, publishClose: Bool = true) async {
-        guard let app else { return }
-        let received = state?.receivedItemIDs ?? []
-        debounce?.cancel()
-        cycles.cancelRetry()
-        coalesce?.cancel()
-        // The group first, while the mode still says how to reach the other device and the iCloud transport is still
-        // there to publish the main's close (carry 24). Then this device's iCloud bundles come down.
-        await leaveGroup(publishClose: publishClose)
-        if mode == .iCloud { await leaveICloud() }
-        oldCopyPrompt = nil
-        offerNewRecoveryKey = false
-        pendingRecoveryKey = nil
-        saveMode(.off)
-        stopListener()
-        endJoin()
-        stopSpentJoins()
-        joinProblem = nil
-        peerGate.reset()
-        dropInbox()
-        peerView = DeviceSyncPeerView()
-        cycles.resetRetries()
-        cycles.mergeWentThrough()
-        listenerPolicy.resetFailures()
-        iCloudSignedOut = false
-        strayDeviceSeen = false
-        if removeSyncedBanks {
-            // No removal stamp: the other device keeps them.
-            for id in received { try? await app.syncedStore.deleteItem(id: id) }
-        }
-        resetState()
-        if !keepUndo {
-            if let files { DeviceSyncUndo.delete(at: files.undo) }
-            AppProfile.defaults.removeObject(forKey: Self.undoStartedKey)
-            AppProfile.defaults.removeObject(forKey: Self.undoClockKey)
-        }
-        setFirstSyncMessage(nil)
-        setProblem(nil)
-        listsUnreadable = false
-        layoutsUnreadable = false
-        refreshGroup()
-        publish()
-        if removeSyncedBanks && !received.isEmpty {
-            try? await app.reload()
-            await app.recompute()
-        }
+        await core.turnOff(removeSyncedBanks: removeSyncedBanks, keepUndo: keepUndo, publishClose: publishClose)
     }
 
     /// Puts back what this device had before the first sync, and turns sync off. This device's own banks and
