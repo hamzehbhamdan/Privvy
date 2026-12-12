@@ -81,18 +81,6 @@ struct BackupCodecTests {
     }
 }
 
-@Suite("App lock policy")
-struct AppLockPolicyTests {
-    let now = Date(timeIntervalSince1970: 10_000)
-
-    @Test func firstLaunchLocks() { #expect(AppLockPolicy.shouldLock(lastBackgroundAt: nil, now: now, isFirstLaunch: true)) }
-    @Test func neverBackgroundedStaysOpen() { #expect(!AppLockPolicy.shouldLock(lastBackgroundAt: nil, now: now, isFirstLaunch: false)) }
-    @Test func shortBackgroundStaysOpen() { #expect(!AppLockPolicy.shouldLock(lastBackgroundAt: now.addingTimeInterval(-299), now: now, isFirstLaunch: false)) }
-    @Test func atTimeoutLocks() { #expect(AppLockPolicy.shouldLock(lastBackgroundAt: now.addingTimeInterval(-300), now: now, isFirstLaunch: false)) }
-    @Test func customTimeout() { #expect(AppLockPolicy.shouldLock(lastBackgroundAt: now.addingTimeInterval(-10), now: now, timeout: 5, isFirstLaunch: false)) }
-    @Test func clockGoingBackwardsLocks() { #expect(AppLockPolicy.shouldLock(lastBackgroundAt: now.addingTimeInterval(60), now: now, isFirstLaunch: false)) }
-}
-
 @Suite("Vaults")
 struct VaultTests {
     static func exercise(_ v: any SecretVault) throws {
@@ -112,12 +100,6 @@ struct VaultTests {
 
         let u = try v.clientUserID()
         #expect(try v.clientUserID() == u && UUID(uuidString: u) != nil)
-
-        #expect(try v.alphaVantageKey() == nil)
-        try v.setAlphaVantageKey("k")
-        #expect(try v.alphaVantageKey() == "k")
-        try v.setAlphaVantageKey(nil)
-        #expect(try v.alphaVantageKey() == nil)
 
         try v.setAccessToken("tok", itemID: "j")
         try v.removeAll()

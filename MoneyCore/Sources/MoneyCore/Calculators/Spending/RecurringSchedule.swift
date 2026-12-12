@@ -1,12 +1,5 @@
 import Foundation
 
-/// A projected charge from a recurring stream.
-public struct UpcomingCharge: Sendable, Hashable {
-    public var stream: RecurringStream
-    public var day: DayKey
-    public var cents: Cents
-}
-
 /// Whether an expected charge has landed.
 public enum ChargeState: String, Sendable {
     case paid, upcoming, overdue
@@ -22,23 +15,6 @@ public struct StreamMonthStatus: Sendable {
 
 /// Projects recurring streams forward and checks them against what was actually charged.
 public enum RecurringSchedule {
-    /// Active outflow charges expected in `today ... today + days`, from each stream's next due day on, in date order.
-    public static func upcoming(_ streams: [RecurringStream], from today: DayKey, days: Int) -> [UpcomingCharge] {
-        let end = today.adding(days: days)
-        var out: [UpcomingCharge] = []
-        for s in streams where s.isActive && s.direction == .outflow {
-            guard let next = s.nextDay else { continue }
-            var m = max(today, next).monthKey
-            while m.firstDay <= end {
-                for d in expectedDays(of: s, in: m) where d >= today && d >= next && d <= end {
-                    out.append(UpcomingCharge(stream: s, day: d, cents: s.typicalCents))
-                }
-                m = m.adding(months: 1)
-            }
-        }
-        return out.sorted { ($0.day, $0.stream.id) < ($1.day, $1.stream.id) }
-    }
-
     /// Expected charges of active outflow streams in `month`, each with its payment if one was found.
     ///
     /// A payment is one of the stream's own charges (its `transactionIDs`, or failing that a same-merchant row within

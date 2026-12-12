@@ -39,7 +39,6 @@ struct RawPDFRow: Sendable {
     var out: AmountToken?
     var inn: AmountToken?
     var balance: AmountToken?
-    var hasAmount: Bool { amount != nil || out != nil || inn != nil }
 }
 
 enum StatementText {

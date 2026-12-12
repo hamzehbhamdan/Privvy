@@ -5,11 +5,6 @@ import Synchronization
 public enum VaultError: Error, Equatable, Sendable {
     case keychain(OSStatus)
     case corruptValue
-    /// True when the process has no keychain entitlement (errSecMissingEntitlement, -34018).
-    public var isMissingEntitlement: Bool {
-        if case .keychain(let s) = self { return s == -34018 }
-        return false
-    }
 }
 
 /// Key names shared by every `SecretVault`.
@@ -18,7 +13,6 @@ enum VaultKey {
     static func plaidSecret(_ e: PlaidEnvironment) -> String { "plaid.\(e.rawValue).secret" }
     static func accessToken(_ itemID: String) -> String { "plaid.token.\(itemID)" }
     static let clientUserID = "plaid.clientUserID"
-    static let alphaVantage = "alphavantage.key"
 }
 
 /// Generic-password Keychain items, readable after first unlock, never synced or backed up.
@@ -52,12 +46,6 @@ public final class KeychainVault: SecretVault, @unchecked Sendable {
         let fresh = UUID().uuidString
         try set(fresh, for: VaultKey.clientUserID)
         return fresh
-    }
-
-    public func alphaVantageKey() throws -> String? { try get(VaultKey.alphaVantage) }
-
-    public func setAlphaVantageKey(_ key: String?) throws {
-        if let key, !key.isEmpty { try set(key, for: VaultKey.alphaVantage) } else { try remove(VaultKey.alphaVantage) }
     }
 
     public func removeAll() throws {
@@ -151,12 +139,6 @@ public final class InMemoryVault: SecretVault, Sendable {
             d[VaultKey.clientUserID] = fresh
             return fresh
         }
-    }
-
-    public func alphaVantageKey() throws -> String? { items.withLock { $0[VaultKey.alphaVantage] } }
-
-    public func setAlphaVantageKey(_ key: String?) throws {
-        items.withLock { $0[VaultKey.alphaVantage] = (key?.isEmpty == false) ? key : nil }
     }
 
     public func removeAll() throws { items.withLock { $0.removeAll() } }

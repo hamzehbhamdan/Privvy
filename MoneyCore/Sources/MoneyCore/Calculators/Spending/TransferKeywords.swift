@@ -14,8 +14,6 @@ public enum TransferKeywords {
     ]
     /// Payment apps and wires: a transfer through these usually goes to someone else.
     static let peerPhrases: [String] = ["zelle", "venmo", "paypal", "cash app", "cashapp", "apple cash", "wire"]
-    /// Wording that is clearly about a card, even when the account kind is unknown.
-    static let cardOnlyPhrases: [String] = ["card payment", "payment thank you"]
 
     static func text(of t: Transaction) -> String {
         "\(t.name) \(t.merchantName ?? "")".lowercased()

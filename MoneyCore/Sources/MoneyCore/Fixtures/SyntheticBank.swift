@@ -87,10 +87,6 @@ public struct SyntheticBank: Sendable, Equatable {
 
     public func institution(id: String) -> Institution? { institutions.first { $0.id == id } }
 
-    public func institution(forAccount accountID: String) -> Institution? {
-        institutions.first { $0.accountIDs.contains(accountID) }
-    }
-
     public func accounts(for institutionID: String) -> [PlaidAccount] {
         guard let ins = institution(id: institutionID) else { return [] }
         return accounts.filter { ins.accountIDs.contains($0.accountId) }

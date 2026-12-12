@@ -112,7 +112,5 @@ public protocol SecretVault: Sendable {
     func removeAccessToken(itemID: String) throws
     /// Stable UUID sent as Plaid `user.client_user_id`. Created on first read.
     func clientUserID() throws -> String
-    func alphaVantageKey() throws -> String?
-    func setAlphaVantageKey(_ key: String?) throws
     func removeAll() throws
 }

@@ -133,32 +133,10 @@ import Foundation
                         nextDay: next, isActive: active, source: .local)
     }
 
-    @Test func upcomingProjectsInsideWindowAndSorts() {
-        let today = DayKey(2026, 12, 6)
-        let streams = [
-            stream("m", .monthly, next: DayKey(2026, 12, 10)),
-            stream("w", .weekly, next: DayKey(2026, 12, 8), cents: 500),
-            stream("off", .monthly, next: DayKey(2026, 12, 9), active: false),
-            stream("far", .yearly, next: DayKey(2027, 6, 1)),
-        ]
-        let r = RecurringSchedule.upcoming(streams, from: today, days: 14)
-        #expect(r.map { "\($0.stream.id)@\($0.day)" } == ["w@2026-12-08", "m@2026-12-10", "w@2026-12-15"])
-        #expect(RecurringSchedule.upcoming(streams, from: today, days: 40).filter { $0.stream.id == "m" }.map(\.day)
-                == [DayKey(2026, 12, 10), DayKey(2027, 1, 10)])
-    }
-
-    @Test func upcomingWindowEdgesAreInclusiveAndPastDropped() {
-        let today = DayKey(2026, 12, 6)
-        let s = [stream("a", .monthly, next: DayKey(2026, 12, 6)), stream("b", .monthly, next: DayKey(2026, 12, 16)),
-                 stream("c", .monthly, next: DayKey(2026, 12, 5))]
-        let r = RecurringSchedule.upcoming(s, from: today, days: 10)
-        #expect(Set(r.map(\.stream.id)) == ["a", "b"])
-    }
-
-    @Test func upcomingMonthlyDoesNotDriftThroughShortMonths() {
+    @Test func monthlyDueDaysDoNotDriftThroughShortMonths() {
         let s = stream("m", .monthly, next: DayKey(2026, 1, 31))
-        let r = RecurringSchedule.upcoming([s], from: DayKey(2026, 1, 1), days: 120)
-        #expect(r.map(\.day) == [DayKey(2026, 1, 31), DayKey(2026, 2, 28), DayKey(2026, 3, 31), DayKey(2026, 4, 30)])
+        let days = (1...4).flatMap { RecurringSchedule.expectedDays(of: s, in: MonthKey(year: 2026, month: $0)) }
+        #expect(days == [DayKey(2026, 1, 31), DayKey(2026, 2, 28), DayKey(2026, 3, 31), DayKey(2026, 4, 30)])
     }
 
     @Test func monthStatusMatchesTheClosestDueDayAndTwentyFivePercent() {

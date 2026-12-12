@@ -67,8 +67,6 @@ struct DateFormatSpec: Sendable {
         self.parts = parts
     }
 
-    var hasYear: Bool { parts.contains(.year4) || parts.contains(.year2) }
-
     /// Which of day / month comes first when the month is numeric.
     var order: DateOrder {
         for p in parts {

@@ -6,17 +6,6 @@ typealias PDFMapping = StatementTemplate.PDFMapping
 // CSV statement engine: header detection, column mapping by name and by content, template reading and learning.
 
 enum CSVEngine {
-    struct Config {
-        var date: Int
-        var desc: [Int]
-        var amount: Int?
-        var out: Int?
-        var inn: Int?
-        var balance: Int?
-        var style: AmountStyle
-        var format: String
-    }
-
     static func cell(_ row: [String], _ i: Int?) -> String {
         guard let i, i >= 0, i < row.count else { return "" }
         return row[i].trimmingCharacters(in: .whitespacesAndNewlines)
