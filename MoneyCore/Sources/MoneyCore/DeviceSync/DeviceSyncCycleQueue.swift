@@ -51,7 +51,8 @@ public struct DeviceSyncWork: Equatable, Sendable {
 ///
 /// It also keeps the backoff of failed exchanges with the other device: each is asked for again after
 /// `DeviceSyncBackoff`'s wait, and an exchange the deadline cut short isn't a failure. Failed merges of what arrived
-/// keep a backoff of their own, on the same steps.
+/// keep a backoff of their own, on the same steps. And it asks for the send that follows a change made here
+/// (`noteChange`).
 @MainActor
 public final class DeviceSyncCycleQueue {
     /// Waits the given seconds. Tests pass their own, to say when a deadline or a retry's wait is up.
@@ -73,6 +74,8 @@ public final class DeviceSyncCycleQueue {
     public nonisolated static let shortestBackgroundCycle: TimeInterval = 3
     /// A background Nearby exchange gives up after at most this long.
     public nonisolated static let longestBackgroundExchange: TimeInterval = 8
+    /// A change made here is sent this long after the last of a burst.
+    public nonisolated static let changeQuiet: TimeInterval = 3
 
     private let gate: DeviceSyncSerialGate
     private let canRun: @MainActor () -> Bool
@@ -95,6 +98,10 @@ public final class DeviceSyncCycleQueue {
     private var cutBeforeStart: Int?
     private var retry: Task<Void, Never>?
     private var mergeRetry: Task<Void, Never>?
+    /// The send a change asked for, waiting for the change's quiet.
+    private var changeSend: Task<Void, Never>?
+    /// From a background refresh until the app comes to the front (`holdChanges`).
+    private var changesHeld = false
 
     /// - Parameters:
     ///   - gate: held by each cycle while it runs (and by every other sync step that mustn't overlap one).
@@ -164,6 +171,35 @@ public final class DeviceSyncCycleQueue {
         }
     }
 
+    // MARK: Changes made here
+
+    /// Something changed here (a save in the store, a value kept outside it): a send is asked for `changeQuiet` seconds
+    /// after the last of a burst, and while `refreshing` says a bank refresh is still saving bank by bank, once it
+    /// ends: a refresh is sent once, whole.
+    public func noteChange(refreshing: @escaping @MainActor () -> Bool) {
+        guard !changesHeld else { return }
+        changeSend?.cancel()
+        let sleep = self.sleep
+        changeSend = Task { [weak self] in
+            repeat { await sleep(Self.changeQuiet) } while !Task.isCancelled && refreshing()
+            guard !Task.isCancelled else { return }
+            self?.request { $0.send = true }
+        }
+    }
+
+    /// A background refresh is done saving: its own cycle (`requestInBackground`) sends what it saved, if there's time.
+    /// Until the app comes to the front, changes ask for no send, so no cycle runs past the background task's deadline:
+    /// what's saved meanwhile (the background cycle's merge) goes with the exchange the app makes then.
+    public func holdChanges() {
+        changeSend?.cancel()
+        changesHeld = true
+    }
+
+    /// The app came to the front: changes ask for sends again.
+    public func cameToFront() {
+        changesHeld = false
+    }
+
     // MARK: Retries
 
     /// An exchange with the other device failed. Call it from the cycle that tried. One the background deadline cut
@@ -193,10 +229,12 @@ public final class DeviceSyncCycleQueue {
         retry?.cancel()
     }
 
-    /// A retry waiting is dropped; the count stays (the demo started, sync is turning off). A merge's retry too.
+    /// A retry waiting is dropped; the count stays (the demo started, sync is turning off). A merge's retry too, and
+    /// a change's send.
     public func cancelRetry() {
         retry?.cancel()
         mergeRetry?.cancel()
+        changeSend?.cancel()
     }
 
     /// A merge of what arrived failed: the store couldn't be written (a full disk), or edits kept landing and it was

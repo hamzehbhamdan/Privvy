@@ -227,7 +227,6 @@ final class DeviceSyncController {
     @ObservationIgnored lazy var cycles = DeviceSyncCycleQueue(gate: gate,
                                                                canRun: { [weak self] in self?.canRun ?? false },
                                                                cycle: { [weak self] work in await self?.cycle(work) })
-    @ObservationIgnored var debounce: Task<Void, Never>?
     @ObservationIgnored var saveChain: Task<Void, Error>?
     @ObservationIgnored var observers: [NSObjectProtocol] = []
     /// The three shared settings as last seen, so a change to one of them (and nothing else) is sent.
@@ -306,7 +305,6 @@ final class DeviceSyncController {
     func pause() async {
         guard !paused else { return }
         paused = true
-        debounce?.cancel()
         cycles.cancelRetry()
         listenerRetry?.cancel()
         guard await gate.enter() else { return }
@@ -352,6 +350,7 @@ final class DeviceSyncController {
     }
 
     private func becameActive() {
+        cycles.cameToFront()
         Task { await settleICloudDeletes(now: false) }
         readKeyringIfNeeded()
         guard isOn, !paused, let app, !app.isDemo else { return }
@@ -385,16 +384,11 @@ final class DeviceSyncController {
 
     // MARK: Triggers
 
-    /// Something changed here (a save in the store, a value kept outside it): three seconds later (or after the last of
-    /// a burst), send it if the other device lacks it.
+    /// Something changed here (a save in the store, a value kept outside it): sent if the other device lacks it, once
+    /// things are quiet (`DeviceSyncCycleQueue.noteChange`).
     func noteLocalChange() {
         guard isOn, !paused, let app, !app.isDemo else { return }
-        debounce?.cancel()
-        debounce = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(3))
-            guard !Task.isCancelled else { return }
-            self?.request { $0.send = true }
-        }
+        cycles.noteChange { [weak app] in app?.isRefreshingBanks ?? false }
     }
 
     /// Sync now (Accounts' Sync, ⌘R, the Mac's scheduled activity). On the Mac with Nearby, makes sure the listener
@@ -412,9 +406,8 @@ final class DeviceSyncController {
     /// stands.
     func backgroundCycle(deadline: Date) async {
         guard isOn, !paused, let app, !app.isDemo else { return }
+        cycles.holdChanges()
         guard let timeout = DeviceSyncCycleQueue.backgroundExchangeTimeout(deadline: deadline, now: Date()) else { return }
-        // This cycle sends what the refresh saved: none is asked for after the background task.
-        debounce?.cancel()
         nearbyTimeout = .seconds(timeout)
         defer { nearbyTimeout = Self.nearbyTimeout }
         await cycles.requestInBackground(deadline: deadline)

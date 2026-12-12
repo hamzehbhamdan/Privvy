@@ -31,7 +31,6 @@ extension DeviceSyncController: DeviceSyncCycleHost {
     }
 
     func stopAskingForCycles() {
-        debounce?.cancel()
         cycles.cancelRetry()
     }
 
