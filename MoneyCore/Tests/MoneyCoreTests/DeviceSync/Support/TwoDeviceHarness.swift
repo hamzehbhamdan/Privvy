@@ -116,7 +116,7 @@ final class SimStoreAccess: Sendable {
 /// controller keeps in memory (the code it shows, inbox, peer view, the Nearby gate and listener). The coordinator's host, storage,
 /// screen and transports: it reads and writes this device's files and keyring.
 @MainActor
-final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, DeviceSyncTransports {
+final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, DeviceSyncTransports, DeviceSyncCycleHost {
     let label: String
     let role: DeviceRole
     /// The engine ID (`DeviceSyncState.deviceID`): a group member's `engineID`.
@@ -141,6 +141,8 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     var gate = NearbyPeerGate()
     var peerView = DeviceSyncPeerView()
     var inbox: [DeviceSyncBundle] = []
+    /// Bundles merged while the phone was locked, as the controller holds them.
+    var heldForUnlock: [DeviceSyncBundle] = []
     /// This device's clock, ahead (+) or behind (-) the true time.
     var skew: TimeInterval = 0
     /// A backup this device exported earlier, for "restore from backup".
@@ -227,6 +229,7 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         core.storage = self
         core.screen = self
         core.transports = self
+        core.cycleHost = self
     }
 
     // MARK: The coordinator's host, storage, screen and transports
@@ -344,6 +347,7 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         core.keyringRead = nil
         peerView = DeviceSyncPeerView()
         inbox = []
+        heldForUnlock = []
         gate = NearbyPeerGate()
         offer = nil
         shownCode = nil
@@ -474,8 +478,53 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     func sent(_ b: DeviceSyncBundle) { peerView.sent(b) }
     func received(_ b: DeviceSyncBundle) { peerView.received(b) }
     func enqueue(_ b: DeviceSyncBundle) { inbox.append(b) }
-    func dropInbox() { inbox = [] }
+    func dropInbox() {
+        inbox = []
+        heldForUnlock = []
+    }
+
+    // MARK: The coordinator's cycle host
+
+    /// The simulated app is set up, not paused and signed in to iCloud, unless a test says otherwise.
+    var appMayRunCycle = true
+
+    var arrivedBundles: [DeviceSyncBundle] { inbox }
+
     func finishInbox(upTo n: Int) { inbox.removeFirst(min(n, inbox.count)) }
+
+    /// As the controller's: the bundles merged while locked are kept, to merge again after the unlock.
+    func holdForUnlock(upTo n: Int) {
+        heldForUnlock.append(contentsOf: inbox.prefix(n))
+        inbox.removeFirst(min(n, inbox.count))
+    }
+
+    /// This device's reads and writes, the state saved through the coordinator's `commitNow`. While the world runs a
+    /// merge (`mergeAttempt` set), each attempt starts with the world's step, before its first read.
+    func io(since seq: Int) -> DeviceSyncIO {
+        var io: DeviceSyncIO = self.io
+        io.saveState = { @MainActor [weak self] s in
+            guard let self else { throw CancellationError() }
+            try await self.core.commitNow(s, since: seq)
+        }
+        if let attempt = mergeAttempt {
+            let read = io.readJournal
+            io.readJournal = {
+                try await attempt()
+                return try await read()
+            }
+        }
+        return io
+    }
+
+    func mergeWillBeRedone() {
+        disarmEdit()
+        mergeNotes.append("\(label) merge redone: an edit landed")
+    }
+
+    /// What the world does at the start of each attempt of a merge it runs; nil outside one.
+    var mergeAttempt: (@Sendable () async throws -> Void)?
+    /// What happened during a merge the world ran, for its log, in order.
+    var mergeNotes: [String] = []
     func setSkew(_ s: TimeInterval) { skew = s }
     func setBackup(_ b: BackupPayload?) { backup = b }
 

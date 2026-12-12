@@ -10,6 +10,8 @@ public protocol DeviceSyncHost: AnyObject {
 
 /// Where sync's records are kept on this device: its state file, and the journal of an apply cut short. The app's
 /// `DeviceSyncController` keeps them beside the store; each device of the two-device simulation keeps them in memory.
+/// Every state write goes through `saveStateFile`, in order: a cycle step's own (`DeviceSyncCycleHost.io(since:)`)
+/// through `commitNow`.
 @MainActor
 public protocol DeviceSyncStorage: AnyObject {
     /// The state file as it reads now; nil when sync's folder can't be made.
@@ -40,6 +42,28 @@ public protocol DeviceSyncTransports: AnyObject {
     /// The Nearby listener answers to the group's keys of now: one made for other keys (an older epoch, a group left)
     /// stops at once.
     func restartListener()
+}
+
+/// What a cycle runs on, apart from the state and the keyring: whether the app lets one run, the bundles that arrived,
+/// and the reads and writes `DeviceSyncApply` makes. The app's `DeviceSyncController` keeps them; each device of the
+/// two-device simulation keeps its own.
+@MainActor
+public protocol DeviceSyncCycleHost: AnyObject {
+    /// The app lets a cycle run now, apart from the mode and the state (which the coordinator checks): it's set up,
+    /// sync isn't paused, and it's signed in to iCloud while sync runs over it.
+    var appMayRunCycle: Bool { get }
+    /// The bundles that arrived for a merge, oldest first.
+    var arrivedBundles: [DeviceSyncBundle] { get }
+    /// The first `count` arrived bundles are done with (merged, or replaced by the one merged): let go.
+    func finishInbox(upTo count: Int)
+    /// The first `count` were merged while the phone was locked: kept to merge again once it's unlocked.
+    func holdForUnlock(upTo count: Int)
+    /// The store, the extras, the undo copy and the journal as `DeviceSyncApply` reads and writes them for one step of a
+    /// cycle, the state saved through `commitNow(_:since: seq)`. Each read or write keeps the isolation it's made with:
+    /// the files' are made off the main actor.
+    func io(since seq: Int) -> DeviceSyncIO
+    /// A merge's store write was refused (an edit was saved meanwhile): it's worked out again from a fresh export.
+    func mergeWillBeRedone()
 }
 
 /// What differs from one device or run to another: the clock, new keys and IDs, and the name a group lists this
@@ -86,6 +110,7 @@ public final class DeviceSyncCoordinator {
     @ObservationIgnored public weak var storage: (any DeviceSyncStorage)?
     @ObservationIgnored public weak var screen: (any DeviceSyncScreen)?
     @ObservationIgnored public weak var transports: (any DeviceSyncTransports)?
+    @ObservationIgnored public weak var cycleHost: (any DeviceSyncCycleHost)?
     /// One cycle or action at a time on this device. A change made outside one while it runs is kept for its commit.
     @ObservationIgnored public let gate = DeviceSyncSerialGate()
 

@@ -4,6 +4,21 @@ import os
 
 private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 
+/// What the coordinator's cycle runs on here: the app's readiness, the inbox, and the real reads and writes.
+extension DeviceSyncController: DeviceSyncCycleHost {
+    var appMayRunCycle: Bool {
+        guard let app, app.phase == .ready, !paused else { return false }
+        return !(mode == .iCloud && iCloudSignedOut)
+    }
+
+    var arrivedBundles: [DeviceSyncBundle] { inbox.map(\.bundle) }
+
+    /// The refused write's reload is over: the app's own changes count again until the next write.
+    func mergeWillBeRedone() {
+        applying = false
+    }
+}
+
 /// Merging what arrived, and the deliveries that queue it.
 extension DeviceSyncController {
     /// Merges the one bundle that counts (the bound device's newest; before binding, the newest or first) and applies

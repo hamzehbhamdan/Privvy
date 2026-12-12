@@ -468,6 +468,21 @@ struct DeviceSyncCoordinatorTests {
         #expect(phone.heard == [.stateFileWasFoundDamaged])
     }
 
+    /// A cycle runs only with sync on, the app letting it, and the state file readable as this device's.
+    @Test func aCycleRunsOnlyWithSyncOnAndItsStateReadable() throws {
+        let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
+        #expect(!phone.core.canRun)
+        phone.setMode(.nearby)
+        #expect(phone.core.canRun)
+        phone.appMayRunCycle = false
+        #expect(!phone.core.canRun)
+        phone.appMayRunCycle = true
+
+        phone.saveState(DeviceSyncState(deviceID: "sim-mac-a", role: .mac))
+        try phone.relaunch()
+        #expect(phone.core.stateDamaged && !phone.core.canRun)
+    }
+
     /// The two states encode alike: memory holds what the file holds.
     private func same(_ a: DeviceSyncState?, _ b: DeviceSyncState?) -> Bool {
         let e = JSONEncoder()

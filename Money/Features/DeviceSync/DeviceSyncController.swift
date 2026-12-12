@@ -276,6 +276,7 @@ final class DeviceSyncController {
         core.storage = self
         core.screen = self
         core.transports = self
+        core.cycleHost = self
     }
 
     nonisolated static func savedMode() -> DeviceSyncMode {
@@ -441,14 +442,7 @@ final class DeviceSyncController {
         cycles.request(add)
     }
 
-    var canRun: Bool {
-        guard let app, app.phase == .ready, !app.isDemo, !paused, !stateDamaged,
-              DeviceSyncPolicy.mayExchange(isDemo: app.isDemo, mode: mode) else { return false }
-        if mode == .iCloud && iCloudSignedOut { return false }
-        // A locked iPhone runs too: the place lists and statement formats are locked folders then
-        // (`DeviceSyncExtras.collect`). Sync's own files open once it's been unlocked since it started.
-        return true
-    }
+    var canRun: Bool { core.canRun }
 
     // MARK: One cycle
 
