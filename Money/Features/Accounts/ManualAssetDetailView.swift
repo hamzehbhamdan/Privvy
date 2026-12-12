@@ -143,12 +143,6 @@ struct ManualAssetDetailView: View {
     }
 }
 
-enum ManualAssetDays {
-    static func date(_ d: DayKey) -> Date {
-        Calendar.current.date(from: DateComponents(year: d.year, month: d.month, day: d.day)) ?? Date()
-    }
-}
-
 struct ManualValueDraft: Identifiable {
     let id = UUID()
     /// nil when adding a new value.
@@ -198,7 +192,9 @@ private struct ManualValueSheet: View {
                 }
             }
             .onAppear {
-                if let day = draft.day { date = ManualAssetDays.date(day) }
+                if let d = draft.day {
+                    date = Calendar.current.date(from: DateComponents(year: d.year, month: d.month, day: d.day)) ?? Date()
+                }
                 if let c = draft.cents { value = MoneyFormat.typed(c) }
             }
         }
