@@ -97,4 +97,41 @@ extension DeviceSyncCoordinatorTests {
         let before = mac.version(.state)
         #expect(await mac.core.macOutgoing().isEmpty && mac.version(.state) == before)
     }
+
+    /// The iPhone's exchange. Gone through: its bundle counts as sent, the problem goes, the Mac takes the iPhone's
+    /// bundle and the Mac's comes back. With nothing new and no exchange asked for, nothing goes out. Not gone through
+    /// (the Mac stopped listening): the failure comes back, and the new bundle doesn't count as sent. Not joined
+    /// (removed): nothing is tried.
+    @Test func exchangeWithMacSwapsBundlesOnlyWhenJoinedAndSomethingIsNew() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.nearby)
+        let (phone, mac) = (world.phone, world.mac)
+        world.reaching = (mac, nil)
+        phone.setProblem(.connectionFailed)
+        guard case .success(let reply?)? = await phone.core.exchangeWithMac(anyExchange: true) else {
+            Issue.record("not exchanged")
+            return
+        }
+        #expect(reply.deviceID == mac.deviceID && reply.role == .mac)
+        #expect(phone.problem == nil && mac.inbox.map(\.deviceID) == [phone.deviceID])
+        mac.dropInbox()
+
+        let quiet = await phone.core.exchangeWithMac(anyExchange: false)
+        #expect(quiet == nil && mac.inbox.isEmpty)
+
+        try await world.editNote(phone)
+        mac.stopListener()
+        guard case .failure(let error)? = await phone.core.exchangeWithMac(anyExchange: false) else {
+            Issue.record("the exchange went through")
+            return
+        }
+        #expect(error is SimDropped)
+        let unsent = try DeviceSyncCodec.decode(try #require(world.built[phone.deviceID]?.last))
+        #expect(phone.peerView.needsSend(unsent) && mac.inbox.isEmpty)
+
+        phone.saveNotice(.removed)
+        let built = world.built[phone.deviceID]?.count
+        let removed = await phone.core.exchangeWithMac(anyExchange: true)
+        #expect(removed == nil && world.built[phone.deviceID]?.count == built)
+        world.reaching = nil
+    }
 }

@@ -14,28 +14,25 @@ private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 extension DeviceSyncController: DeviceSyncTransports {
     // MARK: iPhone
 
-    /// Connects to the Mac in its group and swaps bundles. A local change only connects when the Mac lacks something;
-    /// launch, activation and Sync now always do, to fetch the Mac's changes. Nothing is exchanged before it's joined.
+    /// The iPhone's Nearby cycle (`DeviceSyncCoordinator.exchangeWithMac`): the Mac's bundle is queued for the merge;
+    /// a failure is the queue's to count and, for Sync now, worded.
     func exchangeWithMac(_ work: DeviceSyncWork) async {
-        guard SyncGroupRules.mayExchange(groupStatus), let k = keyring, let g = k.group else { return }
-        guard let built = await core.buildBundle() else { return }
-        guard work.anyExchange || peerView.needsSend(built.bundle) else { return }
-        let keys = NearbySessionKeys(group: g)
-        let hello = NearbySessionHello(deviceID: k.identity.deviceID, engineID: built.state.deviceID, role: role)
-        do {
-            let (macHello, data) = try await NearbyClient.exchange(keys: keys, endpoint: NearbyTLS.endpoint(keys),
-                                                                   hello: hello, outgoing: built.data,
-                                                                   timeout: nearbyTimeout)
-            peerView.sent(built.bundle)
-            cycles.resetRetries()
-            clearProblem()
-            if case .bundle(let bundle) = await core.decode(data), bundle.deviceID == macHello.engineID,
-               bundle.role == macHello.role {
-                inbox.append(Inbound(bundle: bundle, waiter: nil))
-            }
-        } catch {
-            exchangeFailed(error, userStarted: work.userStarted)
+        switch await core.exchangeWithMac(anyExchange: work.anyExchange) {
+        case .success(let reply?)?: inbox.append(Inbound(bundle: reply, waiter: nil))
+        case .failure(let error)?: exchangeFailed(error, userStarted: work.userStarted)
+        case .success(nil)?, nil: break
         }
+    }
+
+    func exchange(keys: NearbySessionKeys, hello: NearbySessionHello, outgoing: Data) async throws
+        -> (NearbySessionHello, Data) {
+        try await NearbyClient.exchange(keys: keys, endpoint: NearbyTLS.endpoint(keys), hello: hello, outgoing: outgoing,
+                                        timeout: nearbyTimeout)
+    }
+
+    func exchangeWentThrough() {
+        cycles.resetRetries()
+        clearProblem()
     }
 
     /// Runs in the cycle that tried: the queue decides whether it counts and when it's tried again

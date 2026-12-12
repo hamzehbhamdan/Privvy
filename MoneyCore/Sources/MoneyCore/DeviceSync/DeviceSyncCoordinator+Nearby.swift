@@ -30,6 +30,32 @@ extension DeviceSyncCoordinator {
         }
     }
 
+    /// The iPhone's Nearby cycle: connects to the Mac in its group and swaps bundles (`DeviceSyncTransports.exchange`).
+    /// A local change only connects when the Mac lacks something; `anyExchange` (launch, activation, Sync now) always
+    /// does, to fetch the Mac's changes. Nothing is exchanged before it's joined. Gone through, the bundle counts as
+    /// sent (`peerView`), the cycle host hears of it, and the Mac's bundle comes back if it's the one the Mac's hello
+    /// names. Nil when nothing was tried; the error when the exchange failed.
+    public func exchangeWithMac(anyExchange: Bool) async -> Result<DeviceSyncBundle?, Error>? {
+        guard SyncGroupRules.mayExchange(groupStatus()), let k = keyring, let g = k.group, let transports else {
+            return nil
+        }
+        guard let built = await buildBundle() else { return nil }
+        guard anyExchange || peerView.needsSend(built.bundle) else { return nil }
+        let hello = NearbySessionHello(deviceID: k.identity.deviceID, engineID: built.state.deviceID, role: role)
+        let macHello: NearbySessionHello, data: Data
+        do {
+            (macHello, data) = try await transports.exchange(keys: NearbySessionKeys(group: g), hello: hello,
+                                                             outgoing: built.data)
+        } catch {
+            return .failure(error)
+        }
+        peerView.sent(built.bundle)
+        cycleHost?.exchangeWentThrough()
+        guard case .bundle(let bundle) = await decode(data), bundle.deviceID == macHello.engineID,
+              bundle.role == macHello.role else { return .success(nil) }
+        return .success(bundle)
+    }
+
     /// The keyring and group the Mac listens for: on Nearby, joined or alone in its group, with nothing said against it
     /// (removed, closed). Nil when it shouldn't listen.
     public var listenable: (SyncKeyring, SyncGroup)? {

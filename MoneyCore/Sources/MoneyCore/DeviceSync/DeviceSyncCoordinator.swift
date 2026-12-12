@@ -129,6 +129,10 @@ public protocol DeviceSyncTransports: AnyObject {
     func deliverClose(_ record: EpochRecord, group: SyncGroup, hello: NearbySessionHello) async
     /// The join code shown, and the listeners of codes already spent, stop; the join's line goes.
     func stopJoins()
+    /// The iPhone's exchange with the Mac listening on `keys` (`NearbyClient.exchange`): `outgoing` sent under `hello`,
+    /// and the Mac's hello and bundle back. Throws when it didn't go through.
+    func exchange(keys: NearbySessionKeys, hello: NearbySessionHello, outgoing: Data) async throws
+        -> (NearbySessionHello, Data)
 }
 
 /// What a cycle runs on, apart from the state and the keyring: whether the app lets one run, the bundles that arrived,
@@ -144,6 +148,8 @@ public protocol DeviceSyncCycleHost: AnyObject {
     /// A cycle's bundle was made and its state committed (`DeviceSyncCoordinator.buildBundle`): the side files were
     /// read.
     func bundleWasBuilt(_ prepared: DeviceSyncPrepared)
+    /// An exchange with the other device went through: the retries start over, and the problem it left goes.
+    func exchangeWentThrough()
     /// The first `count` arrived bundles are done with (merged, or replaced by the one merged): let go.
     func finishInbox(upTo count: Int)
     /// The first `count` arrived bundles were merged while locked folders couldn't be read: they're kept,

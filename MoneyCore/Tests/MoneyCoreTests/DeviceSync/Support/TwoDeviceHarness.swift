@@ -110,6 +110,9 @@ final class SimOnce: Sendable {
     }
 }
 
+/// A Nearby exchange that didn't go through (unreachable, dropped, or refused), as a connection failure would.
+struct SimDropped: Error {}
+
 /// A flag set once, read from any thread.
 final class SimFlag: Sendable {
     private let held = Mutex(false)
@@ -762,6 +765,9 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     /// The simulation's cycles keep no backoffs.
     func cyclesStartAfresh() {}
 
+    /// An exchange went through: the problem line clears, as the controller's does.
+    func exchangeWentThrough() { problem = nil }
+
     func mergeWillBeRedone() {
         disarmEdit()
         mergeNotes.append("\(label) merge redone: an edit landed")
@@ -885,6 +891,13 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     func stopJoins() {
         heard.append(.joinsStopped)
         show(nil)
+    }
+
+    /// The iPhone reaches the Mac's listener through the world (`SimWorld.listenerSession`); without one, nothing.
+    func exchange(keys: NearbySessionKeys, hello: NearbySessionHello, outgoing: Data) async throws
+        -> (NearbySessionHello, Data) {
+        guard let world else { throw SimDropped() }
+        return try await world.listenerSession(self, keys: keys, hello: hello, outgoing: outgoing)
     }
 
     /// The coordinator's `saveNotice`: the notice is saved in the state, and sync stops (the listener goes).

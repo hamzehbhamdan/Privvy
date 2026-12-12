@@ -564,30 +564,38 @@ extension SimWorld {
     /// The iPhone reaches the Mac's listener: both on Nearby, the iPhone joined, and its group's keys the same as the
     /// ones the listener answers to (service name and PSK: TLS goes through only then).
     func nearbyReachable(_ p: SimDevice, _ m: SimDevice) async -> Bool {
-        guard await p.mode == .nearby, await m.mode == .nearby, let g = group(p), let lk = await m.listenerKeys else {
-            return false
-        }
-        let pk = NearbySessionKeys(group: g)
-        return pk.serviceName == lk.serviceName && pk.psk == lk.psk
+        guard await p.mode == .nearby, let g = group(p) else { return false }
+        return await listens(m, on: NearbySessionKeys(group: g))
     }
 
-    /// The inner layer over the TLS session: the Mac's offer, the iPhone's reply, a random exporter both read.
-    func innerChannels(_ p: SimDevice, _ m: SimDevice) async throws -> (phone: NearbyInnerChannel, mac: NearbyInnerChannel) {
-        guard let pg = group(p), let lk = await m.listenerKeys else { throw DeviceSyncError.connectionFailed }
+    /// The Mac's listener answers on `keys`: on Nearby, listening on the same service name and PSK.
+    func listens(_ m: SimDevice, on keys: NearbySessionKeys) async -> Bool {
+        guard await m.mode == .nearby, let lk = await m.listenerKeys else { return false }
+        return keys.serviceName == lk.serviceName && keys.psk == lk.psk
+    }
+
+    /// The inner layer over the TLS session: the Mac's offer, the iPhone's reply on `keys` (its group's, unless given),
+    /// a random exporter both read.
+    func innerChannels(_ p: SimDevice, _ m: SimDevice,
+                       keys: NearbySessionKeys? = nil) async throws -> (phone: NearbyInnerChannel, mac: NearbyInnerChannel) {
+        guard let pk = keys ?? group(p).map({ NearbySessionKeys(group: $0) }), let lk = await m.listenerKeys else {
+            throw DeviceSyncError.connectionFailed
+        }
         let exporter = SyncCrypto.randomBytes(NearbyTLS.exporterByteCount)
         let offer = try NearbyInner.Offer(me: identity(m))
-        let (reply, phoneChannel) = try NearbyInner.connect(offer: offer.message, me: identity(p),
-                                                            keys: NearbySessionKeys(group: pg), exporter: exporter)
+        let (reply, phoneChannel) = try NearbyInner.connect(offer: offer.message, me: identity(p), keys: pk,
+                                                            exporter: exporter)
         return (phoneChannel, try offer.accept(reply, keys: lk, exporter: exporter))
     }
 
-    /// The hellos, sealed both ways: each must be a member of the other's group with its engine ID and role, from the
-    /// device the channel was keyed with. The iPhone's as the Mac heard it and the Mac's as the iPhone heard it; nil
-    /// when either isn't a member's.
-    func swapHellos(_ p: SimDevice, _ m: SimDevice, _ c: inout (phone: NearbyInnerChannel, mac: NearbyInnerChannel))
-        async throws -> (heard: NearbySessionHello, answer: NearbySessionHello)? {
-        guard let pg = group(p), let lk = await m.listenerKeys else { return nil }
-        let mine = NearbySessionHello(deviceID: identity(p), engineID: p.deviceID, role: p.role)
+    /// The hellos, sealed both ways: the iPhone's `mine` on `keys`, the Mac's listener's. Each must be a member of the
+    /// other's group with its engine ID and role, from the device the channel was keyed with. The iPhone's as the Mac
+    /// heard it and the Mac's as the iPhone heard it; nil when either isn't a member's.
+    func swapHellos(_ mine: NearbySessionHello, _ m: SimDevice,
+                    _ c: inout (phone: NearbyInnerChannel, mac: NearbyInnerChannel),
+                    keys: NearbySessionKeys) async throws -> (heard: NearbySessionHello, answer: NearbySessionHello)? {
+        let pg = keys.group
+        guard let lk = await m.listenerKeys else { return nil }
         let theirs = NearbySessionHello(deviceID: identity(m), engineID: m.deviceID, role: m.role)
         let heard = try NearbySessionHello(decoding: c.mac.open(c.phone.seal(kind: NearbyInner.Kind.hello, mine.encoded())).body)
         let answer = try NearbySessionHello(decoding: c.phone.open(c.mac.seal(kind: NearbyInner.Kind.hello, theirs.encoded())).body)

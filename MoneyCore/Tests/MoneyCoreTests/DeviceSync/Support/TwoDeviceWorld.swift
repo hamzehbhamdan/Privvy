@@ -79,6 +79,8 @@ final class SimWorld: @unchecked Sendable {
     var categoryEditor = false
     /// Runs in every round of quiescence, after the round trip (a test of quiescence itself).
     var duringQuiescence: (() async throws -> Void)?
+    /// The Mac a Nearby exchange under way aims at, and what runs while its admission waits (`nearbyExchange`).
+    var reaching: (mac: SimDevice, duringWait: (() async throws -> Void)?)?
 
     init(seed: UInt64, faults: Faults = Faults()) async throws {
         self.seed = seed
@@ -449,52 +451,69 @@ final class SimWorld: @unchecked Sendable {
         return await admission.value
     }
 
-    /// The iPhone's `exchangeWithMac`, the Mac's listener on the other end, then both merges (in either order).
-    /// False when the exchange didn't go through. Only joined devices exchange, and only when both have the same
-    /// `NearbySessionKeys` (the same PSK and service name: a model of TLS). Inside, `NearbyInner` over a random
-    /// exporter carries the hellos (each must match its member in the group) and the bundles (each must be its
-    /// member's engine ID and role).
+    /// The iPhone's Nearby cycle (its coordinator's `exchangeWithMac`, `anyExchange`) reaching `m`'s listener
+    /// (`listenerSession`), then both merges (in either order). False when nothing was exchanged or the exchange didn't
+    /// go through.
     @discardableResult
     func nearbyExchange(_ p: SimDevice, _ m: SimDevice, duringWait: (() async throws -> Void)? = nil) async throws -> Bool {
-        guard await p.mode == .nearby, SyncGroupRules.mayExchange(await status(p)) else { return false }
-        let mine = try await build(p)
-        guard await nearbyReachable(p, m) else {
-            note("\(p.label) couldn't reach \(m.label)")
-            return false
+        guard await p.mode == .nearby else { return false }
+        reaching = (m, duringWait)
+        let outcome = await p.core.exchangeWithMac(anyExchange: true)
+        reaching = nil
+        let failures = await p.takeFailures()
+        if !failures.isEmpty { throw fail("\(p.label)'s bundle wasn't made: \(failures)") }
+        let reply: DeviceSyncBundle?
+        switch outcome {
+        case nil: return false
+        case .failure(let error)?:
+            if error is SimDropped { return false }
+            throw error
+        case .success(let b)?: reply = b
         }
-        var c = try await innerChannels(p, m)
-        if rng.chance(faults.dropExchange / 2) { note("exchange dropped before the hello"); return false }
-        guard let (heard, answer) = try await swapHellos(p, m, &c) else {
-            note("\(m.label) refused \(p.label)'s hello")
-            return false
-        }
-        guard try await admitPhone(m, hello: heard, duringWait: duringWait) else {
-            note("\(m.label) refused \(p.label)")
-            return false
-        }
-        // The Mac's `macOutgoing`: its bundle, made in turn with its cycles.
-        let reply = await m.core.macOutgoing()
-        let failures = await m.takeFailures()
-        if !failures.isEmpty { throw fail("\(m.label)'s reply wasn't made: \(failures)") }
-        if rng.chance(faults.dropExchange / 2) { note("exchange dropped after the reply was made"); return false }
-        note("\(p.label) and \(m.label) swapped bundles")
-
         let phoneMerges = !rng.chance(faults.loseDelivery / 2)
         let macMerges = !rng.chance(faults.loseDelivery / 2)
-        await p.sent(mine.bundle)
-        let replyData = try c.phone.open(c.mac.seal(kind: NearbyInner.Kind.bundle, reply)).body
-        let mineData = try c.mac.open(c.phone.seal(kind: NearbyInner.Kind.bundle, mine.data)).body
-        if let b = try? DeviceSyncCodec.decode(replyData), b.deviceID == answer.engineID, b.role == answer.role {
-            await p.enqueue(b)
-        }
-        // The Mac's `receiveFromPhone`: the bundle the coordinator takes is queued for the merge.
-        if let b = await m.core.receiveFromPhone(heard, mineData) { await m.enqueue(b) }
+        // The controller queues the Mac's bundle for the merge.
+        if let reply { await p.enqueue(reply) }
         let macFirst = macMergesFirst ?? rng.chance(0.5)
         if macFirst, macMerges { try await mergeArrived(m) }
         if phoneMerges { try await mergeArrived(p) } else { await p.dropInbox(); note("\(p.label) quit before merging") }
         if !macFirst, macMerges { try await mergeArrived(m) }
         if !macMerges { await m.dropInbox(); note("\(m.label) quit before merging") }
         return true
+    }
+
+    /// The Mac's listener as the iPhone's exchange reaches it (`DeviceSyncTransports.exchange`, the iPhone's
+    /// `NearbyClient.exchange` to the Mac's `NearbyListener`), on the Mac `nearbyExchange` aims at. TLS goes through
+    /// only on the keys it listens on (the same PSK and service name). Inside, `NearbyInner` over a random exporter
+    /// carries the hellos (each must be its member's, as the other's roster lists it) and the bundles. The Mac's
+    /// coordinator lets the iPhone in (`admitPhone`), makes its reply (`macOutgoing`) and takes the iPhone's bundle
+    /// (`receiveFromPhone`), which the controller queues for the merge. It may drop before the hello or after the reply
+    /// was made. Not gone through: `SimDropped`, as a connection failure.
+    func listenerSession(_ p: SimDevice, keys: NearbySessionKeys, hello: NearbySessionHello,
+                         outgoing: Data) async throws -> (NearbySessionHello, Data) {
+        guard let (m, duringWait) = reaching, await listens(m, on: keys) else {
+            note("\(p.label) couldn't reach \(reaching?.mac.label ?? "a Mac")")
+            throw SimDropped()
+        }
+        var c = try await innerChannels(p, m, keys: keys)
+        if rng.chance(faults.dropExchange / 2) { note("exchange dropped before the hello"); throw SimDropped() }
+        guard let (heard, answer) = try await swapHellos(hello, m, &c, keys: keys) else {
+            note("\(m.label) refused \(p.label)'s hello")
+            throw SimDropped()
+        }
+        guard try await admitPhone(m, hello: heard, duringWait: duringWait) else {
+            note("\(m.label) refused \(p.label)")
+            throw SimDropped()
+        }
+        let reply = await m.core.macOutgoing()
+        let failures = await m.takeFailures()
+        if !failures.isEmpty { throw fail("\(m.label)'s reply wasn't made: \(failures)") }
+        if rng.chance(faults.dropExchange / 2) { note("exchange dropped after the reply was made"); throw SimDropped() }
+        note("\(p.label) and \(m.label) swapped bundles")
+        let replyData = try c.phone.open(c.mac.seal(kind: NearbyInner.Kind.bundle, reply)).body
+        let mineData = try c.mac.open(c.phone.seal(kind: NearbyInner.Kind.bundle, outgoing)).body
+        if let b = await m.core.receiveFromPhone(heard, mineData) { await m.enqueue(b) }
+        return (answer, replyData)
     }
 
     // MARK: iCloud
