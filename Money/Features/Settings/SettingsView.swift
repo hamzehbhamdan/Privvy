@@ -194,16 +194,7 @@ struct SettingsView: View {
                 let pw = importPassword
                 importPassword = ""
                 importURL = nil
-                Task {
-                    do { try await app.importBackup(from: url, password: pw) }
-                    catch let error as BackupError {
-                        switch error {
-                        case .wrongPassword, .malformed: app.show("Couldn't restore: wrong password or not a Finances backup.")
-                        case .unsupportedVersion: app.show("Couldn't restore: this backup is from a newer version of Finances.")
-                        default: app.show("Couldn't restore: \(error.localizedDescription)")
-                        }
-                    } catch { app.show("Couldn't restore: \(error.localizedDescription)") }
-                }
+                Task { await app.importBackup(from: url, password: pw) }
             }
         } message: {
             Text("Enter the password you used when you exported this backup. It replaces the data on this phone.")

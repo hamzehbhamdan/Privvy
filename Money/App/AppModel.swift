@@ -1085,19 +1085,27 @@ final class AppModel {
         return url
     }
 
-    /// Restores into the person's store (Settings offers it only outside a demo).
-    func importBackup(from url: URL, password: String) async throws {
+    /// Restores into the person's store (Settings offers it only outside a demo), and says how it went.
+    func importBackup(from url: URL, password: String) async {
         guard !isDemo else { show("End the demo first."); return }
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
-        let data = try Data(contentsOf: url)
-        let payload = try await Task.detached { try BackupCodec.decode(data, password: password) }.value
-        let before = try await real.store.loadItems()
-        try await real.store.importPayload(payload)
-        // What this device owned and the backup doesn't hold: the other device lets its copy go.
-        deviceSync.restoredBackup(before: before, after: try await real.store.loadItems())
-        try await reload()
-        show("Backup restored. Sign in to each bank again to resume syncing.")
+        do {
+            let data = try Data(contentsOf: url)
+            let payload = try await Task.detached { try BackupCodec.decode(data, password: password) }.value
+            let before = try await real.store.loadItems()
+            try await real.store.importPayload(payload)
+            // What this device owned and the backup doesn't hold: the other device lets its copy go.
+            deviceSync.restoredBackup(before: before, after: try await real.store.loadItems())
+            try await reload()
+            show("Backup restored. Sign in to each bank again to resume syncing.")
+        } catch BackupError.wrongPassword, BackupError.malformed {
+            show("Couldn't restore: wrong password or not a Finances backup.")
+        } catch BackupError.unsupportedVersion {
+            show("Couldn't restore: this backup is from a newer version of Finances.")
+        } catch {
+            show("Couldn't restore: \(error.localizedDescription)")
+        }
     }
 
     /// Removes every bank linked here at Plaid first (slots are not freed). If any can't be disconnected, nothing is
