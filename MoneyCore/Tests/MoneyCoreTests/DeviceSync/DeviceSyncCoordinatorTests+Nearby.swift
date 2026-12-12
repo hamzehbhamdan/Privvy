@@ -101,21 +101,23 @@ extension DeviceSyncCoordinatorTests {
         #expect(await mac.core.macOutgoing().isEmpty && mac.version(.state) == before)
     }
 
-    /// The iPhone's exchange. Gone through: its bundle counts as sent, the problem goes, the Mac takes the iPhone's
-    /// bundle and the Mac's comes back. With nothing new and no exchange asked for, nothing goes out. Not gone through
-    /// (the Mac stopped listening): the failure comes back, and the new bundle doesn't count as sent. Not joined
-    /// (removed): nothing is tried.
+    /// The iPhone's exchange. Gone through: its bundle counts as sent, the retries start over and the problem goes, the
+    /// Mac takes the iPhone's bundle and the Mac's comes back. With nothing new and no exchange asked for, nothing goes
+    /// out. Not gone through (the Mac stopped listening): the failure comes back, and the new bundle doesn't count as
+    /// sent. Not joined (removed): nothing is tried.
     @Test func exchangeWithMacSwapsBundlesOnlyWhenJoinedAndSomethingIsNew() async throws {
         let world = try await DeviceSyncSimulationTests.groupWorld(.nearby)
         let (phone, mac) = (world.phone, world.mac)
         world.reaching = mac
         phone.setProblem(.connectionFailed)
+        let queue = Self.idleQueue(phone)
+        _ = queue.exchangeFailed()
         guard case .success(let reply?)? = await phone.core.exchangeWithMac(anyExchange: true) else {
             Issue.record("not exchanged")
             return
         }
         #expect(reply.deviceID == mac.deviceID && reply.role == .mac)
-        #expect(phone.problem == nil && mac.inbox.map(\.deviceID) == [phone.deviceID])
+        #expect(phone.problem == nil && queue.failures == 0 && mac.inbox.map(\.deviceID) == [phone.deviceID])
         mac.dropInbox(except: [])
 
         let quiet = await phone.core.exchangeWithMac(anyExchange: false)

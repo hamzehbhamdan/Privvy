@@ -105,7 +105,10 @@ extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
         offerNewRecoveryKey = false
     }
 
+    /// Off: what the screen showed goes, and so do the listener's failures and another device seen syncing.
     func syncWasTurnedOff() {
+        listenerPolicy.resetFailures()
+        strayDeviceSeen = false
         setFirstSyncMessage(nil)
         setProblem(nil)
         unreadableFolders = []
@@ -114,6 +117,11 @@ extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
     }
 
     func joinWentThrough() { setProblem(nil) }
+
+    func iCloudFetched(_ error: Error?, userStarted: Bool) {
+        guard userStarted else { return }
+        if error != nil { setProblem("iCloud couldn't be reached. Try again later.") } else { clearProblem() }
+    }
 
     func syncWasTurnedOn() {
         setProblem(nil)

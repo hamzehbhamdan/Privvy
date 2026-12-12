@@ -65,7 +65,8 @@ extension DeviceSyncCoordinatorTests {
     /// Off on the main, on iCloud: no cycle is asked for, then the group step goes first (`leaveGroup`, while the mode
     /// still says iCloud: the close is published only when asked), then this device's iCloud bundles come down, then
     /// everything else starts over. The mode is off and kept for the next launch, the listener and the join codes
-    /// stop, the Nearby gate, the inbox and the peer view are forgotten, the records start over with the engine ID
+    /// stop, the Nearby gate, the inbox and the peer view are forgotten, and so is what the cycles learned (no retry
+    /// waits, the backoffs start over, a sign-out from iCloud is forgotten); the records start over with the engine ID
     /// kept, and the undo copy goes with the time it was kept. Removing the synced banks deletes what came from the
     /// other device, here only. With the undo copy kept and no close published (an account switch), the copy and the
     /// banks stay, and the group step is told not to publish.
@@ -85,9 +86,14 @@ extension DeviceSyncCoordinatorTests {
             #expect(held && refused)
             phone.heard = []
             let deletes = phone.undoCopyDeletes
+            let queue = Self.idleQueue(phone)
+            _ = queue.exchangeFailed()
+            queue.mergeFailed()
+            phone.core.iCloudSignedOut = true
 
             await phone.core.turnOff(removeSyncedBanks: removing, keepUndo: !removing, publishClose: removing)
             #expect(phone.keptMode == .off && phone.undoCopyDeletes == deletes + (removing ? [true] : []))
+            #expect(queue.failures == 0 && queue.mergeFailures == 0 && !phone.core.iCloudSignedOut)
             let close: [SimHeard] = removing ? [.closePublished] : []
             let first: [SimHeard] = close + [.groupWasChanged, .listenerRestarted, .leftICloud, .syncIsTurningOff,
                                              .listenerStopped, .joinsStopped]

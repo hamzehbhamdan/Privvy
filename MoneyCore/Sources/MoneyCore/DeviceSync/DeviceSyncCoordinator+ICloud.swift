@@ -32,12 +32,14 @@ extension DeviceSyncCoordinator {
             do {
                 try await t.fetchNow()
                 iCloudRun.fetched = true
-                await cycleHost?.fetchedFromICloud(nil, userStarted: work.userStarted)
+                // The account deletes are owed in, from the first fetch on.
+                if state?.iCloudOwed.lastAccount == nil { await learnICloudAccount() }
+                screen?.iCloudFetched(nil, userStarted: work.userStarted)
             } catch {
                 // Stopped by a background deadline: not a failure.
                 if Task.isCancelled { return false }
                 screen?.failed(error, in: .fetch)
-                await cycleHost?.fetchedFromICloud(error, userStarted: work.userStarted)
+                screen?.iCloudFetched(error, userStarted: work.userStarted)
                 return false
             }
             guard applyICloudEpochs(t) else { return false }
@@ -265,12 +267,12 @@ extension DeviceSyncCoordinator {
 
     /// With the recovery key on, the main seals this epoch's sync key and the bank logins to it, both with the MAC key it
     /// keeps, and puts both up together: never one without the other. Once iCloud confirms them, the state says so
-    /// (`recoverySealsSaved`, the recovery row's "On").
+    /// (`recoverySealsSaved`, the recovery row's "On"), and the retries start over.
     public func publishRecoverySeals(_ t: any DeviceSyncICloud) async {
         guard mode == .iCloud, state?.groupNotice == nil, let host, let k = keyring, let g = k.group, k.signer != nil,
               g.mainID == k.identity.deviceID, let mac = k.recoveryMAC, let key = g.recoveryKey else { return }
         guard await groupStillInICloud(t) else {
-            cycleHost?.recoverySeals(saved: false)
+            sealsTriedAgainLater()
             return
         }
         // The key is on again: a delete still owed for this group's seals in this account (from when it was off) would
@@ -280,7 +282,7 @@ extension DeviceSyncCoordinator {
         let hex = ICloudRecords2.hex(g.groupID)
         if state?.iCloudOwed.recoverySeals.contains(hex) == true {
             guard let account = await environment.iCloudAccount() else {
-                cycleHost?.recoverySeals(saved: false)
+                sealsTriedAgainLater()
                 return
             }
             changeOutside { $0.iCloudOwed.withdraw(sealsOf: hex, in: account) }
@@ -293,11 +295,17 @@ extension DeviceSyncCoordinator {
             let name = Self.epochName(g)
             iCloudRun.sealsPublishedIn = name
             if state?.recoverySealsSaved != name { changeOutside { $0.recoverySealsSaved = name } }
-            cycleHost?.recoverySeals(saved: true)
+            cycles?.resetRetries()
         } catch {
             screen?.failed(error, in: .group)
-            cycleHost?.recoverySeals(saved: false)
+            sealsTriedAgainLater()
         }
+    }
+
+    /// The recovery seals didn't go up: tried again after the cycles' backoff, never in a hot loop.
+    private func sealsTriedAgainLater() {
+        _ = cycles?.exchangeFailed()
+        log.notice("icloud recovery seals not saved yet: tried again later")
     }
 
     /// A bank linked or unlinked on the main with the recovery key on, in iCloud, with the gate held: what iCloud holds

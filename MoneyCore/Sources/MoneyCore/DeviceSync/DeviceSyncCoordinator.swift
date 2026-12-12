@@ -124,9 +124,14 @@ public protocol DeviceSyncScreen: AnyObject {
     /// A merge of what arrived ended in `outcome` (never `.nothing`): what the screen says of it (the problem line, the
     /// first sync's message), and the merge's own backoff.
     func mergeEnded(_ outcome: DeviceSyncCoordinator.MergeOutcome) async
+    /// The iPhone's Nearby exchange with the Mac went through (the retries started over): the problem it left goes.
+    func exchangeWentThrough()
     /// The iPhone's Nearby exchange with the Mac failed in a cycle: whether it counts and when it's tried again (the
     /// cycle queue's backoff), and, for Sync now (`userStarted`), what went wrong in words.
     func exchangeFailed(_ error: Error, userStarted: Bool)
+    /// A fetch from iCloud ended, with `error` if it failed (logged already): for Sync now (`userStarted`) the problem
+    /// line says so, or clears.
+    func iCloudFetched(_ error: Error?, userStarted: Bool)
     /// An iCloud exchange went through: the main offers the old copies there that it can't read for deletion.
     func offerOldCopies()
 }
@@ -182,9 +187,7 @@ public protocol DeviceSyncICloudSide: AnyObject {
 
 /// What a cycle runs on, apart from the state and the keyring: whether the app lets one run, the bundles that arrived,
 /// and the reads and writes `DeviceSyncApply` makes. The app's `DeviceSyncController` keeps them; each device of the
-/// two-device simulation keeps its own. A few only keep the books of the app's cycle queue and problem line, which the
-/// simulation doesn't run, so they do little or nothing there: `exchangeWentThrough`, `fetchedFromICloud`,
-/// `stopAskingForCycles`, `recoverySeals(saved:)` and `cyclesStartAfresh`.
+/// two-device simulation keeps its own.
 @MainActor
 public protocol DeviceSyncCycleHost: AnyObject {
     /// The app lets a cycle run now, apart from the mode and the state (which the coordinator checks): it's set up,
@@ -195,8 +198,6 @@ public protocol DeviceSyncCycleHost: AnyObject {
     /// A cycle's bundle was made and its state committed (`DeviceSyncCoordinator.buildBundle`): the side files were
     /// read.
     func bundleWasBuilt(_ prepared: DeviceSyncPrepared)
-    /// An exchange with the other device went through: the retries start over, and the problem it left goes.
-    func exchangeWentThrough()
     /// The first `count` arrived bundles are done with (merged, or replaced by the one merged): let go. One opened from
     /// iCloud is accepted (its mark rises) and consumed (its pieces leave the transport's inbox).
     func finishInbox(upTo count: Int)
@@ -205,9 +206,6 @@ public protocol DeviceSyncCycleHost: AnyObject {
     /// A bundle queued for the merge: a member's opened from iCloud, with its header, or one with none, of which nothing
     /// of iCloud's moves once it's merged (the Mac's reply over Nearby, or a restore's, opened under the old group).
     func queueBundle(_ bundle: DeviceSyncBundle, header: BundleHeader?)
-    /// A fetch from iCloud ended, with `error` if it failed (logged already): the problem line words it for Sync now
-    /// (`userStarted`), or clears; a fetch that went through learns the account deletes are owed in.
-    func fetchedFromICloud(_ error: Error?, userStarted: Bool) async
     /// The first `count` arrived bundles were merged while locked folders couldn't be read: they're kept,
     /// unacknowledged, to be merged again once the iPhone is unlocked, and their deliveries stop waiting.
     func holdForUnlock(upTo count: Int)
@@ -221,17 +219,9 @@ public protocol DeviceSyncCycleHost: AnyObject {
     /// cycle, the state saved through `commitNow(_:since: seq)`. Each read or write keeps the isolation it's made with:
     /// the files' are made off the main actor.
     func io(since seq: Int) -> DeviceSyncIO
-    /// No cycle is asked for any more: a change waiting to be sent and a retry are let go.
-    func stopAskingForCycles()
-    /// The recovery seals went up (the retries start over), or didn't (tried again after the cycle's backoff, never in
-    /// a hot loop).
-    func recoverySeals(saved: Bool)
     /// What arrived, queued or held, is let go unmerged, except bundles from the engines in `senders`: no mark moves,
     /// and a delivery waiting stops.
     func dropInbox(except senders: Set<String>)
-    /// What the cycles learned is forgotten: their backoffs, the listener's failures, a sign-out from iCloud, another
-    /// device seen syncing.
-    func cyclesStartAfresh()
 }
 
 extension DeviceSyncCycleHost {

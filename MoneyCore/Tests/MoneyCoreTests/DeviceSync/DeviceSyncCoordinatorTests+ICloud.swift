@@ -65,13 +65,14 @@ extension DeviceSyncCoordinatorTests {
         await mac.core.publishEpoch(mac.iCloud)
         #expect(world.cloud.epoch(of: g.groupID) == g.epoch - 1)
 
-        phone.heard = []
+        let queue = Self.idleQueue(phone)
+        _ = queue.exchangeFailed()
         await phone.core.publishEpoch(phone.iCloud)
         let name = DeviceSyncCoordinator.epochName(g)
         #expect(world.cloud.epoch(of: g.groupID) == g.epoch && phone.core.state?.recoverySealsSaved == name)
         #expect(phone.core.iCloudRun.epochPublishedIn == name && phone.core.iCloudRun.sealsPublishedIn == name)
         #expect(phone.core.state?.epochSeenIn == ICloudRecords2.hex(g.groupID))
-        #expect(phone.heard.contains(.recoverySeals(saved: true)))
+        #expect(queue.failures == 0)
 
         try await world.rekey(phone, publish: false)
         phone.core.saveNotice(.closed)
@@ -90,10 +91,10 @@ extension DeviceSyncCoordinatorTests {
         let banks = world.cloud.recoveryBanks(of: g.groupID)
 
         phone.iCloud.world = nil
-        phone.heard = []
+        let queue = Self.idleQueue(phone)
         await phone.core.bankLoginsChanged()
         #expect(phone.core.state?.recoverySealsSaved == nil && phone.core.iCloudRun.sealsPublishedIn == nil)
-        #expect(phone.heard.contains(.recoverySeals(saved: false)) && phone.takeFailures().count == 1)
+        #expect(queue.failures == 1 && phone.takeFailures().count == 1)
 
         phone.iCloud.world = world
         phone.core.changeOutside { $0.iCloudOwed.owe(.recoverySeals, hex, in: SimWorld.account) }
@@ -268,7 +269,8 @@ extension DeviceSyncCoordinatorTests {
 
     /// A cycle fetches first when an exchange is asked for, and goes on only once this transport has fetched: in a run
     /// that hasn't, a cycle without an exchange does nothing, and a fetch that fails stops the cycle. Then this
-    /// device's bundle goes up and the other device's is queued.
+    /// device's bundle goes up and the other device's is queued. The first fetch that goes through learns the account
+    /// deletes are owed in.
     @Test func sendThroughICloudGoesOnOnlyAfterAFetch() async throws {
         let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
         let (phone, mac) = (world.phone, world.mac)
@@ -291,8 +293,10 @@ extension DeviceSyncCoordinatorTests {
         #expect(await !mac.core.sendThroughICloud(mac.iCloud, DeviceSyncWork(exchange: true)))
         #expect(mac.heard == [.failed(.fetch)] && mac.takeFailures().count == 1 && !mac.core.iCloudRun.fetched)
         mac.iCloud.world = world
+        mac.core.changeOutside { $0.iCloudOwed = ICloudOwedDeletes() }
         #expect(await mac.core.sendThroughICloud(mac.iCloud, DeviceSyncWork(exchange: true)))
         #expect(mac.core.iCloudRun.fetched && mac.queued.count == 1)
+        #expect(mac.core.state?.iCloudOwed.lastAccount == SimWorld.account)
     }
 
     /// The deletes owed in this account, and those owed in no known account, are tried each on its own, and each goes

@@ -54,7 +54,7 @@ extension DeviceSyncCoordinator {
     public func turnOff(removeSyncedBanks: Bool, keepUndo: Bool, publishClose: Bool) async {
         guard let host else { return }
         let received = state?.receivedItemIDs ?? []
-        cycleHost?.stopAskingForCycles()
+        cycles?.cancelRetry()
         await leaveGroup(publishClose: publishClose)
         if mode == .iCloud { await transports?.leaveICloud() }
         pendingRecoveryKey = nil
@@ -65,7 +65,9 @@ extension DeviceSyncCoordinator {
         peerGate.reset()
         cycleHost?.dropInbox(except: [])
         peerView = DeviceSyncPeerView()
-        cycleHost?.cyclesStartAfresh()
+        cycles?.resetRetries()
+        cycles?.mergeWentThrough()
+        iCloudSignedOut = false
         if removeSyncedBanks {
             for id in received { try? await host.deleteReceivedItem(id: id) }
         }

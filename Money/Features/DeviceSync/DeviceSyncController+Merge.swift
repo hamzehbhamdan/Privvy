@@ -21,35 +21,6 @@ extension DeviceSyncController: DeviceSyncCycleHost {
         inbox.append(Inbound(bundle: bundle, waiter: nil, header: header))
     }
 
-    func fetchedFromICloud(_ error: Error?, userStarted: Bool) async {
-        if error != nil {
-            if userStarted { setProblem("iCloud couldn't be reached. Try again later.") }
-            return
-        }
-        if state?.iCloudOwed.lastAccount == nil { await core.learnICloudAccount() }
-        if userStarted { clearProblem() }
-    }
-
-    func stopAskingForCycles() {
-        cycles.cancelRetry()
-    }
-
-    func recoverySeals(saved: Bool) {
-        if saved {
-            cycles.resetRetries()
-        } else {
-            _ = cycles.exchangeFailed()
-            log.notice("icloud recovery seals not saved yet: tried again later")
-        }
-    }
-
-    func cyclesStartAfresh() {
-        cycles.resetRetries()
-        cycles.mergeWentThrough()
-        listenerPolicy.resetFailures()
-        core.iCloudSignedOut = false
-        strayDeviceSeen = false
-    }
 }
 
 /// Merging what arrived, and the deliveries that queue it.

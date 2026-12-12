@@ -118,7 +118,7 @@ final class SimMergeStart: Sendable {
 enum SimHeard: Equatable {
     case stateSaved, stateWasLoaded, stateFileWasFoundDamaged, groupWasChanged, stateWasChanged, listenerRestarted
     case listenerStopped, syncWasTurnedOn, leftICloud, syncIsTurningOff, syncWasTurnedOff, joinsStopped
-    case recoverySeals(saved: Bool), closePublished, closeDelivered
+    case closePublished, closeDelivered
     case failed(DeviceSyncCoordinator.Phase)
     case undoCopyGone, undoNotFinished(savesKeptLanding: Bool), undoWasChanged
     case addRefused(SyncGroupRules.AddRefusal), strayDeviceForgotten, strayBundleIgnored
@@ -428,6 +428,9 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     /// The simulation's zone holds no copy of another group to offer.
     func offerOldCopies() {}
+
+    /// The simulation's cycles are never Sync now: nothing is worded.
+    func iCloudFetched(_ error: Error?, userStarted: Bool) {}
 
     /// The person's "Add?" on the main, as the controller asks it: refused without asking when the coordinator's
     /// `checkAdd` says so, and otherwise the person says Add.
@@ -779,18 +782,6 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         }
         return io
     }
-
-    /// The simulation asks for no cycle: its world runs each one.
-    func stopAskingForCycles() {}
-
-    /// The simulation's cycles keep no backoffs.
-    func cyclesStartAfresh() {}
-
-    /// The simulation's cycles are never Sync now, so nothing is worded, and its one account is known.
-    func fetchedFromICloud(_ error: Error?, userStarted: Bool) async {}
-
-    /// Not saved, the simulation's next cycle tries again: its cycles keep no backoffs.
-    func recoverySeals(saved: Bool) { heard.append(.recoverySeals(saved: saved)) }
 
     /// An exchange went through: the problem line clears, as the controller's does.
     func exchangeWentThrough() {

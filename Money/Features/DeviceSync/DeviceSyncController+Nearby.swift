@@ -20,10 +20,7 @@ extension DeviceSyncController: DeviceSyncTransports {
                                         timeout: nearbyTimeout)
     }
 
-    func exchangeWentThrough() {
-        cycles.resetRetries()
-        clearProblem()
-    }
+    func exchangeWentThrough() { clearProblem() }
 
     /// Runs in the cycle that tried: the queue decides whether it counts and when it's tried again
     /// (`DeviceSyncCycleQueue.exchangeFailed`); this says so in the log and, for Sync now, in words.
