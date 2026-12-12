@@ -84,8 +84,7 @@ extension DeviceSyncController {
             if merged.lockedFolders.isEmpty { filesReadThisCycle = true }
             clearProblem()
             // The merge's state is on disk (`commitNow`).
-            endLayoutsSetAside(after: merged.state)
-            await endListsDamage(after: merged.state)
+            await letGoOfUnreadableFolders(after: merged.state)
             if merged.isFirstSync {
                 setFirstSyncMessage(DeviceSyncSummary.firstSync(merged.report, before: merged.before, after: merged.after,
                                                                 otherDevice: otherDevice, thisDevice: Device.model))
@@ -152,12 +151,7 @@ extension DeviceSyncController {
             readExtras: { @MainActor [weak self] in
                 guard let self, let app = self.app else { throw ControllerError.notReady }
                 let extras = try await DeviceSyncExtras.collect(app: app)
-                // Locked (an iPhone) says nothing about whether a folder can be read once it's unlocked.
-                func readable(_ folder: String) -> Bool? {
-                    extras.lockedFolders.contains(folder) ? nil : !extras.unknownFolders.contains(folder)
-                }
-                self.noteReadable(lists: readable(DeviceSyncExtras.placeLists),
-                                  layouts: readable(DeviceSyncExtras.importFormats))
+                self.noteReadable(extras)
                 return extras
             },
             writeExtras: { @MainActor [weak self] extras in
@@ -248,46 +242,35 @@ extension DeviceSyncController {
         setProblem(strayDeviceSeen ? strayMessage : unreadableMessage)
     }
 
-    var listsMessage: String {
-        "Your place lists couldn't be read on this \(Device.model), so they aren't syncing."
-    }
+    /// The note while a folder can't be read here, or nil.
+    var unreadableMessage: String? { DeviceSyncWording.unreadable(unreadableFolders, device: Device.model) }
 
-    var layoutsMessage: String {
-        "Your saved statement layouts couldn't be read on this \(Device.model), so they aren't syncing."
-    }
-
-    /// The note while the place lists or the saved layouts can't be read here (the lists first), or nil.
-    var unreadableMessage: String? {
-        listsUnreadable ? listsMessage : (layoutsUnreadable ? layoutsMessage : nil)
-    }
-
-    /// The extras were read: say so while the place lists or the saved layouts can't be, and stop saying so once they
-    /// can. Nil: not known this time (the iPhone is locked). Any other problem showing stays.
-    func noteReadable(lists: Bool?, layouts: Bool?) {
-        let notes = [nil, listsMessage, layoutsMessage]
-        if let lists { listsUnreadable = !lists }
-        if let layouts { layoutsUnreadable = !layouts }
+    /// The extras were read: say so while a folder can't be, and stop saying so once it can. A locked one (an iPhone)
+    /// says nothing either way. Any other problem showing stays.
+    func noteReadable(_ read: SyncExtras) {
+        let notes = [nil] + DeviceSyncExtras.folders.map { DeviceSyncWording.unreadable([$0], device: Device.model) }
+        unreadableFolders = unreadableFolders.intersection(read.lockedFolders).union(read.unreadableFolders)
         if notes.contains(lastProblem) { setProblem(unreadableMessage) }
     }
 
-    /// A set-aside statement-format library (`ImportLibraryFile`) is unknown to sync until the state on disk (`saved`)
-    /// holds no stamp of a saved layout. Then none is left to mark deleted: the set-aside ends, the layouts are read
+    /// Damaged place lists (`MerchantMatchFile`) and a set-aside statement-format library (`ImportLibraryFile`) are
+    /// unknown to sync until the state on disk (`saved`) holds no stamp in their folder (`SyncExtras.mayLetGo`). Then
+    /// none is left to mark deleted: the damage or set-aside ends, what's there now (anything saved meanwhile) is read
     /// again and sent, and the other device's come back.
-    func endLayoutsSetAside(after saved: DeviceSyncState) {
-        guard let file = ImportLibrary.file, file.isSetAside, ImportLibraryFile.setAsideMayEnd(after: saved) else { return }
-        file.endSetAside()
-        log.notice("saved layouts set aside: sync let go of them")
-        request { $0.send = true }
-    }
-
-    /// Damaged place lists (`MerchantMatchFile`) are unknown to sync until the state on disk (`saved`) holds no stamp of
-    /// a list. Then none is left to mark deleted: the damage ends, the lists here (any the person saved meanwhile) are
-    /// read again and sent, and the other device's come back. A list the person saves doesn't end it.
-    func endListsDamage(after saved: DeviceSyncState) async {
-        guard listsUnreadable, MerchantMatchFile.damageMayEnd(after: saved), let app,
-              await app.syncedMerchantMatcher.endDamage() else { return }
-        log.notice("place lists damaged: sync let go of them")
-        request { $0.send = true }
+    func letGoOfUnreadableFolders(after saved: DeviceSyncState) async {
+        var letGo = false
+        let mayLetGo = { (folder: String) in SyncExtras.mayLetGo(folder, after: saved) }
+        if let file = ImportLibrary.file, file.isSetAside, mayLetGo(DeviceSyncExtras.importFormats) {
+            file.endSetAside()
+            log.notice("saved layouts set aside: sync let go of them")
+            letGo = true
+        }
+        if unreadableFolders.contains(DeviceSyncExtras.placeLists), mayLetGo(DeviceSyncExtras.placeLists), let app,
+           await app.syncedMerchantMatcher.endDamage() {
+            log.notice("place lists damaged: sync let go of them")
+            letGo = true
+        }
+        if letGo { request { $0.send = true } }
     }
 
     /// The member's bundle, under the engine ID and role its hello (checked against the roster) gave, if the

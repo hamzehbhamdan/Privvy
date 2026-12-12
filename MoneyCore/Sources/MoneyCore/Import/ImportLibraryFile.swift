@@ -72,15 +72,7 @@ public struct ImportLibraryFile: Sendable {
         return .read(library)
     }
 
-    /// Whether a set-aside may end, given the sync state as saved: once it holds no stamp of a saved layout, none is
-    /// left to mark deleted, so the library sync reads from then on (empty, or what was saved since) takes nothing
-    /// from the other device, and the other device's layouts come back. Sync forgets those stamps in the first cycle
-    /// that reads the layouts as unknown; a save in the meantime (an import right after the set-aside) doesn't end it.
-    public static func setAsideMayEnd(after saved: DeviceSyncState) -> Bool {
-        !saved.stamps.stamps.keys.contains { $0.hasPrefix(DeviceSyncExtrasCodec.importFormatPrefix) }
-    }
-
-    /// Ends a set-aside (`setAsideMayEnd`): the layouts read again.
+    /// Ends a set-aside (`SyncExtras.mayLetGo`): the layouts read again.
     public func endSetAside() {
         try? FileManager.default.removeItem(at: setAsideNoteURL)
     }

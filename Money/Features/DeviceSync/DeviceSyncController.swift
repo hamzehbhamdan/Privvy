@@ -147,10 +147,10 @@ final class DeviceSyncController {
     @ObservationIgnored var iCloudSignedOut = false
     /// A bundle came through iCloud from a device of the other kind that this one isn't bound to.
     @ObservationIgnored var strayDeviceSeen = false
-    /// The place lists can't be read here (damaged until sync lets go of them, or a file that can't be opened).
-    @ObservationIgnored var listsUnreadable = false
-    /// The statement-format library can't be read here (damaged, or set aside until sync lets go of its layouts).
-    @ObservationIgnored var layoutsUnreadable = false
+    /// The folders of synced values that can't be read here, as the last reads found them
+    /// (`SyncExtras.unreadableFolders`): damaged place lists or a set-aside statement-format library until sync lets go
+    /// of them, or a file that can't be opened.
+    @ObservationIgnored var unreadableFolders: Set<String> = []
     /// Items a merge cut short at launch brought, while its journal waits to be settled.
     @ObservationIgnored var cutShortReceived: Set<String> = []
     var state: DeviceSyncState? {
@@ -459,12 +459,11 @@ final class DeviceSyncController {
     /// damaged one may be let go.
     func bundleWasBuilt(_ prepared: DeviceSyncPrepared) {
         filesReadThisCycle = true
-        if ImportLibrary.file?.isSetAside == true || listsUnreadable, let saving = saveChain {
+        if ImportLibrary.file?.isSetAside == true || !unreadableFolders.isEmpty, let saving = saveChain {
             // Once that state is on disk, without holding up the bundle.
             Task { [weak self] in
                 guard (try? await saving.value) != nil else { return }
-                self?.endLayoutsSetAside(after: prepared.state)
-                await self?.endListsDamage(after: prepared.state)
+                await self?.letGoOfUnreadableFolders(after: prepared.state)
             }
         }
     }

@@ -239,8 +239,7 @@ extension DeviceSyncController {
             saveMode(.iCloud)
             setProblem(nil)
             strayDeviceSeen = false
-            listsUnreadable = false
-            layoutsUnreadable = false
+            unreadableFolders = []
             peerView = DeviceSyncPeerView()
             registerForPushIfNeeded()
         }

@@ -130,7 +130,7 @@ extension DeviceSyncApplyTests {
         library.templates.append(Self.template("04", "Test Savings"))
         try file.save(library)
         #expect(file.isSetAside)
-        #expect(!ImportLibraryFile.setAsideMayEnd(after: await phone.savedState))
+        #expect(!SyncExtras.mayLetGo(DeviceSyncExtrasCodec.importFormatPrefix, after: await phone.savedState))
         let onlyNew = Self.extras(TestLibrary(templates: [Self.template("04", "Test Savings")]))
 
         // Still set aside: nothing of the layouts goes out, the new one included, and none is stamped deleted.
@@ -143,7 +143,7 @@ extension DeviceSyncApplyTests {
         _ = try merged(try await DeviceSyncApply.mergeAndApply(fromMac.bundle, state: first.state,
                                                                io: Self.io(phone, file), now: t2))
         #expect(Self.extras(try #require(file.load(TestLibrary.self))) == onlyNew)
-        #expect(ImportLibraryFile.setAsideMayEnd(after: await phone.savedState))
+        #expect(SyncExtras.mayLetGo(DeviceSyncExtrasCodec.importFormatPrefix, after: await phone.savedState))
         file.endSetAside()
         #expect(!file.isSetAside)
 

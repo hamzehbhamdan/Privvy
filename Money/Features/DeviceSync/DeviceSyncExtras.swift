@@ -13,6 +13,8 @@ enum DeviceSyncExtras {
     static let placeLists = DeviceSyncExtrasCodec.placeListPrefix
     /// The saved statement formats' folder (templates and layouts), as sync names it.
     static let importFormats = DeviceSyncExtrasCodec.importFormatPrefix
+    /// The folders whose files may be unreadable here.
+    static let folders = [placeLists, importFormats]
 
     /// iPhone: the files the place lists and statement formats are kept in (complete protection) can't be opened, or
     /// saved, while the phone is locked. Never on the Mac.

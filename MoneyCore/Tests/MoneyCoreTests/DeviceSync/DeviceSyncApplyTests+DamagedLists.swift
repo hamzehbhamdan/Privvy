@@ -67,7 +67,7 @@ extension DeviceSyncApplyTests {
 
         /// What the app's `DeviceSyncController.endListsDamage` does once a state is saved.
         func endDamage(after saved: DeviceSyncState) -> Bool {
-            MerchantMatchFile.damageMayEnd(after: saved) && file.endDamage()
+            SyncExtras.mayLetGo(DeviceSyncExtrasCodec.placeListPrefix, after: saved) && file.endDamage()
         }
 
         /// What the app's `DeviceSyncExtras.collect` makes of the place lists on a device that isn't locked.

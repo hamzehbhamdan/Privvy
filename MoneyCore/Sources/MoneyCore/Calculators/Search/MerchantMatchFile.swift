@@ -7,7 +7,7 @@ import Foundation
 /// A file that's there but can't be decoded is damaged: the lists in memory aren't the person's. That's noted beside it
 /// (`damagedURL`) and kept across launches and saves, and while it lasts the place lists are unknown to sync
 /// (`syncReadiness`): nothing in them is sent or taken, and none is stamped deleted, so the other device keeps all of
-/// them. Only sync ends it, once its saved state holds no place-list stamp (`damageMayEnd`, `endDamage`). A list the
+/// them. Only sync ends it, once its saved state holds no place-list stamp (`SyncExtras.mayLetGo`, `endDamage`). A list the
 /// person saves or forgets meanwhile doesn't: the state may still hold the stamps of the lists the file lost, and
 /// reading the lists without them would mark those deleted, and the other device would delete its copies too.
 public struct MerchantMatchFile: Sendable {
@@ -75,14 +75,7 @@ public struct MerchantMatchFile: Sendable {
         save()
     }
 
-    /// Whether damage may end, given the sync state as saved: once it holds no place-list stamp, none is left to mark
-    /// deleted, so the lists sync reads from then on (none, or what the person saved since) take nothing from the other
-    /// device, and its lists come back. Sync forgets those stamps in the first cycle that reads the lists as unknown.
-    public static func damageMayEnd(after saved: DeviceSyncState) -> Bool {
-        !saved.stamps.stamps.keys.contains { $0.hasPrefix(DeviceSyncExtrasCodec.placeListPrefix) }
-    }
-
-    /// Ends the damage (`damageMayEnd`): the lists read again, and the file holds what's in memory. False when there
+    /// Ends the damage (`SyncExtras.mayLetGo`): the lists read again, and the file holds what's in memory. False when there
     /// was none.
     @discardableResult
     public mutating func endDamage() -> Bool {

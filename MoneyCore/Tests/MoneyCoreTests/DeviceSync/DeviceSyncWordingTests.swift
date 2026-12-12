@@ -403,6 +403,18 @@ import Testing
     }
 
     /// A join code with a newer prefix is a newer version, never "not a pairing code".
+    /// While a folder can't be read here, the line names it (the place lists first); a locked one says nothing.
+    @Test func unreadableFoldersAreNamedPlaceListsFirst() {
+        let lists = DeviceSyncExtrasCodec.placeListPrefix, formats = DeviceSyncExtrasCodec.importFormatPrefix
+        #expect(DeviceSyncWording.unreadable([], device: "iPhone") == nil)
+        #expect(DeviceSyncWording.unreadable([formats], device: "Mac")
+                    == "Your saved statement layouts couldn't be read on this Mac, so they aren't syncing.")
+        #expect(DeviceSyncWording.unreadable([lists, formats], device: "iPhone")
+                    == "Your place lists couldn't be read on this iPhone, so they aren't syncing.")
+        let read = SyncExtras(unknownFolders: [lists], lockedFolders: [formats])
+        #expect(read.unreadableFolders == [lists])
+    }
+
     @Test func newerJoinCodeIsUnsupportedVersion() {
         #expect(throws: DeviceSyncError.unsupportedVersion(3)) { try JoinCode.parse("FINSYNC3:AAAA") }
         #expect(throws: DeviceSyncError.unsupportedVersion(12)) { try JoinCode.parse("FINSYNC12:whatever") }

@@ -13,6 +13,18 @@ public enum DeviceSyncWording {
     /// For anything without a sentence of its own.
     public static let fallback = "Couldn't sync. Try again later."
 
+    /// While folders of synced values kept outside the store can't be read on this `device`
+    /// (`SyncExtras.unreadableFolders`): which isn't syncing, the place lists first. Nil when none.
+    public static func unreadable(_ folders: Set<String>, device: String) -> String? {
+        if folders.contains(DeviceSyncExtrasCodec.placeListPrefix) {
+            return "Your place lists couldn't be read on this \(device), so they aren't syncing."
+        }
+        if folders.contains(DeviceSyncExtrasCodec.importFormatPrefix) {
+            return "Your saved statement layouts couldn't be read on this \(device), so they aren't syncing."
+        }
+        return nil
+    }
+
     /// A recovery copy (its seals) that couldn't be deleted from iCloud yet (`ICloudOwedDeletes`).
     public static let oldRecoveryCopyLeftInICloud =
         "Finances couldn't remove your old recovery copy from iCloud yet. It will keep trying."

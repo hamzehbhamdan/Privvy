@@ -119,8 +119,7 @@ extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
     func syncWasTurnedOff() {
         setFirstSyncMessage(nil)
         setProblem(nil)
-        listsUnreadable = false
-        layoutsUnreadable = false
+        unreadableFolders = []
         refreshGroup()
         publish()
     }
@@ -128,8 +127,7 @@ extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
     func syncWasTurnedOn() {
         setProblem(nil)
         strayDeviceSeen = false
-        listsUnreadable = false
-        layoutsUnreadable = false
+        unreadableFolders = []
     }
 
     /// With sync off: the state as saved, without making one or calling a damaged one out

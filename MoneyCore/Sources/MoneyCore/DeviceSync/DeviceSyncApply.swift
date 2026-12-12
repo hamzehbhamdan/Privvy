@@ -72,6 +72,21 @@ public struct SyncExtras: Equatable, Sendable {
     }
 }
 
+extension SyncExtras {
+    /// The folders that can't be read for a reason no unlock fixes: a damaged or set-aside file, or one a Mac can't
+    /// open.
+    public var unreadableFolders: Set<String> { unknownFolders.subtracting(lockedFolders) }
+
+    /// Whether sync may let go of a folder that can't be read (end a damaged file's damage, a set-aside library's
+    /// set-aside), given its state as saved. Only once that state holds no stamp in the folder: none is left to mark
+    /// deleted, so whatever is read from then on (nothing, or what was saved since) takes nothing from the other device,
+    /// and the other device's values come back. Sync forgets those stamps in the first cycle that reads the folder as
+    /// unknown; a save in the meantime doesn't let go.
+    public static func mayLetGo(_ folder: String, after saved: DeviceSyncState) -> Bool {
+        !saved.stamps.stamps.keys.contains { $0.hasPrefix(folder) }
+    }
+}
+
 /// How one folder of extras (the place lists, the saved statement layouts) read on this device.
 public enum SyncFolderRead<Value: Sendable>: Sendable {
     /// What the folder holds now.
