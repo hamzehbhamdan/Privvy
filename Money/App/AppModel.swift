@@ -145,28 +145,27 @@ final class AppModel {
         keychainUsable = AppProfile.isSyncTest || KeychainVault.isUsable()
         vault = keychainUsable && !AppProfile.isSyncTest ? KeychainVault() : InMemoryVault()
         insights = Insights(ledger: Ledger(), netWorthDays: [], today: DayKey.today())
-        real = LedgerSession(store: StoreActor(modelContainer: container)) { makePipeline($0, demo: false) }
+        real = LedgerSession(store: StoreActor(modelContainer: container), defaults: AppProfile.defaults, received: { [weak self] in
+            // Rows the other device owns keep the categories they came with: the items sync holds as its, and the ones
+            // it saved, which are all there is before sync starts (a background refresh at launch). The saved ones are
+            // read from disk off the main actor.
+            let saved = await Task.detached(priority: .userInitiated) { DeviceSyncController.receivedItemsInBackground() }.value
+            return saved.union(self?.deviceSync.receivedItemIDs ?? [])
+        }, pipeline: makePipeline)
         // A demo left on shows as one (empty until `performLoad` builds it), never the real data.
         var demo = AppProfile.defaults.bool(forKey: Self.demoKey)
         #if DEBUG
         demo = demo || ProcessInfo.processInfo.arguments.contains("-demo")
         #endif
-        session = demo ? (try? LedgerSession(demoWith: { makePipeline($0, demo: true) })) ?? real : real
+        session = demo ? (try? LedgerSession(demoWith: makePipeline)) ?? real : real
     }
 
-    /// The demo's pipeline keeps no record of its recomputes and never uses the tickers' prices.
-    private func makePipeline(_ source: StoreActor, demo: Bool) -> LedgerPipeline {
+    /// A session's pipeline (`LedgerSession.MakePipeline`), showing its numbers here.
+    private func makePipeline(_ source: StoreActor, defaults: UserDefaults?, received: @escaping @MainActor () async -> Set<String>,
+                              tickers: Bool) -> LedgerPipeline {
         LedgerPipeline(
-            store: source, defaults: demo ? nil : AppProfile.defaults,
-            received: { [weak self] in
-                guard !demo else { return [] }
-                // Rows the other device owns keep the categories they came with: the items sync holds as its, and the
-                // ones it saved, which are all there is before sync starts (a background refresh at launch). The saved
-                // ones are read from disk off the main actor.
-                let saved = await Task.detached(priority: .userInitiated) { DeviceSyncController.receivedItemsInBackground() }.value
-                return saved.union(self?.deviceSync.receivedItemIDs ?? [])
-            },
-            prices: { ledger in await AppModel.marketPrices(ledger: ledger, isDemo: demo) },
+            store: source, defaults: defaults, received: received,
+            prices: { ledger in await AppModel.marketPrices(ledger: ledger, tickers: tickers) },
             failed: { [weak self] error, tell in
                 log.error("Recompute failed")
                 if tell { self?.show("Couldn't update the numbers: \(error.localizedDescription)") }
@@ -476,10 +475,10 @@ final class AppModel {
 
     // MARK: Prices
 
-    /// Cached daily closes for the investment backfill: held tickers (when allowed, never in a demo) and the S&P 500.
-    /// Reads the cache only; `refreshPrices` does the network.
-    private nonisolated static func marketPrices(ledger: Ledger, isDemo: Bool) async -> MarketPrices {
-        let useTickers = PriceHistory.backfillEnabled && !isDemo
+    /// Cached daily closes for the investment backfill: held tickers (when the session and the Settings switch allow;
+    /// never in a demo) and the S&P 500. Reads the cache only; `refreshPrices` does the network.
+    private nonisolated static func marketPrices(ledger: Ledger, tickers allowed: Bool) async -> MarketPrices {
+        let useTickers = PriceHistory.backfillEnabled && allowed
         let tickers = useTickers ? InvestmentBackfill.tickersNeedingPrices(holdings: ledger.holdings, securities: ledger.securities) : [:]
         let cache = await PriceHistory.shared.cachedCloses(for: Array(Set(tickers.values)) + [PriceHistory.sp500])
         var bySecurity: [String: [IndexClose]] = [:]
@@ -783,7 +782,7 @@ final class AppModel {
         isSyncing = true
         defer { isBuildingDemo = false; isSyncing = false }
         do {
-            let demo = try LedgerSession(demoWith: { makePipeline($0, demo: true) })
+            let demo = try LedgerSession(demoWith: makePipeline)
             let sp500 = await PriceHistory.shared.cachedCloses(for: [PriceHistory.sp500])[PriceHistory.sp500] ?? []
             try await demo.fillDemo(today: today, sp500: sp500)
             await real.pipeline.settled()

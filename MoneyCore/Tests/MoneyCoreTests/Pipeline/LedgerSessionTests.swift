@@ -9,68 +9,70 @@ struct LedgerSessionTests {
     nonisolated static let today = EndToEndTests.today
     nonisolated static let noon = EndToEndTests.noon
 
-    /// A Keychain stand-in that remembers every write.
-    final class RecordingVault: SecretVault, @unchecked Sendable {
-        private let base = InMemoryVault()
-        private let lock = NSLock()
-        private var log: [String] = []
-        var writes: [String] { lock.withLock { log } }
-        private func wrote(_ what: String) { lock.withLock { log.append(what) } }
-
-        func plaidCredentials(for environment: PlaidEnvironment) throws -> PlaidCredentials? {
-            try base.plaidCredentials(for: environment)
-        }
-        func setPlaidCredentials(_ credentials: PlaidCredentials) throws {
-            wrote("keys"); try base.setPlaidCredentials(credentials)
-        }
-        func accessToken(itemID: String) throws -> String? { try base.accessToken(itemID: itemID) }
-        func setAccessToken(_ token: String, itemID: String) throws {
-            wrote("token \(itemID)"); try base.setAccessToken(token, itemID: itemID)
-        }
-        func removeAccessToken(itemID: String) throws {
-            wrote("remove \(itemID)"); try base.removeAccessToken(itemID: itemID)
-        }
-        func clientUserID() throws -> String { try base.clientUserID() }
-        func removeAll() throws { wrote("remove all"); try base.removeAll() }
+    /// What sessions asked their pipelines to be built with, in order.
+    final class Asked {
+        var defaults: [UserDefaults?] = []
+        var received: [@MainActor () async -> Set<String>] = []
+        var tickers: [Bool] = []
     }
 
-    static func pipeline(_ store: StoreActor, defaults: UserDefaults? = nil,
-                         received: @escaping @MainActor () async -> Set<String> = { [] }) -> LedgerPipeline {
-        LedgerPipeline(store: store, defaults: defaults, received: received, today: { Self.today }, now: { Self.noon },
-                       publish: { _ in })
+    /// Builds each pipeline from exactly what the session hands over, as the app's `makePipeline` does, and notes it.
+    static func makePipeline(_ asked: Asked) -> LedgerSession.MakePipeline {
+        { store, defaults, received, tickers in
+            asked.defaults.append(defaults)
+            asked.received.append(received)
+            asked.tickers.append(tickers)
+            return LedgerPipeline(store: store, defaults: defaults, received: received, today: { Self.today },
+                                  now: { Self.noon }, publish: { _ in })
+        }
     }
 
-    static func demo() async throws -> LedgerSession {
-        let demo = try LedgerSession(demoWith: { Self.pipeline($0) })
+    /// A demo built and filled as the app builds one.
+    static func demo(_ asked: Asked = Asked()) async throws -> LedgerSession {
+        let demo = try LedgerSession(demoWith: makePipeline(asked))
         try await demo.fillDemo(today: Self.today, sp500: [], now: { Self.noon })
         return demo
     }
 
     /// The person's store, Keychain and settings, and what sync reads (the store's saves and the items it holds as the
-    /// other device's), stay as they were through everything the app does to a demo: building it, its numbers, every
-    /// edit, a statement import, removing a bank, a restored backup and Delete all data. The demo is handed none of
-    /// them, so this holds by construction; the test pins it.
+    /// other device's), stay as they were through a demo's building, its numbers and every kind of write to its store,
+    /// even ones the app refuses in a demo (an import, a restored backup, Delete all data). Its pipeline is built with
+    /// no settings, nothing from sync and no ticker prices: a demo given the person's settings would record its own
+    /// recompute as theirs, so a stale real ledger would skip its recompute at launch.
     @Test func demoNeverTouchesThePersonsStoreKeychainOrSyncState() async throws {
-        let keychain = RecordingVault()
+        let keychain = InMemoryVault()
+        try keychain.setPlaidCredentials(PlaidCredentials(clientID: "client", secret: "secret", environment: .production))
         let settings = LedgerPipelineTests.Defaults()
         var receivedAsked = 0
+        let asked = Asked()
         let realStore = StoreActor(modelContainer: try MoneyContainer.make(inMemory: true))
         try await realStore.bootstrap()
         let bank = try PlaidClientFactory.make(mode: .demo, store: realStore, vault: keychain, now: { Self.noon },
                                                demoToday: Self.today)
         try await PlaidClientFactory.linkDemoInstitutions(engine: bank)
         _ = await bank.syncAll(mode: .full)
-        let real = LedgerSession(store: realStore) {
-            Self.pipeline($0, defaults: settings.store, received: { receivedAsked += 1; return [] })
-        }
+        let real = LedgerSession(store: realStore, defaults: settings.store, received: { receivedAsked += 1; return [] },
+                                 pipeline: Self.makePipeline(asked))
         await real.pipeline.recompute()
-        let keychainWrites = keychain.writes
-        let settingsBefore = settings.store.persistentDomain(forName: settings.name) ?? [:]
+        #expect(asked.defaults == [settings.store] && asked.tickers == [true] && receivedAsked > 0)
+        // The person's numbers are out of date: a demo that recorded its recompute here would hide that.
+        settings.store.set("2000-01-01", forKey: LedgerPipeline.dayKey)
+        let items = try await realStore.loadItems()
+        func keychainHolds() throws -> [String?] {
+            try [keychain.plaidCredentials(for: .production)?.secret, keychain.plaidCredentials(for: .sandbox)?.secret,
+                 keychain.clientUserID()] + items.map { try keychain.accessToken(itemID: $0.id) }
+        }
+        let keychainBefore = try keychainHolds()
+        // The production keys, this device's Plaid user, and a sign-in for each bank.
+        #expect(!items.isEmpty && keychainBefore.compactMap { $0 }.count == items.count + 2)
+        let settingsBefore = try #require(settings.store.persistentDomain(forName: settings.name))
         let (payloadBefore, markBefore) = try await realStore.exportForSync(now: Self.noon)
         receivedAsked = 0
 
-        let demo = try await Self.demo()
+        let demo = try await Self.demo(asked)
         #expect(demo.isDemo && !real.isDemo && demo.store !== real.store)
+        #expect(asked.defaults.count == 2 && asked.defaults[1] == nil && asked.tickers[1] == false)
+        #expect(await asked.received[1]().isEmpty)
         try await demo.pipeline.load()
         await demo.pipeline.recompute()
         let ledger = try await demo.store.loadLedger()
@@ -101,8 +103,9 @@ struct LedgerSessionTests {
         try await s.bootstrap()
         await demo.pipeline.recompute()
 
-        #expect(keychain.writes == keychainWrites)
-        #expect((settings.store.persistentDomain(forName: settings.name) ?? [:]).keys.sorted() == settingsBefore.keys.sorted())
+        #expect(try keychainHolds() == keychainBefore)
+        let settingsAfter = settings.store.persistentDomain(forName: settings.name) ?? [:]
+        #expect(NSDictionary(dictionary: settingsAfter).isEqual(to: settingsBefore))
         #expect(receivedAsked == 0)
         let (payloadAfter, markAfter) = try await realStore.exportForSync(now: Self.noon)
         #expect(markAfter == markBefore)

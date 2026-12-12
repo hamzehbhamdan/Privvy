@@ -1,8 +1,8 @@
 import Foundation
 
-/// What the app shows and edits: the person's own data, or a demo's made-up banks. A demo's store and vault are its own,
-/// in memory, and it's handed nothing of the person's, so nothing done in it reaches their store, their Keychain or
-/// what sync reads (their store's saves).
+/// What the app shows and edits: the person's own data, or a demo's made-up banks. A demo session is handed nothing of
+/// the person's: its store and vault are its own, in memory, and its pipeline keeps no record in their settings and
+/// asks sync nothing. (Work that outlives a switch between sessions is the app's to keep in its own session.)
 @MainActor
 public struct LedgerSession {
     public let store: StoreActor
@@ -10,15 +10,25 @@ public struct LedgerSession {
     public let pipeline: LedgerPipeline
     public let isDemo: Bool
 
-    /// The person's data. `pipeline` builds the store's pipeline.
-    public init(store: StoreActor, pipeline: (StoreActor) -> LedgerPipeline) {
-        (self.store, self.pipeline, isDemo) = (store, pipeline(store), false)
+    /// Builds a session's pipeline (`LedgerPipeline.init`) from what tells the person's and a demo's apart: where the
+    /// record of its numbers is kept, the items whose rows keep the categories they came with (the other device's),
+    /// and whether held tickers' prices may be used.
+    public typealias MakePipeline = @MainActor (_ store: StoreActor, _ defaults: UserDefaults?,
+                                                _ received: @escaping @MainActor () async -> Set<String>,
+                                                _ tickers: Bool) -> LedgerPipeline
+
+    /// The person's data, the record of its numbers kept in `defaults`.
+    public init(store: StoreActor, defaults: UserDefaults, received: @escaping @MainActor () async -> Set<String>,
+                pipeline: MakePipeline) {
+        (self.store, isDemo) = (store, false)
+        self.pipeline = pipeline(store, defaults, received, true)
     }
 
-    /// An empty demo, in a store of its own in memory; `fillDemo` adds its banks.
-    public init(demoWith pipeline: (StoreActor) -> LedgerPipeline) throws {
+    /// An empty demo, in a store of its own in memory; `fillDemo` adds its banks. Rebuilt each time, it keeps no record
+    /// of its numbers; it holds nothing of the other device's and its funds are priced by the index alone.
+    public init(demoWith pipeline: MakePipeline) throws {
         store = StoreActor(modelContainer: try MoneyContainer.make(inMemory: true))
-        (self.pipeline, isDemo) = (pipeline(store), true)
+        (self.pipeline, isDemo) = (pipeline(store, nil, { [] }, false), true)
     }
 
     /// Fills an empty demo through the normal link and sync path, with a throwaway vault: every made-up bank, cash on
