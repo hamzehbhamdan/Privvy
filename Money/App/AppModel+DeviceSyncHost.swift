@@ -7,9 +7,10 @@ extension AppModel: DeviceSyncHost {
         try await syncedStore.deleteItem(id: id)
     }
 
+    /// Sync wrote the real store: it's read and worked out again, shown only while it's the session on screen.
     func reloadAfterSync() async {
-        try? await reload()
-        await recompute()
+        try? await real.pipeline.load()
+        await real.pipeline.recompute()
     }
 
     var storeIO: DeviceSyncStoreIO {

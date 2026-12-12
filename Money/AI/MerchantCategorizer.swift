@@ -22,7 +22,7 @@ struct MerchantBatchAnswer {
 /// Categorizes unknown merchants with the on-device model, in batches of at most 25.
 ///
 /// Wiring (AppModel): `let r = await MerchantCategorizer.categorize(merchants: needsModelMerchants, ledger: ledger)`,
-/// then `await saveMerchantMappings(r.apply, to: store)`; show `r.review` in a review queue (they carry `.low` confidence
+/// then `await saveMerchantMappings(r.apply, to: session)`; show `r.review` in a review queue (they carry `.low` confidence
 /// and are not meant to be saved as-is).
 enum MerchantCategorizer {
     static let batchSize = 25

@@ -36,8 +36,8 @@ extension AppModel {
                          template: StatementTemplate, fingerprint: String) async -> Bool {
         guard !isDemo else { show("End the demo to import statements."); return false }
         guard let lastDay = rows.map(\.day).max() else { return false }
-        // Taken once, with the ledger it holds: a demo started meanwhile never gets the rest of the import.
-        let store = session.store, ledger = self.ledger
+        // Taken once, with its ledger: a demo started meanwhile never gets the rest of the import, nor its recompute.
+        let s: LedgerSession = session, store = s.store, ledger = self.ledger
         do {
             guard var account = try await importAccount(target, in: ledger, store: store) else { return false }
             // The newest statement sets the current balance.
@@ -73,7 +73,7 @@ extension AppModel {
             if !lib.importedFiles.contains(fingerprint) { lib.importedFiles.append(fingerprint) }
             try lib.save()
 
-            await recompute()
+            await s.pipeline.recompute()
             show("Imported \(rows.count) transaction\(rows.count == 1 ? "" : "s") into \(account.name).")
             return true
         } catch {
@@ -114,7 +114,7 @@ extension AppModel {
     func importStatementValues(closing: (day: DayKey, cents: Cents), opening: (day: DayKey, cents: Cents)?,
                                into target: ImportTarget, layout: ValueLayout?, fingerprint: String) async -> Bool {
         guard !isDemo else { show("End the demo to import statements."); return false }
-        let store = session.store, ledger = self.ledger
+        let s: LedgerSession = session, store = s.store, ledger = self.ledger
         do {
             guard var account = try await importAccount(target, in: ledger, store: store) else { return false }
             let imported = Item.isImported(account.itemID)
@@ -144,7 +144,7 @@ extension AppModel {
             if !lib.importedFiles.contains(fingerprint) { lib.importedFiles.append(fingerprint) }
             try lib.save()
 
-            await recompute()
+            await s.pipeline.recompute()
             show("Added the \(Fmt.short(closing.day)) value, \(Fmt.money(closing.cents)), to \(account.name).")
             return true
         } catch {

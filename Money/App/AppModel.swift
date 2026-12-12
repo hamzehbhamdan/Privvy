@@ -88,7 +88,7 @@ final class AppModel {
     /// What the screens show and edit: the person's data (`real`), or a demo's. Picked in `init` and `switchSession` only.
     private(set) var session: LedgerSession!
     /// The person's data: what sync, Plaid, the background bank refresh and Delete all data use, even while a demo shows.
-    @ObservationIgnored private var real: LedgerSession!
+    @ObservationIgnored private(set) var real: LedgerSession!
     /// Keychain: Plaid keys and real access tokens. A demo is never handed it.
     let vault: any SecretVault
     private var engine: SyncEngine?
@@ -652,13 +652,13 @@ final class AppModel {
         guard !pending.isEmpty, !isCategorizing, AIAvailability.isAvailable else { return }
         isCategorizing = true
         defer { isCategorizing = false }
-        let store = session.store
+        let s: LedgerSession = session
         askedModel.formUnion(pending.prefix(100))
         let result = await MerchantCategorizer.categorize(merchants: Array(pending.prefix(100)), ledger: ledger)
-        guard session.store === store else { return }
+        guard session.store === s.store else { return }
         let reviewed = Set(result.review.map(\.normalizedMerchant))
         aiReview = aiReview.filter { !reviewed.contains($0.normalizedMerchant) } + result.review
-        if !result.apply.isEmpty { await saveMerchantMappings(result.apply, to: store) }
+        if !result.apply.isEmpty { await saveMerchantMappings(result.apply, to: s) }
     }
 
     // MARK: Linking
@@ -846,8 +846,8 @@ final class AppModel {
     /// Saves an edit from the transaction sheet. `category` is set only when the user changed it or chose "Always"
     /// (a category saved here is pinned as the user's own); `note` is set only when it changed, and "" clears it.
     func saveTransactionEdit(_ transaction: Transaction, category: CategoryID?, note: String?, always: Bool) async {
-        let store = session.store
-        do {
+        guard category != nil || note != nil else { return }
+        await edit { store in
             if let category {
                 try await store.setTransactionCategory(id: transaction.id, categoryID: category, note: note)
                 if always {
@@ -855,22 +855,24 @@ final class AppModel {
                 }
             } else if let note {
                 try await store.setTransactionNote(id: transaction.id, note: note)
-            } else {
-                return
             }
-            await recompute()
+        }
+    }
+
+    /// Writes to the store on screen, then recomputes that session's numbers, even if the other one (a demo starting or
+    /// ending) took the screen meanwhile. A write that fails is shown and recomputes nothing.
+    private func edit(_ write: (StoreActor) async throws -> Void) async {
+        let s: LedgerSession = session
+        do {
+            try await write(s.store)
+            await s.pipeline.recompute()
         } catch {
             show(error.localizedDescription)
         }
     }
 
     func setAccount(_ id: String, includeInNetWorth: Bool? = nil, isHidden: Bool? = nil) async {
-        do {
-            try await session.store.updateAccountSettings(id: id, includeInNetWorth: includeInNetWorth, isHidden: isHidden)
-            await recompute()
-        } catch {
-            show(error.localizedDescription)
-        }
+        await edit { try await $0.updateAccountSettings(id: id, includeInNetWorth: includeInNetWorth, isHidden: isHidden) }
     }
 
     /// Enter a statement balance to check an account's rebuilt history (spec 7.6c).
@@ -879,12 +881,7 @@ final class AppModel {
             show("Added on your \(device). Add statement balances there.")
             return
         }
-        do {
-            try await session.store.upsertSnapshots([BalanceSnapshot(accountID: accountID, day: day, balanceCents: cents, source: .statement)])
-            await recompute()
-        } catch {
-            show(error.localizedDescription)
-        }
+        await edit { try await $0.upsertSnapshots([BalanceSnapshot(accountID: accountID, day: day, balanceCents: cents, source: .statement)]) }
     }
 
     /// Removes a statement balance entered by mistake; the account is checked again without it.
@@ -893,47 +890,28 @@ final class AppModel {
             show("Added on your \(device). Remove statement balances there.")
             return
         }
-        do {
-            try await session.store.deleteStatementSnapshot(accountID: accountID, day: day)
-            await recompute()
-        } catch {
-            show(error.localizedDescription)
-        }
+        await edit { try await $0.deleteStatementSnapshot(accountID: accountID, day: day) }
     }
 
     /// Adds an asset with its first value on `day`.
     func saveManualAsset(_ asset: ManualAsset, day: DayKey) async {
-        do {
-            try await session.store.upsertManualAsset(asset, day: day)
-            await recompute()
-        } catch {
-            show(error.localizedDescription)
-        }
+        await edit { try await $0.upsertManualAsset(asset, day: day) }
     }
 
     func deleteManualAsset(_ id: UUID) async {
-        do {
-            try await session.store.deleteManualAsset(id: id)
-            await recompute()
-        } catch {
-            show(error.localizedDescription)
-        }
+        await edit { try await $0.deleteManualAsset(id: id) }
     }
 
     /// Sets a dated value; `replacing` is the row's old day when its date was edited.
     func setManualAssetValue(_ id: UUID, day: DayKey, cents: Cents, replacing oldDay: DayKey? = nil) async {
-        do {
-            try await session.store.setManualAssetValue(id: id, day: day, valueCents: cents, replacing: oldDay)
-            await recompute()
-        } catch {
-            show(error.localizedDescription)
-        }
+        await edit { try await $0.setManualAssetValue(id: id, day: day, valueCents: cents, replacing: oldDay) }
     }
 
     func deleteManualAssetValue(_ id: UUID, day: DayKey) async {
+        let s: LedgerSession = session
         do {
-            try await session.store.deleteManualAssetValue(id: id, day: day)
-            await recompute()
+            try await s.store.deleteManualAssetValue(id: id, day: day)
+            await s.pipeline.recompute()
         } catch StoreError.lastValue {
             show("An asset needs at least one value.")
         } catch {
@@ -942,37 +920,34 @@ final class AppModel {
     }
 
     func updateManualAsset(_ id: UUID, name: String, includeInNetWorth: Bool) async {
-        do {
-            try await session.store.updateManualAsset(id: id, name: name, includeInNetWorth: includeInNetWorth)
-            await recompute()
-        } catch {
-            show(error.localizedDescription)
-        }
+        await edit { try await $0.updateManualAsset(id: id, name: name, includeInNetWorth: includeInNetWorth) }
     }
 
     func saveBudget(_ plan: BudgetPlan) async {
+        let s: LedgerSession = session
         do {
-            try await session.store.saveBudget(plan)
-            try await reload()
+            try await s.store.saveBudget(plan)
+            try await s.pipeline.load()
         } catch {
             show(error.localizedDescription)
         }
     }
 
-    func saveMerchantMappings(_ mappings: [MerchantMapping], to store: StoreActor) async {
-        try? await store.upsertMerchantMappings(mappings)
-        await recompute()
+    /// Saves to `s`'s store and recomputes it: the session the answers were asked about, whichever shows now.
+    func saveMerchantMappings(_ mappings: [MerchantMapping], to s: LedgerSession) async {
+        try? await s.store.upsertMerchantMappings(mappings)
+        await s.pipeline.recompute()
     }
 
     /// Saves new or edited rules, then recategorizes. A merchant rule replaces any earlier rule for the same merchant text.
     func saveRules(_ rules: [Rule]) async {
-        let store = session.store, saved = ledger.rules
+        let s: LedgerSession = session, saved = ledger.rules
         do {
             for r in rules {
-                for old in Self.replacedRules(by: r, in: saved) { try await store.deleteRule(id: old.id) }
-                try await store.upsertRule(r)
+                for old in Self.replacedRules(by: r, in: saved) { try await s.store.deleteRule(id: old.id) }
+                try await s.store.upsertRule(r)
             }
-            await recompute()
+            await s.pipeline.recompute()
             show(rules.count == 1 ? "Rule saved" : "\(rules.count) rules saved")
         } catch {
             show(error.localizedDescription)
@@ -1014,7 +989,7 @@ final class AppModel {
     func confirmMerchant(_ merchant: String, as category: CategoryID) async {
         aiReview.removeAll { $0.normalizedMerchant == merchant }
         await saveMerchantMappings([MerchantMapping(normalizedMerchant: merchant, categoryID: category, source: .user,
-                                                    confidence: .high, updatedAt: Date())], to: session.store)
+                                                    confidence: .high, updatedAt: Date())], to: session)
     }
 
     /// Asks the model again about every merchant still uncategorized, including ones it was unsure about. With
@@ -1042,7 +1017,7 @@ final class AppModel {
         guard ollama.usable, !isCategorizing else { return }
         guard !all.isEmpty else { show("Nothing to sort"); return }
         // `merchants` are this session's: answers that come back after the other one took the screen are dropped.
-        let store = session.store
+        let s: LedgerSession = session
         isCategorizing = true
         sortingProgress = SortingProgress(done: 0, total: all.count)
         defer {
@@ -1060,13 +1035,13 @@ final class AppModel {
         let result = await MerchantCategorizer.categorize(merchants: all, ledger: ledger, engine: ollama.engine) { done, total in
             self.sortingProgress = SortingProgress(done: done, total: total)
         }
-        guard session.store === store else { return }
+        guard session.store === s.store else { return }
         // An unsure answer that agrees with the category already there needs no look.
         let asked = Set(all)
         aiReview = aiReview.filter { !asked.contains($0.normalizedMerchant) }
             + result.review.filter { before[$0.normalizedMerchant] != $0.categoryID }
         let updates = result.apply.filter { before[$0.normalizedMerchant] != $0.categoryID }
-        if !updates.isEmpty { await saveMerchantMappings(updates, to: store) }
+        if !updates.isEmpty { await saveMerchantMappings(updates, to: s) }
         let name = ollama.engine.name
         let placed = updates.filter { before[$0.normalizedMerchant] == nil }.count
         let changed = updates.count - placed
@@ -1082,8 +1057,9 @@ final class AppModel {
     }
 
     func deleteRule(_ id: UUID) async {
-        try? await session.store.deleteRule(id: id)
-        await recompute()
+        let s: LedgerSession = session
+        try? await s.store.deleteRule(id: id)
+        await s.pipeline.recompute()
     }
 
     // MARK: Backup and delete
