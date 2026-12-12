@@ -474,12 +474,11 @@ final class DeviceSyncController {
         if !inbox.isEmpty, !Task.isCancelled { await mergeArrived() }
     }
 
-    /// Exports, collects the extras, claims new imports and observes the stamps (settling a cut-short apply first),
-    /// then makes and encodes the bundle; the state is committed. The heavy part runs off the main actor.
+    /// The coordinator's `build` (the bundle made and the state committed; the heavy part runs off the main actor),
+    /// then what the app does with it: the side files were read, and a set-aside or damaged one may be let go.
     func build(_ snapshot: DeviceSyncState, seq: Int) async -> DeviceSyncPrepared? {
         do {
-            let prepared = try await DeviceSyncApply.prepare(snapshot, io: io(since: seq), now: Date())
-            commit(prepared.state, since: seq)
+            let prepared = try await core.build(snapshot, seq: seq)
             filesReadThisCycle = true
             if ImportLibrary.file?.isSetAside == true || listsUnreadable, let saving = saveChain {
                 // Once that state is on disk, without holding up the bundle.

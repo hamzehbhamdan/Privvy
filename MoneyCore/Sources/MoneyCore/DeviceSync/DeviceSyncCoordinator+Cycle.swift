@@ -25,6 +25,17 @@ extension DeviceSyncCoordinator {
         return true
     }
 
+    /// This device's bundle, from `snapshot` (`takeSnapshot`): exports, collects the extras, claims new imports and
+    /// observes the stamps (settling a cut-short apply first), then makes and encodes the bundle, through
+    /// `DeviceSyncApply.prepare`. Its state is committed with the changes made outside since `seq` on top (`commit`).
+    /// One that fails commits nothing. With no cycle host (the app is gone), it throws.
+    public func build(_ snapshot: DeviceSyncState, seq: Int) async throws -> DeviceSyncPrepared {
+        guard let cycleHost else { throw CancellationError() }
+        let prepared = try await DeviceSyncApply.prepare(snapshot, io: cycleHost.io(since: seq), now: environment.now())
+        commit(prepared.state, since: seq)
+        return prepared
+    }
+
     /// Merges the one bundle that counts (the bound device's newest; before binding, the newest or first) and applies
     /// it, through `DeviceSyncApply` (undo copy, journal, store, state, extras, in that order). Worked out again from a
     /// fresh export if something was saved here meanwhile (an edit or an extra), so it's never overwritten. With no

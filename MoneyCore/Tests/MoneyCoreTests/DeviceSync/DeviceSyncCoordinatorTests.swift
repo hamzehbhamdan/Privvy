@@ -434,6 +434,30 @@ struct DeviceSyncCoordinatorTests {
         #expect(phone.core.takeSnapshot() == nil)
     }
 
+    /// A cycle's bundle, from its snapshot (the cycle holding the gate): everything in the store goes in, under this
+    /// engine and session, and the state it was made with is committed with a change made outside meanwhile on top
+    /// (memory and file alike). With no cycle host nothing is made or saved.
+    @Test func buildMakesTheBundleAndCommitsItsState() async throws {
+        let (phone, _) = try await Self.bundleFromTheMac()
+        #expect(await phone.core.gate.enter())
+        let (snapshot, seq) = try #require(phone.core.takeSnapshot())
+        phone.core.changeOutside { $0.groupNotice = .removed }
+        let prepared = try await phone.core.build(snapshot, seq: seq)
+        #expect(prepared.bundle.deviceID == "sim-iphone-a" && prepared.bundle.role == .phone)
+        #expect(prepared.bundle.sessionID == snapshot.sessionID && prepared.state.sessionID == snapshot.sessionID)
+        #expect(prepared.bundle.bank.transactions.map { $0.id } == ["txn-1"])
+        #expect(try DeviceSyncCodec.decode(prepared.data).deviceID == "sim-iphone-a")
+        #expect(phone.saved?.groupNotice == .removed && same(phone.core.state, phone.saved))
+        #expect(phone.saved?.stamps.stamps.isEmpty == false && snapshot.stamps.stamps.isEmpty)
+
+        let writes = phone.version(.state)
+        let (again, seq2) = try #require(phone.core.takeSnapshot())
+        phone.core.cycleHost = nil
+        await #expect(throws: CancellationError.self) { try await phone.core.build(again, seq: seq2) }
+        #expect(phone.version(.state) == writes)
+        phone.core.gate.leave()
+    }
+
     /// An epoch record is judged against the keyring in memory, not read again; one whose save fails is ignored, and
     /// memory keeps the group it had.
     @Test func applyEpochWorksFromMemoryAndIgnoresARecordItCouldNotSave() throws {
