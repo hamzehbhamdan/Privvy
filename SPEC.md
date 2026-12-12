@@ -314,7 +314,7 @@ Each month's budget is editable and saved with that month.
 - A `LanguageModelSession` with tools, from the one list of Ask tools (`AskTool`) that 8.5 uses too. The model never does arithmetic itself.
   - `spending(what, from, to)` returns total and count; `what` is a category, a kind of purchase or a store, in the person's words
   - `income(from, to)` returns money in, spending and what was left over
-  - `findTransactions(words, category, minDollars?, maxDollars?, from, to)` returns count and total
+  - `findTransactions(words, category, minDollars?, maxDollars?, from, to)` returns count and total, over counted accounts (the list's search, `TransactionFilter`)
   - `topMerchants(from, to, limit)`
   - `budgetStatus(month)` returns target, spent, projected, and status per line
   - `netWorth(range)` returns start, end, change, min, max

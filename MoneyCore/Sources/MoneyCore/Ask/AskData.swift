@@ -282,13 +282,11 @@ public struct AskData: Sendable {
 
     // MARK: Transactions
 
-    /// Finds individual transactions (spec 8.4 extension). Runs `TransactionSearch`; the model only picks filters.
-    /// `merchants` limits it to the places a phrase covers ("coffee" is every coffee shop, not only rows with the word).
+    /// Finds individual transactions (spec 8.4 extension) with the list's search (`TransactionFilter`), so over counted
+    /// accounts only; the model only picks filters. `merchants` limits it to the places a phrase covers ("coffee" is
+    /// every coffee shop, not only rows with the word).
     func findTransactions(query q: TransactionQuery, merchants: [MerchantCandidate]? = nil, phrase: String? = nil) -> AskResult {
-        let keys = merchants.map { Set($0.map(\.key)) }
-        let rows = keys.map { k in insights.summary.rows.filter { k.contains(MerchantNormalizer.normalize($0.txn)) } }
-            ?? insights.summary.rows
-        let result = TransactionSearch.run(q, rows: rows, today: today) { insights.category($0).name }
+        let result = TransactionFilter(query: q, places: merchants.map { Set($0.map(\.key)) }).run(insights, today: today)
         let range = q.period?.range(today: today)
         var what: [String] = []
         if let phrase { what.append(phrase.prefix(1).uppercased() + phrase.dropFirst()) }

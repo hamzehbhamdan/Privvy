@@ -1,7 +1,8 @@
 import Foundation
 
-/// The transaction list's search and filters: the iPhone and Mac lists and `finances tx` all run this. A query (typed
-/// words, or a sentence read into one) narrowed by the list's own filters, over the rows from counted accounts.
+/// The transaction list's search and filters: the iPhone and Mac lists, `finances tx` and Ask's transaction search all
+/// run this. A query (typed words, or a sentence read into one) narrowed by the list's own filters, over the rows from
+/// counted accounts.
 public struct TransactionFilter: Hashable, Sendable {
     public var query: TransactionQuery
     /// Only these categories. When the query names categories too, only the ones in both; with none in both,
@@ -13,14 +14,18 @@ public struct TransactionFilter: Hashable, Sendable {
     public var month: MonthKey?
     /// Only rows whose merchant or bank wording contains this, ignoring case and surrounding spaces.
     public var merchant: String?
+    /// Only rows at these merchants (`MerchantNormalizer` keys): the places a phrase covers, "coffee" being every coffee
+    /// shop.
+    public var places: Set<String>?
 
     public init(query: TransactionQuery = TransactionQuery(), categoryIDs: [CategoryID] = [], accountIDs: [String] = [],
-                month: MonthKey? = nil, merchant: String? = nil) {
+                month: MonthKey? = nil, merchant: String? = nil, places: Set<String>? = nil) {
         self.query = query
         self.categoryIDs = categoryIDs
         self.accountIDs = accountIDs
         self.month = month
         self.merchant = merchant
+        self.places = places
     }
 
     /// The matching rows, newest first, with their totals. Periods and the month end at `today`: the day `insights`
@@ -49,6 +54,7 @@ public struct TransactionFilter: Hashable, Sendable {
                     || $0.txn.name.localizedCaseInsensitiveContains(merchant)
             }
         }
+        if let places { rows = rows.filter { places.contains(MerchantNormalizer.normalize($0.txn)) } }
         return TransactionSearch.run(q, rows: rows, today: today) { insights.category($0).name }
     }
 }

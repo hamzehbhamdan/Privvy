@@ -150,6 +150,18 @@ struct AskToolsTests {
         #expect(many.detail == most.detail)
     }
 
+    /// Ask finds transactions with the list's search (`TransactionFilter`): rows in a hidden account or one left out of
+    /// net worth aren't found, as they aren't in the list or the totals beside it.
+    @Test func findTransactionsSearchesCountedAccountsOnly() async {
+        let marts = await AskTool.run("findTransactions", arguments: ["words": "mart"], data: Self.data(), context: AskContext())
+        #expect(marts.sentence == "I found no mart transactions in all your history.")
+        let groceries = await AskTool.run("findTransactions", arguments: ["category": "groceries"], data: Self.data(),
+                                          context: AskContext())
+        let list = TransactionFilter(query: TransactionQuery(categoryIDs: [.groceries])).run(CLIQueriesTests.insights())
+        #expect(list.count == 4 && list.spendingCents == 13_500)
+        #expect(groceries.sentence.hasPrefix("I found 4 transactions for groceries in all your history, $135.00 in all."))
+    }
+
     // MARK: One list of tools
 
     /// Every tool a model can call is answered by name, and pinned above.
