@@ -89,24 +89,32 @@ public final class OllamaHold {
                 }
                 // Stopped while it loaded (Esc in `finances`): nothing failed. Ollama may finish the load anyway, so
                 // the model counts as Finances' own and is unloaded once nothing needs it.
-                loadedByUs = model
+                took(model)
                 throw error
             }
-            loadedByUs = model
+            took(model)
         }
         status = .ready(model)
     }
 
+    /// Finances loaded `model`, or may have. If everything that needed it let go meanwhile (the chat closed while it
+    /// loaded), it's unloaded now: `release` found nothing to unload then.
+    private func took(_ model: String) {
+        loadedByUs = model
+        if holders.isEmpty { Task { await stop() } }
+    }
+
     /// Runs a start or a load of Ollama's with `busy` showing. Stopped (the task was cancelled), nothing failed: what
-    /// showed before is put back. Left busy, `refresh` wouldn't update the status until the next question. Any other
-    /// error is the caller's to show.
+    /// showed before is put back, as long as `busy` still shows and what showed before wasn't another start or load
+    /// (that one settles the status itself, and putting back its "busy" after it finished would leave it for good:
+    /// `refresh` never replaces a busy status). Any other error is the caller's to show.
     public func whileBusy(_ busy: Status, _ work: () async throws -> Void) async throws {
         let before = status
         status = busy
         do {
             try await work()
         } catch {
-            if error is CancellationError || Task.isCancelled { status = before }
+            if error is CancellationError || Task.isCancelled, status == busy, !before.isBusy { status = before }
             throw error
         }
     }

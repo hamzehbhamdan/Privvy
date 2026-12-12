@@ -135,6 +135,72 @@ struct OllamaHoldTests {
         #expect(ollama.sent == ["ps"])
     }
 
+    /// Two prepares at once (Ask and `finances`): the second puts up "loading" over the first's. The first finishes;
+    /// then the second is stopped. The status stays the true one, ready, instead of going back to the first's
+    /// "loading", which `refresh` would never clear.
+    @Test func overlappingLoadsEndReady() async throws {
+        let first = Gate(), second = Gate()
+        ollama.addGate(first)
+        ollama.addGate(second)
+        hold.hold(.ask)
+        hold.hold(.cli)
+        let a = Task { try await hold.load("m") }
+        #expect(await eventually { ollama.sent.filter { $0 == "load m" }.count == 1 })
+        let b = Task { try await hold.load("m") }
+        #expect(await eventually { ollama.sent.filter { $0 == "load m" }.count == 2 })
+        first.open()
+        try await a.value
+        #expect(hold.status == .ready("m"))
+        b.cancel()
+        await #expect(throws: CancellationError.self) { try await b.value }
+        #expect(hold.status == .ready("m"))
+        #expect(!hold.isBusy)
+    }
+
+    /// The same for starting Ollama: a second start stopped after the first finished leaves the status as it is.
+    @Test func overlappingStartsEndRunning() async throws {
+        let first = Gate(), second = Gate()
+        hold.status = .stopped
+        let a = Task { try await hold.whileBusy(.starting) { try await first.wait(); hold.status = .running("0.40.19") } }
+        #expect(await eventually { hold.status == .starting })
+        let b = Task { try await hold.whileBusy(.starting) { try await second.wait() } }
+        try? await Task.sleep(for: .milliseconds(5))
+        first.open()
+        try await a.value
+        b.cancel()
+        _ = try? await b.value
+        #expect(hold.status == .running("0.40.19"))
+    }
+
+    /// The chat closed while the model loaded, then the load was stopped: the model Ollama may still finish loading
+    /// is unloaded, rather than staying in memory for Ollama's 20 minutes.
+    @Test func aLoadStoppedAfterTheChatClosedIsUnloaded() async {
+        let gate = Gate()
+        ollama.addGate(gate)
+        hold.hold(.cli)
+        let load = Task { try await hold.load("m") }
+        #expect(await eventually { hold.status == .loading("m") })
+        hold.release(.cli)
+        try? await Task.sleep(for: .milliseconds(5))
+        load.cancel()
+        _ = try? await load.value
+        #expect(await eventually { ollama.sent.last == "unload m" && hold.loadedByUs == nil })
+    }
+
+    /// The same when the load finishes after the chat closed.
+    @Test func aLoadThatFinishesAfterTheChatClosedIsUnloaded() async {
+        let gate = Gate()
+        ollama.addGate(gate)
+        hold.hold(.ask)
+        let load = Task { try await hold.load("m") }
+        #expect(await eventually { hold.status == .loading("m") })
+        hold.release(.ask)
+        try? await Task.sleep(for: .milliseconds(5))
+        gate.open()
+        _ = try? await load.value
+        #expect(await eventually { ollama.sent.last == "unload m" && hold.loadedByUs == nil })
+    }
+
     /// Stopped while it loads: nothing failed, so what showed before is put back; Ollama may finish the load, so the
     /// model counts as Finances' own.
     @Test func aLoadStoppedPutsTheStatusBack() async {
