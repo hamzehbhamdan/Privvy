@@ -642,7 +642,7 @@ extension DeviceSyncSimulationTests {
         try await world.rekey(world.phone, publish: false)
         let forged = world.forged
         if epochLandsFirst {
-            try await world.republish(world.phone)
+            await world.phone.core.republishIfNeeded(world.phone.iCloud)
             try await world.upload(world.phone)
         } else {
             try await world.upload(world.phone)
@@ -658,7 +658,7 @@ extension DeviceSyncSimulationTests {
             #expect(await world.mac.iCloud.mark(for: header) == mark, "the mark moved for a bundle that waits")
             #expect(world.forged == forged)
             #expect(world.group(world.mac)?.epoch == e)
-            try await world.republish(world.phone)
+            await world.phone.core.republishIfNeeded(world.phone.iCloud)
         }
         #expect(world.cloud.bundles(of: g.groupID).contains { $0.header.epoch == e + 1 })
         world.mergesThisStep = []

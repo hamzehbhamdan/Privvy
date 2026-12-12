@@ -512,7 +512,7 @@ final class SimWorld: @unchecked Sendable {
     /// One iCloud cycle, in this order:
     /// 1. the fetch's epoch records first, through `SyncGroup.accept` (`fetchEpochs`); a device the group closed or
     ///    removed saves the notice and stops;
-    /// 2. the main republishes its newest epoch record if iCloud's is older or missing (`republish`);
+    /// 2. the main republishes its newest epoch record if iCloud's is older or missing (`republishIfNeeded`);
     /// 3. `sendThroughICloud`: the bundle, sealed for the current epoch, if the other device lacks something or the
     ///    epoch moved (`upload`);
     /// 4. the fetch's bundles, each opened after the mark held for its sender, its engine ID checked against the
@@ -524,7 +524,7 @@ final class SimWorld: @unchecked Sendable {
         await settleOwed(d)
         guard await d.saved?.groupNotice == nil, group(d) != nil else { return }
         if fetch, !(try await fetchEpochs(d)) { return }
-        try await republish(d)
+        await d.core.republishIfNeeded(d.iCloud)
         try await upload(d)
         guard fetch else { return }
         try await fetchBundles(d)

@@ -102,4 +102,25 @@ extension DeviceSyncCoordinatorTests {
         #expect(phone.core.state?.iCloudOwed.recoverySeals.contains(hex) == false)
         #expect(world.cloud.recoveryBanks(of: g.groupID) != banks && world.cloud.recovery(of: g.groupID) != nil)
     }
+
+    /// The main puts its epoch record back when iCloud's is older, once; with the recovery key off, a seal of the group
+    /// still there is owed for deletion. Never from a member.
+    @Test func republishIfNeededPutsBackAnOlderRecordAndOwesStraySeals() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
+        let (phone, mac) = (world.phone, world.mac)
+        try await world.rekey(phone, publish: false)
+        let g = try #require(world.group(phone))
+        world.cloud.put(.recovery(group: ICloudRecords2.hex(g.groupID), payload: Data([1])))
+        _ = try await phone.iCloud.fetchNow()
+        _ = try await mac.iCloud.fetchNow()
+        mac.heard = []
+        await mac.core.republishIfNeeded(mac.iCloud)
+        #expect(world.cloud.epoch(of: g.groupID) == g.epoch - 1 && mac.heard.isEmpty)
+
+        phone.heard = []
+        await phone.core.republishIfNeeded(phone.iCloud)
+        #expect(world.cloud.epoch(of: g.groupID) == g.epoch && !phone.heard.contains(.recoverySealsOwed))
+        await phone.core.republishIfNeeded(phone.iCloud)
+        #expect(phone.heard.contains(.recoverySealsOwed) && world.cloud.recovery(of: g.groupID) == nil)
+    }
 }

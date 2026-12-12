@@ -35,47 +35,11 @@ extension DeviceSyncController {
         }
         // Nothing is put back before this transport fetched once: a group deleted meanwhile is seen first.
         guard iCloudFetched, !Task.isCancelled else { return }
-        await republishIfNeeded(transport)
+        await core.republishIfNeeded(transport)
         await uploadThroughICloud(transport)
         await takeICloudBundles(transport)
         noteICloudVersions(transport)
         if work.anyExchange { noteOldCopies(transport) }
-    }
-
-    // MARK: Epochs
-
-    /// **Step 2, the main only:** its newest epoch record goes up again if iCloud's is older (it saved an epoch, then
-    /// stopped before publishing it), or missing and this device never put it there nor saw it (it made the group, then
-    /// stopped, or made it on Nearby). One it put there that's gone was deleted with the group: `applyICloudEpochs`
-    /// stopped sync, and it never comes back. With the recovery key on, the seals of this epoch go up once per run too;
-    /// with it off, any seal of the group still in iCloud is deleted.
-    func republishIfNeeded(_ t: ICloudTransport) async {
-        guard let k = keyring, let g = k.group, k.signer != nil, g.mainID == k.identity.deviceID,
-              state?.groupNotice == nil else { return }
-        let hex = Self.hex(g.groupID)
-        let current = DeviceSyncCoordinator.epochName(g)
-        let pieces = t.ready(group: g.groupID)
-        let presence = SyncGroupRules.epochPresence(t.epochRecordPresence(groupID: g.groupID),
-                                                    seenIn: state?.epochSeenIn, groupHex: hex)
-        let held = pieces.lazy.compactMap { item -> EpochRecord? in
-            if case .epoch(let payload) = item { return try? EpochRecord(decoding: payload) }
-            return nil
-        }.first
-        if SyncGroupRules.mainRepublishes(presence, heldEpoch: held?.epoch, groupEpoch: g.epoch,
-                                          publishedThisRun: core.iCloudRun.epochPublishedIn == current) {
-            await core.publishEpoch(t)
-            return
-        }
-        guard presence == .present else { return }
-        if g.recoveryKey != nil, core.iCloudRun.sealsPublishedIn != current { await core.publishRecoverySeals(t) }
-        if g.recoveryKey == nil, pieces.contains(where: Self.isRecoverySeal) { await oweRecoverySeals(of: g.groupID) }
-    }
-
-    nonisolated static func isRecoverySeal(_ item: ICloudReady) -> Bool {
-        switch item {
-        case .recovery, .recoveryBanks: return true
-        case .epoch, .bundle: return false
-        }
     }
 
     // MARK: Bundles

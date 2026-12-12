@@ -89,6 +89,38 @@ extension DeviceSyncCoordinator {
         return false
     }
 
+    /// The main only, after the fetch: its newest epoch record goes up again if iCloud's is older (it saved an epoch,
+    /// then stopped before publishing it), or missing and this device never put it there nor saw it (it made the group,
+    /// then stopped, or made it on Nearby). One it put there that's gone was deleted with the group:
+    /// `applyICloudEpochs` stopped sync, and it never comes back. With the recovery key on, the seals of this epoch go
+    /// up once per run too; with it off, any seal of the group still in iCloud is owed for deletion.
+    public func republishIfNeeded(_ t: any DeviceSyncICloud) async {
+        guard let k = keyring, let g = k.group, k.signer != nil, g.mainID == k.identity.deviceID,
+              state?.groupNotice == nil else { return }
+        let current = Self.epochName(g)
+        let pieces = t.ready(group: g.groupID)
+        let presence = SyncGroupRules.epochPresence(t.epochRecordPresence(groupID: g.groupID),
+                                                    seenIn: state?.epochSeenIn, groupHex: ICloudRecords2.hex(g.groupID))
+        let held = pieces.lazy.compactMap { item -> EpochRecord? in
+            if case .epoch(let payload) = item { return try? EpochRecord(decoding: payload) }
+            return nil
+        }.first
+        if SyncGroupRules.mainRepublishes(presence, heldEpoch: held?.epoch, groupEpoch: g.epoch,
+                                          publishedThisRun: iCloudRun.epochPublishedIn == current) {
+            await publishEpoch(t)
+            return
+        }
+        guard presence == .present else { return }
+        if g.recoveryKey != nil, iCloudRun.sealsPublishedIn != current { await publishRecoverySeals(t) }
+        let sealsThere = pieces.contains {
+            switch $0 {
+            case .recovery, .recoveryBanks: true
+            case .epoch, .bundle: false
+            }
+        }
+        if g.recoveryKey == nil, sealsThere { await transports?.oweRecoverySeals(of: g.groupID) }
+    }
+
     /// The main's last epoch record to iCloud (only in iCloud mode, never once sync stopped, never a close: Off
     /// publishes its close itself), remembered once the server has it; then, with the recovery key on, the seals.
     public func publishEpoch(_ t: any DeviceSyncICloud) async {
