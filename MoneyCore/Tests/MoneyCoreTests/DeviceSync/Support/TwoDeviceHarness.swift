@@ -506,6 +506,19 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     private var lastSentSession: String?
 
+    /// A bundle was made: it went out with this device's records (`wentOut`), and the world checks it and keeps it,
+    /// for duplicate and stale deliveries. A check that fails stops the run.
+    func bundleWasBuilt(_ prepared: DeviceSyncPrepared) {
+        wentOut(session: prepared.state.sessionID)
+        guard let world else { return }
+        do {
+            try world.checkBundle(prepared.data, from: self)
+        } catch {
+            failures.append("\(error)")
+        }
+        world.built[deviceID, default: []].append(prepared.data)
+    }
+
     /// The coordinator's `loadState`: a missing state file gets a fresh state with this device's engine ID. One the
     /// coordinator can't load (another role's) is a failure, recorded with the seed; the run goes on from a fresh
     /// state that isn't saved.
@@ -793,13 +806,6 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     func deleteKeyring() throws {
         try keyring.delete()
         core.keyringRead = .success(nil)
-    }
-
-    /// The coordinator's `takeSnapshot`: the state a cycle works from. One the coordinator can't load is a failure,
-    /// recorded with the seed, as `loadState`'s is.
-    func takeSnapshot() -> (DeviceSyncState, Int) {
-        if let snapshot = core.takeSnapshot() { return snapshot }
-        return (loadState(), core.outsideSeq)
     }
 
     /// Whether this device may lead (the coordinator's `mayLead`, from the keyring as last read): the main of its

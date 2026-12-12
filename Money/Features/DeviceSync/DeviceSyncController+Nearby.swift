@@ -18,7 +18,7 @@ extension DeviceSyncController: DeviceSyncTransports {
     /// launch, activation and Sync now always do, to fetch the Mac's changes. Nothing is exchanged before it's joined.
     func exchangeWithMac(_ work: DeviceSyncWork) async {
         guard SyncGroupRules.mayExchange(groupStatus), let k = keyring, let g = k.group else { return }
-        guard let (snapshot, seq) = takeSnapshot(), let built = await build(snapshot, seq: seq) else { return }
+        guard let built = await core.buildBundle() else { return }
         guard work.anyExchange || peerView.needsSend(built.bundle) else { return }
         let keys = NearbySessionKeys(group: g)
         let hello = NearbySessionHello(deviceID: k.identity.deviceID, engineID: built.state.deviceID, role: role)
@@ -183,7 +183,7 @@ extension DeviceSyncController: DeviceSyncTransports {
     func makeListener(_ group: SyncGroup, me: NearbySessionHello) -> NearbyListener {
         NearbyListener(keys: NearbySessionKeys(group: group), hello: me,
                        acceptPeer: { [weak self] hello in await self?.core.admitPhone(hello) ?? false },
-                       outgoing: { [weak self] in await self?.macOutgoing() ?? Data() },
+                       outgoing: { [weak self] in await self?.core.macOutgoing() ?? Data() },
                        onReceive: { [weak self] hello, data in await self?.receiveFromPhone(hello, data) },
                        onEpoch: { [weak self] _, data in await self?.receiveEpoch(data) },
                        onFailure: { [weak self] in Task { @MainActor in self?.listenerFailed() } })
@@ -205,14 +205,5 @@ extension DeviceSyncController: DeviceSyncTransports {
         defer { gate.leave() }
         applyEpoch(data)
         publish()
-    }
-
-    /// The Mac's bundle for the phone that connected. Waits its turn behind a running cycle; gives up if the session
-    /// is cancelled.
-    func macOutgoing() async -> Data {
-        guard await gate.enter() else { return Data() }
-        defer { gate.leave() }
-        guard canRun, !Task.isCancelled, let (snapshot, seq) = takeSnapshot() else { return Data() }
-        return await build(snapshot, seq: seq)?.data ?? Data()
     }
 }

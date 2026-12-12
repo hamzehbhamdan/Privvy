@@ -48,6 +48,21 @@ extension DeviceSyncCoordinator {
         return prepared
     }
 
+    /// A cycle's bundle (`build`) from a snapshot taken now, then what the app does with one
+    /// (`DeviceSyncCycleHost.bundleWasBuilt`). Nil with no snapshot, or when it couldn't be made
+    /// (`DeviceSyncScreen.failed`, in `.build`).
+    public func buildBundle() async -> DeviceSyncPrepared? {
+        guard let (snapshot, seq) = takeSnapshot() else { return nil }
+        do {
+            let prepared = try await build(snapshot, seq: seq)
+            cycleHost?.bundleWasBuilt(prepared)
+            return prepared
+        } catch {
+            screen?.failed(error, in: .build)
+            return nil
+        }
+    }
+
     /// Merges the one bundle that counts (the bound device's newest; before binding, the newest or first) and applies
     /// it, through `DeviceSyncApply` (undo copy, journal, store, state, extras, in that order). Worked out again from a
     /// fresh export if something was saved here meanwhile (an edit or an extra), so it's never overwritten. With no

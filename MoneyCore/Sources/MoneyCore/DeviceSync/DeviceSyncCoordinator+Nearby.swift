@@ -74,6 +74,15 @@ extension DeviceSyncCoordinator {
         }
     }
 
+    /// The Mac's bundle for the iPhone it let in (`buildBundle`). Waits its turn behind a running cycle; empty if the
+    /// session was cancelled, a cycle can't run, or the bundle couldn't be made.
+    public func macOutgoing() async -> Data {
+        guard await gate.enter() else { return Data() }
+        defer { gate.leave() }
+        guard canRun, !Task.isCancelled else { return Data() }
+        return await buildBundle()?.data ?? Data()
+    }
+
     /// The Mac's side of an exchange: the iPhone's bundle counts only as the engine and kind its hello names, and only
     /// if `takesNearbyBundle` lets it in. Nil when it doesn't.
     public func receiveFromPhone(_ hello: NearbySessionHello, _ data: Data) async -> DeviceSyncBundle? {

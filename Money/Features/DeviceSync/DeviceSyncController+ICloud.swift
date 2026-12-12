@@ -187,9 +187,8 @@ extension DeviceSyncController {
     /// device lacks something in it or the epoch moved since the last upload (so a rekey re-uploads it under the new
     /// key).
     func uploadThroughICloud(_ t: ICloudTransport) async {
-        guard SyncGroupRules.mayUpload(groupStatus, mode: .iCloud), let k = keyring, let g = k.group,
-              let (snapshot, seq) = takeSnapshot() else { return }
-        guard let built = await build(snapshot, seq: seq), let state else { return }
+        guard SyncGroupRules.mayUpload(groupStatus, mode: .iCloud), let k = keyring, let g = k.group else { return }
+        guard let built = await core.buildBundle(), let state else { return }
         let epoch = "\(Self.hex(g.groupID))-\(g.epoch)"
         guard peerView.needsSend(built.bundle) || uploadedEpoch != epoch else { return }
         guard await groupStillInICloud(t), let generation = t.nextGeneration() else { return }

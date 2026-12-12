@@ -339,14 +339,13 @@ final class SimWorld: @unchecked Sendable {
 
     // MARK: The controller: cycles
 
-    /// The coordinator's `takeSnapshot` and `build` (settle, observe, make the bundle; the state is committed), then
-    /// the checks on what went out.
+    /// The coordinator's `buildBundle` (a snapshot, then `build`: settle, observe, make the bundle; the state is
+    /// committed), and the checks on what went out (`SimDevice.bundleWasBuilt`). A bundle that couldn't be made, or
+    /// failed a check, stops the run.
     func build(_ d: SimDevice) async throws -> DeviceSyncPrepared {
-        let (state, seq) = await d.takeSnapshot()
-        let prepared = try await d.core.build(state, seq: seq)
-        await d.wentOut(session: prepared.state.sessionID)
-        try checkBundle(prepared.data, from: d)
-        built[d.deviceID, default: []].append(prepared.data)
+        let prepared = await d.core.buildBundle()
+        let failures = await d.takeFailures()
+        guard failures.isEmpty, let prepared else { throw fail("\(d.label)'s bundle wasn't made: \(failures)") }
         return prepared
     }
 
@@ -473,14 +472,17 @@ final class SimWorld: @unchecked Sendable {
             note("\(m.label) refused \(p.label)")
             return false
         }
-        let reply = try await build(m)
+        // The Mac's `macOutgoing`: its bundle, made in turn with its cycles.
+        let reply = await m.core.macOutgoing()
+        let failures = await m.takeFailures()
+        if !failures.isEmpty { throw fail("\(m.label)'s reply wasn't made: \(failures)") }
         if rng.chance(faults.dropExchange / 2) { note("exchange dropped after the reply was made"); return false }
         note("\(p.label) and \(m.label) swapped bundles")
 
         let phoneMerges = !rng.chance(faults.loseDelivery / 2)
         let macMerges = !rng.chance(faults.loseDelivery / 2)
         await p.sent(mine.bundle)
-        let replyData = try c.phone.open(c.mac.seal(kind: NearbyInner.Kind.bundle, reply.data)).body
+        let replyData = try c.phone.open(c.mac.seal(kind: NearbyInner.Kind.bundle, reply)).body
         let mineData = try c.mac.open(c.phone.seal(kind: NearbyInner.Kind.bundle, mine.data)).body
         if let b = try? DeviceSyncCodec.decode(replyData), b.deviceID == answer.engineID, b.role == answer.role {
             await p.enqueue(b)

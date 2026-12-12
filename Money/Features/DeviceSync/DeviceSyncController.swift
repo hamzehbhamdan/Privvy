@@ -469,24 +469,17 @@ final class DeviceSyncController {
         if !inbox.isEmpty, !Task.isCancelled { await mergeArrived() }
     }
 
-    /// The coordinator's `build` (the bundle made and the state committed; the heavy part runs off the main actor),
-    /// then what the app does with it: the side files were read, and a set-aside or damaged one may be let go.
-    func build(_ snapshot: DeviceSyncState, seq: Int) async -> DeviceSyncPrepared? {
-        do {
-            let prepared = try await core.build(snapshot, seq: seq)
-            filesReadThisCycle = true
-            if ImportLibrary.file?.isSetAside == true || listsUnreadable, let saving = saveChain {
-                // Once that state is on disk, without holding up the bundle.
-                Task { [weak self] in
-                    guard (try? await saving.value) != nil else { return }
-                    self?.endLayoutsSetAside(after: prepared.state)
-                    await self?.endListsDamage(after: prepared.state)
-                }
+    /// A cycle's bundle was made (`DeviceSyncCoordinator.buildBundle`): the side files were read, and a set-aside or
+    /// damaged one may be let go.
+    func bundleWasBuilt(_ prepared: DeviceSyncPrepared) {
+        filesReadThisCycle = true
+        if ImportLibrary.file?.isSetAside == true || listsUnreadable, let saving = saveChain {
+            // Once that state is on disk, without holding up the bundle.
+            Task { [weak self] in
+                guard (try? await saving.value) != nil else { return }
+                self?.endLayoutsSetAside(after: prepared.state)
+                await self?.endListsDamage(after: prepared.state)
             }
-            return prepared
-        } catch {
-            failed(error, in: .build)
-            return nil
         }
     }
 

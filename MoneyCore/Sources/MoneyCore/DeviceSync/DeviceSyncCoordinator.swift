@@ -141,6 +141,9 @@ public protocol DeviceSyncCycleHost: AnyObject {
     var appMayRunCycle: Bool { get }
     /// The bundles that arrived for a merge, oldest first.
     var arrivedBundles: [DeviceSyncBundle] { get }
+    /// A cycle's bundle was made and its state committed (`DeviceSyncCoordinator.buildBundle`): the side files were
+    /// read.
+    func bundleWasBuilt(_ prepared: DeviceSyncPrepared)
     /// The first `count` arrived bundles are done with (merged, or replaced by the one merged): let go.
     func finishInbox(upTo count: Int)
     /// The first `count` arrived bundles were merged while locked folders couldn't be read: they're kept,

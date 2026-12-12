@@ -69,4 +69,32 @@ extension DeviceSyncCoordinatorTests {
         #expect(mac.core.state?.sessionID != session && !mac.core.gate.isBusy)
         #expect(same(mac.core.state, mac.saved))
     }
+
+    /// The Mac's reply is its bundle, made in turn behind a running cycle, with its state committed (memory and file
+    /// alike) and the bundle handed to the cycle host. A session cancelled while it waits, or sync off, makes nothing.
+    @Test func macOutgoingMakesTheReplyInTurnWithTheCycles() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.nearby)
+        let mac = world.mac
+        #expect(await mac.core.gate.enter())
+        let reply = Task { await mac.core.macOutgoing() }
+        for _ in 0..<1000 where mac.core.gate.waitingCount == 0 { await Task.yield() }
+        #expect(mac.core.gate.waitingCount == 1)
+        let writes = mac.version(.state)
+        mac.core.gate.leave()
+        let data = await reply.value
+        #expect(try DeviceSyncCodec.decode(data).deviceID == mac.deviceID)
+        #expect(mac.version(.state) > writes && same(mac.core.state, mac.saved) && !mac.core.gate.isBusy)
+        #expect(world.built[mac.deviceID]?.last == data)
+
+        #expect(await mac.core.gate.enter())
+        let cancelled = Task { await mac.core.macOutgoing() }
+        for _ in 0..<1000 where mac.core.gate.waitingCount == 0 { await Task.yield() }
+        cancelled.cancel()
+        #expect(await cancelled.value.isEmpty)
+        mac.core.gate.leave()
+
+        mac.setMode(.off)
+        let before = mac.version(.state)
+        #expect(await mac.core.macOutgoing().isEmpty && mac.version(.state) == before)
+    }
 }
