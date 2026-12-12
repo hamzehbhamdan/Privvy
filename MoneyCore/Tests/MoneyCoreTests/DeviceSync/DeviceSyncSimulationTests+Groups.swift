@@ -29,15 +29,29 @@ extension DeviceSyncSimulationTests {
     /// v2 record away, putting v1 records in iCloud, and relaunching both. Both say sync has to be set up again, in one
     /// line, and exchange and upload nothing; the iPhone makes no group at launch. Off and On on each, then one scan:
     /// joined, each with the engine ID it had. So a bank the iPhone unlinked meanwhile is still removed from the Mac:
-    /// the Mac's copy is from the same engine, so it isn't kept as its own. Off started each device's records over, so
-    /// each has one first sync and keeps an undo copy of what it had; an edit made on either device while the message
-    /// showed is on both after, and no edit since Off is lost. The v1 records go with the first fetch.
+    /// the Mac's copy is from the same engine, so it isn't kept as its own.
+    ///
+    /// Off started each device's records over, dropping when each value was changed, so each has one first sync, which
+    /// keeps an undo copy of what it had and takes every value as from before. What survives: a change only one device
+    /// has, the iPhone's value where both have one and they differ, and the iPhone's bank removals. So a change the
+    /// Mac made meanwhile to something the iPhone also has is replaced by the iPhone's, and something the Mac deleted
+    /// that the iPhone still has comes back; Undo first sync puts back the Mac's earlier state, which its undo copy
+    /// holds. The v1 records go with the first fetch.
     @Test(arguments: modes)
     func upgradeKeepsEngineID(mode: DeviceSyncMode) async throws {
         let world = try await Self.groupWorld(mode, seed: 41)
         let phoneEngine = world.phone.deviceID, macEngine = world.mac.deviceID
         #expect(await world.phone.saved?.peerDeviceID == macEngine)
         #expect(await world.mac.saved?.peerDeviceID == phoneEngine)
+        // Rules both hold, one of which the Mac deletes while the message shows.
+        let category = try #require(world.categoryIDs(try await world.phone.export()).first)
+        let shared = (1...3).map { n in
+            Rule(id: UUID(uuidString: "00000000-0000-4000-8000-00000000000\(n)")!, matchKind: .merchantContains,
+                 matchValue: "test shared \(n)", categoryID: category)
+        }
+        for r in shared { try await world.phone.store.upsertRule(r) }
+        try await world.roundTrip()
+        #expect(Set(try await world.mac.export().rules.map(\.id)).isSuperset(of: shared.map(\.id)))
         try await Self.leaveAsV1(world)
         if mode == .iCloud { world.cloud.v1 = [phoneEngine: Data([1]), macEngine: Data([2])] }
 
@@ -53,6 +67,7 @@ extension DeviceSyncSimulationTests {
             world.advance(30)
             try await world.editNote(world.phone)
             try await world.editRule(world.mac)
+            try await world.editAccount(world.mac)
             let merges = try await world.roundTrip()
             #expect(merges.isEmpty, "a device to set up again exchanged something")
         }
@@ -63,13 +78,21 @@ extension DeviceSyncSimulationTests {
         #expect(world.bankIDs(try await world.mac.export()).contains(unlinked))
         #expect(await Self.counts(world.phone) == phoneBefore)
         #expect(await Self.counts(world.mac) == macBefore)
-        // One more edit on each, to a transaction both hold, while the message shows.
-        let onPhone = Set(try await world.phone.export().transactions.map(\.id))
-        let txns = world.sorted(try await world.mac.export().transactions, by: \.id).map(\.id).filter(onPhone.contains)
-        let macTxn = try #require(txns.first), phoneTxn = try #require(txns.last)
-        try #require(macTxn != phoneTxn)
+        // While the message shows, on transactions both hold with no note on either: a note only the Mac makes, one
+        // only the iPhone makes, and one both make differently. And the Mac deletes a rule both still hold alike.
+        let phoneNow = try await world.phone.export(), macNow = try await world.mac.export()
+        let noteless = Set(phoneNow.transactions.filter { $0.note == nil }.map(\.id))
+            .intersection(macNow.transactions.filter { $0.note == nil }.map(\.id)).sorted()
+        try #require(noteless.count >= 3)
+        let macTxn = noteless[0], phoneTxn = noteless[1], bothTxn = noteless[2]
         try await world.mac.store.setTransactionNote(id: macTxn, note: "Edited on the Mac")
         try await world.phone.store.setTransactionNote(id: phoneTxn, note: "Edited on the iPhone")
+        try await world.phone.store.setTransactionNote(id: bothTxn, note: "Noted on the iPhone")
+        try await world.mac.store.setTransactionNote(id: bothTxn, note: "Noted on the Mac")
+        let deleted = try #require(shared.first { r in
+            phoneNow.rules.contains { $0 == r } && macNow.rules.contains { $0 == r }
+        })
+        try await world.mac.store.deleteRule(id: deleted.id)
 
         await world.markEvent()
         for d in [world.phone, world.mac] {
@@ -91,10 +114,17 @@ extension DeviceSyncSimulationTests {
         #expect(await world.phone.undo != nil)
         #expect(await world.mac.undo != nil)
         for d in [world.phone, world.mac] {
-            let notes = Dictionary(try await d.export().transactions.map { ($0.id, $0.note) }) { a, _ in a }
+            let p = try await d.export()
+            let notes = Dictionary(p.transactions.map { ($0.id, $0.note) }) { a, _ in a }
             #expect(notes[macTxn] == "Edited on the Mac", "\(d.label) lost the Mac's edit")
             #expect(notes[phoneTxn] == "Edited on the iPhone", "\(d.label) lost the iPhone's edit")
+            #expect(notes[bothTxn] == "Noted on the iPhone", "\(d.label) didn't take the iPhone's value")
+            #expect(p.rules.contains(deleted), "the rule the Mac deleted didn't come back on the \(d.label)")
         }
+        // The Mac's undo copy holds what it had: its own note, and the rule deleted.
+        let macUndo = try #require(await world.mac.undo)
+        #expect(macUndo.payload.transactions.first { $0.id == bothTxn }?.note == "Noted on the Mac")
+        #expect(!macUndo.payload.rules.contains { $0.id == deleted.id })
         if mode == .iCloud { #expect(world.cloud.v1.isEmpty) }
     }
 
