@@ -88,6 +88,20 @@ struct AskEngineTests {
         #expect(engine.messages.last?.pending == false)
     }
 
+    /// A question Finances has no data for gets its fixed reply: no model is asked, no tool runs.
+    @Test func outOfScopeSkipsTheModel() async throws {
+        let engine = AskEngine(apple: Apple())
+        let local = Local(client: Script(call: Self.lastMonthsIncome, answer: "Your credit score is 750."))
+        let a = try #require(await engine.ask("What's my credit score?", insights: insights, local: local))
+        #expect(a.text == OutOfScope.creditScore.reply)
+        #expect(a.provenance == .computed)
+        #expect(a.sources.isEmpty && a.charts.isEmpty)
+        #expect(engine.messages.last?.computedDirectly == true)
+        #expect(engine.lastTrace.calls.isEmpty)
+        #expect(engine.lastTrace.replaced == nil)
+        #expect(engine.lastTrace.modelText == nil)
+    }
+
     @Test func aPlainChartRequestIsDrawnFromTheNumbers() async throws {
         let engine = AskEngine(apple: Apple())
         let a = try #require(await engine.ask("Chart my spending by month", insights: insights))
@@ -142,7 +156,7 @@ struct AskEngineTests {
 
     @Test func withoutAModelAnUnreadableQuestionGetsTheHelpText() async throws {
         let engine = AskEngine(apple: Self.noModel)
-        let a = try #require(await engine.ask("Tell me a joke", insights: insights))
+        let a = try #require(await engine.ask("Zorp the flibbertigibbet", insights: insights))
         #expect(a.provenance == .unanswered(help: true))
         #expect(a.text == AskFallback.help)
         #expect(engine.messages.last?.unanswered == true)
@@ -150,7 +164,7 @@ struct AskEngineTests {
 
     @Test func aModelThatFailsLeavesTheQuestionUnanswered() async throws {
         let engine = AskEngine(apple: Apple { _, _ in throw CancellationError() })
-        let a = try #require(await engine.ask("Tell me a joke", insights: insights))
+        let a = try #require(await engine.ask("Zorp the flibbertigibbet", insights: insights))
         #expect(a.provenance == .unanswered(help: false))
         #expect(a.text == "I couldn't answer that just now. Try asking in a different way.")
     }
@@ -609,7 +623,7 @@ struct AskSiriTests {
     /// help, shown above its questions, is unchanged.
     @Test func siriHelpPointsAtNoQuestions() async throws {
         let engine = AskEngine(apple: AskEngineTests.noModel)
-        let unanswered = try #require(await engine.ask("Tell me a joke", insights: CLIQueriesTests.insights()))
+        let unanswered = try #require(await engine.ask("Zorp the flibbertigibbet", insights: CLIQueriesTests.insights()))
         #expect(unanswered.text == "I can answer questions about spending, income, upcoming bills, your budget, net worth and "
             + "balances. Try one of the questions below.")
         #expect(AskAnswer.spoken(unanswered)
@@ -648,8 +662,8 @@ struct AskSiriTests {
         let own = "Review the list of subscriptions above."
         #expect(AskAnswer(text: own, provenance: .appleModel).textAlone == own)
         // `finances ask` shows no questions to tap after its help either.
-        let help = try #require(await AskEngine(apple: AskEngineTests.noModel).ask("Tell me a joke", insights: CLIQueriesTests.insights()))
-        #expect(CLIAnswer(question: "Tell me a joke", answer: help, demo: false)?.answer
+        let help = try #require(await AskEngine(apple: AskEngineTests.noModel).ask("Zorp the flibbertigibbet", insights: CLIQueriesTests.insights()))
+        #expect(CLIAnswer(question: "Zorp the flibbertigibbet", answer: help, demo: false)?.answer
             == "I can answer questions about spending, income, upcoming bills, your budget, net worth and balances.")
     }
 

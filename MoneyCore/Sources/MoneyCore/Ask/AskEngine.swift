@@ -144,6 +144,10 @@ public final class AskEngine {
             let asked = Set(messages.map(\.question))
             answer = AskAnswer(text: talk.reply, provenance: .smallTalk,
                                followUps: talk.offersSuggestions ? Array(Self.suggestions.filter { !asked.contains($0) }.prefix(3)) : [])
+        } else if let topic = OutOfScope.classify(question) {
+            // Something Finances has no data for (a credit score, working out taxes, market prices, moving money): a
+            // fixed reply, before any model can make an answer up. Here, so every engine, the CLI and the eval get it.
+            answer = AskAnswer(text: topic.reply, provenance: .computed)
         // The person's own model goes first: it has the chart tool too, and reads "per month" questions better than
         // the plain chart reading, which stays as the fallback.
         } else if let local, local.usable,
@@ -335,6 +339,13 @@ public final class AskEngine {
         // A guess about which places count says so, in the tools' own words: the model doesn't get to drop that.
         let plain = results.filter { $0.chart == nil && $0.source != nil }
         let combined = results.contains { $0.chart == nil && !$0.verbatim }
+        // No tool called: any number in the answer is the model's own (a credit score of 750, an APR of 29.99%, a due
+        // date), not only a dollar figure, so the answer isn't shown. Questions Ask knows it can't answer get a fixed
+        // reply before this (`OutOfScope`); this catches the wording that list doesn't know. A dollar figure is left to
+        // the check below, which lets one through only when it came from an earlier answer in this chat.
+        if results.isEmpty,
+           text.replacingOccurrences(of: #"\$\s?\d[\d,]*(\.\d+)?"#, with: "", options: .regularExpression)
+               .contains(where: \.isNumber) { return nil }
         let text = Self.repaired(text, results: results)
         let known = knownFigures + results.flatMap { AnswerCheck.amounts(in: $0.detail) + AnswerCheck.amounts(in: $0.sentence) }
         if ownModel, combined, plain.contains(where: \.verbatim),
