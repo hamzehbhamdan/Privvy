@@ -238,10 +238,18 @@ import Testing
         for s in [K.needsAddingAgain(this: "Mac"), K.wrongRecoveryKey, K.codeUsed, K.olderVersionCode,
                   K.setUpAgain(this: "iPhone"), K.turnedOff(on: "iPhone"), K.newerVersionCode(thisDevice: "iPhone"),
                   DeviceSyncWording.oldRecoveryCopyLeftInICloud, DeviceSyncWording.oldDataLeftInICloud,
-                  DeviceSyncWording.oldRecoveryCopyInAnotherAccount, DeviceSyncWording.oldDataInAnotherAccount] {
+                  DeviceSyncWording.oldRecoveryCopyInAnotherAccount, DeviceSyncWording.oldDataInAnotherAccount,
+                  DeviceSyncWording.macOffMessage(setUpAgain: true)] {
             // `isPlainSentence` rejects digits; none of these has one.
             #expect(isPlainSentence(s), "\(s)")
         }
+    }
+
+    /// The Mac's Off message says to keep the data only while sync has to be set up again.
+    @Test func theMacsOffMessageSaysToKeepTheDataToSetUpAgain() {
+        #expect(DeviceSyncWording.macOffMessage(setUpAgain: false) == "Your iPhone keeps everything either way.")
+        #expect(DeviceSyncWording.macOffMessage(setUpAgain: true)
+            == "To set sync up again, keep the data on this Mac. Your iPhone keeps everything either way.")
     }
 
     /// Task 16, fix round 1: iCloud deletes still owed after a few tries are said plainly, with no ID or code.

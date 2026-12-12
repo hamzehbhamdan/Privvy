@@ -131,6 +131,14 @@ public enum DeviceSyncWording {
             : "Your Mac removes these banks too the next time they sync."
     }
 
+    /// The Mac's "Turn off sync?" message, over its choice to keep or remove the banks that came from the iPhone. While
+    /// sync has to be set up again it says to keep them: removing would also take the changes made here to those banks,
+    /// which the first sync after On doesn't bring back.
+    public static func macOffMessage(setUpAgain: Bool) -> String {
+        let keeps = "Your iPhone keeps everything either way."
+        return setUpAgain ? "To set sync up again, keep the data on this Mac. \(keeps)" : keeps
+    }
+
     /// The status line's first part: "Synced 2 minutes ago", "Synced just now" or "Not synced yet".
     public static func lastSynced(_ date: Date?, now: Date, locale: Locale = .current) -> String {
         guard let date else { return "Not synced yet" }
