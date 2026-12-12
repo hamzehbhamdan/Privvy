@@ -828,15 +828,12 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         shownCode = o?.code
     }
 
-    /// The listener answers to the group's keys of now: none while off, without a group, or once the group said this
-    /// device was removed or sync was turned off (it stops).
+    /// The listener answers to the group's keys of now (the coordinator's `listenable`): none while off, without a
+    /// group, or once the group said this device was removed or sync was turned off. The app's stops one on other keys
+    /// and asks for a cycle, whose `listen` starts it; here it's started at once.
     func restartListener() {
         heard.append(.listenerRestarted)
-        guard mode == .nearby, saved?.groupNotice == nil, let g = (try? keyring.load())??.group else {
-            listenerKeys = nil
-            return
-        }
-        listenerKeys = NearbySessionKeys(group: g)
+        listenerKeys = core.listenable.map { NearbySessionKeys(group: $0.1) }
     }
 
     func stopListener() {
@@ -844,12 +841,9 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         listenerKeys = nil
     }
 
-    /// A cycle on the Mac with an exchange to make starts the listener on the group's keys of now when none runs
-    /// (the controller's `ensureListener`): only on Nearby, with a group, and no notice.
-    func ensureListener() {
-        guard role == .mac, mode == .nearby, listenerKeys == nil, saved?.groupNotice == nil,
-              let g = (try? keyring.load())??.group else { return }
-        listenerKeys = NearbySessionKeys(group: g)
+    /// The Mac's cycle wants its listener (the coordinator's `listen`): on the group's keys, or none.
+    func listen(_ wanted: (group: SyncGroup, me: NearbySessionHello)?) async {
+        listenerKeys = wanted.map { NearbySessionKeys(group: $0.group) }
     }
 
     /// The world's `turnRecoveryOffToLeaveICloud` (the controller's, mirrored there); true with no world.

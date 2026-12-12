@@ -61,12 +61,12 @@ extension DeviceSyncController: DeviceSyncTransports {
 
     // MARK: Mac
 
-    /// Starts the listener if it isn't running, failed, or a wake or network change made it stale. A healthy one is
-    /// left alone (restarting drops an exchange under way). Runs inside a cycle, so starts and restarts happen one at
-    /// a time. A failed start is tried again with backoff, never given up on. (`DeviceSyncListenerPolicy` decides.)
-    func ensureListener() async {
-        guard role == .mac, mode == .nearby, canRun, let state else { return }
-        guard let (k, g) = core.listenable else {
+    /// The Mac's Nearby cycle wants its listener (`DeviceSyncCoordinator.listen`): started if it isn't running,
+    /// failed, or a wake or network change made it stale; a healthy one is left alone (restarting drops an exchange
+    /// under way). Runs inside a cycle, so starts and restarts happen one at a time. A failed start is tried again with
+    /// backoff, never given up on. (`DeviceSyncListenerPolicy` decides.) With nothing to listen for, one running stops.
+    func listen(_ wanted: (group: SyncGroup, me: NearbySessionHello)?) async {
+        guard let (g, me) = wanted else {
             if listener != nil { stopListener() }
             return
         }
@@ -75,8 +75,7 @@ extension DeviceSyncController: DeviceSyncTransports {
             return
         case .replace:
             stopListener()
-            listener = makeListener(g, me: NearbySessionHello(deviceID: k.identity.deviceID, engineID: state.deviceID,
-                                                              role: role))
+            listener = makeListener(g, me: me)
             listenerGroup = g
         case .start:
             // Started again in place: `start()` replaces the listener running, and drops its connections, itself.

@@ -123,9 +123,9 @@ extension SimWorld {
     /// device…" shows only while there's room. After it, each side's `keepJoinedGroup`, then the problem goes and its
     /// `settleJoin` (`SyncGroupRules.afterJoin`): the shower lets go of a binding to another device; the scanner starts
     /// its records over if the shower is another device than the one it synced with, then makes what it received from
-    /// any other device its own. Then each asks for an exchange, and the Mac's cycle starts its listener
-    /// (`SimDevice.ensureListener`). The shower's side is built at the scan, from its keyring then (the app builds it
-    /// as it shows the code).
+    /// any other device its own. Then each asks for an exchange, and the Mac's cycle starts its listener (the
+    /// coordinator's `listen`). The shower's side is built at the scan, from its keyring then (the app builds it as it
+    /// shows the code).
     func join(scanner p: SimDevice, shower m: SimDevice, offer: JoinOffer, code: JoinCode) async throws -> Bool {
         guard let pk = try await prepareJoin(p), let mk = try await prepareJoin(m) else { return false }
         let pLeads = await p.mayLead(), mLeads = await m.mayLead()
@@ -155,7 +155,7 @@ extension SimWorld {
         await p.core.settleJoin(pKept, other: code.deviceID, showed: false)
         // Each then asks for an exchange: the Mac's cycle starts its listener, which a notice cleared only now had
         // kept stopped.
-        for d in [p, m] { await d.ensureListener() }
+        for d in [p, m] { await d.core.listen() }
         return true
     }
 

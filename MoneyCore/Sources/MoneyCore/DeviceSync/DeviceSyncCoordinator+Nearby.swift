@@ -56,12 +56,23 @@ extension DeviceSyncCoordinator {
         return .success(bundle)
     }
 
+    /// The Mac's Nearby cycle: its listener runs on the group's keys of now, answering as this device, or with nothing
+    /// to listen for (`listenable`) one running stops (`DeviceSyncTransports.listen`).
+    public func listen() async {
+        guard role == .mac, mode == .nearby, canRun, let state, let transports else { return }
+        guard let (k, g) = listenable else {
+            await transports.listen(nil)
+            return
+        }
+        await transports.listen((g, NearbySessionHello(deviceID: k.identity.deviceID, engineID: state.deviceID, role: role)))
+    }
+
     /// The keyring and group the Mac listens for: on Nearby, joined or alone in its group, with nothing said against it
     /// (removed, closed). Nil when it shouldn't listen.
     public var listenable: (SyncKeyring, SyncGroup)? {
+        guard mode == .nearby, let k = keyring, let g = k.group else { return nil }
         let status = groupStatus()
-        guard mode == .nearby, let k = keyring, let g = k.group, status == .joined || status == .alone else { return nil }
-        return (k, g)
+        return status == .joined || status == .alone ? (k, g) : nil
     }
 
     /// The Mac lets an iPhone in: the bound one only; before binding, one at a time (`NearbyPeerGate`). The binding is

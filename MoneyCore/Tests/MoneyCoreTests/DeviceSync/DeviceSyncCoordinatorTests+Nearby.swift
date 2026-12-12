@@ -134,4 +134,30 @@ extension DeviceSyncCoordinatorTests {
         #expect(removed == nil && world.built[phone.deviceID]?.count == built)
         world.reaching = nil
     }
+
+    /// The Mac's Nearby cycle starts its listener on the group's keys of now; with nothing to listen for (removed) one
+    /// running stops. Only on a Mac, on Nearby, while a cycle may run.
+    @Test func listenStartsTheMacsListenerOnTheGroupsKeysOrStopsIt() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.nearby)
+        let (phone, mac) = (world.phone, world.mac)
+        let keys = NearbySessionKeys(group: try #require(world.group(mac)))
+        mac.stopListener()
+        await mac.core.listen()
+        #expect(mac.listenerKeys?.psk == keys.psk && mac.listenerKeys?.serviceName == keys.serviceName)
+
+        mac.stopListener()
+        mac.appMayRunCycle = false
+        await mac.core.listen()
+        #expect(mac.listenerKeys == nil)
+        mac.appMayRunCycle = true
+
+        let phoneKeys = phone.listenerKeys?.psk
+        await phone.core.listen()
+        #expect(phone.listenerKeys?.psk == phoneKeys)
+
+        await mac.core.listen()
+        mac.core.changeOutside { $0.groupNotice = .removed }
+        await mac.core.listen()
+        #expect(mac.listenerKeys == nil)
+    }
 }

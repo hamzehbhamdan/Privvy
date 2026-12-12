@@ -113,6 +113,10 @@ public protocol DeviceSyncTransports: AnyObject {
     func restartListener()
     /// The Nearby listener stops, whatever keys it answers to.
     func stopListener()
+    /// The Mac's listener as its cycle wants it: on `group`'s keys answering as `me`, started if none runs, or the one
+    /// running is on other keys, failed or went stale (a healthy one is left alone: restarting drops an exchange under
+    /// way); with nothing to listen for, one running stops.
+    func listen(_ wanted: (group: SyncGroup, me: NearbySessionHello)?) async
     /// Before leaving iCloud for another transport: the main's recovery key goes off (its seals are iCloud's only).
     /// False if it's still on, so iCloud isn't left.
     func turnRecoveryOffToLeaveICloud() async -> Bool

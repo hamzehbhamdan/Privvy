@@ -462,7 +462,7 @@ final class DeviceSyncController {
                 if SyncGroupRules.mayUpload(groupStatus, mode: .iCloud) { await sendThroughICloud(work) }
                 await settleICloudDeletes(now: false)
             case (.nearby, .phone): await exchangeWithMac(work)
-            case (.nearby, .mac): if work.anyExchange { await ensureListener() }
+            case (.nearby, .mac): if work.anyExchange { await core.listen() }
             default: break
             }
         }
