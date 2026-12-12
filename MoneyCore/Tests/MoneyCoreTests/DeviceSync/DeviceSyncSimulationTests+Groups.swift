@@ -599,8 +599,9 @@ extension DeviceSyncSimulationTests {
     }
 
     /// The main goes Nearby, iCloud, Nearby, iCloud. It made the group on Nearby, so iCloud gets its epoch record in
-    /// the cycle that first turning iCloud on asks for. Back on iCloud later, a full fetch finds the record it published still there: nothing is
-    /// taken for closed, nothing is put back that's already there, and edits keep flowing both ways.
+    /// the cycle that first turning iCloud on asks for. Back on iCloud later, a full fetch finds the record it
+    /// published still there: nothing is taken for closed, nothing is put back that's already there, and edits keep
+    /// flowing both ways.
     @Test func mainGoesNearbyAndICloudTwiceAndKeepsItsGroup() async throws {
         let world = try await Self.groupWorld(.nearby)
         let g = try #require(world.group(world.phone))

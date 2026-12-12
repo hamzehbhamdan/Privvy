@@ -568,10 +568,10 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     /// The app quits and opens again: a new coordinator, with the mode kept for the next launch (all of the old one's
     /// memory goes, its gate, peer view and Nearby gate included), and the controller memory the harness models goes
     /// too (the problem line, the code shown, the inbox, the bundles held for an unlock), and so does the iCloud
-    /// transport's (`SimICloud.relaunch`). Files and the Keychain stay, the files read back through their codecs. Then the app's launch: an apply cut short is
-    /// settled first (`settleAtLaunch`), Settings' undo offer is worked out (`undoOffered`), and with sync on the
-    /// state, the keyring, the listener and a group made at launch follow (`activate`); with sync off the keyring is
-    /// read as the app becomes active.
+    /// transport's (`SimICloud.relaunch`). Files and the Keychain stay, the files read back through their codecs.
+    /// Then the app's launch: an apply cut short is settled first (`settleAtLaunch`), Settings' undo offer is worked
+    /// out (`undoOffered`), and with sync on the state, the keyring, the listener and a group made at launch follow
+    /// (`activate`); with sync off the keyring is read as the app becomes active.
     func relaunch() async throws {
         let fresh = DeviceSyncCoordinator(role: role, canHoldBankLinks: core.canHoldBankLinks, keyrings: keyring,
                                           environment: core.environment, mode: keptMode)
