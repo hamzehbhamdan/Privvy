@@ -439,8 +439,17 @@ final class SimWorld: @unchecked Sendable {
             }
             return false
         case .failure(let error)?:
-            if error is SimDropped { return false }
-            throw error
+            guard error is SimDropped else { throw error }
+            // A bundle the Mac kept though its reply was lost merges in the cycle that delivery asks for.
+            if await !m.inbox.isEmpty {
+                if rng.chance(faults.loseDelivery / 2) {
+                    await m.dropInbox()
+                    note("\(m.label) quit before merging")
+                } else {
+                    try await mergeArrived(m)
+                }
+            }
+            return false
         case .success(let b)?: reply = b
         }
         let phoneMerges = !rng.chance(faults.loseDelivery / 2)
@@ -461,7 +470,7 @@ final class SimWorld: @unchecked Sendable {
     /// carries the hellos (each must be its member's, as the other's roster lists it) and the bundles. The Mac's
     /// coordinator lets the iPhone in (`admitPhone`), makes its reply (`macOutgoing`) and takes the iPhone's bundle
     /// (`receiveFromPhone`), which the controller queues for the merge. It may drop before the hello or after the reply
-    /// was made. Not gone through: `SimDropped`, as a connection failure.
+    /// was made, the Mac keeping the iPhone's bundle or not. Not gone through: `SimDropped`, as a connection failure.
     func listenerSession(_ p: SimDevice, keys: NearbySessionKeys, hello: NearbySessionHello,
                          outgoing: Data) async throws -> (NearbySessionHello, Data) {
         guard let m = reaching, await listens(m, on: keys) else {
@@ -481,10 +490,20 @@ final class SimWorld: @unchecked Sendable {
         let reply = await m.core.macOutgoing()
         let failures = await m.takeFailures()
         if !failures.isEmpty { throw fail("\(m.label)'s reply wasn't made: \(failures)") }
-        if rng.chance(faults.dropExchange / 2) { note("exchange dropped after the reply was made"); throw SimDropped() }
+        let mineData = try c.mac.open(c.phone.seal(kind: NearbyInner.Kind.bundle, outgoing)).body
+        if rng.chance(faults.dropExchange / 2) {
+            // The listener hands the iPhone's bundle on once it arrived whole, even if the reply never got back: then
+            // the Mac merges a bundle the iPhone counts as unsent, and sends again.
+            if rng.chance(0.5), let b = await m.core.receiveFromPhone(heard, mineData) {
+                await m.enqueue(b)
+                note("exchange dropped after the reply was made; \(m.label) kept \(p.label)'s bundle")
+            } else {
+                note("exchange dropped after the reply was made")
+            }
+            throw SimDropped()
+        }
         note("\(p.label) and \(m.label) swapped bundles")
         let replyData = try c.phone.open(c.mac.seal(kind: NearbyInner.Kind.bundle, reply)).body
-        let mineData = try c.mac.open(c.phone.seal(kind: NearbyInner.Kind.bundle, outgoing)).body
         if let b = await m.core.receiveFromPhone(heard, mineData) { await m.enqueue(b) }
         return (answer, replyData)
     }
