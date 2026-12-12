@@ -27,11 +27,16 @@ struct LedgerPipelineTests {
         deinit { UserDefaults().removePersistentDomain(forName: name) }
     }
 
-    final class Shown { var passes: [LedgerPipeline.Pass] = [] }
+    final class Shown {
+        var passes: [LedgerPipeline.Pass] = []
+        /// For each failed recompute, whether the person was to be told.
+        var failures: [Bool] = []
+    }
 
     static func pipeline(_ store: StoreActor, _ defaults: Defaults?, shown: Shown,
                          prices: @escaping @Sendable (Ledger) async -> MarketPrices = { _ in MarketPrices() }) -> LedgerPipeline {
-        LedgerPipeline(store: store, defaults: defaults?.store, prices: prices, today: { Self.today }, now: { Self.noon }) {
+        LedgerPipeline(store: store, defaults: defaults?.store, prices: prices, today: { Self.today }, now: { Self.noon },
+                       failed: { _, tell in shown.failures.append(tell) }) {
             shown.passes.append($0)
         }
     }
@@ -114,6 +119,28 @@ struct LedgerPipelineTests {
         await store.setBeforeSaveHook(nil)
         await pipeline.recompute()
         #expect(shown.passes.count == 2 && !Self.marked(pipeline, store, defaults))
+    }
+
+    /// A failure that persists is told once, not on every recompute that meets it (each time the app comes to the
+    /// front). A failure only the background refresh asked for is never told and doesn't count as told. Once a recompute
+    /// finishes, the next failure is told again.
+    @Test func aFailureThatPersistsIsToldOnce() async throws {
+        let (store, _) = try await Self.synced()
+        let defaults = Defaults(), shown = Shown()
+        let pipeline = Self.pipeline(store, defaults, shown: shown)
+        await store.setBeforeSaveHook { throw StoreError.lastValue }
+        await pipeline.recompute(background: true)
+        for _ in 0..<3 { await pipeline.recompute() }
+        #expect(shown.failures == [false, true, false, false])
+        #expect(shown.passes.isEmpty && Self.marked(pipeline, store, defaults))
+
+        await store.setBeforeSaveHook(nil)
+        await pipeline.recompute()
+        #expect(shown.passes.count == 1 && !Self.marked(pipeline, store, defaults))
+        await store.setBeforeSaveHook { throw StoreError.lastValue }
+        await pipeline.recompute()
+        await pipeline.recompute()
+        #expect(shown.failures == [false, true, false, false, true, false])
     }
 
     /// Numbers recorded as current by an earlier recompute, and a pipeline whose next recompute waits at `gate`.

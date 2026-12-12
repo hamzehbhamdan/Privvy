@@ -169,10 +169,9 @@ final class AppModel {
                 return saved.union(self?.deviceSync.receivedItemIDs ?? [])
             },
             prices: { ledger in await AppModel.marketPrices(ledger: ledger, isDemo: demo) },
-            failed: { [weak self] error, background in
+            failed: { [weak self] error, tell in
                 log.error("Recompute failed")
-                // A toast from the background refresh would wait, unseen, for the app to come back.
-                if !background { self?.show("Couldn't update the numbers: \(error.localizedDescription)") }
+                if tell { self?.show("Couldn't update the numbers: \(error.localizedDescription)") }
             },
             publish: { [weak self] pass in await self?.apply(pass, from: source) })
     }

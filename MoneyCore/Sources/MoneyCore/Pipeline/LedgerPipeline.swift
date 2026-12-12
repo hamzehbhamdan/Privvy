@@ -25,19 +25,19 @@ public final class LedgerPipeline {
     private let prices: @Sendable (Ledger) async -> MarketPrices
     private let today: () -> DayKey
     private let now: () -> Date
-    private let failed: @MainActor (_ error: Error, _ background: Bool) -> Void
+    private let failed: @MainActor (_ error: Error, _ tell: Bool) -> Void
     private let publish: @MainActor (Pass) async -> Void
 
     /// `defaults`: where the pipeline version and day of the last recompute are kept; nil keeps none (a demo, rebuilt
     /// each time). `received`: items another device owns, whose rows keep the categories they came with. `prices`:
     /// cached daily closes for the investment backfill, for the ledger being recomputed. `failed`: a recompute that
-    /// didn't finish, with the numbers already marked out of date, and whether only the background refresh asked for
-    /// it. `publish`: shows a pass's numbers.
+    /// didn't finish, with the numbers already marked out of date, and whether to tell the person (`tell`).
+    /// `publish`: shows a pass's numbers.
     public init(store: any LedgerStore & SyncStore, defaults: UserDefaults?,
                 received: @escaping @MainActor () async -> Set<String> = { [] },
                 prices: @escaping @Sendable (Ledger) async -> MarketPrices = { _ in MarketPrices() },
                 today: @escaping () -> DayKey = { DayKey.today() }, now: @escaping () -> Date = Date.init,
-                failed: @escaping @MainActor (_ error: Error, _ background: Bool) -> Void = { _, _ in },
+                failed: @escaping @MainActor (_ error: Error, _ tell: Bool) -> Void = { _, _ in },
                 publish: @escaping @MainActor (Pass) async -> Void) {
         (self.store, self.defaults, self.received, self.prices) = (store, defaults, received, prices)
         (self.today, self.now, self.failed, self.publish) = (today, now, failed, publish)
@@ -55,6 +55,11 @@ public final class LedgerPipeline {
 
     /// Bumped by `markStale`: a pass records the numbers as current only when nothing marked them since it began.
     private var marks = 0
+
+    /// A failed recompute was told and none has finished since. A failure is told once, not again on every pass that
+    /// meets it (the app recomputes marked numbers each time it comes to the front), and never for a pass only the
+    /// background refresh asked for, whose news would wait unseen for the app to come back.
+    private var toldFailure = false
 
     /// New data is reaching the store, or a recompute didn't finish: out of date until a later recompute finishes.
     private func markStale() {
@@ -144,10 +149,13 @@ public final class LedgerPipeline {
                 Insights(ledger: ledger, netWorthDays: days, today: today)
             }.value
             await publish(Pass(insights: insights, needsModel: needsModel, background: background))
+            if recompute { toldFailure = false }
         } catch {
             if recompute {
                 markStale()
-                failed(error, background)
+                let tell = !background && !toldFailure
+                if tell { toldFailure = true }
+                failed(error, tell)
             }
             throw error
         }
