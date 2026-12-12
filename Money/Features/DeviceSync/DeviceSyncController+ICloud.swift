@@ -31,7 +31,7 @@ extension DeviceSyncController {
                 if work.userStarted { setProblem("iCloud couldn't be reached. Try again later.") }
                 return
             }
-            guard applyICloudEpochs(transport) else { return }
+            guard core.applyICloudEpochs(transport) else { return }
         }
         // Nothing is put back before this transport fetched once: a group deleted meanwhile is seen first.
         guard iCloudFetched, !Task.isCancelled else { return }
@@ -43,40 +43,6 @@ extension DeviceSyncController {
     }
 
     // MARK: Epochs
-
-    /// **Step 1:** the group's epoch record, after a fetch. Confirmed gone although this device put it there or saw it
-    /// (deleted with the group: "Delete old copy" after a restore elsewhere, or a deleted zone), sync stops as closed,
-    /// before anything is republished. There, it's remembered as seen. Not known yet (the transport hasn't finished a
-    /// fetch since it started, signed out or was reset), nothing is decided: unknown is never gone. Then every piece not
-    /// of the group goes, and the epoch record goes through `SyncGroup.accept`. False when sync stopped.
-    func applyICloudEpochs(_ t: ICloudTransport) -> Bool {
-        guard let k = keyring, let g = k.group, let state else { return false }
-        let hex = Self.hex(g.groupID)
-        switch SyncGroupRules.epochPresence(t.epochRecordPresence(groupID: g.groupID), seenIn: state.epochSeenIn,
-                                            groupHex: hex) {
-        case .deleted:
-            log.notice("icloud epoch record gone: the group was deleted")
-            saveNotice(.closed)
-            return false
-        case .present:
-            if state.epochSeenIn != hex { changeOutside { $0.epochSeenIn = hex } }
-        case .neverSeen, .unknown:
-            break
-        }
-        t.prune(keeping: g.groupID, members: Set(g.members.map(\.deviceID)))
-        for case .epoch(let payload) in t.ready(group: g.groupID) {
-            switch applyEpoch(payload) {
-            case .advanced(let next):
-                // A member's own bundle goes up again under the new key: the upload step sees the epoch moved.
-                t.prune(keeping: next.groupID, members: Set(next.members.map(\.deviceID)))
-            case .closed, .removed:
-                return false
-            case .forged, .ignored:
-                break
-            }
-        }
-        return true
-    }
 
     /// **Step 2, the main only:** its newest epoch record goes up again if iCloud's is older (it saved an epoch, then
     /// stopped before publishing it), or missing and this device never put it there nor saw it (it made the group, then

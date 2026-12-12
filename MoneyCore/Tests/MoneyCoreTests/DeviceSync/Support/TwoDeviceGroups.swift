@@ -296,31 +296,12 @@ extension SimWorld {
         return outcome
     }
 
-    /// **iCloud, step 1:** the changes since the last fetch into the inbox, then its epoch records first. False when
-    /// sync stopped: the group closed or removed this device, or its epoch record is gone from iCloud ("delete old
-    /// copy" after a restore elsewhere; seen before anything is republished, so a closed group isn't brought back).
-    /// Gone means deleted since the last fetch, or, on a full fetch (which reports no deletions: a first fetch, an
-    /// expired token, or back from Nearby), not there although this device published it.
+    /// **iCloud, step 1:** the fetch, then its epoch records first (the coordinator's `applyICloudEpochs`). False when
+    /// sync stopped.
     func fetchEpochs(_ d: SimDevice) async throws -> Bool {
-        guard let g = group(d) else { return false }
-        let full = try await d.iCloud.fetchNow()
-        let hex = ICloudRecords2.hex(g.groupID)
-        let published = await d.epochPublishedIn == hex
-        let presence = await d.iCloud.epochRecordPresence(groupID: g.groupID)
-        let heard = await d.iCloud.epochRecordHeard(groupID: g.groupID)
-        if heard == false || full && published && presence == .absent {
-            await d.saveNotice(.closed)
-            note("\(d.label)'s group is gone from iCloud")
-            return false
-        }
-        await d.iCloud.prune(keeping: g.groupID, members: Set(g.members.map(\.deviceID)))
-        for case .epoch(let payload) in await d.iCloud.ready(group: g.groupID) {
-            switch await applyEpoch(d, payload: payload) {
-            case .closed, .removed: return false
-            default: break
-            }
-        }
-        return true
+        guard group(d) != nil else { return false }
+        _ = try await d.iCloud.fetchNow()
+        return await d.core.applyICloudEpochs(d.iCloud)
     }
 
     /// **Republishing:** at the start of each cycle the main publishes its newest epoch record again if iCloud's (as

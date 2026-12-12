@@ -385,7 +385,13 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     func stateFileWasFoundDamaged() { heard.append(.stateFileWasFoundDamaged) }
 
-    func groupWasChanged() { heard.append(.groupWasChanged) }
+    /// The group's sync key joins the secrets the world's check looks for.
+    func groupWasChanged() {
+        heard.append(.groupWasChanged)
+        guard let g = core.keyring?.group else { return }
+        world?.secrets.add(g.syncKey.withUnsafeBytes { Data($0) }, kind: "a sync key")
+        world?.note("\(label)'s group: epoch \(g.epoch)\(core.state?.groupNotice.map { ", \($0)" } ?? "")")
+    }
 
     func stateWasChanged() { heard.append(.stateWasChanged) }
 

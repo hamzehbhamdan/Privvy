@@ -30,4 +30,27 @@ extension DeviceSyncCoordinatorTests {
         mac.heard = []
         #expect(await !mac.core.groupStillInICloud(mac.iCloud) && mac.heard.isEmpty)
     }
+
+    /// After a fetch, the group's epoch record first: there, it's remembered as seen, every piece not of the group goes,
+    /// and a newer epoch is followed. Not known yet (no fetch finished since the transport started), nothing is decided;
+    /// gone from a full fetch though it was seen, the group closes.
+    @Test func applyICloudEpochsFollowsTheGroupAndStopsOnceItsGone() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
+        let (phone, mac) = (world.phone, world.mac)
+        let g = try #require(world.group(mac))
+        let other = Data(repeating: 7, count: 16)
+        world.cloud.publish(epoch: Data([1]), group: other)
+        try await world.rekey(phone)
+        _ = try await mac.iCloud.fetchNow()
+        #expect(mac.core.applyICloudEpochs(mac.iCloud))
+        #expect(world.group(mac)?.epoch == g.epoch + 1 && mac.core.state?.epochSeenIn == ICloudRecords2.hex(g.groupID))
+        #expect(mac.iCloud.books.inbox.pieces.keys.allSatisfy { !$0.contains(ICloudRecords2.hex(other)) })
+
+        world.deleteOldCopy(g.groupID)
+        mac.iCloud.forgetAll()
+        #expect(mac.iCloud.epochRecordPresence(groupID: g.groupID) == .unknown)
+        #expect(mac.core.applyICloudEpochs(mac.iCloud) && mac.core.state?.groupNotice == nil)
+        _ = try await mac.iCloud.fetchNow()
+        #expect(!mac.core.applyICloudEpochs(mac.iCloud) && mac.core.state?.groupNotice == .closed)
+    }
 }
