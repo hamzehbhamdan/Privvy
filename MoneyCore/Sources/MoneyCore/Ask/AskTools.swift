@@ -208,8 +208,8 @@ extension AskTool {
         AskTool(name: AskToolName.cashFlow,
                 description: "Income, spending and what was left over for each of the last N months (the current month so far), and in total.",
                 parameters: [Parameter("months", .integer(1...12), "How many months, 1 to 12")],
-                onDevice: false, progress: "Looking at money in and out") { a, data, ctx, _ in
-            data.cashFlow(months: a.whole("months", 6, 1...12), context: ctx)
+                onDevice: false, progress: "Looking at money in and out") { a, data, _, _ in
+            data.cashFlow(months: a.whole("months", 6, 1...12))
         },
         AskTool(name: AskToolName.recurring,
                 description: "Bills, subscriptions, card payments and expected paychecks coming up in the next N days.",

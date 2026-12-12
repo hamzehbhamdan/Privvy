@@ -284,7 +284,7 @@ extension AskData {
 
     /// Income, spending and what was left for each of the last `months` months (the current one so far). Same
     /// `cashFlow(range:)` that `income()` reads, so the two always agree.
-    func cashFlow(months: Int, context ctx: AskContext = .init()) -> AskResult {
+    func cashFlow(months: Int) -> AskResult {
         let n = min(max(months, 1), 12)
         let current = today.monthKey
         let firstData = insights.summary.rows.map(\.txn.day).min()?.monthKey

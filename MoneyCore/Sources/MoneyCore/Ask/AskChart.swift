@@ -76,7 +76,7 @@ extension AskData {
         if period.lowercased().trimmingCharacters(in: .whitespaces) == "past week", split == .month || split == .week { split = .day }
         // A month-by-month chart of one month is a single bar: show the last 6 months instead.
         if split == .month, range.start.monthKey == range.end.monthKey,
-           [ChartSubject.spending, .income].contains(ChartSubject(rawValue: rawSubject.lowercased().trimmingCharacters(in: .whitespaces))) {
+           [ChartSubject.spending, .income].contains(subject) {
             range = chartRange("6 months")
         }
         var cat = category.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
@@ -116,7 +116,6 @@ extension AskData {
             default: break
             }
             chart = valueChart(subject, range: range, monthly: split == .month && range.days.count > 120)
-            split = .day
         case .spending, .income:
             let flow: FlowClass = subject == .spending ? .spending : .income
             let sign: Cents = flow == .spending ? 1 : -1
@@ -168,7 +167,7 @@ extension AskData {
             let list = names.count <= 3 ? names.joined(separator: ", ") : names.prefix(2).joined(separator: ", ") + " and \(names.count - 2) more"
             sentence += " I matched these places to \(phrase) by what kind of place they are, so I can't be sure that's all of them: \(list)."
         }
-        return AskResult(tool: AskToolName.showChart, source: nil, detail: chartDetail(chart, split: split),
+        return AskResult(tool: AskToolName.showChart, source: nil, detail: chartDetail(chart),
                          sentence: sentence, chart: chart, range: range)
     }
 
@@ -233,7 +232,7 @@ extension AskData {
     }
 
     /// What the model gets back: enough to write one sentence, not the series itself.
-    private func chartDetail(_ c: AskChart, split: ChartSplit) -> String {
+    private func chartDetail(_ c: AskChart) -> String {
         var s = "Chart shown to the user: \(c.title), \(c.subtitle)."
         switch c.style {
         case .line:
