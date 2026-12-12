@@ -22,8 +22,8 @@ public enum NearbyTLS {
         let tlsOptions = NWProtocolTLS.Options()
         let security = tlsOptions.securityProtocolOptions
         let key = psk.withUnsafeBytes { DispatchData(bytes: $0) }
-        sec_protocol_options_add_pre_shared_key(security, key as __DispatchData,
-                                                dispatchData(identity) as __DispatchData)
+        let name = identity.withUnsafeBytes { DispatchData(bytes: $0) }
+        sec_protocol_options_add_pre_shared_key(security, key as __DispatchData, name as __DispatchData)
         // 0xCCAC isn't in tls_ciphersuite_t's named cases, so build it from its value.
         if let suite = tls_ciphersuite_t(rawValue: UInt16(TLS_ECDHE_PSK_WITH_CHACHA20_POLY1305_SHA256)) {
             sec_protocol_options_append_tls_ciphersuite(security, suite)
@@ -76,9 +76,5 @@ public enum NearbyTLS {
     /// The `_finsync._tcp` Bonjour service called `serviceName`, such as a join code's one-time service.
     public static func endpoint(serviceName: String) -> NWEndpoint {
         .service(name: serviceName, type: serviceType, domain: "local.", interface: nil)
-    }
-
-    private static func dispatchData(_ data: Data) -> DispatchData {
-        data.withUnsafeBytes { DispatchData(bytes: $0) }
     }
 }
