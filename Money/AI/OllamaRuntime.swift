@@ -13,24 +13,8 @@ import AppKit
 /// Everything goes to 127.0.0.1 (`OllamaClient`), and models that run on Ollama's servers are never used.
 @MainActor @Observable
 final class OllamaRuntime {
-    /// What needs the model right now.
-    enum Holder: Hashable { case ask, sorting, cli }
-
-    enum Status: Equatable {
-        /// Not checked yet this launch.
-        case unknown
-        /// No Ollama app on this Mac and nothing answering at 127.0.0.1:11434.
-        case notInstalled
-        /// Installed but not running.
-        case stopped
-        case starting
-        /// Running, with this version; no model loaded by Finances.
-        case running(String)
-        case loading(String)
-        /// The model is in memory.
-        case ready(String)
-        case failed(String)
-    }
+    typealias Holder = OllamaHold.Holder
+    typealias Status = OllamaHold.Status
 
     /// Only the Mac runs Ollama; on iPhone this stays off, and so does the sync test profile (Debug), which reaches
     /// nothing outside the app.
@@ -49,7 +33,7 @@ final class OllamaRuntime {
     var enabled: Bool {
         didSet {
             AppProfile.defaults.set(enabled, forKey: Self.enabledKey)
-            if !enabled { holders.removeAll(); Task { await stop() } }
+            if !enabled { hold.releaseAll() }
         }
     }
 
@@ -57,20 +41,18 @@ final class OllamaRuntime {
     var model: String? {
         didSet {
             AppProfile.defaults.set(model, forKey: Self.modelKey)
-            // A different model: free the old one now rather than when the chat closes.
-            if let old = loadedByUs, old != model { Task { try? await client.unload(old) }; loadedByUs = nil }
+            hold.unloadOther(than: model)
         }
     }
 
     /// Let a model that can reason first do so before answering (slower).
     var think: Bool { didSet { AppProfile.defaults.set(think, forKey: Self.thinkKey) } }
 
-    private(set) var status: Status = .unknown
+    /// What needs the model, the model Finances loaded, and the status.
+    private let hold = OllamaHold()
+    var status: Status { hold.status }
     /// Every model installed in Ollama, cloud ones included (they're shown as not usable).
     private(set) var models: [OllamaModel] = []
-    private(set) var holders: Set<Holder> = []
-    /// The model Finances loaded (one that was already loaded is left as it was).
-    private var loadedByUs: String?
     @ObservationIgnored private let client = OllamaClient()
     @ObservationIgnored private var terminateObserver: NSObjectProtocol?
 
@@ -79,6 +61,7 @@ final class OllamaRuntime {
         enabled = d.bool(forKey: Self.enabledKey)
         model = d.string(forKey: Self.modelKey)
         think = d.bool(forKey: Self.thinkKey)
+        hold.afterUnload = { [weak self] in await self?.refresh() }
         #if os(macOS)
         // Quitting Finances frees the model at once instead of leaving it in memory for Ollama's 20 minutes.
         terminateObserver = NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification,
@@ -130,19 +113,12 @@ final class OllamaRuntime {
         do {
             let version = try await client.version()
             models = try await client.models()
-            if !isBusy { status = loadedByUs.map { .ready($0) } ?? .running(version) }
+            if !hold.isBusy { hold.status = hold.loadedByUs.map { .ready($0) } ?? .running(version) }
             // The first time, pick the biggest model that fits comfortably in this Mac's memory.
             if model == nil || !choices.contains(where: { $0.name == model }) { model = Self.pick(from: choices) ?? model }
         } catch {
             models = []
-            if !isBusy { status = installed ? .stopped : .notInstalled }
-        }
-    }
-
-    private var isBusy: Bool {
-        switch status {
-        case .starting, .loading: true
-        default: false
+            if !hold.isBusy { hold.status = installed ? .stopped : .notInstalled }
         }
     }
 
@@ -168,39 +144,18 @@ final class OllamaRuntime {
         guard usable, let model else { throw OllamaError.notRunning }
         OllamaAsk.trace("prepare \(holder)")
         defer { OllamaAsk.trace("prepare done") }
-        holders.insert(holder)
+        hold.hold(holder)
         try await startServer()
         if models.isEmpty || current == nil { models = (try? await client.models()) ?? models }
         guard let info = current else { throw OllamaError.modelMissing(model) }
         if info.isRemote { throw OllamaError.remoteModel(model) }
-        let inMemory = (try? await client.loaded()) ?? []
-        if !inMemory.contains(model) {
-            let before = status
-            status = .loading(model)
-            do {
-                try await client.load(model)
-            } catch {
-                if error is CancellationError || Task.isCancelled {
-                    // Stopped while it loaded (Esc in `finances`): nothing failed, so the status is put back. Ollama
-                    // may finish the load anyway, so the model counts as Finances' own and `release` unloads it.
-                    status = before
-                    loadedByUs = model
-                } else {
-                    status = .failed(error.localizedDescription)
-                }
-                throw error
-            }
-            loadedByUs = model
-        }
-        status = .ready(model)
+        try await hold.load(model)
         return model
     }
 
     /// `holder` is done with the model. When nothing else needs it, it's unloaded.
     func release(_ holder: Holder) {
-        OllamaAsk.trace("release \(holder) (held: \(holders.map { "\($0)" }.sorted()))")
-        guard holders.remove(holder) != nil, holders.isEmpty else { return }
-        Task { await stop() }
+        hold.release(holder)
     }
 
     /// Starts Ollama for Settings, so its models can be listed.
@@ -212,54 +167,39 @@ final class OllamaRuntime {
 
     private func startServer() async throws {
         if let v = try? await client.version() {
-            if case .unknown = status { status = .running(v) }
+            if case .unknown = hold.status { hold.status = .running(v) }
             return
         }
         #if os(macOS)
         guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.appBundleID) else {
-            status = .notInstalled
+            hold.status = .notInstalled
             throw OllamaError.notRunning
         }
-        let before = status
-        status = .starting
         let config = NSWorkspace.OpenConfiguration()
         config.activates = false
         config.addsToRecentItems = false
-        _ = try? await NSWorkspace.shared.openApplication(at: app, configuration: config)
-        for _ in 0..<60 {
-            do {
+        // Stopped while Ollama starts, the status is put back (`whileBusy`).
+        try await hold.whileBusy(.starting) {
+            _ = try? await NSWorkspace.shared.openApplication(at: app, configuration: config)
+            for _ in 0..<60 {
                 try await Task.sleep(for: .milliseconds(500))
-            } catch {
-                // Stopped while Ollama started: the status is put back. Left "starting", `refresh` wouldn't update
-                // it until the next question.
-                status = before
-                throw error
+                if let v = try? await client.version() {
+                    hold.status = .running(v)
+                    return
+                }
             }
-            if let v = try? await client.version() {
-                status = .running(v)
-                return
-            }
+            hold.status = .failed("Ollama didn't start.")
+            throw OllamaError.notRunning
         }
-        status = .failed("Ollama didn't start.")
-        throw OllamaError.notRunning
         #else
-        status = .notInstalled
+        hold.status = .notInstalled
         throw OllamaError.notRunning
         #endif
     }
 
-    /// Unloads the model Finances loaded, unless something needs it again by then.
-    private func stop() async {
-        OllamaAsk.trace("stop: unloading \(loadedByUs ?? "nothing")")
-        guard let m = loadedByUs, holders.isEmpty else { return }
-        loadedByUs = nil
-        try? await client.unload(m)
-        if holders.isEmpty, case .ready = status { await refresh() }
-    }
-
     /// Finances is quitting: unload now, waiting at most a second and a half.
     private func stopBeforeQuitting() {
-        guard let m = loadedByUs else { return }
+        guard let m = hold.loadedByUs else { return }
         var request = URLRequest(url: OllamaClient.baseURL.appendingPathComponent("api/generate"), timeoutInterval: 1.5)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")

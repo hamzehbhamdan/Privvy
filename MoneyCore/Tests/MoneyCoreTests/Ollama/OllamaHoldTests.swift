@@ -1,0 +1,135 @@
+import Foundation
+import Synchronization
+import Testing
+@testable import MoneyCore
+
+/// A request the test lets through when it says so. Stopped while it waits, it throws as URLSession does.
+private final class Gate: Sendable {
+    private let stream: AsyncStream<Void>
+    private let continuation: AsyncStream<Void>.Continuation
+
+    init() { (stream, continuation) = AsyncStream.makeStream() }
+
+    func open() { continuation.finish() }
+
+    func wait() async throws {
+        for await _ in stream {}
+        if Task.isCancelled { throw URLError(.cancelled) }
+    }
+}
+
+/// Ollama as the test scripts it: `api/ps` lists `inMemory`; each load waits at the next gate, if there is one.
+private final class ScriptedOllama: HTTPTransport {
+    private struct State {
+        var inMemory: [String] = []
+        var gates: [Gate] = []
+        var sent: [String] = []
+        var stopWhileListing = false
+        var failLoads = false
+    }
+    private let state = Mutex(State())
+
+    var sent: [String] { state.withLock { $0.sent } }
+    func setInMemory(_ models: [String]) { state.withLock { $0.inMemory = models } }
+    func addGate(_ gate: Gate) { state.withLock { $0.gates.append(gate) } }
+    /// The next `api/ps` is stopped, as Esc in `finances` stops the request it lands on.
+    func stopWhileListing() { state.withLock { $0.stopWhileListing = true } }
+    func failLoads() { state.withLock { $0.failLoads = true } }
+
+    func send(_ request: HTTPRequest) async throws -> HTTPResponse {
+        if Task.isCancelled { throw URLError(.cancelled) }
+        let body = try? JSONDecoder().decode(JSONValue.self, from: request.body)
+        let model = body?["model"]?.string ?? ""
+        switch request.url.path {
+        case "/api/ps":
+            let (stop, models) = state.withLock { s in
+                s.sent.append("ps")
+                defer { s.stopWhileListing = false }
+                return (s.stopWhileListing, s.inMemory)
+            }
+            if stop {
+                withUnsafeCurrentTask { $0?.cancel() }
+                throw URLError(.cancelled)
+            }
+            let list = models.map { "{\"name\":\"\($0)\"}" }.joined(separator: ",")
+            return HTTPResponse(status: 200, data: Data("{\"models\":[\(list)]}".utf8))
+        case "/api/generate" where body?["keep_alive"]?.number == 0:
+            state.withLock { $0.sent.append("unload \(model)") }
+            return HTTPResponse(status: 200, data: Data("{}".utf8))
+        default:
+            let (gate, fail) = state.withLock { s in
+                s.sent.append("load \(model)")
+                return (s.gates.isEmpty ? nil : s.gates.removeFirst(), s.failLoads)
+            }
+            try await gate?.wait()
+            if fail { return HTTPResponse(status: 500, data: Data("{\"error\":\"out of memory\"}".utf8)) }
+            state.withLock { $0.inMemory.append(model) }
+            return HTTPResponse(status: 200, data: Data("{}".utf8))
+        }
+    }
+}
+
+@MainActor
+@Suite("Ollama hold")
+struct OllamaHoldTests {
+    private let ollama = ScriptedOllama()
+    private let hold: OllamaHold
+
+    init() {
+        hold = OllamaHold(client: OllamaClient(transport: ollama))
+        hold.status = .running("0.40.19")
+    }
+
+    /// Waits up to two seconds for `condition`, which the hold's own tasks make true.
+    private func eventually(_ condition: () -> Bool) async -> Bool {
+        for _ in 0 ..< 2000 {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(1))
+        }
+        return condition()
+    }
+
+    @Test func aModelFinancesLoadedIsUnloadedWhenNothingNeedsIt() async throws {
+        hold.hold(.ask)
+        hold.hold(.cli)
+        try await hold.load("m")
+        #expect(hold.status == .ready("m") && hold.loadedByUs == "m")
+        #expect(ollama.sent == ["ps", "load m"])
+        hold.release(.ask)
+        try? await Task.sleep(for: .milliseconds(20))
+        #expect(!ollama.sent.contains("unload m") && hold.loadedByUs == "m")
+        hold.release(.cli)
+        #expect(await eventually { ollama.sent.last == "unload m" && hold.loadedByUs == nil })
+    }
+
+    @Test func aModelSomethingElseLoadedIsLeftAsItWas() async throws {
+        ollama.setInMemory(["m"])
+        hold.hold(.ask)
+        try await hold.load("m")
+        #expect(hold.status == .ready("m") && hold.loadedByUs == nil)
+        hold.release(.ask)
+        try? await Task.sleep(for: .milliseconds(20))
+        #expect(ollama.sent == ["ps"])
+    }
+
+    @Test func aFailedLoadSaysWhy() async {
+        ollama.failLoads()
+        hold.hold(.ask)
+        await #expect(throws: OllamaError.self) { try await hold.load("m") }
+        guard case .failed = hold.status else { Issue.record("\(hold.status)"); return }
+        #expect(hold.loadedByUs == nil)
+    }
+
+    /// Stopped while it loads: nothing failed, so what showed before is put back; Ollama may finish the load, so the
+    /// model counts as Finances' own.
+    @Test func aLoadStoppedPutsTheStatusBack() async {
+        let gate = Gate()
+        ollama.addGate(gate)
+        hold.hold(.cli)
+        let load = Task { try await hold.load("m") }
+        #expect(await eventually { hold.status == .loading("m") })
+        load.cancel()
+        await #expect(throws: CancellationError.self) { try await load.value }
+        #expect(hold.status == .running("0.40.19") && hold.loadedByUs == "m")
+    }
+}
