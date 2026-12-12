@@ -278,8 +278,8 @@ public final class AskEngine {
         knownFigures += results.flatMap { AnswerCheck.amounts(in: $0.detail) + AnswerCheck.amounts(in: $0.sentence) }
     }
 
-    /// The model's words when every dollar figure in them came from a tool (now or earlier in the chat);
-    /// otherwise the tools' own sentences. Nil when there's nothing trustworthy to show.
+    /// The model's words when there are some and every dollar figure in them came from a tool (now or earlier in the
+    /// chat); otherwise the tools' own sentences. Nil when there's nothing trustworthy to show.
     ///
     /// `ownModel`: the person's Ollama model, which may combine several tools (and arithmetic) in one answer. When
     /// such an answer leans on a guess about which places count, it's kept, and a line saying so is added.
@@ -303,7 +303,9 @@ public final class AskEngine {
         }
         let text = Self.repaired(text, results: results)
         let known = knownFigures + results.flatMap { AnswerCheck.amounts(in: $0.detail) + AnswerCheck.amounts(in: $0.sentence) }
-        if AnswerCheck.unsupported(in: text, known: known).isEmpty { return text }
+        if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, AnswerCheck.unsupported(in: text, known: known).isEmpty {
+            return text
+        }
         let sentences = results.filter { $0.chart == nil && $0.source != nil }.map(\.sentence)
         return sentences.isEmpty ? nil : sentences.joined(separator: "\n")
     }

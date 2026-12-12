@@ -195,6 +195,16 @@ struct AskEngineTests {
         }
     }
 
+    /// An empty reply from Apple Intelligence is no answer, after a tool's error too: the keyword reading answers.
+    @Test func anEmptyReplyIsNoAnswer() async throws {
+        let outOfRange = OllamaToolCall(name: "findTransactions", arguments: ["words": "coffee", "minDollars": .number(1e300)])
+        for call in [nil, outOfRange] {
+            let engine = AskEngine(apple: Apple { _, run in if let call { await run(call) }; return " " })
+            let a = try #require(await engine.ask("How much did I earn last month?", insights: insights))
+            #expect(a.provenance == .fallback && a.text == Self.incomeSentence, "\(String(describing: call))")
+        }
+    }
+
     /// A reply with no words takes the sentence of the one tool that answered, a "nothing found" one included. Arithmetic
     /// is never that tool: a figure worked out with `calculate` stays as the model wrote it.
     @Test func aWordlessReplyTakesTheOneAnsweringToolsSentence() async throws {
