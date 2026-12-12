@@ -18,11 +18,13 @@ private final class Gate: Sendable {
     }
 }
 
-/// Ollama as the test scripts it: `api/ps` lists `inMemory`; each load waits at the next gate, if there is one.
+/// Ollama as the test scripts it: `api/ps` lists `inMemory`; each load, and each unload, waits at the next gate for
+/// it, if there is one.
 private final class ScriptedOllama: HTTPTransport {
     private struct State {
         var inMemory: [String] = []
         var gates: [Gate] = []
+        var unloadGates: [Gate] = []
         var sent: [String] = []
         var stopWhileListing = false
         var failLoads = false
@@ -32,6 +34,7 @@ private final class ScriptedOllama: HTTPTransport {
     var sent: [String] { state.withLock { $0.sent } }
     func setInMemory(_ models: [String]) { state.withLock { $0.inMemory = models } }
     func addGate(_ gate: Gate) { state.withLock { $0.gates.append(gate) } }
+    func addUnloadGate(_ gate: Gate) { state.withLock { $0.unloadGates.append(gate) } }
     /// The next `api/ps` is stopped, as Esc in `finances` stops the request it lands on.
     func stopWhileListing() { state.withLock { $0.stopWhileListing = true } }
     func failLoads() { state.withLock { $0.failLoads = true } }
@@ -54,7 +57,11 @@ private final class ScriptedOllama: HTTPTransport {
             let list = models.map { "{\"name\":\"\($0)\"}" }.joined(separator: ",")
             return HTTPResponse(status: 200, data: Data("{\"models\":[\(list)]}".utf8))
         case "/api/generate" where body?["keep_alive"]?.number == 0:
-            state.withLock { $0.sent.append("unload \(model)") }
+            let gate = state.withLock { s in
+                s.sent.append("unload \(model)")
+                return s.unloadGates.isEmpty ? nil : s.unloadGates.removeFirst()
+            }
+            try await gate?.wait()
             return HTTPResponse(status: 200, data: Data("{}".utf8))
         default:
             let (gate, fail) = state.withLock { s in
@@ -206,6 +213,25 @@ struct OllamaHoldTests {
         hold.hold(.ask)
         hold.release(.ask)
         #expect(await eventually { ollama.sent.last == "unload m" && hold.loadedByUs == nil })
+    }
+
+    /// A question starts while the model Finances loaded is being unloaded (the chat closed and opened again). Ollama
+    /// still lists the model, but it's going: it's loaded again, as Finances' own, so the next release unloads it
+    /// rather than leaving the question's reload in memory for Ollama's 20 minutes.
+    @Test func aLoadDuringTheUnloadIsFinancesOwn() async throws {
+        let unload = Gate()
+        ollama.addUnloadGate(unload)
+        hold.hold(.ask)
+        try await hold.load("m")
+        hold.release(.ask)
+        #expect(await eventually { ollama.sent.last == "unload m" })
+        hold.hold(.ask)
+        try await hold.load("m")
+        unload.open()
+        #expect(hold.loadedByUs == "m" && hold.status == .ready("m"))
+        #expect(ollama.sent == ["ps", "load m", "unload m", "ps", "load m"])
+        hold.release(.ask)
+        #expect(await eventually { ollama.sent.count == 6 && ollama.sent.last == "unload m" })
     }
 
     /// Stopped while it loads: nothing failed, so what showed before is put back; Ollama may finish the load, so the

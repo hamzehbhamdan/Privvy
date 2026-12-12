@@ -37,6 +37,8 @@ public final class OllamaHold {
     public private(set) var holders: Set<Holder> = []
     /// The model Finances loaded (one that was already loaded is left as it was).
     public private(set) var loadedByUs: String?
+    /// The model `stop` is unloading: Ollama lists it until the unload lands, but it's going.
+    private var unloading: String?
     /// Run after the model Finances loaded is unloaded while it showed as ready: the runtime checks Ollama again.
     @ObservationIgnored public var afterUnload: @MainActor () async -> Void = {}
     @ObservationIgnored private let client: OllamaClient
@@ -70,14 +72,14 @@ public final class OllamaHold {
         Task { [client] in try? await client.unload(old) }
     }
 
-    /// Loads `model` unless it's already in memory, then shows it ready. A model that was already loaded isn't
-    /// Finances' own, and is left as it was.
+    /// Loads `model` unless it's already in memory (and not being unloaded), then shows it ready. A model that was
+    /// already loaded isn't Finances' own, and is left as it was.
     public func load(_ model: String) async throws {
         let inMemory = (try? await client.loaded()) ?? []
         // Stopped while asking, the list came back empty: going on would load (and later unload) a model something
         // else may have loaded. Only a model Finances loaded itself is ever unloaded.
         try Task.checkCancellation()
-        if !inMemory.contains(model) {
+        if !inMemory.contains(model) || model == unloading {
             do {
                 try await whileBusy(.loading(model)) { [client] in try await client.load(model) }
             } catch {
@@ -118,7 +120,9 @@ public final class OllamaHold {
         OllamaAsk.trace("stop: unloading \(loadedByUs ?? "nothing")")
         guard let m = loadedByUs, holders.isEmpty else { return }
         loadedByUs = nil
+        unloading = m
         try? await client.unload(m)
+        unloading = nil
         if holders.isEmpty, case .ready = status { await afterUnload() }
     }
 }
