@@ -221,11 +221,14 @@ struct CLIRequestHandler: CLIRequestHandling {
         guard sessions.claims.began(connection) else { return Self.failure(request, .other, Message.cancelled) }
         if ollama?.usable == true { sessions.claims.usedEngine(connection) }
         let runtime = app.ollama
+        // The numbers asked about, and whether they're the demo's, are taken once: a demo that starts or ends while the
+        // engine works doesn't relabel the answer or change what its files hold.
+        let insights = app.insights, version = app.insightsVersion, demo = app.isDemo, matcher = app.merchantMatcher
         let wait: AskWait = await withCheckedContinuation { continuation in
             let once = AskOnce(continuation)
             let task = Task { @MainActor in
-                let answer = await model.ask(question, insights: app.insights, version: app.insightsVersion,
-                                             matcher: app.merchantMatcher, local: ollama?.asker(.cli), history: history)
+                let answer = await model.ask(question, insights: insights, version: version,
+                                             matcher: matcher, local: ollama?.asker(.cli), history: history)
                 if sessions.claims.finished(connection) { runtime.release(.cli) }
                 once.resume(.answered(answer))
             }
@@ -242,11 +245,11 @@ struct CLIRequestHandler: CLIRequestHandling {
         // Another question was still being worked out: there's no answer for this one.
         guard let answer else { return Self.failure(request, .other, Message.askFailed) }
         // Nothing could answer: "couldn't answer" is a failure, not an answer. Finances' help text is an answer, "help".
-        guard var out = CLIAnswer(question: question, answer: answer, demo: app.isDemo) else {
+        guard var out = CLIAnswer(question: question, answer: answer, demo: demo) else {
             return Self.failure(request, .other, answer.text)
         }
         if args.wantFiles == true, !answer.exports.isEmpty {
-            let insights = app.insights, demo = app.isDemo, exports = answer.exports
+            let exports = answer.exports
             out.files = await Task.detached { Self.files(for: exports, insights: insights, demo: demo) }.value
             // The main actor was free while the files were made: a Lock in that time stops them too.
             if let refusal = interrupted(request, admittedAt: generation, cancelled: cancelled) { return refusal }
