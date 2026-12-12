@@ -34,6 +34,8 @@ struct CLISpan {
 /// One printed line (or, for prose, one run that may hold newlines).
 struct CLILine {
     var spans: [CLISpan]
+    /// A table's header or row, laid out by its fit: never wrapped.
+    var isTableRow = false
 
     init(_ text: String, _ style: CLIStyle? = nil) { spans = [CLISpan(text, style)] }
     init(spans: [CLISpan]) { self.spans = spans }
@@ -120,7 +122,9 @@ struct CLITable {
                 spans.append(CLISpan(cell, style(c)))
                 if columns[c].align == .left { spans.append(gap) }
             }
-            return CLILine(spans: spans).trimmed()
+            var row = CLILine(spans: spans).trimmed()
+            row.isTableRow = true
+            return row
         }
         return [line(header) { _ in .bold }] + zip(body, rows).map { cells, row in line(cells) { row.styles[$0] } }
     }

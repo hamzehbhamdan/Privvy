@@ -357,7 +357,13 @@ public enum CLIFormat {
 
         if demo { lines.insert(CLILine(demoBanner, .warn), at: 0) }
         // Every run is made safe as it's printed: nothing but line feeds (and, with colour, this tool's own codes)
-        // may reach the terminal as a control character.
-        return lines.map { $0.printed(color: color) }.joined(separator: "\n") + "\n"
+        // may reach the terminal as a control character. In a pane (`width` set) a table keeps its own fit and every
+        // other line wraps at spaces, so no figure in the totals or a note is cut off.
+        return lines.flatMap { line -> [String] in
+            let text = line.printed(color: color)
+            guard let width, !line.isTableRow else { return [text] }
+            return text.split(separator: "\n", omittingEmptySubsequences: false)
+                .flatMap { CLIScreenText.wrap(String($0), to: width) }
+        }.joined(separator: "\n") + "\n"
     }
 }

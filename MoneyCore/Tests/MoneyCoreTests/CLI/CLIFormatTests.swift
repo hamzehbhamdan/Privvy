@@ -551,6 +551,26 @@ struct CLIFormatFitTests {
         for line in colored[start ..< start + table.count] { #expect(CLIScreenText.width(line) <= 61, "\(line)") }
     }
 
+    /// In an 80-column window's pane every line fits: a table by its fit, and the lines that aren't a table (the
+    /// totals, the change, the notes) wrap at spaces, so none of their figures is lost to the pane's clip.
+    @Test(arguments: all.map(\.name))
+    func atWidth61EveryLineFitsAndTheProseIsWhole(_ name: String) throws {
+        let payload = try #require(Self.all.first { $0.name == name }).payload
+        for color in [false, true] {
+            let text = Self.render(payload, width: 61, color: color)
+            for line in text.split(separator: "\n") { #expect(CLIScreenText.width(String(line)) <= 61, "\(line)") }
+        }
+        let prose = [
+            "3 matched from Dec 1, 2025 to Dec 9: spending $12,465.67, income $3,000.00.",
+            "12 matched from Dec 1 to Dec 9: spending $980.00, income $3,000.00.",
+            "Over 3 months, since Sep 9: +$13,456.00 ($110,000.00 to $123,456.00)",
+            "This answer offers a file; run again with --save DIR to save it.",
+        ]
+        let natural = Self.render(payload, width: nil)
+        let joined = Self.render(payload, width: 61).replacingOccurrences(of: "\n", with: " ")
+        for sentence in prose where natural.contains(sentence) { #expect(joined.contains(sentence)) }
+    }
+
     /// The merchant from the review: long enough, with "(pending)", to push every amount out of the pane.
     @Test func aPendingMerchantIsCutAndTheAmountsStay() {
         let text = Self.render(CLILongSamples.payloads[0].payload, width: 61)

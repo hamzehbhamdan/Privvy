@@ -76,17 +76,13 @@ public enum CLISessionText {
         return CLILine("Saved: \(picker.label(row)) \(picker.value(row)).", .good).printed(color: color)
     }
 
-    /// What Ask sent, as lines at most `columns` wide (Inline: one less than the window; Full screen: its pane). An
-    /// answer is prose, so each of its lines is wrapped at spaces, as the terminal would otherwise break it mid-word.
-    /// Anything else is a table: fitted to `columns` (see `CLITable.fit`) and never wrapped, so no row breaks in two.
+    /// What Ask sent, as lines at most `columns` wide (Inline: one less than the window; Full screen: its pane). Prose
+    /// is wrapped at spaces, as the terminal would otherwise break it mid-word; a table is fitted to `columns` (see
+    /// `CLITable.fit`) and never wrapped, so no row breaks in two.
     public static func answer(_ payload: CLIPayload, columns: Int, color: Bool, locale: Locale = .current,
                               now: Date = Date(), timeZone: TimeZone = .current) -> [String] {
-        if case .answer = payload {
-            return lines(CLIFormat.render(payload, as: .table, locale: locale, color: color, now: now,
-                                          timeZone: timeZone)).flatMap { CLIScreenText.wrap($0, to: columns) }
-        }
-        return lines(CLIFormat.render(payload, as: .table, locale: locale, color: color, now: now, timeZone: timeZone,
-                                      width: columns))
+        lines(CLIFormat.render(payload, as: .table, locale: locale, color: color, now: now, timeZone: timeZone,
+                               width: columns))
     }
 
     /// Text as lines, without the line break that ends it.
