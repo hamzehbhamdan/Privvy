@@ -101,9 +101,10 @@ import Testing
         #expect(throws: DeviceSyncError.unsupportedVersion(1)) {
             try JoinCode.parse(try DeviceSyncNearbyLegacyTests.oldCode(pairing))
         }
-        // A sealed bundle of format 1 is refused by version as soon as its manifest is read, before anything opens.
-        let v1Manifest = Data([0x46, 0x53, 0x42, 0x32, 1]) + Data(count: 169)
-        #expect(throws: DeviceSyncError.unsupportedVersion(1)) { try BundleSeal.header(ofManifest: v1Manifest) }
+        // A sealed manifest whose format byte is older than this one's is refused by version as soon as it's read,
+        // before anything opens. (v1 never wrote sealed bundles: this is the format byte's own check.)
+        let olderFormatManifest = Data([0x46, 0x53, 0x42, 0x32, 1]) + Data(count: 169)
+        #expect(throws: DeviceSyncError.unsupportedVersion(1)) { try BundleSeal.header(ofManifest: olderFormatManifest) }
         // What the person reads: pairing with an old code, both devices to update; syncing, the same.
         func say(_ moment: DeviceSyncWording.Moment) -> String {
             DeviceSyncWording.problem(for: DeviceSyncError.unsupportedVersion(1), during: moment, thisDevice: "iPhone",

@@ -98,8 +98,7 @@ final class SimRandom: Sendable {
     func pick<T>(_ options: [T]) -> T { options[int(0...(options.count - 1))] }
 }
 
-/// The store and the state as the last try of a merge found them, for the world's checks.
-/// Whether something ran yet, asked from any thread: the first ask says no, every later one yes.
+/// Whether something ran yet, asked from any thread: `first()` is true the first time it's asked, false after.
 final class SimOnce: Sendable {
     private let done = Mutex(false)
 
@@ -111,6 +110,7 @@ final class SimOnce: Sendable {
     }
 }
 
+/// The store and the state as the last try of a merge found them, for the world's checks.
 final class SimMergeStart: Sendable {
     private let held = Mutex<(BackupPayload, DeviceSyncState)?>(nil)
 
