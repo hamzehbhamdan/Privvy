@@ -27,10 +27,10 @@ public protocol DeviceSyncScreen: AnyObject {
     func stateWasLoaded()
     /// The state file is damaged, or another role's: sync stops until it's turned off and on.
     func stateFileWasFoundDamaged()
-    /// The keyring was saved: where this device stands in its group is worked out again.
+    /// The keyring was saved, or the group's notice: where this device stands in its group is worked out again.
     func groupWasChanged()
-    /// The state changed outside a cycle (a removal, the group's notice, a new pairing): what the screen shows from it
-    /// is worked out again.
+    /// The state changed, in a cycle's commit or outside one (a removal, the group's notice, a new pairing): what the
+    /// screen shows from it is worked out again.
     func stateWasChanged()
 }
 

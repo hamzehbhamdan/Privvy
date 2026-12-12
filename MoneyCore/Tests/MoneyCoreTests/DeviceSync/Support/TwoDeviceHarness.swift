@@ -4,8 +4,9 @@ import Testing
 @testable import MoneyCore
 
 // The two-device simulation: devices, the shared transport, and what the invariants read. Each device runs the app's
-// own `DeviceSyncCoordinator`; the harness mirrors the controller's other steps in `SimWorld` (TwoDeviceWorld.swift). Every build and merge goes through the real `DeviceSyncApply`,
-// `DeviceSyncCodec` and `DeviceSyncExtrasCodec` over a real in-memory store.
+// own `DeviceSyncCoordinator`; the harness mirrors the controller's other steps in `SimWorld` (TwoDeviceWorld.swift).
+// Every build and merge goes through the real `DeviceSyncApply`, `DeviceSyncCodec` and `DeviceSyncExtrasCodec` over a
+// real in-memory store.
 
 /// Something the simulation found wrong. The description names the seed, the step and the operations so far.
 struct SimViolation: Error, CustomStringConvertible {
@@ -107,8 +108,8 @@ final class SimStoreAccess: Sendable {
 
 /// One device as the app runs it for sync: its store (in memory), its extras, sync's files (state, undo copy, journal),
 /// its Keychain (the keyring, and on an iPhone its banks' tokens), its coordinator, and what the controller keeps in
-/// memory (mode, the code it shows, inbox, peer view, the Nearby gate and listener). The coordinator's host and
-/// device: it reads and writes this device's files and keyring.
+/// memory (mode, the code it shows, inbox, peer view, the Nearby gate and listener). The coordinator's host, storage,
+/// screen and transports: it reads and writes this device's files and keyring.
 @MainActor
 final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, DeviceSyncTransports {
     let label: String
@@ -217,7 +218,7 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         core.transports = self
     }
 
-    // MARK: The coordinator's host and device
+    // MARK: The coordinator's host, storage, screen and transports
 
     var isDemo: Bool { false }
 
