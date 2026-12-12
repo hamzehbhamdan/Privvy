@@ -331,7 +331,11 @@ extension DeviceSyncCoordinator {
                 let record = try g.closing(signer: signer, now: environment.now())
                 k.lastRecord = record.encoded()
                 try keyrings.save(k)
-                if publishClose, mode == .iCloud { await transports?.publishClose(record, groupID: g.groupID) }
+                // Never into a group deleted from iCloud: the close would put its record back.
+                if publishClose, mode == .iCloud, let t = transports?.iCloud(evenIfOff: false),
+                   await groupStillInICloud(t) {
+                    try await t.publish(epoch: record.encoded(), groupID: g.groupID)
+                }
                 if mode == .nearby, groupStatus() == .joined, let state {
                     let hello = NearbySessionHello(deviceID: k.identity.deviceID, engineID: state.deviceID, role: role)
                     await transports?.deliverClose(record, group: g, hello: hello)

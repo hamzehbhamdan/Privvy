@@ -105,17 +105,6 @@ extension DeviceSyncController {
 
     // MARK: Off's close
 
-    /// Off on the main, in iCloud (`DeviceSyncCoordinator.leaveGroup`): its close goes up as the group's epoch record,
-    /// through the transport still running, unless sync stopped or the group was deleted from iCloud.
-    func publishClose(_ record: EpochRecord, groupID: Data) async {
-        guard let t = transport ?? ensureTransport(), await core.groupStillInICloud(t) else { return }
-        do {
-            try await t.publish(epoch: record.encoded(), groupID: groupID)
-        } catch {
-            failed(error, in: .group)
-        }
-    }
-
     /// The close on Nearby (`DeviceSyncCoordinator.leaveGroup`), from the main whichever kind it is, best-effort and in
     /// the background so Off never waits on a device that isn't there: on the keys of the epoch it closes, signed
     /// before the keyring goes, to the group's Nearby service. The other device checks it (`SyncGroup.accept`) and

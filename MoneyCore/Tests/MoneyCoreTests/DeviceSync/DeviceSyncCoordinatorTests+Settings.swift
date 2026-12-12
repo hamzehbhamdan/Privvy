@@ -94,7 +94,8 @@ extension DeviceSyncCoordinatorTests {
             await phone.core.turnOff(removeSyncedBanks: removing, keepUndo: !removing, publishClose: removing)
             #expect(phone.keptMode == .off && phone.undoCopyDeletes == deletes + (removing ? [true] : []))
             #expect(queue.failures == 0 && queue.mergeFailures == 0 && !phone.core.iCloudSignedOut)
-            let close: [SimHeard] = removing ? [.closePublished] : []
+            // This device has no iCloud to reach: a close asked for is tried, and fails.
+            let close: [SimHeard] = removing ? [.failed(.group)] : []
             let first: [SimHeard] = close + [.groupWasChanged, .listenerRestarted, .leftICloud, .syncIsTurningOff,
                                              .listenerStopped, .joinsStopped]
             #expect(Array(phone.heard.prefix(first.count)) == first)
@@ -147,11 +148,10 @@ extension DeviceSyncCoordinatorTests {
             main.core.changeOutside { $0.epochSeenIn = ICloudRecords2.hex(g.groupID) }
             main.heard = []
             await main.core.leaveGroup(publishClose: publishing)
-            let close: [SimHeard] = publishing ? [.closePublished] : []
             // The seals are owed, then tried and confirmed at once: each a change to the state, saved.
             let owed: [SimHeard] = [.stateSaved, .stateWasChanged, .stateSaved, .stateWasChanged, .stateSaved,
                                     .stateWasChanged]
-            #expect(main.heard == owed + close + [.stateSaved, .stateWasChanged, .groupWasChanged, .listenerRestarted])
+            #expect(main.heard == owed + [.stateSaved, .stateWasChanged, .groupWasChanged, .listenerRestarted])
             #expect(world.cloud.recovery(of: g.groupID) == nil && main.saved?.iCloudOwed.isEmpty == true)
             let record = try EpochRecord(decoding: try #require(world.cloud.epochRecord(of: g.groupID)))
             #expect((record.kind == .closed) == publishing)

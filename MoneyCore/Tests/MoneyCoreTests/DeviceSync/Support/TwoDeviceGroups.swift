@@ -237,18 +237,6 @@ extension SimWorld {
 
     // MARK: Off's close
 
-    /// The main's close into iCloud (the coordinator's `leaveGroup` asks for it): published as the group's epoch
-    /// record, unless the group is no longer there (the coordinator's `groupStillInICloud`).
-    func publishClose(_ record: EpochRecord, groupID: Data, from d: SimDevice) async {
-        note("\(d.label) closes the group")
-        guard await d.core.groupStillInICloud(d.iCloud) else { return }
-        do {
-            try await d.iCloud.publish(epoch: record.encoded(), groupID: groupID)
-        } catch {
-            await d.recordFailure("publishing the close: \(error)")
-        }
-    }
-
     /// The close on Nearby (the coordinator's `leaveGroup` asks for it): only over a connection that can be made now
     /// (both on Nearby, on the same keys), then the other device's coordinator `receiveEpoch`.
     func deliverClosing(_ record: EpochRecord, from d: SimDevice) async throws {

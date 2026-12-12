@@ -182,10 +182,6 @@ public protocol DeviceSyncICloudSide: AnyObject {
     var iCloudRunning: (any DeviceSyncICloud)? { get }
     /// `t`, made outside iCloud mode for the deletes owed, stops if it's still the one running.
     func stopICloud(_ t: any DeviceSyncICloud)
-    /// The main's close of its group, into iCloud as the group's epoch record through the transport still running;
-    /// never into a group already stopped, nor one deleted from iCloud (it would put its record back). A failure is
-    /// logged.
-    func publishClose(_ record: EpochRecord, groupID: Data) async
 }
 
 /// What a cycle runs on, apart from the state and the keyring: whether the app lets one run, and the reads and writes

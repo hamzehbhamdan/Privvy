@@ -119,7 +119,7 @@ final class SimMergeStart: Sendable {
 enum SimHeard: Equatable {
     case stateSaved, stateWasLoaded, stateFileWasFoundDamaged, groupWasChanged, stateWasChanged, listenerRestarted
     case listenerStopped, syncWasTurnedOn, leftICloud, syncIsTurningOff, syncWasTurnedOff, joinsStopped
-    case closePublished, closeDelivered
+    case closeDelivered
     case failed(DeviceSyncCoordinator.Phase)
     case undoCopyGone, undoNotFinished(savesKeptLanding: Bool), undoWasChanged
     case addRefused(SyncGroupRules.AddRefusal), strayDeviceForgotten, strayBundleIgnored
@@ -824,12 +824,6 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     func leaveICloud() async {
         heard.append(.leftICloud)
         await world?.leaveICloud(self)
-    }
-
-    /// The world's `publishClose` (the iCloud transport's publish, after the coordinator's `groupStillInICloud`).
-    func publishClose(_ record: EpochRecord, groupID: Data) async {
-        heard.append(.closePublished)
-        await world?.publishClose(record, groupID: groupID, from: self)
     }
 
     /// The world's `deliverClosing`: the simulation's Nearby reaches the other device whichever one sends, while both
