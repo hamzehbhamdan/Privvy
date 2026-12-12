@@ -24,10 +24,7 @@ public enum Categorizer {
     public static func categorize(_ txns: [Transaction], rules: [Rule], merchantMap: [MerchantMapping],
                                   incomeHook: IncomeHook? = nil,
                                   liabilityAccountIDs: Set<String> = []) -> CategorizationResult {
-        let ordered = rules.enumerated()
-            .sorted { ($0.element.priority, $0.offset) < ($1.element.priority, $1.offset) }
-            .map(\.element)
-            .map { PreparedRule(rule: $0, merchant: MerchantNormalizer.normalize($0.matchValue)) }
+        let ordered = order(rules).map { PreparedRule(rule: $0, merchant: MerchantNormalizer.normalize($0.matchValue)) }
         var map: [String: CategoryID] = [:]
         for m in merchantMap { map[m.normalizedMerchant] = m.categoryID }
 
@@ -74,6 +71,18 @@ public enum Categorizer {
     }
 
     /// A rule with its merchant text normalized once, so it isn't redone for every transaction.
+    /// The order rules are tried in, first match winning: lower priority number first, and between equal priorities
+    /// the one with the lower id, so the order never depends on how the rules were listed or fetched.
+    public static func order(_ rules: [Rule]) -> [Rule] {
+        rules.sorted { ($0.priority, $0.id.uuidString) < ($1.priority, $1.id.uuidString) }
+    }
+
+    /// The rule that categorizes `t` (`order`), if any. The row's hand-set category, when it has one, still wins over it.
+    public static func winningRule(_ rules: [Rule], for t: Transaction, merchant: String? = nil) -> Rule? {
+        let merchant = merchant ?? MerchantNormalizer.normalize(t)
+        return order(rules).first { matches($0, t, merchant: merchant) }
+    }
+
     private struct PreparedRule {
         var rule: Rule
         var merchant: String

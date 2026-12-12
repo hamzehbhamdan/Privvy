@@ -169,6 +169,25 @@ private func parse(_ s: String) -> TransactionQuery { QueryParser.parse(s, today
         #expect(both.matched == 2 && both.changed == 0 && both.handSet == 1 && both.shadowed == 1)
     }
 
+    /// Between rules of equal priority the preview names the winner `Categorizer` picks (the lower id), whichever order
+    /// the rules are listed in, so "changes N" is what saving does.
+    @Test func previewAndCategorizerAgreeOnATie() throws {
+        let low = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
+        let high = UUID(uuidString: "00000000-0000-0000-0000-000000000002")!
+        let uber = Rule(id: low, matchKind: .merchantContains, matchValue: "uber", categoryID: .travel, priority: 60)
+        let eats = Rule(id: high, matchKind: .merchantContains, matchValue: "uber eats", categoryID: .gifts, priority: 60)
+        let txn = try #require(rows.first { $0.txn.id == "5" }).txn
+        for listed in [[uber, eats], [eats, uber]] {
+            let result = Categorizer.categorize([txn], rules: listed, merchantMap: [])
+            #expect(result.assignments[txn.id]?.0 == .travel)
+            #expect(Categorizer.winningRule(listed, for: txn)?.id == low)
+        }
+        let winner = RulePreview.impact(of: uber, rows: rows.filter { $0.txn.id == "5" }, existing: [eats])
+        #expect(winner.changed == 1 && winner.shadowed == 0)
+        let loser = RulePreview.impact(of: eats, rows: rows.filter { $0.txn.id == "5" }, existing: [uber])
+        #expect(loser.changed == 0 && loser.shadowed == 1)
+    }
+
     @Test func describesConditions() {
         let amount = Rule(matchKind: .amountRange, matchValue: "1000...2000", categoryID: .other)
         #expect(RuleDescriber.condition(amount, accountName: { $0 }) == "Amount from $10.00 to $20.00")

@@ -30,9 +30,10 @@ public struct RuleImpact: Hashable, Sendable {
 }
 
 public enum RulePreview {
-    /// `existing` are the saved rules; a rule with the same id as `rule` is ignored (editing).
+    /// `existing` are the saved rules; a rule with the same id as `rule` is ignored (editing). Which rule wins a row is
+    /// `Categorizer`'s answer over the rules as they'd be saved, so the preview counts what saving does.
     public static func impact(of rule: Rule, rows: [ClassifiedTransaction], existing: [Rule]) -> RuleImpact {
-        let others = existing.filter { $0.id != rule.id && $0.priority <= rule.priority }
+        let saved = Categorizer.order(existing.filter { $0.id != rule.id } + [rule])
         var matched = 0, changed = 0, shadowed = 0, handSet = 0
         var samples: [ClassifiedTransaction] = []
         for r in rows {
@@ -42,7 +43,7 @@ public enum RulePreview {
             samples.append(r)
             if r.txn.userCategoryID != nil {
                 handSet += 1
-            } else if others.contains(where: { Categorizer.matches($0, r.txn, merchant: merchant) }) {
+            } else if Categorizer.winningRule(saved, for: r.txn, merchant: merchant)?.id != rule.id {
                 shadowed += 1
             } else if r.categoryID != rule.categoryID {
                 changed += 1
