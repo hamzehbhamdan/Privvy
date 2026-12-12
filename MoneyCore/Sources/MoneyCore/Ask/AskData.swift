@@ -205,7 +205,6 @@ public struct AskData: Sendable {
         let total = money(s.cents)
         let purchases = s.count == 1 ? "in one purchase" : "across \(count(s.count, "purchase"))"
         var sentence: String
-        var spoken: String? = nil
         if m.certain {
             if s.cents == 0, s.count == 0 {
                 sentence = store ? "I didn't find any purchases at \(name) \(when)." : "You didn't spend anything \(on) \(when)."
@@ -236,10 +235,6 @@ public struct AskData: Sendable {
             if !rest.isEmpty { lines.append("- \(count(rest.count, "more place")): \(money(rest.reduce(0) { $0 + $1.cents }))") }
             sentence = lead + "\n" + lines.joined(separator: "\n") + "\n"
                 + (one ? "" : "That's \(total) in all. ") + "Review the list to make it exact."
-            spoken = "I can't be sure I found every \(name) purchase. At the \(one ? "place" : "places") I matched to \(name) \(when): "
-                + shownPlaces.map { "\($0.name), \(money($0.cents))" }.joined(separator: "; ")
-                + (rest.isEmpty ? "" : "; and \(count(rest.count, "more place")), \(money(rest.reduce(0) { $0 + $1.cents }))")
-                + (one ? "." : ". That's \(total) in all.") + " You can choose the places that count in Finances."
         }
         let note: String? = m.reviewed ? "Your \(name) list" : store && Set(places.map(\.name)).count > 1 ? "Merchants named \(name)" : nil
         let review = AskReview(phrase: p, title: title, name: name, range: r, question: ctx.question, reviewed: m.reviewed)
@@ -254,7 +249,7 @@ public struct AskData: Sendable {
                               review: review),
             detail: "Spending \(on) \(when) (\(r.start.iso) to \(r.end.iso)): \(total) across \(count(s.count, "purchase"))."
                 + (list.isEmpty ? "" : " Places: \(list.joined(separator: "; ")).") + " Answer: \(sentence)",
-            sentence: sentence, range: r, verbatim: true, guess: m.certain ? nil : name, spoken: spoken)
+            sentence: sentence, range: r, verbatim: true, guess: m.certain ? nil : name)
     }
 
     // MARK: Income

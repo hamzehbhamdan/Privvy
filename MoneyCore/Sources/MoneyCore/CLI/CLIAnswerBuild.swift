@@ -2,12 +2,13 @@
 import Foundation
 
 extension CLIAnswer {
-    /// The answer `finances ask` gets for an Ask answer. Nil when nothing could answer: "couldn't answer" goes back as
-    /// an error, not an answer, so nothing reads it as worked out. `files` is empty; the request handler adds them
-    /// when the request asks.
+    /// The answer `finances ask` gets for an Ask answer, in its words alone (`AskAnswer.textAlone`): no list of places
+    /// or questions to tap is shown under it. Nil when nothing could answer: "couldn't answer" goes back as an error,
+    /// not an answer, so nothing reads it as worked out. `files` is empty; the request handler adds them when the
+    /// request asks.
     public init?(question: String, answer a: AskAnswer, demo: Bool) {
         guard let by = a.provenance.answeredBy else { return nil }
-        self.init(demo: demo, question: question, answer: a.text, answeredBy: by,
+        self.init(demo: demo, question: question, answer: a.textAlone, answeredBy: by,
                   sources: a.sources.map { CLISource(title: $0.title, detail: $0.detail, value: $0.value) },
                   followUps: a.followUps,
                   exports: a.exports.map { CLIExportNote(title: $0.title, format: $0.request.format.rawValue) },

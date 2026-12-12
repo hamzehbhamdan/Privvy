@@ -58,8 +58,6 @@ public struct AskResult: Sendable, Identifiable, Equatable {
     public var verbatim = false
     /// When which places count is the app's guess (no reviewed list): the phrase as it reads in a sentence ("coffee").
     public var guess: String? = nil
-    /// For Siri: the same answer without a bulleted list. Nil means `sentence`.
-    public var spoken: String? = nil
     /// A file to offer under the answer (exportData only).
     public var export: AskExport? = nil
 }

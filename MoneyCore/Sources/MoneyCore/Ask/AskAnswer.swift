@@ -32,25 +32,34 @@ public struct AskAnswer: Sendable, Equatable {
     public var note: String? = nil
 }
 
-// MARK: - Siri
+// MARK: - Siri and `finances ask`
 
 extension AskAnswer {
-    /// What Siri says for an answer (nil: there was none). Siri shows nothing under its words, so an answer that made a
-    /// file says to ask in Finances ("download it below" would point at nothing), and help says what Finances can
-    /// answer without pointing at questions to tap.
+    /// What a guess about which places count ends with where its list isn't shown to review.
+    static let choosePlaces = "You can choose the places that count in Finances."
+
+    /// The answer's words where nothing is shown under them (Siri, `finances ask`). Help says what Finances can answer
+    /// without pointing at questions to tap, and a guess about which places count says where they're chosen instead
+    /// of pointing at the list to review ("Review the list to make it exact.").
+    public var textAlone: String {
+        if provenance == .unanswered(help: true) { return AskFallback.topics }
+        if text == SmallTalk.help.reply { return SmallTalk.topics }
+        return text.replacingOccurrences(of: #"Review the list[^.]*\."#, with: Self.choosePlaces, options: .regularExpression)
+    }
+
+    /// What Siri says for an answer (nil: there was none): its words alone (`textAlone`), as sentences. Siri can't
+    /// hand over a file ("download it below" would point at nothing), so an answer that made one says to ask in Finances.
     public static func spoken(_ answer: AskAnswer?) -> String {
         if answer?.exports.isEmpty == false {
             return "I can't give you a file through Siri. Ask for it in Finances, and it'll be there to save or share."
         }
-        if answer?.provenance == .unanswered(help: true) { return AskFallback.topics }
-        if answer?.text == SmallTalk.help.reply { return SmallTalk.topics }
-        let text = speech(answer?.text ?? "")
+        let text = speech(answer?.textAlone ?? "")
         return text.isEmpty ? "I couldn't answer that. Try asking in a different way." : text
     }
 
     /// Answer text for speech: each run of bullet lines becomes one sentence where it stands
     /// ("Rent $1,850 on Dec 10; Netflix $15.49 on Dec 12."), so a line after the list stays after it.
-    public static func speech(_ text: String) -> String {
+    static func speech(_ text: String) -> String {
         var parts: [String] = [], items: [String] = []
         func flush() {
             guard !items.isEmpty else { return }
@@ -70,6 +79,11 @@ extension AskAnswer {
         flush()
         return parts.joined(separator: " ").replacingOccurrences(of: "**", with: "")
     }
+}
+
+extension AskResult {
+    /// What Siri says for this result, as it says an Ask answer made of it (`AskAnswer.spoken`).
+    public var spoken: String { AskAnswer.spoken(AskAnswer(text: sentence, provenance: .computed)) }
 }
 
 // MARK: - Transcript

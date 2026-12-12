@@ -425,6 +425,34 @@ struct AskSiriTests {
             + "worth, and draw charts of them.")
     }
 
+    /// Siri and `finances ask` show no list of places under a guess, so it says where the places are chosen instead of
+    /// pointing at a list to review. The app's words, shown above the list, are unchanged.
+    @Test func aGuessPointsAtNoList() async throws {
+        let guess = AskAnswer(text: AskEngineTests.blueBottleSentence, provenance: .appleModel)
+        #expect(AskAnswer.spoken(guess) == "I can't be sure I found every Blue Bottle purchase. Here's what you spent in the "
+            + "last 67 days at the place I matched to Blue Bottle: Blue Bottle: $55.00. You can choose the places that count in Finances.")
+        // Spending On says the tool's result the same way.
+        #expect(await AskEngineTests.blueBottleGuess().spoken == AskAnswer.spoken(guess))
+        #expect(CLIAnswer(question: "Blue Bottle?", answer: guess, demo: false)?.answer
+            == AskEngineTests.blueBottleSentence.replacingOccurrences(of: "Review the list to make it exact.",
+                                                                      with: "You can choose the places that count in Finances."))
+        // Finding none, and the person's own model naming its guess, point at no list either.
+        let none = await AskToolsTests.data().spending(what: "tea", from: "2026-11-01", to: "2026-11-30").sentence
+        let income = AskToolsTests.data().income(from: "2026-11-01", to: "2026-11-30")
+        let named = try #require(AskEngine(apple: AskEngineTests.noModel).checked(
+            "You spent $55.00 at Blue Bottle and took in $3,000.00 in November.",
+            results: [await AskEngineTests.blueBottleGuess(), income], ownModel: true))
+        for text in [none, named] {
+            #expect(text.contains("Review the list"))
+            let alone = AskAnswer(text: text, provenance: .localModel("gemma4:26b")).textAlone
+            #expect(!alone.contains("Review") && alone.hasSuffix(" You can choose the places that count in Finances."), "\(alone)")
+        }
+        // `finances ask` shows no questions to tap after its help either.
+        let help = try #require(await AskEngine(apple: AskEngineTests.noModel).ask("Tell me a joke", insights: CLIQueriesTests.insights()))
+        #expect(CLIAnswer(question: "Tell me a joke", answer: help, demo: false)?.answer
+            == "I can answer questions about spending, income, upcoming bills, your budget, net worth and balances.")
+    }
+
     @Test func noAnswerSaysSo() {
         #expect(AskAnswer.spoken(nil) == "I couldn't answer that. Try asking in a different way.")
         #expect(AskAnswer.spoken(AskAnswer(text: " ", provenance: .unanswered(help: false)))
