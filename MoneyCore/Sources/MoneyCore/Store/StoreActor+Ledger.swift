@@ -217,6 +217,7 @@ extension StoreActor: LedgerStore {
         }
     }
 
+    /// Dated values: sets the value on `day` (moving it from `replacing` when editing a row's date).
     public func setManualAssetValue(id: UUID, day: DayKey, valueCents: Cents, replacing oldDay: DayKey? = nil) throws {
         try write {
             guard let row = try manualAssetRow(id) else { throw StoreError.notFound("manual asset") }
@@ -231,6 +232,7 @@ extension StoreActor: LedgerStore {
         }
     }
 
+    /// Removes the value on `day`. Refuses to remove the last one.
     public func deleteManualAssetValue(id: UUID, day: DayKey) throws {
         try write {
             guard let row = try manualAssetRow(id) else { throw StoreError.notFound("manual asset") }
@@ -243,6 +245,7 @@ extension StoreActor: LedgerStore {
         }
     }
 
+    /// Renames or changes include-in-net-worth without writing a value.
     public func updateManualAsset(id: UUID, name: String?, includeInNetWorth: Bool?) throws {
         try write {
             guard let row = try manualAssetRow(id) else { throw StoreError.notFound("manual asset") }
@@ -298,6 +301,7 @@ extension StoreActor: LedgerStore {
 
     // MARK: Delete all
 
+    /// Deletes every row. The Keychain is cleared separately.
     public func deleteAll() throws {
         try write { try deleteAllInContext() }
     }

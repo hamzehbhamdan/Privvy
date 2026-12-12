@@ -39,13 +39,11 @@ public protocol SyncStore: Sendable {
     func upsertSnapshots(_ snapshots: [BalanceSnapshot]) async throws
 }
 
-/// Reads and user edits the UI performs. StoreActor implements both protocols.
+/// What `Recompute` and `LedgerPipeline` read and write beyond `SyncStore`. StoreActor implements both protocols; the
+/// screens' edits call StoreActor itself.
 public protocol LedgerStore: Sendable {
     func loadLedger() async throws -> Ledger
 
-    func setTransactionCategory(id: String, categoryID: CategoryID?, note: String?) async throws
-    /// Sets or clears ("") only the note; the category and its source are left as they are.
-    func setTransactionNote(id: String, note: String) async throws
     /// Writes pipeline results (category and source), except to a row whose hand-set category isn't the one in
     /// `handSet` (the ones the results were worked out from; absent means none): it was edited meanwhile, and its edit
     /// gets its own recompute. Nil writes every row.
@@ -53,31 +51,11 @@ public protocol LedgerStore: Sendable {
     func setTransferPairs(_ pairs: [String: String]) async throws
     func setPossibleDuplicates(_ ids: Set<String>) async throws
 
-    func upsertRule(_ rule: Rule) async throws
-    func deleteRule(id: UUID) async throws
-    func upsertMerchantMappings(_ mappings: [MerchantMapping]) async throws
-
-    func updateAccountSettings(id: String, includeInNetWorth: Bool?, isHidden: Bool?) async throws
     func updateAccountHistory(id: String, pending: PendingInclusion, status: HistoryStatus, reliableFrom: DayKey?) async throws
-    func saveHistoryChecks(_ checks: [HistoryCheckResult]) async throws
     func replaceHistoryChecks(_ checks: [HistoryCheckResult], forAccounts accountIDs: Set<String>) async throws
-    func deleteStatementSnapshot(accountID: String, day: DayKey) async throws
 
-    func upsertManualAsset(_ asset: ManualAsset, day: DayKey) async throws
-    func deleteManualAsset(id: UUID) async throws
-    /// Dated values: sets the value on `day` (moving it from `replacing` when editing a row's date).
-    func setManualAssetValue(id: UUID, day: DayKey, valueCents: Cents, replacing oldDay: DayKey?) async throws
-    /// Removes the value on `day`. Refuses to remove the last one.
-    func deleteManualAssetValue(id: UUID, day: DayKey) async throws
-    /// Renames or changes include-in-net-worth without writing a value.
-    func updateManualAsset(id: UUID, name: String?, includeInNetWorth: Bool?) async throws
-
-    func saveBudget(_ plan: BudgetPlan) async throws
     func replaceNetWorthDays(_ days: [NetWorthDay]) async throws
     func loadNetWorthDays() async throws -> [NetWorthDay]
-
-    /// Delete every row. Keychain is cleared separately.
-    func deleteAll() async throws
 }
 
 public enum PlaidEnvironment: String, Codable, Sendable, CaseIterable {

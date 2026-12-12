@@ -351,41 +351,16 @@ private struct EditedBeforeCategorizing: LedgerStore, SyncStore {
     }
 
     func loadLedger() async throws -> Ledger { try await base.loadLedger() }
-    func setTransactionCategory(id: String, categoryID: CategoryID?, note: String?) async throws {
-        try await base.setTransactionCategory(id: id, categoryID: categoryID, note: note)
-    }
-    func setTransactionNote(id: String, note: String) async throws { try await base.setTransactionNote(id: id, note: note) }
     func setTransferPairs(_ pairs: [String: String]) async throws { try await base.setTransferPairs(pairs) }
     func setPossibleDuplicates(_ ids: Set<String>) async throws { try await base.setPossibleDuplicates(ids) }
-    func upsertRule(_ rule: Rule) async throws { try await base.upsertRule(rule) }
-    func deleteRule(id: UUID) async throws { try await base.deleteRule(id: id) }
-    func upsertMerchantMappings(_ mappings: [MerchantMapping]) async throws { try await base.upsertMerchantMappings(mappings) }
-    func updateAccountSettings(id: String, includeInNetWorth: Bool?, isHidden: Bool?) async throws {
-        try await base.updateAccountSettings(id: id, includeInNetWorth: includeInNetWorth, isHidden: isHidden)
-    }
     func updateAccountHistory(id: String, pending: PendingInclusion, status: HistoryStatus, reliableFrom: DayKey?) async throws {
         try await base.updateAccountHistory(id: id, pending: pending, status: status, reliableFrom: reliableFrom)
     }
-    func saveHistoryChecks(_ checks: [HistoryCheckResult]) async throws { try await base.saveHistoryChecks(checks) }
     func replaceHistoryChecks(_ checks: [HistoryCheckResult], forAccounts accountIDs: Set<String>) async throws {
         try await base.replaceHistoryChecks(checks, forAccounts: accountIDs)
     }
-    func deleteStatementSnapshot(accountID: String, day: DayKey) async throws {
-        try await base.deleteStatementSnapshot(accountID: accountID, day: day)
-    }
-    func upsertManualAsset(_ asset: ManualAsset, day: DayKey) async throws { try await base.upsertManualAsset(asset, day: day) }
-    func deleteManualAsset(id: UUID) async throws { try await base.deleteManualAsset(id: id) }
-    func setManualAssetValue(id: UUID, day: DayKey, valueCents: Cents, replacing oldDay: DayKey?) async throws {
-        try await base.setManualAssetValue(id: id, day: day, valueCents: valueCents, replacing: oldDay)
-    }
-    func deleteManualAssetValue(id: UUID, day: DayKey) async throws { try await base.deleteManualAssetValue(id: id, day: day) }
-    func updateManualAsset(id: UUID, name: String?, includeInNetWorth: Bool?) async throws {
-        try await base.updateManualAsset(id: id, name: name, includeInNetWorth: includeInNetWorth)
-    }
-    func saveBudget(_ plan: BudgetPlan) async throws { try await base.saveBudget(plan) }
     func replaceNetWorthDays(_ days: [NetWorthDay]) async throws { try await base.replaceNetWorthDays(days) }
     func loadNetWorthDays() async throws -> [NetWorthDay] { try await base.loadNetWorthDays() }
-    func deleteAll() async throws { try await base.deleteAll() }
 
     func beginItemSync(_ itemID: String, mode: SyncMode) async -> SyncMode? { await base.beginItemSync(itemID, mode: mode) }
     func endItemSync(_ itemID: String) async { await base.endItemSync(itemID) }
