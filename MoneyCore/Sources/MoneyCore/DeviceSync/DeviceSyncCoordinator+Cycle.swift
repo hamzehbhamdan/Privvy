@@ -1,6 +1,6 @@
 import Foundation
 
-/// A cycle on this device: whether one may run, and the merge of what arrived.
+/// A cycle on this device: whether one may run, its steps in order, and the merge of what arrived.
 extension DeviceSyncCoordinator {
     /// What a merge of the bundles that arrived came to.
     public enum MergeOutcome: Sendable {
@@ -25,6 +25,53 @@ extension DeviceSyncCoordinator {
         guard let host, let cycleHost, cycleHost.appMayRunCycle, !stateDamaged,
               DeviceSyncPolicy.mayExchange(isDemo: host.isDemo, mode: mode) else { return false }
         return true
+    }
+
+    /// One cycle, with the gate held (the cycle queue runs it), while a cycle may run with the state loaded. A keyring
+    /// that couldn't be read (a locked iPhone) is read again; an apply cut short (the app quit mid-merge) is settled
+    /// before anything reads the stamps; once the files can be read, the bundles held for the unlock are queued again.
+    /// Then, with an exchange or a send asked for, the transport's step: iCloud's (`sendThroughICloud` while this
+    /// device may upload, then the deletes owed, at most once a minute), the iPhone's Nearby exchange with the Mac (its
+    /// reply queued), or the Mac's listener (`listen`). Last, what arrived is merged, unless the cycle was cut short.
+    @discardableResult
+    public func runCycle(_ work: DeviceSyncWork) async -> MergeOutcome {
+        guard canRun, loadState() != nil else { return .nothing }
+        if !keyringIsRead {
+            reloadKeyring()
+            screen?.groupWasChanged()
+            transports?.restartListener()
+        }
+        do {
+            guard try await settle() else { return .nothing }
+        } catch {
+            screen?.failed(error, in: .merge)
+            return .nothing
+        }
+        cycleHost?.requeueHeldForUnlock()
+        if work.anyExchange || work.send {
+            switch (mode, role) {
+            case (.iCloud, _):
+                // iCloud keeps a copy only in a group (alone or joined), never while waiting to join or to be set up
+                // again; what it fetches merges only from a member (`takeICloudBundles`).
+                if SyncGroupRules.mayUpload(groupStatus(), mode: .iCloud), let t = transports?.iCloud(evenIfOff: false),
+                   await sendThroughICloud(t, work), work.anyExchange {
+                    screen?.offerOldCopies()
+                }
+                await settleICloudDeletes(now: false)
+            case (.nearby, .phone):
+                switch await exchangeWithMac(anyExchange: work.anyExchange) {
+                case .success(let reply?)?: cycleHost?.queueBundle(reply, header: nil)
+                case .failure(let error)?: screen?.exchangeFailed(error, userStarted: work.userStarted)
+                case .success(nil)?, nil: break
+                }
+            case (.nearby, .mac):
+                if work.anyExchange { await listen() }
+            default:
+                break
+            }
+        }
+        guard cycleHost?.arrivedBundles.isEmpty == false, !Task.isCancelled else { return .nothing }
+        return await mergeArrived()
     }
 
     /// An apply that was cut short (the app stopped in the middle of a merge) is finished or taken back, whichever
@@ -90,6 +137,7 @@ extension DeviceSyncCoordinator {
             }
             let result: DeviceSyncApplyResult
             do {
+                try await cycleHost.mergeWillTry()
                 result = try await DeviceSyncApply.mergeAndApply(remote, state: snapshot, io: cycleHost.io(since: seq),
                                                                  now: environment.now())
             } catch {

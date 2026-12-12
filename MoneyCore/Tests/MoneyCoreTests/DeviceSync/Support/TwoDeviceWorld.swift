@@ -82,6 +82,10 @@ final class SimWorld: @unchecked Sendable {
     var duringQuiescence: (() async throws -> Void)?
     /// The Mac a Nearby exchange under way aims at (`nearbyExchange`).
     var reaching: SimDevice?
+    /// The iPhone's cycle runs it (`nearbyExchange`), not a test calling a step directly: then, drawn as it went
+    /// through (`listenerSession`), whether the Mac merged first, and whether it merges at all or quits first.
+    var inNearbyCycle = false
+    var afterExchange: (macFirst: Bool, macMerges: Bool)?
 
     init(seed: UInt64, faults: Faults = Faults()) async throws {
         self.seed = seed
@@ -342,16 +346,17 @@ final class SimWorld: @unchecked Sendable {
         return takes
     }
 
-    /// The coordinator's `mergeArrived`, then what the controller does with a merge: the bundles taken are let go (or
-    /// held for the unlock). Each try starts with an edit that may land before its store write (`editDuringMerge`)
-    /// and a look at the store and the state as they were, for the checks. A merge that fails stops the run.
+    /// The cycle a delivery asks for: the coordinator's `runCycle` with a merge to do, which merges what arrived (the
+    /// bundles taken are let go, or held for the unlock). Each try starts with an edit that may land before its store
+    /// write (`editDuringMerge`) and a look at the store and the state as they were, for the checks. A merge that fails
+    /// stops the run.
     @discardableResult
     func mergeArrived(_ d: SimDevice) async throws -> DeviceSyncMerged? {
-        try await merging(d) { await d.core.mergeArrived() }
+        try await merging(d) { await d.core.runCycle(DeviceSyncWork(merge: true)) }
     }
 
-    /// `step`, a step of `d`'s that merges what arrived once at most (`mergeArrived`, or one that ends with it), with
-    /// what `mergeArrived` says of the merge.
+    /// `step`, a step of `d`'s that merges what arrived once at most (`runCycle`, or one that ends with a merge), with
+    /// what its merge came to.
     @discardableResult
     func merging(_ d: SimDevice, _ step: () async throws -> DeviceSyncCoordinator.MergeOutcome) async throws
         -> DeviceSyncMerged? {
@@ -402,19 +407,29 @@ final class SimWorld: @unchecked Sendable {
         return admitted
     }
 
-    /// The iPhone's Nearby cycle (its coordinator's `exchangeWithMac`, `anyExchange`) reaching `m`'s listener
-    /// (`listenerSession`), then both merges (in either order). False when nothing was exchanged or the exchange didn't
-    /// go through.
+    /// The iPhone's Nearby cycle (its coordinator's `runCycle`, an exchange) reaching `m`'s listener
+    /// (`listenerSession`, where the Mac may merge first, and the iPhone may quit before it merges), then the Mac's merge
+    /// if it comes second. False when nothing was exchanged or the exchange didn't go through.
     @discardableResult
     func nearbyExchange(_ p: SimDevice, _ m: SimDevice) async throws -> Bool {
         guard await p.mode == .nearby else { return false }
         reaching = m
-        let outcome = await p.core.exchangeWithMac(anyExchange: true)
-        reaching = nil
+        inNearbyCycle = true
+        afterExchange = nil
+        await MainActor.run { p.exchanged = nil }
+        defer {
+            reaching = nil
+            inNearbyCycle = false
+        }
+        try await merging(p) { await p.core.runCycle(DeviceSyncWork(exchange: true)) }
+        if await !p.appMayRunCycle {
+            await MainActor.run { p.appMayRunCycle = true }
+            await p.dropInbox(except: [])
+            note("\(p.label) quit before merging")
+        }
         let failures = await p.takeFailures()
         if !failures.isEmpty { throw fail("\(p.label) has steps that failed: \(failures)") }
-        let reply: DeviceSyncBundle?
-        switch outcome {
+        switch await p.exchanged {
         case nil:
             if await p.core.takeSnapshot() == nil {
                 Issue.record(Comment(rawValue: "seed \(seed): \(p.label) can't load its state to exchange"))
@@ -432,17 +447,12 @@ final class SimWorld: @unchecked Sendable {
                 }
             }
             return false
-        case .success(let b)?: reply = b
+        case .success?:
+            break
         }
-        let phoneMerges = !rng.chance(faults.loseDelivery / 2)
-        let macMerges = !rng.chance(faults.loseDelivery / 2)
-        // The controller queues the Mac's bundle for the merge.
-        if let reply { await p.enqueue(reply) }
-        let macFirst = macMergesFirst ?? rng.chance(0.5)
-        if macFirst, macMerges { try await mergeArrived(m) }
-        if phoneMerges { try await mergeArrived(p) } else { await p.dropInbox(except: []); note("\(p.label) quit before merging") }
-        if !macFirst, macMerges { try await mergeArrived(m) }
-        if !macMerges { await m.dropInbox(except: []); note("\(m.label) quit before merging") }
+        guard let after = afterExchange else { throw fail("\(p.label)'s exchange went through without the Mac") }
+        if !after.macFirst, after.macMerges { try await mergeArrived(m) }
+        if !after.macMerges { await m.dropInbox(except: []); note("\(m.label) quit before merging") }
         return true
     }
 
@@ -453,6 +463,8 @@ final class SimWorld: @unchecked Sendable {
     /// coordinator lets the iPhone in (`admitPhone`), makes its reply (`macOutgoing`) and takes the iPhone's bundle
     /// (`receiveFromPhone`), which the controller queues for the merge. It may drop before the hello or after the reply
     /// was made, the Mac keeping the iPhone's bundle or not. Not gone through: `SimDropped`, as a connection failure.
+    /// Gone through in the iPhone's cycle, what each does next is drawn here, and a Mac that merges first does so here,
+    /// while the iPhone's cycle waits for the reply.
     func listenerSession(_ p: SimDevice, keys: NearbySessionKeys, hello: NearbySessionHello,
                          outgoing: Data) async throws -> (NearbySessionHello, Data) {
         guard let m = reaching, await listens(m, on: keys) else {
@@ -487,23 +499,27 @@ final class SimWorld: @unchecked Sendable {
         note("\(p.label) and \(m.label) swapped bundles")
         let replyData = try c.phone.open(c.mac.seal(kind: NearbyInner.Kind.bundle, reply)).body
         if let b = await m.core.receiveFromPhone(heard, mineData) { await m.enqueue(b) }
+        guard inNearbyCycle else { return (answer, replyData) }
+        // What each does next: the iPhone may quit before it merges the reply (its cycle may not run on, and the world
+        // drops what it queued), the Mac before it merges the iPhone's bundle, and either may merge first.
+        let phoneMerges = !rng.chance(faults.loseDelivery / 2)
+        let macMerges = !rng.chance(faults.loseDelivery / 2)
+        let macFirst = macMergesFirst ?? rng.chance(0.5)
+        afterExchange = (macFirst, macMerges)
+        if !phoneMerges { await MainActor.run { p.appMayRunCycle = false } }
+        if macFirst, macMerges { try await mergeArrived(m) }
         return (answer, replyData)
     }
 
     // MARK: iCloud
 
-    /// One iCloud cycle, as the controller's runs it: the coordinator's `sendThroughICloud` while this device may upload
-    /// (with `fetch`, an exchange: the fetch and its epoch records first), then the deletes still owed in iCloud
-    /// (`settleICloudDeletes`, at most once a minute), then the merge of what arrived. A step that failed stops the run.
+    /// One iCloud cycle: the coordinator's `runCycle` with a send (with `fetch`, an exchange: the fetch and its epoch
+    /// records first), then the merge of what arrived. A step that failed stops the run.
     func iCloudCycle(_ d: SimDevice, fetch: Bool = true) async throws {
         guard await d.mode == .iCloud else { return }
-        if SyncGroupRules.mayUpload(await d.core.groupStatus(), mode: .iCloud) {
-            await d.core.sendThroughICloud(d.iCloud, DeviceSyncWork(exchange: fetch, send: true))
-        }
-        await d.core.settleICloudDeletes(now: false)
+        try await merging(d) { await d.core.runCycle(DeviceSyncWork(exchange: fetch, send: true)) }
         let failures = await d.takeFailures()
         if !failures.isEmpty { throw fail("\(d.label)'s iCloud cycle has steps that failed: \(failures)") }
-        if await !d.inbox.isEmpty { try await mergeArrived(d) }
     }
 
     func flushCloud() {

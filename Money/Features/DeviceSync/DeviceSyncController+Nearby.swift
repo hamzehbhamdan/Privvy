@@ -14,16 +14,6 @@ private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 extension DeviceSyncController: DeviceSyncTransports {
     // MARK: iPhone
 
-    /// The iPhone's Nearby cycle (`DeviceSyncCoordinator.exchangeWithMac`): the Mac's bundle is queued for the merge;
-    /// a failure is the queue's to count and, for Sync now, worded.
-    func exchangeWithMac(_ work: DeviceSyncWork) async {
-        switch await core.exchangeWithMac(anyExchange: work.anyExchange) {
-        case .success(let reply?)?: inbox.append(Inbound(bundle: reply, waiter: nil))
-        case .failure(let error)?: exchangeFailed(error, userStarted: work.userStarted)
-        case .success(nil)?, nil: break
-        }
-    }
-
     func exchange(keys: NearbySessionKeys, hello: NearbySessionHello, outgoing: Data) async throws
         -> (NearbySessionHello, Data) {
         try await NearbyClient.exchange(keys: keys, endpoint: NearbyTLS.endpoint(keys), hello: hello, outgoing: outgoing,

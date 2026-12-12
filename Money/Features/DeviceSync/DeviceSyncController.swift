@@ -389,8 +389,8 @@ final class DeviceSyncController {
 
     // MARK: One cycle
 
+    /// One cycle (`DeviceSyncCoordinator.runCycle`), shown as syncing while it runs.
     private func cycle(_ work: DeviceSyncWork) async {
-        guard core.canRun, core.loadState() != nil else { return }
         isSyncing = true
         filesReadThisCycle = false
         filesUnreadableThisCycle = false
@@ -400,32 +400,7 @@ final class DeviceSyncController {
             // so it doesn't flicker while a merge keeps failing.
             if filesReadThisCycle, !filesUnreadableThisCycle, lastProblem == Self.filesUnavailableMessage { clearProblem() }
         }
-        // A keyring that couldn't be read (a locked iPhone) is read again.
-        if !core.keyringIsRead { reloadGroup() }
-        // An apply cut short (the app quit mid-merge) is settled before anything reads the stamps.
-        guard await settle() else { return }
-        // Unlocked now: what was merged while locked is merged again, so the folders it couldn't take come in.
-        if !heldForUnlock.isEmpty, !DeviceSyncExtras.filesLocked {
-            inbox.insert(contentsOf: heldForUnlock, at: 0)
-            heldForUnlock = []
-        }
-        if work.anyExchange || work.send {
-            switch (mode, role) {
-            // iCloud keeps a copy only in a group (alone or joined), never while waiting to join or to be set up
-            // again; what it fetches merges only from a member (`takeICloudBundles`).
-            case (.iCloud, _):
-                // After one that fetched, the old copies this device can't read are offered for deletion.
-                if SyncGroupRules.mayUpload(groupStatus, mode: .iCloud), let t = ensureTransport(),
-                   await core.sendThroughICloud(t, work), work.anyExchange {
-                    noteOldCopies(t)
-                }
-                await core.settleICloudDeletes(now: false)
-            case (.nearby, .phone): await exchangeWithMac(work)
-            case (.nearby, .mac): if work.anyExchange { await core.listen() }
-            default: break
-            }
-        }
-        if !inbox.isEmpty, !Task.isCancelled { await core.mergeArrived() }
+        await core.runCycle(work)
     }
 
     /// A cycle's bundle was made (`DeviceSyncCoordinator.buildBundle`): the side files were read, and a set-aside or

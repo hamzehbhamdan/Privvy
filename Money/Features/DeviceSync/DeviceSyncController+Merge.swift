@@ -17,7 +17,7 @@ extension DeviceSyncController: DeviceSyncCycleHost {
         (inbox + heldForUnlock).contains { $0.header == header }
     }
 
-    func queueICloudBundle(_ bundle: DeviceSyncBundle, header: BundleHeader?) {
+    func queueBundle(_ bundle: DeviceSyncBundle, header: BundleHeader?) {
         inbox.append(Inbound(bundle: bundle, waiter: nil, header: header))
     }
 
@@ -98,7 +98,7 @@ extension DeviceSyncController {
     }
 
     /// Merged while the phone was locked: the place lists and statement formats in it couldn't be taken. The bundles
-    /// taken stay unacknowledged, held for a merge again once the phone is unlocked (`cycle` puts them back), so a newer
+    /// taken stay unacknowledged, held for a merge again once the phone is unlocked (`requeueHeldForUnlock`), so a newer
     /// edit of the other device's waiting in them isn't missed; their deliveries don't wait meanwhile. If the app stops
     /// first, iCloud delivers them again at the next launch.
     func holdForUnlock(upTo count: Int) {
@@ -113,15 +113,10 @@ extension DeviceSyncController {
         log.info("merged while locked, held count \(heldCount)")
     }
 
-    /// Settles an apply that was cut short, if there's one (`DeviceSyncCoordinator.settle`). False if sync can't go on
-    /// (it couldn't be read, or the apply couldn't be settled yet: the failure is logged).
-    func settle() async -> Bool {
-        do {
-            return try await core.settle()
-        } catch {
-            failed(error, in: .merge)
-            return false
-        }
+    func requeueHeldForUnlock() {
+        guard !heldForUnlock.isEmpty, !DeviceSyncExtras.filesLocked else { return }
+        inbox.insert(contentsOf: heldForUnlock, at: 0)
+        heldForUnlock = []
     }
 
     /// The real reads and writes, for `DeviceSyncApply`. Writes of the state go through the save chain, with any change

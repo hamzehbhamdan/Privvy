@@ -55,11 +55,11 @@ extension DeviceSyncController {
 
     // MARK: The old copy
 
-    /// After a fetch on the main: groups other than its own that hold bundles in iCloud are a copy it can't read (a
+    /// After an exchange on the main: groups other than its own that hold bundles in iCloud are a copy it can't read (a
     /// fresh setup without the recovery key), offered for deletion, unless the person already kept them this run. An
     /// old group after a restore is offered as that instead.
-    func noteOldCopies(_ t: ICloudTransport) {
-        guard isMain, let g = keyring?.group else { return }
+    func offerOldCopies() {
+        guard isMain, let g = keyring?.group, let t = transport else { return }
         if case .afterRestore? = oldCopyPrompt { return }
         let unreadable = t.unreadableGroups(current: g.groupID).subtracting(oldCopiesKept)
         let prompt: OldCopyPrompt? = unreadable.isEmpty ? nil : .unreadable(unreadable)

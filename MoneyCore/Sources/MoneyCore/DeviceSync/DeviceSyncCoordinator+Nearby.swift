@@ -35,7 +35,7 @@ extension DeviceSyncCoordinator {
     /// does, to fetch the Mac's changes. Nothing is exchanged before it's joined. Gone through, the bundle counts as
     /// sent (`peerView`), the cycle host hears of it, and the Mac's bundle comes back if it's the one the Mac's hello
     /// names. Nil when nothing was tried; the error when the exchange failed.
-    public func exchangeWithMac(anyExchange: Bool) async -> Result<DeviceSyncBundle?, Error>? {
+    func exchangeWithMac(anyExchange: Bool) async -> Result<DeviceSyncBundle?, Error>? {
         guard SyncGroupRules.mayExchange(groupStatus()), let k = keyring, let g = k.group, let transports else {
             return nil
         }

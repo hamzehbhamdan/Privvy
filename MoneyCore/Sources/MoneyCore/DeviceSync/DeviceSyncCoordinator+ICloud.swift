@@ -222,7 +222,7 @@ extension DeviceSyncCoordinator {
                     continue
                 }
                 if takesICloudBundle(b) {
-                    cycleHost.queueICloudBundle(b, header: opened.header)
+                    cycleHost.queueBundle(b, header: opened.header)
                 } else {
                     t.consume(header)
                 }

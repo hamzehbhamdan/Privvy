@@ -124,7 +124,7 @@ extension DeviceSyncCoordinator {
             peerView = DeviceSyncPeerView()
         }
         iCloudRun.fetched = true
-        for bundle in others where bundle.role != role { cycleHost?.queueICloudBundle(bundle, header: nil) }
+        for bundle in others where bundle.role != role { cycleHost?.queueBundle(bundle, header: nil) }
         if cycleHost?.arrivedBundles.isEmpty == false { await mergeArrived() }
         reloadKeyring()
         transports?.restartListener()

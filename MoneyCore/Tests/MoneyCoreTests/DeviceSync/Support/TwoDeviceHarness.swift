@@ -99,18 +99,6 @@ final class SimRandom: Sendable {
     func pick<T>(_ options: [T]) -> T { options[int(0...(options.count - 1))] }
 }
 
-/// Whether something ran yet, asked from any thread: `first()` is true the first time it's asked, false after.
-final class SimOnce: Sendable {
-    private let done = Mutex(false)
-
-    func first() -> Bool {
-        done.withLock { ran in
-            defer { ran = true }
-            return !ran
-        }
-    }
-}
-
 /// A Nearby exchange that didn't go through (unreachable, dropped, or refused), as a connection failure would.
 struct SimDropped: Error {}
 
@@ -432,6 +420,14 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     /// Kept for the world's checks of a merge (`SimWorld.merging`); the simulation keeps no merge backoff.
     func mergeEnded(_ outcome: DeviceSyncCoordinator.MergeOutcome) async { mergeOutcome = outcome }
     var mergeOutcome: DeviceSyncCoordinator.MergeOutcome?
+
+    /// The simulation's cycles keep no backoffs and are never Sync now: the world reads how the exchange ended.
+    func exchangeFailed(_ error: Error, userStarted: Bool) { exchanged = .failure(error) }
+    /// How the iPhone's last Nearby exchange ended (`exchangeWentThrough`, `exchangeFailed`); nil if none was tried.
+    var exchanged: Result<Void, Error>?
+
+    /// The simulation's zone holds no copy of another group to offer.
+    func offerOldCopies() {}
 
     /// The person's "Add?" on the main, as the controller asks it: refused without asking when the coordinator's
     /// `checkAdd` says so, and otherwise the person says Add.
@@ -755,31 +751,31 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     func holdsICloudBundle(_ header: BundleHeader) -> Bool { (queued + heldForUnlock).contains { $0.header == header } }
 
-    func queueICloudBundle(_ bundle: DeviceSyncBundle, header: BundleHeader?) { queued.append((bundle, header)) }
+    func queueBundle(_ bundle: DeviceSyncBundle, header: BundleHeader?) { queued.append((bundle, header)) }
 
     /// As the controller's: the bundles merged while locked are kept, to merge again after the unlock. The simulation's
-    /// runs have no locked folders (only a test sets `lockedFolders`), so none is held there and no unlock merges them
-    /// again.
+    /// runs have no locked folders (only a test sets `lockedFolders`), so none is held there.
     func holdForUnlock(upTo n: Int) {
         heldForUnlock.append(contentsOf: queued.prefix(n))
         queued.removeFirst(min(n, queued.count))
     }
 
-    /// This device's reads and writes, the state saved through the coordinator's `commitNow`. While the world runs a
-    /// merge (`mergeAttempt` set), each attempt (one io) starts with the world's step, once, before its first read.
+    /// As the controller's, with no folder locked standing for the unlock.
+    func requeueHeldForUnlock() {
+        guard !heldForUnlock.isEmpty, lockedFolders.isEmpty else { return }
+        queued.insert(contentsOf: heldForUnlock, at: 0)
+        heldForUnlock = []
+    }
+
+    /// While the world runs a merge (`mergeAttempt` set), each try starts with the world's step.
+    func mergeWillTry() async throws { try await mergeAttempt?() }
+
+    /// This device's reads and writes, the state saved through the coordinator's `commitNow`.
     func io(since seq: Int) -> DeviceSyncIO {
         var io: DeviceSyncIO = self.io
         io.saveState = { @MainActor [weak self] s in
             guard let self else { throw CancellationError() }
             try await self.core.commitNow(s, since: seq)
-        }
-        if let attempt = mergeAttempt {
-            let read = io.readJournal
-            let once = SimOnce()
-            io.readJournal = {
-                if once.first() { try await attempt() }
-                return try await read()
-            }
         }
         return io
     }
@@ -797,7 +793,10 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     func recoverySeals(saved: Bool) { heard.append(.recoverySeals(saved: saved)) }
 
     /// An exchange went through: the problem line clears, as the controller's does.
-    func exchangeWentThrough() { problem = nil }
+    func exchangeWentThrough() {
+        problem = nil
+        exchanged = .success(())
+    }
 
     /// What the world does at the start of each attempt of a merge it runs; nil outside one.
     private(set) var mergeAttempt: (@Sendable () async throws -> Void)?

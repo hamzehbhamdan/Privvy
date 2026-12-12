@@ -1,0 +1,78 @@
+import Foundation
+import Testing
+@testable import MoneyCore
+
+/// The coordinator's cycle, its steps in order, from a known state to the next.
+extension DeviceSyncCoordinatorTests {
+    /// A cycle runs only while one may. It reads a keyring that couldn't be read first. Bundles held for the unlock stay
+    /// held while a folder is locked; once none is, they go back in the queue and the same cycle merges them.
+    @Test func runCycleReadsTheKeyringThenMergesWhatWasHeldOnceUnlocked() async throws {
+        let (phone, first) = try await Self.bundleFromTheMac()
+        let merge = DeviceSyncWork(merge: true)
+        phone.enqueue(first)
+        guard case .merged = await phone.core.runCycle(merge) else {
+            Issue.record("the first sync wasn't merged")
+            return
+        }
+        var bundle = first
+        bundle.createdAt = first.createdAt.addingTimeInterval(60)
+        phone.lockedFolders = ["placelist/"]
+        phone.enqueue(bundle)
+        guard case .merged = await phone.core.runCycle(merge) else {
+            Issue.record("not merged while locked")
+            return
+        }
+        #expect(phone.inbox.isEmpty && phone.heldForUnlock.count == 1)
+        guard case .nothing = await phone.core.runCycle(merge) else {
+            Issue.record("merged again while still locked")
+            return
+        }
+        #expect(phone.heldForUnlock.count == 1)
+
+        phone.lockedFolders = []
+        phone.appMayRunCycle = false
+        guard case .nothing = await phone.core.runCycle(merge) else {
+            Issue.record("ran while a cycle may not")
+            return
+        }
+        #expect(phone.heldForUnlock.count == 1)
+        phone.appMayRunCycle = true
+
+        phone.core.keyringRead = .failure(DeviceSyncError.filesUnavailable)
+        phone.heard = []
+        guard case .merged(_, let remote, let taken) = await phone.core.runCycle(merge) else {
+            Issue.record("the held bundle wasn't merged after the unlock")
+            return
+        }
+        #expect(remote.createdAt == bundle.createdAt && taken == 1)
+        #expect(phone.inbox.isEmpty && phone.heldForUnlock.isEmpty)
+        #expect(phone.core.keyringIsRead && phone.heard.prefix(2) == [.groupWasChanged, .listenerRestarted])
+    }
+
+    /// The transport's step comes only with an exchange or a send asked for. The iPhone's Nearby exchange that fails
+    /// is the screen's to word and merges nothing; the Mac's exchange starts its listener on the group's keys.
+    @Test func runCycleTakesTheTransportStepOnlyWhenAskedTo() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.nearby)
+        let phone = world.phone, mac = world.mac
+        phone.exchanged = nil
+        await phone.core.runCycle(DeviceSyncWork(merge: true))
+        #expect(phone.exchanged == nil)
+        // No Mac to reach: the exchange fails as a dropped connection.
+        guard case .nothing = await phone.core.runCycle(DeviceSyncWork(exchange: true)) else {
+            Issue.record("merged after a failed exchange")
+            return
+        }
+        guard case .failure(let error)? = phone.exchanged else {
+            Issue.record("the failure wasn't heard")
+            return
+        }
+        #expect(error is SimDropped && phone.inbox.isEmpty)
+
+        mac.stopListener()
+        await mac.core.runCycle(DeviceSyncWork(send: true))
+        #expect(mac.listenerKeys == nil)
+        await mac.core.runCycle(DeviceSyncWork(exchange: true))
+        let g = try #require(mac.core.keyring?.group)
+        #expect(mac.listenerKeys?.psk == NearbySessionKeys(group: g).psk)
+    }
+}

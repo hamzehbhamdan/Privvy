@@ -124,6 +124,11 @@ public protocol DeviceSyncScreen: AnyObject {
     /// A merge of what arrived ended in `outcome` (never `.nothing`): what the screen says of it (the problem line, the
     /// first sync's message), and the merge's own backoff.
     func mergeEnded(_ outcome: DeviceSyncCoordinator.MergeOutcome) async
+    /// The iPhone's Nearby exchange with the Mac failed in a cycle: whether it counts and when it's tried again (the
+    /// cycle queue's backoff), and, for Sync now (`userStarted`), what went wrong in words.
+    func exchangeFailed(_ error: Error, userStarted: Bool)
+    /// An iCloud exchange went through: the main offers the old copies there that it can't read for deletion.
+    func offerOldCopies()
 }
 
 /// This device's transports, as the group's keys change: its Nearby side and its iCloud side.
@@ -197,15 +202,21 @@ public protocol DeviceSyncCycleHost: AnyObject {
     func finishInbox(upTo count: Int)
     /// A bundle with this header is queued for the merge or held for the unlock: it isn't opened again.
     func holdsICloudBundle(_ header: BundleHeader) -> Bool
-    /// A member's bundle opened from iCloud, queued for the merge with its header. With none, nothing of iCloud's moves
-    /// once it's merged (a restore's, opened under the old group).
-    func queueICloudBundle(_ bundle: DeviceSyncBundle, header: BundleHeader?)
+    /// A bundle queued for the merge: a member's opened from iCloud, with its header, or one with none, of which nothing
+    /// of iCloud's moves once it's merged (the Mac's reply over Nearby, or a restore's, opened under the old group).
+    func queueBundle(_ bundle: DeviceSyncBundle, header: BundleHeader?)
     /// A fetch from iCloud ended, with `error` if it failed (logged already): the problem line words it for Sync now
     /// (`userStarted`), or clears; a fetch that went through learns the account deletes are owed in.
     func fetchedFromICloud(_ error: Error?, userStarted: Bool) async
     /// The first `count` arrived bundles were merged while locked folders couldn't be read: they're kept,
     /// unacknowledged, to be merged again once the iPhone is unlocked, and their deliveries stop waiting.
     func holdForUnlock(upTo count: Int)
+    /// At the start of a cycle: once the files can be read (the iPhone was unlocked), the bundles held for the unlock
+    /// go back to the front of the queue, to be merged again.
+    func requeueHeldForUnlock()
+    /// Each try of a merge starts here, just before it reads anything. The simulation starts each try with its own
+    /// step; the app has nothing to do (the default).
+    func mergeWillTry() async throws
     /// The store, the extras, the undo copy and the journal as `DeviceSyncApply` reads and writes them for one step of a
     /// cycle, the state saved through `commitNow(_:since: seq)`. Each read or write keeps the isolation it's made with:
     /// the files' are made off the main actor.
@@ -221,6 +232,10 @@ public protocol DeviceSyncCycleHost: AnyObject {
     /// What the cycles learned is forgotten: their backoffs, the listener's failures, a sign-out from iCloud, another
     /// device seen syncing.
     func cyclesStartAfresh()
+}
+
+extension DeviceSyncCycleHost {
+    public func mergeWillTry() async throws {}
 }
 
 /// What differs from one device or run to another: the clock, new keys and IDs, and the name a group lists this
