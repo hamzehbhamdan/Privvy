@@ -167,6 +167,12 @@ public struct MerchantMatchCache: Codable, Sendable, Equatable {
     /// "ollama:gemma4:26b"). Missing means Apple Intelligence, which was the only model before these were kept.
     public private(set) var judges: [String: String] = [:]
     public private(set) var describers: [String: String] = [:]
+    /// phrase key -> merchant key -> the day the model was asked about it and gave no verdict (the call failed, or
+    /// the answer left it out). Not asked again for `retryAfterDays`; plain matching decides meanwhile.
+    public private(set) var unanswered: [String: [String: DayKey]] = [:]
+
+    /// Days before a merchant the model couldn't judge for a phrase is asked about again.
+    public static let retryAfterDays = 7
 
     /// The model id for answers recorded before models were told apart.
     public static let appleModel = "apple"
@@ -181,6 +187,7 @@ public struct MerchantMatchCache: Codable, Sendable, Equatable {
         titles = try c.decodeIfPresent([String: String].self, forKey: .titles) ?? [:]
         judges = try c.decodeIfPresent([String: String].self, forKey: .judges) ?? [:]
         describers = try c.decodeIfPresent([String: String].self, forKey: .describers) ?? [:]
+        unanswered = try c.decodeIfPresent([String: [String: DayKey]].self, forKey: .unanswered) ?? [:]
     }
 
     // MARK: The model's answers
@@ -191,6 +198,7 @@ public struct MerchantMatchCache: Codable, Sendable, Equatable {
         let p = MerchantMatch.key(phrase)
         verdicts[p] = nil
         judges[p] = nil
+        unanswered[p] = nil
     }
 
     /// Forgets what kind of place these merchants are, so they're described again.
@@ -224,11 +232,20 @@ public struct MerchantMatchCache: Codable, Sendable, Equatable {
     }
 
     /// Candidates the model hasn't judged for this phrase yet. A reviewed phrase needs no verdict for merchants on
-    /// the person's list.
-    public func unjudged(_ phrase: String, _ candidates: [MerchantCandidate]) -> [MerchantCandidate] {
+    /// the person's list. With `today`, the ones to ask about now: a merchant the model gave no verdict for in the
+    /// last `retryAfterDays` is left out, so a phrase it can't judge costs one wait, not one per question.
+    public func unjudged(_ phrase: String, _ candidates: [MerchantCandidate], today: DayKey? = nil) -> [MerchantCandidate] {
         let p = MerchantMatch.key(phrase)
         let known = verdicts[p] ?? [:], mine = lists[p] ?? [:]
-        return candidates.filter { known[$0.key] == nil && mine[$0.key] == nil }
+        let waiting = today.map { t in (unanswered[p] ?? [:]).filter { $0.value.adding(days: Self.retryAfterDays) > t } } ?? [:]
+        return candidates.filter { known[$0.key] == nil && mine[$0.key] == nil && waiting[$0.key] == nil }
+    }
+
+    /// Notes that the model was asked about these merchants for a phrase on `day` and gave no verdict.
+    public mutating func noVerdict(_ phrase: String, _ keys: [String], on day: DayKey) {
+        let p = MerchantMatch.key(phrase)
+        guard !p.isEmpty else { return }
+        for k in keys where verdicts[p]?[k] == nil { unanswered[p, default: [:]][k] = day }
     }
 
     /// Records the model's verdicts for one phrase: merchant key -> matches. Merchants it gave no verdict for
@@ -237,6 +254,8 @@ public struct MerchantMatchCache: Codable, Sendable, Equatable {
         let p = MerchantMatch.key(phrase)
         guard !p.isEmpty, !answers.isEmpty else { return }
         verdicts[p, default: [:]].merge(answers) { _, new in new }
+        for k in answers.keys { unanswered[p]?[k] = nil }
+        if unanswered[p]?.isEmpty == true { unanswered[p] = nil }
         // The phrase keeps the name of the person's own model once it has judged it: Apple Intelligence (Siri, or a
         // question asked with Ollama off) only fills in merchants that are new since. Switching models judges again.
         if model != Self.appleModel { judges[p] = model }
@@ -292,7 +311,7 @@ public struct MerchantMatchCache: Codable, Sendable, Equatable {
         return Set(candidates.filter { known[$0.key] == true }.map(\.key))
     }
 
-    public mutating func removeAll() { kinds = [:]; verdicts = [:]; lists = [:]; titles = [:] }
+    public mutating func removeAll() { kinds = [:]; verdicts = [:]; lists = [:]; titles = [:]; unanswered = [:] }
 }
 
 extension SpendingSummary {

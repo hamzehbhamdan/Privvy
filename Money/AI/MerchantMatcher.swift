@@ -76,11 +76,11 @@ actor MerchantMatcher: MerchantMatching {
             }
             // A bigger model knows brands by name, so it judges from what's already known about each merchant
             // without waiting to describe them first.
-            let todo = store.cache.unjudged(phrase, candidates)
+            let todo = store.cache.unjudged(phrase, candidates, today: .today())
             if !todo.isEmpty { await judge(phrase, Array(todo.prefix(Self.maxPerOllamaQuestion)), engine: engine) }
             return current(for: phrase, among: candidates)
         }
-        let todo = store.cache.unjudged(phrase, candidates)
+        let todo = store.cache.unjudged(phrase, candidates, today: .today())
         if !todo.isEmpty, ai {
             let now = Array(todo.prefix(Self.maxPerQuestion))
             await describe(now)
@@ -195,7 +195,9 @@ actor MerchantMatcher: MerchantMatching {
         }
     }
 
-    /// Asks for a yes or no per merchant for `phrase`, a batch at a time, saving after each.
+    /// Asks for a yes or no per merchant for `phrase`, a batch at a time, saving after each. A merchant it gets no
+    /// verdict for (the call failed, or the answer left it out) is noted, so the next question doesn't wait for it
+    /// again (`MerchantMatchCache.noVerdict`): plain matching decides for it until it's asked again in a week.
     private func judge(_ phrase: String, _ list: [MerchantCandidate], engine: AIEngine = .apple) async {
         let size = engine.isOllama ? OllamaSorting.judgeBatch : Self.batchSize
         var tried = Set<String>()
@@ -209,8 +211,8 @@ actor MerchantMatcher: MerchantMatching {
             case .ollama(let model):
                 answers = await OllamaSorting.judge(phrase, batch, kinds: store.cache.kinds, model: model)
             }
-            guard let answers else { continue }
-            store.cache.record(phrase, answers, by: engine.id)
+            if let answers { store.cache.record(phrase, answers, by: engine.id) }
+            store.cache.noVerdict(phrase, batch.map(\.key).filter { answers?[$0] == nil }, on: .today())
             store.save()
         }
     }

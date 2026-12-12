@@ -132,6 +132,34 @@ import Testing
         #expect(cache == MerchantMatchCache())
     }
 
+    /// A merchant the model couldn't give a verdict for (the call failed, or the answer left it out) isn't asked about
+    /// again for a week: until then it counts by plain matching, every time. Ask eval: "subscriptions" spent about
+    /// 3 minutes judging on each of three runs, because nothing was kept from batches that failed.
+    @Test func aMerchantTheModelCouldntJudgeWaitsAWeek() throws {
+        let list = [candidate("Starbucks"), candidate("Corner Bean Coffee"), candidate("Olive Garden")]
+        let day = DayKey(2026, 12, 10)
+        var cache = MerchantMatchCache()
+        cache.noVerdict("coffee", [list[1].key, list[2].key], on: day)
+        // Not asked again the same week...
+        #expect(cache.unjudged("coffee", list, today: day) == [list[0]])
+        #expect(cache.unjudged("coffee", list, today: day.adding(days: 6)) == [list[0]])
+        // ...but asked again after it, and other phrases aren't affected.
+        #expect(cache.unjudged("coffee", list, today: day.adding(days: 7)).count == 3)
+        #expect(cache.unjudged("gas", list, today: day).count == 3)
+        // Meanwhile plain matching decides for them: "Corner Bean Coffee" counts, the same each time.
+        let plain = MerchantMatch.plain("coffee", in: cache.unjudged("coffee", list))
+        #expect(cache.match("coffee", list, fallback: plain).counted == [list[1].key])
+        // A verdict replaces it; asking again from scratch (a recheck, another model) forgets it.
+        cache.record("coffee", [list[1].key: true])
+        #expect(cache.unjudged("coffee", list, today: day) == [list[0]])
+        cache.clearVerdicts("coffee")
+        #expect(cache.unjudged("coffee", list, today: day).count == 3)
+        // Kept in the file.
+        cache.noVerdict("gas", [list[0].key], on: day)
+        let back = try JSONDecoder().decode(MerchantMatchCache.self, from: JSONEncoder().encode(cache))
+        #expect(back == cache && back.unjudged("gas", list, today: day).count == 2)
+    }
+
     @Test func aReviewedListIsExactlyWhatCounts() throws {
         let list = [candidate("Corner Bean Coffee"), candidate("Starbucks"), candidate("Coffee Bean Market"),
                     candidate("Blue Bottle"), candidate("Olive Garden")]
