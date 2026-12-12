@@ -500,8 +500,7 @@ final class AppModel {
     /// Full foreground sync, from the Sync button in Accounts (and after linking). Scheduled syncs run in the background.
     func refresh() async {
         guard !isSyncing else { return }
-        if isDemo { show("Demo data doesn't sync."); return }
-        if banksLiveOnPhone || AppProfile.isSyncTest {
+        if !isDemo, banksLiveOnPhone || AppProfile.isSyncTest {
             // The Mac's banks come from the iPhone: sync with it instead of Plaid. The sync test profile never talks
             // to Plaid on either device, so its Sync is the other device's.
             isSyncing = true
@@ -509,16 +508,12 @@ final class AppModel {
             await deviceSync.syncNow()
             return
         }
-        guard let engine else {
-            show(PlaidClientError.missingCredentials(mode.environment ?? .production).localizedDescription)
-            return
-        }
+        guard let engine = plaid(demo: "Demo data doesn't sync.") else { return }
         isSyncing = true
         defer { isSyncing = false }
         let report = await pipeline.refresh(engine, mode: .full)
-        let failed = report.outcomes.filter { if case .success = $0.result { false } else { true } }
-        if let first = failed.first {
-            show("\(first.institutionName): \(message(for: first.result))")
+        if let problem = problem(in: report) {
+            show(problem)
         } else if report.newTransactions > 0 {
             show("\(report.newTransactions) new transactions")
         }
@@ -527,23 +522,34 @@ final class AppModel {
 
     /// Settings: download every linked account's full history again and rebuild from it. Slow, so it only runs on request.
     func resyncAllHistory() async {
-        guard !isSyncing else { return }
-        if isDemo { show("Demo data doesn't sync."); return }
-        if banksLiveOnPhone { show("Do this on your iPhone."); return }
-        guard let engine else {
-            show(PlaidClientError.missingCredentials(mode.environment ?? .production).localizedDescription)
-            return
-        }
-        guard ledger.items.contains(where: { !$0.isImported }) else { show("No linked accounts to download."); return }
+        guard !isSyncing, let engine = plaid(demo: "Demo data doesn't sync.") else { return }
+        guard hasLinkedItems else { show("No linked accounts to download."); return }
         isSyncing = true
         defer { isSyncing = false }
         let report = await pipeline.refresh(engine, mode: .rebuild)
-        let failed = report.outcomes.filter { if case .success = $0.result { false } else { true } }
-        if let first = failed.first {
-            show("\(first.institutionName): \(message(for: first.result))")
-        } else {
-            show("All history downloaded again")
+        show(problem(in: report) ?? "All history downloaded again")
+    }
+
+    /// The Plaid engine for a bank action, or nil after saying why it can't run here: a demo (in `demo`'s words), the
+    /// Mac while the iPhone holds the banks, the Keychain (`keychain`: linking, which keeps a sign-in) or missing keys.
+    private func plaid(demo: String, keychain: Bool = false) -> SyncEngine? {
+        if isDemo || isBuildingDemo { show(demo); return nil }
+        if !plaidHere { show("Do this on your iPhone."); return nil }
+        if keychain && !keychainUsable {
+            show("Finances can't use the Keychain right now, so it can't keep a bank connection. Restart your \(Device.noun) and try again.")
+            return nil
         }
+        guard let engine else { show(Self.missingKeys); return nil }
+        return engine
+    }
+
+    /// Real data comes only from Plaid Production, so its keys are the ones missing.
+    private static let missingKeys = PlaidClientError.missingCredentials(.production).localizedDescription
+
+    /// The first bank a sync didn't bring up to date, and why.
+    private func problem(in report: SyncReport) -> String? {
+        report.outcomes.first { if case .success = $0.result { false } else { true } }
+            .map { "\($0.institutionName): \(message(for: $0.result))" }
     }
 
     /// The last reset of each account this session, for its Account history page.
@@ -568,13 +574,7 @@ final class AppModel {
 
     /// Settings → Account history: downloads one account's history again (`SyncEngine.resetAccount`) and rebuilds.
     func resetAccount(_ account: Account) async {
-        guard !isSyncing else { return }
-        if isDemo { show("Demo data doesn't sync."); return }
-        if banksLiveOnPhone { show("Do this on your iPhone."); return }
-        guard let engine else {
-            show(PlaidClientError.missingCredentials(mode.environment ?? .production).localizedDescription)
-            return
-        }
+        guard !isSyncing, let engine = plaid(demo: "Demo data doesn't sync.") else { return }
         let before = accountCoverage()[account.id] ?? AccountCoverage(accountID: account.id)
         isSyncing = true
         defer { isSyncing = false }
@@ -655,23 +655,7 @@ final class AppModel {
     }
 
     private func runLink(updateItemID: String?) async {
-        guard !isLinking else { return }
-        if isDemo || isBuildingDemo {
-            show("End the demo in Settings to link a real bank.")
-            return
-        }
-        if !plaidHere {
-            show("Do this on your iPhone.")
-            return
-        }
-        guard keychainUsable else {
-            show("Finances can't use the Keychain right now, so it can't keep a bank connection. Restart your \(Device.noun) and try again.")
-            return
-        }
-        guard let engine else {
-            show(PlaidClientError.missingCredentials(mode.environment ?? .production).localizedDescription)
-            return
-        }
+        guard !isLinking, let engine = plaid(demo: "End the demo in Settings to link a real bank.", keychain: true) else { return }
         isLinking = true
         defer { isLinking = false }
         do {
@@ -716,10 +700,7 @@ final class AppModel {
             case .here:
                 try await store.deleteItem(id: id)
             case .atPlaid:
-                guard let engine else {
-                    show(PlaidClientError.missingCredentials(mode.environment ?? .production).localizedDescription)
-                    return
-                }
+                guard let engine else { show(Self.missingKeys); return }
                 try await engine.removeItem(id: id)
             }
             // The other device removes it too (never for the demo's banks).
@@ -1179,7 +1160,7 @@ final class AppModel {
         }
         let engine = self.engine
         if !linked.isEmpty && engine == nil {
-            show(stopped(PlaidClientError.missingCredentials(mode.environment ?? .production).localizedDescription))
+            show(stopped(Self.missingKeys))
             return
         }
         do {
