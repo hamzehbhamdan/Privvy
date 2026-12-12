@@ -99,6 +99,18 @@ final class SimRandom: Sendable {
 }
 
 /// The store and the state as the last try of a merge found them, for the world's checks.
+/// Whether something ran yet, asked from any thread: the first ask says no, every later one yes.
+final class SimOnce: Sendable {
+    private let done = Mutex(false)
+
+    func first() -> Bool {
+        done.withLock { ran in
+            defer { ran = true }
+            return !ran
+        }
+    }
+}
+
 final class SimMergeStart: Sendable {
     private let held = Mutex<(BackupPayload, DeviceSyncState)?>(nil)
 
@@ -109,7 +121,8 @@ final class SimMergeStart: Sendable {
     }
 }
 
-/// What a coordinator told its device: a state save asked of its storage, a screen hook, a listener restart.
+/// What a device heard: a state save the coordinator asked of its storage, a screen hook, a listener restart (asked
+/// by the coordinator, or by the harness's own steps).
 enum SimHeard: Equatable {
     case stateSaved, stateWasLoaded, stateFileWasFoundDamaged, groupWasChanged, stateWasChanged, listenerRestarted
 }
@@ -142,8 +155,8 @@ final class SimStoreAccess: Sendable {
 
 /// One device as the app runs it for sync: its store (in memory), its extras, sync's files (state, undo copy, journal),
 /// its Keychain (the keyring, and on an iPhone its banks' tokens), its coordinator (with the mode), and what the
-/// controller keeps in memory (the code it shows, inbox, peer view, the Nearby gate and listener). The coordinator's host, storage,
-/// screen and transports: it reads and writes this device's files and keyring.
+/// controller keeps in memory (the code it shows, inbox, peer view, the Nearby gate and listener). The coordinator's
+/// host, storage, screen and transports: it reads and writes this device's files and keyring.
 @MainActor
 final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, DeviceSyncTransports, DeviceSyncCycleHost {
     let label: String
@@ -223,7 +236,8 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     let seed: UInt64?
     /// Each of sync's files counts its writes, so the secrets check reads only what changed.
     private(set) var versions: [SimFile: Int] = [:]
-    /// What the coordinator told this device's storage, screen and transports, in order. Tests clear it.
+    /// What this device's storage, screen and transports were told, in order: by the coordinator, and the listener
+    /// restarts the harness's own steps make. Tests clear it.
     var heard: [SimHeard] = []
 
     /// The store's last export, and an edit that lands just before its next write. The store is read and written off
@@ -261,7 +275,8 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     // MARK: The coordinator's host, storage, screen and transports
 
-    var isDemo: Bool { false }
+    /// A demo never syncs. False unless a test says otherwise.
+    var isDemo = false
 
     func readStateFile() -> DeviceSyncStateRead? { saved.map { .loaded($0) } ?? .missing }
 
@@ -442,7 +457,7 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
                                  keyring: MemorySyncKeyringStore(try keyring.load()), vault: vault)
         try await twin.fillStore(with: try await export())
         await twin.restore(extras: extras, saved: saved, undo: undo, journal: journal, mode: mode, gate: gate,
-                           peerView: peerView, inbox: inbox, skew: skew, backup: backup)
+                           peerView: peerView, inbox: inbox, heldForUnlock: heldForUnlock, skew: skew, backup: backup)
         await twin.restoreGroup(canHoldBankLinks: canHoldBankLinks, inbox2: inbox2,
                                 changeToken: changeToken, listenerKeys: listenerKeys, problem: problem,
                                 uploadedIn: uploadedIn, epochPublishedIn: epochPublishedIn, identities: identities,
@@ -456,7 +471,8 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     private func restore(extras: [String: Data], saved: DeviceSyncState?, undo: UndoCopy?, journal: DeviceSyncJournal?,
                          mode: DeviceSyncMode, gate: NearbyPeerGate, peerView: DeviceSyncPeerView,
-                         inbox: [DeviceSyncBundle], skew: TimeInterval, backup: BackupPayload?) {
+                         inbox: [DeviceSyncBundle], heldForUnlock: [DeviceSyncBundle], skew: TimeInterval,
+                         backup: BackupPayload?) {
         self.extras = extras
         self.saved = saved
         self.undo = undo
@@ -465,6 +481,7 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         self.gate = gate
         self.peerView = peerView
         self.inbox = inbox
+        self.heldForUnlock = heldForUnlock
         self.skew = skew
         self.backup = backup
     }
@@ -518,14 +535,15 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     func finishInbox(upTo n: Int) { inbox.removeFirst(min(n, inbox.count)) }
 
-    /// As the controller's: the bundles merged while locked are kept, to merge again after the unlock.
+    /// As the controller's: the bundles merged while locked are kept, to merge again after the unlock. The simulation
+    /// has no locked folders, so none is held and no unlock merges them again.
     func holdForUnlock(upTo n: Int) {
         heldForUnlock.append(contentsOf: inbox.prefix(n))
         inbox.removeFirst(min(n, inbox.count))
     }
 
     /// This device's reads and writes, the state saved through the coordinator's `commitNow`. While the world runs a
-    /// merge (`mergeAttempt` set), each attempt starts with the world's step, before its first read.
+    /// merge (`mergeAttempt` set), each attempt (one io) starts with the world's step, once, before its first read.
     func io(since seq: Int) -> DeviceSyncIO {
         var io: DeviceSyncIO = self.io
         io.saveState = { @MainActor [weak self] s in
@@ -534,8 +552,9 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         }
         if let attempt = mergeAttempt {
             let read = io.readJournal
+            let once = SimOnce()
             io.readJournal = {
-                try await attempt()
+                if once.first() { try await attempt() }
                 return try await read()
             }
         }

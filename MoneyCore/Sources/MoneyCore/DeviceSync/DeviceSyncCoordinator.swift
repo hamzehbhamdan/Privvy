@@ -56,13 +56,12 @@ public protocol DeviceSyncCycleHost: AnyObject {
     var arrivedBundles: [DeviceSyncBundle] { get }
     /// The first `count` arrived bundles are done with (merged, or replaced by the one merged): let go.
     func finishInbox(upTo count: Int)
-    /// The first `count` were merged while the phone was locked: kept to merge again once it's unlocked.
-    func holdForUnlock(upTo count: Int)
     /// The store, the extras, the undo copy and the journal as `DeviceSyncApply` reads and writes them for one step of a
     /// cycle, the state saved through `commitNow(_:since: seq)`. Each read or write keeps the isolation it's made with:
     /// the files' are made off the main actor.
     func io(since seq: Int) -> DeviceSyncIO
-    /// A merge's store write was refused (an edit was saved meanwhile): it's worked out again from a fresh export.
+    /// Something was saved here while a merge was worked out (an edit or an extra), so nothing was written: it's worked
+    /// out again from a fresh export.
     func mergeWillBeRedone()
 }
 

@@ -4,15 +4,15 @@ import Foundation
 extension DeviceSyncCoordinator {
     /// What a merge of the bundles that arrived came to.
     public enum MergeOutcome: Sendable {
-        /// Nothing was merged: a cycle can't run now, the state can't be loaded, or no bundle counts (the arrived ones
-        /// were let go).
+        /// Nothing was merged: a cycle can't run now, the task was cancelled, the state can't be loaded, or no bundle
+        /// counts (the arrived ones were let go).
         case nothing
         /// Merged and applied, from `remote`. The first `taken` arrived bundles are done with.
         case merged(DeviceSyncMerged, remote: DeviceSyncBundle, taken: Int)
         /// The merge failed: the bundles stay queued, and are tried again on the next cycle. If the store was written,
         /// the journal brings everything else in line first.
         case failed(Error)
-        /// An edit was saved while each of five tries was worked out: put off.
+        /// Something was saved here (an edit or an extra) while each of five tries was worked out: put off.
         case putOff
     }
 
@@ -27,8 +27,8 @@ extension DeviceSyncCoordinator {
 
     /// Merges the one bundle that counts (the bound device's newest; before binding, the newest or first) and applies
     /// it, through `DeviceSyncApply` (undo copy, journal, store, state, extras, in that order). Worked out again from a
-    /// fresh export if an edit was saved meanwhile, so it's never overwritten. With no bundle that counts, the arrived
-    /// ones are let go.
+    /// fresh export if something was saved here meanwhile (an edit or an extra), so it's never overwritten. With no
+    /// bundle that counts, the arrived ones are let go.
     public func mergeArrived() async -> MergeOutcome {
         for _ in 1...5 {
             guard canRun, !Task.isCancelled, let cycleHost, let (snapshot, seq) = takeSnapshot() else { return .nothing }

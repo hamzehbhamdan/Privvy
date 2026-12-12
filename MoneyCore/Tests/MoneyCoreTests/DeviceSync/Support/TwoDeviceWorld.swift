@@ -344,7 +344,8 @@ final class SimWorld {
         }
         let outcome = await d.core.mergeArrived()
         await d.setMergeAttempt(nil)
-        await d.disarmEdit()
+        // An edit is meant for a try's write: one armed before a merge that never tried stays for the next write.
+        if start.value != nil { await d.disarmEdit() }
         for line in await d.takeMergeNotes() { note(line) }
         switch outcome {
         case .nothing, .putOff:

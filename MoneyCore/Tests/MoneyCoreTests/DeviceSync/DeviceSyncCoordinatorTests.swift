@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 @testable import MoneyCore
 
@@ -565,10 +566,102 @@ struct DeviceSyncCoordinatorTests {
         #expect(after.transactions.contains { $0.id == "txn-2" })
     }
 
+    /// A merge that throws (here the store write fails): `.failed`, the bundle kept, the store as it was; the next
+    /// merge goes through. Something saved here before every one of five tries: `.putOff`, each try redone, the bundle
+    /// kept, and every edit kept.
+    @Test func mergeArrivedFailsOrIsPutOffAndKeepsTheBundle() async throws {
+        let (phone, bundle) = try await Self.bundleFromTheMac()
+        phone.enqueue(bundle)
+        phone.landEditBeforeNextWrite { _ in throw DeviceSyncError.filesUnavailable }
+        guard case .failed = await phone.core.mergeArrived() else { Issue.record("not failed"); return }
+        #expect(phone.inbox.count == 1)
+        #expect(try await !phone.export().transactions.contains { $0.id == "txn-2" })
+        guard case .merged = await phone.core.mergeArrived() else { Issue.record("not merged after a failure"); return }
+        #expect(try await phone.export().transactions.contains { $0.id == "txn-2" })
+
+        let (other, next) = try await Self.bundleFromTheMac()
+        other.enqueue(next)
+        let notes = SimNotes()
+        other.setMergeAttempt {
+            let text = notes.next()
+            await other.landEditBeforeNextWrite { store in try await store.setTransactionNote(id: "txn-1", note: text) }
+        }
+        guard case .putOff = await other.core.mergeArrived() else { Issue.record("not put off"); return }
+        other.setMergeAttempt(nil)
+        #expect(other.takeMergeNotes() == Array(repeating: "iPhone A merge redone: an edit landed", count: 5))
+        #expect(other.inbox.count == 1 && other.saved?.firstSyncAt == nil)
+        let after = try await other.export()
+        #expect(after.transactions.first { $0.id == "txn-1" }?.note == "Test note 5")
+        #expect(!after.transactions.contains { $0.id == "txn-2" })
+    }
+
+    /// No cycle runs in a demo. One the app stops between tries (an edit made the first one redo it) ends with nothing
+    /// merged: the bundle kept, the edit kept.
+    @Test func aMergeStopsInADemoOrOnceTheAppStopsCycles() async throws {
+        let (phone, bundle) = try await Self.bundleFromTheMac()
+        phone.enqueue(bundle)
+        phone.isDemo = true
+        #expect(!phone.core.canRun)
+        guard case .nothing = await phone.core.mergeArrived() else { Issue.record("merged in a demo"); return }
+        #expect(phone.inbox.count == 1)
+        phone.isDemo = false
+        #expect(phone.core.canRun)
+
+        phone.setMergeAttempt {
+            await phone.landEditBeforeNextWrite { store in try await store.setTransactionNote(id: "txn-1", note: "Test note") }
+            await MainActor.run { phone.appMayRunCycle = false }
+        }
+        guard case .nothing = await phone.core.mergeArrived() else { Issue.record("merged once stopped"); return }
+        phone.setMergeAttempt(nil)
+        #expect(phone.takeMergeNotes() == ["iPhone A merge redone: an edit landed"])
+        #expect(!phone.core.canRun && phone.inbox.count == 1 && phone.saved?.firstSyncAt == nil)
+        let after = try await phone.export()
+        #expect(after.transactions.first { $0.id == "txn-1" }?.note == "Test note")
+        #expect(!after.transactions.contains { $0.id == "txn-2" })
+    }
+
+    /// An iPhone with sync on (Nearby) and a bank, and the Mac's first bundle, with an import of its own (`txn-2`).
+    private static func bundleFromTheMac() async throws -> (SimDevice, DeviceSyncBundle) {
+        let time = SimTime()
+        let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: time)
+        let mac = try SimDevice(label: "Mac A", role: .mac, deviceID: "sim-mac-a", time: time)
+        try await phone.bootstrap()
+        try await mac.bootstrap()
+        var p = try await phone.export()
+        p.items.append(Item(id: "item-1", institutionName: "Test Bank"))
+        p.accounts.append(Account(id: "acct-1", itemID: "item-1", name: "Test Checking", kind: .depository))
+        p.transactions.append(Transaction(id: "txn-1", accountID: "acct-1", day: DayKey(2026, 1, 1),
+                                          amountCents: Cents(100), name: "Test Coffee"))
+        try await phone.fillStore(with: p)
+        var m = try await mac.export()
+        m.items.append(Item(id: "import:1", institutionName: "Test Import"))
+        m.accounts.append(Account(id: "acct-2", itemID: "import:1", name: "Test Card", kind: .credit))
+        m.transactions.append(Transaction(id: "txn-2", accountID: "acct-2", day: DayKey(2026, 1, 2),
+                                          amountCents: Cents(200), name: "Test Grocer"))
+        try await mac.fillStore(with: m)
+        let prepared = try await DeviceSyncApply.prepare(mac.loadState(), io: mac.io, now: time.clock)
+        mac.saveState(prepared.state)
+        phone.setMode(.nearby)
+        _ = phone.loadState()
+        return (phone, prepared.bundle)
+    }
+
     /// The two states encode alike: memory holds what the file holds.
     private func same(_ a: DeviceSyncState?, _ b: DeviceSyncState?) -> Bool {
         let e = JSONEncoder()
         e.outputFormatting = .sortedKeys
         return a != nil && (try? e.encode(a)) == (try? e.encode(b))
+    }
+}
+
+/// "Test note 1", "Test note 2", …, from any thread.
+private final class SimNotes: Sendable {
+    private let count = Mutex(0)
+
+    func next() -> String {
+        count.withLock { n in
+            n += 1
+            return "Test note \(n)"
+        }
     }
 }

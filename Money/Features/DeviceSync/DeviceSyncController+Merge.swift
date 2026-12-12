@@ -13,7 +13,8 @@ extension DeviceSyncController: DeviceSyncCycleHost {
 
     var arrivedBundles: [DeviceSyncBundle] { inbox.map(\.bundle) }
 
-    /// The refused write's reload is over: the app's own changes count again until the next write.
+    /// Something was saved here meanwhile, so the merge wrote nothing and is worked out again: the app's own changes
+    /// count again until its next write.
     func mergeWillBeRedone() {
         applying = false
     }
@@ -21,10 +22,10 @@ extension DeviceSyncController: DeviceSyncCycleHost {
 
 /// Merging what arrived, and the deliveries that queue it.
 extension DeviceSyncController {
-    /// The coordinator's `mergeArrived`, then what the app does with it. Merged: the app reloads, the bundles taken
-    /// are let go (or held for the unlock if the phone was locked), and the problem line clears. A merge that fails
-    /// (the store couldn't be written, or edits kept landing) is asked for again on the queue's merge backoff, and
-    /// from the second failure in a row the person is told.
+    /// The coordinator's `mergeArrived`, then what the app does with it. Merged: the app reloads if the merge changed
+    /// something, the bundles taken are let go (or held for the unlock if the phone was locked), and the problem line
+    /// clears. A merge that fails (the store couldn't be written, or something kept being saved here meanwhile) is
+    /// asked for again on the queue's merge backoff, and from the second failure in a row the person is told.
     func mergeArrived() async {
         guard let app else { return }
         defer { applying = false }
