@@ -66,14 +66,4 @@ extension SyncEngine {
         try vault.removeAccessToken(itemID: id)
         try await store.deleteItem(id: id)
     }
-
-    /// Pull-to-refresh: live balances for one item, saved as today's snapshots.
-    public func refreshBalances(itemID: String) async throws {
-        guard let token = try vault.accessToken(itemID: itemID) else { throw SyncError.missingAccessToken(itemID: itemID) }
-        let api = self.api
-        let response = try await call(nil) { try await api.getBalances(accessToken: token) }
-        let accounts = response.accounts.map { $0.toDomain(itemID: itemID, asOf: now()) }
-        try await store.upsertAccounts(accounts)
-        try await saveSnapshots(accounts)
-    }
 }

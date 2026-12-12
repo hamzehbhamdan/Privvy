@@ -138,22 +138,7 @@ public struct AccountsGetResponse: Codable, Hashable, Sendable {
     public var requestId: String?
 }
 
-// MARK: - Institutions and sandbox
-
-public struct InstitutionsGetByIdRequest: Codable, Hashable, Sendable {
-    public var institutionId: String
-    public var countryCodes: [String] = ["US"]
-}
-
-public struct PlaidInstitution: Codable, Hashable, Sendable {
-    public var institutionId: String
-    public var name: String
-    public var products: [String]?
-}
-
-public struct InstitutionsGetByIdResponse: Codable, Hashable, Sendable {
-    public var institution: PlaidInstitution
-}
+// MARK: - Sandbox
 
 public struct SandboxPublicTokenCreateRequest: Codable, Hashable, Sendable {
     public struct Options: Codable, Hashable, Sendable {
@@ -170,8 +155,4 @@ public struct SandboxPublicTokenCreateRequest: Codable, Hashable, Sendable {
 
 public struct SandboxPublicTokenCreateResponse: Codable, Hashable, Sendable {
     public var publicToken: String
-}
-
-public struct SandboxItemResetLoginResponse: Codable, Hashable, Sendable {
-    public var resetLogin: Bool
 }

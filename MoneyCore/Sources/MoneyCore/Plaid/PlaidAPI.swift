@@ -9,10 +9,7 @@ public protocol PlaidAPI: Sendable {
     func getItem(accessToken: String) async throws -> ItemGetResponse
     func removeItem(accessToken: String) async throws
 
-    /// Cached balances.
     func getAccounts(accessToken: String) async throws -> AccountsGetResponse
-    /// Live balances (pull to refresh).
-    func getBalances(accessToken: String) async throws -> AccountsGetResponse
 
     func syncTransactions(accessToken: String, cursor: String?, count: Int) async throws -> TransactionsSyncResponse
     func getRecurring(accessToken: String) async throws -> RecurringGetResponse
@@ -22,7 +19,6 @@ public protocol PlaidAPI: Sendable {
                                    offset: Int, count: Int) async throws -> InvestmentTransactionsGetResponse
 
     func sandboxCreatePublicToken(institutionID: String, products: [String]) async throws -> String
-    func sandboxResetLogin(accessToken: String) async throws
 }
 
 /// Direct Plaid client (SPEC D1: secret on device, Keychain). Only Plaid's two hosts are reachable.
@@ -66,10 +62,6 @@ public struct LivePlaidAPI: PlaidAPI {
         try await post("accounts/get", AccessTokenRequest(accessToken: accessToken))
     }
 
-    public func getBalances(accessToken: String) async throws -> AccountsGetResponse {
-        try await post("accounts/balance/get", AccessTokenRequest(accessToken: accessToken))
-    }
-
     public func syncTransactions(accessToken: String, cursor: String?, count: Int) async throws -> TransactionsSyncResponse {
         try await post("transactions/sync", TransactionsSyncRequest(accessToken: accessToken, cursor: cursor, count: min(max(count, 1), 500)))
     }
@@ -100,10 +92,6 @@ public struct LivePlaidAPI: PlaidAPI {
             options: .init(transactions: .init(daysRequested: 730)))
         let response: SandboxPublicTokenCreateResponse = try await post("sandbox/public_token/create", request)
         return response.publicToken
-    }
-
-    public func sandboxResetLogin(accessToken: String) async throws {
-        let _: SandboxItemResetLoginResponse = try await post("sandbox/item/reset_login", AccessTokenRequest(accessToken: accessToken))
     }
 
     // MARK: Transport

@@ -4,8 +4,8 @@ import Foundation
 /// Supports the link flow, cursor pagination, and switches for the failures the sync engine must survive.
 public actor MockPlaidAPI: PlaidAPI {
     public enum Endpoint: String, Sendable, CaseIterable {
-        case linkTokenCreate, publicTokenExchange, itemGet, itemRemove, accountsGet, balanceGet, transactionsSync
-        case recurring, liabilities, holdings, investmentTransactions, institution, sandboxPublicToken, sandboxResetLogin
+        case linkTokenCreate, publicTokenExchange, itemGet, itemRemove, accountsGet, transactionsSync
+        case recurring, liabilities, holdings, investmentTransactions, sandboxPublicToken
     }
 
     public struct Call: Sendable, Equatable {
@@ -29,7 +29,6 @@ public actor MockPlaidAPI: PlaidAPI {
     private var extraInvestment: [PlaidInvestmentTransaction] = []
     private var removedInvestmentIDs: Set<String> = []
     private var linkCounter = 0
-    private var pagesServed: [String: Int] = [:]
 
     private struct ScriptedFailure {
         var error: PlaidError
@@ -44,8 +43,6 @@ public actor MockPlaidAPI: PlaidAPI {
     public init(bank: SyntheticBank) { self.bank = bank }
 
     // MARK: Test and demo controls
-
-    public var institutionIDs: [String] { bank.institutions.map(\.id) }
 
     /// While on, every call for the institution fails with ITEM_LOGIN_REQUIRED and `/item/get` reports it.
     public func setLoginRequired(_ on: Bool, institutionID: String) {
@@ -112,12 +109,6 @@ public actor MockPlaidAPI: PlaidAPI {
         return PublicTokenExchangeResponse(accessToken: token, itemId: institution.itemID)
     }
 
-    public func sandboxResetLogin(accessToken: String) async throws {
-        let institutionID = try institution(for: accessToken)
-        try record(.sandboxResetLogin, institutionID: institutionID)
-        loginRequired.insert(institutionID)
-    }
-
     // MARK: Item and accounts
 
     public func getItem(accessToken: String) async throws -> ItemGetResponse {
@@ -142,15 +133,7 @@ public actor MockPlaidAPI: PlaidAPI {
     }
 
     public func getAccounts(accessToken: String) async throws -> AccountsGetResponse {
-        try serveAccounts(accessToken, endpoint: .accountsGet)
-    }
-
-    public func getBalances(accessToken: String) async throws -> AccountsGetResponse {
-        try serveAccounts(accessToken, endpoint: .balanceGet)
-    }
-
-    private func serveAccounts(_ accessToken: String, endpoint: Endpoint) throws -> AccountsGetResponse {
-        let institutionID = try gate(accessToken, endpoint)
+        let institutionID = try gate(accessToken, .accountsGet)
         return AccountsGetResponse(accounts: bank.accounts(for: institutionID), item: nil)
     }
 
