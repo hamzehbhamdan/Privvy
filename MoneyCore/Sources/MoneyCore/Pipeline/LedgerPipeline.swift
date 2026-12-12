@@ -1,13 +1,13 @@
 import Foundation
 
 /// The one path from a store to what's shown: a bank refresh (`refresh`), `Recompute` (categories, transfers, history,
-/// net worth days), `Insights`, then whatever shows them (`Hooks.publish`: screens, widgets, notifications). The Sync
+/// net worth days), `Insights`, then whatever shows them (`publish`: screens, widgets, notifications). The Sync
 /// button, every edit, the app's own reads and the background bank refresh all run it, so their numbers are built the
 /// same way. One pass at a time per store: a run asked for during a pass waits for it and for one more pass, which
 /// covers every run asked for meanwhile and recomputes if any of them asked to.
 @MainActor
 public final class LedgerPipeline {
-    /// A pass's numbers, for `Hooks.publish`.
+    /// A pass's numbers, for `publish`.
     public struct Pass: Sendable {
         public let insights: Insights
         /// Merchants the rules couldn't place, when the pass recomputed; nil when it only read the store.
@@ -16,44 +16,30 @@ public final class LedgerPipeline {
         public let background: Bool
     }
 
-    public struct Hooks {
-        /// Items another device owns: their rows keep the categories they came with.
-        public var received: @MainActor () -> Set<String> = { [] }
-        /// Cached daily closes for the investment backfill, for the ledger being recomputed.
-        public var prices: @Sendable (Ledger) async -> MarketPrices = { _ in MarketPrices() }
-        /// Shows a pass's numbers.
-        public var publish: @MainActor (Pass) async -> Void = { _ in }
-        /// A recompute that didn't finish. The numbers are already marked out of date.
-        public var failed: @MainActor (Error) -> Void = { _ in }
-
-        public init(received: @escaping @MainActor () -> Set<String> = { [] },
-                    prices: @escaping @Sendable (Ledger) async -> MarketPrices = { _ in MarketPrices() },
-                    publish: @escaping @MainActor (Pass) async -> Void = { _ in },
-                    failed: @escaping @MainActor (Error) -> Void = { _ in }) {
-            self.received = received
-            self.prices = prices
-            self.publish = publish
-            self.failed = failed
-        }
-    }
-
     public nonisolated static let versionKey = "recompute.version"
     public nonisolated static let dayKey = "recompute.day"
 
-    public let store: any LedgerStore & SyncStore
-    /// Where the pipeline version and day of the last recompute are kept. Nil keeps none (a demo, rebuilt each time).
+    private let store: any LedgerStore & SyncStore
     private let defaults: UserDefaults?
-    private let hooks: Hooks
+    private let received: @MainActor () -> Set<String>
+    private let prices: @Sendable (Ledger) async -> MarketPrices
     private let today: () -> DayKey
     private let now: () -> Date
+    private let failed: @MainActor (Error) -> Void
+    private let publish: @MainActor (Pass) async -> Void
 
-    public init(store: any LedgerStore & SyncStore, defaults: UserDefaults?, hooks: Hooks,
-                today: @escaping () -> DayKey = { DayKey.today() }, now: @escaping () -> Date = Date.init) {
-        self.store = store
-        self.defaults = defaults
-        self.hooks = hooks
-        self.today = today
-        self.now = now
+    /// `defaults`: where the pipeline version and day of the last recompute are kept; nil keeps none (a demo, rebuilt
+    /// each time). `received`: items another device owns, whose rows keep the categories they came with. `prices`:
+    /// cached daily closes for the investment backfill, for the ledger being recomputed. `failed`: a recompute that
+    /// didn't finish, with the numbers already marked out of date. `publish`: shows a pass's numbers.
+    public init(store: any LedgerStore & SyncStore, defaults: UserDefaults?,
+                received: @escaping @MainActor () -> Set<String> = { [] },
+                prices: @escaping @Sendable (Ledger) async -> MarketPrices = { _ in MarketPrices() },
+                today: @escaping () -> DayKey = { DayKey.today() }, now: @escaping () -> Date = Date.init,
+                failed: @escaping @MainActor (Error) -> Void = { _ in },
+                publish: @escaping @MainActor (Pass) async -> Void) {
+        (self.store, self.defaults, self.received, self.prices) = (store, defaults, received, prices)
+        (self.today, self.now, self.failed, self.publish) = (today, now, failed, publish)
     }
 
     /// The stored numbers came from an older pipeline, an earlier day (history needs today's point) or a recompute
@@ -69,7 +55,7 @@ public final class LedgerPipeline {
         defaults?.removeObject(forKey: Self.dayKey)
     }
 
-    /// Recomputes and shows the numbers. False when the recompute failed (`Hooks.failed` has heard why).
+    /// Recomputes and shows the numbers. False when the recompute failed (`failed` has heard why).
     @discardableResult
     public func recompute(background: Bool = false) async -> Bool {
         (try? await run(recompute: true, background: background)) != nil
@@ -133,8 +119,8 @@ public final class LedgerPipeline {
             var needsModel: [String]?
             if recompute {
                 let summary: Recompute.Summary
-                (ledger, summary) = try await Recompute.run(store: store, today: today, now: now(), prices: hooks.prices,
-                                                            keepCategoriesForItems: hooks.received())
+                (ledger, summary) = try await Recompute.run(store: store, today: today, now: now(), prices: prices,
+                                                            keepCategoriesForItems: received())
                 needsModel = summary.needsModel
                 defaults?.set(Recompute.version, forKey: Self.versionKey)
                 defaults?.set(today.description, forKey: Self.dayKey)
@@ -145,11 +131,11 @@ public final class LedgerPipeline {
             let insights = await Task.detached(priority: .userInitiated) {
                 Insights(ledger: ledger, netWorthDays: days, today: today)
             }.value
-            await hooks.publish(Pass(insights: insights, needsModel: needsModel, background: background))
+            await publish(Pass(insights: insights, needsModel: needsModel, background: background))
         } catch {
             if recompute {
                 markStale()
-                hooks.failed(error)
+                failed(error)
             }
             throw error
         }

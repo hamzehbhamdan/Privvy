@@ -159,7 +159,8 @@ final class AppModel {
 
     /// The demo's pipeline keeps no record of its recomputes and never uses the tickers' prices.
     private func makePipeline(_ source: StoreActor, demo: Bool) -> LedgerPipeline {
-        let hooks = LedgerPipeline.Hooks(
+        LedgerPipeline(
+            store: source, defaults: demo ? nil : AppProfile.defaults,
             received: { [weak self] in
                 guard let self, !demo else { return [] }
                 // Rows the other device owns keep the categories they came with: the items sync holds as its, and the
@@ -167,12 +168,11 @@ final class AppModel {
                 return deviceSync.receivedItemIDs.union(DeviceSyncController.receivedItemsInBackground())
             },
             prices: { ledger in await AppModel.marketPrices(ledger: ledger, isDemo: demo) },
-            publish: { [weak self] pass in await self?.apply(pass, from: source) },
             failed: { [weak self] error in
                 log.error("Recompute failed")
                 self?.show("Couldn't update the numbers: \(error.localizedDescription)")
-            })
-        return LedgerPipeline(store: source, defaults: demo ? nil : AppProfile.defaults, hooks: hooks)
+            },
+            publish: { [weak self] pass in await self?.apply(pass, from: source) })
     }
 
     var today: DayKey { DayKey.today() }

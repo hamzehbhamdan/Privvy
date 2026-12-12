@@ -31,9 +31,9 @@ struct LedgerPipelineTests {
 
     static func pipeline(_ store: StoreActor, _ defaults: Defaults?, shown: Shown,
                          prices: @escaping @Sendable (Ledger) async -> MarketPrices = { _ in MarketPrices() }) -> LedgerPipeline {
-        LedgerPipeline(store: store, defaults: defaults?.store,
-                       hooks: .init(prices: prices, publish: { shown.passes.append($0) }),
-                       today: { Self.today }, now: { Self.noon })
+        LedgerPipeline(store: store, defaults: defaults?.store, prices: prices, today: { Self.today }, now: { Self.noon }) {
+            shown.passes.append($0)
+        }
     }
 
     /// What a pass shows, in a form two passes can be compared by.
