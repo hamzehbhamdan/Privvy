@@ -179,9 +179,11 @@ struct BudgetBuilderSheet: View {
         Task { await app.saveBudget(plan); app.show("Budget saved") }
     }
 
-    /// "1,250" or "1250.50" to cents; 0 for anything else, a number too big for cents included.
+    /// "1,250" or "1250.50" to cents; 0 for anything else, $100 million or more included (a budget's sums stay well
+    /// inside what cents hold), as search reads amounts.
     static func cents(_ s: String) -> Cents {
-        Double(s.filter { $0.isNumber || $0 == "." }).flatMap(Cents.init(dollars:)) ?? 0
+        guard let d = Double(s.filter { $0.isNumber || $0 == "." }), d < 100_000_000 else { return 0 }
+        return Cents(dollars: d) ?? 0
     }
 }
 

@@ -4,22 +4,22 @@ import Foundation
 public enum ItemOwnership: Equatable, Sendable {
     /// The demo's made-up banks and statements, in a store of their own.
     case demo
-    /// A statement imported on this device.
+    /// An imported statement, this device's or one sync brought: either is only ever removed here.
     case imported
     /// A bank linked on this device: its Plaid sign-in is in this device's Keychain.
     case linkedHere
-    /// The other device's: a statement sync brought, or a bank with no sign-in here (the iPhone's, on the Mac).
-    case othersCopy(bank: Bool)
+    /// A bank with no sign-in here: the other device's (the iPhone's, on the Mac).
+    case othersCopy
 
-    /// `received`: sync holds the item as the other device's. `signedInHere`: this device's Keychain holds the bank's
-    /// Plaid sign-in, which alone makes a bank this device's (one restored with a recovery key included).
-    public init(itemID: String, demo: Bool, received: Bool, signedInHere: Bool) {
+    /// `signedInHere`: this device's Keychain holds the bank's Plaid sign-in, which alone makes a bank this device's
+    /// (one restored with a recovery key included). Asked only for a bank.
+    public init(itemID: String, demo: Bool, signedInHere: () -> Bool) {
         if demo {
             self = .demo
         } else if Item.isImported(itemID) {
-            self = received ? .othersCopy(bank: false) : .imported
+            self = .imported
         } else {
-            self = signedInHere ? .linkedHere : .othersCopy(bank: true)
+            self = signedInHere() ? .linkedHere : .othersCopy
         }
     }
 
@@ -27,10 +27,6 @@ public enum ItemOwnership: Equatable, Sendable {
     /// fixes, refreshes and removes the banks). Linking a bank needs it.
     public static func plaidHere(demo: Bool, isMac: Bool, mode: DeviceSyncMode) -> Bool {
         !demo && (!isMac || DeviceSyncPolicy.macMayUsePlaid(mode: mode))
-    }
-
-    public var isOthersCopy: Bool {
-        if case .othersCopy = self { true } else { false }
     }
 
     /// Its Plaid sync runs on this device.
@@ -50,9 +46,9 @@ public enum ItemOwnership: Equatable, Sendable {
     /// How "Remove institution" removes it.
     public func removal(plaidHere: Bool) -> Removal {
         switch self {
-        case .demo, .imported, .othersCopy(bank: false): .here
+        case .demo, .imported: .here
         case .linkedHere: plaidHere ? .atPlaid : .onIPhone
-        case .othersCopy(bank: true): plaidHere ? .here : .onIPhone
+        case .othersCopy: plaidHere ? .here : .onIPhone
         }
     }
 }

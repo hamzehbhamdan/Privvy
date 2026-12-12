@@ -125,8 +125,7 @@ final class AppModel {
         func signedIn() -> Bool {
             do { return try vault.accessToken(itemID: itemID) != nil } catch { return true }
         }
-        return ItemOwnership(itemID: itemID, demo: isDemo, received: deviceSync.receivedItemIDs.contains(itemID),
-                             signedInHere: !AppProfile.isSyncTest && signedIn())
+        return ItemOwnership(itemID: itemID, demo: isDemo) { !AppProfile.isSyncTest && signedIn() }
     }
 
     /// Some bank here syncs from this device (Delete all data then disconnects it at Plaid).
@@ -518,7 +517,7 @@ final class AppModel {
     /// Full foreground sync, from the Sync button in Accounts (and after linking). Scheduled syncs run in the background.
     func refresh() async {
         guard !isSyncing else { return }
-        if !isDemo, banksLiveOnPhone || AppProfile.isSyncTest {
+        if !isDemo, !plaidHere || AppProfile.isSyncTest {
             // The Mac's banks come from the iPhone: sync with it instead of Plaid. The sync test profile never talks
             // to Plaid on either device, so its Sync is the other device's.
             isSyncing = true
