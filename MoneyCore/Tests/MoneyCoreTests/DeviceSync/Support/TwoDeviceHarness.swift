@@ -818,7 +818,9 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     var iCloudRunning: (any DeviceSyncICloud)? { iCloudStopped ? nil : iCloud }
     var iCloudStopped = false
 
-    func stopICloud(_ t: any DeviceSyncICloud) {}
+    /// The simulation keeps its one transport: a stop is only counted.
+    func stopICloud(_ t: any DeviceSyncICloud) { iCloudStops += 1 }
+    private(set) var iCloudStops = 0
 
     /// The world's `leaveICloud`: the transport takes this device's bundles down, which in the simulation never fails.
     func leaveICloud() async {

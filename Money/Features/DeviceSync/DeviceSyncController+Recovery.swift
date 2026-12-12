@@ -41,12 +41,10 @@ extension DeviceSyncController {
     func restore(withRecoveryKey typed: String) async throws {
         guard canRestore else { throw DeviceSyncError.notInGroup }
         let key = try RecoveryKey(typed: typed)
-        let wasOff = mode == .off
-        defer { if wasOff, mode == .off { transport = nil } }
         let (plan, oldGroup) = try await core.restore(with: key)
         let relinkCount = plan.relink.count
         log.notice("restored with the recovery key, relink count \(relinkCount, privacy: .public)")
-        if wasOff { registerForPushIfNeeded() }
+        registerForPushIfNeeded()
         oldCopyPrompt = .afterRestore(Self.hex(oldGroup))
         offerNewRecoveryKey = true
         publish()

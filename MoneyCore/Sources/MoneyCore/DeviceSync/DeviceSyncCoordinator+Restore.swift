@@ -35,6 +35,8 @@ extension DeviceSyncCoordinator {
               try currentKeyring()?.group == nil else { throw DeviceSyncError.notInGroup }
         let wasOff = mode == .off
         guard let t = try await transports?.iCloudForRestore() else { throw DeviceSyncError.connectionFailed }
+        // From Off, the transport made for the restore stops unless the restore turned iCloud on.
+        defer { if wasOff, mode == .off { transports?.stopICloud(t) } }
         try await t.fetchNow()
 
         // 1. The seal and the roster.
