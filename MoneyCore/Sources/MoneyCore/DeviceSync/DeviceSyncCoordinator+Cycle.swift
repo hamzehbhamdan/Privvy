@@ -86,10 +86,8 @@ extension DeviceSyncCoordinator {
             } catch {
                 return .failed(error)
             }
-            guard case .merged(let merged) = result else {
-                cycleHost.mergeWillBeRedone()
-                continue
-            }
+            // `.retry`: worked out again from a fresh export.
+            guard case .merged(let merged) = result else { continue }
             if merged.changed { await host?.reloadAfterSync() }
             peerView.received(remote)
             if merged.lockedFolders.isEmpty {

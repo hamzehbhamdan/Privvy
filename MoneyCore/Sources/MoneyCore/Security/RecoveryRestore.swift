@@ -31,7 +31,7 @@ public enum RecoveryRestore {
             try vault.setAccessToken(login.accessToken, itemID: login.itemID)
             cursors.updateValue(login.cursor, forKey: login.itemID)
         }
-        try await store.importPayload(restore.payload, keepingLinked: cursors, progress: progress)
+        try await store.importPayload(restore.payload, keepingLinked: cursors, progress: progress, origin: .merge)
         return restore
     }
 }

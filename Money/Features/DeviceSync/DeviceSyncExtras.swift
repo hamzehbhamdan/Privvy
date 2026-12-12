@@ -33,12 +33,8 @@ enum DeviceSyncExtras {
     /// (`ImportLibraryFile`), or a file that can't be opened while the device isn't locked (any Mac), which no unlock
     /// would open, so a merge isn't held for it.
     static func collect(app: AppModel) async throws -> SyncExtras {
-        let d = AppProfile.defaults
-        var v = DeviceSyncExtrasCodec.Values()
-        v.settings.backfillPrices = d.object(forKey: SyncedSetting.backfillPrices.rawValue) as? Bool
-        v.settings.compareSP500 = d.object(forKey: SyncedSetting.compareSP500.rawValue) as? Bool
-        v.settings.monthsBack = d.object(forKey: SyncedSetting.monthsBack.rawValue) as? Int
-        v.dismissed = Set(d.stringArray(forKey: AppModel.dismissedSuggestionsKey) ?? [])
+        var v = DeviceSyncExtrasCodec.Values(settings: sharedSettings())
+        v.dismissed = Set(AppProfile.defaults.stringArray(forKey: AppModel.dismissedSuggestionsKey) ?? [])
 
         var unknown = Set<String>(), locked = Set<String>()
         let fileLock = filesLocked
@@ -119,12 +115,13 @@ enum DeviceSyncExtras {
         }
     }
 
-    /// The three shared settings as they are now, to tell a change to one of them from any other default's.
-    static func sharedSettingsSnapshot() -> [String] {
+    /// The three shared settings as they are now.
+    static func sharedSettings() -> DeviceSyncExtrasCodec.SharedSettings {
         let d = AppProfile.defaults
-        return SyncedSetting.allCases.map { setting in
-            d.object(forKey: setting.rawValue).map { String(describing: $0) } ?? "-"
-        }
+        return DeviceSyncExtrasCodec.SharedSettings(
+            backfillPrices: d.object(forKey: SyncedSetting.backfillPrices.rawValue) as? Bool,
+            compareSP500: d.object(forKey: SyncedSetting.compareSP500.rawValue) as? Bool,
+            monthsBack: d.object(forKey: SyncedSetting.monthsBack.rawValue) as? Int)
     }
 
     private static func set(_ value: (some Any)?, forKey key: String, in d: UserDefaults) {

@@ -68,8 +68,7 @@ extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
 
     func putBackExtras(_ extras: SyncExtras) async throws {
         guard let app else { throw ControllerError.notReady }
-        try await DeviceSyncExtras.apply(extras, app: app)
-        settingsSeen = DeviceSyncExtras.sharedSettingsSnapshot()
+        try await writeExtras(extras, app: app)
     }
 
     func stateWasLoaded() {

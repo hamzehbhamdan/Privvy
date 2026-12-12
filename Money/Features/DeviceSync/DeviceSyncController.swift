@@ -142,8 +142,6 @@ final class DeviceSyncController {
     }
     @ObservationIgnored var started = false
     @ObservationIgnored var paused = false
-    /// True while a merge is written and the app reloads: its own `noteLocalChange` calls are ignored.
-    @ObservationIgnored var applying = false
     @ObservationIgnored var iCloudSignedOut = false
     /// A bundle came through iCloud from a device of the other kind that this one isn't bound to.
     @ObservationIgnored var strayDeviceSeen = false
@@ -233,7 +231,7 @@ final class DeviceSyncController {
     @ObservationIgnored var saveChain: Task<Void, Error>?
     @ObservationIgnored var observers: [NSObjectProtocol] = []
     /// The three shared settings as last seen, so a change to one of them (and nothing else) is sent.
-    @ObservationIgnored var settingsSeen: [String] = DeviceSyncExtras.sharedSettingsSnapshot()
+    @ObservationIgnored var settingsSeen = DeviceSyncExtras.sharedSettings()
 
     var role: DeviceRole { Device.isMac ? .mac : .phone }
     var otherDevice: String { Device.isMac ? "iPhone" : "Mac" }
@@ -264,12 +262,20 @@ final class DeviceSyncController {
         started = true
         self.app = app
         installObservers()
-        // A place list the person saves or forgets is sent like any other change.
-        let matcher = app.syncedMerchantMatcher
+        // What's saved in the store is sent, but never back what sync wrote from the other device. So is a place list
+        // the person saves or forgets.
+        let saved: @Sendable (StoreSaveOrigin) -> Void = { [weak self] origin in
+            guard origin.startsASend else { return }
+            Task { @MainActor in self?.noteLocalChange() }
+        }
         let listsChanged: @Sendable () -> Void = { [weak self] in
             Task { @MainActor in self?.noteLocalChange() }
         }
-        Task { await matcher.setOnListsChanged(listsChanged) }
+        let store = app.syncedStore, matcher = app.syncedMerchantMatcher
+        Task {
+            await store.setOnSave(saved)
+            await matcher.setOnListsChanged(listsChanged)
+        }
         // With sync off nothing below runs, but an undo that didn't finish can still be tried again.
         refreshUndo()
         if app.isDemo { paused = true; return }
@@ -364,20 +370,25 @@ final class DeviceSyncController {
         request { $0.exchange = true; $0.merge = true }
     }
 
-    /// One of the three shared settings changed here (any other default is ignored).
+    /// One of the three shared settings changed here (any other default is ignored). Compared once the code that
+    /// changed it is done, so sync's own write of all three, which leaves them as `settingsSeen` says
+    /// (`writeExtras`), isn't taken for a change made here.
     private func defaultsChanged() {
-        let now = DeviceSyncExtras.sharedSettingsSnapshot()
-        guard now != settingsSeen else { return }
-        settingsSeen = now
-        noteLocalChange()
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let now = DeviceSyncExtras.sharedSettings()
+            guard now != settingsSeen else { return }
+            settingsSeen = now
+            noteLocalChange()
+        }
     }
 
     // MARK: Triggers
 
-    /// Something changed here: three seconds later (or after the last of a burst), send it if the other device lacks
-    /// it. Ignored while a merge is applied, so the merge's own reload doesn't send anything back.
+    /// Something changed here (a save in the store, a value kept outside it): three seconds later (or after the last of
+    /// a burst), send it if the other device lacks it.
     func noteLocalChange() {
-        guard isOn, !paused, !applying, let app, !app.isDemo else { return }
+        guard isOn, !paused, let app, !app.isDemo else { return }
         debounce?.cancel()
         debounce = Task { [weak self] in
             try? await Task.sleep(for: .seconds(3))
@@ -402,6 +413,8 @@ final class DeviceSyncController {
     func backgroundCycle(deadline: Date) async {
         guard isOn, !paused, let app, !app.isDemo else { return }
         guard let timeout = DeviceSyncCycleQueue.backgroundExchangeTimeout(deadline: deadline, now: Date()) else { return }
+        // This cycle sends what the refresh saved: none is asked for after the background task.
+        debounce?.cancel()
         nearbyTimeout = .seconds(timeout)
         defer { nearbyTimeout = Self.nearbyTimeout }
         await cycles.requestInBackground(deadline: deadline)

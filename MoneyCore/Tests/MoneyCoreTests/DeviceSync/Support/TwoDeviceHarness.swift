@@ -562,7 +562,10 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     nonisolated func writeStore(_ p: BackupPayload, _ mark: UInt64) async throws -> Bool {
         if let edit = storeAccess.takeEdit() { try await edit(store) }
-        return try await store.applySyncedPayload(p, ifUnchangedSince: mark)
+        let written = try await store.applySyncedPayload(p, ifUnchangedSince: mark)
+        // An edit landed since the export: nothing was written, and the merge is worked out again.
+        if !written { await noteDuringMerge("\(label) merge redone: an edit landed") }
+        return written
     }
 
     /// The app quits and opens again: a new coordinator, with the mode kept for the next launch (all of the old one's
@@ -779,11 +782,6 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     /// An exchange went through: the problem line clears, as the controller's does.
     func exchangeWentThrough() { problem = nil }
-
-    func mergeWillBeRedone() {
-        disarmEdit()
-        mergeNotes.append("\(label) merge redone: an edit landed")
-    }
 
     /// What the world does at the start of each attempt of a merge it runs; nil outside one.
     private(set) var mergeAttempt: (@Sendable () async throws -> Void)?

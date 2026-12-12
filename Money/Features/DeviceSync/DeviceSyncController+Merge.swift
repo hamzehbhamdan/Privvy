@@ -13,12 +13,6 @@ extension DeviceSyncController: DeviceSyncCycleHost {
 
     var arrivedBundles: [DeviceSyncBundle] { inbox.map(\.bundle) }
 
-    /// Something was saved here meanwhile, so the merge wrote nothing and is worked out again: the app's own changes
-    /// count again until its next write.
-    func mergeWillBeRedone() {
-        applying = false
-    }
-
     func holdsICloudBundle(_ header: BundleHeader) -> Bool {
         (inbox + heldForUnlock).contains { $0.header == header }
     }
@@ -67,19 +61,18 @@ extension DeviceSyncController {
     /// asked for again on the queue's merge backoff, and from the second failure in a row the person is told.
     func mergeArrived() async {
         guard let app else { return }
-        defer { applying = false }
         switch await core.mergeArrived() {
         case .nothing:
             return
         case .failed(let error):
             failed(error, in: .merge)
             mergeFailed(error)
-            if applying { try? await app.reload() }
+            // Cut short after the store may have been written (its journal is left): the screen shows what it holds.
+            if journalFileExists() { try? await app.reload() }
         case .putOff:
             log.notice("merge put off: edits kept landing")
             mergeFailed(nil)
         case .merged(let merged, _, _):
-            applying = false
             cycles.mergeWentThrough()
             if merged.lockedFolders.isEmpty { filesReadThisCycle = true }
             clearProblem()
@@ -143,9 +136,8 @@ extension DeviceSyncController {
                 guard let store else { throw ControllerError.notReady }
                 return try await store.exportForSync(now: Date())
             },
-            writeStore: { [weak self] payload, mark in
-                guard let store, let self else { throw ControllerError.notReady }
-                await self.willWriteStore()
+            writeStore: { payload, mark in
+                guard let store else { throw ControllerError.notReady }
                 return try await store.applySyncedPayload(payload, ifUnchangedSince: mark)
             },
             readExtras: { @MainActor [weak self] in
@@ -156,13 +148,7 @@ extension DeviceSyncController {
             },
             writeExtras: { @MainActor [weak self] extras in
                 guard let self, let app = self.app else { throw ControllerError.notReady }
-                // Its own writes aren't changes made here. Back to how it was after, so a write by a recovery (outside
-                // a merge, which clears it itself) doesn't leave changes ignored.
-                let was = self.applying
-                self.applying = true
-                defer { self.applying = was }
-                try await DeviceSyncExtras.apply(extras, app: app)
-                self.settingsSeen = DeviceSyncExtras.sharedSettingsSnapshot()
+                try await self.writeExtras(extras, app: app)
             },
             saveState: { @MainActor [weak self] s in
                 guard let self else { throw ControllerError.notReady }
@@ -197,9 +183,12 @@ extension DeviceSyncController {
             })
     }
 
-    /// The store write starts: the reload it leads to mustn't send anything back.
-    private func willWriteStore() {
-        applying = true
+    /// Sync's own write of the values kept outside the store (`DeviceSyncExtras.apply`), which isn't a change made
+    /// here: the shared settings it writes are what `defaultsChanged` compares with from now on, and the place lists'
+    /// writes don't tell (`notify: false`).
+    func writeExtras(_ extras: SyncExtras, app: AppModel) async throws {
+        settingsSeen = DeviceSyncExtrasCodec.decode(extras.values).settings
+        try await DeviceSyncExtras.apply(extras, app: app)
     }
 
     /// The bundles taken are done with (merged, or replaced by the one merged): iCloud's rise to their marks and their
