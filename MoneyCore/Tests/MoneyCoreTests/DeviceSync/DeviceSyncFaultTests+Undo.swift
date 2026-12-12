@@ -13,7 +13,8 @@ extension DeviceSyncFaultTests {
     ///   merchant matches, budgets, assets, settings);
     /// - its own banks keep their item as it is now (cursor included), their accounts and every row, the newest too;
     /// - what the Mac sent is gone;
-    /// - sync is off and the copy is used up, so a second undo is refused and changes nothing.
+    /// - sync is off and the copy is used up, so a second undo is refused and changes nothing;
+    /// - after the recompute the app runs next, each row shows its hand-set category, or the automatic one.
     @Test(arguments: undoSeeds)
     func undoAfterRandomHistoryKeepsOwnBanksAndRevertsTheRest(seed: UInt64) async throws {
         await SimSlots.shared.enter()
@@ -43,6 +44,12 @@ extension DeviceSyncFaultTests {
         // Some history on both sides before the first sync.
         for _ in 0..<w.rng.int(3...6) { try await randomEdit(w) }
         try await w.plaidAdd()
+        // A row set by hand before the first sync, so every seed has both kinds of row undo leaves to the recompute
+        // (checked at the end).
+        let start = try await w.phone.export()
+        let handSet = try #require(w.sorted(start.transactions, by: \.id).first, label).id
+        let categories = w.categoryIDs(start)
+        try await w.phone.store.setTransactionCategory(id: handSet, categoryID: categories[0], note: nil)
         let beforeSync = try await w.phone.export()
         try await w.roundTrip()
         let copy = try #require(await w.phone.undo, label)
@@ -59,6 +66,11 @@ extension DeviceSyncFaultTests {
             case 7: try await w.importNew(w.mac)
             default: try await w.roundTrip()
             }
+        }
+        // Another category since, on that row and on one the copy has none for.
+        let unset = copy.payload.transactions.filter { $0.userCategoryID == nil }.map(\.id).min()
+        for id in [handSet] + (unset.map { [$0] } ?? []) {
+            try await w.phone.store.setTransactionCategory(id: id, categoryID: categories[1], note: nil)
         }
         try await w.roundTrip()
 
@@ -122,5 +134,27 @@ extension DeviceSyncFaultTests {
         #expect(Self.digest(try await w.phone.export()) == digestAfter, label)
         #expect(await w.phone.extras == extrasAfter, label)
         #expect(await w.phone.undo == nil, label)
+
+        // Undo puts back the copy's hand-set categories, not the shown ones; the recompute the app runs after it
+        // settles them: a row shows its hand-set category, and one the copy had none for shows the automatic one
+        // (DECISIONS, category precedence). Sync is off, so no row keeps a category it came with.
+        let now = w.now(w.phone)
+        _ = try await Recompute.run(store: w.phone.store, today: DayKey.today(now: now), now: now)
+        let settled = try await w.phone.export()
+        let liabilities = Set(settled.accounts.filter { $0.kind.isLiability }.map(\.id))
+        let automatic = Categorizer.categorize(settled.transactions.map { var t = $0; t.userCategoryID = nil; return t },
+                                               rules: settled.rules, merchantMap: settled.merchantMap,
+                                               liabilityAccountIDs: liabilities).assignments
+        let settledRows = Dictionary(settled.transactions.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        for t in copy.payload.transactions {
+            guard let row = settledRows[t.id] else { continue }
+            if let hand = t.userCategoryID {
+                #expect(row.categoryID == hand && row.categorySource == .user,
+                        "\(t.id) shows \(row.categoryID?.rawValue ?? "none"), not its hand-set \(hand.rawValue). \(label.rawValue)")
+            } else {
+                #expect(row.categorySource != .user && row.categoryID == automatic[t.id]?.0,
+                        "\(t.id) shows \(row.categoryID?.rawValue ?? "none") (\(row.categorySource)), not the automatic one. \(label.rawValue)")
+            }
+        }
     }
 }
