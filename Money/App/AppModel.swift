@@ -25,10 +25,8 @@ final class AppModel {
     private(set) var isLinking = false
     /// Short-lived message for the toast.
     var toast: String?
-    /// Demo shows made-up banks from a separate in-memory store; your real data and keys stay untouched.
-    private(set) var isDemo = AppProfile.defaults.bool(forKey: AppModel.demoKey)
-    /// Real data always comes from Plaid Production. `.demo` only while a demo is showing.
-    var mode: PlaidMode { isDemo ? .demo : .production }
+    /// Demo shows made-up banks from a session of its own, in memory; your real data and keys stay untouched.
+    var isDemo: Bool { session.isDemo }
     /// Which merchants a phrase like "coffee" covers, as the on-device model judged them. Answers about demo
     /// merchants stay in memory and never reach the file real answers are kept in.
     private let realMatcher = MerchantMatcher(persistent: true)
@@ -51,8 +49,7 @@ final class AppModel {
     }
 
     func clearAskHistory() {
-        guard !isDemo else { return }
-        realAskHistory.removeAll()
+        askHistory.removeAll()
     }
     private(set) var needsModelMerchants: [String] = []
     /// Low-confidence model guesses waiting for a human (spec 8.2). Not applied.
@@ -83,21 +80,17 @@ final class AppModel {
 
     // MARK: Dependencies
 
-    /// The store screens read: the real one, or the demo's in-memory one.
-    private(set) var store: StoreActor
-    private let realStore: StoreActor
-    /// Keychain: Plaid keys and real access tokens. Demo never writes here.
+    /// What the screens show and edit: the person's data (`real`), or a demo's. Picked in `init` and `switchSession` only.
+    private(set) var session: LedgerSession!
+    /// The person's data: what sync, Plaid, the background bank refresh and Delete all data use, even while a demo shows.
+    @ObservationIgnored private var real: LedgerSession!
+    /// Keychain: Plaid keys and real access tokens. A demo is never handed it.
     let vault: any SecretVault
     private var engine: SyncEngine?
-    private let container: ModelContainer
     /// Why the real store couldn't open, if it couldn't. Money doesn't run on a store that won't save.
     private let storeOpenError: String?
     /// False when the Keychain can't be used, so linking is refused (a bank link couldn't be kept).
     private let keychainUsable: Bool
-    private var demoContainer: ModelContainer?
-    /// Builds and shows the numbers of the store on screen. The real store's also runs the background bank refresh.
-    @ObservationIgnored private var pipeline: LedgerPipeline!
-    @ObservationIgnored private var realPipeline: LedgerPipeline!
 
     /// Old builds kept a Demo/Sandbox/Production choice here; only Production remains.
     nonisolated static let legacyModeKey = "plaid.mode"
@@ -108,16 +101,13 @@ final class AppModel {
     /// Sync with the other device (iCloud or Nearby). Never runs in a demo.
     let deviceSync = DeviceSyncController(canHoldBankLinks: !Device.isMac)
     /// What sync reads and writes: always the real store and matcher, never the demo's.
-    var syncedStore: StoreActor { realStore }
+    var syncedStore: StoreActor { real.store }
     var syncedMerchantMatcher: MerchantMatcher { realMatcher }
     /// On the Mac with sync on, banks belong to the iPhone: linking, fixing, refreshing and removing them happen there.
     /// `plaidHere`'s rule with the demo left out, so the screens say where banks live even while a demo shows.
     var banksLiveOnPhone: Bool { !ItemOwnership.plaidHere(demo: false, isMac: Device.isMac, mode: deviceSync.mode) }
     /// This device reaches Plaid (`ItemOwnership.plaidHere`).
     var plaidHere: Bool { ItemOwnership.plaidHere(demo: isDemo, isMac: Device.isMac, mode: deviceSync.mode) }
-    /// The store a background bank refresh writes to: the app's own, never a second actor on the same file, whose save
-    /// could land between sync's check of the store and its write. Nil when the store didn't open.
-    var backgroundRefreshStore: StoreActor? { storeOpenError == nil ? realStore : nil }
 
     /// Whose a bank or statement is here. A bank is this device's when the Keychain holds its Plaid sign-in, and a
     /// Keychain read that fails counts as signed in, so Plaid is never skipped by mistake. The sync test profile's banks
@@ -137,6 +127,7 @@ final class AppModel {
 
     init() {
         var openError: String?
+        let container: ModelContainer
         do {
             // The sync test profile (Debug, `-syncTestStore`) opens its own store; see `AppProfile`.
             container = try MoneyContainer.make(url: AppProfile.storeURL())
@@ -147,14 +138,17 @@ final class AppModel {
             container = try! MoneyContainer.make(inMemory: true)
         }
         storeOpenError = openError
-        realStore = StoreActor(modelContainer: container)
-        store = realStore
         // The sync test profile never reads or writes the person's Plaid keys and bank sign-ins.
         keychainUsable = AppProfile.isSyncTest || KeychainVault.isUsable()
         vault = keychainUsable && !AppProfile.isSyncTest ? KeychainVault() : InMemoryVault()
         insights = Insights(ledger: Ledger(), netWorthDays: [], today: DayKey.today())
-        realPipeline = makePipeline(realStore, demo: false)
-        pipeline = realPipeline
+        real = LedgerSession(store: StoreActor(modelContainer: container)) { makePipeline($0, demo: false) }
+        // A demo left on shows as one (empty until `performLoad` builds it), never the real data.
+        var demo = AppProfile.defaults.bool(forKey: Self.demoKey)
+        #if DEBUG
+        demo = demo || ProcessInfo.processInfo.arguments.contains("-demo")
+        #endif
+        session = demo ? (try? LedgerSession(demoWith: { makePipeline($0, demo: true) })) ?? real : real
     }
 
     /// The demo's pipeline keeps no record of its recomputes and never uses the tickers' prices.
@@ -203,26 +197,22 @@ final class AppModel {
             return
         }
         do {
-            try await realStore.bootstrap()
+            try await real.store.bootstrap()
             try await dropLegacyNonProductionData()
             // Debug, `-syncTestStore -syncTestSeed`: an empty test store on the iPhone gets a small made-up bank (never a
             // real store, never the Mac, which gets its banks from the iPhone).
-            _ = try await DeviceSyncTestSeed.seed(realStore, profile: AppProfile.syncTest, role: deviceSync.role, today: today,
+            _ = try await DeviceSyncTestSeed.seed(real.store, profile: AppProfile.syncTest, role: deviceSync.role, today: today,
                                                   now: Date())
-            #if DEBUG
-            if ProcessInfo.processInfo.arguments.contains("-demo") { isDemo = true }
-            #endif
+            rebuildEngine()
             if isDemo {
                 phase = .ready
                 if !(await enterDemo()) {
                     // The demo wouldn't build: go back to the real data instead of sitting on an empty demo.
-                    leaveDemoState()
-                    rebuildEngine()
+                    switchSession(to: real)
                     try await reload()
                 }
                 return
             }
-            rebuildEngine()
             try await reload()
             phase = .ready
         } catch {
@@ -282,8 +272,8 @@ final class AppModel {
 
     private func rebuildEngine() {
         // The sync test profile never talks to Plaid.
-        guard !isDemo, !AppProfile.isSyncTest else { return }
-        engine = try? PlaidClientFactory.make(mode: .production, store: realStore, vault: vault)
+        guard !AppProfile.isSyncTest else { return }
+        engine = try? PlaidClientFactory.make(mode: .production, store: real.store, vault: vault)
     }
 
     /// Data saved under the old Demo or Sandbox choice isn't real, so it's cleared once. Production data is kept.
@@ -291,26 +281,26 @@ final class AppModel {
         let defaults = AppProfile.defaults
         let raw = defaults.string(forKey: Self.legacyModeKey)
         defaults.removeObject(forKey: Self.legacyModeKey)
-        let items = try await realStore.loadItems()
+        let items = try await real.store.loadItems()
         // The made-up banks are looked for too: a store can hold them with no Demo choice saved.
         let demoInstitutions = Set(SyntheticBank.allInstitutions.map(\.id))
         let hasDemoItems = items.contains { demoInstitutions.contains($0.institutionID ?? "") }
         guard hasDemoItems || (raw != nil && raw != PlaidMode.production.rawValue) else { return }
         for item in items { try? vault.removeAccessToken(itemID: item.id) }
-        try await realStore.deleteAll()
-        try await realStore.bootstrap()
+        try await real.store.deleteAll()
+        try await real.store.bootstrap()
     }
 
     /// Reads the store on screen and shows it, with no recompute (`LedgerPipeline.load`).
     func reload() async throws {
-        try await pipeline.load()
+        try await session.pipeline.load()
     }
 
-    /// Shows a pass's numbers when they're the store on screen's: never the real store's while a demo shows or builds,
-    /// so the widgets keep the demo's numbers too. A pass the background refresh ran leaves Apple Intelligence, prices
-    /// and sync to the app's next own pass.
+    /// Shows a pass's numbers when they're the session on screen's: never the real store's while a demo shows or
+    /// builds, so the widgets keep the demo's numbers too. A pass the background refresh ran leaves Apple Intelligence,
+    /// prices and sync to the app's next own pass.
     private func apply(_ pass: LedgerPipeline.Pass, from source: StoreActor) async {
-        func shown() -> Bool { source === store && !(source === realStore && (isDemo || isBuildingDemo)) }
+        func shown() -> Bool { source === session.store && (isDemo || !isBuildingDemo) }
         guard shown() else { return }
         let fresh = pass.insights
         if pass.background && phase != .ready {
@@ -453,7 +443,7 @@ final class AppModel {
     /// profile leaves the widgets (and the snapshot they read) as the real profile left them.
     func updateWidgets() {
         guard !AppProfile.isSyncTest, let url = WidgetSnapshotFile.defaultURL else { return }
-        let insights = insights, isDemo = mode == .demo, enabled = widgetsEnabled
+        let insights = insights, isDemo = isDemo, enabled = widgetsEnabled
         // Built and written off the main actor, one after another so an older snapshot never lands last.
         let previous = widgetTask
         widgetTask = Task.detached(priority: .utility) {
@@ -472,16 +462,16 @@ final class AppModel {
     }
     private var widgetTask: Task<Void, Never>?
 
-    /// The real numbers are out of date and no bank sync is under way (`LedgerPipeline.needsRecompute`), and there's
-    /// something to compute.
+    /// The numbers on screen are out of date and no bank sync is under way (`LedgerPipeline.needsRecompute`; never
+    /// a demo's), and there's something to compute.
     private var numbersOutOfDate: Bool {
-        !isDemo && !ledger.accounts.isEmpty && realPipeline.needsRecompute
+        !ledger.accounts.isEmpty && session.pipeline.needsRecompute
     }
 
     /// Recomputes the store on screen and shows it (`LedgerPipeline.recompute`): a call during a pass waits for one
     /// more, which sees its edit.
     func recompute() async {
-        await pipeline.recompute()
+        await session.pipeline.recompute()
     }
 
     // MARK: Prices
@@ -530,7 +520,7 @@ final class AppModel {
         guard let engine = plaid(demo: "Demo data doesn't sync.") else { return }
         isSyncing = true
         defer { isSyncing = false }
-        let report = await pipeline.refresh(engine, mode: .full)
+        let report = await real.pipeline.refresh(engine, mode: .full)
         if let problem = problem(in: report) {
             show(problem)
         } else if report.newTransactions > 0 {
@@ -545,7 +535,7 @@ final class AppModel {
         guard hasLinkedItems else { show("No linked accounts to download."); return }
         isSyncing = true
         defer { isSyncing = false }
-        let report = await pipeline.refresh(engine, mode: .rebuild)
+        let report = await real.pipeline.refresh(engine, mode: .rebuild)
         show(problem(in: report) ?? "All history downloaded again")
     }
 
@@ -598,7 +588,7 @@ final class AppModel {
         isSyncing = true
         defer { isSyncing = false }
         do {
-            let outcome = try await pipeline.resetAccount(engine, accountID: account.id, itemID: account.itemID)
+            let outcome = try await real.pipeline.resetAccount(engine, accountID: account.id, itemID: account.itemID)
             let after = accountCoverage()[account.id] ?? AccountCoverage(accountID: account.id)
             let problem: String? = if case .success = outcome.result { nil } else { message(for: outcome.result) }
             accountResets[account.id] = AccountReset(before: before, after: after, at: Date(), problem: problem)
@@ -622,14 +612,15 @@ final class AppModel {
     nonisolated static func backgroundSync(deadline: Date, app: AppModel) async -> Bool {
         // Never in the sync test profile (it doesn't schedule this either): it doesn't talk to Plaid.
         guard !AppProfile.isSyncTest else { return false }
-        // Always the real store, even while a demo is showing in the app, and the app's own actor for it, so every
-        // save goes through the one counter sync checks before it writes.
-        guard let store = await app.backgroundRefreshStore else { return false }
+        // Always the real store, even while a demo is showing in the app, and the app's own actor for it, never a second
+        // actor on the same file, so every save goes through the one counter sync checks before it writes.
+        guard await app.storeOpenError == nil else { return false }
+        let store = await app.real.store
         let vault: any SecretVault = KeychainVault()
         guard let engine = try? PlaidClientFactory.make(mode: .production, store: store, vault: vault) else { return false }
         // The real store's pipeline, as the Sync button's: during a demo the numbers are rebuilt but not shown, and the
         // widgets keep the demo's.
-        let report = await app.realPipeline.refresh(engine, mode: .light, deadline: deadline)
+        let report = await app.real.pipeline.refresh(engine, mode: .light, deadline: deadline)
         let ok = report.storeError == nil
         // Sync after the refresh, in the time left (spec: upload and fetch, or a Nearby try). Its outcome never changes
         // the refresh's.
@@ -716,7 +707,7 @@ final class AppModel {
                 show("Do this on your iPhone.")
                 return
             case .here:
-                try await store.deleteItem(id: id)
+                try await session.store.deleteItem(id: id)
             case .atPlaid:
                 guard let engine else { show(Self.missingKeys); return }
                 try await engine.removeItem(id: id)
@@ -742,7 +733,7 @@ final class AppModel {
         guard !isDemo, !isBuildingDemo, !isSyncing else { return }
         // Sync stops first (a cycle under way finishes): the demo's data never syncs.
         await deviceSync.pause()
-        await realPipeline.settled()
+        await real.pipeline.settled()
         clearShownState()
         if await enterDemo() {
             show("Demo on. Your real data is hidden, not changed.")
@@ -755,9 +746,7 @@ final class AppModel {
 
     func endDemo() async {
         guard isDemo else { return }
-        leaveDemoState()
-        clearShownState()
-        rebuildEngine()
+        switchSession(to: real)
         try? await reload()
         deviceSync.start(app: self)
         deviceSync.resume()
@@ -765,14 +754,11 @@ final class AppModel {
         await runDueChecks()
     }
 
-    /// Back to the real store and the saved "demo off" choice.
-    private func leaveDemoState() {
-        isDemo = false
-        AppProfile.defaults.set(false, forKey: Self.demoKey)
-        store = realStore
-        pipeline = realPipeline
-        demoContainer = nil
-        resetDerivedState()
+    /// Puts a session on screen, saved as the demo choice, with nothing from the one before left showing.
+    private func switchSession(to new: LedgerSession) {
+        session = new
+        AppProfile.defaults.set(new.isDemo, forKey: Self.demoKey)
+        clearShownState()
     }
 
     /// Empties what the screens show, so numbers from the other store never linger while one loads.
@@ -783,82 +769,24 @@ final class AppModel {
         resetDerivedState()
     }
 
-    /// Builds the demo ledger in memory through the normal link and sync path, with a throwaway vault. Demo mode
-    /// (`isDemo`, the saved choice) switches on only when it's ready; on failure nothing has changed.
+    /// Builds a demo session (`LedgerSession.fillDemo`). Demo mode (the session on screen, and the saved choice)
+    /// switches on only when it's ready; on failure nothing has changed.
     private func enterDemo() async -> Bool {
         isBuildingDemo = true
         isSyncing = true
         defer { isBuildingDemo = false; isSyncing = false }
         do {
-            let container = try MoneyContainer.make(inMemory: true)
-            let demoStore = StoreActor(modelContainer: container)
-            try await demoStore.bootstrap()
-            let demo = try PlaidClientFactory.make(mode: .demo, store: demoStore, vault: InMemoryVault())
-            try await PlaidClientFactory.linkDemoInstitutions(engine: demo)
-            _ = await demo.syncAll(mode: .full)
-            let cash = ManualAsset(name: "Cash on hand", valueCents: 120_000, updatedAt: Date())
-            try await demoStore.upsertManualAsset(cash, day: today.adding(days: -120))
-            try await demoStore.setManualAssetValue(id: cash.id, day: today.adding(days: -70), valueCents: 180_000, replacing: nil)
-            try await demoStore.setManualAssetValue(id: cash.id, day: today.adding(days: -25), valueCents: 150_000, replacing: nil)
-            try await addDemoInvestmentHistory(demoStore)
-            await realPipeline.settled()
-            demoContainer = container
-            store = demoStore
-            pipeline = makePipeline(demoStore, demo: true)
-            engine = nil
-            isDemo = true
-            AppProfile.defaults.set(true, forKey: Self.demoKey)
-            resetDerivedState()
+            let demo = try LedgerSession(demoWith: { makePipeline($0, demo: true) })
+            let sp500 = await PriceHistory.shared.cachedCloses(for: [PriceHistory.sp500])[PriceHistory.sp500] ?? []
+            try await demo.fillDemo(today: today, sp500: sp500)
+            await real.pipeline.settled()
+            switchSession(to: demo)
             await recompute()
             return true
         } catch {
             show("Demo data failed to load: \(error.localizedDescription)")
             return false
         }
-    }
-
-    /// A year of made-up daily readings for the demo's investment accounts, ending at today's balance, so the
-    /// investment charts have something to show. Walked back from today: each day undoes that day's market move
-    /// and then the money that came in that day (the IRA's contributions, the 401(k)'s paycheck buys), so the
-    /// time-weighted return reads like the market and deposits don't. The market is the S&P 500's own closes when
-    /// they're cached (the demo holds index funds), with a little tracking noise; otherwise about 10% a year with
-    /// wiggles.
-    private func addDemoInvestmentHistory(_ demoStore: StoreActor) async throws {
-        let ledger = try await demoStore.loadLedger()
-        var snapshots: [BalanceSnapshot] = []
-        let start = today.adding(days: -365)
-        let sp500 = await PriceHistory.shared.cachedCloses(for: [PriceHistory.sp500])[PriceHistory.sp500] ?? []
-        let closeOn = Dictionary(sp500.map { ($0.day, $0.close) }, uniquingKeysWith: { _, b in b })
-        func close(onOrBefore day: DayKey) -> Double? {
-            (0..<7).lazy.compactMap { closeOn[day.adding(days: -$0)] }.first
-        }
-        for (index, account) in ledger.accounts.enumerated() where account.kind == .investment {
-            guard let now = account.currentCents, now > 0 else { continue }
-            let flows = InvestmentReturns.flows(account: account, txns: ledger.investmentTxns, securities: ledger.securities,
-                                                from: start, today: today)
-            var seed = UInt64(index + 1) &* 0x9E37_79B9_7F4A_7C15
-            var wiggle = 0.0
-            var value = Double(now)
-            for back in 0..<365 {
-                let day = today.adding(days: -back)
-                if back > 0 {
-                    snapshots.append(BalanceSnapshot(accountID: account.id, day: day, balanceCents: Cents(value.rounded()),
-                                                     source: .live))
-                }
-                seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
-                let noise = Double(seed >> 33) / Double(1 << 31) - 0.5
-                let market: Double
-                if let now = close(onOrBefore: day), let before = close(onOrBefore: day.adding(days: -1)), before > 0 {
-                    market = now / before - 1 + (closeOn[day] == nil ? 0 : noise * 0.002)
-                } else {
-                    wiggle = wiggle * 0.6 + noise * 0.014
-                    market = 0.10 / 365 + wiggle
-                }
-                // End of `day` = (end of the day before + money in) × (1 + market), so step back through both.
-                value = max(0, value / (1 + market) - Double(flows[day] ?? 0))
-            }
-        }
-        try await demoStore.upsertSnapshots(snapshots)
     }
 
     /// Clears values computed from the other store so nothing from it shows for a moment.
@@ -904,12 +832,12 @@ final class AppModel {
     func saveTransactionEdit(_ transaction: Transaction, category: CategoryID?, note: String?, always: Bool) async {
         do {
             if let category {
-                try await store.setTransactionCategory(id: transaction.id, categoryID: category, note: note)
+                try await session.store.setTransactionCategory(id: transaction.id, categoryID: category, note: note)
                 if always {
-                    try await store.upsertRule(Categorizer.ruleForAlways(transaction, category: category))
+                    try await session.store.upsertRule(Categorizer.ruleForAlways(transaction, category: category))
                 }
             } else if let note {
-                try await store.setTransactionNote(id: transaction.id, note: note)
+                try await session.store.setTransactionNote(id: transaction.id, note: note)
             } else {
                 return
             }
@@ -921,7 +849,7 @@ final class AppModel {
 
     func setAccount(_ id: String, includeInNetWorth: Bool? = nil, isHidden: Bool? = nil) async {
         do {
-            try await store.updateAccountSettings(id: id, includeInNetWorth: includeInNetWorth, isHidden: isHidden)
+            try await session.store.updateAccountSettings(id: id, includeInNetWorth: includeInNetWorth, isHidden: isHidden)
             await recompute()
         } catch {
             show(error.localizedDescription)
@@ -935,7 +863,7 @@ final class AppModel {
             return
         }
         do {
-            try await store.upsertSnapshots([BalanceSnapshot(accountID: accountID, day: day, balanceCents: cents, source: .statement)])
+            try await session.store.upsertSnapshots([BalanceSnapshot(accountID: accountID, day: day, balanceCents: cents, source: .statement)])
             await recompute()
         } catch {
             show(error.localizedDescription)
@@ -949,7 +877,7 @@ final class AppModel {
             return
         }
         do {
-            try await store.deleteStatementSnapshot(accountID: accountID, day: day)
+            try await session.store.deleteStatementSnapshot(accountID: accountID, day: day)
             await recompute()
         } catch {
             show(error.localizedDescription)
@@ -959,7 +887,7 @@ final class AppModel {
     /// Adds an asset with its first value on `day`.
     func saveManualAsset(_ asset: ManualAsset, day: DayKey) async {
         do {
-            try await store.upsertManualAsset(asset, day: day)
+            try await session.store.upsertManualAsset(asset, day: day)
             await recompute()
         } catch {
             show(error.localizedDescription)
@@ -968,7 +896,7 @@ final class AppModel {
 
     func deleteManualAsset(_ id: UUID) async {
         do {
-            try await store.deleteManualAsset(id: id)
+            try await session.store.deleteManualAsset(id: id)
             await recompute()
         } catch {
             show(error.localizedDescription)
@@ -978,7 +906,7 @@ final class AppModel {
     /// Sets a dated value; `replacing` is the row's old day when its date was edited.
     func setManualAssetValue(_ id: UUID, day: DayKey, cents: Cents, replacing oldDay: DayKey? = nil) async {
         do {
-            try await store.setManualAssetValue(id: id, day: day, valueCents: cents, replacing: oldDay)
+            try await session.store.setManualAssetValue(id: id, day: day, valueCents: cents, replacing: oldDay)
             await recompute()
         } catch {
             show(error.localizedDescription)
@@ -987,7 +915,7 @@ final class AppModel {
 
     func deleteManualAssetValue(_ id: UUID, day: DayKey) async {
         do {
-            try await store.deleteManualAssetValue(id: id, day: day)
+            try await session.store.deleteManualAssetValue(id: id, day: day)
             await recompute()
         } catch StoreError.lastValue {
             show("An asset needs at least one value.")
@@ -998,7 +926,7 @@ final class AppModel {
 
     func updateManualAsset(_ id: UUID, name: String, includeInNetWorth: Bool) async {
         do {
-            try await store.updateManualAsset(id: id, name: name, includeInNetWorth: includeInNetWorth)
+            try await session.store.updateManualAsset(id: id, name: name, includeInNetWorth: includeInNetWorth)
             await recompute()
         } catch {
             show(error.localizedDescription)
@@ -1007,7 +935,7 @@ final class AppModel {
 
     func saveBudget(_ plan: BudgetPlan) async {
         do {
-            try await store.saveBudget(plan)
+            try await session.store.saveBudget(plan)
             try await reload()
         } catch {
             show(error.localizedDescription)
@@ -1015,7 +943,7 @@ final class AppModel {
     }
 
     func saveMerchantMappings(_ mappings: [MerchantMapping]) async {
-        try? await store.upsertMerchantMappings(mappings)
+        try? await session.store.upsertMerchantMappings(mappings)
         await recompute()
     }
 
@@ -1023,8 +951,8 @@ final class AppModel {
     func saveRules(_ rules: [Rule]) async {
         do {
             for r in rules {
-                for old in Self.replacedRules(by: r, in: ledger.rules) { try await store.deleteRule(id: old.id) }
-                try await store.upsertRule(r)
+                for old in Self.replacedRules(by: r, in: ledger.rules) { try await session.store.deleteRule(id: old.id) }
+                try await session.store.upsertRule(r)
             }
             await recompute()
             show(rules.count == 1 ? "Rule saved" : "\(rules.count) rules saved")
@@ -1131,14 +1059,14 @@ final class AppModel {
     }
 
     func deleteRule(_ id: UUID) async {
-        try? await store.deleteRule(id: id)
+        try? await session.store.deleteRule(id: id)
         await recompute()
     }
 
     // MARK: Backup and delete
 
     func exportBackup(password: String) async throws -> URL {
-        let payload = try await store.exportPayload(now: Date())
+        let payload = try await session.store.exportPayload(now: Date())
         let data = try await Task.detached { try BackupCodec.encode(payload, password: password) }.value
         let stamp = today.iso
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("Finances-\(stamp).moneybackup")
@@ -1151,10 +1079,10 @@ final class AppModel {
         defer { if access { url.stopAccessingSecurityScopedResource() } }
         let data = try Data(contentsOf: url)
         let payload = try await Task.detached { try BackupCodec.decode(data, password: password) }.value
-        let before = isDemo ? [] : try await store.loadItems()
-        try await store.importPayload(payload)
+        let before = isDemo ? [] : try await session.store.loadItems()
+        try await session.store.importPayload(payload)
         // What this device owned and the backup doesn't hold: the other device lets its copy go.
-        if !isDemo { deviceSync.restoredBackup(before: before, after: try await store.loadItems()) }
+        if !isDemo { deviceSync.restoredBackup(before: before, after: try await session.store.loadItems()) }
         try await reload()
         show("Backup restored. Sign in to each bank again to resume syncing.")
     }
@@ -1165,7 +1093,7 @@ final class AppModel {
         guard !isDemo else { show("End the demo first."); return }
         // The background refresh doesn't set `isSyncing`; a bank it's syncing would be saved back after the delete.
         // (Removing a bank at Plaid takes its sync claim too, so one that starts meanwhile stops the delete instead.)
-        guard !isSyncing, !isLinking, !realPipeline.isSyncingBanks else {
+        guard !isSyncing, !isLinking, !real.pipeline.isSyncingBanks else {
             show("Wait for the sync to finish, then try again.")
             return
         }
@@ -1178,7 +1106,7 @@ final class AppModel {
         isSyncing = true
         defer { isSyncing = false }
         // A recompute under way (the background refresh's) finishes first, so it can't write back after the delete.
-        await realPipeline.settled()
+        await real.pipeline.settled()
         // Stopped part way: sync is off by now (with Nearby, the pairing is gone), so the message says so.
         let stopped: (String) -> String = { [deviceSync] message in
             DeviceSyncWording.deleteAllStopped(message, turnedSyncOff: syncWasOn, otherDevice: deviceSync.otherDevice)
@@ -1191,7 +1119,7 @@ final class AppModel {
         do {
             // What the store held is read before any bank goes (removing one at Plaid deletes it from the store), so
             // sync's records get an owner's removal of each: the other device lets its copies go.
-            let outcome = try await DeviceSyncDeleteAll.run(store: store, banks: linked) { id in
+            let outcome = try await DeviceSyncDeleteAll.run(store: real.store, banks: linked) { id in
                 try await engine?.removeItem(id: id)
             }
             deviceSync.deletedAllData(outcome)
@@ -1207,7 +1135,7 @@ final class AppModel {
                 show(stopped("Couldn't delete everything: \(problem)"))
                 return
             }
-            try await store.bootstrap()
+            try await real.store.bootstrap()
             try vault.removeAll()
         } catch {
             try? await reload()

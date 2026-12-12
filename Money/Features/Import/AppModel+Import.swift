@@ -49,7 +49,7 @@ extension AppModel {
             case .new(let name, let kind):
                 let key = UUID().uuidString.lowercased()
                 let item = Item(id: Item.importPrefix + key, institutionName: name, lastSyncAt: Date(), historyComplete: true)
-                try await store.upsertItem(item)
+                try await session.store.upsertItem(item)
                 account = Account(id: "imported:" + key, itemID: item.id, name: name, kind: kind,
                                   subtype: kind == .depository ? "checking" : kind == .credit ? "credit card" : nil)
             }
@@ -59,7 +59,7 @@ extension AppModel {
                 account.currentCents = closingCents
                 account.balanceAsOf = statementDate
             }
-            try await store.upsertAccounts([account])
+            try await session.store.upsertAccounts([account])
 
             // Ids skip occurrence numbers already stored for this account, so an overlapping statement's new
             // copy of an identical row is added rather than mistaken for the saved one.
@@ -68,15 +68,15 @@ extension AppModel {
             let txns: [Transaction] = zip(rows, ids).map { r, id in
                 Transaction(id: id, accountID: account.id, day: r.day, amountCents: r.amountCents, name: r.description)
             }
-            try await store.applyTransactionSync(itemID: account.itemID, added: txns, modified: [], removedIDs: [],
-                                                 nextCursor: "imported")
+            try await session.store.applyTransactionSync(itemID: account.itemID, added: txns, modified: [], removedIDs: [],
+                                                         nextCursor: "imported")
             if let closingCents {
-                try await store.upsertSnapshots([BalanceSnapshot(accountID: account.id, day: lastDay,
-                                                                 balanceCents: closingCents, source: .statement)])
+                try await session.store.upsertSnapshots([BalanceSnapshot(accountID: account.id, day: lastDay,
+                                                                         balanceCents: closingCents, source: .statement)])
             }
             if var item = ledger.items.first(where: { $0.id == account.itemID }) {
                 item.lastSyncAt = Date()
-                try await store.upsertItem(item)
+                try await session.store.upsertItem(item)
             }
 
             var lib = ImportLibrary.load()
@@ -120,7 +120,7 @@ extension AppModel {
             case .new(let name, _):
                 let key = UUID().uuidString.lowercased()
                 let item = Item(id: Item.importPrefix + key, institutionName: name, lastSyncAt: Date(), historyComplete: true)
-                try await store.upsertItem(item)
+                try await session.store.upsertItem(item)
                 account = Account(id: "imported:" + key, itemID: item.id, name: name, kind: .investment, subtype: nil)
             }
             let imported = Item.isImported(account.itemID)
@@ -130,17 +130,17 @@ extension AppModel {
                     account.currentCents = closing.cents
                     account.balanceAsOf = asOf
                 }
-                try await store.upsertAccounts([account])
+                try await session.store.upsertAccounts([account])
                 if var item = ledger.items.first(where: { $0.id == account.itemID }) {
                     item.lastSyncAt = Date()
-                    try await store.upsertItem(item)
+                    try await session.store.upsertItem(item)
                 }
             }
             var snaps = [BalanceSnapshot(accountID: account.id, day: closing.day, balanceCents: closing.cents, source: .statement)]
             if let opening, opening.day < closing.day {
                 snaps.append(BalanceSnapshot(accountID: account.id, day: opening.day, balanceCents: opening.cents, source: .statement))
             }
-            try await store.upsertSnapshots(snaps)
+            try await session.store.upsertSnapshots(snaps)
 
             var lib = ImportLibrary.load()
             if var layout {
