@@ -27,6 +27,8 @@ import Testing
         #expect(OutOfScope.classify("should i buy more bitcoin") == .tradeAdvice)
         #expect(OutOfScope.classify("is TSLA a good investment") == .tradeAdvice)
         #expect(OutOfScope.classify("Please send $40 to Sam") == .actions)
+        #expect(OutOfScope.classify("Send $50 to Sam") == .actions)
+        #expect(OutOfScope.classify("Cancel my Netflix subscription") == .actions)
         #expect(OutOfScope.classify("can you pay my Granite card") == .actions)
         #expect(OutOfScope.classify("freeze my debit card") == .actions)
         #expect(OutOfScope.classify("tell me a joke") == .notMoney)
@@ -62,7 +64,7 @@ import Testing
                   "How much did I spend on coffee?", "what's my net worth", "how much did my investments go up this month",
                   "how much is VTI worth in my accounts", "how do i get rich", "I'm so stressed about money",
                   "what did I pay for the poem book", "spending on news subscriptions", "open the budget",
-                  "What's 15% of 2400?"] {
+                  "What's 15% of 2400?", "Cancel anything I don't use?"] {
             #expect(OutOfScope.classify(q) == nil, "\(q)")
         }
     }

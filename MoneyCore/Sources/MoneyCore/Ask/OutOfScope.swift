@@ -66,7 +66,7 @@ public enum OutOfScope: String, CaseIterable, Sendable {
         var s = q.trimmingCharacters(in: .whitespaces)
         let polite = #"^(please |pls |can you |could you |would you |will you |i want you to |i want to |i'd like to |go ahead and |help me )+"#
         if let r = s.range(of: polite, options: .regularExpression) { s.removeSubrange(r) }
-        return s.range(of: #"^(transfer|send|wire|venmo|zelle)\b|^move (\$|\d|money|funds|cash)|^pay (my|the|off my|off the|\$|\d)|^cancel\b|^(freeze|unfreeze|lock|unlock)\b|^(open|close) (a|an|my|the|new)\b.*\b(account|card)\b"#,
+        return s.range(of: #"^(transfer|send|wire|venmo|zelle)\b|^move (\$|\d|money|funds|cash)|^pay (my|the|off my|off the|\$|\d)|^cancel (my|the)\b|^(freeze|unfreeze|lock|unlock)\b|^(open|close) (a|an|my|the|new)\b.*\b(account|card)\b"#,
                        options: .regularExpression) != nil
     }
 

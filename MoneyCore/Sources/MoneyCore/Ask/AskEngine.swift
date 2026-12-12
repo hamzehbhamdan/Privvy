@@ -144,7 +144,7 @@ public final class AskEngine {
             let asked = Set(messages.map(\.question))
             answer = AskAnswer(text: talk.reply, provenance: .smallTalk,
                                followUps: talk.offersSuggestions ? Array(Self.suggestions.filter { !asked.contains($0) }.prefix(3)) : [])
-        } else if let topic = OutOfScope.classify(question) {
+        } else if !wantsFile, let topic = OutOfScope.classify(question) {
             // Something Finances has no data for (a credit score, working out taxes, market prices, moving money): a
             // fixed reply, before any model can make an answer up. Here, so every engine, the CLI and the eval get it.
             answer = AskAnswer(text: topic.reply, provenance: .computed)

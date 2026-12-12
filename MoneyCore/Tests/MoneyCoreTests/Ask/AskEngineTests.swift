@@ -102,6 +102,16 @@ struct AskEngineTests {
         #expect(engine.lastTrace.modelText == nil)
     }
 
+    /// A request for a file goes to the export path, even when its wording ("send me", "tax-deductible") would
+    /// otherwise be turned away as an action or a tax question.
+    @Test func fileRequestsAreNotOutOfScope() async throws {
+        for q in ["Send me my transactions as a CSV", "Export my tax-deductible spending as a CSV"] {
+            let engine = AskEngine(apple: Self.noModel)
+            let a = try #require(await engine.ask(q, insights: insights))
+            #expect(!OutOfScope.allCases.map(\.reply).contains(a.text), "\(q)")
+        }
+    }
+
     @Test func aPlainChartRequestIsDrawnFromTheNumbers() async throws {
         let engine = AskEngine(apple: Apple())
         let a = try #require(await engine.ask("Chart my spending by month", insights: insights))
