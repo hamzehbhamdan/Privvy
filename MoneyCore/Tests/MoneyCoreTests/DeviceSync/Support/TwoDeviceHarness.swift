@@ -79,6 +79,32 @@ final class SimKeyCount: Sendable {
     func nextSigner() -> Int { held.withLock { $0.signers += 1; return $0.signers } }
 }
 
+/// A device's last store export and the edit armed for its next store write, read and written from any thread.
+final class SimStoreAccess: Sendable {
+    typealias Edit = @Sendable (StoreActor) async throws -> Void
+
+    private let held = Mutex<(lastExport: (BackupPayload, UInt64)?, edit: Edit?)>((nil, nil))
+
+    var lastExport: (BackupPayload, UInt64)? {
+        get { held.withLock { $0.lastExport } }
+        set { held.withLock { $0.lastExport = newValue } }
+    }
+
+    var editBeforeWrite: Edit? {
+        get { held.withLock { $0.edit } }
+        set { held.withLock { $0.edit = newValue } }
+    }
+
+    /// The edit armed for the next write, disarmed as it's taken.
+    func takeEdit() -> Edit? {
+        held.withLock { h in
+            let edit = h.edit
+            h.edit = nil
+            return edit
+        }
+    }
+}
+
 /// One device as the app runs it for sync: its store (in memory), its extras, sync's files (state, undo copy, journal),
 /// its Keychain (the keyring, and on an iPhone its banks' tokens), its coordinator, and what the controller keeps in
 /// memory (mode, the code it shows, inbox, peer view, the Nearby gate and listener). The coordinator's host and
@@ -159,8 +185,10 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     /// Each of sync's files counts its writes, so the secrets check reads only what changed.
     private(set) var versions: [SimFile: Int] = [:]
 
-    /// An edit that lands just before the next store write of a merge (so the write is refused and redone).
-    private var editBeforeWrite: (@Sendable (StoreActor) async throws -> Void)?
+    /// The store's last export, and an edit that lands just before its next write. The store is read and written off
+    /// the main actor (`nonisolated`): called from it, the model actor's work runs on the main thread, so every world's
+    /// store work would wait for one thread.
+    nonisolated let storeAccess = SimStoreAccess()
 
     /// A device of the world whose time is `time`. Its coordinator reads that time (with this device's skew), makes
     /// identities and signers from `SimKeys`, gives a fresh state this device's engine ID and lists it by its label.
@@ -210,7 +238,7 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
 
     func stateWasChanged() {}
 
-    func bootstrap() async throws { try await store.bootstrap() }
+    nonisolated func bootstrap() async throws { try await store.bootstrap() }
 
     // MARK: Sync's files
 
@@ -276,17 +304,14 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     }
 
     func landEditBeforeNextWrite(_ edit: @escaping @Sendable (StoreActor) async throws -> Void) {
-        editBeforeWrite = edit
+        storeAccess.editBeforeWrite = edit
     }
 
     /// The edit was meant for one merge's write; a merge that wrote nothing leaves it unused.
-    func disarmEdit() { editBeforeWrite = nil }
+    func disarmEdit() { storeAccess.editBeforeWrite = nil }
 
-    func writeStore(_ p: BackupPayload, _ mark: UInt64) async throws -> Bool {
-        if let edit = editBeforeWrite {
-            editBeforeWrite = nil
-            try await edit(store)
-        }
+    nonisolated func writeStore(_ p: BackupPayload, _ mark: UInt64) async throws -> Bool {
+        if let edit = storeAccess.takeEdit() { try await edit(store) }
         return try await store.applySyncedPayload(p, ifUnchangedSince: mark)
     }
 
@@ -345,27 +370,28 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
             deleteJournal: { await self.setJournal(nil) })
     }
 
-    func export() async throws -> BackupPayload {
+    /// The store holds `p` and nothing else (a copy's store, made from the original's export).
+    nonisolated func fillStore(with p: BackupPayload) async throws { try await store.applySyncedPayload(p) }
+
+    nonisolated func export() async throws -> BackupPayload {
         try await exportWithMark().0
     }
 
     /// The store's export, read again only after a save (every write bumps the store's save counter, as the merge's
     /// "unchanged since" check relies on).
-    func exportWithMark() async throws -> (BackupPayload, UInt64) {
-        if let cached = lastExport, cached.1 == StoreSaveCounter.value(store.saveCounterKey) { return cached }
+    nonisolated func exportWithMark() async throws -> (BackupPayload, UInt64) {
+        if let cached = storeAccess.lastExport, cached.1 == StoreSaveCounter.value(store.saveCounterKey) { return cached }
         let fresh = try await store.exportForSync(now: SyncStamp.baselineDate)
-        lastExport = fresh
+        storeAccess.lastExport = fresh
         return fresh
     }
-
-    private var lastExport: (BackupPayload, UInt64)?
 
     /// Everything a copy of this device needs (for running the same history in another order). A code shown is
     /// shown again on the copy, with a secret of its own (an offer can't be copied).
     func copy(label: String, time: SimTime, now: Date, uptime: Duration) async throws -> SimDevice {
         let twin = try SimDevice(label: label, role: role, deviceID: deviceID, time: time, seed: seed,
                                  keyring: MemorySyncKeyringStore(try keyring.load()), vault: vault)
-        try await twin.store.applySyncedPayload(try await export())
+        try await twin.fillStore(with: try await export())
         await twin.restore(extras: extras, saved: saved, undo: undo, journal: journal, mode: mode, gate: gate,
                            peerView: peerView, inbox: inbox, skew: skew, backup: backup)
         await twin.restoreGroup(canHoldBankLinks: canHoldBankLinks, legacyPairing: legacyPairing, inbox2: inbox2,
