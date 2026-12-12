@@ -65,7 +65,7 @@ extension DeviceSyncApplyTests {
             file.review(phrase, title: title, decisions)
         }
 
-        /// What the app's `DeviceSyncController.endListsDamage` does once a state is saved.
+        /// What the app's `DeviceSyncController.letGoOfUnreadableFolders` does for the lists once a state is saved.
         func endDamage(after saved: DeviceSyncState) -> Bool {
             SyncExtras.mayLetGo(DeviceSyncExtrasCodec.placeListPrefix, after: saved) && file.endDamage()
         }
