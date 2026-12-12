@@ -171,6 +171,9 @@ import Testing
         #expect(MerchantMatch.pick(named: "2. Peet's Coffee", in: batch) == batch[1])
         #expect(MerchantMatch.pick(named: "starbucks - food and drink: coffee", in: batch) == batch[0])
         #expect(MerchantMatch.pick(named: "Dunkin", in: batch) == nil)
+        #expect(MerchantMatch.pick(number: 1, in: batch) == batch[0] && MerchantMatch.pick(number: 3, in: batch) == batch[2])
+        for n in [0, 4, -1, Int.min, Int.max] { #expect(MerchantMatch.pick(number: n, in: batch) == nil) }
+        #expect(MerchantMatch.pick(number: 1, in: [MerchantCandidate]()) == nil)
     }
 
     @Test func storeNamesReadAsAt() {

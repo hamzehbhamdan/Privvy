@@ -72,6 +72,12 @@ public enum MerchantMatch {
         }.joined(separator: "\n")
     }
 
+    /// The batch entry a model's number refers to, counting from 1 as `numberedList` does. Nil for any other number,
+    /// `Int.min` included.
+    public static func pick<T>(number n: Int, in batch: [T]) -> T? {
+        n >= 1 && n <= batch.count ? batch[n - 1] : nil
+    }
+
     /// The batch entry a model's copy of a name refers to: "Starbucks", "3. Starbucks", "starbucks",
     /// "Starbucks - food and drink: coffee", "Starbucks (coffee shop)". Nil when it names none of them.
     public static func pick(named raw: String, in batch: [MerchantCandidate]) -> MerchantCandidate? {

@@ -304,8 +304,8 @@ actor MerchantMatcher: MerchantMatching {
                     + MerchantMatch.numberedList(batch, kinds: kinds),
                 generating: Verdicts.self, options: GenerationOptions(temperature: 0))
             var out: [String: Bool] = [:]
-            for v in r.content.verdicts where batch.indices.contains(v.number - 1) {
-                out[batch[v.number - 1].key] = v.matches
+            for v in r.content.verdicts {
+                if let c = MerchantMatch.pick(number: v.number, in: batch) { out[c.key] = v.matches }
             }
             return out
         } catch {

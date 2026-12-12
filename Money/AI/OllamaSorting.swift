@@ -88,8 +88,9 @@ enum OllamaSorting {
         else { return nil }
         var out: [String: String] = [:]
         for entry in list {
-            guard let n = entry["number"]?.int, batch.indices.contains(n - 1), let kind = entry["kind"]?.string else { continue }
-            out[batch[n - 1].key] = kind
+            guard let n = entry["number"]?.int, let c = MerchantMatch.pick(number: n, in: batch),
+                  let kind = entry["kind"]?.string else { continue }
+            out[c.key] = kind
         }
         return out
     }
@@ -127,9 +128,9 @@ enum OllamaSorting {
         guard case .array(let list)? = await ask(model, system: system, prompt: prompt, format: format)?["answers"]
         else { return nil }
         return list.compactMap { entry in
-            guard let n = entry["number"]?.int, batch.indices.contains(n - 1),
+            guard let n = entry["number"]?.int, let m = MerchantMatch.pick(number: n, in: batch),
                   let category = entry["category"]?.string else { return nil }
-            return MerchantCategorizer.RawAnswer(merchant: batch[n - 1].merchant, categoryID: category,
+            return MerchantCategorizer.RawAnswer(merchant: m.merchant, categoryID: category,
                                                  confidence: entry["confidence"]?.string ?? "low")
         }
     }
