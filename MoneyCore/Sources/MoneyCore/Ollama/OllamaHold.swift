@@ -76,6 +76,9 @@ public final class OllamaHold {
     /// Finances' own, and is left as it was.
     public func load(_ model: String) async throws {
         let inMemory = (try? await client.loaded()) ?? []
+        // Stopped while asking, the list came back empty: going on would load (and later unload) a model something
+        // else may have loaded. Only a model Finances loaded itself is ever unloaded.
+        try Task.checkCancellation()
         if !inMemory.contains(model) {
             do {
                 try await whileBusy(.loading(model)) { [client] in try await client.load(model) }

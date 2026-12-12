@@ -120,6 +120,21 @@ struct OllamaHoldTests {
         #expect(hold.loadedByUs == nil)
     }
 
+    /// Stopped while it asks what's in memory: the empty answer it got isn't taken as "not loaded", so a model
+    /// something else loaded is never loaded again, counted as Finances' own, and unloaded when Finances lets go.
+    @Test func aStopWhileListingNeverClaimsAModel() async {
+        ollama.setInMemory(["m"])
+        ollama.stopWhileListing()
+        hold.hold(.cli)
+        let load = Task { try await hold.load("m") }
+        await #expect(throws: CancellationError.self) { try await load.value }
+        #expect(hold.loadedByUs == nil && hold.status == .running("0.40.19"))
+        #expect(ollama.sent == ["ps"])
+        hold.release(.cli)
+        try? await Task.sleep(for: .milliseconds(20))
+        #expect(ollama.sent == ["ps"])
+    }
+
     /// Stopped while it loads: nothing failed, so what showed before is put back; Ollama may finish the load, so the
     /// model counts as Finances' own.
     @Test func aLoadStoppedPutsTheStatusBack() async {
