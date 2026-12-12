@@ -37,79 +37,12 @@ extension DeviceSyncController {
         guard iCloudFetched, !Task.isCancelled else { return }
         await core.republishIfNeeded(transport)
         await core.uploadThroughICloud(transport)
-        await takeICloudBundles(transport)
-        noteICloudVersions(transport)
+        await core.takeICloudBundles(transport)
+        core.noteICloudVersions(transport)
         if work.anyExchange { noteOldCopies(transport) }
     }
 
     // MARK: Bundles
-
-    /// This device's own bundle (its group device ID): skipped, never opened, marked or consumed.
-    func isOwnBundle(_ h: BundleHeader, identity: DeviceIdentity) -> Bool { h.deviceID == identity.deviceID }
-
-    /// **Step 4:** each whole bundle of the group in the inbox: this device's own skipped; one of a newer epoch than
-    /// this device's waits for its epoch record (never counted, never consumed, no mark moved); one already queued for
-    /// the merge skipped. The rest open with `BundleSeal.open` after the mark held for the device its header names,
-    /// with only chunks 0 up to the header's count. Opened, its engine ID and role must be its member's. A bundle that
-    /// merges is accepted (the mark rises) and consumed after the merge (`finish`); one refused is consumed now, and
-    /// never retried as if it might work.
-    func takeICloudBundles(_ t: ICloudTransport) async {
-        guard keyringIsRead, let k = keyring, let g = k.group, SyncGroupRules.mayExchange(groupStatus) else { return }
-        for case .bundle(let manifest, let chunks) in t.ready(group: g.groupID) {
-            guard let header = try? BundleSeal.header(ofManifest: manifest) else { continue }
-            if isOwnBundle(header, identity: k.identity) || header.epoch > g.epoch { continue }
-            if (inbox + heldForUnlock).contains(where: { $0.header == header }) { continue }
-            let pieces = chunks.filter { $0.key < header.chunkCount }
-            let opened: (plaintext: Data, header: BundleHeader)
-            do {
-                opened = try BundleSeal.open(manifest: manifest, chunks: pieces, group: g, after: t.mark(for: header))
-            } catch DeviceSyncError.unsupportedVersion {
-                // An updated app reads it: left in the inbox (`noteICloudVersions` says to update).
-                continue
-            } catch {
-                let code = Self.code(error)
-                log.error("icloud bundle refused, code \(code, privacy: .public)")
-                t.consume(header)
-                continue
-            }
-            if newerFormatSeen { newerFormatSeen = false; clearProblem() }
-            let bundle: DeviceSyncBundle
-            switch await core.decode(opened.plaintext) {
-            case .bundle(let b): bundle = b
-            case .malformed: t.consume(header); continue
-            // An updated app reads it: left in the inbox.
-            case .newerVersion: continue
-            }
-            guard let member = g.member(opened.header.deviceID), bundle.deviceID == member.engineID,
-                  bundle.role == member.role else {
-                log.error("icloud bundle refused: not its member's")
-                t.consume(header)
-                continue
-            }
-            queueFromICloud(bundle, header: opened.header, transport: t)
-        }
-    }
-
-    /// Queues a member's opened bundle for the merge at the end of this cycle, if the coordinator takes it
-    /// (`DeviceSyncCoordinator.takesICloudBundle`). One turned away is consumed (the keyring was read: this runs only
-    /// then).
-    private func queueFromICloud(_ bundle: DeviceSyncBundle, header: BundleHeader, transport t: ICloudTransport) {
-        guard core.takesICloudBundle(bundle) else {
-            t.consume(header)
-            return
-        }
-        inbox.append(Inbound(bundle: bundle, waiter: nil, header: header))
-    }
-
-    /// A manifest of this group in a newer format says to update (the neutral sentence: which device is older isn't
-    /// known from it), until a bundle opens again.
-    func noteICloudVersions(_ t: ICloudTransport) {
-        guard let g = keyring?.group else { return }
-        if let v = t.newerFormat(group: g.groupID) {
-            newerFormatSeen = true
-            setProblem(Self.sentence(for: DeviceSyncError.unsupportedVersion(v), during: .syncing))
-        }
-    }
 
     // MARK: The transport
 

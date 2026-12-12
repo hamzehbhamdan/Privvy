@@ -39,6 +39,6 @@ extension DeviceSyncCoordinatorTests {
         }
         #expect(held.lockedFolders == ["placelist/"] && !held.changed)
         #expect(phone.inboxAtReload == [2] && phone.inbox.isEmpty)
-        #expect(phone.heldForUnlock.map(\.createdAt) == [later.createdAt])
+        #expect(phone.heldForUnlock.map(\.bundle.createdAt) == [later.createdAt])
     }
 }

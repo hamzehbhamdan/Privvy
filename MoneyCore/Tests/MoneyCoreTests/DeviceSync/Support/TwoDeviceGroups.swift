@@ -288,7 +288,7 @@ extension SimWorld {
         case .removed:
             note("\(d.label) hears it was removed")
         case .forged:
-            forged += 1
+            refused += 1
             note("\(d.label) drops a forged epoch record")
         case .ignored:
             break
@@ -377,57 +377,6 @@ extension SimWorld {
         note("\(d.label)'s change token expired: iCloud refetched from the start, reporting no deletions")
     }
 
-    /// The bundle is this device's own (its group device ID): skipped, never opened or consumed.
-    func isOwnBundle(_ h: BundleHeader, identity: DeviceIdentity) -> Bool { h.deviceID == identity.deviceID }
-
-    /// **iCloud, step 4:** each whole bundle of this group in the inbox: this device's own skipped; one of a newer
-    /// epoch than this device's held for its record (never counted, never consumed); the rest opened with
-    /// `BundleSeal.open(after:)` the mark held for its sender. Opened, its engine ID and role must be the member's
-    /// (else forged). Every one opened or refused is consumed; the marks rise only after the merge.
-    func fetchBundles(_ d: SimDevice) async throws {
-        guard let k = try? d.keyring.load(), let g = k.group else { return }
-        var taken: [BundleHeader] = []
-        for case .bundle(let manifest, let chunks) in await d.iCloud.ready(group: g.groupID) {
-            guard let header = try? BundleSeal.header(ofManifest: manifest) else { continue }
-            if isOwnBundle(header, identity: k.identity) { continue }
-            if header.epoch > g.epoch { continue }
-            let mark = await d.iCloud.mark(for: header)
-            do {
-                let opened = try BundleSeal.open(manifest: manifest, chunks: chunks, group: g, after: mark)
-                guard let b = try? DeviceSyncCodec.decode(opened.plaintext) else {
-                    note("\(d.label) can't read a bundle")
-                    await d.iCloud.consume(header)
-                    continue
-                }
-                guard let member = g.member(opened.header.deviceID), b.deviceID == member.engineID, b.role == member.role else {
-                    forged += 1
-                    note("\(d.label) drops a bundle that isn't its member's")
-                    await d.iCloud.consume(header)
-                    continue
-                }
-                await queueFromICloud(b, to: d)
-                taken.append(opened.header)
-            } catch DeviceSyncError.forged {
-                forged += 1
-                note("\(d.label) drops a forged bundle")
-            } catch {
-                note("\(d.label) skips a bundle: \(error)")
-            }
-            await d.iCloud.consume(header)
-        }
-        try await mergeArrived(d)
-        for h in taken { await d.iCloud.accept(h) }
-        await noteNewerVersion(d, group: g.groupID)
-    }
-
-    /// A manifest of this group in a newer format: the problem line asks to update both devices. (`ICloudInbox2.ready`
-    /// leaves such a manifest out without a word; the controller looks for it as this does.)
-    func noteNewerVersion(_ d: SimDevice, group: Data) async {
-        guard let v = await d.iCloud.newerFormat(group: group) else { return }
-        await d.setProblem(.unsupportedVersion(v))
-        note("\(d.label) finds a bundle of format \(v)")
-    }
-
     // MARK: Nearby
 
     /// The iPhone reaches the Mac's listener: both on Nearby, the iPhone joined, and its group's keys the same as the
@@ -470,7 +419,7 @@ extension SimWorld {
         let answer = try NearbySessionHello(decoding: c.phone.open(c.mac.seal(kind: NearbyInner.Kind.hello, theirs.encoded())).body)
         guard heard.matches(lk.group), heard.deviceID == c.mac.peer, answer.matches(pg), answer.deviceID == c.phone.peer
         else {
-            forged += 1
+            refused += 1
             return nil
         }
         return (heard, answer)

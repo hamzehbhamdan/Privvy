@@ -14,6 +14,8 @@ final class SimICloud: DeviceSyncICloud {
     private(set) var books = ICloudBooks()
     /// The change token CKSyncEngine's state holds (a file). 0 is none: the next fetch reads the whole zone.
     private(set) var token = 0
+    /// The bundle last accepted: consumed next, it was merged.
+    private var accepted: BundleHeader?
     /// The device's clock, for the generation (milliseconds since 1970, or one more than the last).
     private let now: @MainActor () -> Date
 
@@ -83,9 +85,18 @@ final class SimICloud: DeviceSyncICloud {
 
     func mark(for header: BundleHeader) -> SyncMark? { books.inbox.mark(for: header) }
 
-    func accept(_ header: BundleHeader) { books.inbox.accept(header) }
+    func accept(_ header: BundleHeader) {
+        books.inbox.accept(header)
+        accepted = header
+    }
 
+    /// A bundle consumed without being accepted first was refused when it was opened: the world counts it.
     func consume(_ header: BundleHeader) {
+        if accepted != header {
+            world?.refused += 1
+            world?.note("\(label) refuses a bundle from iCloud")
+        }
+        accepted = nil
         books.inbox.consume(group: ICloudRecords2.hex(header.groupID), device: header.deviceID.hex,
                             chunkCount: header.chunkCount)
     }

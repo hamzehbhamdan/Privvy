@@ -151,6 +151,67 @@ extension DeviceSyncCoordinator {
         }
     }
 
+    /// Each whole bundle of the group in the transport's inbox: this device's own skipped; one of a newer epoch than
+    /// this device's waits for its epoch record (never counted, never consumed, no mark moved); one already queued for
+    /// the merge skipped. The rest open with `BundleSeal.open` after the mark held for the device its header names,
+    /// with only chunks 0 up to the header's count. Opened, its engine ID and role must be its member's, and the
+    /// coordinator must take it (`takesICloudBundle`): then it's queued, to be accepted and consumed after the merge.
+    /// One refused is consumed now, and never retried as if it might work.
+    public func takeICloudBundles(_ t: any DeviceSyncICloud) async {
+        guard keyringIsRead, let k = keyring, let g = k.group, SyncGroupRules.mayExchange(groupStatus()),
+              let cycleHost else { return }
+        for case .bundle(let manifest, let chunks) in t.ready(group: g.groupID) {
+            guard let header = try? BundleSeal.header(ofManifest: manifest) else { continue }
+            if header.deviceID == k.identity.deviceID || header.epoch > g.epoch || cycleHost.holdsICloudBundle(header) {
+                continue
+            }
+            let opened: (plaintext: Data, header: BundleHeader)
+            do {
+                opened = try BundleSeal.open(manifest: manifest, chunks: chunks.filter { $0.key < header.chunkCount },
+                                             group: g, after: t.mark(for: header))
+            } catch DeviceSyncError.unsupportedVersion {
+                // An updated app reads it: left in the inbox (`noteICloudVersions` says to update).
+                continue
+            } catch {
+                let code = (error as NSError).code
+                log.error("icloud bundle refused, code \(code, privacy: .public)")
+                t.consume(header)
+                continue
+            }
+            if newerFormatSeen {
+                newerFormatSeen = false
+                screen?.newerFormatGone()
+            }
+            switch await decode(opened.plaintext) {
+            case .bundle(let b):
+                guard let member = g.member(opened.header.deviceID), b.deviceID == member.engineID,
+                      b.role == member.role else {
+                    log.error("icloud bundle refused: not its member's")
+                    t.consume(header)
+                    continue
+                }
+                if takesICloudBundle(b) {
+                    cycleHost.queueICloudBundle(b, header: opened.header)
+                } else {
+                    t.consume(header)
+                }
+            case .malformed:
+                t.consume(header)
+            case .newerVersion:
+                // An updated app reads it: left in the inbox.
+                break
+            }
+        }
+    }
+
+    /// A manifest of the group in a newer format says to update (the neutral sentence: which device is older isn't
+    /// known from it), until a bundle opens again.
+    public func noteICloudVersions(_ t: any DeviceSyncICloud) {
+        guard let g = keyring?.group, let v = t.newerFormat(group: g.groupID) else { return }
+        newerFormatSeen = true
+        screen?.bundleNeedsNewerVersion(DeviceSyncError.unsupportedVersion(v))
+    }
+
     /// The main's last epoch record to iCloud (only in iCloud mode, never once sync stopped, never a close: Off
     /// publishes its close itself), remembered once the server has it; then, with the recovery key on, the seals.
     public func publishEpoch(_ t: any DeviceSyncICloud) async {

@@ -110,6 +110,8 @@ public protocol DeviceSyncScreen: AnyObject {
     /// A bundle arrived from a newer version of Finances (`DeviceSyncError.unsupportedVersion`): updating is the only
     /// fix, and the problem line says so.
     func bundleNeedsNewerVersion(_ error: Error)
+    /// A bundle opened from iCloud after one in a newer format was seen: the problem line that said to update goes.
+    func newerFormatGone()
 }
 
 /// This device's transports, as the group's keys change.
@@ -161,8 +163,13 @@ public protocol DeviceSyncCycleHost: AnyObject {
     func bundleWasBuilt(_ prepared: DeviceSyncPrepared)
     /// An exchange with the other device went through: the retries start over, and the problem it left goes.
     func exchangeWentThrough()
-    /// The first `count` arrived bundles are done with (merged, or replaced by the one merged): let go.
+    /// The first `count` arrived bundles are done with (merged, or replaced by the one merged): let go. One opened from
+    /// iCloud is accepted (its mark rises) and consumed (its pieces leave the transport's inbox).
     func finishInbox(upTo count: Int)
+    /// A bundle with this header is queued for the merge or held for the unlock: it isn't opened again.
+    func holdsICloudBundle(_ header: BundleHeader) -> Bool
+    /// A member's bundle opened from iCloud, queued for the merge with its header.
+    func queueICloudBundle(_ bundle: DeviceSyncBundle, header: BundleHeader)
     /// The first `count` arrived bundles were merged while locked folders couldn't be read: they're kept,
     /// unacknowledged, to be merged again once the iPhone is unlocked, and their deliveries stop waiting.
     func holdForUnlock(upTo count: Int)
@@ -256,6 +263,8 @@ public final class DeviceSyncCoordinator {
     /// What this device did through its iCloud transport since the transport started: the app starts it over with each
     /// transport it makes.
     @ObservationIgnored public var iCloudRun = ICloudRun()
+    /// A bundle of the group in a newer format was seen in iCloud, and the problem line says to update.
+    @ObservationIgnored var newerFormatSeen = false
 
     /// `mode` is the one kept from the last run.
     public init(role: DeviceRole, canHoldBankLinks: Bool, keyrings: any SyncKeyringStore,

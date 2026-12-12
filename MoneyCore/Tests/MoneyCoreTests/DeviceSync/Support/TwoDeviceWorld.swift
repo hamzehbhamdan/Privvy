@@ -53,8 +53,9 @@ final class SimWorld: @unchecked Sendable {
     var secrets = SimSecretBook()
     var scanned: [String: (version: Int, secrets: Int)] = [:]
     var cloudScanned = (seq: 0, secrets: 0)
-    /// Epoch records, bundles and hellos that didn't check out: counted, never applied.
-    var forged = 0
+    /// Hellos and epoch records the harness applies that didn't check out, and bundles refused when opened from iCloud
+    /// (consumed unmerged: forged, unreadable, not a member's, or a stray): counted, never applied.
+    var refused = 0
 
     /// The newest stamp seen for each synced key since the records last started over on either device.
     var oracle: [String: SyncStamp] = [:]
@@ -123,7 +124,7 @@ final class SimWorld: @unchecked Sendable {
         step = w.step
         seq = w.seq
         secrets = w.secrets
-        forged = w.forged
+        refused = w.refused
         oracle = w.oracle
         epochMarks = w.epochMarks
         eventMarks = w.eventMarks
@@ -514,8 +515,8 @@ final class SimWorld: @unchecked Sendable {
     /// 2. the main republishes its newest epoch record if iCloud's is older or missing (`republishIfNeeded`);
     /// 3. the bundle, sealed for the current epoch, if the other device lacks something or the epoch moved
     ///    (`uploadThroughICloud`);
-    /// 4. the fetch's bundles, each opened after the mark held for its sender, its engine ID checked against the
-    ///    member's, then `queueFromICloud` and the merge (`fetchBundles`).
+    /// 4. the fetch's bundles, each opened after the mark held for its sender and its engine ID checked against the
+    ///    member's, then queued (`takeICloudBundles`), a newer format noted (`noteICloudVersions`), and the merge.
     /// Every fetch deletes the v1 records in the zone (`SimICloud`). A device that isn't in a group or
     /// waits to be added does nothing.
     func iCloudCycle(_ d: SimDevice, fetch: Bool = true) async throws {
@@ -528,7 +529,9 @@ final class SimWorld: @unchecked Sendable {
         let failures = await d.takeFailures()
         if !failures.isEmpty { throw fail("\(d.label)'s iCloud cycle has steps that failed: \(failures)") }
         guard fetch else { return }
-        try await fetchBundles(d)
+        await d.core.takeICloudBundles(d.iCloud)
+        await d.core.noteICloudVersions(d.iCloud)
+        try await mergeArrived(d)
     }
 
     /// The controller's `queueFromICloud` in an iCloud cycle: a member's opened bundle goes to the merge if the

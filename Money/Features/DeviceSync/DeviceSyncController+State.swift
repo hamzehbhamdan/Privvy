@@ -108,6 +108,8 @@ extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
 
     func bundleNeedsNewerVersion(_ error: Error) { setProblem(Self.sentence(for: error, during: .syncing)) }
 
+    func newerFormatGone() { clearProblem() }
+
     func syncIsTurningOff() {
         oldCopyPrompt = nil
         offerNewRecoveryKey = false

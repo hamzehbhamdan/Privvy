@@ -630,7 +630,7 @@ extension DeviceSyncSimulationTests {
 
     /// Review focus 1: an epoch record and a bundle of that epoch reach the Mac. Landing first, the record is applied
     /// before the bundle in the same fetch. Landing second, the Mac fetches the bundle alone first: it waits in the inbox
-    /// (R1) without moving the mark for its sender or counting as forged, and opens once the record comes. Either way
+    /// (R1) without moving the mark for its sender or being refused, and opens once the record comes. Either way
     /// the Mac merges it in the cycle that has both.
     @Test(arguments: [true, false])
     func iCloudFetchAppliesEpochFirst(epochLandsFirst: Bool) async throws {
@@ -639,7 +639,7 @@ extension DeviceSyncSimulationTests {
         let e = g.epoch
         try await world.editNote(world.phone)
         try await world.rekey(world.phone, publish: false)
-        let forged = world.forged
+        let refused = world.refused
         if epochLandsFirst {
             await world.phone.core.republishIfNeeded(world.phone.iCloud)
             await world.phone.core.uploadThroughICloud(world.phone.iCloud)
@@ -655,7 +655,7 @@ extension DeviceSyncSimulationTests {
             #expect(world.mergesThisStep.isEmpty, "the Mac merged a bundle of an epoch it doesn't have")
             #expect(await world.mac.iCloud.books.inbox.pieces[manifest] != nil, "the bundle didn't wait in the inbox")
             #expect(await world.mac.iCloud.mark(for: header) == mark, "the mark moved for a bundle that waits")
-            #expect(world.forged == forged)
+            #expect(world.refused == refused)
             #expect(world.group(world.mac)?.epoch == e)
             await world.phone.core.republishIfNeeded(world.phone.iCloud)
         }
@@ -664,23 +664,23 @@ extension DeviceSyncSimulationTests {
         try await world.iCloudCycle(world.mac)
         #expect(!world.mergesThisStep.isEmpty, "the Mac didn't merge the new epoch's bundle")
         #expect(world.group(world.mac)?.epoch == e + 1)
-        #expect(world.forged == forged)
+        #expect(world.refused == refused)
         try await world.quiesce()
         try await world.checkConverged()
     }
 
-    /// A bundle of a newer format in the group says to update both devices; it's never taken for broken or forged.
+    /// A bundle of a newer format in the group says to update both devices; it's never refused as broken or forged.
     @Test func newerBundleVersionShowsUpdate() async throws {
         let world = try await Self.groupWorld(.iCloud)
         try await world.editNote(world.phone)
         try await world.iCloudCycle(world.phone, fetch: false)
         let g = try #require(world.group(world.phone))
         world.cloud.bumpVersion(ofManifestFrom: world.identity(world.phone), group: g.groupID, to: 3)
-        let forged = world.forged
+        let refused = world.refused
         try await world.iCloudCycle(world.mac)
         #expect(await world.mac.problem == .unsupportedVersion(3))
         #expect(await world.problemLine(world.mac) == "Update Finances on your iPhone and Mac so they can sync.")
-        #expect(world.forged == forged)
+        #expect(world.refused == refused)
     }
 
     // MARK: The secrets check

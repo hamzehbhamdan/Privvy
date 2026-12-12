@@ -150,4 +150,45 @@ extension DeviceSyncCoordinatorTests {
         await phone.core.uploadThroughICloud(phone.iCloud)
         #expect(upload()?.epoch == world.group(phone)?.epoch)
     }
+
+    /// The other device's bundle opens after its mark and is queued with its header, and isn't opened again while
+    /// queued; merged, its mark rises and its pieces go. A manifest in a newer format says to update, until a bundle
+    /// opens again. One that doesn't open is consumed, refused.
+    @Test func takeICloudBundlesQueuesTheMembersAndRefusesTheRest() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
+        let (phone, mac) = (world.phone, world.mac)
+        let g = try #require(world.group(mac))
+        let txn = try #require(try await phone.export().transactions.first)
+        try await phone.store.setTransactionNote(id: txn.id, note: "a note the Mac hasn't seen")
+        await phone.core.uploadThroughICloud(phone.iCloud)
+        world.cloud.bumpVersion(ofManifestFrom: world.identity(phone), group: g.groupID, to: 3)
+        _ = try await mac.iCloud.fetchNow()
+        await mac.core.takeICloudBundles(mac.iCloud)
+        mac.core.noteICloudVersions(mac.iCloud)
+        #expect(mac.queued.isEmpty && mac.problem == .unsupportedVersion(3))
+
+        try await phone.store.setTransactionNote(id: txn.id, note: "another note the Mac hasn't seen")
+        await phone.core.uploadThroughICloud(phone.iCloud)
+        _ = try await mac.iCloud.fetchNow()
+        let header = try #require(world.cloud.bundles(of: g.groupID).first { $0.header.deviceID == world.identity(phone) })
+            .header
+        await mac.core.takeICloudBundles(mac.iCloud)
+        await mac.core.takeICloudBundles(mac.iCloud)
+        #expect(mac.queued.map(\.header) == [header] && mac.problem == nil)
+        _ = await mac.core.mergeArrived()
+        #expect(mac.queued.isEmpty && mac.iCloud.mark(for: header) == header.mark)
+        #expect(!mac.iCloud.ready(group: g.groupID).contains { if case .bundle = $0 { true } else { false } })
+
+        let refused = world.refused
+        try await phone.store.setTransactionNote(id: txn.id, note: "a third note")
+        await phone.core.uploadThroughICloud(phone.iCloud)
+        let sent = try #require(world.cloud.bundles(of: g.groupID).first { $0.header.deviceID == world.identity(phone) })
+        var damaged = try #require(sent.chunks[0])
+        damaged[damaged.startIndex] ^= 1
+        world.cloud.put(.chunk(group: ICloudRecords2.hex(g.groupID), device: world.identity(phone).hex, index: 0,
+                               payload: damaged))
+        _ = try await mac.iCloud.fetchNow()
+        await mac.core.takeICloudBundles(mac.iCloud)
+        #expect(mac.queued.isEmpty && world.refused == refused + 1)
+    }
 }

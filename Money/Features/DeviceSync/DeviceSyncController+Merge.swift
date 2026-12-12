@@ -19,6 +19,14 @@ extension DeviceSyncController: DeviceSyncCycleHost {
         applying = false
     }
 
+    func holdsICloudBundle(_ header: BundleHeader) -> Bool {
+        (inbox + heldForUnlock).contains { $0.header == header }
+    }
+
+    func queueICloudBundle(_ bundle: DeviceSyncBundle, header: BundleHeader) {
+        inbox.append(Inbound(bundle: bundle, waiter: nil, header: header))
+    }
+
     func stopAskingForCycles() {
         debounce?.cancel()
         cycles.cancelRetry()
