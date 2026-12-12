@@ -92,13 +92,14 @@ public final class OllamaHold {
                 took(model)
                 throw error
             }
-            took(model)
+            // Finished: the caller is about to use the model, so it stays even if the chat closed meanwhile.
+            loadedByUs = model
         }
         status = .ready(model)
     }
 
-    /// Finances loaded `model`, or may have. If everything that needed it let go meanwhile (the chat closed while it
-    /// loaded), it's unloaded now: `release` found nothing to unload then.
+    /// A stopped load may still finish in Ollama. If everything that needed the model let go meanwhile (the chat
+    /// closed while it loaded), it's unloaded now: `release` found nothing to unload then, and nothing will use it.
     private func took(_ model: String) {
         loadedByUs = model
         if holders.isEmpty { Task { await stop() } }

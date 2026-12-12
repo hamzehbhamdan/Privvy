@@ -187,8 +187,10 @@ struct OllamaHoldTests {
         #expect(await eventually { ollama.sent.last == "unload m" && hold.loadedByUs == nil })
     }
 
-    /// The same when the load finishes after the chat closed.
-    @Test func aLoadThatFinishesAfterTheChatClosedIsUnloaded() async {
+    /// The chat closed while the model loaded, but the load finished: its question is about to use the model, so it
+    /// stays, as Finances' own, and the next release unloads it (unloading it now would make the question load it
+    /// again, with no owner to unload it after).
+    @Test func aLoadThatFinishesAfterTheChatClosedStaysForItsQuestion() async throws {
         let gate = Gate()
         ollama.addGate(gate)
         hold.hold(.ask)
@@ -197,7 +199,12 @@ struct OllamaHoldTests {
         hold.release(.ask)
         try? await Task.sleep(for: .milliseconds(5))
         gate.open()
-        _ = try? await load.value
+        try await load.value
+        try? await Task.sleep(for: .milliseconds(20))
+        #expect(!ollama.sent.contains("unload m"))
+        #expect(hold.status == .ready("m") && hold.loadedByUs == "m")
+        hold.hold(.ask)
+        hold.release(.ask)
         #expect(await eventually { ollama.sent.last == "unload m" && hold.loadedByUs == nil })
     }
 
