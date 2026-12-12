@@ -19,9 +19,16 @@ extension CLISessionText {
         guard CLISessionCommands.menu.contains(where: { $0.name == name }) else { return nil }
         if let own = ownPage(name, look: look) { return own }
         guard let body = CLIHelp.body(name) else { return nil }
-        // The one-shot page as it's typed here: `/tx` for `finances tx`, and no `--csv`, which a session refuses.
-        var lines = body.components(separatedBy: "\n").filter {
-            !$0.trimmingCharacters(in: .whitespaces).hasPrefix("--csv")
+        // The one-shot page as it's typed here: `/tx` for `finances tx`, with no `--csv` and no note on `--json`, both
+        // of which a session refuses. A note on `--json` runs from its "In --json" to the end of its paragraph.
+        var lines: [String] = []
+        var aboutJSON = false
+        for line in body.components(separatedBy: "\n") {
+            let text = line.trimmingCharacters(in: .whitespaces)
+            if text.hasPrefix("In --json") { aboutJSON = true }
+            if text.isEmpty { aboutJSON = false }
+            if aboutJSON || text.hasPrefix("--csv") { continue }
+            lines.append(line)
         }
         let takesOptions = lines.contains("Options:")
         lines[0] = "Usage: /\(name)" + (takesOptions ? " [options]" : "")

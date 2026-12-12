@@ -182,6 +182,11 @@ struct CLISessionTextTests {
             + "  --all   Include hidden accounts")
         #expect(page("spending").contains("--by category|merchant") && page("cashflow").contains("--months N"))
         #expect(page("networth").contains("--history 1m|3m|6m|1y|all"))
+        // The one-shot page's note on what `--json` holds goes: a session has no `--json`. What it shows stays.
+        #expect(page("networth").hasPrefix("Usage: /networth [options]\n\n"
+            + "Net worth now, grouped as on Home: checking, savings, investments, other assets and what you owe.\n\n"
+            + "Options:"))
+        #expect(CLIHelp.text(topic: "networth").contains("In --json, cashCents is other assets"))
         #expect(page("budget").hasPrefix("Usage: /budget [options]"))
     }
 
