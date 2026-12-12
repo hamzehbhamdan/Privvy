@@ -18,8 +18,8 @@ enum MacSync {
         s.schedule { done in
             Task { @MainActor in
                 if app.deviceSync.isOn {
-                    // With device sync on, the banks come from the iPhone: sync with it, never Plaid.
-                    if !app.isDemo { await app.deviceSync.syncNow() }
+                    // With device sync on, the banks come from the iPhone: sync with it (never in a demo), never Plaid.
+                    await app.deviceSync.syncNow()
                 } else if app.hasLinkedItems && !app.isDemo && !app.isSyncing {
                     await app.refresh()
                 }

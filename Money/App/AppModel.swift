@@ -624,18 +624,18 @@ final class AppModel {
         let ok = report.storeError == nil
         // Sync after the refresh, in the time left (spec: upload and fetch, or a Nearby try). Its outcome never changes
         // the refresh's.
-        if ok, !AppProfile.defaults.bool(forKey: demoKey), DeviceSyncController.savedMode() != .off {
+        if ok, DeviceSyncController.savedMode() != .off {
             await app.syncAfterBackgroundRefresh(deadline: deadline)
         }
         return ok
     }
 
-    /// After a background bank refresh, with sync on: one sync cycle before `deadline`, cancelled if the background
-    /// task expires first. A launch in the background hasn't loaded anything yet, so the store is loaded first.
+    /// After a background bank refresh, with sync on and no demo: one sync cycle before `deadline`, cancelled if the
+    /// background task expires first. A launch in the background hasn't loaded anything yet, so the store is loaded first.
     func syncAfterBackgroundRefresh(deadline: Date) async {
         guard !isDemo, deviceSync.isOn else { return }
         if phase == .starting { await load() }
-        guard phase == .ready, !isDemo else { return }
+        guard phase == .ready else { return }
         deviceSync.start(app: self, inBackground: true)
         await deviceSync.backgroundCycle(deadline: deadline)
     }

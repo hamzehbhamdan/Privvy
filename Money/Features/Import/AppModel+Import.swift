@@ -18,9 +18,9 @@ extension AppModel {
 
     /// "iPhone" or "Mac" when this imported account came from that device and is still its copy, with sync on or off,
     /// else nil. Its statements and statement balances are added there, where the import lives: added here, the other
-    /// device's next sync would replace them without a word.
+    /// device's next sync would replace them without a word. Never in a demo, which can't hold imports.
     func receivedImportOwner(accountID: String) -> String? {
-        guard !isDemo, let a = ledger.account(accountID), Item.isImported(a.itemID),
+        guard let a = ledger.account(accountID), Item.isImported(a.itemID),
               deviceSync.isPeersCopy(a.itemID) else { return nil }
         return Device.isMac ? "iPhone" : "Mac"
     }
