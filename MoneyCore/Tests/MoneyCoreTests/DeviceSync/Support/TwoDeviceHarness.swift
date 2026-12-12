@@ -80,6 +80,11 @@ final class SimKeyCount: Sendable {
     func nextSigner() -> Int { held.withLock { $0.signers += 1; return $0.signers } }
 }
 
+/// What a coordinator told its device: a state save asked of its storage, a screen hook, a listener restart.
+enum SimHeard: Equatable {
+    case stateSaved, stateWasLoaded, stateFileWasFoundDamaged, groupWasChanged, stateWasChanged, listenerRestarted
+}
+
 /// A device's last store export and the edit armed for its next store write, read and written from any thread.
 final class SimStoreAccess: Sendable {
     typealias Edit = @Sendable (StoreActor) async throws -> Void
@@ -185,6 +190,8 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     let seed: UInt64?
     /// Each of sync's files counts its writes, so the secrets check reads only what changed.
     private(set) var versions: [SimFile: Int] = [:]
+    /// What the coordinator told this device's storage, screen and transports, in order. Tests clear it.
+    var heard: [SimHeard] = []
 
     /// The store's last export, and an edit that lands just before its next write. The store is read and written off
     /// the main actor (`nonisolated`): called from it, the model actor's work runs on the main thread, so every world's
@@ -225,19 +232,20 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     func readStateFile() -> DeviceSyncStateRead? { saved.map { .loaded($0) } ?? .missing }
 
     func saveStateFile(_ state: DeviceSyncState) -> Task<Void, Error> {
+        heard.append(.stateSaved)
         writeStateFile(state)
         return Task {}
     }
 
     func deleteJournalFile() throws { setJournal(nil) }
 
-    func stateWasLoaded() {}
+    func stateWasLoaded() { heard.append(.stateWasLoaded) }
 
-    func stateFileWasFoundDamaged() {}
+    func stateFileWasFoundDamaged() { heard.append(.stateFileWasFoundDamaged) }
 
-    func groupWasChanged() {}
+    func groupWasChanged() { heard.append(.groupWasChanged) }
 
-    func stateWasChanged() {}
+    func stateWasChanged() { heard.append(.stateWasChanged) }
 
     nonisolated func bootstrap() async throws { try await store.bootstrap() }
 
@@ -523,6 +531,7 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     /// The listener answers to the group's keys of now: none while off, without a group, or once the group said this
     /// device was removed or sync was turned off (it stops).
     func restartListener() {
+        heard.append(.listenerRestarted)
         guard mode == .nearby, saved?.groupNotice == nil, let g = (try? keyring.load())??.group else {
             listenerKeys = nil
             return

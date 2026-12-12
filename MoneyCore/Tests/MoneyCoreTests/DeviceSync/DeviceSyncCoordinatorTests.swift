@@ -211,8 +211,8 @@ struct DeviceSyncCoordinatorTests {
         phone.core.gate.leave()
     }
 
-    /// The group's notice is saved in the state, and the listener stops; the keyring stays, to name who closed the
-    /// group. With no state loaded nothing is saved, and the listener keeps the group's keys.
+    /// The group's notice is saved in the state, and the listener is restarted (the simulation's stops at a notice);
+    /// the keyring stays, to name who closed the group. With no state loaded nothing is saved.
     @Test func saveNoticeSavesItAndStopsTheListener() throws {
         let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
         try phone.createGroupIfLeading()
@@ -288,7 +288,7 @@ struct DeviceSyncCoordinatorTests {
         #expect(phone.saved == nil && phone.core.state == nil)
 
         var s = phone.loadState()
-        s.receivedItemIDs = ["item-2"]
+        s.receivedItemIDs = ["item-2", "item-5"]
         phone.saveState(s)
         phone.core.recordRemoval(itemID: "item-1", isOn: true)
         phone.core.recordRemoval(itemID: "item-2", isOn: true)
@@ -298,8 +298,9 @@ struct DeviceSyncCoordinatorTests {
         #expect(phone.core.state == nil)
         phone.core.recordRemoval(itemID: "item-3", isOn: false)
         phone.core.recordRemoval(itemID: "item-2", isOn: false)
+        phone.core.recordRemoval(itemID: "item-5", isOn: false)
         #expect(phone.saved?.removals["item-3"]?.byOwner == true && phone.core.state?.removals["item-3"] != nil)
-        #expect(phone.saved?.removals.count == 3)
+        #expect(phone.saved?.removals.count == 3 && phone.saved?.removals["item-5"] == nil)
 
         phone.saveState(DeviceSyncState(deviceID: "sim-mac-a", role: .mac))
         try phone.relaunch()
@@ -333,6 +334,12 @@ struct DeviceSyncCoordinatorTests {
         let after = try #require(phone.saved)
         #expect(after.deviceID == "sim-iphone-a" && after.peerDeviceID == nil && after.sessionID != "session-1")
         #expect(after.removals["item-1"]?.byOwner == true && phone.core.state?.removals["item-1"] != nil)
+
+        phone.saveState(DeviceSyncState(deviceID: "sim-mac-a", role: .mac))
+        try phone.relaunch()
+        phone.core.deletedAllData(DeviceSyncDeleteAll(held: [bank], removed: ["item-1"], failed: [], storeError: nil),
+                                  isOn: false)
+        #expect(phone.saved?.role == .mac && phone.saved?.removals.isEmpty == true && phone.core.state == nil)
     }
 
     /// A backup replaced the store's items. Never on: nothing recorded. On or off: each item this device owned that the
@@ -354,6 +361,11 @@ struct DeviceSyncCoordinatorTests {
         let other = Item(id: "item-4", institutionName: "Test Bank")
         phone.core.restoredBackup(before: [kept, other], after: [kept], isOn: false)
         #expect(phone.saved?.removals.keys.sorted() == ["item-1", "item-4"])
+
+        phone.saveState(DeviceSyncState(deviceID: "sim-mac-a", role: .mac))
+        try phone.relaunch()
+        phone.core.restoredBackup(before: [kept, other], after: [], isOn: false)
+        #expect(phone.saved?.role == .mac && phone.saved?.removals.isEmpty == true && phone.core.state == nil)
     }
 
     /// A cycle's snapshot starts the changes kept for it over. Its commit puts back on top only the changes made after
@@ -388,6 +400,71 @@ struct DeviceSyncCoordinatorTests {
         try phone.relaunch()
         _ = phone.core.loadState()
         #expect(phone.core.takeSnapshot() == nil)
+    }
+
+    /// An epoch record is judged against the keyring in memory, not read again; one whose save fails is ignored, and
+    /// memory keeps the group it had.
+    @Test func applyEpochWorksFromMemoryAndIgnoresARecordItCouldNotSave() throws {
+        let time = SimTime()
+        let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: time)
+        try phone.createGroupIfLeading()
+        let mac = try SimDevice(label: "Mac A", role: .mac, deviceID: "sim-mac-a", time: time)
+        _ = mac.loadState()
+        var mk = try mac.keyringMakingIdentity()
+        let pk = try #require(phone.core.keyring)
+        let signer = try #require(pk.signer)
+        let (withMac, _) = try #require(pk.group).adding(mac.core.member(mk, engineID: "sim-mac-a", joinedAt: time.clock),
+                                                         signer: signer, now: time.clock)
+        mk.group = withMac
+        try mac.saveKeyring(mk)
+
+        let (next, rekeyed) = try withMac.rekeyed(recoveryKey: nil, signer: signer, now: time.clock)
+        mac.keyring.failSaves = true
+        #expect(mac.core.applyEpoch(rekeyed.encoded()) == .ignored)
+        #expect(mac.core.keyring?.group == withMac)
+
+        mac.keyring.failSaves = false
+        mac.keyring.failLoads = true
+        #expect(mac.core.applyEpoch(rekeyed.encoded()) == .advanced(next))
+        #expect(mac.core.keyring?.group == next)
+        mac.keyring.failLoads = false
+        #expect(try mac.keyring.load()?.group == next)
+    }
+
+    /// Each step tells the screen and the listener what changed, after the save it made: a state made afresh is saved
+    /// and then worked out; a change is saved and then shown; commitNow shows before it waits for the save; a notice
+    /// is saved, shown, then the group is worked out again and the listener restarted; a keyring save (the first, which
+    /// makes the identity) works out the group and restarts the listener; another role's file is called damaged.
+    @Test func theScreenAndTheListenerHearOfEachChangeInOrder() async throws {
+        let phone = try SimDevice(label: "iPhone A", role: .phone, deviceID: "sim-iphone-a", time: SimTime())
+        _ = phone.core.loadState()
+        #expect(phone.heard == [.stateSaved, .stateWasLoaded])
+
+        phone.heard = []
+        phone.core.changeOutside { $0.receivedItemIDs.insert("item-1") }
+        #expect(phone.heard == [.stateSaved, .stateWasChanged])
+
+        phone.heard = []
+        let (s, seq) = try #require(phone.core.takeSnapshot())
+        phone.core.commit(s, since: seq)
+        #expect(phone.heard == [.stateSaved, .stateWasChanged])
+        phone.heard = []
+        try await phone.core.commitNow(s, since: seq)
+        #expect(phone.heard == [.stateWasChanged, .stateSaved])
+
+        phone.heard = []
+        _ = try phone.keyringMakingIdentity()
+        #expect(phone.heard == [.groupWasChanged, .listenerRestarted])
+
+        phone.heard = []
+        phone.saveNotice(.closed)
+        #expect(phone.heard == [.stateSaved, .stateWasChanged, .groupWasChanged, .listenerRestarted])
+
+        phone.saveState(DeviceSyncState(deviceID: "sim-mac-a", role: .mac))
+        try phone.relaunch()
+        phone.heard = []
+        _ = phone.core.loadState()
+        #expect(phone.heard == [.stateFileWasFoundDamaged])
     }
 
     /// The two states encode alike: memory holds what the file holds.

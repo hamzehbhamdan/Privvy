@@ -219,6 +219,7 @@ public final class MemorySyncKeyringStore: SyncKeyringStore {
     private struct State {
         var keyring: SyncKeyring?
         var failLoads: Bool
+        var failSaves = false
     }
 
     private let state: Mutex<State>
@@ -232,6 +233,12 @@ public final class MemorySyncKeyringStore: SyncKeyringStore {
         set { state.withLock { $0.failLoads = newValue } }
     }
 
+    /// Saves throw and keep nothing, as a Keychain that refused the write.
+    public var failSaves: Bool {
+        get { state.withLock { $0.failSaves } }
+        set { state.withLock { $0.failSaves = newValue } }
+    }
+
     public func load() throws -> SyncKeyring? {
         try state.withLock { s in
             if s.failLoads { throw DeviceSyncError.filesUnavailable }
@@ -240,7 +247,10 @@ public final class MemorySyncKeyringStore: SyncKeyringStore {
     }
 
     public func save(_ keyring: SyncKeyring) throws {
-        state.withLock { $0.keyring = keyring }
+        try state.withLock { s in
+            if s.failSaves { throw DeviceSyncError.filesUnavailable }
+            s.keyring = keyring
+        }
     }
 
     public func delete() throws {
