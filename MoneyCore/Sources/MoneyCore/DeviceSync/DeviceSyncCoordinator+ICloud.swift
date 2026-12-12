@@ -3,9 +3,23 @@ import os
 
 private let log = Logger(subsystem: "com.example.money", category: "devicesync")
 
+/// What one iCloud transport did since it started (`DeviceSyncCoordinator.iCloudRun`), each as
+/// `DeviceSyncCoordinator.epochName` names a group and epoch.
+public struct ICloudRun: Sendable {
+    /// The group and epoch whose epoch record this device put in iCloud.
+    public var epochPublishedIn: String?
+    /// The group and epoch whose recovery seals went up.
+    public var sealsPublishedIn: String?
+
+    public init() {}
+}
+
 /// iCloud, version 2 (design §6), over `DeviceSyncICloud`, which carries only sealed copies: the coordinator seals,
 /// opens and decides; the transport never sees a key.
 extension DeviceSyncCoordinator {
+    /// A group and epoch as the state's `recoverySealsSaved` and `iCloudRun` name them: `"<group hex>-<epoch>"`.
+    public nonisolated static func epochName(_ g: SyncGroup) -> String { "\(ICloudRecords2.hex(g.groupID))-\(g.epoch)" }
+
     /// **After a fetch, the epoch records first.** The group's epoch record confirmed gone although this device saw it
     /// (deleted with the group: "Delete old copy" after a restore elsewhere, or a deleted zone): sync stops as closed,
     /// before anything is republished. There, it's remembered as seen. Not known yet (the transport hasn't finished a
@@ -73,5 +87,73 @@ extension DeviceSyncCoordinator {
         // Still this group (the keyring didn't move on meanwhile): sync stops as closed.
         if keyring?.group?.groupID == g.groupID { saveNotice(.closed) }
         return false
+    }
+
+    /// The main's last epoch record to iCloud (only in iCloud mode, never once sync stopped, never a close: Off
+    /// publishes its close itself), remembered once the server has it; then, with the recovery key on, the seals.
+    public func publishEpoch(_ t: any DeviceSyncICloud) async {
+        guard mode == .iCloud, state?.groupNotice == nil, let k = keyring, let g = k.group, k.signer != nil,
+              g.mainID == k.identity.deviceID, let last = k.lastRecord,
+              let record = try? EpochRecord(decoding: last), record.kind == .members, record.groupID == g.groupID
+        else { return }
+        guard await groupStillInICloud(t) else { return }
+        do {
+            try await t.publish(epoch: last, groupID: g.groupID)
+            iCloudRun.epochPublishedIn = Self.epochName(g)
+            let hex = ICloudRecords2.hex(g.groupID)
+            if state?.epochSeenIn != hex { changeOutside { $0.epochSeenIn = hex } }
+        } catch {
+            screen?.failed(error, in: .group)
+            return
+        }
+        await publishRecoverySeals(t)
+    }
+
+    /// With the recovery key on, the main seals this epoch's sync key and the bank logins to it, both with the MAC key it
+    /// keeps, and puts both up together: never one without the other. Once iCloud confirms them, the state says so
+    /// (`recoverySealsSaved`, the recovery row's "On").
+    public func publishRecoverySeals(_ t: any DeviceSyncICloud) async {
+        guard mode == .iCloud, state?.groupNotice == nil, let host, let k = keyring, let g = k.group, k.signer != nil,
+              g.mainID == k.identity.deviceID, let mac = k.recoveryMAC, let key = g.recoveryKey else { return }
+        guard await groupStillInICloud(t) else {
+            cycleHost?.recoverySeals(saved: false)
+            return
+        }
+        // The key is on again: a delete still owed for this group's seals in this account (from when it was off) would
+        // take the new ones. The new seals replace the old records; until they go up, every way out (key off, leaving
+        // iCloud, Off) owes the delete again. One owed in another account still goes. If the account signed in can't
+        // be told now, nothing goes up this time.
+        let hex = ICloudRecords2.hex(g.groupID)
+        if state?.iCloudOwed.recoverySeals.contains(hex) == true {
+            guard let account = await type(of: t).accountName() else {
+                cycleHost?.recoverySeals(saved: false)
+                return
+            }
+            changeOutside { $0.iCloudOwed.withdraw(sealsOf: hex, in: account) }
+        }
+        do {
+            let recovery = try SyncRecoverySeal.seal(g, macKey: mac)
+            let banks = try await host.sealedBankLogins(groupID: g.groupID, epoch: g.epoch, recoveryPublicKey: key,
+                                                        macKey: mac)
+            try await t.publish(recovery: recovery, banks: banks, groupID: g.groupID)
+            let name = Self.epochName(g)
+            iCloudRun.sealsPublishedIn = name
+            if state?.recoverySealsSaved != name { changeOutside { $0.recoverySealsSaved = name } }
+            cycleHost?.recoverySeals(saved: true)
+        } catch {
+            screen?.failed(error, in: .group)
+            cycleHost?.recoverySeals(saved: false)
+        }
+    }
+
+    /// A bank linked or unlinked on the main with the recovery key on, in iCloud: what iCloud holds is out of date, so
+    /// the recovery row says the key isn't saved until the seals go up again, now (with a transport) or in the next
+    /// cycle's republish.
+    public func bankLoginsChanged(_ t: (any DeviceSyncICloud)?) async {
+        guard mode == .iCloud, let k = keyring, let g = k.group, g.mainID == k.identity.deviceID, g.recoveryKey != nil
+        else { return }
+        iCloudRun.sealsPublishedIn = nil
+        if state?.recoverySealsSaved != nil { changeOutside { $0.recoverySealsSaved = nil } }
+        if let t { await publishRecoverySeals(t) }
     }
 }

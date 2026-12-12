@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Observation
 
@@ -12,6 +13,9 @@ public protocol DeviceSyncHost: AnyObject {
     func reloadAfterSync() async
     /// The store's checked read and write, run off the main thread.
     var storeIO: DeviceSyncStoreIO { get }
+    /// This device's bank logins, sealed to the group's recovery public key with the main's MAC key: sync only ever
+    /// holds the sealed bytes.
+    func sealedBankLogins(groupID: Data, epoch: UInt32, recoveryPublicKey: Data, macKey: SymmetricKey) async throws -> Data
 }
 
 /// The store's payload now with a mark of the saves it includes, and a write of a payload in one save unless
@@ -171,6 +175,9 @@ public protocol DeviceSyncCycleHost: AnyObject {
     func mergeWillBeRedone()
     /// No cycle is asked for any more: a change waiting to be sent and a retry are let go.
     func stopAskingForCycles()
+    /// The recovery seals went up (the retries start over), or didn't (tried again after the cycle's backoff, never in
+    /// a hot loop).
+    func recoverySeals(saved: Bool)
     /// Everything that arrived, queued or held, is let go unmerged: no mark moves, and a delivery waiting stops.
     func dropInbox()
     /// What the cycles learned is forgotten: their backoffs, the listener's failures, a sign-out from iCloud, another
@@ -246,6 +253,9 @@ public final class DeviceSyncCoordinator {
     /// Which iPhone this Mac lets in over Nearby before it's bound to one (`NearbyPeerGate`). A new pairing and Off
     /// forget it.
     @ObservationIgnored public var peerGate = NearbyPeerGate()
+    /// What this device did through its iCloud transport since the transport started: the app starts it over with each
+    /// transport it makes.
+    @ObservationIgnored public var iCloudRun = ICloudRun()
 
     /// `mode` is the one kept from the last run.
     public init(role: DeviceRole, canHoldBankLinks: Bool, keyrings: any SyncKeyringStore,

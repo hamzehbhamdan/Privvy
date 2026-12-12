@@ -53,4 +53,53 @@ extension DeviceSyncCoordinatorTests {
         _ = try await mac.iCloud.fetchNow()
         #expect(!mac.core.applyICloudEpochs(mac.iCloud) && mac.core.state?.groupNotice == .closed)
     }
+
+    /// The main's last epoch record goes up, remembered with the group as seen, and with the recovery key on the seals
+    /// follow and the state says they're saved. Never from a member, and never once a notice stopped sync.
+    @Test func publishEpochPutsTheMainsRecordUpThenItsSeals() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
+        let (phone, mac) = (world.phone, world.mac)
+        _ = try await world.turnOnRecovery()
+        try await world.rekey(phone, publish: false)
+        let g = try #require(world.group(phone))
+        await mac.core.publishEpoch(mac.iCloud)
+        #expect(world.cloud.epoch(of: g.groupID) == g.epoch - 1)
+
+        phone.heard = []
+        await phone.core.publishEpoch(phone.iCloud)
+        let name = DeviceSyncCoordinator.epochName(g)
+        #expect(world.cloud.epoch(of: g.groupID) == g.epoch && phone.core.state?.recoverySealsSaved == name)
+        #expect(phone.core.iCloudRun.epochPublishedIn == name && phone.core.iCloudRun.sealsPublishedIn == name)
+        #expect(phone.core.state?.epochSeenIn == ICloudRecords2.hex(g.groupID))
+        #expect(phone.heard.contains(.recoverySeals(saved: true)))
+
+        try await world.rekey(phone, publish: false)
+        phone.core.saveNotice(.closed)
+        await phone.core.publishEpoch(phone.iCloud)
+        #expect(world.cloud.epoch(of: g.groupID) == g.epoch)
+    }
+
+    /// A bank change says the seals aren't saved until both go up again; one that can't go up is tried again after the
+    /// backoff. A delete owed for this group's seals in this account is withdrawn before new ones go up.
+    @Test func recoverySealsGoUpTogetherOrAreTriedAgain() async throws {
+        let world = try await DeviceSyncSimulationTests.groupWorld(.iCloud)
+        let phone = world.phone
+        _ = try await world.turnOnRecovery()
+        let g = try #require(world.group(phone))
+        let (name, hex) = (DeviceSyncCoordinator.epochName(g), ICloudRecords2.hex(g.groupID))
+        let banks = world.cloud.recoveryBanks(of: g.groupID)
+
+        phone.iCloud.world = nil
+        phone.heard = []
+        await phone.core.bankLoginsChanged(phone.iCloud)
+        #expect(phone.core.state?.recoverySealsSaved == nil && phone.core.iCloudRun.sealsPublishedIn == nil)
+        #expect(phone.heard.contains(.recoverySeals(saved: false)) && phone.takeFailures().count == 1)
+
+        phone.iCloud.world = world
+        phone.core.changeOutside { $0.iCloudOwed.owe(.recoverySeals, hex, in: SimWorld.account) }
+        try await world.linkBank()
+        #expect(phone.core.state?.recoverySealsSaved == name && phone.core.iCloudRun.sealsPublishedIn == name)
+        #expect(phone.core.state?.iCloudOwed.recoverySeals.contains(hex) == false)
+        #expect(world.cloud.recoveryBanks(of: g.groupID) != banks && world.cloud.recovery(of: g.groupID) != nil)
+    }
 }

@@ -241,7 +241,6 @@ final class SimWorld: @unchecked Sendable {
                  publishClose: Bool = true) async throws {
         note("\(d.label) sync off\(removeSyncedBanks ? ", removing the other device's data" : "")")
         await d.core.turnOff(removeSyncedBanks: removeSyncedBanks, keepUndo: keepUndo, publishClose: publishClose)
-        await d.setEpochPublishedIn(nil)
         let failures = await d.takeFailures()
         if !failures.isEmpty { throw fail("\(d.label) turned sync off with steps that failed: \(failures)") }
     }
@@ -253,11 +252,12 @@ final class SimWorld: @unchecked Sendable {
 
     /// `leaveICloud`: this device's bundles come down and its transport forgets everything but the generation and
     /// the marks (`SimICloud.removeMyBundles`), so coming back fetches everything again. A main's epoch record and
-    /// recovery seals stay (the group goes on), and so does its memory of publishing that record: back on iCloud, the
-    /// full fetch finds it there, older (and republishes), or gone with the group (and stops).
+    /// recovery seals stay (the group goes on). What the coordinator remembers of the transport's run goes, as the
+    /// app's does with the transport it drops.
     func leaveICloud(_ d: SimDevice) async {
         await d.iCloud.removeMyBundles()
         await d.setUploadedIn(nil)
+        await MainActor.run { d.core.iCloudRun = ICloudRun() }
     }
 
     /// Mac, "Add a device": the coordinator's `prepareJoin`, then a new code (a `JoinOffer` from this device's
@@ -295,7 +295,6 @@ final class SimWorld: @unchecked Sendable {
         guard await d.core.undoOffered() else { return }
         note("\(d.label) undoes the first sync")
         await d.core.undoFirstSync()
-        await d.setEpochPublishedIn(nil)
         let failures = await d.takeFailures()
         if !failures.isEmpty { throw fail("\(d.label) undid its first sync with steps that failed: \(failures)") }
     }

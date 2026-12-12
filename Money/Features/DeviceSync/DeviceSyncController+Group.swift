@@ -59,7 +59,7 @@ extension DeviceSyncController {
         if members != listed { members = listed }
         let main = group != nil && group?.mainID == k?.identity.deviceID && k?.signer != nil
         if isMain != main { isMain = main }
-        let sealsSaved = !main || group.map { saved?.recoverySealsSaved == Self.sealsMarker($0) } ?? true
+        let sealsSaved = !main || group.map { saved?.recoverySealsSaved == DeviceSyncCoordinator.epochName($0) } ?? true
         if recoverySaved != sealsSaved { recoverySaved = sealsSaved }
         let line = groupLine(status, group: group)
         if groupLine != line { groupLine = line }
@@ -143,7 +143,7 @@ extension DeviceSyncController {
     /// goes up again under the new key on the next cycle.
     func publishNewEpoch() async {
         guard mode == .iCloud, let t = ensureTransport() else { return }
-        await publishEpoch(t)
+        await core.publishEpoch(t)
         request { $0.send = true }
     }
 

@@ -180,10 +180,6 @@ final class DeviceSyncController {
     /// The group and epoch this device's bundle last went up in, this run (`"<group hex>-<epoch>"`): a new epoch
     /// uploads it again under the new key.
     @ObservationIgnored var uploadedEpoch: String?
-    /// The group and epoch whose epoch record this device put in iCloud, this run.
-    @ObservationIgnored var epochPublished: String?
-    /// The group and epoch whose recovery seals went up, this run.
-    @ObservationIgnored var sealsPublished: String?
     /// The owed iCloud deletes are being tried (`settleICloudDeletes`).
     @ObservationIgnored var settlingDeletes = false
     /// A try was asked for while one ran: another follows it.

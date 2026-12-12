@@ -24,6 +24,15 @@ extension DeviceSyncController: DeviceSyncCycleHost {
         cycles.cancelRetry()
     }
 
+    func recoverySeals(saved: Bool) {
+        if saved {
+            cycles.resetRetries()
+        } else {
+            _ = cycles.exchangeFailed()
+            log.notice("icloud recovery seals not saved yet: tried again later")
+        }
+    }
+
     func cyclesStartAfresh() {
         cycles.resetRetries()
         cycles.mergeWentThrough()

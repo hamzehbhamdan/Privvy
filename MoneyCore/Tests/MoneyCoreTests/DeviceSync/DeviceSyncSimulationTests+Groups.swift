@@ -142,7 +142,6 @@ extension DeviceSyncSimulationTests {
             await d.saveState(s)
             await d.iCloud.forgetAll()
             await d.setUploadedIn(nil)
-            await d.setEpochPublishedIn(nil)
             try await d.relaunch()
         }
     }

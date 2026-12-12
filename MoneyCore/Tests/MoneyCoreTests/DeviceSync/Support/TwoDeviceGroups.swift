@@ -313,7 +313,7 @@ extension SimWorld {
         let hex = ICloudRecords2.hex(g.groupID)
         if case .epoch(_, let held)? = await d.iCloud.books.inbox.pieces["\(ICloudRecords2.epochPrefix)\(hex)"] {
             if let r = try? EpochRecord(decoding: held), r.epoch >= g.epoch { return }
-        } else if await d.epochPublishedIn == hex {
+        } else if await d.core.iCloudRun.epochPublishedIn?.hasPrefix(hex) == true {
             return
         }
         note("\(d.label) republishes epoch \(g.epoch)")
@@ -329,26 +329,11 @@ extension SimWorld {
         try await republish(d)
     }
 
-    /// The main's epoch record to iCloud (only in iCloud mode, and never once sync stopped), and with the recovery key
-    /// on, the recovery seals of this epoch: the sync key's, and the bank logins'. It remembers the group it published.
+    /// The coordinator's `publishEpoch`, which may fail: then the run stops.
     func publishEpoch(_ d: SimDevice) async throws {
-        guard await d.mode == .iCloud, await d.saved?.groupNotice == nil, let k = try? d.keyring.load(), let g = k.group,
-              k.signer != nil, g.mainID == k.identity.deviceID, let last = k.lastRecord else { return }
-        guard await d.core.groupStillInICloud(d.iCloud) else { return }
-        try await d.iCloud.publish(epoch: last, groupID: g.groupID)
-        let hex = ICloudRecords2.hex(g.groupID)
-        await d.setEpochPublishedIn(hex)
-        guard let mac = k.recoveryMAC, let key = g.recoveryKey else { return }
-        // The key is on again: a delete still owed for this group's seals would take the new ones.
-        if var s = await d.saved, s.iCloudOwed.recoverySeals.contains(hex) {
-            s.iCloudOwed.withdraw(sealsOf: hex, in: Self.account)
-            await d.saveState(s)
-        }
-        let logins = try RecoveryBankLogins.current(vault: d.vault, items: try await d.export().items)
-        try await d.iCloud.publish(recovery: try SyncRecoverySeal.seal(g, macKey: mac),
-                                   banks: try RecoveryBankLogins.seal(logins, groupID: g.groupID, epoch: g.epoch, to: key,
-                                                                      macKey: mac),
-                                   groupID: g.groupID)
+        await d.core.publishEpoch(d.iCloud)
+        let failures = await d.takeFailures()
+        if !failures.isEmpty { throw fail("\(d.label) published its epoch with steps that failed: \(failures)") }
     }
 
     /// Bundles in iCloud are cut this small, so even the simulation's bundles take a few chunks.
@@ -540,12 +525,9 @@ extension SimWorld {
 
     /// `bankLoginsChanged`: a bank linked or unlinked on the main, with the recovery key on, seals the logins again.
     func bankLoginsChanged(_ d: SimDevice) async throws {
-        guard await d.mode == .iCloud, let k = try? d.keyring.load(), let g = k.group, k.signer != nil,
-              g.mainID == k.identity.deviceID, let mac = k.recoveryMAC, let key = g.recoveryKey else { return }
-        let logins = try RecoveryBankLogins.current(vault: d.vault, items: try await d.export().items)
-        cloud.put(.recoveryBanks(group: ICloudRecords2.hex(g.groupID),
-                                 payload: try RecoveryBankLogins.seal(logins, groupID: g.groupID, epoch: g.epoch, to: key,
-                                                                      macKey: mac)))
+        await d.core.bankLoginsChanged(d.iCloud)
+        let failures = await d.takeFailures()
+        if !failures.isEmpty { throw fail("\(d.label) sealed its bank logins again with steps that failed: \(failures)") }
     }
 
     /// A new key: the same as turning it on again.

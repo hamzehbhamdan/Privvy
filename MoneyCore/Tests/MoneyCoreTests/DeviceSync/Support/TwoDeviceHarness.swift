@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Synchronization
 import Testing
@@ -129,7 +130,7 @@ final class SimMergeStart: Sendable {
 enum SimHeard: Equatable {
     case stateSaved, stateWasLoaded, stateFileWasFoundDamaged, groupWasChanged, stateWasChanged, listenerRestarted
     case listenerStopped, syncWasTurnedOn, leftICloud, syncIsTurningOff, syncWasTurnedOff, joinsStopped
-    case recoverySealsOwed, closePublished, closeDelivered
+    case recoverySealsOwed, recoverySeals(saved: Bool), closePublished, closeDelivered
     case failed(DeviceSyncCoordinator.Phase)
     case undoCopyGone, undoNotFinished(savesKeptLanding: Bool), undoWasChanged
     case addRefused(SyncGroupRules.AddRefusal), strayDeviceForgotten, strayBundleIgnored
@@ -232,10 +233,6 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     var problem: DeviceSyncError?
     /// The group and epoch of this device's last upload: a new epoch uploads again.
     var uploadedIn: String?
-    /// The group (hex) whose epoch record this main put in iCloud and hasn't taken away itself. Kept with the
-    /// controller's other memory (it survives a relaunch), so a full fetch that finds that record gone knows the group
-    /// was deleted, not that the record was never published.
-    var epochPublishedIn: String?
     /// How many identities and signers this device made (each a new one from `SimKeys`).
     nonisolated let keyCount: SimKeyCount
     /// The world's time: the undo copy's clock counts on it, as the app's counts on the system's running time.
@@ -625,6 +622,12 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     /// The store holds `p` and nothing else (a copy's store, made from the original's export).
     nonisolated func fillStore(with p: BackupPayload) async throws { try await store.applySyncedPayload(p) }
 
+    nonisolated func sealedBankLogins(groupID: Data, epoch: UInt32, recoveryPublicKey: Data,
+                                      macKey: SymmetricKey) async throws -> Data {
+        let logins = try RecoveryBankLogins.current(vault: vault, items: try await export().items)
+        return try RecoveryBankLogins.seal(logins, groupID: groupID, epoch: epoch, to: recoveryPublicKey, macKey: macKey)
+    }
+
     nonisolated func export() async throws -> BackupPayload {
         try await exportWithMark().0
     }
@@ -647,7 +650,7 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         await twin.restore(extras: extras, saved: saved, undo: undo, journal: journal, mode: mode, gate: gate,
                            peerView: peerView, inbox: inbox, heldForUnlock: heldForUnlock, backup: backup)
         await twin.restoreGroup(canHoldBankLinks: canHoldBankLinks, iCloud: iCloud, listenerKeys: listenerKeys,
-                                problem: problem, uploadedIn: uploadedIn, epochPublishedIn: epochPublishedIn,
+                                problem: problem, uploadedIn: uploadedIn,
                                 identities: identities, signers: signers)
         await twin.restoreMemory(of: core)
         await twin.restoreUndoNotes(started: undoStartedFor, clock: undoClockKept)
@@ -685,17 +688,17 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
         core.outside = original.outside
         core.outsideSeq = original.outsideSeq
         core.keyringRead = original.keyringRead
+        core.iCloudRun = original.iCloudRun
     }
 
     private func restoreGroup(canHoldBankLinks: Bool, iCloud: SimICloud, listenerKeys: NearbySessionKeys?,
-                              problem: DeviceSyncError?, uploadedIn: String?, epochPublishedIn: String?, identities: Int,
+                              problem: DeviceSyncError?, uploadedIn: String?, identities: Int,
                               signers: Int) {
         self.canHoldBankLinks = canHoldBankLinks
         self.iCloud.restore(from: iCloud)
         self.listenerKeys = listenerKeys
         self.problem = problem
         self.uploadedIn = uploadedIn
-        self.epochPublishedIn = epochPublishedIn
         keyCount.identities = identities
         keyCount.signers = signers
     }
@@ -756,6 +759,9 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     /// The simulation's cycles keep no backoffs.
     func cyclesStartAfresh() {}
 
+    /// Not saved, the simulation's next cycle tries again: its cycles keep no backoffs.
+    func recoverySeals(saved: Bool) { heard.append(.recoverySeals(saved: saved)) }
+
     /// An exchange went through: the problem line clears, as the controller's does.
     func exchangeWentThrough() { problem = nil }
 
@@ -811,7 +817,6 @@ final class SimDevice: DeviceSyncHost, DeviceSyncStorage, DeviceSyncScreen, Devi
     func setCanHoldBankLinks(_ v: Bool) { canHoldBankLinks = v }
     func setProblem(_ e: DeviceSyncError?) { problem = e }
     func setUploadedIn(_ v: String?) { uploadedIn = v }
-    func setEpochPublishedIn(_ v: String?) { epochPublishedIn = v }
     func show(_ o: JoinOffer?) {
         offer = o
         shownCode = o?.code
