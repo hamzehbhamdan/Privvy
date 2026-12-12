@@ -180,6 +180,10 @@ public struct OllamaClient: Sendable {
     }
 
     public struct ChatOptions: Sendable, Equatable {
+        /// The context size every Finances chat asks for (merchant sorting and Ask). Ollama may reload a model when
+        /// the size changes, so they all use this one.
+        public static let sharedContextTokens = 16_384
+
         public var temperature: Double
         /// Context window in tokens. Ollama's default is small; tool schemas and a few exchanges need more.
         public var contextTokens: Int
@@ -190,7 +194,7 @@ public struct OllamaClient: Sendable {
         /// `OllamaError.answerTooLong`, so a model that runs on stops in seconds, not at the timeout. Nil: no cap.
         public var maxTokens: Int?
 
-        public init(temperature: Double = 0.2, contextTokens: Int = 16_384, think: Bool? = nil, timeout: TimeInterval = 300,
+        public init(temperature: Double = 0.2, contextTokens: Int = ChatOptions.sharedContextTokens, think: Bool? = nil, timeout: TimeInterval = 300,
                     maxTokens: Int? = nil) {
             self.temperature = temperature
             self.contextTokens = contextTokens

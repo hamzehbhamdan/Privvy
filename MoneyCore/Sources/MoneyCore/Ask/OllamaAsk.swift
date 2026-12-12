@@ -30,7 +30,7 @@ public struct OllamaAsk {
 
     /// How Ask talks to the model: a little randomness, room for the tools and a few exchanges, and a capped reply.
     static func options(think: Bool?) -> OllamaClient.ChatOptions {
-        OllamaClient.ChatOptions(temperature: 0.2, contextTokens: 16_384, think: think, timeout: 300,
+        OllamaClient.ChatOptions(temperature: 0.2, contextTokens: OllamaClient.ChatOptions.sharedContextTokens, think: think, timeout: 300,
                                  maxTokens: think == true ? maxThinkingTokens : maxAnswerTokens)
     }
 

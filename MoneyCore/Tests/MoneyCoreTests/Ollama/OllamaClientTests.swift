@@ -94,6 +94,13 @@ struct OllamaClientTests {
         #expect(try #require(done.sent.first.flatMap(body))["options"]?["num_predict"] == nil)
     }
 
+    /// A different context size can make Ollama reload the model, so merchant sorting and Ask ask for the same one.
+    @Test func sortingAndAskShareContextSize() {
+        #expect(OllamaClient.ChatOptions.sharedContextTokens == 16_384)
+        #expect(OllamaClient.ChatOptions().contextTokens == OllamaClient.ChatOptions.sharedContextTokens)
+        #expect(OllamaAsk.options(think: nil).contextTokens == OllamaClient.ChatOptions.sharedContextTokens)
+    }
+
     @Test func readsToolCallsGivenAsObjectsOrText() async throws {
         let fake = FakeOllama { _ in ok("""
         {"message":{"role":"assistant","content":"","tool_calls":[
