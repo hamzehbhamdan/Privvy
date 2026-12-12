@@ -180,8 +180,9 @@ final class SessionEngine {
         }
         answerDeadline = nil
         perform(flow.received(response))
-        // After the flow has the answer: a status that says Locked shortens the wait.
-        keepaliveAt = .now + flow.keepaliveWait
+        // After the flow has the answer: a status that says Locked shortens the wait. Not if a send the answer
+        // started has just lost the connection: `dropConnection` set the short retry, which this would overwrite.
+        if connection != nil { keepaliveAt = .now + flow.keepaliveWait }
     }
 
     // MARK: Performing the flow's effects
