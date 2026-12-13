@@ -12,6 +12,7 @@ import Foundation
 ///                                        A: today's path (all tools); B: oracle routing (the expected tools only).
 ///                                        --out DIR writes DIR/ollama-A.jsonl (or -B, -AB); --state names the version measured
 ///                                        (the Apple engine isn't ported: `AskEngine` can't drive it headless)
+///   ask-eval skills [--picks F] [--out F]  S: the skills prototype: code answers each skill in play (Apple's picks from F)
 ///   ask-eval prompt                      prompt sizes (instructions + tool definitions) for each engine and mode
 ///   ask-eval summarize [--state NAME] FILE...   tables from result files
 @main
@@ -55,6 +56,10 @@ struct AskEval {
                 if let limit = value("--limit").flatMap(Double.init) { runner.limit = limit }
                 try await runner.run(qs, modes: (value("--mode") ?? "A").split(separator: ",").map(String.init),
                                      runs: Int(value("--runs") ?? "3") ?? 3, out: value("--out"))
+            case "skills":
+                let ins = try await World.insights()
+                try await SkillsEval.run(questions: try QuestionFile.load(), insights: ins, picks: value("--picks"), out: value("--out"),
+                                       appleSlots: args.contains("--apple-slots"))
             case "prompt":
                 let ins = try await World.insights()
                 try await PromptSize.report(questions: try QuestionFile.load(), insights: ins, out: value("--out"))
