@@ -637,6 +637,70 @@ struct AskEngineTests {
         #expect(engine.checked("Nothing to report.", results: [a, b]) == "$3,000.00 came in.\n$100.00 spent.")
     }
 
+    // MARK: The tools' sentences, when the model's words aren't shown
+
+    /// The model asked the budget tool for the plan, then for what's free: one sentence, led by what's free.
+    @Test func sameToolTwiceIsShownOnceLedByTheFirstFigureInItsList() {
+        let engine = AskEngine(apple: Self.noModel)
+        let data = AskData(insights: insights)
+        let plan = data.budgetStatus(month: "thisMonth", figure: "plan")
+        let free = data.budgetStatus(month: "thisMonth", figure: "free")
+        for results in [[plan, free], [free, plan]] {
+            for text in ["Nothing to report.", "You'll have $4.00 left."] {
+                let shown = engine.check(text, results: results, ownModel: true, question: "Can I afford a $600 couch?")
+                #expect(shown.text?.hasPrefix("$395.99 more than is free to spend. ") == true, "\(shown.text ?? "nil")")
+                #expect(shown.text?.components(separatedBy: "For December 2026").count == 2, "\(shown.text ?? "nil")")
+                #expect(shown.text?.contains("planned for the month") == false, "\(shown.text ?? "nil")")
+            }
+        }
+    }
+
+    @Test func identicalSentencesAreShownOnce() {
+        let engine = AskEngine(apple: Self.noModel)
+        let data = AskData(insights: insights)
+        let a = data.cashFlow(months: 3, figure: "leftAverage")
+        let b = data.cashFlow(months: 3, figure: "leftAverage")
+        #expect(a.sentence == b.sentence)
+        let shown = engine.check("Nothing to report.", results: [a, b], ownModel: true)
+        #expect(shown.text == a.sentence)
+        // Made-up figure branch too.
+        #expect(engine.check("You have $1,234.56.", results: [a, b], ownModel: true).text == a.sentence)
+    }
+
+    @Test func differentToolsKeepCallOrder() {
+        let engine = AskEngine(apple: Self.noModel)
+        let data = AskData(insights: insights)
+        let budget = data.budgetStatus(month: "thisMonth", figure: "spent")
+        let flow = data.cashFlow(months: 3, figure: "")
+        #expect(engine.check("Nothing.", results: [budget, flow], ownModel: true).text == budget.sentence + "\n" + flow.sentence)
+        #expect(engine.check("Nothing.", results: [flow, budget], ownModel: true).text == flow.sentence + "\n" + budget.sentence)
+    }
+
+    @Test func budgetSentenceAlwaysSaysWhatIsFree() {
+        let data = AskData(insights: insights)
+        let r = data.budgetStatus(month: "thisMonth", figure: "plan")
+        #expect(r.sentence.hasPrefix("$700.00 planned for the month. "), "\(r.sentence)")
+        #expect(r.body?.hasPrefix("For December 2026 you've spent $80.00 of your $700.00 plan, with $395.99 more than is free to spend, and are over pace.") == true,
+                "\(r.body ?? "nil")")
+        #expect(!(r.body ?? "").contains("-$"))
+        #expect(r.source?.figures.contains(-39_599) == true)
+        // With no figure chosen there is no lead, and the sentence says the same.
+        let plain = data.budgetStatus(month: "thisMonth")
+        #expect(plain.sentence == r.body && plain.body == nil)
+    }
+
+    @Test func replacementOrderFollowsTheToolsFigureList() {
+        func r(_ figure: String, _ h: AskHeadline) -> AskResult {
+            var x = Self.result(h, sentence: "\(h.phrase). Body.")
+            x.tool = "budgetStatus"; x.body = "Body."; x.figure = figure
+            return x
+        }
+        let engine = AskEngine(apple: Self.noModel)
+        let overUnder = r("overUnder", .money(5_000, "over plan"))
+        let spent = r("spent", .money(10_000, "spent so far"))
+        #expect(engine.check("Nothing.", results: [overUnder, spent], ownModel: true).text == "$100.00 spent so far. Body.")
+    }
+
     @Test func refusedAndHeadlinelessResultsAddNoHeadline() {
         let engine = AskEngine(apple: Self.noModel)
         var refused = Self.result(.money(999, "spent"), detail: "Error: nope")

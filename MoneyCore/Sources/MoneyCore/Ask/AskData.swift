@@ -231,7 +231,7 @@ public struct AskData: Sendable {
                               value: money(s.cents),
                               figures: [s.cents] + average + (s.monthlyAverageCents.map { [$0] } ?? []) + s.merchants.map(\.cents)),
             detail: "Spending\(on) \(when) (\(r.start.iso) to \(r.end.iso)): \(money(s.cents)) across \(count(s.count, "purchase")).\(extra) Answer: \(sentence)",
-            sentence: sentence, range: r).leading(with: headline)
+            sentence: sentence, range: r).leading(with: headline, figure: figure)
     }
 
     /// The phrase as the person wrote it ("Starbucks", not "starbucks"). A capital that only starts the question
@@ -324,7 +324,7 @@ public struct AskData: Sendable {
             detail: "Spending \(on) \(when) (\(r.start.iso) to \(r.end.iso)): \(total) across \(count(s.count, "purchase"))."
                 + (list.isEmpty ? "" : " Places: \(list.joined(separator: "; ")).") + " Answer: \(sentence)",
             sentence: sentence, range: r, verbatim: true, guess: m.certain ? nil : name)
-            .leading(with: nothingFound ? nil : spendingHeadline(figure, cents: s.cents, count: s.count, basis: basis))
+            .leading(with: nothingFound ? nil : spendingHeadline(figure, cents: s.cents, count: s.count, basis: basis), figure: figure)
     }
 
     // MARK: Income
@@ -362,7 +362,7 @@ public struct AskData: Sendable {
                               detail: "\(r.shortLabel(today: today)) · \(count(deposits, "deposit"))",
                               value: money(flow.income), figures: [flow.income, flow.spending, flow.net] + average + lines.map(\.cents)),
             detail: "Income \(when) (\(r.start.iso) to \(r.end.iso)): \(money(flow.income)) across \(count(deposits, "deposit")); spending \(money(flow.spending)); left over \(money(flow.net, signed: true)).\(types) Answer: \(sentence)",
-            sentence: sentence, range: r).leading(with: incomeHeadline(figure, flow: flow, basis: basis))
+            sentence: sentence, range: r).leading(with: incomeHeadline(figure, flow: flow, basis: basis), figure: figure)
     }
 
     /// `income`'s figures; `basis` makes each the monthly average.
@@ -419,14 +419,14 @@ public struct AskData: Sendable {
         guard result.count > 0 else {
             let sentence = "I found no \(about) transactions \(when)."
             return AskResult(tool: AskToolName.findTransactions, source: source, detail: "No transactions match \(about) \(when). Answer: \(sentence)",
-                             sentence: sentence, range: range).leading(with: headline)
+                             sentence: sentence, range: range).leading(with: headline, figure: figure)
         }
         let list = result.rows.prefix(3).map { "- \(short($0.txn.day)) \($0.txn.displayMerchant) \(MoneyFormat.transaction($0.txn.amountCents))" }
         let sentence = "I found \(count(result.count, noun)) for \(about) \(when), \(money(total)) in all. The most recent:\n" + list.joined(separator: "\n")
         return AskResult(tool: AskToolName.findTransactions, source: source,
                          // Counts and totals only: the model never sees individual transactions. The rows are for the person.
                          detail: "\(count(result.count, noun)) match \(about) \(when) (\(range.map { "\($0.start.iso) to \($0.end.iso)" } ?? "all dates")), \(money(total)) in all. Answer: I found \(count(result.count, noun)) for \(about) \(when), \(money(total)) in all.",
-                         sentence: sentence, range: range).leading(with: headline)
+                         sentence: sentence, range: range).leading(with: headline, figure: figure)
     }
 
     /// The model picks words, a category, an amount and how to read it (`compare`: over, under, about or exactly; an
@@ -544,7 +544,9 @@ public struct AskData: Sendable {
         let s = b.summary
         let head = "Plan \(money(s.planTotalCents)), spent \(money(s.spentCents)), projected \(money(s.projectedTotalCents)), \(status(s.status)), free to spend \(money(s.freeToSpendCents))."
         let over = b.lines.filter { $0.status == .overPace }.map { insights.category($0.category).name }
-        var sentence = "For \(m.title) you've spent \(money(s.spentCents)) of your \(money(s.planTotalCents)) plan and are \(status(s.status))."
+        // What's free is always said; below zero it says how far past, in words, as the headline does.
+        let free = s.freeToSpendCents < 0 ? "\(money(-s.freeToSpendCents)) more than is free to spend" : "\(money(s.freeToSpendCents)) free to spend"
+        var sentence = "For \(m.title) you've spent \(money(s.spentCents)) of your \(money(s.planTotalCents)) plan, with \(free), and are \(status(s.status))."
         if !over.isEmpty { sentence += " Over pace: \(over.joined(separator: ", "))." }
         else if figureChoice(figure, from: AskTool.budgetFigures) == "overCategories" { sentence += " No category is over pace." }
         let figures = [s.spentCents, s.planTotalCents, s.projectedTotalCents, s.freeToSpendCents]
@@ -570,7 +572,7 @@ public struct AskData: Sendable {
                          source: AskSource(icon: "chart.bar", title: "Budget", detail: "\(m.title) · \(status(s.status))",
                                            value: "\(money(s.spentCents)) of \(money(s.planTotalCents))", figures: figures),
                          detail: "Budget for \(m.title). \(head)\n" + lines.joined(separator: "\n"), sentence: sentence)
-            .leading(with: headline)
+            .leading(with: headline, figure: figure)
     }
 
     func netWorth(range name: String, figure: String = "") -> AskResult {
@@ -601,11 +603,11 @@ public struct AskData: Sendable {
         if c.cashOnly, let since = c.investmentsSince {
             return AskResult(tool: AskToolName.netWorth, source: source,
                              detail: "Net worth over \(label) (\(c.startDay.iso) to \(c.endDay.iso)): investments have readings only from \(since.iso), so this is not a full net worth change. When answering, say investments are tracked only from \(since.iso) and that the change covers cash and debts only: \(money(c.deltaCents, signed: true)). Net worth today \(money(c.endCents)). Lowest \(money(c.minCents)), highest \(money(c.maxCents)).",
-                             sentence: "Investments are tracked only from \(since.shortTitle), so comparing like for like, your cash and debts went \(dir) \(money(abs(c.deltaCents))) over \(label). Net worth today is \(money(c.endCents)).").leading(with: headline)
+                             sentence: "Investments are tracked only from \(since.shortTitle), so comparing like for like, your cash and debts went \(dir) \(money(abs(c.deltaCents))) over \(label). Net worth today is \(money(c.endCents)).").leading(with: headline, figure: figure)
         }
         return AskResult(tool: AskToolName.netWorth, source: source,
                          detail: "Net worth over \(label) (\(c.startDay.iso) to \(c.endDay.iso)): start \(money(c.startCents)), end \(money(c.endCents)), change \(money(c.deltaCents, signed: true)), lowest \(money(c.minCents)), highest \(money(c.maxCents)).",
-                         sentence: "Over \(label) your net worth went from \(money(c.startCents)) to \(money(c.endCents)), \(dir) \(money(abs(c.deltaCents))). The low was \(money(c.minCents)) and the high \(money(c.maxCents)).").leading(with: headline)
+                         sentence: "Over \(label) your net worth went from \(money(c.startCents)) to \(money(c.endCents)), \(dir) \(money(abs(c.deltaCents))). The low was \(money(c.minCents)) and the high \(money(c.maxCents)).").leading(with: headline, figure: figure)
     }
 
     /// `window`: next7Days, next30Days or next60Days (empty is 30). Days the question names win over it.
@@ -642,7 +644,7 @@ public struct AskData: Sendable {
                                            detail: "Next \(days) day\(days == 1 ? "" : "s") · \(count(out.count, "payment"))",
                                            value: money(totalOut), figures: [totalOut] + items.map(\.cents)),
                          detail: "Upcoming through \(end.iso): \(list). Payments total \(money(totalOut)).", sentence: sentence)
-            .leading(with: headline)
+            .leading(with: headline, figure: figure)
     }
 
     /// `account`: a few words naming accounts ("checking", "401k", "Granite Card"); without a match the question's own
@@ -682,7 +684,7 @@ public struct AskData: Sendable {
                                            figures: [nw, parts.assetsCents, parts.debtsCents] + (parts.assets + parts.debts).map(\.cents)
                                                + shown.map { $0.currentCents ?? 0 }),
                          detail: "\(held) \(debts) Net worth \(money(nw)). Accounts: \(accts.joined(separator: "; ")).",
-                         sentence: sentence + ".").leading(with: headline)
+                         sentence: sentence + ".").leading(with: headline, figure: figure)
     }
 
     /// The visible accounts a few words name: the `account` argument's, else the question's. A question that names

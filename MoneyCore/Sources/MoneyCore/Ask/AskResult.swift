@@ -105,16 +105,22 @@ public struct AskResult: Sendable, Identifiable, Equatable {
     public var export: AskExport? = nil
     /// The figure the model chose to answer with; nil when it chose none, or the tool can't give it.
     public var headline: AskHeadline? = nil
+    /// The sentence without its headline lead; nil when no lead was put on (then `sentence` is the body).
+    public var body: String? = nil
+    /// The `figure` the model asked this tool for, as it wrote it; nil when the tool was called without one.
+    public var figure: String? = nil
 
     /// The result with its headline first: in the sentence ("$787.72 free to spend."), and as the detail's first line.
     /// The headline's amount joins the source's figures, so an answer that states it passes the made-up-figure check.
     ///
     /// A guess about which places count keeps its headline (the eval reads it) but is never put in front of the
     /// caveat: its sentence and detail still open with how unsure it is. (A guess that found nothing is given none.)
-    func leading(with h: AskHeadline?) -> AskResult {
+    func leading(with h: AskHeadline?, figure: String? = nil) -> AskResult {
         guard let h, !isError else { return self }
         var r = self
         r.headline = h
+        r.body = sentence
+        r.figure = figure
         if guess == nil {
             r.sentence = "\(h.phrase). " + sentence
             r.detail = (h.isBelowZero ? "Headline: \(h.phrase).\n" : "Headline: \(h.label) \(h.text).\n") + detail

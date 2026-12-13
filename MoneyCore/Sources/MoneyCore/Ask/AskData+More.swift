@@ -140,7 +140,7 @@ extension AskData {
             return AskResult(tool: AskToolName.monthlyTotals, source: source(nil, []),
                              detail: "No spending\(on) \(span). Answer: \(sentence)", sentence: sentence, range: whole,
                              verbatim: phrase != nil, guess: phrase != nil && !certain ? name : nil)
-                .leading(with: phrase != nil && !certain ? nil : headline)
+                .leading(with: phrase != nil && !certain ? nil : headline, figure: figure)
         }
 
         let lines = values.map { "- \(monthLabel($0.month)): \(money($0.cents))" }
@@ -178,7 +178,7 @@ extension AskData {
         return AskResult(tool: AskToolName.monthlyTotals, source: source(value, figures + [total]),
                          detail: "Spending\(on) by month, \(span) (\(whole.start.iso) to \(whole.end.iso)): \(monthly). \(facts)\(detailPlaces) Answer: \(answer)",
                          sentence: sentence, range: whole, verbatim: phrase != nil, guess: phrase != nil && !certain ? name : nil)
-            .leading(with: headline)
+            .leading(with: headline, figure: figure)
     }
 
     // MARK: One merchant
@@ -245,7 +245,7 @@ extension AskData {
                          source: AskSource(icon: "storefront", title: m.name, detail: "All time · \(purchases)",
                                            value: money(m.spendingCents),
                                            figures: [m.spendingCents, average, now.spendingCents, last.spendingCents]),
-                         detail: detail, sentence: sentence).leading(with: headline)
+                         detail: detail, sentence: sentence).leading(with: headline, figure: figure)
     }
 
     // MARK: Subscriptions and bills
@@ -309,7 +309,7 @@ extension AskData {
                                            value: money(all),
                                            figures: [subsTotal, billsTotal, all]
                                                + (subs + bills).prefix(30).flatMap { [$0.typicalCents, monthly($0)] }),
-                         detail: detail, sentence: sentence).leading(with: headline)
+                         detail: detail, sentence: sentence).leading(with: headline, figure: figure)
     }
 
     /// How often a charge comes, as it follows an amount: "a month", "every 2 weeks".
@@ -389,7 +389,7 @@ extension AskData {
                                            value: money(net, signed: true),
                                            figures: [income, spending, net, abs(average)] + flows.flatMap { [$0.flow.income, $0.flow.spending, abs($0.flow.net)] }),
                          detail: "Cash flow \(span) (\(whole.start.iso) to \(whole.end.iso)): \(flows.map(line).joined(separator: "; ")). Total in \(money(income)), spent \(money(spending)), \(net >= 0 ? "left over" : "over by") \(money(abs(net)))\(keys.count > 1 ? "; per month on average \(average >= 0 ? "left over" : "over by") \(money(abs(average)))" : ""). Answer: \(answer)",
-                         sentence: sentence, range: whole).leading(with: headline)
+                         sentence: sentence, range: whole).leading(with: headline, figure: figure)
     }
 
     // MARK: Investments
@@ -445,7 +445,7 @@ extension AskData {
                              source: AskSource(icon: "chart.line.uptrend.xyaxis", title: "Investments", detail: accountsText,
                                                value: money(total), figures: figures),
                              detail: "Investments: \(money(total)) across \(accountsText); no holdings reported.\(changeText) Answer: \(sentence)",
-                             sentence: sentence).leading(with: headline)
+                             sentence: sentence).leading(with: headline, figure: figure)
         }
 
         // Allocation by type, the screen's grouping.
@@ -475,6 +475,6 @@ extension AskData {
                          source: AskSource(icon: "chart.line.uptrend.xyaxis", title: "Investments",
                                            detail: "\(accountsText) · \(count(held.count, "holding"))", value: money(total), figures: figures),
                          detail: "Investments: \(money(total)) across \(accountsText), \(count(held.count, "holding")).\(changeText) Allocation of the holdings by type: \(allocation). Top holdings: \(topText.joined(separator: "; ")). Answer: \(answer)",
-                         sentence: sentence).leading(with: headline)
+                         sentence: sentence).leading(with: headline, figure: figure)
     }
 }

@@ -52,7 +52,7 @@ struct AskToolsTests {
              sentence: "I found 2 transactions for whole foods over $30.00 in all your history, $100.00 in all. The most recent:\n- Dec 2 Whole Foods $40.00\n- Nov 10 Whole Foods $60.00"),
         Call("budgetStatus", ["month": "thisMonth"],
              detail: "Budget for December 2026. Plan $700.00, spent $80.00, projected $1,196.28, over pace, free to spend -$395.99.\nDrinks & dining: target $200.00, spent $25.00, projected $54.92, on track\nGroceries: target $500.00, spent $55.00, projected $125.37, on track",
-             sentence: "For December 2026 you've spent $80.00 of your $700.00 plan and are over pace. Over pace: Household, Entertainment."),
+             sentence: "For December 2026 you've spent $80.00 of your $700.00 plan, with $395.99 more than is free to spend, and are over pace. Over pace: Household, Entertainment."),
         Call("cashFlow", ["months": 3],
              detail: "Cash flow over the last 3 months (2026-10-01 to 2026-12-06): October 2026: in $3,000.00, spent $20.00, $2,980.00 left; November 2026: in $3,000.00, spent $100.00, $2,900.00 left; December 2026 (so far): in $3,000.00, spent $80.00, $2,920.00 left. Total in $9,000.00, spent $200.00, left over $8,800.00; per month on average left over $2,933.33. Answer: Over the last 3 months you took in $9,000.00 and spent $200.00, leaving $8,800.00. That's $2,933.33 a month left over on average.",
              sentence: "Money in and out over the last 3 months:\n- October 2026: in $3,000.00, spent $20.00, $2,980.00 left\n- November 2026: in $3,000.00, spent $100.00, $2,900.00 left\n- December 2026 (so far): in $3,000.00, spent $80.00, $2,920.00 left\nOver the last 3 months you took in $9,000.00 and spent $200.00, leaving $8,800.00. That's $2,933.33 a month left over on average."),
@@ -263,7 +263,7 @@ struct AskToolsTests {
     static let keywordAnswers: [(question: String, tool: String, text: String)] = [
         ("What's my net worth?", "netWorth", "Over the past year your net worth went from $40,000.00 to $45,577.00, up $5,577.00. The low was $40,000.00 and the high $45,577.00."),
         ("What's due this week?", "recurring", "In the next 7 days (through Dec 12), 1 payment is due, totaling $15.99:\n- Streamly $15.99 on Dec 9"),
-        ("Am I on track with my budget?", "budgetStatus", "For December 2026 you've spent $80.00 of your $700.00 plan and are over pace. Over pace: Household, Entertainment."),
+        ("Am I on track with my budget?", "budgetStatus", "For December 2026 you've spent $80.00 of your $700.00 plan, with $395.99 more than is free to spend, and are over pace. Over pace: Household, Entertainment."),
         ("Show transactions at whole foods", "findTransactions", "I found 3 transactions for whole foods in all your history, $120.00 in all. The most recent:\n- Dec 2 Whole Foods $40.00\n- Nov 10 Whole Foods $60.00\n- Oct 12 Whole Foods $20.00"),
         ("Where do I spend the most?", "topMerchants", "Where your money went this month:\n- Whole Foods $40.00\n- Blue Bottle $25.00\n- Trader Joe's $15.00"),
         ("What are my balances?", "accounts", "Your net worth is $45,577.00: checking $5,777.00, savings $10,000.00 and investments $30,000.00, with $200.00 owed on credit cards."),

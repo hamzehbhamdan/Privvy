@@ -381,10 +381,39 @@ public final class AskEngine {
             // The figure the tools were asked for must be in the answer: any one of them will do.
             let headlines = OllamaAsk.headlines(of: results)
             if headlines.isEmpty || headlines.contains(where: { AnswerCheck.mentions(text, $0) }) { return (text, nil) }
-            let sentences = plain.isEmpty ? results.filter { $0.headline != nil && !$0.isError }.map(\.sentence) : plain.map(\.sentence)
-            return (sentences.isEmpty ? nil : sentences.joined(separator: "\n"), .headlineMissing)
+            let shown = Self.replacement(plain.isEmpty ? results.filter { $0.headline != nil && !$0.isError } : plain)
+            return (shown.isEmpty ? nil : shown, .headlineMissing)
         }
-        return (plain.isEmpty ? nil : plain.map(\.sentence).joined(separator: "\n"), .madeUpFigure)
+        return (plain.isEmpty ? nil : Self.replacement(plain), .madeUpFigure)
+    }
+
+    /// The tools' own sentences, shown when the model's words can't be. Identical sentences are shown once. So are
+    /// results from one tool that say the same once their headline lead is taken off (`AskResult.body`): the one
+    /// shown leads with whichever of their figures comes first in that tool's figure list. Otherwise call order.
+    static func replacement(_ results: [AskResult]) -> String {
+        struct Key: Hashable { var tool: String?; var body: String }
+        var order: [Key] = []
+        var groups: [Key: [AskResult]] = [:]
+        for r in results {
+            // A result with no lead is its own body. Results with no headline never merge across tools.
+            let key = Key(tool: r.body == nil && r.headline == nil ? nil : r.tool, body: r.body ?? r.sentence)
+            if groups[key] == nil { order.append(key) }
+            groups[key, default: []].append(r)
+        }
+        func rank(_ r: AskResult) -> Int {
+            guard r.headline != nil, let figure = r.figure,
+                  case .choice(let values)? = AskTool.named[r.tool]?.parameters.first(where: { $0.name == "figure" })?.kind,
+                  let name = AskChoices.match(figure, in: values), let i = values.firstIndex(of: name) else { return Int.max }
+            return i
+        }
+        var seen = Set<String>()
+        return order.compactMap { key in
+            // `min` keeps the first of equals, so a tie stays in call order.
+            let group = groups[key] ?? []
+            return group.min { rank($0) < rank($1) }?.sentence
+        }
+        .filter { seen.insert($0).inserted }
+        .joined(separator: "\n")
     }
 
     /// Sources whose figures the answer mentions; all of them (up to 3) when it mentions none.
