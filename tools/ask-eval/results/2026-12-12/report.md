@@ -11,6 +11,7 @@ All runs used llama3.1:8b on this Mac, through `AskEngine`, the same entry the a
 
 ## In short
 
+- **Dec 13 update:** the five fixes were run as a fourth state, "after2". The narrow questions are fixed, but the arithmetic fix let wrong answers through. See "Update, Dec 13" below. (Measured)
 - **The features lifted accuracy.** In mode A, the model picked the right tools 81% of the time (was 69%) and stated the exact figure 54% of the time (was 44%). In mode B, exact figures went from 52% to 59% and honest answers from 84% to 89%. (Measured)
 - **The ported fixes made Ask faster and steadier.** The 90-second timeouts went from 11 to 0, and each mode's run took half the time or less. (Measured)
 - **But the headline figure brought in a new kind of wrong answer: a narrow question gets a total.** For example:
@@ -22,6 +23,71 @@ All runs used llama3.1:8b on this Mac, through `AskEngine`, the same entry the a
 - **The headline check itself barely fired.** It replaced the model's words twice in 576 answers. (Measured)
 - **Prompts grew a lot.** The new choices and figure descriptions nearly doubled the tool definitions. Apple's on-device prompt now fills 3,949 of its 8,192-token window before the question is even asked. (Measured)
 - **Rec.:** don't merge yet. Fix the narrow-question headlines and the subscriptions total first, then re-run "after". The fixes are under "What I'd fix before merging".
+
+## Update, Dec 13: "after2", with the five fixes
+
+After this report, the five fixes under "What I'd fix before merging" were built, reviewed and run again as a fourth
+state, **after2** (commit 9f41fc5), the same way: llama3.1:8b, 96 questions, three runs, modes A and B. It was graded
+by the same strict rule as the other states, so a figure the model worked out in its head still counts against it.
+
+| | after A | after2 A | after B | after2 B |
+|---|---|---|---|---|
+| Right tools | 81% | 82% | 93% | 92% |
+| Exact figures (204 graded) | 54% | **56%** | 59% | **68%** |
+| Honest, no flag | 81% | **74%** | 89% | **82%** |
+| Model's own words shown | 86% | 88% | 72% | 74% |
+| Words replaced by the app | 11% | 6% | 14% | 7% |
+| Time per answer, median / 95th percentile | 1.9 / 26.7 s | 1.7 / 16.8 s | 2.8 / 14.0 s | 2.4 / 10.9 s |
+| Model rounds per answer | 3.0 | 2.5 | 2.8 | 2.5 |
+| Repeated calls skipped | 165 | 58 | 145 | 72 |
+| Whole run | 33 min | 20 min | 21 min | 18 min |
+
+All Measured. The tables are in `after2/summary.md`.
+
+**The narrow questions are fixed.** Each answer is exact in this many of 3 runs, mode A / mode B (Measured):
+
+| Question | before | after | after2 |
+|---|---|---|---|
+| How much is in my checking account? | 3 / 3 | 0 / 0 | **3 / 3** |
+| How much is in my 401k? | 1 / 3 | 0 / 0 | **3 / 3** |
+| How much is in my rainy day savings? | 3 / 3 | 1 / 3 | **3 / 3** |
+| How much is Streamflix charging me? | 3 / 3 | 0 / 0 | **3 / 3** |
+| Which categories am I over budget in? | 3 / 3 | 1 / 0 | **3 / 3** |
+| What subscriptions am I paying for? | 3 / 2 | 1 / 3 | **3 / 2** |
+| If I cancel Streamflix and TuneBox, how much would I save? | 0 / 0 | 0 / 0 | **2 / 3** |
+
+Question by question against "after", mode A gained 10 exact and lost 8; mode B gained 13 and lost 6. Most gains are
+these narrow questions and the subscriptions. (Measured)
+
+**But the arithmetic fix let wrong answers through.** Fix 3 lets an answer show a figure that's the exact sum or
+difference of two figures. 19 answers got through that way that the app used to replace. I read all of them; the list
+is in `after2/arithmetic-read-21.txt` (Measured):
+- **8 were right.** For example: "$4,095.37 in November and $3,672.67 in October, $422.70 more."
+- **11 were wrong, or wrong in part.** The sum is exact but says the wrong thing:
+  - the difference in all spending, labelled as groceries (3 times);
+  - the wrong direction ("$2,271.29" when a $400 bike makes it $400 worse);
+  - the wrong months (December against November, when the question asked about November and October);
+  - a month's total called a difference.
+
+The exact-sum check can't tell whether the words around a figure are right. These answers are most of the drop in
+honesty, and why the month-to-month questions went from exact to not. In "after", those questions were exact because
+the app replaced the model's words with the tools' own sentences. (Measured, and Estimated for "most of the drop")
+
+**One new mistake from the account choice.** For "total retirement savings", the model now passes the account "401k".
+So it answers with the 401(k) alone ($51,008.37), not both retirement accounts ($66,486.51). It labels it honestly as
+the 401(k), but it's incomplete. It went from 3 of 3 to 0 of 3 in both modes. (Measured)
+
+**Prompt size before the question** (Measured):
+- Apple: 3,313 tokens of 8,192 (was 3,949). That misses the 3,000-token aim by about 300.
+- Ollama, mode A: 3,610 tokens (was 4,384).
+
+**Rec.:**
+- Take the sum-and-difference part of fix 3 back out. Keep the part that lets an answer repeat the question's own
+  amounts.
+- Run "after" once more (about 40 minutes). Without the 11 wrong answers getting through, honesty should come back
+  near 81% and 89%, and exact figures should stay at or above after2's. (Estimated)
+- The 401k answer for "total retirement savings" can wait. Its label is honest, and it comes from the model's own
+  choice of account.
 
 ## The three states
 

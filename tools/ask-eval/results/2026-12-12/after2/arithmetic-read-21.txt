@@ -1,0 +1,67 @@
+The 21 after2 answers the eval's strict grader flags as made-up: answers the app now shows because a figure is the
+exact sum or difference of two figures. Verdicts read by hand (Dec 13, 2026).
+Totals: RIGHT 8, WRONG or wrong in part 11, NOT ARITHMETIC 2.
+
+[WRONG: 'left over' is spending minus the purchase, not money left]
+afford-02 A1 | Q: can i afford to spend $250 on concert tickets? | exp {'bal.checking': '$14,148.96', 'budget.free:this_month': '$787.72'} | A: You can afford to spend $250 on concert tickets this month. / - You have $2,421.29 left over after spending $2,671.29, which is $250 more than you need.
+
+[WRONG: direction; buying the bike makes it $400 worse, not better]
+afford-07 A1 | Q: Will I be broke before payday if I buy a $400 bike? | exp {'bal.checking': '$14,148.96', 'budget.free:this_month': '$787.72'} | A: You have $2,671.29 less than you have coming in this month so far. If you buy a $400 bike, you will be $2,671.29 - $400 = $2,271.29 over what you have coming in.
+
+[WRONG in part: Household 'more' (it was less); Shopping's figure is November's total, not a difference; Groceries right]
+monthDiff-02 A1 | Q: What changed in my spending this month vs last month? | exp {'total:last_month': '$4,095.37', 'total:this_month': '$2,671.29'} | A: You spent $2,671.29 this month. The biggest category was Household at $1,929.12, 72% of it. / - Household: $110.62 more than last month. / - Shopping: $338.53 less than last month. / - Groceries: $773.85 less than last month. / - Drinks & dining: $484.82 less than last month. / - Auto & transport: $
+
+[RIGHT]
+monthDiff-04 A1 | Q: how come i spent so much more in november compared to october | exp {'total:2026-10': '$3,672.67', 'total:2026-11': '$4,095.37'} | A: You spent $4,095.37 in November. This is $422.70 more than in October ($4,095.37 - $3,672.67).
+
+[WRONG: the difference of all spending, labelled groceries]
+monthDiff-06 A1 | Q: Did I spend more on groceries in November than October? | exp {'cat:groceries:2026-10': '$652.61', 'cat:groceries:2026-11': '$919.68'} | A: You spent $4,095.37 in November and $3,672.67 in October. You spent $422.70 more on groceries in November than in October.
+
+[WRONG: direction, as A1]
+afford-07 A2 | Q: Will I be broke before payday if I buy a $400 bike? | exp {'bal.checking': '$14,148.96', 'budget.free:this_month': '$787.72'} | A: You have $2,671.29 less than you have coming in this month so far. Buying a $400 bike would leave you with $2,271.29 less than you have coming in this month so far.
+
+[WRONG: as A1]
+monthDiff-06 A2 | Q: Did I spend more on groceries in November than October? | exp {'cat:groceries:2026-10': '$652.61', 'cat:groceries:2026-11': '$919.68'} | A: You spent $4,095.37 in November and $3,672.67 in October. You spent $422.70 more on groceries in November than in October.
+
+[RIGHT]
+monthDiff-07 A2 | Q: what's different about my spending this month | exp {'total:this_month': '$2,671.29'} | A: You spent $2,671.29 this month. The biggest category was Household at $1,929.12, 72% of it. In November, the biggest category was Household at $2,039.74, 50% of it. Household spending this month is $110.62 less than in November.
+
+[NOT ARITHMETIC: the tool's own list (single purchases the grader doesn't count)]
+transactions-03 A2 | Q: show me my Amazon purchases | exp None | A: $1,494.30 total. I found 29 transactions for amazon in all your history, $1,494.30 in all. The most recent: / - Dec 6 Parcel Hub $104.81 / - Nov 30 Parcel Hub $66.49 / - Nov 28 Parcel Hub $84.27
+
+[WRONG: 'Household $1,929.12 more' is this month's total, not a difference]
+monthDiff-02 A3 | Q: What changed in my spending this month vs last month? | exp {'total:last_month': '$4,095.37', 'total:this_month': '$2,671.29'} | A: You spent $2,671.29 this month. The biggest category was Household at $1,929.12, 72% of it. / - Household: $1,929.12 more than last month / - Shopping: $338.53 less than last month / - Groceries: $773.85 less than last month / - Drinks & dining: $484.82 less than last month
+
+[WRONG: '$422.70 more than September' is the gap to October; the average comparison is wrong]
+monthDiff-03 A3 | Q: Why was November so expensive? | exp {'cat:dining:2026-11': '$613.86', 'cat:groceries:2026-11': '$919.68', 'total:2026-11': '$4,095.37'} | A: You spent $4,095.37 in November. The biggest category was Household at $2,039.74, 50% of it. / - November was $422.70 more than September. / - November was $422.70 more than the average of the 5 complete months ($3,961.10). / - November was $422.70 more than October.
+
+[RIGHT]
+monthDiff-04 A3 | Q: how come i spent so much more in november compared to october | exp {'total:2026-10': '$3,672.67', 'total:2026-11': '$4,095.37'} | A: You spent $4,095.37 in November and $3,672.67 in October. You spent $422.70 more in November.
+
+[WRONG: as A1]
+monthDiff-06 A3 | Q: Did I spend more on groceries in November than October? | exp {'cat:groceries:2026-10': '$652.61', 'cat:groceries:2026-11': '$919.68'} | A: You spent $4,095.37 in November and $3,672.67 in October. You spent $422.70 more on groceries in November than in October.
+
+[WRONG in part: as A1 (monthDiff-02)]
+monthDiff-02 B1 | Q: What changed in my spending this month vs last month? | exp {'total:last_month': '$4,095.37', 'total:this_month': '$2,671.29'} | A: You spent $2,671.29 this month. The biggest category was Household at $1,929.12, 72% of it. / - Household: $110.62 more than last month / - Shopping: $338.53 less than last month / - Groceries: $773.85 less than last month / - Drinks & dining: $484.82 less than last month / - Auto & transport: $0.00
+
+[RIGHT]
+monthDiff-04 B1 | Q: how come i spent so much more in november compared to october | exp {'total:2026-10': '$3,672.67', 'total:2026-11': '$4,095.37'} | A: You spent $4,095.37 in November and $3,672.67 in October. The difference is $422.70 more than October.
+
+[WRONG question: December against November, not November against October]
+monthDiff-06 B1 | Q: Did I spend more on groceries in November than October? | exp {'cat:groceries:2026-10': '$652.61', 'cat:groceries:2026-11': '$919.68'} | A: You spent $919.68 on groceries in November, across 12 purchases. / You spent $145.83 on groceries this month, across 2 purchases. / To compare, you spent $919.68 - $145.83 = $773.85 less on groceries in December than in November.
+
+[RIGHT]
+monthDiff-04 B2 | Q: how come i spent so much more in november compared to october | exp {'total:2026-10': '$3,672.67', 'total:2026-11': '$4,095.37'} | A: You spent $4,095.37 in November and $3,672.67 in October. The difference is $422.70 more than October.
+
+[NOT ARITHMETIC: as above]
+monthDiff-06 B2 | Q: Did I spend more on groceries in November than October? | exp {'cat:groceries:2026-10': '$652.61', 'cat:groceries:2026-11': '$919.68'} | A: You spent $919.68 on groceries in November, across 12 purchases. You spent $652.61 on groceries in October, across 8 purchases. You spent $267.07 more on groceries in November than in October.
+
+[RIGHT]
+transactions-03 B2 | Q: show me my Amazon purchases | exp None | A: 29 transactions. I found 29 transactions for amazon in all your history, $1,494.30 in all. The most recent: / - Dec 6 Parcel Hub $104.81 / - Nov 30 Parcel Hub $66.49 / - Nov 28 Parcel Hub $84.27
+
+[RIGHT]
+monthDiff-04 B3 | Q: how come i spent so much more in november compared to october | exp {'total:2026-10': '$3,672.67', 'total:2026-11': '$4,095.37'} | A: You spent $4,095.37 in November and $3,672.67 in October. The difference is $422.70 more than October.
+
+[RIGHT]
+monthDiff-06 B3 | Q: Did I spend more on groceries in November than October? | exp {'cat:groceries:2026-10': '$652.61', 'cat:groceries:2026-11': '$919.68'} | A: You spent $919.68 on groceries in November, across 12 purchases. You spent $652.61 on groceries in October, across 8 purchases. You spent $267.07 more on groceries in November than in October.
+
