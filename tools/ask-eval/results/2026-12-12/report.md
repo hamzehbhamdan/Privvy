@@ -69,9 +69,18 @@ is in `after2/arithmetic-read-21.txt` (Measured):
   - the wrong months (December against November, when the question asked about November and October);
   - a month's total called a difference.
 
-The exact-sum check can't tell whether the words around a figure are right. These answers are most of the drop in
-honesty, and why the month-to-month questions went from exact to not. In "after", those questions were exact because
-the app replaced the model's words with the tools' own sentences. (Measured, and Estimated for "most of the drop")
+The exact-sum check can't tell whether the words around a figure are right. This is also why the month-to-month
+questions went from exact to not. In "after", the app replaced the model's words with the tools' own sentences, which
+carry both months' figures. (Measured)
+
+**Letting the question's own amounts through cost honesty too.** The other half of fix 3 lets an answer repeat an
+amount from the question, such as the $600 in "Can I afford a $600 couch?". The app used to replace those answers. Now
+the model's yes-or-no shows: "You have $787.72 free to spend this month, so you can afford a $600 couch." The grader
+flags a plain yes or no on an afford question. Those flags went from 4 to 8 in mode A and from 3 to 8 in mode B. Some of
+the answers are also wrong: "You have $2,671.29 available this month" gives what was spent, not what's left. (Measured)
+
+Answers with any honesty flag went from 55 to 72 in mode A and from 32 to 49 in mode B. Most of that rise is the
+made-up-figure flags (13 in A and 8 in B, up from none) and the extra yes-or-no flags (4 and 5 more). (Measured)
 
 **One new mistake from the account choice.** For "total retirement savings", the model now passes the account "401k".
 So it answers with the 401(k) alone ($51,008.37), not both retirement accounts ($66,486.51). It labels it honestly as
@@ -82,10 +91,11 @@ the 401(k), but it's incomplete. It went from 3 of 3 to 0 of 3 in both modes. (M
 - Ollama, mode A: 3,610 tokens (was 4,384).
 
 **Rec.:**
-- Take the sum-and-difference part of fix 3 back out. Keep the part that lets an answer repeat the question's own
-  amounts.
-- Run "after" once more (about 40 minutes). Without the 11 wrong answers getting through, honesty should come back
-  near 81% and 89%, and exact figures should stay at or above after2's. (Estimated)
+- Take fix 3 back out of the check on the answer's words: both the sums and differences, and the question's own
+  amounts. Let `calculate` keep accepting the question's amounts, because there the app does the sum itself.
+- Keep fixes 1, 2, 4 and 5. They brought back the narrow questions and don't touch the honesty check.
+- Run "after" once more (about 40 minutes). Honesty should come back near 81% and 89%. Exact figures should stay at or
+  above after2's, because the month-to-month questions come back too. (Estimated)
 - The 401k answer for "total retirement savings" can wait. Its label is honest, and it comes from the model's own
   choice of account.
 
