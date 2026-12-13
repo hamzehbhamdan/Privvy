@@ -32,6 +32,38 @@ struct OllamaAskTests {
         return (outcome, client)
     }
 
+    /// `calculate` accepts the question's own amounts, for this question only.
+    @Test func calculateAcceptsTheQuestionsAmounts() async throws {
+        let client = Calls([OllamaToolCall(name: "calculate", arguments: ["expression": "2500 / 5"])])
+        let asker = OllamaAsk(model: "test", think: nil, client: client)
+        let data = AskData(insights: CLIQueriesTests.insights())
+        let outcome = try await asker.answer("Can I split a $2,500 couch into 5 payments?", history: [], data: data,
+                                             context: AskContext(), known: [], progress: { _ in })
+        #expect(outcome.results.first?.isError == false, "\(outcome.results.first?.detail ?? "none")")
+        // Not the same without the amount in the question.
+        let other = Calls([OllamaToolCall(name: "calculate", arguments: ["expression": "2500 / 5"])])
+        let again = try await OllamaAsk(model: "test", think: nil, client: other)
+            .answer("Can I split a couch into 5 payments?", history: [], data: data, context: AskContext(), known: [], progress: { _ in })
+        #expect(again.results.first?.isError == true)
+    }
+
+    /// Earlier figures in the chat are known, but their sum is not: the model is asked to fix it.
+    @Test func earlierFiguresDoNotMakeASumKnown() async throws {
+        final class Says: OllamaChatting, @unchecked Sendable {
+            private(set) var seen: [OllamaMessage] = []
+            func reply(model: String, messages: [OllamaMessage], tools: [OllamaTool], options: OllamaClient.ChatOptions) async throws
+                -> OllamaMessage {
+                seen = messages
+                return OllamaMessage(role: .assistant, content: "Together that is $26.48.")
+            }
+        }
+        let client = Says()
+        let data = AskData(insights: CLIQueriesTests.insights())
+        _ = try await OllamaAsk(model: "test", think: nil, client: client)
+            .answer("And together?", history: [], data: data, context: AskContext(), known: [15_49, 10_99], progress: { _ in })
+        #expect(client.seen.contains { $0.role == .user && $0.content.hasPrefix("Check before answering") })
+    }
+
     @Test func repeatedCallIsNotRunAgain() async throws {
         let call = OllamaToolCall(name: "cashFlow", arguments: ["months": 6])
         let (outcome, client) = try await run([call, call])

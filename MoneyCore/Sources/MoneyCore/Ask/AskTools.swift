@@ -162,8 +162,8 @@ extension AskTool {
     private static let monthNames = ["thisMonth", "lastMonth"]
     private static let windowNames = ["next7Days", "next30Days", "next60Days"]
 
-    /// The period a tool covers, picked from the list; code turns the name into dates.
     private static let periodAbout = "A month name is its latest one. last3Months, last6Months and last12Months are full months before this one. allTime is everything."
+    /// The period a tool covers, picked from the list; code turns the name into dates.
     private static let period = Parameter("period", .choice(periodNames),
                                           Self.periodAbout)
     private static let per = Parameter("per", .choice(perNames), "total: the whole period; month: average full month")
@@ -211,7 +211,7 @@ extension AskTool {
             data.categoryBreakdown(period: a.choice("period", in: periodNames), context: ctx)
         },
         AskTool(name: AskToolName.monthlyTotals,
-                description: "Spending per month for the last N months, on everything, a category or a kind of purchase, with the average, highest and lowest month.",
+                description: "Spending per month for the last N months (the current month so far), on everything, a category or a kind of purchase, with the average, highest and lowest full month.",
                 parameters: [Parameter("what", .text, "What it was spent on, in the person's words; empty for all spending"),
                              Parameter("months", .integer(1...24), "How many months, 1 to 24"), .figure(monthlyFigures)],
                 onDevice: false, progress: "Adding up your spending") { a, data, ctx, _ in
@@ -252,7 +252,7 @@ extension AskTool {
             data.budgetStatus(month: a.choice("month", in: monthNames), figure: a.choice("figure", in: budgetFigures.map(\.0)), context: ctx)
         },
         AskTool(name: AskToolName.cashFlow,
-                description: "Income, spending and what was left over for each of the last N months, and in total.",
+                description: "Income, spending and what was left over for each of the last N months (the current month so far), and in total.",
                 parameters: [Parameter("months", .integer(1...12), "How many months, 1 to 12"), .figure(cashFlowFigures)],
                 onDevice: false, progress: "Looking at money in and out") { a, data, _, _ in
             data.cashFlow(months: a.whole("months", 6, 1...12), figure: a.choice("figure", in: cashFlowFigures.map(\.0)))
@@ -291,7 +291,7 @@ extension AskTool {
             data.investments(figure: a.choice("figure", in: investmentFigures.map(\.0)))
         },
         AskTool(name: AskToolName.showChart,
-                description: "Shows a chart of spending, income, net worth or investments. Use when the person asks to see, chart, plot or track something.",
+                description: "Shows a chart of spending, income, net worth or investments. Use when the person asks to see, chart, plot, compare or track something over time.",
                 parameters: [Parameter("subject", .choice(["spending", "income", "net worth", "investments"]), "spending, income, net worth or investments"),
                              Parameter("by", .choice(["month", "week", "day", "category", "merchant"]), "month, week, day, category or merchant"),
                              Parameter("period", .choice(AskData.chartPeriods), AskData.chartPeriods.joined(separator: ", ")),

@@ -56,8 +56,12 @@ public struct OllamaAsk {
         messages.append(.init(role: .user, content: question))
         var results: [AskResult] = []
         var figures = known
-        // The question's own amounts are known to its answer, and so is exact arithmetic on known figures.
+        // The question's own amounts are known to its answer once a tool has run, and so is exact arithmetic on this
+        // question's figures. The chat's earlier figures (`known`) match directly only.
         let asked = AnswerCheck.amounts(in: question)
+        var thisQuestion: [Cents] = []
+        // What the answer may be built from: this question's figures, and its amounts once a tool has run.
+        func pairs() -> [Cents] { results.isEmpty ? [] : asked + thisQuestion }
         var corrections = 0
         // The headline is asked for once a question, whatever is left of the correction budget.
         var askedForHeadline = false
@@ -106,7 +110,7 @@ public struct OllamaAsk {
                     continue
                 }
                 // A figure no tool gave: point to it and let the model fix its answer, a couple of times at most.
-                let unsupported = AnswerCheck.unsupported(in: text, known: figures + asked, arithmetic: true)
+                let unsupported = AnswerCheck.unsupported(in: text, known: figures, pairs: pairs())
                 if !unsupported.isEmpty, corrections < Self.maxCorrections, round < Self.maxRounds {
                     corrections += 1
                     Self.trace("answer had \(unsupported.count) figure(s) no tool gave; asking again")
@@ -118,7 +122,7 @@ public struct OllamaAsk {
                 // it still isn't, `AskEngine.checked` shows the tools' own sentences.
                 let headlines = Self.headlines(of: results)
                 if !headlines.isEmpty, !headlines.contains(where: { AnswerCheck.mentions(text, $0) }),
-                   AnswerCheck.unsupported(in: text, known: figures + asked, arithmetic: true).isEmpty, !askedForHeadline,
+                   AnswerCheck.unsupported(in: text, known: figures, pairs: pairs()).isEmpty, !askedForHeadline,
                    corrections < Self.maxCorrections, round < Self.maxRounds {
                     corrections += 1
                     askedForHeadline = true
@@ -141,13 +145,15 @@ public struct OllamaAsk {
                 made.append((call.function.name, call.function.arguments))
                 await progress(Self.label(call.function.name))
                 let r = await AskTool.run(call.function.name, arguments: call.function.arguments, data: data, context: context,
-                                          known: figures)
+                                          known: figures + asked)
                 Self.trace("\(call.function.name) \(call.function.arguments.jsonText)\(r.isError ? " refused" : "")")
                 results.append(r)
                 trace.calls.append(.init(tool: call.function.name, arguments: call.function.arguments.jsonText, detail: r.detail,
                                          figures: (r.source?.figures ?? []) + AnswerCheck.amounts(in: r.detail), refused: r.isError,
                                          guess: r.guess))
-                figures += AnswerCheck.amounts(in: r.detail) + AnswerCheck.amounts(in: r.sentence)
+                let gave = AnswerCheck.amounts(in: r.detail) + AnswerCheck.amounts(in: r.sentence)
+                figures += gave
+                thisQuestion += gave
                 messages.append(.init(role: .tool, content: r.detail, toolName: call.function.name))
             }
         }

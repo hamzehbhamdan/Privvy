@@ -107,7 +107,8 @@ public struct AskResult: Sendable, Identifiable, Equatable {
     public var headline: AskHeadline? = nil
     /// The sentence without its headline lead; nil when no lead was put on (then `sentence` is the body).
     public var body: String? = nil
-    /// The `figure` the model asked this tool for, as it wrote it; nil when the tool was called without one.
+    /// The `figure` the model asked this tool for, as it wrote it (empty when it wrote none, which is also what a result
+    /// whose headline a named item set may carry); nil when no headline was put on.
     public var figure: String? = nil
 
     /// The result with its headline first: in the sentence ("$787.72 free to spend."), and as the detail's first line.

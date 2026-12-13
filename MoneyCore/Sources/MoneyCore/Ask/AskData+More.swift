@@ -252,8 +252,9 @@ extension AskData {
 
     /// The recurring charges the app tracks (`Insights.bills`): subscriptions first, then other bills, each with its
     /// usual amount and how often. The monthly figure is `Cadence.monthlyCents`, the same conversion budgets use.
-    /// `name`: one service, else a tracked stream whose name the question contains as whole words. A service found
-    /// decides the headline, whatever `figure` says.
+    /// `name`: a service or several, else the tracked streams whose names the question contains as whole words. A
+    /// service found decides the headline, whatever `figure` says: its charge, or with several their monthly amounts
+    /// added up. A `name` that matches no tracked stream gets no headline.
     func subscriptions(name: String = "", figure: String = "", context ctx: AskContext = .init()) -> AskResult {
         let active = insights.bills.filter { $0.isActive && $0.direction == .outflow }
         guard !active.isEmpty else {
@@ -292,8 +293,14 @@ extension AskData {
         }
         sentence += "\nIn all that's about \(money(all)) a month."
         // A year is twelve of the months the app already added up.
-        let headline: AskHeadline? = if let one = namedStream(name, question: ctx.question, among: active) {
+        let found = namedStreams(name, question: ctx.question, among: active)
+        let foundMonthly = found.reduce(Cents(0)) { $0 + monthly($1) }
+        let headline: AskHeadline? = if found.count == 1, let one = found.first {
             .money(one.typicalCents, "\(often(one.cadence)) for \(one.merchant)")
+        } else if found.count > 1 {
+            .money(foundMonthly, "a month for \(list(found.map(\.merchant)))")
+        } else if !name.trimmingCharacters(in: .whitespaces).isEmpty {
+            nil
         } else {
             switch figureChoice(figure, from: AskTool.subscriptionsFigures) {
             case "perMonth": .money(subsTotal, "a month in subscriptions")
@@ -308,7 +315,8 @@ extension AskData {
                                            detail: "\(count(subs.count, "subscription")) · \(count(bills.count, "bill"))",
                                            value: money(all),
                                            figures: [subsTotal, billsTotal, all]
-                                               + (subs + bills).prefix(30).flatMap { [$0.typicalCents, monthly($0)] }),
+                                               + (subs + bills).prefix(30).flatMap { [$0.typicalCents, monthly($0)] }
+                                               + (found.count > 1 ? found.map(monthly) + [foundMonthly] : [])),
                          detail: detail, sentence: sentence).leading(with: headline, figure: figure)
     }
 
@@ -325,20 +333,37 @@ extension AskData {
         }
     }
 
-    /// The tracked stream a name, else the question, mentions: its merchant name as whole words, any case. The
-    /// longest name wins when two match.
-    func namedStream(_ name: String, question: String, among streams: [RecurringStream]) -> RecurringStream? {
-        func find(_ words: String) -> RecurringStream? {
+    /// The tracked streams a name, else the question, mentions: each merchant name as whole words, any case, in the
+    /// order written. A longer name hides a shorter one inside it. The name also finds a merchant when all its words
+    /// are words of the merchant's name ("spotify" finds "Spotify USA"); the question never does.
+    func namedStreams(_ name: String, question: String, among streams: [RecurringStream]) -> [RecurringStream] {
+        func mentioned(in words: String) -> [RecurringStream] {
             let text = words.trimmingCharacters(in: .whitespaces)
-            guard !text.isEmpty else { return nil }
-            return streams.filter { s in
+            guard !text.isEmpty else { return [] }
+            var picked: [(stream: RecurringStream, range: Range<String.Index>)] = []
+            for s in streams.sorted(by: { $0.merchant.count > $1.merchant.count }) {
                 let m = s.merchant.trimmingCharacters(in: .whitespaces)
-                guard m.count >= 2 else { return false }
-                return text.range(of: "(?<![\\p{L}\\p{N}])\(NSRegularExpression.escapedPattern(for: m))(?![\\p{L}\\p{N}])",
-                                  options: [.regularExpression, .caseInsensitive, .diacriticInsensitive]) != nil
-            }.max { $0.merchant.count < $1.merchant.count }
+                guard m.count >= 2,
+                      let r = text.range(of: "(?<![\\p{L}\\p{N}])\(NSRegularExpression.escapedPattern(for: m))(?![\\p{L}\\p{N}])",
+                                         options: [.regularExpression, .caseInsensitive]),
+                      !picked.contains(where: { $0.range.overlaps(r) }) else { continue }
+                picked.append((s, r))
+            }
+            return picked.sorted { $0.range.lowerBound < $1.range.lowerBound }.map(\.stream)
         }
-        return find(name) ?? find(question)
+        func containing(allOf words: String) -> [RecurringStream] {
+            func tokens(_ text: String) -> Set<String> {
+                Set(text.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init))
+            }
+            let wanted = tokens(words)
+            guard !wanted.isEmpty else { return [] }
+            var seen = Set<String>()
+            return streams.filter { wanted.isSubset(of: tokens($0.merchant)) && seen.insert($0.merchant.lowercased()).inserted }
+        }
+        let byName = mentioned(in: name)
+        if !byName.isEmpty { return byName }
+        let byWords = containing(allOf: name)
+        return byWords.isEmpty ? mentioned(in: question) : byWords
     }
 
     // MARK: Cash flow

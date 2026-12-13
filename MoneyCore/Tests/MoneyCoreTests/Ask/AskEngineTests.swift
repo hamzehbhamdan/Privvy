@@ -627,6 +627,38 @@ struct AskEngineTests {
         #expect(engine.check("$787.72 free to spend, and $600 more.", results: [budget], ownModel: true).replaced == .madeUpFigure)
     }
 
+    /// Exact arithmetic draws on this question's figures only; the chat's earlier figures match directly, nothing more.
+    @Test func arithmeticUsesThisQuestionsFiguresOnly() {
+        let engine = AskEngine(apple: Self.noModel)
+        engine.knownFigures = [15_49, 10_99]
+        let spent = Self.result(.money(50_00, "spent so far"), sentence: "$50.00 spent so far.", detail: "Spent $50.00.")
+        let text = "You spent $50.00, and $26.48 is those two services together."
+        #expect(engine.check(text, results: [spent], ownModel: true).replaced == .madeUpFigure)
+        // An earlier figure alone is still fine.
+        #expect(engine.check("You spent $50.00, like the $15.49 before.", results: [spent], ownModel: true).text != nil)
+        #expect(engine.check("You spent $50.00, like the $15.49 before.", results: [spent], ownModel: true).replaced == nil)
+        // The same two figures in this question's results make the sum fine.
+        let both = Self.result(.money(50_00, "spent so far"), sentence: "$50.00 spent so far.", detail: "Spent $50.00. $15.49 and $10.99.")
+        #expect(engine.check(text, results: [both], ownModel: true).text == text)
+    }
+
+    /// With no tool run, the question's own amounts are not known: a made-up answer to "Can I afford a $600 couch?".
+    @Test func theQuestionsAmountsNeedAToolToHaveRun() {
+        let engine = AskEngine(apple: Self.noModel)
+        let r = engine.check("Yes, you can afford the $600 couch.", results: [], ownModel: true, question: "Can I afford a $600 couch?")
+        #expect(r.text == nil && r.replaced == .madeUpFigure, "\(String(describing: r))")
+    }
+
+    @Test func sameToolWithAndWithoutAHeadlineIsShownOnceLedByTheHeadline() {
+        let engine = AskEngine(apple: Self.noModel)
+        var led = Self.result(.money(10_000, "spent so far"), sentence: "$100.00 spent so far. Body.")
+        led.body = "Body."
+        let plain = Self.result(nil, sentence: "Body.")
+        #expect(AskEngine.replacement([led, plain]) == "$100.00 spent so far. Body.")
+        #expect(AskEngine.replacement([plain, led]) == "$100.00 spent so far. Body.")
+        _ = engine
+    }
+
     @Test func anyOneHeadlineIsEnough() {
         let engine = AskEngine(apple: Self.noModel)
         let a = Self.result(.money(300_000, "came in"), sentence: "$3,000.00 came in.")

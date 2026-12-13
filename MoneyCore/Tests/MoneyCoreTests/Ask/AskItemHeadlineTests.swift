@@ -3,7 +3,7 @@ import Testing
 @testable import MoneyCore
 
 /// A question that names one account, one service or one category gets that item's figure, never a total labelled as
-/// the item. Over the synthetic bank, as of December 12, 2026.
+/// the item. Over the synthetic bank, as of December 10, 2026.
 @Suite("Ask item headlines")
 struct AskItemHeadlineTests {
     static let today = DayKey(2026, 12, 10)
@@ -78,6 +78,40 @@ struct AskItemHeadlineTests {
         #expect(r.headline == nil)
     }
 
+    @Test func accountsInDifferentGroupsDoNotDecideTheHeadline() async throws {
+        let d = try await Self.data()
+        // From the question: the model's figure decides, as if nothing matched.
+        let retire = d.accounts(figure: "invested", context: AskContext(question: "What's my total retirement savings?"))
+        #expect(retire.headline == .money(66_486_51, "invested"), "\(String(describing: retire.headline))")
+        let cash = d.accounts(figure: "cash", context: AskContext(question: "Can I pay off my credit card from checking?"))
+        #expect(cash.headline == .money(14_148_96 + 29_583_34, "in checking and savings"), "\(String(describing: cash.headline))")
+        // From the argument: no headline at all.
+        let mixed = d.accounts(account: "checking and credit cards", figure: "cash")
+        #expect(mixed.headline == nil, "\(String(describing: mixed.headline)) \(mixed.sentence)")
+        let names = d.accounts(account: "Rainy Day Savings and Granite Card", figure: "cash")
+        #expect(names.headline == nil, "\(String(describing: names.headline)) \(names.sentence)")
+        // Bank accounts together still add up.
+        let banks = d.accounts(account: "checking and savings", figure: "netWorth")
+        #expect(banks.headline == .money(14_148_96 + 29_583_34, "in Everyday Checking and Rainy Day Savings"))
+    }
+
+    @Test func anOverdrawnAccountOrACardInCreditReadsInWords() async throws {
+        let d = try await Self.data()
+        var ledger = d.insights.ledger
+        for i in ledger.accounts.indices {
+            if ledger.accounts[i].name == "Everyday Checking" { ledger.accounts[i].currentCents = -12_345 }
+            if ledger.accounts[i].name == "Granite Card" { ledger.accounts[i].currentCents = -2_500 }
+        }
+        let low = AskData(insights: Insights(ledger: ledger, netWorthDays: d.insights.netWorthDays, today: Self.today))
+        let checking = low.accounts(account: "checking", figure: "cash")
+        #expect(checking.headline?.isBelowZero == true, "\(String(describing: checking.headline))")
+        #expect(checking.sentence.hasPrefix("$123.45 overdrawn in Everyday Checking. "), "\(checking.sentence)")
+        #expect(checking.detail.hasPrefix("Headline: $123.45 overdrawn in Everyday Checking.\n"), "\(checking.detail)")
+        let card = low.accounts(account: "Granite Card", figure: "owed")
+        #expect(card.sentence.hasPrefix("$25.00 in credit on Granite Card. "), "\(card.sentence)")
+        #expect(checking.headline?.text == "$123.45" && card.headline?.text == "$25.00")
+    }
+
     // MARK: Subscriptions
 
     @Test func subscriptionFiguresAreSeparate() async throws {
@@ -101,6 +135,31 @@ struct AskItemHeadlineTests {
         #expect(stream.headline == nil)
     }
 
+    @Test func aNameThatMatchesNoServiceMeansNoHeadlineAndWordsFindTheMerchant() async throws {
+        let d = try await Self.data()
+        let none = d.subscriptions(name: "Zorblax", figure: "perMonth", context: AskContext(question: "how much is zorblax"))
+        #expect(none.headline == nil, "\(String(describing: none.headline))")
+        // All the argument's words in the merchant's name, whole words, any case.
+        let merchant = try #require(d.insights.bills.first { $0.isActive && $0.direction == .outflow && $0.merchant.contains(" ") })
+        let word = try #require(merchant.merchant.split(separator: " ").first).lowercased()
+        let found = d.subscriptions(name: word, figure: "perMonth")
+        #expect(found.headline?.label.contains(merchant.merchant) == true, "\(word): \(String(describing: found.headline))")
+        // A part of a word is not a word.
+        let part = d.subscriptions(name: "stream", figure: "perMonth")
+        #expect(part.headline == nil, "\(String(describing: part.headline))")
+    }
+
+    @Test func severalNamedServicesAreSummed() async throws {
+        let d = try await Self.data()
+        let q = "If I cancel Streamflix and TuneBox how much would I save?"
+        let r = d.subscriptions(figure: "perMonth", context: AskContext(question: q))
+        #expect(r.headline == .money(26_48, "a month for Streamflix and TuneBox"), "\(String(describing: r.headline))")
+        #expect(r.sentence.hasPrefix("$26.48 a month for Streamflix and TuneBox. "), "\(r.sentence)")
+        #expect(r.source?.figures.contains(15_49) == true && r.source?.figures.contains(10_99) == true && r.source?.figures.contains(26_48) == true)
+        let byName = d.subscriptions(name: "Streamflix and TuneBox", figure: "perYear")
+        #expect(byName.headline == .money(26_48, "a month for Streamflix and TuneBox"))
+    }
+
     // MARK: Budget
 
     @Test func overCategoriesLeadsWithTheWorstOne() async throws {
@@ -115,6 +174,20 @@ struct AskItemHeadlineTests {
         let r = d.budgetStatus(month: "2025-01", figure: "overCategories")
         #expect(r.headline == nil, "\(String(describing: r.headline))")
         #expect(r.sentence.hasSuffix("No category is over pace."), "\(r.sentence)")
+    }
+
+    @Test func aBudgetQuestionNamingOneCategoryGetsNoTotal() async throws {
+        let d = try await Self.data()
+        let q = "how much over budget was I on groceries in November"
+        let r = d.budgetStatus(figure: "overUnder", context: AskContext(question: q))
+        #expect(r.headline == nil, "\(String(describing: r.headline))")
+        let free = d.budgetStatus(figure: "free", context: AskContext(question: "how much do I have left in my budget this month"))
+        #expect(free.headline != nil)
+        // Two categories named, or the worst-category figure: as before.
+        let two = d.budgetStatus(figure: "spent", context: AskContext(question: "what did I spend on groceries and shopping?"))
+        #expect(two.headline == .money(two.source?.figures.first ?? 0, "spent so far"))
+        let over = d.budgetStatus(figure: "overCategories", context: AskContext(question: "is shopping over budget?"))
+        #expect(over.headline != nil)
     }
 
     // MARK: Tools

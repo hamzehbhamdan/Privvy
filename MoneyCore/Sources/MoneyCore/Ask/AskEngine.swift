@@ -74,7 +74,7 @@ public final class AskEngine {
     /// The dates the last answer covered, kept for a follow-up such as "what about Starbucks?".
     private var lastRange: DayRange?
     /// Every figure the tools have produced in this chat; an answer may repeat any of them.
-    private var knownFigures: [Cents] = []
+    var knownFigures: [Cents] = []
     /// Start a fresh session after this many exchanges so the 4,096 token window never fills (spec 8.1, 8.4).
     public static let maxExchangesPerSession = 6
 
@@ -348,8 +348,9 @@ public final class AskEngine {
 
     /// `checked`, and why the model's words weren't shown as they were (nil when they were, or for a guess).
     ///
-    /// The question's own amounts ("$90", "$600") count as known for this check only, and exact sums and differences
-    /// of two known figures too. Neither is kept for later questions.
+    /// The figures this question's tools gave count for direct matches, and so do the chat's earlier figures. The
+    /// question's own amounts ("$90", "$600") and exact sums and differences count too, but only with this question's
+    /// figures (not the chat's earlier ones), and the amounts only when a tool ran. None of it is kept for later questions.
     func check(_ text: String, results: [AskResult], ownModel: Bool = false,
                question: String = "") -> (text: String?, replaced: AskTrace.Replacement?) {
         // A guess about which places count says so, in the tools' own words: the model doesn't get to drop that.
@@ -363,10 +364,13 @@ public final class AskEngine {
            text.replacingOccurrences(of: #"\$\s?\d[\d,]*(\.\d+)?"#, with: "", options: .regularExpression)
                .contains(where: \.isNumber) { return (nil, .madeUpFigure) }
         let text = Self.repaired(text, results: results)
-        let known = knownFigures + AnswerCheck.amounts(in: question)
+        // The question's amounts mean something only next to a tool's figures: with no tool run, an answer built on
+        // them is the model's own.
+        let thisQuestion = (results.isEmpty ? [] : AnswerCheck.amounts(in: question))
             + results.flatMap { AnswerCheck.amounts(in: $0.detail) + AnswerCheck.amounts(in: $0.sentence) }
+        let known = knownFigures
         if ownModel, combined, plain.contains(where: \.verbatim),
-           !text.isEmpty, AnswerCheck.unsupported(in: text, known: known, arithmetic: true).isEmpty {
+           !text.isEmpty, AnswerCheck.unsupported(in: text, known: known, pairs: thisQuestion).isEmpty {
             var seen = Set<String>()
             let guesses = results.compactMap(\.guess).filter { seen.insert($0).inserted }
             return (([text] + guesses.map { "Which places count as \($0) is my best guess. " + AskResult.reviewBelow })
@@ -377,7 +381,7 @@ public final class AskEngine {
             return (plain.map(\.sentence).filter { seen.insert($0).inserted }.joined(separator: "\n"), nil)
         }
         let ownWords = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        if ownWords, AnswerCheck.unsupported(in: text, known: known, arithmetic: true).isEmpty {
+        if ownWords, AnswerCheck.unsupported(in: text, known: known, pairs: thisQuestion).isEmpty {
             // The figure the tools were asked for must be in the answer: any one of them will do.
             let headlines = OllamaAsk.headlines(of: results)
             if headlines.isEmpty || headlines.contains(where: { AnswerCheck.mentions(text, $0) }) { return (text, nil) }
@@ -391,19 +395,21 @@ public final class AskEngine {
     /// results from one tool that say the same once their headline lead is taken off (`AskResult.body`): the one
     /// shown leads with whichever of their figures comes first in that tool's figure list. Otherwise call order.
     static func replacement(_ results: [AskResult]) -> String {
-        struct Key: Hashable { var tool: String?; var body: String }
+        struct Key: Hashable { var tool: String; var body: String }
         var order: [Key] = []
         var groups: [Key: [AskResult]] = [:]
         for r in results {
-            // A result with no lead is its own body. Results with no headline never merge across tools.
-            let key = Key(tool: r.body == nil && r.headline == nil ? nil : r.tool, body: r.body ?? r.sentence)
+            // A result with no lead is its own body. Results of different tools never merge.
+            let key = Key(tool: r.tool, body: r.body ?? r.sentence)
             if groups[key] == nil { order.append(key) }
             groups[key, default: []].append(r)
         }
+        // One with a headline leads, then the one whose figure comes first in the tool's list.
         func rank(_ r: AskResult) -> Int {
-            guard r.headline != nil, let figure = r.figure,
+            guard r.headline != nil else { return Int.max }
+            guard let figure = r.figure,
                   case .choice(let values)? = AskTool.named[r.tool]?.parameters.first(where: { $0.name == "figure" })?.kind,
-                  let name = AskChoices.match(figure, in: values), let i = values.firstIndex(of: name) else { return Int.max }
+                  let name = AskChoices.match(figure, in: values), let i = values.firstIndex(of: name) else { return Int.max - 1 }
             return i
         }
         var seen = Set<String>()
