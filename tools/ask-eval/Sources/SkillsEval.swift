@@ -50,13 +50,18 @@ enum SkillsEval {
         var withApple = skills
         withApple.slots = slots
         let expected = Expected(ins: insights)
-        let vocabulary = SkillsRouter.vocabulary(skills)
+        let vocabulary = SkillsRouter.vocabulary(skills), names = SkillsRouter.names(skills)
         var lines: [Line] = []
         for q in questions {
             var figures: [String: Cents] = [:]
             for k in q.allKeys { figures[k] = try expected.resolve(k) }
-            let pre: String? = SmallTalk.classify(q.question) != nil ? "smallTalk" : OutOfScope.classify(q.question) != nil ? "outOfScope" : nil
-            let nq = SkillsRouter.normalized(q.question, vocabulary: vocabulary)
+            // "Is my money in the market up or down": the person's own money, not market news.
+            let oos = OutOfScope.classify(q.question).flatMap { o -> OutOfScope? in
+                if case .markets = o, (" " + q.question.lowercased() + " ").contains(" my ") { return nil }
+                return o
+            }
+            let pre: String? = SmallTalk.classify(q.question) != nil ? "smallTalk" : oos != nil ? "outOfScope" : nil
+            let nq = SkillsRouter.normalized(q.question, vocabulary: vocabulary, names: names)
             let old = Router.route(q.question, today: day, categories: insights.ledger.categories, tuned: true)
             let d = SkillsRouter.route(nq, skills: skills)
             var candidates = pre != nil ? ["other"] : [d.skill, apple[q.id], q.skill].compactMap { $0 }

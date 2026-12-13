@@ -29,7 +29,8 @@ struct Skills {
 
     func money(_ c: Cents) -> String { MoneyFormat.string(c) }
     func lower(_ q: String) -> String {
-        " " + q.lowercased().replacingOccurrences(of: "\u{2019}", with: "'").replacingOccurrences(of: "?", with: " ") + " "
+        " " + q.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
+            .replacingOccurrences(of: #"[?,!;:()]"#, with: " ", options: .regularExpression) + " "
     }
     func has(_ q: String, _ words: String...) -> Bool { let l = lower(q); return words.contains { l.contains($0) } }
     func pct(_ part: Cents, of whole: Cents) -> String {
@@ -124,12 +125,13 @@ struct Skills {
     /// Recurring payments the question names: by the merchant's name, or by what kind of bill it is.
     func streamsNamed(_ q: String) -> [RecurringStream] {
         let key = " " + MerchantMatch.key(q) + " "
-        let byName = activeOut.filter { b in
-            MerchantMatch.key(b.merchant).split(separator: " ").map(String.init)
+        func at(_ w: String) -> Int? { key.range(of: w).map { key.distance(from: key.startIndex, to: $0.lowerBound) } }
+        var found: [(Int, RecurringStream)] = []
+        for b in activeOut {
+            let words = MerchantMatch.key(b.merchant).split(separator: " ").map(String.init)
                 .filter { $0.count >= 4 && !["apartments", "court", "plus", "the"].contains($0) }
-                .contains { key.contains(" \($0) ") }
+            if let p = words.compactMap({ at(" \($0) ") }).min() { found.append((p, b)) }
         }
-        if !byName.isEmpty { return byName }
         // Kinds of bill, read from the stream's category and its bank wording.
         let kinds: [(words: [String], match: [String])] = [
             ([" rent ", " landlord ", " apartment "], ["rent", "apartment"]),
@@ -140,7 +142,8 @@ struct Skills {
             ([" water "], ["water"]),
             ([" insurance "], ["insurance"]),
         ]
-        for k in kinds where k.words.contains(where: key.contains) {
+        for k in kinds {
+            guard let p = k.words.compactMap(at).min() else { continue }
             let hits = activeOut.filter { b in
                 // Plaid files utilities under "rent and utilities": that's not rent.
                 let text = " " + (b.merchant + " " + (b.categoryID.map { ins.category($0).name } ?? "") + " " + (b.pfcDetailed ?? "")
@@ -148,9 +151,9 @@ struct Skills {
                     .replacingOccurrences(of: "rent and utilities", with: " ") + " "
                 return k.match.contains { text.contains($0) }
             }
-            if !hits.isEmpty { return hits }
+            for h in hits where !found.contains(where: { $0.1.merchant == h.merchant }) { found.append((p, h)) }
         }
-        return []
+        return found.sorted { $0.0 < $1.0 }.map(\.1)
     }
 
     /// The spending category the question names: as the app's question reader sees it, else by the app's aliases
@@ -203,7 +206,15 @@ struct Skills {
 
     // MARK: Skills
 
+    /// The skill's answer, with a sentence saying what Finances can't tell when the question asks for that and the
+    /// answer doesn't say so already.
     func answer(_ skill: String, _ q: String) async -> SkillAnswer {
+        var a = await skillAnswer(skill, q)
+        if skill != "other", let why = unknowable(q, skill: skill), !hedged(a.text) { a.text = why + " " + a.text }
+        return a
+    }
+
+    func skillAnswer(_ skill: String, _ q: String) async -> SkillAnswer {
         switch skill {
         case "afford": return afford(q)
         case "subscriptions": return await subscriptions(q)
@@ -311,6 +322,7 @@ struct Skills {
             let each = named.map { "\($0.merchant) \(money(monthly($0)))" }.joined(separator: " and ")
             return SkillAnswer(text: "Cancelling \(each) would save \(money(sum)) a month.", figures: figs + [sum])
         }
+        if let a = streamsAnswer(q, named: named, figures: figs) { return a }
         if let one = named.first {
             if has(q, "year", "annual") {
                 let y = monthly(one) * 12
@@ -333,6 +345,23 @@ struct Skills {
         return all
     }
 
+    /// Recurring payments the question names, when it's more than one or a what-if: paid from an account, compared,
+    /// added up.
+    func streamsAnswer(_ q: String, named: [RecurringStream], figures figs: [Cents]) -> SkillAnswer? {
+        guard !named.isEmpty else { return nil }
+        let sum = named.reduce(Cents(0)) { $0 + $1.typicalCents }
+        let list = named.map { "\($0.merchant) (\(money($0.typicalCents)))" }.joined(separator: " and ")
+        if let from = sourceAccount(q), asksWhatsLeft(q) {
+            return SkillAnswer(text: "You have \(money(from.cents)) in \(from.name). Paying \(list) from it would leave \(money(from.cents - sum)).",
+                               figures: figs + named.map(\.typicalCents) + [sum, from.cents, from.cents - sum])
+        }
+        guard named.count >= 2 else { return nil }
+        var t = named.map { b in "\(b.merchant) is \(money(b.typicalCents))" + (b.nextDay.map { ", next due \(day($0))" } ?? "") }.joined(separator: "; ") + "."
+        if compares(q) { t += biggest(named.map { ($0.merchant, $0.typicalCents) }) }
+        if has(q, "together", "both", "combined", "total", "in all", " and ") { t += " Together that's \(money(sum))." }
+        return SkillAnswer(text: t, figures: figs + named.map(\.typicalCents) + [sum] + [abs(named[0].typicalCents - named[1].typicalCents)])
+    }
+
     func cardPayoff(_ q: String) -> SkillAnswer {
         let owed = parts.debtsCents
         let named = accountsNamed(q).filter { $0.kind == .credit }
@@ -340,17 +369,30 @@ struct Skills {
         let balances: SkillAnswer = named.isEmpty
             ? SkillAnswer(text: "You owe \(money(owed)) across your cards: " + cards.map { "\($0.name) \(money($0.currentCents ?? 0))" }.joined(separator: ", ") + ".", figures: figs)
             : SkillAnswer(text: named.map { "\($0.name): \(money($0.currentCents ?? 0))" }.joined(separator: "; ") + ".", figures: figs)
-        if has(q, "apr", "interest", "minimum", "how long", "until", "paid off", "pay off", "payoff", "avalanche", "snowball",
-               "which card", "first", "utilization", "transfer", "debt free", "debt-free", "get out of", "carrying", "plan", "by summer",
-               "by next", "how fast", "limit") {
+        let debt = named.isEmpty ? owed : named.reduce(Cents(0)) { $0 + ($1.currentCents ?? 0) }
+        // Paying cards off from an account: what's left there.
+        if let from = sourceAccount(q), asksWhatsLeft(q) || has(q, "clear", "pay off", "paid off", "pay them off", "wipe") {
+            let what = named.isEmpty ? "all your cards" : named.map(\.name).joined(separator: " and ")
+            return SkillAnswer(text: "You owe \(money(debt)) on \(what), and have \(money(from.cents)) in \(from.name). Paying it off from there would leave \(money(from.cents - debt)).",
+                               figures: figs + [debt, from.cents, from.cents - debt])
+        }
+        let payments = ins.upcoming(days: 45).filter { item in item.kind == .cardPayment && (named.isEmpty || named.contains { item.title.hasPrefix($0.name) }) }
+        let ordinalDay = lower(q).range(of: #"\b\d{1,2}(st|nd|rd|th)\b"#, options: .regularExpression) != nil
+        let cantAsk = has(q, "apr", "interest", "minimum", "how long", "until", "paid off", "pay off", "payoff", "avalanche", "snowball",
+                          "which card", "first", "utilization", "transfer", "debt free", "debt-free", "get out of", "carrying", "plan",
+                          "by summer", "by next", "how fast", "limit")
+        if !payments.isEmpty, !has(q, "apr", "interest", "minimum", "limit", "utilization"),
+           has(q, "payment", "due") || ordinalDay || (has(q, "when") && !cantAsk) {
+            var t = payments.map { "\($0.title): \(money($0.cents)) due \(day($0.day))" }.joined(separator: "; ") + "."
+            t += " That's the statement balance; you owe \(money(debt)) now."
+            return SkillAnswer(text: t, figures: figs + payments.map(\.cents) + [debt])
+        }
+        if cantAsk {
             return cant("I can't see your cards' interest rates, minimum payments or limits, so I can't work that out.", balances)
         }
-        if has(q, "due", "when"), !has(q, "how much") {
-            let due = ins.upcoming(days: 45).filter { item in item.kind == .cardPayment && (named.isEmpty || named.contains { item.title.hasPrefix($0.name) }) }
-            if !due.isEmpty {
-                return SkillAnswer(text: due.map { "\($0.title): \(money($0.cents)) due \(day($0.day))" }.joined(separator: "; ") + ".",
-                                   figures: figs + due.map(\.cents))
-            }
+        // Nothing asked for that a figure answers ("my cards are killing me"): what's owed, and what can't be planned.
+        if !has(q, "how much", "owe", "balance", "total", "what", "which", "show", "list", "debt", "on my", "spent", "charged") {
+            return cant("I can't build a payoff plan without your cards' interest rates and minimum payments.", balances)
         }
         return balances
     }
@@ -362,6 +404,13 @@ struct Skills {
         if has(q, "essential", "necessit") {
             return cant("Finances doesn't know which of your spending counts as essentials, so I can't total it.",
                         SkillAnswer(text: "Your spending averaged \(money(avg)) a month over the last 6 full months.", figures: figs))
+        }
+        if let (months, label, cost) = monthsOfPayment(q) {
+            let need = cost * Cents(months)
+            let d = savings - need
+            figs += [cost, need, abs(d)]
+            return SkillAnswer(text: "\(label) for \(months == 12 ? "a year" : "\(months) months") is \(money(need)) (\(money(cost)) a month). Your savings hold \(money(savings)): \(money(abs(d))) \(d >= 0 ? "more" : "less") than that.",
+                               figures: figs)
         }
         if let amt = amount(q), has(q, "cover", "pay", "afford", "handle") {
             figs += [checking - amt, savings - amt]
@@ -378,13 +427,13 @@ struct Skills {
                                figures: figs)
         }
         if has(q, "how long", "how many months", "how many weeks", " last", "live off", "lost my job", "lose my job", "pays late",
-               " vs ", "versus", "compared", "cover me") {
-            let base = has(q, "money", "job") ? cashAndSavings : savings
-            let months = Double(base) / Double(max(avg, 1))
-            let span = has(q, "week") ? String(format: "about %.0f weeks", months * 52 / 12) : String(format: "about %.1f months", months)
-            let what = base == savings ? "Your savings of \(money(savings))" : "Your checking and savings, \(money(base)),"
-            return SkillAnswer(text: "\(what) would last \(span) at your average spending of \(money(avg)) a month (the last 6 full months). That's an estimate: it assumes spending stays at that average.",
-                               figures: figs)
+               " vs ", "versus", "compared", "cover me", "get by", "for a while", "survive", "sideways", "went wrong", "hit the fan") {
+            func span(_ base: Cents) -> String {
+                let months = Double(base) / Double(max(avg, 1))
+                return has(q, "week") ? String(format: "about %.0f weeks", months * 52 / 12) : String(format: "about %.1f months", months)
+            }
+            let t = "Your savings of \(money(savings)) would last \(span(savings)) at your average spending of \(money(avg)) a month (the last 6 full months); with checking too, \(money(cashAndSavings)), \(span(cashAndSavings)). That's an estimate: it assumes spending stays at that average."
+            return SkillAnswer(text: t, figures: figs)
         }
         if has(q, "enough", "enuf", "status", "prepared", "target", "should", "how big", "safety net", "cushion", "ready") {
             return cant("Finances doesn't have an emergency fund target, so I can't say whether it's enough.", balances)
@@ -392,7 +441,24 @@ struct Skills {
         if has(q, "cash", "on hand") {
             return SkillAnswer(text: "You have \(money(checking)) in checking and \(money(savings)) in savings: \(money(cashAndSavings)) in all.", figures: figs)
         }
-        return SkillAnswer(text: "You have \(money(savings)) in savings.", figures: figs)
+        return SkillAnswer(text: "You have \(money(savings)) in savings and \(money(checking)) in checking: \(money(cashAndSavings)) in all.", figures: figs)
+    }
+
+    /// "a year of rent", "6 months of bills": how many months, of what, and what it costs a month.
+    func monthsOfPayment(_ q: String) -> (Int, String, Cents)? {
+        let l = lower(q)
+        guard let re = try? NSRegularExpression(pattern: #"\b(a|an|one|\d{1,2}|two|three|four|five|six|twelve)\s+(years?|months?)\s+(?:of|worth of)\s+(?:my\s+|the\s+)?([a-z]+(?:\s+[a-z]+)?)"#),
+              let m = re.firstMatch(in: l, range: NSRange(l.startIndex..., in: l)),
+              let rn = Range(m.range(at: 1), in: l), let ru = Range(m.range(at: 2), in: l), let rw = Range(m.range(at: 3), in: l) else { return nil }
+        let words = ["a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "twelve": 12]
+        guard let n = Int(l[rn]) ?? words[String(l[rn])] else { return nil }
+        let months = l[ru].hasPrefix("year") ? n * 12 : n
+        let what = String(l[rw])
+        if what.hasPrefix("expense") || what.hasPrefix("spending") || what.hasPrefix("living") { return nil }
+        if what.hasPrefix("bills") || what.hasPrefix("recurring") { return (months, "Your bills and subscriptions", subsMonthly + billsMonthly) }
+        if what.hasPrefix("subscription") { return (months, "Your subscriptions", subsMonthly) }
+        guard let b = streamsNamed(what).first else { return nil }
+        return (months, "\(what.split(separator: " ").first.map { $0.capitalized } ?? what) (\(b.merchant))", monthly(b))
     }
 
     func monthDiff(_ q: String) async -> SkillAnswer {
@@ -402,25 +468,37 @@ struct Skills {
         if has(q, "one-off", "one off", "unusual", "unexpected") {
             return cant("I can't tell which purchases were one-offs; Finances doesn't flag them for Ask.")
         }
-        let named = monthsNamed(q)
+        let months = monthsNamed(q)
         let a: MonthKey, b: MonthKey
-        if named.count >= 2 { (a, b) = (named[0], named[1]) }
-        else if let one = named.first { (a, b) = (one, one.previous) }
+        if months.count >= 2 { (a, b) = (months[0], months[1]) }
+        else if let one = months.first { (a, b) = (one, one.previous) }
         else { (a, b) = (today.monthKey, today.monthKey.previous) }
+        func label(_ m: MonthKey) -> String { m == today.monthKey ? "\(monthName(m)) so far" : monthName(m) }
+        let named = thingsNamed(q)
+        if !named.things.isEmpty {
+            let ra = monthRange(a), rb = monthRange(b)
+            let rows = named.things.map { ($0, total($0, ra), total($0, rb)) }
+            let ta = rows.reduce(Cents(0)) { $0 + $1.1 }, tb = rows.reduce(Cents(0)) { $0 + $1.2 }, diff = ta - tb
+            let on = rows.count == 1 ? onThing(rows[0].0) : "on " + rows.map { name($0.0) }.joined(separator: " and ")
+            var t = "You spent \(money(ta)) \(on) in \(label(a)) and \(money(tb)) in \(label(b)): \(money(abs(diff))) \(diff >= 0 ? "more" : "less")."
+            if rows.count >= 2 { t += " " + rows.map { "\(name($0.0)) \(money($0.1)) against \(money($0.2))" }.joined(separator: "; ") + "." }
+            if !named.loose.isEmpty { t = guessLine(named.loose) + " " + t }
+            return SkillAnswer(text: t, figures: [ta, tb, abs(diff)] + rows.flatMap { [$0.1, $0.2, abs($0.1 - $0.2)] },
+                               guesses: named.loose.isEmpty ? [] : ["category"])
+        }
         var used: [String] = []
         let subject = await subject(q, slotsUsed: &used)
         let ra = monthRange(a), rb = monthRange(b)
-        func total(_ r: DayRange) -> Cents {
+        func subjectTotal(_ r: DayRange) -> Cents {
             switch subject {
             case .all: return s.totalSpending(range: r)
             case .category(let id): return s.spendingByCategory(range: r)[id] ?? 0
             case .phrase: return s.spending(on: subject, in: r).cents
             }
         }
-        let ta = total(ra), tb = total(rb), diff = ta - tb
+        let ta = subjectTotal(ra), tb = subjectTotal(rb), diff = ta - tb
         var on = ""
         if case .category(let id) = subject { on = " on \(ins.category(id).name)" }
-        func label(_ m: MonthKey) -> String { m == today.monthKey ? "\(monthName(m)) so far" : monthName(m) }
         var t = "You spent \(money(ta))\(on) in \(label(a)) and \(money(tb)) in \(label(b)): \(money(abs(diff))) \(diff >= 0 ? "more" : "less")."
         var figs = [ta, tb, abs(diff)]
         if case .all = subject {
@@ -438,9 +516,12 @@ struct Skills {
     }
 
     func paycheckSplit(_ q: String) -> SkillAnswer {
+        if let cut = payCut(q) { return cut }
         let year = has(q, "this year", "ytd", "year so far")
-        let r = year ? (QueryPeriod.thisYear.range(today: today) ?? monthRange(today.monthKey.previous)) : monthRange(today.monthKey.previous)
-        let when = year ? "this year" : "last month"
+        let month = monthsNamed(q).first
+        let r = year ? thisYear : month.map(monthRange) ?? monthRange(today.monthKey.previous)
+        let when = year ? "this year" : month.map { $0 == today.monthKey ? "this month" : $0 == today.monthKey.previous ? "last month" : "in \(monthName($0))" } ?? "last month"
+        let When = when.prefix(1).uppercased() + when.dropFirst()
         let f = s.cashFlow(range: r)
         let avgIn = averageIncome(), avgLeft = Cents((Double(fullMonths(6).reduce(Cents(0)) { $0 + s.cashFlow(range: monthRange($1)).net }) / 6).rounded())
         var figs = [f.income, f.spending, f.net, avgIn, avgLeft, billsMonthly]
@@ -453,9 +534,10 @@ struct Skills {
             if has(q, "rent"), let rent { more.text += " Rent is \(money(rent.typicalCents)) a month."; more.figures.append(rent.typicalCents) }
             return cant("Finances doesn't know which of your spending counts as needs, wants or fixed costs, so I can't work out that split.", more)
         }
+        if let n = monthsSpan(q) { return cashFlow(months: n) }
         if has(q, "rent"), let rent {
             figs.append(rent.typicalCents)
-            return SkillAnswer(text: "Rent is \(money(rent.typicalCents)) a month. Last month \(money(f.income)) came in, so rent was \(pct(rent.typicalCents, of: f.income)) of it.",
+            return SkillAnswer(text: "Rent is \(money(rent.typicalCents)) a month. \(When) \(money(f.income)) came in, so rent was \(pct(rent.typicalCents, of: f.income)) of it.",
                                figures: figs)
         }
         if has(q, "food", "eating", "groceries") {
@@ -470,10 +552,10 @@ struct Skills {
                                figures: figs)
         }
         if has(q, "take home", "take-home", "bring home") {
-            return SkillAnswer(text: "Last month \(money(f.income)) came in. Over the last 6 full months it averaged \(money(avgIn)) a month.", figures: figs)
+            return SkillAnswer(text: "\(When) \(money(f.income)) came in. Over the last 6 full months it averaged \(money(avgIn)) a month.", figures: figs)
         }
         if has(q, "left", "after") {
-            return SkillAnswer(text: "Last month you had \(money(f.net)) left after all spending, bills included. Over the last 6 full months it averaged \(money(avgLeft)) a month.",
+            return SkillAnswer(text: "\(When) you had \(money(f.net)) left after all spending, bills included. Over the last 6 full months it averaged \(money(avgLeft)) a month.",
                                figures: figs)
         }
         if has(q, "where does", "where did", "go ") {
@@ -495,6 +577,7 @@ struct Skills {
                                   + (low.map { "; your lowest full month this year was \(monthName($0.0)) at \(money($0.1))" } ?? "") + ".",
                                   figures: figs)
         if has(q, "tax") { return SkillAnswer(text: OutOfScope.taxes.reply) }
+        if let cut = payCut(q) { return cut }
         if has(q, "side income", "side hustle", "freelance", "gig", "1099") {
             let f = s.cashFlow(range: period(q) ?? monthRange(today.monthKey))
             return cant("Finances doesn't label income as side or freelance work, so I can't separate it.",
@@ -535,11 +618,22 @@ struct Skills {
             if let p = nextPaycheck { t += " Your next paycheck, \(money(p.cents)), is due \(day(p.day))."; figs.append(p.cents) }
             return SkillAnswer(text: t, figures: figs)
         }
-        let range = period(q) ?? monthRange(today.monthKey)
-        let f = s.cashFlow(range: range)
-        let when = QueryParser.period(in: q, today: today)?.phrase(today: today) ?? "this month"
+        if QueryParser.period(in: q, today: today) == nil, let n = monthsSpan(q) { return cashFlow(months: n) }
+        guard let p = periodNamed(q) else {
+            // No period named: the last full month, and the average, not this month's few days.
+            let last = s.cashFlow(range: monthRange(today.monthKey.previous)).income
+            figs.append(last)
+            return SkillAnswer(text: "Last month \(money(last)) came in. Over the last 6 full months your income averaged \(money(avg)) a month.", figures: figs)
+        }
+        let f = s.cashFlow(range: p.range)
         figs += [f.income, f.spending, f.net]
-        return SkillAnswer(text: "\(money(f.income)) came in \(when)" + (f.income > 0 ? "; you spent \(money(f.spending)) in the same time." : "."), figures: figs)
+        return SkillAnswer(text: "\(money(f.income)) came in \(p.words)" + (f.income > 0 ? "; you spent \(money(f.spending)) in the same time." : "."), figures: figs)
+    }
+
+    /// The app's cash-flow tool over the last `months` months, this one included.
+    func cashFlow(months: Int) -> SkillAnswer {
+        let c = data.cashFlow(months: months)
+        return SkillAnswer(text: c.sentence, tools: [c.tool], figures: (c.source?.figures ?? []) + AnswerCheck.amounts(in: c.sentence))
     }
 
     func investments(_ q: String) -> SkillAnswer {
@@ -551,7 +645,18 @@ struct Skills {
         if has(q, " sell", " buy", "should", "fee", "return", "gain", "diversif", "risk", "put into", "contribut", "deposit", "rebalanc") {
             return cant("I can't advise on trades, and Finances can't see fees, returns, contributions or cost basis.", base)
         }
+        if has(q, "percent", "%", "share of", "portion", "how much of", "what part", "fraction", "proportion"),
+           has(q, "net worth", "everything", "all my money", "total", "everything i have") {
+            let nw = ins.netWorthCents
+            return SkillAnswer(text: "Your investments, \(money(invested)), are \(pct(invested, of: nw)) of your \(money(nw)) net worth.",
+                               tools: [r.tool], figures: figs + [nw])
+        }
         let named = accountsNamed(q).filter { $0.kind == .investment }
+        if !named.isEmpty, has(q, "inside", "what's in", "what is in", "holding", "made of", "invested in", "hold in", "made up", "consist") {
+            return cant("I can only see your holdings across all your investment accounts, not account by account.",
+                        SkillAnswer(text: named.map { "\($0.name) holds \(money($0.currentCents ?? 0))." }.joined(separator: " ") + " " + r.sentence,
+                                    tools: [r.tool], figures: figs + named.compactMap(\.currentCents)))
+        }
         if !named.isEmpty {
             return SkillAnswer(text: named.map { "\($0.name): \(money($0.currentCents ?? 0))" }.joined(separator: "; ") + ".",
                                tools: [r.tool], figures: figs + named.compactMap(\.currentCents))
@@ -559,7 +664,8 @@ struct Skills {
         if has(q, "biggest", "largest", "top", "holding", "allocation", "stocks", "bonds", " mix", "worth in", " in my accounts") || q.range(of: #"\b[A-Z]{3,5}\b"#, options: .regularExpression) != nil {
             return SkillAnswer(text: r.sentence, tools: [r.tool], figures: figs)
         }
-        if has(q, "go up", "went up", "go down", "change", "doing", "gain", "grow", "this month") {
+        if has(q, "go up", "went up", "go down", "change", "doing", "gain", "grow", "this month", "up or down", "market", "lately",
+               "performing", "performance") {
             let rc = data.investments(figure: "change")
             return SkillAnswer(text: rc.sentence, tools: [rc.tool], figures: figs)
         }
@@ -568,10 +674,45 @@ struct Skills {
 
     func spending(_ q: String) async -> SkillAnswer {
         let figure = has(q, "how many", "how often", "number of") ? "count" : ""
-        let what = category(q).map { ins.category($0).name } ?? ""
+        let named = thingsNamed(q)
+        let p = periodNamed(q)
+        // Two or more things, one with no period named, or a loose word: worked out here.
+        if figure.isEmpty, named.things.count >= 2 || (named.things.count == 1 && p == nil) || !named.loose.isEmpty {
+            let r = p?.range ?? monthRange(today.monthKey)
+            let words = p?.words ?? "this month"
+            let rows = named.things.map { ($0, total($0, r)) }
+            var figs = rows.map(\.1)
+            var t: String
+            if rows.count == 1 {
+                t = "You spent \(money(rows[0].1)) \(onThing(rows[0].0)) \(words)"
+                if p == nil { let y = total(rows[0].0, thisYear); t += " and \(money(y)) this year"; figs.append(y) }
+                t += "."
+            } else {
+                let sum = rows.reduce(Cents(0)) { $0 + $1.1 }
+                t = "You spent " + rows.map { "\(money($0.1)) \(onThing($0.0))" }.joined(separator: " and ") + " \(words)."
+                if compares(q) { t += biggest(rows.map { (name($0.0), $0.1) }, "is where you spent more") }
+                t += " Together that's \(money(sum))."
+                figs += [sum, abs(rows[0].1 - rows[1].1)]
+            }
+            if !named.loose.isEmpty { t = guessLine(named.loose) + " " + t }
+            return SkillAnswer(text: t, figures: figs, guesses: named.loose.isEmpty ? [] : ["category"])
+        }
+        var what = category(q).map { ins.category($0).name } ?? ""
+        if named.things.count == 1 { what = name(named.things[0]) }
+        var used: [String] = [], guesses: [String] = [], lead = ""
+        // Nothing code can place: Apple picks a category or place from the person's own lists, said as a guess.
+        if named.things.isEmpty, let slots,
+           case .phrase(let ph) = SpendingSubject.named(in: q, today: today, categories: ins.ledger.categories),
+           MerchantMatch.plain(ph, in: s.merchantCandidates(in: nil)).isEmpty {
+            let cats = ins.ledger.categories.filter { $0.kind == .spending }.map(\.name)
+            let pick = await slots.pick(q, about: "Which spending category or place the question is about, or All spending if it isn't about one.",
+                                        from: cats + s.merchantCandidates(in: nil).map(\.name) + ["All spending"])
+            used.append("subject=\(pick ?? "failed")")
+            if let pick, pick != "All spending" { what = pick; guesses.append(pick); lead = "My best guess is that you mean \(pick). " }
+        }
         let r = await data.spending(what: what, figure: figure, context: context(q))
-        return SkillAnswer(text: r.sentence, tools: [r.tool], figures: (r.source?.figures ?? []) + AnswerCheck.amounts(in: r.detail) + AnswerCheck.amounts(in: r.sentence),
-                           guesses: r.guess.map { [$0] } ?? [])
+        return SkillAnswer(text: lead + r.sentence, tools: [r.tool], figures: (r.source?.figures ?? []) + AnswerCheck.amounts(in: r.detail) + AnswerCheck.amounts(in: r.sentence),
+                           guesses: (r.guess.map { [$0] } ?? []) + guesses, appleSlots: used)
     }
 
     func budget(_ q: String) -> SkillAnswer {
@@ -582,6 +723,20 @@ struct Skills {
         let name = past ? monthName(m) : "this month"
         var figs = [sm.planTotalCents, sm.spentCents, sm.freeToSpendCents, sm.projectedTotalCents, sm.billsDueCents]
             + b.lines.flatMap { [$0.targetCents, $0.spentCents, $0.projectedCents] }
+        let lines = categoriesNamed(q).compactMap { c in b.lines.first { $0.category == c.id } }
+        if lines.count >= 2 {
+            var t = lines.map { line -> String in
+                let over = line.spentCents - line.targetCents
+                figs.append(abs(over))
+                let state = over > 0 ? "\(money(over)) over" : past ? "\(money(-over)) under" : line.status == .overPace ? "over pace" : "on track"
+                return "\(ins.category(line.category).name): \(money(line.spentCents)) spent of \(money(line.targetCents)), \(state)"
+            }.joined(separator: "; ") + "."
+            if compares(q), let worst = lines.max(by: { $0.spentCents - $0.targetCents < $1.spentCents - $1.targetCents }),
+               worst.spentCents > worst.targetCents {
+                t += " \(ins.category(worst.category).name) is further over."
+            }
+            return SkillAnswer(text: t, figures: figs)
+        }
         if let id = category(q), let line = b.lines.first(where: { $0.category == id }) {
             let cat = ins.category(id).name
             var t = "Your \(cat) budget for \(past ? monthName(m) : "this month") is \(money(line.targetCents)); you spent \(money(line.spentCents))"
@@ -618,7 +773,8 @@ struct Skills {
                                figures: figs)
         }
         var t = "You've spent \(money(sm.spentCents)) of this month's \(money(sm.planTotalCents)) plan, and \(money(sm.freeToSpendCents)) is left to spend."
-        if has(q, "blow", "gonna", "going to", "will i", "projected", "pace", "on track", "end up") {
+        if has(q, "blow", "gonna", "going to", "will i", "projected", "pace", "on track", "end up", "keep spending", "like this",
+               " will ", "end of the month", "by the end", "end the month", "finish the month", "on course") {
             t += " At this pace you'd end the month at about \(money(sm.projectedTotalCents))."
         }
         return SkillAnswer(text: t, figures: figs)
@@ -638,6 +794,7 @@ struct Skills {
             guard let pay else { return cant("I don't see a paycheck coming in the next 45 days.") }
             return SkillAnswer(text: "Your next paycheck, \(money(pay.cents)), is due \(day(pay.day)).", figures: figs)
         }
+        if let a = streamsAnswer(q, named: named, figures: figs) { return a }
         if let one = named.first {
             var t = "\(one.merchant) is \(money(one.typicalCents))"
             if let next = one.nextDay { t += ", next due \(day(next))" }
@@ -649,10 +806,15 @@ struct Skills {
         else if has(q, "2 weeks", "two weeks", "14 days", "fortnight") { days = 14 }
         else if has(q, "week", "7 days", "seven days") { days = 7 }
         else if has(q, "60 days", "2 months", "two months") { days = 60 }
+        else if has(q, "end of the year", "end of year", "rest of the year", "new year", "year end", "year-end") {
+            days = DayKey(today.year, 12, 31).days(since: today)
+        } else if has(q, "end of the month", "end of month", "rest of the month", "this month") {
+            days = today.monthKey.lastDay.days(since: today)
+        }
         let due = ins.upcoming(days: days).filter { $0.kind != .income }
         let total = due.reduce(Cents(0)) { $0 + $1.cents }
         figs += [total] + due.map(\.cents)
-        let window = days == 1 ? "tomorrow" : "in the next \(days) days"
+        let window = days == 1 ? "tomorrow" : "in the next \(days) days (through \(day(today.adding(days: days))))"
         if has(q, "checking"), has(q, "cover", "enough") {
             let due30 = ins.upcoming(days: 30).filter { $0.kind != .income }.reduce(Cents(0)) { $0 + $1.cents }
             figs += [checking, due30, checking - due30]
@@ -666,9 +828,9 @@ struct Skills {
 
     func netWorth(_ q: String) -> SkillAnswer {
         let now = ins.netWorthCents
-        let range: NetWorthRange = has(q, "week") ? .oneWeek : has(q, "6 month", "six month", "half a year") ? .sixMonths
-            : has(q, "3 month", "three month", "quarter") ? .threeMonths : has(q, "year", "12 month", "ytd") ? .oneYear
-            : has(q, "all time", "ever", "since i started") ? .all : .oneMonth
+        let range: NetWorthRange = has(q, "week", " wk ", " wks ") ? .oneWeek : has(q, "6 month", "six month", "half a year", "half year") ? .sixMonths
+            : has(q, "3 month", "three month", "quarter") ? .threeMonths : has(q, "year", "12 month", "ytd", " yr ") ? .oneYear
+            : has(q, "all time", "ever", "since i started") ? .all : has(q, "overall", "in general", "big picture") ? .oneYear : .oneMonth
         let c = NetWorthSeries.change(ins.netWorthDays, over: range, today: today)
         var figs = [now] + (c.map { [$0.startCents, $0.endCents, abs($0.deltaCents), $0.maxCents, $0.minCents] } ?? [])
         let span: String = switch range {
@@ -693,7 +855,7 @@ struct Skills {
             return SkillAnswer(text: "Over \(span) your net worth peaked at \(money(c.maxCents)); it's \(money(now)) now.", figures: figs)
         }
         if has(q, "change", "grow", "grew", "richer", "poorer", "go down", "went down", "go up", "went up", "drop", "trend", "over the",
-               "since", "doing") {
+               "since", "doing", " vs ", "versus", "compared", " back ", " up ", " down ", " dwn ", "overall", "progress") {
             let up = c.deltaCents >= 0
             return SkillAnswer(text: "Over \(span) your net worth went \(up ? "up" : "down") \(money(abs(c.deltaCents))), from \(money(c.startCents)) to \(money(c.endCents)).",
                                figures: figs)
@@ -710,6 +872,15 @@ struct Skills {
             return SkillAnswer(text: "You have \(money(checking)) in checking and \(money(savings)) in savings: \(money(checking + savings)) together.", figures: figs)
         }
         let named = accountsNamed(q)
+        // Several things asked at once: each of them.
+        var asked: [String] = named.map { "\($0.name): \(money($0.currentCents ?? 0))" }
+        if has(q, "checking", "chequing"), !named.contains(where: { $0.kind == .depository }) { asked.append("Checking: \(money(checking))") }
+        if has(q, "saving"), !named.contains(where: { $0.kind == .depository }) { asked.append("Savings: \(money(savings))") }
+        if has(q, "card", " owe", "debt"), !named.contains(where: { $0.kind == .credit }) { asked.append("Owed on your cards: \(money(p.debtsCents))") }
+        if has(q, "invest", "retirement", "401", " ira "), !named.contains(where: { $0.kind == .investment }) {
+            asked.append("Invested: \(money(p.cents(.investments)))")
+        }
+        if asked.count >= 2 { return SkillAnswer(text: asked.joined(separator: ". ") + ".", figures: figs) }
         if !named.isEmpty {
             return SkillAnswer(text: named.map { "\($0.name): \(money($0.currentCents ?? 0))" }.joined(separator: "; ") + ".", figures: figs)
         }
@@ -739,7 +910,25 @@ struct Skills {
         }
         if has(q, "twice", "double", "duplicate") { return cant("I can't spot duplicate charges; Finances doesn't flag them for Ask.") }
         if has(q, "how many", "how often", "number of") { return await spending(q) }
-        var query = QueryParser.parse(q, today: today, categories: ins.ledger.categories)
+        // Two places or categories compared: their totals.
+        if thingsNamed(q).things.count >= 2, compares(q) || has(q, "spend", "spent") { return await spending(q) }
+        // A day with no month ("that charge on the 3rd"): the latest such day, said as a guess at the month.
+        let l = lower(q)
+        if monthsNamed(q).isEmpty, QueryParser.period(in: q, today: today) == nil,
+           let m = l.range(of: #"\b(\d{1,2})(st|nd|rd|th)\b"#, options: .regularExpression),
+           let n = Int(l[m].prefix { $0.isNumber }), (1...31).contains(n) {
+            var month = n <= today.day ? today.monthKey : today.monthKey.previous
+            if n > month.lastDay.day { month = month.previous }
+            let d = DayKey(month.year, month.month, n)
+            var query = TransactionQuery()
+            query.period = .between(DayRange(d, d))
+            let r = await data.findTransactions(query: query)
+            return cant("I'm not sure which month you mean, so here's \(day(d)):",
+                        SkillAnswer(text: r.sentence, tools: [r.tool], figures: (r.source?.figures ?? []) + AnswerCheck.amounts(in: r.detail) + AnswerCheck.amounts(in: r.sentence)))
+        }
+        // Words that only say "one purchase" aren't a place's name.
+        let cleaned = q.replacingOccurrences(of: #"(?i)\b(single|individual|particular)\b"#, with: " ", options: .regularExpression)
+        var query = QueryParser.parse(cleaned, today: today, categories: ins.ledger.categories)
         if query.period == nil, let r = period(q) { query.period = .between(r) }
         let r = await data.findTransactions(query: query)
         return SkillAnswer(text: r.sentence, tools: [r.tool], figures: (r.source?.figures ?? []) + AnswerCheck.amounts(in: r.detail) + AnswerCheck.amounts(in: r.sentence),

@@ -29,14 +29,17 @@ enum SkillsRouter {
 
     /// The question with typos and slang read as the words the router and the skills know ("chekcing balnce" →
     /// "checking balance"). Numbers, amounts and words it can't place stay as written.
-    static func normalized(_ question: String, vocabulary: Set<String>) -> String {
+    /// `names`: the person's own category and place words. A long word one letter off one of them is corrected even
+    /// when the system dictionary knows it ("hosehold").
+    static func normalized(_ question: String, vocabulary: Set<String>, names: Set<String> = []) -> String {
         var out: [String] = []
         for raw in question.split(separator: " ", omittingEmptySubsequences: true).map(String.init) {
             let trail = raw.reversed().prefix { !$0.isLetter && !$0.isNumber }
             let core = String(raw.dropLast(trail.count))
             let lower = core.lowercased()
             if let s = slang[lower] { if !s.isEmpty { out.append(s + String(trail.reversed())) }; continue }
-            guard lower.count >= 4, lower.allSatisfy(\.isLetter), !vocabulary.contains(lower), !isWord(lower) else { out.append(raw); continue }
+            let nearName = lower.count >= 7 && names.contains { abs($0.count - lower.count) <= 1 && distance(lower, $0) == 1 }
+            guard lower.count >= 4, lower.allSatisfy(\.isLetter), !vocabulary.contains(lower), nearName || !isWord(lower) else { out.append(raw); continue }
             let limit = lower.count >= 7 ? 2 : 1
             let close = vocabulary.filter { abs($0.count - lower.count) <= limit }.map { ($0, distance(lower, $0)) }.filter { $0.1 <= limit }
             let best = close.map(\.1).min()
@@ -65,6 +68,16 @@ enum SkillsRouter {
             }
         }
         return d[a.count][b.count]
+    }
+
+    static func names(_ skills: Skills) -> Set<String> {
+        var words = Set<String>()
+        func add(_ text: String) {
+            for w in text.lowercased().split(whereSeparator: { !$0.isLetter }) where w.count >= 6 { words.insert(String(w)) }
+        }
+        skills.ins.ledger.categories.forEach { add($0.name); add($0.id.rawValue) }
+        skills.s.merchantCandidates(in: nil).forEach { add($0.name) }
+        return words
     }
 
     static func vocabulary(_ skills: Skills) -> Set<String> {
