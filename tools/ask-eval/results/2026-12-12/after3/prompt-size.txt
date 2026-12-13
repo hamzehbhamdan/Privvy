@@ -1,0 +1,4 @@
+Apple A (10 on-device tools): instructions 1761 chars, 454 tokens; tool definitions 2859 tokens; 3313 tokens before the question (context window 8192; Dec 10 measured 2,236 with fewer tools)
+Ollama A (17 tools): instructions 2720 chars, tool JSON 12547 chars; 3610 prompt tokens before the question (llama3.1:8b, cold; a bare 'hi' is 11)
+Ollama B (oracle tools + calculate, subset): prompt tokens median 938, min 614, max 2044, mean 976 (15 distinct tool sets)
+Ollama D (skill picker): 209 prompt tokens before the question (plus a JSON-schema format)

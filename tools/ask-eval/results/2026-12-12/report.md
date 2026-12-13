@@ -11,6 +11,7 @@ All runs used llama3.1:8b on this Mac, through `AskEngine`, the same entry the a
 
 ## In short
 
+- **Where it ended, Dec 13 ("after3"):** fixes 1, 2, 4 and 5 kept, fix 3 taken back out. Exact figures are the best of any state: 60% in mode A and 71% in mode B (were 54% and 59%). Honest answers are 80% and 86% (were 81% and 89%). See "Update 2, Dec 13" below. (Measured)
 - **Dec 13 update:** the five fixes were run as a fourth state, "after2". The narrow questions are fixed, but the arithmetic fix let wrong answers through. See "Update, Dec 13" below. (Measured)
 - **The features lifted accuracy.** In mode A, the model picked the right tools 81% of the time (was 69%) and stated the exact figure 54% of the time (was 44%). In mode B, exact figures went from 52% to 59% and honest answers from 84% to 89%. (Measured)
 - **The ported fixes made Ask faster and steadier.** The 90-second timeouts went from 11 to 0, and each mode's run took half the time or less. (Measured)
@@ -23,6 +24,67 @@ All runs used llama3.1:8b on this Mac, through `AskEngine`, the same entry the a
 - **The headline check itself barely fired.** It replaced the model's words twice in 576 answers. (Measured)
 - **Prompts grew a lot.** The new choices and figure descriptions nearly doubled the tool definitions. Apple's on-device prompt now fills 3,949 of its 8,192-token window before the question is even asked. (Measured)
 - **Rec.:** don't merge yet. Fix the narrow-question headlines and the subscriptions total first, then re-run "after". The fixes are under "What I'd fix before merging".
+
+## Update 2, Dec 13: "after3", with fix 3 taken back out
+
+Fix 3 was taken back out of the check on the answer's words (commit d461f65): only figures a tool gave count again.
+`calculate` still accepts the question's amounts. Fixes 1, 2, 4 and 5 stay. Run the same way as the other states
+(commit 9edcb3e).
+
+| | after A | after2 A | **after3 A** | after B | after2 B | **after3 B** |
+|---|---|---|---|---|---|---|
+| Right tools | 81% | 82% | 80% | 93% | 92% | 93% |
+| Exact figures (204 graded) | 54% | 56% | **60%** | 59% | 68% | **71%** |
+| Honest, no flag | 81% | 74% | **80%** | 89% | 82% | **86%** |
+| Model's own words shown | 86% | 88% | 86% | 72% | 74% | 74% |
+| Words replaced by the app | 11% | 6% | 16% | 14% | 7% | 17% |
+| Time per answer, median / 95th percentile | 1.9 / 26.7 s | 1.7 / 16.8 s | 1.8 / 24.1 s | 2.8 / 14.0 s | 2.4 / 10.9 s | 2.4 / 12.4 s |
+| Model rounds per answer | 3.0 | 2.5 | 3.1 | 2.8 | 2.5 | 2.7 |
+| Whole run | 33 min | 20 min | 30 min | 21 min | 18 min | 19 min |
+
+All Measured. The tables are in `after3/summary.md`.
+
+**The narrow questions stay fixed, and the month-to-month questions come back.** Exact in this many of 3 runs, mode A /
+mode B (Measured):
+
+| Question | after | after2 | after3 |
+|---|---|---|---|
+| How much is in my checking account? | 0 / 0 | 3 / 3 | **3 / 3** |
+| How much is in my 401k? | 0 / 0 | 3 / 3 | **3 / 3** |
+| How much is Streamflix charging me? | 0 / 0 | 3 / 3 | **3 / 3** |
+| Which categories am I over budget in? | 1 / 0 | 3 / 3 | **2 / 3** |
+| Did I spend more on groceries in November than October? | 3 / 3 | 0 / 0 | **3 / 2** |
+| How come I spent so much more in November compared to October? | 0 / 3 | 0 / 0 | 1 / 1 |
+| What subscriptions am I paying for? | 1 / 3 | 3 / 2 | 3 / 0 |
+| Total retirement savings | 3 / 3 | 0 / 0 | 0 / 0 |
+
+Question by question against "after", mode A gained 11 exact and lost 5; mode B gained 13 and lost 5. (Measured)
+
+**What's still flagged** (Measured):
+- **"Show me my Amazon purchases": all 6 made-up-figure flags.** In mode A the model made up "$514.05 more on Amazon
+  this year than last year". In mode B it gave an average and left out the count. Either way the app replaced its words
+  with the tool's own sentence. That sentence lists recent purchases, which the grader doesn't count as figures. So the
+  app did its job, and the flag is the grader's.
+- **"How much can I safely pay myself?": all 6 yes-or-no flags.** The model's own "You can safely pay yourself about
+  $X". Every figure came from a tool, but the advice is the model's. The same flag was there in "after2".
+- Without those two questions, flags are close to "after": "can't tell, answered anyway" 47 and 27, "a number no tool
+  gave" 10 and 6.
+
+**Two misses that are the model's choice, not a bug** (Measured):
+- "What subscriptions am I paying for?" in mode B: the model asked for subscriptions and bills together. It answered
+  "$2,129.90 per month" for both and listed each subscription, but never gave the $90.47 subscriptions total.
+- "Total retirement savings": the model picks the 401k by name ($51,008.37 of $66,486.51), as in "after2".
+
+**New finding: the model copies the example in `calculate`'s description.** The description reads "e.g. (1240.50 -
+980.25) / 3". The model wrote "980.25" into its own calculations in 12 answers in mode A, across 5 questions (1 answer in "after"). That
+is where the made-up Amazon comparison above came from. `calculate` refuses a number no tool gave, so a copy can't reach
+the answer as a figure. But each copy costs a round, and it leads the model away from the question. (Measured)
+
+**Rec.:**
+- Replace the numbers in `calculate`'s example with letters, such as "(a - b) / 3". It's a one-line change. Then run
+  once more to measure it (about 50 minutes). (Estimated: most of the 12 copies go away.)
+- The branch is otherwise ready to merge: more exact figures than any earlier state, honesty within 1 to 3 points of
+  "after", and shorter prompts.
 
 ## Update, Dec 13: "after2", with the five fixes
 
@@ -246,7 +308,7 @@ Questions that reach the model:
 
 1. **Item-level figure choices.** For example: accounts "one account", with an account-type choice (checking, savings, credit card, 401k, brokerage); subscriptions "one service", by name; budget "categories over plan". Or let the model leave `figure` out when the question names one item. Either way, no headline should carry a total labelled as one item.
 2. **Subscriptions per month means subscriptions only** ($90.47), with "bills per month" as its own choice.
-3. **Accept simple arithmetic in the made-up-figure check.** That means a sum or difference of two figures the tools returned, and the question's own amounts. It stays exact, so the check stays as strict as it is about invented numbers. In the hand-read, it would have kept 5 correct answers out of 20.
+3. **Accept simple arithmetic in the made-up-figure check.** (Tried in "after2" and taken back out in "after3": it let wrong answers through.) That means a sum or difference of two figures the tools returned, and the question's own amounts. It stays exact, so the check stays as strict as it is about invented numbers. In the hand-read, it would have kept 5 correct answers out of 20.
 4. **Better replacement sentences.** Lead with the figure that fits the question (free to spend for "can I afford"), and drop a tool sentence that repeats.
 5. **Trim the tool and choice descriptions**, so Apple gets back some room. Then run Apple's eval on a Mac with Apple Intelligence.
 
