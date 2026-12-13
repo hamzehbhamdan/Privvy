@@ -319,7 +319,7 @@ extension AskTool {
                               context: ctx)
         },
         AskTool(name: AskToolName.calculate,
-                description: "Exact arithmetic on figures from tool results: + - * / and parentheses, e.g. (1240.50 - 980.25) / 3. Use it for every difference, sum, average, percentage or per-month figure.",
+                description: "Exact arithmetic on figures from tool results: + - * / and parentheses, e.g. (a - b) / 3 with the figures in place of a and b. Use it for every difference, sum, average, percentage or per-month figure.",
                 parameters: [Parameter("expression", .text, "The arithmetic, using figures tools returned")],
                 onDevice: false, progress: "Doing the math") { a, _, _, known in
             calculate(a.text("expression"), known: known)

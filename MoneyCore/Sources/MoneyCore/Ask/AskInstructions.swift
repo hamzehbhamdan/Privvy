@@ -44,8 +44,8 @@ enum AskInstructions {
         - For anything about their money, call tools first. Call as many as the question needs: for a comparison, one \
         for each side; for "why", look at categories, months or merchants.
         - Most tools take a figure: pick the one that answers the question, and state the "Headline:" figure in your answer.
-        - Use only figures that tools returned, written as the tools wrote them, like $1,240.50. Never estimate or make \
-        up a number.
+        - Use only figures that tools returned, written exactly as the tools wrote them (dollar sign, commas and cents). Never \
+        estimate or make up a number.
         - For any arithmetic (a difference, sum, average, percentage, or a per-month or per-day figure), call calculate \
         with figures from tool results. Never do arithmetic yourself.
         - A tool result ending in "Answer:" gives a correct answer to the simple question. Use it as it is, or build \
