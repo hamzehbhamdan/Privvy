@@ -14,6 +14,9 @@ from collections import Counter
 
 path = sys.argv[1]
 slots = "--slots" in sys.argv
+# --judge: an answer Apple doesn't judge "answers" is shown with a warning ("I may not have answered exactly what you
+# asked"), so it is flagged, not wrong without a warning.
+judged = "--judge" in sys.argv
 rows = [json.loads(l) for l in open(path) if l.strip()]
 
 
@@ -30,11 +33,15 @@ def ok_skill(r, s):
 
 def outcome(r, choose):
     """('shown', right) or ('asked', right after the tap)."""
+    def shown(a):
+        if judged and a.get("judge") != "answers":
+            return "flagged", a["right"]
+        return "shown", a["right"]
     if r.get("pre"):
-        return "shown", ans(r, "other")["right"]
+        return shown(ans(r, "other"))
     kind, picks = choose(r)
     if kind == "shown":
-        return "shown", ans(r, picks[0])["right"]
+        return shown(ans(r, picks[0]))
     good = [p for p in picks if ok_skill(r, p)]
     return "asked", bool(good) and ans(r, good[0])["right"]
 
@@ -76,7 +83,7 @@ ways = [("Right skill given (the ceiling)", oracle), ("Code router alone", route
         ("Same skill or same answer, else ask", agree_or_same_answer_else_ask)]
 n = len(rows)
 print(f"{path}: {n} questions" + (" (answers with Apple's slot filling)" if slots else ""))
-print(f"{'':44} {'shown':>6} {'right of shown':>15} {'wrong, no warning':>18} {'asked back':>11} {'right after tap':>16} {'right overall':>14}")
+print(f"{'':44} {'shown':>6} {'right of shown':>15} {'wrong, no warning':>18} {'flagged':>8} {'asked back':>11} {'right after tap':>16} {'right overall':>14}")
 for name, choose in ways:
     c = Counter()
     for r in rows:
@@ -84,7 +91,7 @@ for name, choose in ways:
         c[kind] += 1
         c[kind + ("Right" if right else "Wrong")] += 1
     shown = c["shown"]
-    print(f"{name:44} {shown/n:6.0%} {c['shownRight']/max(shown,1):15.1%} {c['shownWrong']/n:18.1%} {c['asked']/n:11.0%}"
+    print(f"{name:44} {shown/n:6.0%} {c['shownRight']/max(shown,1):15.1%} {c['shownWrong']/n:18.1%} {c['flagged']/n:8.0%} {c['asked']/n:11.0%}"
           f" {c['askedRight']/max(c['asked'],1):16.0%} {(c['shownRight']+c['askedRight'])/n:14.1%}")
 
 # Misses under the recommended way, to read.
