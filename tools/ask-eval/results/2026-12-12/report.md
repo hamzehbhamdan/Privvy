@@ -11,7 +11,8 @@ All runs used llama3.1:8b on this Mac, through `AskEngine`, the same entry the a
 
 ## In short
 
-- **Where it ended, Dec 13 ("after3"):** fixes 1, 2, 4 and 5 kept, fix 3 taken back out. Exact figures are the best of any state: 60% in mode A and 71% in mode B (were 54% and 59%). Honest answers are 80% and 86% (were 81% and 89%). See "Update 2, Dec 13" below. (Measured)
+- **Last change, Dec 13 ("after4"):** no amounts left in the prompt's examples. The model stopped copying example numbers (20 answers to 0), but now copies the letters "a - b" into `calculate` (17 answers), which refuses them. Overall: exact 62% and 70%, honest 78% and 87%, within the normal spread between runs. See "Update 3, Dec 13" below. (Measured)
+- **Where it ended before that, Dec 13 ("after3"):** fixes 1, 2, 4 and 5 kept, fix 3 taken back out. Exact figures are the best of any state: 60% in mode A and 71% in mode B (were 54% and 59%). Honest answers are 80% and 86% (were 81% and 89%). See "Update 2, Dec 13" below. (Measured)
 - **Dec 13 update:** the five fixes were run as a fourth state, "after2". The narrow questions are fixed, but the arithmetic fix let wrong answers through. See "Update, Dec 13" below. (Measured)
 - **The features lifted accuracy.** In mode A, the model picked the right tools 81% of the time (was 69%) and stated the exact figure 54% of the time (was 44%). In mode B, exact figures went from 52% to 59% and honest answers from 84% to 89%. (Measured)
 - **The ported fixes made Ask faster and steadier.** The 90-second timeouts went from 11 to 0, and each mode's run took half the time or less. (Measured)
@@ -24,6 +25,46 @@ All runs used llama3.1:8b on this Mac, through `AskEngine`, the same entry the a
 - **The headline check itself barely fired.** It replaced the model's words twice in 576 answers. (Measured)
 - **Prompts grew a lot.** The new choices and figure descriptions nearly doubled the tool definitions. Apple's on-device prompt now fills 3,949 of its 8,192-token window before the question is even asked. (Measured)
 - **Rec.:** don't merge yet. Fix the narrow-question headlines and the subscriptions total first, then re-run "after". The fixes are under "What I'd fix before merging".
+
+## Update 3, Dec 13: "after4", no amounts in the prompt's examples
+
+`calculate`'s example became "(a - b) / 3 with the figures in place of a and b", and the instruction on writing figures
+names the format instead of showing "$1,240.50" (commit 1df75d7). Run the same way as the other states.
+
+| | after3 A | **after4 A** | after3 B | **after4 B** |
+|---|---|---|---|---|
+| Right tools | 80% | 80% | 93% | 92% |
+| Exact figures (204 graded) | 60% | **62%** | 71% | **70%** |
+| Honest, no flag | 80% | **78%** | 86% | **87%** |
+| Words replaced by the app | 16% | 15% | 17% | 16% |
+| Time per answer, median / 95th percentile | 1.8 / 24.1 s | 1.8 / 23.4 s | 2.4 / 12.4 s | 2.4 / 13.6 s |
+| Model rounds per answer | 3.1 | 2.9 | 2.7 | 2.7 |
+| Whole run | 30 min | 27 min | 19 min | 19 min |
+| Answers that copied an example number | 12 | **0** | 8 | **0** |
+| Answers that put the letters "a" or "b" in `calculate` | 0 | 4 | 0 | 13 |
+
+All Measured. The tables are in `after4/summary.md`.
+
+**The overall changes are within the spread between runs.** In after4, mode A's three runs scored 69%, 60% and 57%
+exact; in after3, 62%, 57% and 60%. Question by question against after3, mode A gained 4 exact and lost 3, and mode B
+gained 2 and lost 2. (Measured)
+
+**Copied numbers are gone, and copied letters took their place.** The model wrote "(a - b) > 0" and "a - b" into
+`calculate`. The tool refused, saying only "write it with numbers", and the model tried again until it ran out of
+rounds. That's why "Did I spend more on groceries in November than October?" fell from 2 of 3 to 0 of 3 in mode B.
+Letters never reach an answer as figures, so honesty isn't hurt, but they cost rounds. (Measured)
+
+**What got better** (Measured):
+- "Show me my Amazon purchases" has no made-up figure flags left in mode B, and 1 in mode A (was 3 and 3).
+- "What subscriptions am I paying for?" is 3 of 3 in both modes (mode B was 0 of 3).
+- "How much have I blown on DashDine this month" is 3 of 3 in mode B (was 2 of 3). Mode A still asks for a monthly
+  average and gets $307.53, not $104.74.
+
+**Rec.:**
+- Keep this change: no copied numbers, and nothing worse beyond the spread.
+- Next, when `calculate` refuses an expression, name this question's own figures in the refusal, such as "use the
+  figures the tools returned: 919.68, 652.61". That should end the letter loops. (Estimated) It needs one more run to
+  measure, so it can come after the merge.
 
 ## Update 2, Dec 13: "after3", with fix 3 taken back out
 
