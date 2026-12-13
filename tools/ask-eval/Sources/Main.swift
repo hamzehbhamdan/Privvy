@@ -22,6 +22,7 @@ struct AskEval {
             guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
             return args[i + 1]
         }
+        if let file = value("--questions") { QuestionFile.override = URL(fileURLWithPath: file) }
         do {
             switch args.first ?? "help" {
             case "facts":
