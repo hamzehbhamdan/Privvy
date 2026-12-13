@@ -60,6 +60,10 @@ struct AskEval {
                 let ins = try await World.insights()
                 try await SkillsEval.run(questions: try QuestionFile.load(), insights: ins, picks: value("--picks"), out: value("--out"),
                                        appleSlots: args.contains("--apple-slots"))
+            case "judge":
+                let files = args.dropFirst().filter { !$0.hasPrefix("--") }
+                guard files.count == 2 else { throw HarnessError("usage: ask-eval judge IN OUT") }
+                try await SkillsJudge.run(input: files[files.startIndex], output: files[files.startIndex + 1])
             case "prompt":
                 let ins = try await World.insights()
                 try await PromptSize.report(questions: try QuestionFile.load(), insights: ins, out: value("--out"))
