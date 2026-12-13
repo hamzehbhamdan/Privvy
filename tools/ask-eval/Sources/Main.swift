@@ -60,6 +60,13 @@ struct AskEval {
                 let ins = try await World.insights()
                 try await SkillsEval.run(questions: try QuestionFile.load(), insights: ins, picks: value("--picks"), out: value("--out"),
                                        appleSlots: args.contains("--apple-slots"))
+            case "narrow":
+                let ins = try await World.insights()
+                let only = value("--only").map { Set($0.split(separator: ",").map(String.init)) }
+                try await NarrowEval.run(questions: try QuestionFile.load(), insights: ins, out: value("--out"), only: only)
+            case "confirm-variants":
+                let files = args.dropFirst().filter { !$0.hasPrefix("--") }
+                try await NarrowConfirm.run(file: files[files.startIndex], only: value("--only").map { $0.split(separator: ",").map(String.init) })
             case "judge":
                 let files = args.dropFirst().filter { !$0.hasPrefix("--") }
                 guard files.count == 2 else { throw HarnessError("usage: ask-eval judge IN OUT") }

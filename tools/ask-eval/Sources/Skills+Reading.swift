@@ -125,8 +125,11 @@ extension Skills {
 
     /// Stores, then categories, as the question names them; and the loose words it took as a guess.
     func thingsNamed(_ q: String) -> (things: [Thing], loose: [CategoryID]) {
-        let cats = categoriesNamed(q)
         let stores = storesNamed(q)
+        // A store's name isn't read for categories too ("Fieldstone Foods" isn't food).
+        var rest = " " + MerchantMatch.key(q) + " "
+        for st in stores { rest = rest.replacingOccurrences(of: " " + MerchantMatch.key(st) + " ", with: "  ") }
+        let cats = categoriesNamed(rest)
         // A store's own category word ("Sakura Table" isn't "table") never counts twice: stores first.
         return (stores.map { .store($0) } + cats.map { .category($0.id) }, cats.filter(\.loose).map(\.id))
     }
