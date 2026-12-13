@@ -37,31 +37,12 @@ public enum AnswerCheck {
         }
     }
 
-    /// The figures in `answer` that match none of `known` (as written or rounded the way people round).
+    /// The figures in `answer` that match none of `known` (as written or rounded the way people round). A sum or a
+    /// difference of known figures is not known: the model is told to use `calculate` for those, so the app does the sum.
     public static func unsupported(in answer: String, known: [Cents]) -> [Cents] {
-        unsupported(in: answer, known: known, pairs: [])
-    }
-
-    /// The same, and a figure written to the cent also counts when it is exactly the sum or the difference of two
-    /// `pairs` (two different entries): "$787.72 - $600 = $187.72". `pairs` are this question's figures only; `known`
-    /// (the chat's earlier figures) count for direct matches only, as do `pairs` themselves. Whole-dollar and rounded
-    /// figures still need a known figure, or invented round numbers would get through.
-    public static func unsupported(in answer: String, known: [Cents] = [], pairs: [Cents]) -> [Cents] {
-        let direct = (known + pairs).map { abs($0) }
-        let figures = pairs.map { abs($0) }
-        let set = Set(figures)
-        var counts: [Cents: Int] = [:]
-        for f in figures { counts[f, default: 0] += 1 }
+        let figures = known.map { abs($0) }
         return written(in: answer).filter { w in
-            if direct.contains(where: { abs(w.cents - $0) <= w.tolerance }) { return false }
-            guard w.tolerance == 0 else { return true }
-            for a in set {
-                // a + b = w, or a - b = w, or b - a = w; b must be another entry (a twice when b == a).
-                for b in [w.cents - a, a - w.cents, w.cents + a] where set.contains(b) && (b != a || counts[a, default: 0] > 1) {
-                    return false
-                }
-            }
-            return true
+            !figures.contains { abs(w.cents - $0) <= w.tolerance }
         }.map(\.cents)
     }
 

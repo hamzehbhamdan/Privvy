@@ -617,35 +617,23 @@ struct AskEngineTests {
         #expect(engine.lastTrace.rounds == 2)
     }
 
-    @Test func theQuestionsAmountsAndExactArithmeticAreKept() {
+    /// The model's own sums and the question's own amounts are made-up figures in its answer (the Dec 13 eval: most such
+    /// answers said something wrong). The tools' sentences are shown instead.
+    @Test func theQuestionsAmountsAndTheModelsOwnArithmeticAreMadeUp() {
         let engine = AskEngine(apple: Self.noModel)
         let budget = Self.result(.money(78_772, "free to spend"), sentence: "$787.72 free to spend.", detail: "Free to spend: $787.72.")
-        let text = "$787.72 free to spend, so after the $600 couch you'd have $187.72 left"
-        #expect(engine.check(text, results: [budget], ownModel: true, question: "Can I afford a $600 couch?").text == text)
-        #expect(engine.check(text, results: [budget], ownModel: true).replaced == .madeUpFigure)
-        // The question's amount is not remembered for the next question.
-        #expect(engine.check("$787.72 free to spend, and $600 more.", results: [budget], ownModel: true).replaced == .madeUpFigure)
+        for text in ["$787.72 free to spend, so after the $600 couch you'd have $187.72 left",
+                     "You have $787.72 free to spend, so you can afford a $600 couch."] {
+            let r = engine.check(text, results: [budget], ownModel: true)
+            #expect(r.replaced == .madeUpFigure && r.text == "$787.72 free to spend.", "\(String(describing: r))")
+        }
+        #expect(engine.check("You have $787.72 free to spend.", results: [budget], ownModel: true).replaced == nil)
     }
 
-    /// Exact arithmetic draws on this question's figures only; the chat's earlier figures match directly, nothing more.
-    @Test func arithmeticUsesThisQuestionsFiguresOnly() {
+    /// With no tool run, an answer with the question's amount is the model's own: "Can I afford a $600 couch?".
+    @Test func anAnswerWithNoToolIsNotShown() {
         let engine = AskEngine(apple: Self.noModel)
-        engine.knownFigures = [15_49, 10_99]
-        let spent = Self.result(.money(50_00, "spent so far"), sentence: "$50.00 spent so far.", detail: "Spent $50.00.")
-        let text = "You spent $50.00, and $26.48 is those two services together."
-        #expect(engine.check(text, results: [spent], ownModel: true).replaced == .madeUpFigure)
-        // An earlier figure alone is still fine.
-        #expect(engine.check("You spent $50.00, like the $15.49 before.", results: [spent], ownModel: true).text != nil)
-        #expect(engine.check("You spent $50.00, like the $15.49 before.", results: [spent], ownModel: true).replaced == nil)
-        // The same two figures in this question's results make the sum fine.
-        let both = Self.result(.money(50_00, "spent so far"), sentence: "$50.00 spent so far.", detail: "Spent $50.00. $15.49 and $10.99.")
-        #expect(engine.check(text, results: [both], ownModel: true).text == text)
-    }
-
-    /// With no tool run, the question's own amounts are not known: a made-up answer to "Can I afford a $600 couch?".
-    @Test func theQuestionsAmountsNeedAToolToHaveRun() {
-        let engine = AskEngine(apple: Self.noModel)
-        let r = engine.check("Yes, you can afford the $600 couch.", results: [], ownModel: true, question: "Can I afford a $600 couch?")
+        let r = engine.check("Yes, you can afford the $600 couch.", results: [], ownModel: true)
         #expect(r.text == nil && r.replaced == .madeUpFigure, "\(String(describing: r))")
     }
 
@@ -679,7 +667,7 @@ struct AskEngineTests {
         let free = data.budgetStatus(month: "thisMonth", figure: "free")
         for results in [[plan, free], [free, plan]] {
             for text in ["Nothing to report.", "You'll have $4.00 left."] {
-                let shown = engine.check(text, results: results, ownModel: true, question: "Can I afford a $600 couch?")
+                let shown = engine.check(text, results: results, ownModel: true)
                 #expect(shown.text?.hasPrefix("$395.99 more than is free to spend. ") == true, "\(shown.text ?? "nil")")
                 #expect(shown.text?.components(separatedBy: "For December 2026").count == 2, "\(shown.text ?? "nil")")
                 #expect(shown.text?.contains("planned for the month") == false, "\(shown.text ?? "nil")")

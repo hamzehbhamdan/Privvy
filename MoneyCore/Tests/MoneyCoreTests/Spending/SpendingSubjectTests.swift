@@ -274,28 +274,11 @@ import Testing
 }
 
 @Suite struct AnswerCheckTests {
-    @Test func exactArithmeticOfKnownFiguresIsSupportedWhenAsked() {
-        let question = AnswerCheck.amounts(in: "Can I afford a $600 couch?")
-        #expect(AnswerCheck.unsupported(in: "That leaves $187.72.", pairs: [78_772] + question).isEmpty)
-        #expect(AnswerCheck.unsupported(in: "Together $26.48.", pairs: [1_549, 1_099]).isEmpty)
-        // An invented round sum, and one a cent off.
-        #expect(AnswerCheck.unsupported(in: "That is $26.", pairs: [1_549, 1_099]) == [2_600])
-        #expect(AnswerCheck.unsupported(in: "That is $26.00.", pairs: [1_549, 1_099]) == [2_600])
-        #expect(AnswerCheck.unsupported(in: "That leaves $187.73.", pairs: [78_772] + question) == [18_773])
-        // A pair needs two different entries: twice one figure is not supported by one entry.
-        #expect(AnswerCheck.unsupported(in: "Double is $31.00.", pairs: [1_550]) == [3_100])
-        #expect(AnswerCheck.unsupported(in: "Double is $31.00.", pairs: [1_550, 1_550]).isEmpty)
-        // Signs are dropped, as for a single figure.
-        #expect(AnswerCheck.unsupported(in: "That is $26.48.", pairs: [-1_549, 1_099]).isEmpty)
-        // The question's own amount, written to the cent.
-        #expect(AnswerCheck.unsupported(in: "Your $90.00 budget.", pairs: AnswerCheck.amounts(in: "Am I under my $90 budget?")).isEmpty)
-        // Earlier figures count for direct matches only; arithmetic draws on this question's figures.
-        #expect(AnswerCheck.unsupported(in: "Together $26.48.", known: [1_549, 1_099], pairs: []) == [2_648])
-        #expect(AnswerCheck.unsupported(in: "Together $26.48.", known: [1_549], pairs: [1_099]) == [2_648])
-        #expect(AnswerCheck.unsupported(in: "Together $26.48.", known: [1_549], pairs: [1_099, 1_549]).isEmpty)
-        #expect(AnswerCheck.unsupported(in: "That is $15.49.", known: [1_549], pairs: [1_099]).isEmpty)
-        // Without arithmetic, today's rule holds.
+    /// A sum or difference of known figures is not itself known: the app does sums through `calculate`.
+    @Test func arithmeticOfKnownFiguresIsNotKnown() {
         #expect(AnswerCheck.unsupported(in: "That leaves $187.72.", known: [78_772, 60_000]) == [18_772])
+        #expect(AnswerCheck.unsupported(in: "Together $26.48.", known: [1_549, 1_099]) == [2_648])
+        #expect(AnswerCheck.unsupported(in: "That is $15.49 and $10.99.", known: [1_549, 1_099]).isEmpty)
     }
 
     @Test func readsDollarAmountsAsWritten() {
