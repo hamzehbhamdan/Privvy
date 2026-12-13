@@ -71,8 +71,26 @@ struct Narrow {
     static let confirmInstructions = NarrowConfirm.lenient
 
     func confirm(_ q: String, _ interpretation: String) async -> String {
-        await NarrowConfirm.ask(NarrowConfirm.variants[2], question: q, shows: interpretation)
+        let v = await NarrowConfirm.ask(NarrowConfirm.variants[2], question: q, shows: interpretation)
+        guard v == "failed" else { return v }
+        // Apple's safety filter sometimes stops the verdict ("may contain sensitive content" for a card debt or a
+        // 401k): ask once more in plain text, under the filter Apple offers for working over text the person gave.
+        return await NarrowConfirm.plain(question: q, shows: interpretation)
     }
+
+    /// A status question that the judgment words alone would decline: "am I ok on my grocery budget" (the budget
+    /// against what was spent), "enough left if I buy a $85 basket" (what the purchase would leave).
+    func statusAsked(_ q: String, _ type: NarrowType) -> Bool {
+        if skills.has(q, "should") { return false }
+        if type.group == "budget", skills.has(q, "budget"),
+           skills.has(q, "am i ok", "am i okay", "doing ok", "doing okay", "doing alright", "doing well", "doing good", "doing fine") { return true }
+        if type.id == "afford", skills.amount(q) != nil,
+           skills.lower(q).range(of: #"\b(enough|enuf)\s+(left|room)\b"#, options: .regularExpression) != nil { return true }
+        return false
+    }
+
+    /// The first day the person's data has.
+    var dataStart: DayKey? { ins.ledger.transactions.map(\.day).min() }
 
     // MARK: Asking
 
@@ -85,12 +103,24 @@ struct Narrow {
         }
         let type = fitted(picked, nq)
         // Something the app can't know (why, how much it's used, a judgment): say so instead of showing figures.
-        if let cant = skills.unknowable(nq, skill: Self.skill[type.group] ?? type.group) {
+        if let cant = skills.unknowable(nq, skill: Self.skill[type.group] ?? type.group), !statusAsked(nq, type) {
             var r = Result(type: type.id, details: ["unknowable"], shown: false, answer: decline(type), seconds: seconds())
             r.answer.text = cant + " " + r.answer.text.replacingOccurrences(of: "I can't answer that yet. ", with: "")
             return r
         }
+        // Types that only look ahead, asked about the past ("when did I last pay my card"): not something they show.
+        if ["upcoming", "cardPayment", "nextPaycheck"].contains(type.id),
+           skills.has(nq, "did i", "did my", "have i paid", "i paid", "last paid", "last pay", "last time") {
+            return Result(type: type.id, details: ["past"], shown: false, answer: decline(type), seconds: seconds())
+        }
         var d = await details(nq, for: type)
+        // A period before the data starts: say so instead of showing nothing spent.
+        if let p = d.period, let first = dataStart, p.range.end < first {
+            var r = Result(type: type.id, details: describe(d) + ["beforeData"], shown: false, answer: decline(type), seconds: seconds())
+            r.answer.text = "Your data starts \(skills.day(first)), \(first.year), so I have nothing \(p.words). "
+                + r.answer.text.replacingOccurrences(of: "I can't answer that yet. ", with: "")
+            return r
+        }
         let missing = type.slots.filter { !type.optional.contains($0) && !has(d, $0) }
         guard missing.isEmpty, let (interpretation, answer) = await answer(type, d, nq) else {
             d.appleFilled += missing.map { "missing:\($0.rawValue)" }
@@ -108,6 +138,17 @@ struct Narrow {
     /// The type the question's details fit, when Apple picked a near one: a store or category named under "where do I
     /// spend the most", a past month or a category under this month's budget, an account under net worth.
     func fitted(_ type: NarrowType, _ q: String) -> NarrowType {
+        // A move can lead to another ("my 401k" under investments is a balance; two balances with "than" a comparison).
+        var t = type
+        for _ in 0..<3 {
+            let next = fittedOnce(t, q)
+            if next.id == t.id { break }
+            t = next
+        }
+        return t
+    }
+
+    func fittedOnce(_ type: NarrowType, _ q: String) -> NarrowType {
         let things = skills.thingsNamed(q).things
         let accounts = accountsIn(q)
         func to(_ id: String) -> NarrowType { NarrowType.named(id) ?? type }
@@ -138,11 +179,46 @@ struct Narrow {
         case "budgetLeft", "budgetProjection":
             if things.contains(where: { if case .category = $0 { return true } else { return false } }) { return to("budgetCategory") }
             if let m = skills.monthsNamed(q).first, m < today.monthKey { return to("budgetPastMonth") }
+        case "budgetCategory":
+            // No category code can read ("did I stay inside my budget in October"): the whole budget.
+            if !things.contains(where: { if case .category = $0 { return true } else { return false } }) {
+                if let m = skills.monthsNamed(q).first, m < today.monthKey { return to("budgetPastMonth") }
+                return to("budgetLeft")
+            }
+        case "budgetOver":
+            // "How far over budget was I in June": the month against its plan (or the category's, when one is named),
+            // not the list of categories over.
+            if let m = skills.monthsNamed(q).first, m < today.monthKey, !skills.has(q, "which", "what categor", "categories", "where") {
+                if things.contains(where: { if case .category = $0 { return true } else { return false } }) { return to("budgetCategory") }
+                return to("budgetPastMonth")
+            }
         case "netWorth", "allBalances":
-            if !accounts.isEmpty { return to("balance") }
+            if !accounts.isEmpty, !(type.id == "netWorth" && skills.has(q, "net worth", "networth")) { return to("balance") }
         case "balance":
             // No account the code can read: the question is about all of them ("which has the least").
             if accounts.isEmpty { return to("allBalances") }
+            if skills.has(q, "net worth", "networth") { return to("netWorth") }
+            // An amount taken out: what the account would have left.
+            if skills.amount(q) != nil, skills.has(q, "left", "leave", "after", "remain", "still have") { return to("payFrom") }
+            if accounts.count >= 2, skills.has(q, "than", "minus", "difference", " vs", "versus", "compare") { return to("balanceCompare") }
+        case "investments":
+            // One investment account by name ("my 401k"): its balance.
+            // What's held in it ("what's inside my IRA") stays here: the holdings.
+            if accounts.contains(where: { $0.kind == "investment" }),
+               !skills.has(q, "inside", "holding", "made of", "invested in", "stock", "fund", "etf", "bond") { return to("balance") }
+        case "upcoming", "cardPayment":
+            // "Will checking cover my card payments": checking after paying them.
+            if accounts.contains(where: { ["checking", "savings", "cash", "account"].contains($0.kind) }),
+               skills.has(q, "cover", "enough", "left", "after", "leave") { return to("payFrom") }
+        case "recurringCompare":
+            // One bill named: that bill. None: all of them.
+            let n = skills.streamsNamed(q).count
+            if n == 1 { return to("recurringOne") }
+            if n == 0 { return to("billsTotal") }
+        case "subscriptions":
+            // Bills asked about, not subscriptions: the bills and subscriptions together.
+            if skills.has(q, "bill"), !skills.has(q, "subscri") { return to("billsTotal") }
+            if skills.streamsNamed(q).count == 1 { return to("recurringOne") }
         case "afford":
             // A purchase from a named account: what that account would have left.
             if accounts.contains(where: { ["checking", "savings", "cash", "account"].contains($0.kind) }) { return to("payFrom") }
@@ -210,7 +286,7 @@ struct Narrow {
         for a in named {
             let words = MerchantMatch.key(a.name).split(separator: " ").map(String.init).filter { $0.count >= 3 }
             let kind = a.kind == .credit ? "card" : a.kind == .investment ? "investment" : "account"
-            found.append((at(words + ["401", "ira"]) ?? 0, Acct(label: a.name, cents: a.currentCents ?? 0, kind: kind)))
+            found.append((at(words) ?? 0, Acct(label: a.name, cents: a.currentCents ?? 0, kind: kind)))
         }
         let p = skills.parts
         let kinds: [([String], Acct, String)] = [

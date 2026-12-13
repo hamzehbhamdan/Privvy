@@ -78,7 +78,8 @@ extension Narrow {
                         rows.map(\.1) + [sum, sorted[0] - sorted[1]])
 
         case "spendByCategory":
-            let p = d.period ?? thisMonth
+            // No period: where the money goes, so this year rather than ten days of this month; "a month" is this month.
+            let p = d.period ?? (k.has(q, "a month", "per month", "monthly", "each month") ? thisMonth : (k.thisYear, "this year"))
             let total = s.totalSpending(range: p.range)
             let cats = s.spendingByCategory(range: p.range).filter { $0.value > 0 }.sorted { $0.value > $1.value }
             let t = "You spent \(money(total)) \(p.words). By category: "
@@ -99,15 +100,15 @@ extension Narrow {
                         "You made \(purchases(x.count)) \(k.onThing(d.things[0])) \(p.words), \(money(x.cents)) in all.", [x.cents])
 
         case "spendAverage":
-            let months = k.fullMonths(6)
+            let months = k.fullMonths(averageMonths(q))
             let t0 = d.things.first
             let per = months.map { m in (m, t0.map { spent($0, k.monthRange(m)).cents } ?? s.totalSpending(range: k.monthRange(m))) }
             let avg = per.reduce(Cents(0)) { $0 + $1.1 } / Cents(per.count)
             let lo = per.min { $0.1 < $1.1 }!, hi = per.max { $0.1 < $1.1 }!
             let on = t0.map { " " + k.onThing($0) } ?? ""
-            let t = "You spend about \(money(avg)) a month\(on), averaged over the last 6 full months (\(k.monthName(months[0])) to \(k.monthName(months[5])))."
+            let t = "You spend about \(money(avg)) a month\(on), averaged over the last \(months.count) full months (\(k.monthName(months[0])) to \(k.monthName(months.last!)))."
                 + " The lowest was \(k.monthName(lo.0)) at \(money(lo.1)) and the highest \(k.monthName(hi.0)) at \(money(hi.1))."
-            return done("Average monthly spending\(on) over the last 6 full months", t, [avg] + per.map(\.1))
+            return done("Average monthly spending\(on) over the last \(months.count) full months", t, [avg] + per.map(\.1))
 
         case "monthCompare":
             let (a, b) = d.months ?? (today.monthKey, today.monthKey.previous)
@@ -160,13 +161,13 @@ extension Narrow {
             return done("Income \(p.words)", t + ".", [f.income] + types.map(\.cents))
 
         case "incomeAverage":
-            let months = k.fullMonths(6)
+            let months = k.fullMonths(averageMonths(q))
             let per = months.map { ($0, s.cashFlow(range: k.monthRange($0)).income) }
-            let avg = k.averageIncome()
+            let avg = k.averageIncome(months: months.count)
             let lo = per.min { $0.1 < $1.1 }!, hi = per.max { $0.1 < $1.1 }!
-            let t = "Your income averaged \(money(avg)) a month over the last 6 full months (\(k.monthName(months[0])) to \(k.monthName(months[5]))),"
+            let t = "Your income averaged \(money(avg)) a month over the last \(months.count) full months (\(k.monthName(months[0])) to \(k.monthName(months.last!))),"
                 + " from \(money(lo.1)) in \(k.monthName(lo.0)) to \(money(hi.1)) in \(k.monthName(hi.0))."
-            return done("Average monthly income over the last 6 full months", t, [avg] + per.map(\.1))
+            return done("Average monthly income over the last \(months.count) full months", t, [avg] + per.map(\.1))
 
         case "nextPaycheck":
             let pays = ins.upcoming(days: 45).filter { $0.kind == .income }
@@ -199,12 +200,21 @@ extension Narrow {
                 t += " Together \(money(sum))."
                 figs.append(sum)
             }
+            // One investment account: its share of all investments.
+            let invested = k.parts.cents(.investments)
+            if d.accounts.count == 1, d.accounts[0].kind == "investment", invested > 0 {
+                t += " That's \(k.pct(d.accounts[0].cents, of: invested)) of your \(money(invested)) in investments."
+                figs.append(invested)
+            }
             return done("The balance of " + d.accounts.map(\.label).joined(separator: " and "), t, figs)
 
         case "allBalances":
+            let p = k.parts
             let t = "Your accounts: " + k.visibleAccounts.map { "\($0.name) \(money($0.currentCents ?? 0))" }.joined(separator: ", ")
-                + ". Net worth: \(money(ins.netWorthCents))."
-            return done("Every account's balance", t, k.visibleAccounts.compactMap(\.currentCents) + [ins.netWorthCents])
+                + ". In all: \(money(k.cashAndSavings)) in checking and savings, \(money(p.cents(.investments))) in investments and"
+                + " \(money(p.debtsCents)) owed on cards. Net worth: \(money(ins.netWorthCents))."
+            return done("Every account's balance, with totals", t,
+                        k.visibleAccounts.compactMap(\.currentCents) + [k.cashAndSavings, p.cents(.investments), p.debtsCents, ins.netWorthCents])
 
         case "cardDebt":
             let owed = k.parts.debtsCents
@@ -212,7 +222,11 @@ extension Narrow {
             return done("What you owe on your cards", t, [owed] + k.cards.compactMap(\.currentCents))
 
         case "balanceCompare":
-            let a = d.accounts[0], b = d.accounts[1]
+            let a = d.accounts[0]
+            // "Is my 401k bigger than my checking and savings combined": the first against the rest together.
+            let rest = Array(d.accounts.dropFirst())
+            let b = rest.count == 1 ? rest[0]
+                : Acct(label: rest.map(\.label).joined(separator: " and ") + " together", cents: rest.reduce(Cents(0)) { $0 + $1.cents }, kind: "account")
             let diff = a.cents - b.cents
             let t = "\(a.label): \(money(a.cents)). \(b.label): \(money(b.cents)). \(diff >= 0 ? a.label : b.label) is \(money(abs(diff))) more."
             return done("\(a.label) and \(b.label) side by side, with the difference", t, [a.cents, b.cents, abs(diff)])
@@ -224,6 +238,15 @@ extension Narrow {
             return done("Your net worth now and what it's made of", t, [now, p.cents(.cash), p.cents(.savings), p.cents(.investments), p.debtsCents, p.cents(.otherAssets)])
 
         case "netWorthChange":
+            let spans = netWorthSpans(q)
+            if spans.count >= 2 {
+                let cs = spans.prefix(2).compactMap { r in NetWorthSeries.change(ins.netWorthDays, over: r, today: today).map { (r, $0) } }
+                guard cs.count == 2 else { return nil }
+                let t = cs.map { "Over \(spanWords($0.0)) your net worth went \($0.1.deltaCents >= 0 ? "up" : "down") \(money(abs($0.1.deltaCents))), from \(money($0.1.startCents))" }
+                    .joined(separator: ". ") + ". It's \(money(ins.netWorthCents)) now."
+                return done("How net worth changed over \(spanWords(cs[0].0)) and over \(spanWords(cs[1].0))", t,
+                            cs.flatMap { [abs($0.1.deltaCents), $0.1.startCents] } + [ins.netWorthCents])
+            }
             let span = d.span ?? .oneMonth
             guard let c = NetWorthSeries.change(ins.netWorthDays, over: span, today: today) else { return nil }
             let t = "Over \(spanWords(span)) your net worth went \(c.deltaCents >= 0 ? "up" : "down") \(money(abs(c.deltaCents))), from \(money(c.startCents)) to \(money(c.endCents))."
@@ -285,7 +308,8 @@ extension Narrow {
 
         case "subscriptions":
             let subs = k.activeOut.filter(\.isSubscription)
-            let t = "You have \(subs.count) subscriptions, \(money(k.subsMonthly)) a month (\(money(k.subsMonthly * 12)) a year): " + k.subscriptionList(subs) + "."
+            let list = subs.map { b in "\(b.merchant) \(money(b.typicalCents))" + (b.nextDay.map { " (next \(k.day($0)))" } ?? "") }.joined(separator: ", ")
+            let t = "You have \(subs.count) subscriptions, \(money(k.subsMonthly)) a month (\(money(k.subsMonthly * 12)) a year): " + list + "."
             return done("Your subscriptions and what they cost", t, [k.subsMonthly, k.subsMonthly * 12] + subs.map(\.typicalCents))
 
         case "recurringOne":
@@ -297,7 +321,8 @@ extension Narrow {
 
         case "recurringCompare":
             let two = Array(d.streams.prefix(2))
-            let t = two.map { "\($0.merchant) is \(money($0.typicalCents))" }.joined(separator: "; ") + "." + k.biggest(two.map { ($0.merchant, $0.typicalCents) })
+            let t = two.map { b in "\(b.merchant) is \(money(b.typicalCents))" + (b.nextDay.map { ", next due \(k.day($0))" } ?? "") }.joined(separator: "; ") + "."
+                + k.biggest(two.map { ($0.merchant, $0.typicalCents) })
             return done("\(two[0].merchant) and \(two[1].merchant) side by side", t, two.map(\.typicalCents) + [abs(two[0].typicalCents - two[1].typicalCents)])
 
         case "billsTotal":
@@ -316,10 +341,10 @@ extension Narrow {
             return done("Bills and card payments due \(window)", t, [total] + due.map(\.cents))
 
         case "cardPayment":
-            let due = ins.upcoming(days: 45).filter { $0.kind == .cardPayment }
+            let due = cardPayments(q)
             guard !due.isEmpty else { return nil }
             let t = due.map { "\($0.title): \(money($0.cents)) due \(k.day($0.day))" }.joined(separator: "; ") + ". Together \(money(due.reduce(0) { $0 + $1.cents }))."
-            return done("Your upcoming credit card payments", t, due.map(\.cents) + [due.reduce(0) { $0 + $1.cents }])
+            return done(due.count == 1 ? "Your upcoming \(due[0].title)" : "Your upcoming credit card payments", t, due.map(\.cents) + [due.reduce(0) { $0 + $1.cents }])
 
         case "afford":
             guard let amt = d.amount else { return nil }
@@ -327,7 +352,7 @@ extension Narrow {
             var t = "This month you have \(money(free)) left to spend in your budget. "
             t += amt <= free ? "A \(money(amt)) purchase would leave \(money(free - amt))." : "A \(money(amt)) purchase is \(money(amt - free)) more than that."
             t += " Checking has \(money(k.checking)); it would leave \(money(k.checking - amt)) there."
-            return done("What a \(money(amt)) purchase would leave this month", t, [free, amt, abs(free - amt), k.checking, k.checking - amt])
+            return done("Whether a \(money(amt)) purchase fits in what's left of this month's budget, and what it would leave", t, [free, amt, abs(free - amt), k.checking, k.checking - amt])
 
         case "runway":
             let avg = k.averageSpending()
@@ -336,18 +361,70 @@ extension Narrow {
             return done("How long savings would last at average spending", t, [k.savings, avg, k.cashAndSavings])
 
         case "payFrom":
-            guard let from = d.accounts.first(where: { ["checking", "savings", "cash", "account"].contains($0.kind) }) else { return nil }
+            let banks = d.accounts.filter { ["checking", "savings", "cash", "account"].contains($0.kind) }
+            guard var from = banks.first else { return nil }
+            // "Checking and savings together": the two as one.
+            if banks.count >= 2, k.has(q, "together", "combined", "both", "total") {
+                from = Acct(label: banks.map(\.label).joined(separator: " and "), cents: banks.reduce(Cents(0)) { $0 + $1.cents }, kind: "cash")
+            }
             var items: [(String, Cents)] = d.streams.map { ($0.merchant, $0.typicalCents) }
-            items += d.accounts.filter { $0.kind == "card" || $0.kind == "cards" }.map { ($0.label, $0.cents) }
+            let cardsNamed = d.accounts.contains { $0.kind == "card" || $0.kind == "cards" }
+            if cardsNamed, k.has(q, "payment", "card bill") {
+                // The card payments coming due, not the whole balances.
+                items += cardPayments(q).map { ($0.title, $0.cents) }
+            } else {
+                items += d.accounts.filter { $0.kind == "card" || $0.kind == "cards" }.map { ($0.label, $0.cents) }
+            }
             if items.isEmpty, let amt = d.amount { items = [(money(amt), amt)] }
             guard !items.isEmpty else { return nil }
             let sum = items.reduce(Cents(0)) { $0 + $1.1 }
             let list = items.map { $0.0 == money($0.1) ? $0.0 : "\($0.0) (\(money($0.1)))" }.joined(separator: " and ")
-            let t = "\(from.label) has \(money(from.cents)). Paying \(list) from it would leave \(money(from.cents - sum))."
+            let has = from.label.contains(" and ") ? "together have" : "has"
+            let together = items.count >= 2 ? ", \(money(sum)) together," : ""
+            let t = "\(from.label) \(has) \(money(from.cents)). Paying \(list)\(together) from it would leave \(money(from.cents - sum))."
             return done("\(from.label) after paying \(items.map(\.0).joined(separator: " and "))", t, items.map(\.1) + [sum, from.cents, from.cents - sum])
 
         default:
             return nil
         }
+    }
+
+    /// Credit card payments coming due, only the named card's when one is named.
+    func cardPayments(_ q: String) -> [UpcomingItem] {
+        let due = ins.upcoming(days: 45).filter { $0.kind == .cardPayment }
+        let named = skills.accountsNamed(q).filter { $0.kind == .credit }.map(\.name)
+        let picked = due.filter { item in named.contains { item.title.hasPrefix($0) } }
+        return picked.isEmpty ? due : picked
+    }
+
+    /// Months to average over: the span the question names ("last 3 months", "the past year"), else 6.
+    func averageMonths(_ q: String) -> Int {
+        if let n = skills.monthsSpan(q) { return n }
+        if skills.has(q, "past year", "last year", "over a year", "over the year", "12 months", "twelve months", "past 12", "last 12") { return 12 }
+        if skills.has(q, "this year", "ytd") { return max(today.month - 1, 1) }
+        return 6
+    }
+
+    /// Every net worth span the question names, in the order named ("the last month or the last three months").
+    func netWorthSpans(_ q: String) -> [NetWorthRange] {
+        var l = " " + skills.lower(q) + " "
+        let patterns: [(String, NetWorthRange)] = [
+            (#"\b(6|six) ?months?\b|half (a )?year"#, .sixMonths),
+            (#"\b(3|three) ?months?\b|\bquarter\b"#, .threeMonths),
+            (#"\b12 ?months?\b|\byears?\b|\bytd\b|\byr\b"#, .oneYear),
+            (#"\bweeks?\b|\bwk\b"#, .oneWeek),
+            (#"all time|\bever\b|since i started"#, .all),
+            (#"\bmonths?\b|\bmnth\b"#, .oneMonth),
+        ]
+        var found: [(Int, NetWorthRange)] = []
+        for (p, r) in patterns {
+            while let at = l.range(of: p, options: .regularExpression) {
+                found.append((l.distance(from: l.startIndex, to: at.lowerBound), r))
+                l.replaceSubrange(at, with: String(repeating: "_", count: l.distance(from: at.lowerBound, to: at.upperBound)))
+            }
+        }
+        var out: [NetWorthRange] = []
+        for (_, r) in found.sorted(by: { $0.0 < $1.0 }) where !out.contains(r) { out.append(r) }
+        return out
     }
 }

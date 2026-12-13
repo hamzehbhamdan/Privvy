@@ -44,7 +44,26 @@ enum NarrowConfirm {
             let r = try await session.respond(to: "Question: \(question)\n\nThe app's answer \(v.useAnswer ? "says" : "shows"): \(shows)",
                                               schema: schema, options: GenerationOptions(temperature: 0))
             return try r.content.value(String.self, forProperty: "verdict")
-        } catch { return "failed" }
+        } catch {
+            FileHandle.standardError.write(Data("confirm failed: \(error)\n".utf8))
+            return "failed"
+        }
+    }
+
+    /// The lenient check as plain text under Apple's permissive filter, for when the guided check is stopped by the
+    /// safety filter. Yes only when the reply starts with yes.
+    static func plain(question: String, shows: String) async -> String {
+        do {
+            let model = SystemLanguageModel(guardrails: .permissiveContentTransformations)
+            let session = LanguageModelSession(model: model, instructions: lenient + " Reply with one word: yes or no.")
+            let r = try await session.respond(to: "Question: \(question)\n\nThe app's answer shows: \(shows)",
+                                              options: GenerationOptions(temperature: 0))
+            let word = r.content.lowercased().trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+            return word.hasPrefix("yes") ? "yes" : word.hasPrefix("no") ? "no" : "failed"
+        } catch {
+            FileHandle.standardError.write(Data("plain confirm failed: \(error)\n".utf8))
+            return "failed"
+        }
     }
 
     static func run(file: String, only: [String]?) async throws {
