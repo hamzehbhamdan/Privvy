@@ -1,0 +1,3 @@
+Ollama A (17 tools): instructions 2612 chars, tool JSON 8015 chars; 2494 prompt tokens before the question (llama3.1:8b, cold; a bare 'hi' is 11)
+Ollama B (oracle tools + calculate, subset): prompt tokens median 869, min 630, max 1615, mean 889 (15 distinct tool sets)
+Ollama D (skill picker): 209 prompt tokens before the question (plus a JSON-schema format)

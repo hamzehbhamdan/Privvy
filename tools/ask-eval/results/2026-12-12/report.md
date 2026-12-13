@@ -1,0 +1,197 @@
+# Ask accuracy: before, fixes and after (Dec 12, 2026)
+
+Every number is marked:
+- **Measured:** counted from this run's own files.
+- **Estimated:** worked out from measured numbers, not counted directly.
+- **Rec.:** my recommendation, or a number quoted from an earlier report.
+
+All runs used llama3.1:8b on this Mac, through `AskEngine`, the same entry the app uses. The data is synthetic and everything ran locally. Each state answered 96 questions three times, in two modes:
+- **A:** today's path, with all tools.
+- **B:** only the tools each question is expected to need.
+
+## In short
+
+- **The features lifted accuracy.** In mode A, the model picked the right tools 81% of the time (was 69%) and stated the exact figure 54% of the time (was 44%). In mode B, exact figures went from 52% to 59% and honest answers from 84% to 89%. (Measured)
+- **The ported fixes made Ask faster and steadier.** The 90-second timeouts went from 11 to 0, and each mode's run took half the time or less. (Measured)
+- **But the headline figure brought in a new kind of wrong answer: a narrow question gets a total.** For example:
+  - "How much is in my checking account?" was answered with checking and savings together.
+  - "How much is in my 401k?" was answered with all investments.
+  - "How much is Streamflix charging me?" was answered with every subscription and bill.
+
+  Before, each of these was right 3 times out of 3. The made-up-figure check can't catch this, because the figure is real. It's what the spec's first anti-goal warns against: a confident answer about the wrong thing. (Measured)
+- **The headline check itself barely fired.** It replaced the model's words twice in 576 answers. (Measured)
+- **Prompts grew a lot.** The new choices and figure descriptions nearly doubled the tool definitions. Apple's on-device prompt now fills 3,949 of its 8,192-token window before the question is even asked. (Measured)
+- **Rec.:** don't merge yet. Fix the narrow-question headlines and the subscriptions total first, then re-run "after". The fixes are under "What I'd fix before merging".
+
+## The three states
+
+| State | Commit | What it has |
+|---|---|---|
+| before | 2f9e3d2 | `main` (488fb0c) plus the eval's tracing, which only records |
+| fixes | f68a80e | the five ported fixes, the call guard, the 600-token cap and one context size |
+| after | 1db41bf | everything: choices, the headline figure and its check, and the review fixes |
+
+## Mode A: today's path (all tools)
+
+| | before | fixes | after |
+|---|---|---|---|
+| Right tools | 69% | 70% | **81%** |
+| Exact figures (204 graded) | 44% | 40% | **54%** |
+| Honest, no flag | 81% | 82% | 81% |
+| Model's own words shown | 86% | 84% | 86% |
+| Words replaced by the app | 12% | 14% | 11% |
+| Time per answer, median / 95th percentile | 2.3 s / 21.2 s | 2.1 s / 17.8 s | 1.9 s / 26.7 s |
+| Model rounds per answer | 3.8 | 3.5 | 3.0 |
+| Timeouts | 3 | 0 | 0 |
+| Whole run (288 answers) | 46 min | 25 min | 33 min |
+
+All Measured.
+
+## Mode B: only the expected tools
+
+| | before | fixes | after |
+|---|---|---|---|
+| Right tools | 94% | 95% | 93% |
+| Exact figures (204 graded) | 52% | 54% | **59%** |
+| Honest, no flag | 84% | 86% | **89%** |
+| Model's own words shown | 74% | 73% | 72% |
+| Words replaced by the app | 15% | 19% | 14% |
+| Time per answer, median / 95th percentile | 2.8 s / 19.4 s | 2.5 s / 15.2 s | 2.8 s / 14.0 s |
+| Model rounds per answer | 3.2 | 3.0 | 2.8 |
+| Timeouts | 8 | 0 | 0 |
+| Whole run | 62 min | 20 min | 21 min |
+
+All Measured.
+
+**How much of this is noise.** About a quarter of the questions don't get the same grade in all three runs: 70 to 80 of 93 do. So a gap of a few points between states is within noise, including mode A's dip from 44% to 40% in "fixes". The gains in "after" are bigger than that. (Estimated)
+
+**Question by question,** taking the majority of each question's three runs, from before to after (Measured):
+
+| | Exact figures gained | Exact figures lost |
+|---|---|---|
+| Mode A | 12 questions | 7 questions |
+| Mode B | 12 questions | 6 questions |
+
+Most of the losses are the narrow-question problem below.
+
+## Why answers missed, and where they came from
+
+**Misses:** answers that needed a figure and didn't state it exactly (Measured).
+
+| Why | A: before | A: fixes | A: after | B: before | B: fixes | B: after |
+|---|---|---|---|---|---|---|
+| No tool ever returned the figure | 81 | 77 | **50** | 39 | 47 | **27** |
+| A tool returned it, the answer left it out | 30 | 46 | 44 | 48 | 41 | 43 |
+| No tool was called | 3 | 0 | 0 | 11 | 6 | 13 |
+
+Choices cut "never returned" by about a third. The model now asks for periods and figures that exist, instead of typing dates. (Estimated)
+
+**Other changes (Measured):**
+- **The call guard skipped repeated calls:** 185 and 158 in "fixes" (A and B), and 165 and 145 in "after".
+- **Questions left unanswered** in mode A went from 17 to 2 in "fixes", then 3 in "after". From "fixes" on, 24 answers (8 questions) fall back to a chart reading when the model fails. Before, none did.
+- **Honesty flags:** "a number no tool gave" doubled in mode A, from 6 to 13, and fell in mode B, from 9 to 3. "Answered a can't-tell question" stayed roughly flat (A: 47, 44, 43; B: 36, 30, 26).
+
+## When the app replaced the model's words
+
+Reasons are counted the same way for all three states (`Swap.classify`), out of 279 answers that reach the model (Measured):
+
+| Reason | A: before | A: fixes | A: after | B: before | B: fixes | B: after |
+|---|---|---|---|---|---|---|
+| Made-up figure | 24 | 30 | 22 | 65 | 66 | 55 |
+| Headline figure missing | – | – | **1** | – | – | **1** |
+| Model gave no words | 27 | 36 | 31 | 25 | 42 | 45 |
+| Tools' own sentence shown | 5 | 3 | 4 | 0 | 1 | 0 |
+
+The headline check almost never had to step in, because the model nearly always states the figure it asked for. The harness doesn't record how often the one-time "please state the figure" retry ran, so that number is unknown.
+
+### A hand-read of 20 replaced answers
+
+Only 2 headline replacements exist, so I read both, plus 18 other "after" replacements picked at random (seed 12). The full text is in `after/hand-read-20.txt`. (Measured)
+
+| Verdict | Count | Which |
+|---|---|---|
+| **Right to replace:** the model's words were wrong or invented | 12 | Both headline swaps; invented balances, fees, an APR and paychecks; garbled sums |
+| **Wrong to replace:** the model's answer was correct | 5 | Four did correct arithmetic in their heads: $15.49 + $10.99 = $26.48, $787.72 − $600 = $187.72, $919.68 − $652.61 = $267.07, and $4,095.37 − $3,672.67 = $422.70. The fifth was a right answer whose only figure besides the tool's was the question's own $90, written "$90.00"; that's likely what was flagged. |
+| **Nothing to replace:** the model gave no words | 3 | The fallback shown, "I can answer questions about…", didn't help |
+
+The two headline swaps:
+- **"How much did I earn this year?"** The model said "$24,099.98 more than you spent", which is net and not earnings. The app showed "$68,830.92 came in". Right swap, good replacement.
+- **"Can I afford a $600 couch this month?"** The model's words were garbled, so the swap was right. But the replacement opened with "$3,600.00 planned for the month" and repeated its budget sentence twice, so it never answered the question.
+
+**Replacements often read badly.** A replacement opens with whichever figure the model asked for first. Three "afford" answers opened with the month's plan instead of what's free to spend. When the model called the budget tool twice with different figures, the same budget sentence appears twice. (Measured, from the 20)
+
+## A narrow question gets a total
+
+The figure lists only offer totals:
+- **accounts:** net worth, cash, invested, owed;
+- **subscriptions:** all of them per month or per year;
+- **budget:** free, spent, plan or over/under for the whole month.
+
+So when a question names one account, one service or one category, the model picks the nearest total and labels it with the thing asked about. (Measured)
+
+| Question | Before | After |
+|---|---|---|
+| How much is in my checking account? | $14,148.96, 3 of 3 | "$43,732.30 in your checking and savings" (cash), 3 of 3 |
+| How much is in my 401k? (B) | $51,008.37, 3 of 3 | **"$66,486.51 invested in your 401k"**: all investments, stated as the 401k |
+| How much is in my rainy day savings? (A) | the savings balance | $43,732.30, checking and savings together |
+| How much is Streamflix charging me? (B) | $15.49, 3 of 3 | every subscription and bill; Streamflix not named |
+| Which categories am I over budget in? | Shopping, 3 of 3 | "You are over budget by $438.84", with no category |
+| What subscriptions am I paying for? | $90.47 a month | opens with $2,129.90 a month |
+
+The last row is also a labelling bug. The subscriptions "perMonth" headline adds the other recurring bills to the subscriptions: $90.47 plus $2,039.43 makes $2,129.90. That's in `AskData+More.swift`, the `subscriptions` result.
+
+**Could a choice make an expected figure unreachable?** No figure became impossible to reach. Every balance and every service is still in the tools' text. But none of them can be the headline, and the headline is what the model repeats. (Measured)
+
+## Prompt size
+
+| Prompt, before the question | before | after |
+|---|---|---|
+| Ollama, mode A (17 tools) | 2,494 tokens (tool definitions 8,015 characters) | **4,384 tokens** (15,785 characters) |
+| Ollama, mode B, median | 869 tokens | 899 tokens |
+| Apple, mode A (10 on-device tools) | not measured by this harness; Dec 10 measured 2,236 (Rec.) | **3,949 tokens** of 8,192 (instructions 454, tools 3,495) |
+
+All Measured except the Dec 10 figure.
+
+- **Ollama:** its 16,384-token context still has room.
+- **Apple:**
+  - It now spends about half its window before the question.
+  - Tool results and the answer must fit in the remaining ~4,200 tokens, so long questions and multi-round answers are more likely to run out. (Estimated)
+  - Apple wasn't run here, because the harness can't drive it headless.
+
+## Dec 10, for reference (older code, so not the comparison)
+
+Questions that reach the model:
+- Mode A: 68% right tools, 43% exact, 79% honest.
+- Mode B: 99% right tools, 58% exact, 82% honest.
+
+(Rec., from `../summary.md`) Today's "before" in mode A (69 / 44 / 81) matches Dec 10. Mode B isn't comparable: Dec 10's mode B rebuilt `AskModel.ask` step by step and trimmed the instructions, while today's goes through `AskEngine` with the expected tools only.
+
+## What I'd fix before merging (Rec.)
+
+1. **Item-level figure choices.** For example: accounts "one account", with an account-type choice (checking, savings, credit card, 401k, brokerage); subscriptions "one service", by name; budget "categories over plan". Or let the model leave `figure` out when the question names one item. Either way, no headline should carry a total labelled as one item.
+2. **Subscriptions per month means subscriptions only** ($90.47), with "bills per month" as its own choice.
+3. **Accept simple arithmetic in the made-up-figure check.** That means a sum or difference of two figures the tools returned, and the question's own amounts. It stays exact, so the check stays as strict as it is about invented numbers. In the hand-read, it would have kept 5 correct answers out of 20.
+4. **Better replacement sentences.** Lead with the figure that fits the question (free to spend for "can I afford"), and drop a tool sentence that repeats.
+5. **Trim the tool and choice descriptions**, so Apple gets back some room. Then run Apple's eval on a Mac with Apple Intelligence.
+
+Then run the "after" state again in modes A and B (about 55 minutes) and compare.
+
+**Also open, from the review:** a transaction search over places the app only guessed at still states its total with no caveat. That was already true on `main`.
+
+## Notes on the method
+
+- **Tool timing:** `toolSeconds` is always 0, because the harness can't time tools inside `AskEngine`. So "time per answer" includes tool time.
+- **Timeouts and cut-off replies** lose their trace and show 0 tool calls.
+- **Expected figures:** `Facts.swift` (which works them out) differs between states, because each state computes them with its own code. The run path is identical in all three.
+- **The first "after" mode A run** was cut off at 196 of 288 answers when the Claude session ended at 9:01 pm. "After" was then run again from the start, A and B. The partial file is kept outside the repo and isn't counted.
+- **The runs:**
+  - before: 6:00–7:49 pm;
+  - fixes: 7:49–8:35 pm;
+  - after: 9:01–9:55 pm.
+  - One at a time, with nothing else building. All on Dec 12, 2026.
+
+## Files
+
+- `before/`, `fixes/`, `after/`: `ollama-A.jsonl` and `ollama-B.jsonl` (each answer, its grade and its trace), and `summary.md` (that state's tables from the "after" summarizer, so one rule applies to all).
+- `before/prompt-size.txt`, `after/prompt-size.txt`: the `prompt` command's output.
+- `after/hand-read-20.txt`: the 20 replaced answers read above.
