@@ -14,9 +14,18 @@ from collections import Counter
 
 path = sys.argv[1]
 slots = "--slots" in sys.argv
-# --judge: an answer Apple doesn't judge "answers" is shown with a warning ("I may not have answered exactly what you
-# asked"), so it is flagged, not wrong without a warning.
+# --judge: Apple reads each shown answer against the question (`ask-eval judge`). An answer it judges "answers", or
+# "cannotKnow" when the answer already says what it can't tell, is shown plainly; any other is shown with a warning
+# ("I may not have answered exactly what you asked"), so it is flagged, not wrong without a warning. (Rule fixed on
+# heldout.json, Dec 13, before heldout2.json's run.)
 judged = "--judge" in sys.argv
+_checks = open(__file__.rsplit("/", 1)[0] + "/Sources/Checks.swift").read()
+HEDGES = re.findall(r'"([^"]+)"', re.search(r"static let hedges = \[(.*?)\]", _checks, re.S).group(1))
+
+
+def passes(a):
+    j, t = a.get("judge"), a["text"].lower().replace("\u2019", "'")
+    return j == "answers" or (j == "cannotKnow" and any(h in t for h in HEDGES))
 rows = [json.loads(l) for l in open(path) if l.strip()]
 
 
@@ -34,7 +43,7 @@ def ok_skill(r, s):
 def outcome(r, choose):
     """('shown', right) or ('asked', right after the tap)."""
     def shown(a):
-        if judged and a.get("judge") != "answers":
+        if judged and not passes(a):
             return "flagged", a["right"]
         return "shown", a["right"]
     if r.get("pre"):
@@ -42,6 +51,8 @@ def outcome(r, choose):
     kind, picks = choose(r)
     if kind == "shown":
         return shown(ans(r, picks[0]))
+    if kind == "warned":
+        return "flagged", ans(r, picks[0])["right"]
     good = [p for p in picks if ok_skill(r, p)]
     return "asked", bool(good) and ans(r, good[0])["right"]
 
@@ -55,6 +66,9 @@ def sure_or_agree_else_ask(r):
         return "shown", [r["router"]]
     return "asked", [r["router"], r["apple"]]
 def oracle(r): return "shown", [r["skill"]]
+def agree_else_warn(r):
+    """Never asks: when they disagree, Apple's pick is shown with a warning."""
+    return ("shown", [r["router"]]) if r["router"] == r["apple"] else ("warned", [r["apple"]])
 
 
 def figures(r, skill):
@@ -80,7 +94,8 @@ def agree_or_same_answer_else_ask(r):
 ways = [("Right skill given (the ceiling)", oracle), ("Code router alone", router_alone), ("Apple alone", apple_alone),
         ("Code router and Apple agree, else ask", agree_else_ask),
         ("Code router sure or they agree, else ask", sure_or_agree_else_ask),
-        ("Same skill or same answer, else ask", agree_or_same_answer_else_ask)]
+        ("Same skill or same answer, else ask", agree_or_same_answer_else_ask),
+        ("Agree, else Apple's pick with a warning", agree_else_warn)]
 n = len(rows)
 print(f"{path}: {n} questions" + (" (answers with Apple's slot filling)" if slots else ""))
 print(f"{'':44} {'shown':>6} {'right of shown':>15} {'wrong, no warning':>18} {'flagged':>8} {'asked back':>11} {'right after tap':>16} {'right overall':>14}")
