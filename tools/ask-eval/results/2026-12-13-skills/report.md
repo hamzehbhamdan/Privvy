@@ -72,3 +72,50 @@ it needs a new set to confirm.
   how often Ask says "I may not have answered exactly that" or asks back.
 - The way up is coverage: the general fixes in the table, then each new set of real questions adding the next
   kinds, measured each time on questions the code hasn't seen.
+
+## Round 2: general fixes, then a third set (same day)
+
+The owner said "Yes, fix and test". Before any fix, a helper who never saw the code or results wrote a third set of
+105 questions (heldout2.json, frozen in 4eaf23b). Then general fixes, tuned on both earlier sets (6cb871a):
+two or more things named (bills, stores, categories, accounts), what-ifs (paying from an account, a pay cut, months
+of a payment, share of net worth), periods read in every skill, a can't-tell sentence for judgments, reasons,
+usage and sync times, and typos of the person's own names. The rule for Apple's check was also fixed on the old
+held-out set before the run (1af096a). Then one run on the third set.
+
+| Right skill given | First set (tuned) | Held-out 1 (tuned in round 2) | Held-out 2 (new) |
+|---|---|---|---|
+| Code answer right | 100% | 100% (was 66%) | **62%** |
+
+| Held-out 2, 105 new questions | Shown | Right of shown | Wrong, no warning | Flagged | Asked back |
+|---|---|---|---|---|---|
+| Right skill given (ceiling) | 100% | 62% | 38% | | |
+| Code router and Apple agree, else ask | 50% | 53% | 24% | | 50% |
+| ...with Apple's check | 22% | 74% | 6% | 29% | 50% |
+| Right skill given, with Apple's check | 38% | 90% | 4% | 62% | |
+
+Picking the skill on held-out 2 (103 questions that aren't small talk): Apple 80 right, code router 53.
+
+### Why the 40 held-out 2 answers missed (with the right skill)
+
+| Why | How many | Examples |
+|---|---|---|
+| A question the app can't answer, answered with figures and no "I can't" | 12 | "Is there a cheaper plan for my Streamflix?", "accont nubmer for my chekcing", "who did I Venmo last week" |
+| A kind of question no handler covers, or a known one worded differently | 11 | "What's the priciest subscription I have?", "What was my cheapest month this year?", "ntworth highst this mnth" |
+| A what-if or sum not covered | 9 | "how much more is in savings than checking", "If I add $10,000 to my IRA, what do my investments total?" |
+| Two things named; code answered one | 8 | "Did I keep more of my pay in October or November?", "retirment accounts vs checkng" |
+
+These are the same kinds as round 1, and round 2 fixed those kinds. But each new set words them differently
+or combines them in new ways, so code written from examples covers the examples and little else. Two
+independent new sets agree: code-written answers are right about 62 to 66% of the time on questions they weren't
+written from.
+
+### What this says
+
+- "Apple picks, code answers" doesn't reach 95% on new questions, and another round of fixes wouldn't either: each
+  round reaches 100% on what it has seen and stays near 62% on what it hasn't.
+- Apple is the stronger part: it picks the skill better (78% against 51%), and as a checker it holds wrong answers
+  shown without a warning to about 4% when the skill is right. But it flags most right answers too, so only about a
+  third get a plain answer.
+- What could still work is narrower: Ask answers only the question types it supports, shown as suggestions, and
+  says "I can't answer that yet" to everything else. That would be measured by how often a shown answer is right,
+  with coverage reported next to it.
