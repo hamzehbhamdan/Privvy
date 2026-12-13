@@ -481,7 +481,7 @@ struct AskToolsTests {
         #expect(last.sentence == "You spent $100.00 in November, across 3 purchases.")
     }
 
-    /// No tool takes typed dates but the file one; every choice's description names every value.
+    /// No tool takes typed dates but the file one; every choice's description names every value, but the period's (the list is the enum).
     @Test func toolsTakeChoicesNotDates() {
         for tool in AskTool.all where tool.name != "exportData" {
             #expect(!tool.parameters.contains { $0.name == "from" || $0.name == "to" }, "\(tool.name)")
@@ -489,7 +489,7 @@ struct AskToolsTests {
         for tool in AskTool.all {
             for p in tool.parameters {
                 guard case .choice(let values) = p.kind else { continue }
-                for v in values { #expect(p.description.contains(v), "\(tool.name).\(p.name) names \(v)") }
+                for v in values where p.name != "period" { #expect(p.description.contains(v), "\(tool.name).\(p.name) names \(v)") }
             }
         }
         for name in ["spending", "income", "categoryBreakdown", "topMerchants", "findTransactions"] {
@@ -578,7 +578,7 @@ struct AskToolsTests {
             let p = tool.parameters.first { $0.name == "figure" }
             if let want = expected[tool.name] {
                 #expect(p?.kind == .choice(want) && p?.optional == false, "\(tool.name)")
-                #expect(p?.description.hasPrefix("Which figure answers the question: ") == true, "\(tool.name)")
+                #expect(p?.description.hasPrefix("The figure that answers: ") == true, "\(tool.name)")
             } else {
                 #expect(p == nil, "\(tool.name)")
             }
