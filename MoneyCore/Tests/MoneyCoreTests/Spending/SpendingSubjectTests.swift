@@ -274,6 +274,27 @@ import Testing
 }
 
 @Suite struct AnswerCheckTests {
+    @Test func exactArithmeticOfKnownFiguresIsSupportedWhenAsked() {
+        let question = AnswerCheck.amounts(in: "Can I afford a $600 couch?")
+        #expect(AnswerCheck.unsupported(in: "That leaves $187.72.", known: [78_772] + question, arithmetic: true).isEmpty)
+        #expect(AnswerCheck.unsupported(in: "Together $26.48.", known: [1_549, 1_099], arithmetic: true).isEmpty)
+        // An invented round sum, and one a cent off.
+        #expect(AnswerCheck.unsupported(in: "That is $26.", known: [1_549, 1_099], arithmetic: true) == [2_600])
+        #expect(AnswerCheck.unsupported(in: "That is $26.00.", known: [1_549, 1_099], arithmetic: true) == [2_600])
+        #expect(AnswerCheck.unsupported(in: "That leaves $187.73.", known: [78_772] + question, arithmetic: true) == [18_773])
+        // A pair needs two different entries: twice one figure is not supported by one entry.
+        #expect(AnswerCheck.unsupported(in: "Double is $31.00.", known: [1_550], arithmetic: true) == [3_100])
+        #expect(AnswerCheck.unsupported(in: "Double is $31.00.", known: [1_550, 1_550], arithmetic: true).isEmpty)
+        // Signs are dropped, as for a single figure.
+        #expect(AnswerCheck.unsupported(in: "That is $26.48.", known: [-1_549, 1_099], arithmetic: true).isEmpty)
+        // The question's own amount, written to the cent.
+        #expect(AnswerCheck.unsupported(in: "Your $90.00 budget.", known: AnswerCheck.amounts(in: "Am I under my $90 budget?"),
+                                        arithmetic: true).isEmpty)
+        // Without arithmetic, today's rule holds.
+        #expect(AnswerCheck.unsupported(in: "That leaves $187.72.", known: [78_772, 60_000]) == [18_772])
+        #expect(AnswerCheck.unsupported(in: "That leaves $187.72.", known: [78_772, 60_000], arithmetic: false) == [18_772])
+    }
+
     @Test func readsDollarAmountsAsWritten() {
         #expect(AnswerCheck.amounts(in: "You spent $1,472.38 on dining, $34.80 on coffee and $5 on tea.") == [147_238, 3_480, 500])
         #expect(AnswerCheck.amounts(in: "Net worth is $111K, up from $1.2M?") == [11_100_000, 120_000_000])

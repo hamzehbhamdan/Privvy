@@ -617,6 +617,16 @@ struct AskEngineTests {
         #expect(engine.lastTrace.rounds == 2)
     }
 
+    @Test func theQuestionsAmountsAndExactArithmeticAreKept() {
+        let engine = AskEngine(apple: Self.noModel)
+        let budget = Self.result(.money(78_772, "free to spend"), sentence: "$787.72 free to spend.", detail: "Free to spend: $787.72.")
+        let text = "$787.72 free to spend, so after the $600 couch you'd have $187.72 left"
+        #expect(engine.check(text, results: [budget], ownModel: true, question: "Can I afford a $600 couch?").text == text)
+        #expect(engine.check(text, results: [budget], ownModel: true).replaced == .madeUpFigure)
+        // The question's amount is not remembered for the next question.
+        #expect(engine.check("$787.72 free to spend, and $600 more.", results: [budget], ownModel: true).replaced == .madeUpFigure)
+    }
+
     @Test func anyOneHeadlineIsEnough() {
         let engine = AskEngine(apple: Self.noModel)
         let a = Self.result(.money(300_000, "came in"), sentence: "$3,000.00 came in.")

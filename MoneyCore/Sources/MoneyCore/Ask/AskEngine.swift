@@ -170,7 +170,7 @@ public final class AskEngine {
             stop(); return nil
         } else if apple.isAvailable, let r = await askApple(question, for: id, data: data, range: range),
                   !Task.isCancelled,
-                  let text = Self.exportAnswer(r.results) ?? (wantsFile ? nil : checked(r.text, results: r.results)) {
+                  let text = Self.exportAnswer(r.results) ?? (wantsFile ? nil : checked(r.text, results: r.results, question: question)) {
             remember(r.results, for: id)
             answer = AskAnswer(text: text, provenance: .appleModel, recap: Self.recap(text, results: r.results),
                                sources: Self.sources(for: text, results: r.results),
@@ -268,7 +268,7 @@ public final class AskEngine {
                 note("\(name) didn't finish an answer, so this one was worked out another way.")
                 return .failed
             }
-            let (shown, why) = check(outcome.text, results: outcome.results, ownModel: true)
+            let (shown, why) = check(outcome.text, results: outcome.results, ownModel: true, question: question)
             guard let text = shown else {
                 lastTrace.replaced = why ?? .madeUpFigure
                 note("\(name)'s answer had figures that didn't come from your data, so it isn't shown.")
@@ -342,12 +342,16 @@ public final class AskEngine {
     /// Then the answer must state a figure its tools were asked for (`AnswerCheck.mentions`): at least one headline of
     /// this question's results that ran. If it states none, the tools' sentences are shown, and they lead with those
     /// headlines. A made-up figure is checked first, so an answer with both is recorded as the made-up figure.
-    func checked(_ text: String, results: [AskResult], ownModel: Bool = false) -> String? {
-        check(text, results: results, ownModel: ownModel).text
+    func checked(_ text: String, results: [AskResult], ownModel: Bool = false, question: String = "") -> String? {
+        check(text, results: results, ownModel: ownModel, question: question).text
     }
 
     /// `checked`, and why the model's words weren't shown as they were (nil when they were, or for a guess).
-    func check(_ text: String, results: [AskResult], ownModel: Bool = false) -> (text: String?, replaced: AskTrace.Replacement?) {
+    ///
+    /// The question's own amounts ("$90", "$600") count as known for this check only, and exact sums and differences
+    /// of two known figures too. Neither is kept for later questions.
+    func check(_ text: String, results: [AskResult], ownModel: Bool = false,
+               question: String = "") -> (text: String?, replaced: AskTrace.Replacement?) {
         // A guess about which places count says so, in the tools' own words: the model doesn't get to drop that.
         let plain = results.filter { $0.chart == nil && $0.source != nil }
         let combined = results.contains { $0.chart == nil && !$0.verbatim }
@@ -359,9 +363,10 @@ public final class AskEngine {
            text.replacingOccurrences(of: #"\$\s?\d[\d,]*(\.\d+)?"#, with: "", options: .regularExpression)
                .contains(where: \.isNumber) { return (nil, .madeUpFigure) }
         let text = Self.repaired(text, results: results)
-        let known = knownFigures + results.flatMap { AnswerCheck.amounts(in: $0.detail) + AnswerCheck.amounts(in: $0.sentence) }
+        let known = knownFigures + AnswerCheck.amounts(in: question)
+            + results.flatMap { AnswerCheck.amounts(in: $0.detail) + AnswerCheck.amounts(in: $0.sentence) }
         if ownModel, combined, plain.contains(where: \.verbatim),
-           !text.isEmpty, AnswerCheck.unsupported(in: text, known: known).isEmpty {
+           !text.isEmpty, AnswerCheck.unsupported(in: text, known: known, arithmetic: true).isEmpty {
             var seen = Set<String>()
             let guesses = results.compactMap(\.guess).filter { seen.insert($0).inserted }
             return (([text] + guesses.map { "Which places count as \($0) is my best guess. " + AskResult.reviewBelow })
@@ -372,7 +377,7 @@ public final class AskEngine {
             return (plain.map(\.sentence).filter { seen.insert($0).inserted }.joined(separator: "\n"), nil)
         }
         let ownWords = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        if ownWords, AnswerCheck.unsupported(in: text, known: known).isEmpty {
+        if ownWords, AnswerCheck.unsupported(in: text, known: known, arithmetic: true).isEmpty {
             // The figure the tools were asked for must be in the answer: any one of them will do.
             let headlines = OllamaAsk.headlines(of: results)
             if headlines.isEmpty || headlines.contains(where: { AnswerCheck.mentions(text, $0) }) { return (text, nil) }

@@ -56,6 +56,8 @@ public struct OllamaAsk {
         messages.append(.init(role: .user, content: question))
         var results: [AskResult] = []
         var figures = known
+        // The question's own amounts are known to its answer, and so is exact arithmetic on known figures.
+        let asked = AnswerCheck.amounts(in: question)
         var corrections = 0
         // The headline is asked for once a question, whatever is left of the correction budget.
         var askedForHeadline = false
@@ -104,7 +106,7 @@ public struct OllamaAsk {
                     continue
                 }
                 // A figure no tool gave: point to it and let the model fix its answer, a couple of times at most.
-                let unsupported = AnswerCheck.unsupported(in: text, known: figures)
+                let unsupported = AnswerCheck.unsupported(in: text, known: figures + asked, arithmetic: true)
                 if !unsupported.isEmpty, corrections < Self.maxCorrections, round < Self.maxRounds {
                     corrections += 1
                     Self.trace("answer had \(unsupported.count) figure(s) no tool gave; asking again")
@@ -116,7 +118,7 @@ public struct OllamaAsk {
                 // it still isn't, `AskEngine.checked` shows the tools' own sentences.
                 let headlines = Self.headlines(of: results)
                 if !headlines.isEmpty, !headlines.contains(where: { AnswerCheck.mentions(text, $0) }),
-                   AnswerCheck.unsupported(in: text, known: figures).isEmpty, !askedForHeadline,
+                   AnswerCheck.unsupported(in: text, known: figures + asked, arithmetic: true).isEmpty, !askedForHeadline,
                    corrections < Self.maxCorrections, round < Self.maxRounds {
                     corrections += 1
                     askedForHeadline = true
