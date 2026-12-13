@@ -172,12 +172,15 @@ extension AskTool {
     static let incomeFigures = [("in", "money that came in"), ("left", "left after spending"), ("spent", "spending in the same period")]
     static let findFigures = [("total", "total of the matches"), ("count", "how many matched")]
     static let budgetFigures = [("free", "left to spend this month"), ("spent", "spent so far"), ("plan", "the month's budget"),
-                                ("overUnder", "over or under the plan")]
+                                ("overUnder", "over or under the plan"), ("overCategories", "which categories are over pace")]
     static let accountsFigures = [("netWorth", "everything owned minus owed"), ("cash", "checking and savings"),
-                                  ("owed", "card and loan balances"), ("invested", "investment accounts")]
+                                  ("owed", "card and loan balances"), ("invested", "investment accounts"), ("account", "one account's balance")]
     static let netWorthFigures = [("now", "net worth now"), ("change", "change over the range")]
     static let recurringFigures = [("total", "total due in the window"), ("next", "the next one due")]
-    static let subscriptionsFigures = [("perMonth", "all of them, per month"), ("perYear", "all of them, per year")]
+    static let subscriptionsFigures = [("perMonth", "subscriptions, per month"), ("perYear", "subscriptions, per year"),
+                                      ("billsPerMonth", "other recurring bills, per month"),
+                                      ("allPerMonth", "subscriptions and bills together, per month"),
+                                      ("service", "one service's usual charge")]
     static let merchantFigures = [("total", "all-time total"), ("thisMonth", "this month"), ("lastMonth", "last month"),
                                   ("average", "average purchase")]
     static let monthlyFigures = [("average", "average full month"), ("latest", "this month so far"), ("highest", "highest month"),
@@ -262,12 +265,17 @@ extension AskTool {
         },
         AskTool(name: AskToolName.subscriptions,
                 description: "Every subscription and recurring bill the app tracks, with each one's usual amount, how often it comes, and what they come to per month.",
-                parameters: [.figure(subscriptionsFigures)], onDevice: false, progress: "Looking at your bills") { a, data, _, _ in
-            data.subscriptions(figure: a.choice("figure", in: subscriptionsFigures.map(\.0)))
+                parameters: [Parameter("name", .text, "One service's name, for a question about one; empty for all", optional: true),
+                             .figure(subscriptionsFigures)],
+                onDevice: false, progress: "Looking at your bills") { a, data, ctx, _ in
+            data.subscriptions(name: a.text("name"), figure: a.choice("figure", in: subscriptionsFigures.map(\.0)), context: ctx)
         },
         AskTool(name: AskToolName.accounts, description: "Current balances by account type and total net worth.",
-                parameters: [.figure(accountsFigures)], onDevice: true, progress: "Reading your balances") { a, data, _, _ in
-            data.accounts(figure: a.choice("figure", in: accountsFigures.map(\.0)))
+                parameters: [Parameter("account", .text, "One account's name or kind, such as checking, savings, 401k or credit card; empty for all",
+                                       optional: true),
+                             .figure(accountsFigures)],
+                onDevice: true, progress: "Reading your balances") { a, data, ctx, _ in
+            data.accounts(account: a.text("account"), figure: a.choice("figure", in: accountsFigures.map(\.0)), context: ctx)
         },
         AskTool(name: AskToolName.netWorth,
                 description: "Net worth at the start and end of a range, the change, and the lowest and highest values.",

@@ -252,7 +252,9 @@ extension AskData {
 
     /// The recurring charges the app tracks (`Insights.bills`): subscriptions first, then other bills, each with its
     /// usual amount and how often. The monthly figure is `Cadence.monthlyCents`, the same conversion budgets use.
-    func subscriptions(figure: String = "") -> AskResult {
+    /// `name`: one service, else a tracked stream whose name the question contains as whole words. A service found
+    /// decides the headline, whatever `figure` says.
+    func subscriptions(name: String = "", figure: String = "", context ctx: AskContext = .init()) -> AskResult {
         let active = insights.bills.filter { $0.isActive && $0.direction == .outflow }
         guard !active.isEmpty else {
             let sentence = "I haven't found any subscriptions or recurring bills yet."
@@ -290,10 +292,16 @@ extension AskData {
         }
         sentence += "\nIn all that's about \(money(all)) a month."
         // A year is twelve of the months the app already added up.
-        let headline: AskHeadline? = switch figureChoice(figure, from: AskTool.subscriptionsFigures) {
-        case "perMonth": .money(all, "a month")
-        case "perYear": .money(all * 12, "a year")
-        default: nil
+        let headline: AskHeadline? = if let one = namedStream(name, question: ctx.question, among: active) {
+            .money(one.typicalCents, "\(often(one.cadence)) for \(one.merchant)")
+        } else {
+            switch figureChoice(figure, from: AskTool.subscriptionsFigures) {
+            case "perMonth": .money(subsTotal, "a month in subscriptions")
+            case "perYear": .money(subsTotal * 12, "a year in subscriptions")
+            case "billsPerMonth": .money(billsTotal, "a month in other bills")
+            case "allPerMonth": .money(all, "a month in subscriptions and bills")
+            default: nil
+            }
         }
         return AskResult(tool: AskToolName.subscriptions,
                          source: AskSource(icon: "repeat", title: "Subscriptions and bills",
@@ -302,6 +310,35 @@ extension AskData {
                                            figures: [subsTotal, billsTotal, all]
                                                + (subs + bills).prefix(30).flatMap { [$0.typicalCents, monthly($0)] }),
                          detail: detail, sentence: sentence).leading(with: headline)
+    }
+
+    /// How often a charge comes, as it follows an amount: "a month", "every 2 weeks".
+    private func often(_ c: Cadence) -> String {
+        switch c {
+        case .weekly: "a week"
+        case .biweekly: "every 2 weeks"
+        case .semimonthly: "twice a month"
+        case .monthly: "a month"
+        case .quarterly: "a quarter"
+        case .yearly: "a year"
+        case .unknown: "each time"
+        }
+    }
+
+    /// The tracked stream a name, else the question, mentions: its merchant name as whole words, any case. The
+    /// longest name wins when two match.
+    func namedStream(_ name: String, question: String, among streams: [RecurringStream]) -> RecurringStream? {
+        func find(_ words: String) -> RecurringStream? {
+            let text = words.trimmingCharacters(in: .whitespaces)
+            guard !text.isEmpty else { return nil }
+            return streams.filter { s in
+                let m = s.merchant.trimmingCharacters(in: .whitespaces)
+                guard m.count >= 2 else { return false }
+                return text.range(of: "(?<![\\p{L}\\p{N}])\(NSRegularExpression.escapedPattern(for: m))(?![\\p{L}\\p{N}])",
+                                  options: [.regularExpression, .caseInsensitive, .diacriticInsensitive]) != nil
+            }.max { $0.merchant.count < $1.merchant.count }
+        }
+        return find(name) ?? find(question)
     }
 
     // MARK: Cash flow

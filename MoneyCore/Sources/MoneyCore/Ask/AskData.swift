@@ -546,6 +546,7 @@ public struct AskData: Sendable {
         let over = b.lines.filter { $0.status == .overPace }.map { insights.category($0.category).name }
         var sentence = "For \(m.title) you've spent \(money(s.spentCents)) of your \(money(s.planTotalCents)) plan and are \(status(s.status))."
         if !over.isEmpty { sentence += " Over pace: \(over.joined(separator: ", "))." }
+        else if figureChoice(figure, from: AskTool.budgetFigures) == "overCategories" { sentence += " No category is over pace." }
         let figures = [s.spentCents, s.planTotalCents, s.projectedTotalCents, s.freeToSpendCents]
             + b.lines.flatMap { [$0.targetCents, $0.spentCents, $0.projectedCents] }
         // Over or under the plan follows the sentence's own verdict: a month in progress by what's projected, a finished
@@ -553,7 +554,12 @@ public struct AskData: Sendable {
         let inProgress = m >= today.monthKey
         let gap = (inProgress ? s.projectedTotalCents : s.spentCents) - s.planTotalCents
         let word = inProgress ? "projected " : ""
+        // The over-pace category that will pass its plan by the most: what it has spent, named with its plan.
+        let worst = b.lines.filter { $0.status == .overPace }
+            .max { ($0.projectedCents - $0.targetCents, $1.category.rawValue) < ($1.projectedCents - $1.targetCents, $0.category.rawValue) }
         let headline: AskHeadline? = switch figureChoice(figure, from: AskTool.budgetFigures) {
+        case "overCategories":
+            worst.map { .money($0.spentCents, "spent on \(insights.category($0.category).name) (plan \(money($0.targetCents)))") }
         case "free": .money(s.freeToSpendCents, "free to spend", negative: "more than is free to spend")
         case "spent": .money(s.spentCents, "spent so far")
         case "plan": .money(s.planTotalCents, "planned for the month")
@@ -639,7 +645,10 @@ public struct AskData: Sendable {
             .leading(with: headline)
     }
 
-    func accounts(figure: String = "") -> AskResult {
+    /// `account`: a few words naming accounts ("checking", "401k", "Granite Card"); without a match the question's own
+    /// words are tried. Accounts named decide the headline, whatever `figure` says: a question that names an account
+    /// wants that account. An `account` that names nothing gets no headline.
+    func accounts(account: String = "", figure: String = "", context ctx: AskContext = .init()) -> AskResult {
         // Grouped as Home groups them, so Ask and Home never disagree about what's checking or other assets.
         let parts = NetWorthParts.build(insights)
         let shown = insights.ledger.accounts.filter { !$0.isHidden }
@@ -653,12 +662,19 @@ public struct AskData: Sendable {
         var sentence = "Your net worth is \(money(nw))"
         if !assets.isEmpty { sentence += ": " + list(assets) }
         if !owed.isEmpty { sentence += ", with " + owed.joined(separator: " and ") }
-        let headline: AskHeadline? = switch figureChoice(figure, from: AskTool.accountsFigures) {
-        case "netWorth": .money(nw, "net worth", negative: "below zero in net worth")
-        case "cash": .money(parts.cents(.cash) + parts.cents(.savings), "in checking and savings")
-        case "owed": .money(parts.debtsCents, "owed on cards and loans")
-        case "invested": .money(parts.cents(.investments), "invested")
-        default: nil
+        let named = namedAccounts(account, question: ctx.question, among: shown)
+        let headline: AskHeadline? = if !named.isEmpty {
+            accountsHeadline(named)
+        } else if !account.trimmingCharacters(in: .whitespaces).isEmpty {
+            nil
+        } else {
+            switch figureChoice(figure, from: AskTool.accountsFigures) {
+            case "netWorth": .money(nw, "net worth", negative: "below zero in net worth")
+            case "cash": .money(parts.cents(.cash) + parts.cents(.savings), "in checking and savings")
+            case "owed": .money(parts.debtsCents, "owed on cards and loans")
+            case "invested": .money(parts.cents(.investments), "invested")
+            default: nil
+            }
         }
         return AskResult(tool: AskToolName.accounts,
                          source: AskSource(icon: "building.columns", title: "Balances", detail: count(shown.count, "account"),
@@ -667,5 +683,35 @@ public struct AskData: Sendable {
                                                + shown.map { $0.currentCents ?? 0 }),
                          detail: "\(held) \(debts) Net worth \(money(nw)). Accounts: \(accts.joined(separator: "; ")).",
                          sentence: sentence + ".").leading(with: headline)
+    }
+
+    /// The visible accounts a few words name: the `account` argument's, else the question's. A question that names
+    /// none ("what's my net worth?") gets none.
+    func namedAccounts(_ argument: String, question: String, among shown: [Account]) -> [Account] {
+        func match(_ words: String) -> [Account] {
+            guard !words.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
+            let ids = ExportIntent.accounts(named: words, ledger: insights.ledger)
+            let found = shown.filter { ids.contains($0.id) }
+            // "401k" or "IRA" names a kind of investment account; when one of the accounts has that word in its name,
+            // that account is the one meant (ExportIntent takes every investment account for it).
+            let text = ExportIntent.normalized(words)
+            for (word, inName) in [(#"\b401 ?k\b"#, #"\b401 ?k\b"#), (#"\broth\b"#, #"\broth\b"#), (#"\bira\b"#, #"\bira\b"#)]
+            where text.range(of: word, options: .regularExpression) != nil {
+                let narrowed = found.filter { ExportIntent.normalized($0.name).range(of: inName, options: .regularExpression) != nil }
+                if !narrowed.isEmpty { return narrowed }
+            }
+            return found
+        }
+        let byArgument = match(argument)
+        return byArgument.isEmpty ? match(question) : byArgument
+    }
+
+    /// The balance of the accounts named: owed when all are cards or loans, else what they hold.
+    func accountsHeadline(_ named: [Account]) -> AskHeadline {
+        let names = list(named.map(\.name))
+        if named.allSatisfy({ $0.kind.isLiability }) {
+            return .money(named.reduce(Cents(0)) { $0 + ($1.currentCents ?? 0) }, "owed on \(names)")
+        }
+        return .money(named.reduce(Cents(0)) { $0 + $1.netWorthCents }, "in \(names)")
     }
 }

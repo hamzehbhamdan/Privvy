@@ -566,10 +566,10 @@ struct AskToolsTests {
 
     @Test func everyMultiFigureToolHasFigure() {
         let expected: [String: [String]] = [
-            "budgetStatus": ["free", "spent", "plan", "overUnder"], "income": ["in", "left", "spent"],
+            "budgetStatus": ["free", "spent", "plan", "overUnder", "overCategories"], "income": ["in", "left", "spent"],
             "spending": ["total", "count", "average"], "findTransactions": ["total", "count"],
-            "accounts": ["netWorth", "cash", "owed", "invested"], "netWorth": ["now", "change"],
-            "recurring": ["total", "next"], "subscriptions": ["perMonth", "perYear"],
+            "accounts": ["netWorth", "cash", "owed", "invested", "account"], "netWorth": ["now", "change"],
+            "recurring": ["total", "next"], "subscriptions": ["perMonth", "perYear", "billsPerMonth", "allPerMonth", "service"],
             "merchantProfile": ["total", "thisMonth", "lastMonth", "average"],
             "monthlyTotals": ["average", "latest", "highest", "lowest"],
             "cashFlow": ["leftAverage", "inAverage", "spentAverage"], "investments": ["total", "change"],
@@ -619,8 +619,10 @@ struct AskToolsTests {
             ("netWorth", ["range": "1Y"], "change", .money(4_557_700 - 4_000_000, "change in net worth")),
             ("recurring", ["window": "next30Days"], "total", .money(1_599 + 100_000, "due")),
             ("recurring", ["window": "next30Days"], "next", .money(1_599, "due next, Streamly on Dec 9")),
-            ("subscriptions", [:], "perMonth", .money(101_599, "a month")),
-            ("subscriptions", [:], "perYear", .money(101_599 * 12, "a year")),
+            ("subscriptions", [:], "perMonth", .money(1_599, "a month in subscriptions")),
+            ("subscriptions", [:], "perYear", .money(1_599 * 12, "a year in subscriptions")),
+            ("subscriptions", [:], "billsPerMonth", .money(100_000, "a month in other bills")),
+            ("subscriptions", [:], "allPerMonth", .money(101_599, "a month in subscriptions and bills")),
             ("merchantProfile", ["name": "Whole Foods"], "total", .money(12_000, "spent in all")),
             ("merchantProfile", ["name": "Whole Foods"], "thisMonth", .money(4_000, "spent this month so far")),
             ("merchantProfile", ["name": "Whole Foods"], "lastMonth", .money(6_000, "spent last month")),
