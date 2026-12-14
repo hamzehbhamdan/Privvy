@@ -1,4 +1,4 @@
-html{scroll-padding-top:16px}
+html{scroll-padding-top:16px;scroll-behavior:smooth}
 body{margin:0;background:#0E1311}
 a{color:#9DCBB6}a:hover{color:#C8E6D8}
 *{box-sizing:border-box;min-width:0}
@@ -52,4 +52,11 @@ a:focus-visible{outline:2px solid #9DCBB6;outline-offset:3px}
 .steps button:focus-visible{outline:2px solid #9DCBB6;outline-offset:2px}
 .steps b{display:block;font-weight:600;font-size:17px;color:#ECEFEA}.steps span{display:block;color:#AAB5AF;font-size:15px;line-height:1.5}
 .steps:has(.on) button:not(.on){opacity:.55}.steps:has(.on) button:not(.on):hover{opacity:.85}.steps li:has(.on)::before{box-shadow:0 0 0 5px rgba(157,203,182,.22)}
-@media (prefers-reduced-motion:reduce){.scroll,.fly,.hs.next::after{animation:none}}
+/* The everyday-details row: no scrollbar once the arrows work (rows.js) */
+.js .hrow{scrollbar-width:none}.js .hrow::-webkit-scrollbar{display:none}
+.rowhead{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:36px}
+.arrows{display:none;gap:10px;flex:none}.js .arrows{display:flex}.arrows.off{display:none}
+.arrow{display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:transparent;color:#ECEFEA;box-shadow:inset 0 0 0 1px rgba(236,239,234,.3);cursor:pointer;transition:box-shadow .15s,opacity .15s}
+.arrow:hover:not(:disabled){box-shadow:inset 0 0 0 1px #ECEFEA;color:#fff}.arrow:disabled{opacity:.3;cursor:default}.arrow:focus-visible{outline:2px solid #9DCBB6;outline-offset:3px}
+@media (hover:none){.js .arrows{display:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.scroll,.fly,.hs.next::after{animation:none}}

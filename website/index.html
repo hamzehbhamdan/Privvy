@@ -230,11 +230,15 @@
 </section>
 
 <section id="more" class="band" style="padding-top:0">
-<div class="wrap"><div class="head" style="margin-bottom:36px">
+<div class="wrap rowhead"><div class="head" style="margin-bottom:0">
 <h2 class="serif">And the everyday details.</h2>
-<p>Small tools that save you a trip to a spreadsheet. Scroll sideways for more.</p>
+<p>Small tools that save you a trip to a spreadsheet.</p>
+</div>
+<div class="arrows">
+<button type="button" class="arrow" data-dir="-1" aria-controls="morerow" aria-label="Previous cards"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+<button type="button" class="arrow" data-dir="1" aria-controls="morerow" aria-label="Next cards"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></button>
 </div></div>
-<div class="hrow">
+<div class="hrow" id="morerow">
 
 <article class="card hcard">
 <div class="pane">
@@ -470,5 +474,6 @@
 
 </div>
 <script src="proto.js"></script>
+<script src="rows.js"></script>
 </body>
 </html>
