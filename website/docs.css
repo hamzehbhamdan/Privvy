@@ -192,7 +192,7 @@ kbd{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:.85em;
 @media (max-width:760px){.epochs .arr{flex-basis:100%}.epochs .arr svg{transform:rotate(90deg)}}
 
 .rkey .rk{margin:18px 0 16px;padding:16px 18px;border-radius:14px;background:#F7F6F5;font-size:clamp(14px,1.5vw,17px);line-height:1.7;letter-spacing:.02em;color:#292C33;overflow-wrap:anywhere;box-shadow:inset 0 0 0 1px #E6E3DF}
-.rkey .rk b{color:#487265;font-weight:700}.rkey .rk .ck{color:#8D8F96}
+.rkey .rk b{color:#487265;font-weight:700}.rkey .rk .rksum{color:#8D8F96}
 
 @media (prefers-reduced-motion:reduce){.tw .cur,.jline i{animation:none!important}.jline.right i{left:calc(100% - 8px)}.jline.both i{left:50%}}
 

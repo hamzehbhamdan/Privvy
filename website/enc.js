@@ -154,7 +154,7 @@
     const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', seed));
     const text = recoveryText(seed, digest);
     const groups = text.split('-');
-    rk.innerHTML = groups.map((g, i) => i === 12 ? `<b>${g}</b>` : i === 13 ? `<span class="ck">${g}</span>` : g).join('<wbr>-');
+    rk.innerHTML = groups.map((g, i) => i === 12 ? `<b>${g}</b>` : i === 13 ? `<span class="rksum">${g}</span>` : g).join('<wbr>-');
   }
   btn.addEventListener('click', make);
   make();
