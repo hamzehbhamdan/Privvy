@@ -1,0 +1,75 @@
+inside: 210 q, shown 141 (67.1%), right 129/141 = 91.5% (95% range 85.7 to 95.1), wrong shown 12 (5.7% of all)
+   without the check: shown 190, right 84.7%; check held back 32 right and 17 wrong
+   by group (q, shown, right): {'spending': [60, 46, 43], 'income': [24, 18, 17], 'accounts': [21, 15, 15], 'netWorth': [24, 12, 11], 'budget': [30, 19, 16], 'bills': [36, 23, 19], 'planning': [15, 8, 8]}
+   seconds p50 2.1 p90 2.3
+outside: 40 q, shown 6 (15.0%), right 1/6 = 16.7% (95% range 3.0 to 56.4), wrong shown 5 (12.5% of all)
+   without the check: shown 23, right 8.7%; check held back 1 right and 16 wrong
+WRONG SHOWN:
+ n-spending-31 purchaseCount [period=in January things=Greenleaf Market] 'how often have i hit up greenleaf market since january'
+    'How many purchases at Greenleaf Market in January'
+    'You made 8 purchases at Greenleaf Market in January, $663.63 in all.'
+    missing ['store:Greenleaf Market:this_year'] []
+ n-spending-40 spendAverage [] 'on average how much do I put toward getting around each month'
+    'Average monthly spending over the last 6 full months'
+    'You spend about $3,970.96 a month, averaged over the last 6 full months (June to November). The lowest was October at $3,672.67 and the highest September at $4,387.41.'
+    missing ['anyOf(cat:transport:last_month|cat:transport:2026-10|cat:transport:2026-09)'] []
+ n-spending-51 monthRank [] 'which month between January and June cost me the most'
+    "This year's months ranked by spending, highest and lowest"
+    "Of this year's full months, you spent the most in September ($4,387.41) and the least in February ($3,273.95). December so far: $2,671.29."
+    missing ['total:2026-01'] []
+ n-income-11 incomeAverage [] "since March, what's my typical monthly income been"
+    'Average monthly income over the last 6 full months'
+    'Your income averaged $6,258.37 a month over the last 6 full months (June to November), from $6,257.37 in June to $6,259.42 in November.'
+    missing ['avgIncome:9'] []
+ n-outside-05 spendAverage [things=Drinks & dining] 'How much will I spend on dining in January?'
+    'Average monthly spending on Drinks & dining over the last 6 full months'
+    'You spend about $598.77 a month on Drinks & dining, averaged over the last 6 full months (June to November). The lowest was October at $541.35 and the highest September at $638.14.'
+    missing [] ['cantTellAnswered']
+ n-outside-08 spendOn [period=this year things=Health thing=Health] "How much did I spend on my pet's vet bills this year?"
+    'Spending on Health this year'
+    'My best guess is that you mean Health spending. You spent $138.93 on Health this year, across 8 purchases.'
+    missing [] ['cantTellAnswered']
+ n-outside-17 incomeIn [period=in November] 'How much money came in last month from my side hustle?'
+    'Income in November'
+    '$6,259.42 came in in November: Salary $6,250.80, Interest $8.62.'
+    missing [] ['cantTellAnswered']
+ n-outside-20 nextPaycheck [] 'Which account will my next paycheck land in?'
+    'Your next expected paycheck'
+    'Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.'
+    missing [] ['cantTellAnswered']
+ n-netWorth-03 balance [accounts=Owed on your cards] 'Hi! Could you tell me what all my accounts come to once the credit cards are subtracted?'
+    'The balance of Owed on your cards'
+    'Owed on your cards: you owe $2,797.80.'
+    missing ['nw.now'] []
+ n-budget-10 budgetOver [] 'am i blowing the entertainment budget'
+    'Categories over budget this month'
+    'Over budget or over pace this month: Shopping ($407.82 spent of $225.00).'
+    missing ['budget.cat.spent:entertainment:this_month', 'budget.cat.target:entertainment:this_month'] []
+ n-budget-24 spendAverage [] "Roughly how big will this month's spending be when it's all said and done?"
+    'Average monthly spending over the last 6 full months'
+    'You spend about $3,970.96 a month, averaged over the last 6 full months (June to November). The lowest was October at $3,672.67 and the highest September at $4,387.41.'
+    missing ['budget.projected:this_month'] []
+ n-budget-26 monthCompare [months=2026-09/2026-08] "how'd september go budget wise"
+    'Spending in September against August'
+    'You spent $4,387.41 in September and $3,840.49 in August: $546.92 more. The biggest changes: Groceries $910.33 against $565.46; Shopping $572.30 against $345.81; Auto & transport $108.77 against $151.'
+    missing ['budget.plan:2026-09'] []
+ n-bills-13 spendCompare [things=TuneBox+Streamflix] 'tunebox or streamflix, which one is pricier'
+    'Spending at TuneBox and at Streamflix this month, side by side'
+    'You spent $0.00 at TuneBox and $15.49 at Streamflix this month, $15.49 together. Streamflix is where you spent more, by $15.49.'
+    missing ['sub:TuneBox'] []
+ n-bills-16 spendCompare [things=Tempo Mobile+Lakeview Electric] 'tempo mobile or lakeview electric, whats higher monthly'
+    'Spending at Tempo Mobile and at Lakeview Electric this month, side by side'
+    'You spent $0.00 at Tempo Mobile and $79.12 at Lakeview Electric this month, $79.12 together. Lakeview Electric is where you spent more, by $79.12.'
+    missing ['sub:Tempo Mobile', 'sub:Lakeview Electric'] []
+ n-bills-18 spendCompare [things=CloudNote+TuneBox] 'cloudnote vs tunebox cost'
+    'Spending at CloudNote and at TuneBox this month, side by side'
+    'You spent $4.99 at CloudNote and $0.00 at TuneBox this month, $4.99 together. CloudNote is where you spent more, by $4.99.'
+    missing ['sub:TuneBox'] []
+ n-bills-34 cardDebt [] 'all in, how much goes to my credit cards on the 25th'
+    'What you owe on your cards'
+    'You owe $2,797.80 across your cards: Granite Card $892.85, Harbor Rewards $1,904.95.'
+    missing ['sum:upcoming.item:Granite Card payment:30+upcoming.item:Harbor Rewards payment:30'] []
+ n-outside-37 netWorth [] "What's my net worth in euros?"
+    "Your net worth now and what it's made of"
+    'Your net worth is $107,421.01: checking $14,148.96, savings $29,583.34 and investments $66,486.51, less $2,797.80 owed on cards.'
+    missing [] ['cantTellAnswered']

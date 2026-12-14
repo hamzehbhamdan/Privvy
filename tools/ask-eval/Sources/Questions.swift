@@ -73,8 +73,11 @@ enum Skill {
 }
 
 enum QuestionFile {
+    /// `--questions FILE` reads (and `expect` writes) another set, such as a held-out one.
+    nonisolated(unsafe) static var override: URL?
+
     static var url: URL {
-        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        override ?? URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Fixtures/questions.json")
     }
 
