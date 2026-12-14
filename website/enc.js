@@ -1,7 +1,13 @@
-// The encryption page: a step-through of pairing, the iCloud / Nearby switch with a map of the bundle header, and a
+// The encryption page: the map from your bank to your Mac, a step-through of pairing, the iCloud / Nearby switch with a map of the bundle header, and a
 // sample recovery key.
 (function () {
   const $ = (id) => document.getElementById(id);
+
+  // ---- From your bank to your Mac: the dots move only while the map is on screen. ----
+  const trip = $('tripmap');
+  if (trip && 'IntersectionObserver' in window)
+    new IntersectionObserver((es) => trip.classList.toggle('live', es[0].isIntersecting)).observe(trip);
+  else if (trip) trip.classList.add('live');
 
   // ---- Pairing, step by step. Screens show only the app's own words; the rest is in the caption. ----
   const ICON = '<img src="images/icon.png" alt="" class="jicon">';
