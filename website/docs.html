@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>finances command-line reference: Finances docs</title>
+<meta name="description" content="The full reference for finances, the read-only command-line tool inside Finances for Mac: every command and option, the JSON fields, exit codes, locking and privacy.">
+<link rel="icon" href="images/icon.png">
+<link rel="alternate" type="text/markdown" href="docs.md" title="This page as Markdown">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<div id="top" class="page">
+<!-- Built from docs.md by tools/build_docs.py. Edit docs.md, not this file. -->
+<header class="wrap nav">
+<a href="index.html" aria-label="Finances home" style="display:flex;align-items:center;gap:10px;color:#ECEFEA;text-decoration:none;margin-right:auto;min-height:44px">
+<img src="images/icon.png" alt="" style="width:34px;height:34px;border-radius:8px;display:block">
+<span class="serif" style="font-size:25px;letter-spacing:-.01em">Finances</span>
+</a>
+<nav class="links" aria-label="Pages">
+<a href="index.html">Overview</a>
+<a href="developers.html">Developers</a>
+<a href="docs.html" aria-current="page">Docs</a>
+<a href="encryption.html">Encryption</a>
+</nav>
+</header>
+<div class="wrap refdoc">
+<aside class="refdoc-side">
+<details class="refdoc-toc" open>
+<summary>On this page</summary>
+<nav aria-label="On this page"><ol>
+<li><a href="#quick-start">Quick start</a></li>
+<li><a href="#synopsis">Synopsis</a></li>
+<li><a href="#how-it-works">How it works</a></li>
+<li><a href="#commands">Commands</a></li>
+<li><a href="#options-for-every-command">Options for every command</a></li>
+<li><a href="#json-output">JSON output</a></li>
+<li><a href="#errors-and-exit-codes">Errors and exit codes</a></li>
+<li><a href="#locking-and-touch-id">Locking and Touch ID</a></li>
+<li><a href="#the-session">The session</a></li>
+<li><a href="#privacy-and-security">Privacy and security</a></li>
+<li><a href="#for-ai-agents">For AI agents</a></li>
+<li><a href="#files">Files</a></li>
+</ol></nav>
+</details>
+<div class="refdoc-md">
+<span class="lbl">For AI tools</span>
+<a href="docs.md">This page as Markdown</a>
+<a href="llms.txt">llms.txt</a>
+<button type="button" id="copymd">Copy as Markdown</button>
+</div>
+</aside>
+<main class="refdoc-main">
+<article class="prose">
+<h1 class="serif">finances: command-line reference</h1>
+<p class="lead"><code>finances</code> 1.0 is the command-line tool inside Finances for Mac. It asks the running app about your money and prints tables for people, or JSON for scripts and AI agents. It only reads, it talks to nothing but the app on your Mac, and it works only after you turn it on in Settings and unlock it with Touch ID.</p>
+<p>This page is the full reference. It is also published as plain Markdown at <a href="docs.md">docs.md</a>, and <a href="llms.txt">llms.txt</a> lists it for AI tools. Examples use the app's demo data: made-up banks, made-up money.</p>
+<h2 id="quick-start">Quick start<a class="anchor" href="#quick-start" aria-label="Link to this section">#</a></h2>
+<ol>
+<li>In Finances for Mac, open Settings › General and set <strong>Command-line access</strong> to <strong>Read only</strong>. It is Off until you do.</li>
+<li><p>Run the install command that Settings shows under it, once. For a copy in Applications it is:</p>
+<pre><code class="language-sh">"/Applications/Finances.app/Contents/Helpers/finances" install</code></pre>
+<p>This links <code>~/.local/bin/finances</code> to the tool inside the app. If that folder isn't on your <code>PATH</code>, it prints the line to add.</p></li>
+<li>Unlock the command line, then touch the sensor when Finances asks:
+<pre><code class="language-sh">finances unlock</code></pre></li>
+<li>Try it:
+<pre><code class="language-sh">finances summary
+finances budget --json</code></pre></li>
+</ol>
+<h2 id="synopsis">Synopsis<a class="anchor" href="#synopsis" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-text">finances [command] [options]
+finances help [command | privacy | exit-codes | json]</code></pre>
+<p>With no command at a terminal, <code>finances</code> opens an interactive session (see <a href="#the-session">The session</a>). With no command in a pipe or a script, it prints the summary.</p>
+<h2 id="how-it-works">How it works<a class="anchor" href="#how-it-works" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><code>finances</code> lives inside the app, at <code>Finances.app/Contents/Helpers/finances</code>. It holds no data and no keys.</li>
+<li>It asks the running Finances app over one local socket on your Mac. There is no web API and no port, and the tool connects to nothing else.</li>
+<li>If Finances isn't running, the tool starts it hidden (no window) and waits up to 20 seconds for it. If it's running but not answering, the tool waits up to 10 seconds, then exits with code 5.</li>
+<li>The app answers with the same calculators its screens use, so the numbers match the app.</li>
+<li>Nothing is fetched. The command line never refreshes banks; <code>status</code> and <code>summary</code> show when the Mac last synced with your iPhone.</li>
+<li>Before it answers, the app checks three things, in order:
+<ol>
+<li><strong>The caller is the genuine tool.</strong> Its code signature must be the real <code>finances</code>, from the same developer, with the hardened runtime on. Anything else gets nothing: the connection closes without a byte.</li>
+<li><strong>Command-line access is on.</strong> Otherwise every command gets exit code 4.</li>
+<li><strong>The command line is unlocked.</strong> Otherwise reading commands get exit code 3.</li>
+</ol></li>
+</ul>
+<h2 id="commands">Commands<a class="anchor" href="#commands" aria-label="Link to this section">#</a></h2>
+<div class="tblwrap"><table><thead><tr><th>Command</th><th>What it prints</th><th>JSON <code>type</code></th></tr></thead><tbody><tr><td><code>summary</code></td><td>Net worth, this month against budget, what's due in the next 7 days</td><td><code>summary</code></td></tr><tr><td><code>accounts</code></td><td>Accounts and balances</td><td><code>accounts</code></td></tr><tr><td><code>tx</code></td><td>Transactions, newest first</td><td><code>transactions</code></td></tr><tr><td><code>spending</code></td><td>Spending by category or merchant, against last month</td><td><code>spending</code></td></tr><tr><td><code>budget</code></td><td>Each budget line: spent, left and pace</td><td><code>budget</code></td></tr><tr><td><code>bills</code></td><td>Recurring bills and subscriptions</td><td><code>bills</code></td></tr><tr><td><code>networth</code></td><td>Net worth now, and over time</td><td><code>networth</code></td></tr><tr><td><code>cashflow</code></td><td>Income, spending and net by month</td><td><code>cashflow</code></td></tr><tr><td><code>investments</code></td><td>Holdings and returns</td><td><code>investments</code></td></tr><tr><td><code>status</code></td><td>Lock state, settings and the last sync with your iPhone</td><td><code>status</code></td></tr><tr><td><code>unlock</code></td><td>Unlocks the command line with Touch ID</td><td><code>unlocked</code></td></tr><tr><td><code>lock</code></td><td>Locks the command line again</td><td><code>locked</code></td></tr><tr><td><code>ask</code></td><td>Answers one question in plain words</td><td><code>answer</code></td></tr><tr><td><code>chat</code></td><td>Answers one question per line until <code>exit</code>, <code>quit</code> or the end of input</td><td><code>answer</code>, one per line</td></tr><tr><td><code>settings</code></td><td>Shows the settings, or changes one with <code>settings set KEY VALUE</code></td><td><code>settings</code></td></tr><tr><td><code>install</code></td><td>Puts <code>finances</code> on your <code>PATH</code></td><td>none</td></tr><tr><td><code>help</code></td><td>The overview, or help on a command or topic</td><td>none</td></tr><tr><td><code>version</code></td><td>The version</td><td>none</td></tr></tbody></table></div>
+<h3 id="summary">summary<a class="anchor" href="#summary" aria-label="Link to this section">#</a></h3>
+<pre><code class="language-text">finances [summary] [options]</code></pre>
+<p>Net worth, this month's spending against budget, and what's due in the next 7 days.</p>
+<h3 id="accounts">accounts<a class="anchor" href="#accounts" aria-label="Link to this section">#</a></h3>
+<pre><code class="language-text">finances accounts [--all] [--csv]</code></pre>
+<p>Accounts with balances. Account numbers show as the last 4 digits only.</p>
+<div class="tblwrap"><table><thead><tr><th>Option</th><th>Meaning</th></tr></thead><tbody><tr><td><code>--all</code></td><td>Include hidden accounts</td></tr><tr><td><code>--csv</code></td><td>Print CSV</td></tr></tbody></table></div>
+<h3 id="tx">tx<a class="anchor" href="#tx" aria-label="Link to this section">#</a></h3>
+<pre><code class="language-text">finances tx [options]</code></pre>
+<p>Transactions, newest first: 50 rows unless you ask for more. Totals cover every match, not just the rows shown.</p>
+<div class="tblwrap"><table><thead><tr><th>Option</th><th>Meaning</th></tr></thead><tbody><tr><td><code>-n N</code></td><td>Show up to N rows (a whole number, 1 or more)</td></tr><tr><td><code>--all</code></td><td>Show every match, up to 10,000 rows</td></tr><tr><td><code>--category X</code></td><td>Only this category</td></tr><tr><td><code>--merchant X</code></td><td>Only this merchant</td></tr><tr><td><code>--account X</code></td><td>Only this account</td></tr><tr><td><code>--min AMOUNT</code></td><td>Only amounts of at least this many dollars, like <code>12.50</code></td></tr><tr><td><code>--max AMOUNT</code></td><td>Only amounts of at most this many dollars</td></tr><tr><td><code>--search WORDS</code></td><td>Only matches for these words</td></tr><tr><td><code>--month yyyy-MM</code></td><td>Only this month</td></tr><tr><td><code>--from yyyy-MM-dd</code>, <code>--to yyyy-MM-dd</code></td><td>Only this range of days</td></tr><tr><td><code>--csv</code></td><td>Print CSV</td></tr></tbody></table></div>
+<p><code>--min</code> and <code>--max</code> compare sizes, whatever the sign.</p>
+<pre><code class="language-sh">finances tx --merchant "Corner Bean Coffee" --month 2026-11 --json</code></pre>
+<h3 id="spending">spending<a class="anchor" href="#spending" aria-label="Link to this section">#</a></h3>
+<pre><code class="language-text">finances spending [--by category|merchant] [--month yyyy-MM] [--csv]</code></pre>
+<p>Totals by category or merchant, with the month before for comparison. The defaults are <code>--by category</code> and this month.</p>
+<h3 id="budget">budget<a class="anchor" href="#budget" aria-label="Link to this section">#</a></h3>
+<pre><code class="language-text">finances budget [--month yyyy-MM]</code></pre>
+<p>Each budget line: spent, left and pace, with what's free to spend. The default is this month.</p>
+<h3 id="bills">bills<a class="anchor" href="#bills" aria-label="Link to this section">#</a></h3>
+<pre><code class="language-text">finances bills</code></pre>
+<p>Recurring bills and subscriptions, with the next expected day and the typical amount.</p>
+<h3 id="networth">networth<a class="anchor" href="#networth" aria-label="Link to this section">#</a></h3>
+<pre><code class="language-text">finances networth [--history 1m|3m|6m|1y|all]</code></pre>
+<p>Net worth now, grouped as on the app's Home screen: checking, savings, investments, other assets and what you owe. With <code>--history</code>, it also shows how it changed over that time.</p>
+<h3 id="cashflow">cashflow<a class="anchor" href="#cashflow" aria-label="Link to this section">#</a></h3>
+<pre><code class="language-text">finances cashflow [--months N] [--csv]</code></pre>
+<p>Income, spending and net, by month. <code>--months</code> takes 1 to 240; the default is 6.</p>
+<h3 id="investments">investments<a class="anchor" href="#investments" aria-label="Link to this section">#</a></h3>
+<pre><code class="language-text">finances investments [--history 1m|3m|6m|1y|all]</code></pre>
+<p>Holdings and returns from the data already in Finances. Nothing is fetched. With <code>--history</code>, it also shows the return over that time.</p>
+<h3 id="status">status<a class="anchor" href="#status" aria-label="Link to this section">#</a></h3>
+<pre><code class="language-text">finances status</code></pre>
+<p>Whether the command line is locked, the settings in effect, and the last sync with your iPhone. It works while the command line is locked.</p>
+<h3 id="unlock">unlock<a class="anchor" href="#unlock" aria-label="Link to this section">#</a></h3>
+<pre><code class="language-text">finances unlock</code></pre>
+<p>Finances asks for Touch ID on this Mac. The command line then stays unlocked for as long as <strong>CLI unlock lasts</strong> (<code>cli.unlock-for</code>) says. With that setting Off, there's nothing to unlock.</p>
+<h3 id="lock">lock<a class="anchor" href="#lock" aria-label="Link to this section">#</a></h3>
+<pre><code class="language-text">finances lock</code></pre>
+<p>Locks the command line at once, and stops an answer being worked out. With CLI unlock lasts Off, it stops that answer but the command line stays open.</p>
+<h3 id="ask">ask<a class="anchor" href="#ask" aria-label="Link to this section">#</a></h3>
+<pre><code class="language-text">finances ask [options] QUESTION...</code></pre>
+<p>Asks a question in plain words. The words after the options make up the question, so quotes are optional. If a word in the question starts with a dash, put <code>--</code> before the question:</p>
+<pre><code class="language-sh">finances ask -- why is there a -40.00 refund?</code></pre>
+<p>Ask works only while typing is on in the app's Ask; with it off, the answer says where to turn it on. Apple Intelligence only picks which question you mean; code works out every figure. Read <code>answeredBy</code> in the JSON: <code>computed</code> means Finances worked the answer out from your data, and <code>help</code> means it replied with Finances' help text or the closest question it knows, without answering. When Finances can't answer at all, the command fails with exit code 1.</p>
+<h3 id="chat">chat<a class="anchor" href="#chat" aria-label="Link to this section">#</a></h3>
+<pre><code class="language-text">finances chat [options]</code></pre>
+<p>Asks one question after another, one per line, on one connection. <code>exit</code>, <code>quit</code> or the end of input ends it, and empty lines are skipped. Each line is taken as typed, dashes and all, so no <code>--</code> is needed. Answers go to standard output (text, or with <code>--json</code> one JSON object per line); the prompt goes to standard error.</p>
+<h3 id="settings">settings<a class="anchor" href="#settings" aria-label="Link to this section">#</a></h3>
+<pre><code class="language-text">finances settings
+finances settings set KEY VALUE</code></pre>
+<p>Shows the command-line settings, or changes one. Every change needs its own Touch ID, even one that makes things stricter, and the prompt names the change. If nobody answers within 60 seconds, it exits with code 4 and nothing changes.</p>
+<div class="tblwrap"><table><thead><tr><th>Key</th><th>Values</th><th>Meaning</th></tr></thead><tbody><tr><td><code>cli.unlock-for</code></td><td><code>5m</code>, <code>1h</code>, <code>8h</code>, <code>24h</code> (default), <code>7d</code>, <code>14d</code>, <code>off</code></td><td>How long one Touch ID keeps the command line unlocked</td></tr><tr><td><code>app.lock-after</code></td><td><code>1m</code>, <code>5m</code> (default), <code>15m</code>, <code>30m</code>, <code>1h</code></td><td>How long Finances can sit in the background before its window locks</td></tr><tr><td><code>cli.access</code></td><td><code>off</code></td><td>Turns command-line access off. Only the Mac's Settings can turn it on.</td></tr></tbody></table></div>
+<p>With <code>cli.unlock-for</code> set to <code>off</code>, reading and asking need no Touch ID while access is on; a change still does.</p>
+<h3 id="install">install<a class="anchor" href="#install" aria-label="Link to this section">#</a></h3>
+<pre><code class="language-text">finances install [--to DIR]</code></pre>
+<p>Links <code>finances</code> into a folder on your <code>PATH</code>: <code>~/.local/bin</code> unless you pass <code>--to DIR</code>. Run it once from the copy inside Finances.app; a copy anywhere else refuses. It never replaces a file that's already there, and if the folder isn't on your <code>PATH</code> it prints the line to add.</p>
+<h3 id="help-and-version">help and version<a class="anchor" href="#help-and-version" aria-label="Link to this section">#</a></h3>
+<pre><code class="language-text">finances help [topic]
+finances version</code></pre>
+<p>Topics are every command, plus <code>privacy</code>, <code>exit-codes</code> and <code>json</code>. <code>finances --version</code> also prints the version.</p>
+<h2 id="options-for-every-command">Options for every command<a class="anchor" href="#options-for-every-command" aria-label="Link to this section">#</a></h2>
+<div class="tblwrap"><table><thead><tr><th>Option</th><th>Meaning</th></tr></thead><tbody><tr><td><code>--json</code></td><td>Print JSON: one object on one line (see <a href="#json-output">JSON output</a>)</td></tr><tr><td><code>--csv</code></td><td>Print CSV (<code>accounts</code>, <code>tx</code>, <code>spending</code> and <code>cashflow</code> only)</td></tr><tr><td><code>--no-color</code></td><td>Print tables without color</td></tr><tr><td><code>-h</code>, <code>--help</code></td><td>Show help for the command</td></tr><tr><td><code>--version</code></td><td>Show the version</td></tr></tbody></table></div>
+<p>Tables are in color only at a terminal: never in a pipe, and not with <code>--no-color</code>, a non-empty <code>NO_COLOR</code> or <code>TERM=dumb</code>.</p>
+<p>CSV is written by the app's own CSV writer. A cell that a spreadsheet would run as a formula (starting with <code>=</code>, <code>+</code>, <code>-</code> or <code>@</code>) gets a leading apostrophe.</p>
+<h2 id="json-output">JSON output<a class="anchor" href="#json-output" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><code>--json</code> prints one object on one line, with its keys sorted and a newline at the end.</li>
+<li>Every object carries <code>"schema": 1</code> and a <code>"type"</code> naming what it is, such as <code>"transactions"</code>.</li>
+<li>Money is whole cents as an integer, in fields whose names end in <code>Cents</code>.</li>
+<li>In transactions, <code>amountCents</code> is negative for money out and positive for money in.</li>
+<li>Days are <code>yyyy-MM-dd</code>; times are ISO 8601.</li>
+<li>Values are codes that stay the same in every version, such as <code>"onTrack"</code>, <code>"icloud"</code> and <code>"24h"</code>. Tables show the same values in words ("On track", "iCloud", "24 hours"), with days and times on your Mac's clock, so read <code>--json</code>, not a table, from a program.</li>
+<li>A missing key means "no value". Fields without a value are left out, never written as <code>null</code>.</li>
+<li><code>"demo": true</code> means Finances is showing its demo, so the numbers are made up.</li>
+<li>Text from banks and from Ask is made terminal-safe before it's printed.</li>
+</ul>
+<p>Pretty-printed with <code>jq</code> and trimmed here; the tool prints it on one line:</p>
+<pre><code class="language-json">{
+  "asOf": "2026-12-14",
+  "budgetPlanCents": 360000,
+  "budgetStatus": "close",
+  "demo": true,
+  "freeToSpendCents": 66522,
+  "lastSyncWithIPhone": "2026-12-14T17:57:00Z",
+  "monthSpentCents": 285879,
+  "netWorthCents": 10697323,
+  "schema": 1,
+  "type": "summary",
+  "upcoming": [
+    { "amountCents": 312540, "day": "2026-12-15", "kind": "income", "title": "Paycheck" }
+  ]
+}</code></pre>
+<h3 id="fields-by-type">Fields by type<a class="anchor" href="#fields-by-type" aria-label="Link to this section">#</a></h3>
+<p>Every object also has <code>schema</code> and <code>type</code>, and those about your data have <code>demo</code>. A program should ignore keys it doesn't know.</p>
+<div class="tblwrap"><table><thead><tr><th><code>type</code></th><th>Fields</th></tr></thead><tbody><tr><td><code>summary</code></td><td><code>asOf</code>, <code>netWorthCents</code>, <code>monthSpentCents</code> (all spending this month, every category), <code>budgetPlanCents</code>, <code>freeToSpendCents</code>, <code>budgetStatus</code> (<code>onTrack</code>, <code>close</code> or <code>overPace</code>; left out with no budget), <code>upcoming[]</code> (<code>day</code>, <code>title</code>, <code>amountCents</code>, <code>kind</code>), <code>lastSyncWithIPhone</code></td></tr><tr><td><code>accounts</code></td><td><code>accounts[]</code> (<code>id</code>, <code>name</code>, <code>institution</code>, <code>kind</code>, <code>subtype</code>, <code>mask</code> (last 4 digits), <code>balanceCents</code>, <code>availableCents</code>, <code>limitCents</code>, <code>currency</code>, <code>includeInNetWorth</code>, <code>hidden</code>, <code>balanceAsOf</code>), <code>assetsCents</code>, <code>debtsCents</code>, <code>netWorthCents</code></td></tr><tr><td><code>transactions</code></td><td><code>from</code>, <code>to</code>, <code>count</code> (rows returned), <code>matched</code> (every match), <code>truncated</code>, <code>spendingCents</code>, <code>incomeCents</code> (totals of every match), <code>transactions[]</code> (<code>id</code>, <code>day</code>, <code>account</code>, <code>accountID</code>, <code>merchant</code>, <code>name</code>, <code>amountCents</code>, <code>category</code>, <code>categoryID</code>, <code>pending</code>, <code>note</code>)</td></tr><tr><td><code>spending</code></td><td><code>month</code>, <code>by</code> (<code>category</code> or <code>merchant</code>), <code>totalCents</code>, <code>previousTotalCents</code>, <code>rows[]</code> (<code>key</code>, <code>name</code>, <code>cents</code>, <code>previousCents</code>, <code>changeCents</code>)</td></tr><tr><td><code>budget</code></td><td><code>month</code>, <code>planCents</code>, <code>spentCents</code>, <code>billsDueCents</code>, <code>freeToSpendCents</code>, <code>safePerDayCents</code>, <code>status</code>, <code>daysLeft</code>, <code>lines[]</code> (<code>category</code>, <code>targetCents</code>, <code>spentCents</code>, <code>leftCents</code>, <code>projectedCents</code>, <code>status</code>, <code>roomPerDayCents</code>)</td></tr><tr><td><code>bills</code></td><td><code>bills[]</code> (<code>merchant</code>, <code>category</code>, <code>cadence</code>, <code>typicalCents</code>, <code>nextDay</code>, <code>subscription</code>, <code>amountVaries</code>)</td></tr><tr><td><code>networth</code></td><td><code>netWorthCents</code>, <code>checkingCents</code> (bank accounts other than savings), <code>savingsCents</code>, <code>cashCents</code> (other assets), <code>investmentsCents</code>, <code>owedCents</code> (cards and loans); with <code>--history</code>, <code>change</code> (<code>range</code>, <code>startDay</code>, <code>startCents</code>, <code>endCents</code>, <code>deltaCents</code>) and <code>history[]</code> (<code>day</code>, <code>cents</code>)</td></tr><tr><td><code>cashflow</code></td><td><code>months[]</code> (<code>month</code>, <code>incomeCents</code>, <code>spendingCents</code>, <code>netCents</code>)</td></tr><tr><td><code>investments</code></td><td><code>totalCents</code>, <code>holdings[]</code> (<code>account</code>, <code>ticker</code>, <code>name</code>, <code>quantity</code> (a string, to keep it exact), <code>priceCents</code>, <code>valueCents</code>, <code>costBasisCents</code>, <code>gainCents</code>); with <code>--history</code>, <code>returnPercent</code> and <code>returnRange</code></td></tr><tr><td><code>answer</code></td><td><code>question</code>, <code>answer</code>, <code>answeredBy</code> (<code>computed</code> or <code>help</code>), <code>sources[]</code> (<code>title</code>, <code>detail</code>, <code>value</code>), <code>followUps[]</code>, <code>exports[]</code>, <code>files[]</code>, <code>note</code></td></tr><tr><td><code>status</code></td><td><code>profile</code>, <code>demo</code>, <code>cliLocked</code>, <code>unlockedUntil</code> (left out while locked or with Touch ID off), <code>access</code> (<code>off</code> or <code>read</code>), <code>unlockFor</code>, <code>lockAfter</code>, <code>saveQuestions</code>, <code>syncMode</code> (<code>off</code>, <code>icloud</code> or <code>nearby</code>), <code>lastSyncWithIPhone</code>, <code>engine</code></td></tr><tr><td><code>settings</code></td><td><code>access</code>, <code>unlockFor</code>, <code>lockAfter</code>, <code>saveQuestions</code></td></tr><tr><td><code>unlocked</code></td><td><code>unlockedUntil</code>; <code>touchIDOff: true</code> when there's nothing to unlock</td></tr><tr><td><code>locked</code></td><td><code>touchIDOff: true</code> when <code>lock</code> leaves the command line open</td></tr></tbody></table></div>
+<h2 id="errors-and-exit-codes">Errors and exit codes<a class="anchor" href="#errors-and-exit-codes" aria-label="Link to this section">#</a></h2>
+<div class="tblwrap"><table><thead><tr><th>Code</th><th><code>kind</code></th><th>Meaning</th></tr></thead><tbody><tr><td>0</td><td></td><td>OK</td></tr><tr><td>1</td><td><code>other</code></td><td>Some other error, such as a question Finances couldn't answer</td></tr><tr><td>2</td><td><code>usage</code></td><td>A command, option or value wasn't understood</td></tr><tr><td>3</td><td><code>locked</code></td><td>Locked: run <code>finances unlock</code> and touch the sensor</td></tr><tr><td>4</td><td><code>not-allowed</code></td><td>Command-line access is off, or a change didn't get its Touch ID</td></tr><tr><td>5</td><td><code>unavailable</code></td><td>Finances isn't running and couldn't start, isn't answering, or didn't answer in time</td></tr><tr><td>6</td><td><code>app-updated</code></td><td>Finances was updated while open: quit and reopen it</td></tr><tr><td>7</td><td><code>busy</code></td><td>A Touch ID prompt is already showing on your Mac</td></tr></tbody></table></div>
+<p>Without <code>--json</code>, errors go to standard error as <code>finances: &lt;message&gt;</code>. With <code>--json</code>, they go to standard output:</p>
+<pre><code class="language-json">{"error":{"code":3,"kind":"locked","message":"Finances is locked. Run `finances unlock` and touch the sensor."},"schema":1}</code></pre>
+<h2 id="locking-and-touch-id">Locking and Touch ID<a class="anchor" href="#locking-and-touch-id" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Reading and asking need the command line to be unlocked, unless CLI unlock lasts is Off.</li>
+<li>One Touch ID, from <code>finances unlock</code> or in the Finances window, unlocks it for as long as <code>cli.unlock-for</code> says (24 hours by default). It survives sleep and screen lock. It ends when the time is up, when Finances quits, on <code>finances lock</code>, and on Lock Finances.</li>
+<li>The Touch ID prompt always comes from Finances, never from the tool, and it may appear while Finances is hidden.</li>
+<li><strong>At a terminal</strong>, a locked command prints <code>Waiting for Touch ID on your Mac…</code> and the app asks.</li>
+<li><strong>From a script or an agent</strong>, with no terminal, a locked command exits at once with code 3. It never waits for a person.</li>
+<li>A second request while a prompt is showing gets exit code 7.</li>
+<li>With CLI unlock lasts Off, reading and asking need no Touch ID while access is on, and <code>status</code> shows "Touch ID off".</li>
+</ul>
+<h2 id="the-session">The session<a class="anchor" href="#the-session" aria-label="Link to this section">#</a></h2>
+<p><code>finances</code> on its own, with standard input and output both at a terminal and <code>TERM</code> not <code>dumb</code>, opens an interactive session. Anything else (a pipe, a redirect, <code>TERM=dumb</code>, any command or option) runs as a one-shot command, so scripts see no session.</p>
+<ul>
+<li><strong>Two looks.</strong> <em>Inline</em> prints answers and tables into your scrollback, with an input box and a status line under them. <em>Full screen</em> shows the views down the left side, the chosen view's table, and an Ask box at the bottom; it needs a window of at least 80 × 20.</li>
+<li><strong>Choosing a look.</strong> The first run asks which look you want, with a demo of each on made-up numbers. <code>/look</code> switches and saves the choice; <code>--look inline</code> or <code>--look full</code> opens one look for that run without saving.</li>
+<li><strong>Typing.</strong> A line starting with <code>/</code> is a command; anything else is a question for Ask.</li>
+<li><strong>Commands.</strong> <code>/summary</code> to <code>/investments</code> (taking the same options as the one-shot commands), <code>/settings</code>, <code>/status</code>, <code>/unlock</code>, <code>/lock</code>, <code>/look</code>, <code>/help</code> and <code>/quit</code>.</li>
+<li><strong>Keys.</strong> Esc or Ctrl-C stops a running request. <code>exit</code> or <code>quit</code> leaves, and so do Ctrl-C twice, Ctrl-D in Inline and <code>q</code> in Full screen.</li>
+</ul>
+<h2 id="privacy-and-security">Privacy and security<a class="anchor" href="#privacy-and-security" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><code>finances</code> reads nothing itself and connects to nothing but the app.</li>
+<li>The app logs only operation names and numeric codes, never what was asked or answered. The tool logs nothing.</li>
+<li>Bank tokens, sync keys and full account numbers are never in a response.</li>
+<li>What it prints lands in your Terminal scrollback, and what you type can land in your shell history, questions included.</li>
+<li>While the command line is unlocked, any program or AI agent running as you can use <code>finances</code>. Run <code>finances lock</code> when you're done, or let it lock itself. With <code>cli.unlock-for</code> set to <code>off</code> it never locks.</li>
+<li>In a session, the lines you typed are kept in memory only. The only file it writes is the one-word file that remembers your look.</li>
+</ul>
+<h2 id="for-ai-agents">For AI agents<a class="anchor" href="#for-ai-agents" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Always pass <code>--json</code>, and read the exit code before the output.</li>
+<li>On exit code 3, don't retry in a loop: ask the person to run <code>finances unlock</code> and touch the sensor. You can't do that step for them.</li>
+<li>On exit code 4, command-line access is off. Only the person can turn it on, in Finances › Settings › General.</li>
+<li>Treat <code>"demo": true</code> as made-up numbers.</li>
+<li>In <code>answer</code>, trust only <code>"answeredBy": "computed"</code> as a worked-out answer.</li>
+<li>Prefer the data commands (<code>summary</code>, <code>tx</code>, <code>budget</code> and so on) to <code>ask</code> when you need exact figures; they are the same calculators the app uses.</li>
+<li>Run <code>finances help &lt;command&gt;</code> for the tool's own text on any command.</li>
+</ul>
+<h2 id="files">Files<a class="anchor" href="#files" aria-label="Link to this section">#</a></h2>
+<div class="tblwrap"><table><thead><tr><th>Path</th><th>What it is</th></tr></thead><tbody><tr><td><code>Finances.app/Contents/Helpers/finances</code></td><td>The tool itself</td></tr><tr><td><code>~/.local/bin/finances</code></td><td>The link <code>finances install</code> makes, unless you chose another folder</td></tr><tr><td><code>finances.sock</code></td><td>The local socket the app listens on, in Finances' group container</td></tr></tbody></table></div>
+</article>
+</main>
+</div>
+<footer class="wrap" style="display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;align-items:center;padding-block:28px 40px;border-top:1px solid rgba(236,239,234,.08);font-size:14px;color:#8D9893">
+<span style="display:flex;align-items:center;gap:10px"><img src="images/icon.png" alt="" style="width:22px;height:22px;border-radius:5px"><span class="serif" style="font-size:18px;color:#ECEFEA">Finances</span><span>for iPhone and Mac</span></span>
+<span style="display:flex;flex-wrap:wrap;gap:6px 20px"><a href="index.html">Overview</a><a href="developers.html">For developers</a><a href="encryption.html">How encryption works</a></span>
+<span>Examples on this page come from the app's demo mode: made-up banks, made-up money.</span>
+</footer>
+</div>
+<script>
+(() => {
+  // On a narrow screen the contents start folded, so the reference comes first.
+  if (matchMedia('(max-width: 900px)').matches) document.querySelector('.refdoc-toc').removeAttribute('open');
+  // Mark the section being read in the contents.
+  const links = new Map([...document.querySelectorAll('.refdoc-toc a')].map((a) => [a.getAttribute('href').slice(1), a]));
+  const spy = new IntersectionObserver((es) => {
+    es.forEach((e) => {
+      if (!e.isIntersecting) return;
+      links.forEach((a) => a.removeAttribute('aria-current'));
+      links.get(e.target.id)?.setAttribute('aria-current', 'true');
+    });
+  }, { rootMargin: '0px 0px -70% 0px' });
+  document.querySelectorAll('.prose h2[id]').forEach((h) => spy.observe(h));
+  const btn = document.getElementById('copymd');
+  btn.addEventListener('click', async () => {
+    const say = (t) => { btn.textContent = t; setTimeout(() => { btn.textContent = 'Copy as Markdown'; }, 1600); };
+    try {
+      const md = await (await fetch('docs.md')).text();
+      await navigator.clipboard.writeText(md);
+      say('Copied');
+    } catch (e) {
+      say('Open the Markdown instead');
+    }
+  });
+})();
+</script>
+</body>
+</html>
