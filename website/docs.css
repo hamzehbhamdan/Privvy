@@ -180,7 +180,7 @@ kbd{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:.85em;
 .layers{max-width:980px}
 .lyr{border-radius:24px;padding:24px clamp(18px,3vw,28px)}
 .lyr h3{margin:0;font-size:19px;font-weight:600}.lyr p{margin:8px 0 0;font-size:15.5px;line-height:1.55}
-.lyr.outer{background:#fff;box-shadow:0 1px 2px rgba(41,44,51,.06),0 10px 30px -16px rgba(41,44,51,.2)}.lyr.outer>p{color:#55585F}
+.lyr.outer{background:#151C19;box-shadow:inset 0 0 0 1px rgba(236,239,234,.08)}.lyr.outer>p{color:#AAB5AF}
 .lyr.inner{margin-top:20px;background:#487265;color:#fff}.lyr.inner>p{color:#E4EEEA}.lyr.inner .tag{color:#CFE3DA}
 .lyr.core{margin-top:18px;background:#F7F6F5;color:#292C33;text-align:center;padding:16px;border-radius:16px}
 
@@ -193,6 +193,47 @@ kbd{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:.85em;
 
 .rkey .rk{margin:18px 0 16px;padding:16px 18px;border-radius:14px;background:#F7F6F5;font-size:clamp(14px,1.5vw,17px);line-height:1.7;letter-spacing:.02em;color:#292C33;overflow-wrap:anywhere;box-shadow:inset 0 0 0 1px #E6E3DF}
 .rkey .rk b{color:#487265;font-weight:700}.rkey .rk .rksum{color:#8D8F96}
+
+/* Where it goes: what Apple sees, inside the middle box */
+.flow .node.mid{flex-grow:1.6}
+.seen{list-style:none;margin:14px 0 0;padding:12px 0 0;border-top:1px solid rgba(255,255,255,.22);display:grid;gap:8px}
+.seen li{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45;color:#E4EEEA}
+.seen svg{flex:none;margin-top:1px;color:#CFE3DA}.flow .node .seen b{display:inline;font-size:inherit;color:#fff;font-weight:600}
+#where .flow{align-items:center}
+
+/* The keys, drawn on the devices that hold them */
+.keymap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 24px;max-width:980px}
+.kdev{display:flex;flex-direction:column;gap:10px;background:#fff;border-radius:22px;padding:22px 24px 24px;box-shadow:0 1px 2px rgba(41,44,51,.06),0 10px 30px -16px rgba(41,44,51,.2)}
+.kname{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;margin-bottom:4px}
+.kname b{font-size:19px;font-weight:600}.kname span{font-size:12.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#487265}
+.key{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:14px;background:#EEF3F1}
+.key svg{flex:none;color:#487265;margin-top:1px}
+.key b{display:block;font-size:15.5px;font-weight:600}.key span{display:block;color:#55585F;font-size:14.5px;line-height:1.45;margin-top:2px}
+.key.off{background:none;box-shadow:inset 0 0 0 1px #E6E3DF}.key.off svg{color:#8D8F96}.key.off b{color:#55585F}
+.kshared{grid-column:1/-1;position:relative;display:flex;align-items:center;gap:14px;padding:18px 24px;border-radius:18px;background:#487265;color:#fff}
+.kshared svg{flex:none}.kshared b{display:block;font-size:17px;font-weight:600}.kshared span{display:block;color:#E4EEEA;font-size:15px;line-height:1.45;margin-top:2px}
+.kshared::before,.kshared::after{content:"";position:absolute;bottom:100%;width:2px;height:20px;background:#487265}
+.kshared::before{left:calc(25% - 7px)}.kshared::after{left:calc(75% + 5px)}
+@media (max-width:760px){.keymap{grid-template-columns:minmax(0,1fr)}.kshared::after{display:none}.kshared::before{left:calc(50% - 1px)}}
+.rekey{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px 40px;align-items:center;max-width:980px;margin-top:48px;padding-top:40px;border-top:1px solid #E6E3DF}
+.rekey h3{margin:0;font-size:21px;font-weight:600}.rekey p{margin:10px 0 0;color:#55585F;font-size:15.5px;line-height:1.6}
+.rekey .epochs .ep{flex-basis:150px}.rekey .epochs .arr{flex-basis:112px;white-space:nowrap}
+@media (max-width:880px){.rekey{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){.rekey .epochs .arr{flex-basis:100%}}
+.light .epochs .ep{background:#fff;box-shadow:0 1px 2px rgba(41,44,51,.06),0 10px 30px -16px rgba(41,44,51,.2)}
+.light .epochs .ep p{color:#55585F}.light .epochs .ep.on{background:#E8F0EC;box-shadow:inset 0 0 0 1.5px #487265}
+.light .epochs .arr{color:#487265}
+
+/* iCloud or Nearby */
+.ways{margin-bottom:28px}.ways button{font-size:15px;padding:9px 24px}
+.waylead{max-width:720px;margin:0 0 24px;color:#AAB5AF;font-size:17px;line-height:1.6}
+.way[hidden]{display:none}
+
+/* The other locks: three lines, not cards */
+.locks{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:28px 40px}
+.locks li{display:flex;flex-direction:column;gap:6px;padding-top:22px;border-top:1px solid rgba(236,239,234,.1)}
+.locks .ic{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#24312B;color:#9DCBB6;margin-bottom:8px}
+.locks b{font-size:17.5px;font-weight:600}.locks li>span:last-child{color:#AAB5AF;font-size:15.5px;line-height:1.55}
 
 @media (prefers-reduced-motion:reduce){.tw .cur,.jline i{animation:none!important}.jline.right i{left:calc(100% - 8px)}.jline.both i{left:50%}}
 

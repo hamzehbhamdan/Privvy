@@ -35,7 +35,6 @@
 <div class="cta"><a class="btn" href="#join">Follow a pairing</a><a class="btn ghost" href="#parts">The building blocks</a></div>
 <div class="facts">
 <div class="fact"><b>Encrypted before it leaves</b><span>Each copy is sealed on the device that sends it.</span></div>
-<div class="fact"><b>Keys stay put</b><span>In each device's Keychain, never synced and never shown.</span></div>
 <div class="fact"><b>Post-quantum key exchange</b><span>X-Wing: ML-KEM-768 together with X25519.</span></div>
 <div class="fact"><b>Apple can't read it</b><span>With or without Advanced Data Protection.</span></div>
 </div>
@@ -46,38 +45,20 @@
 <div class="wrap">
 <div class="head">
 <h2 class="serif">Two devices, and nothing in between that can read.</h2>
-<p>Your iPhone talks to your banks through Plaid and works out every number. Your Mac gets a copy, through iCloud or straight over your local network, and you choose which in Settings › Sync.</p>
+<p>Your iPhone talks to your banks through Plaid and works out every number. Your Mac gets a copy, through iCloud or straight over your local network.</p>
 </div>
 <div class="flow light-flow" aria-label="Where your data goes when you sync">
-<div class="node"><b>Your iPhone</b><p>Holds the bank links, so it's the main device: the only one that adds or removes devices.</p></div>
+<div class="node"><b>Your iPhone</b><p>Holds the bank links, so it's the main device: the only one that adds or removes devices. Bank links and keys are never synced.</p></div>
 <div class="arr"><span>sealed</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"></path></svg></div>
-<div class="node on"><b>iCloud or Nearby</b><p>iCloud keeps sealed bundles in your private database. Nearby goes direct, inside two layers of encryption.</p></div>
+<div class="node on mid"><b>iCloud or Nearby</b><p>iCloud keeps sealed bundles in your private database. Nearby goes straight across your network.</p>
+<ul class="seen">
+<li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg><span><b>Apple sees</b> that records exist, their sizes and when they change.</span></li>
+<li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7c2 0 3.7.7 5.1 1.6M22 12s-3.6 7-10 7c-2 0-3.7-.7-5.1-1.6"></path><path d="M3 3l18 18"></path></svg><span><b>Not what's inside:</b> transactions, balances, accounts, budgets.</span></li>
+</ul>
+</div>
 <div class="arr"><span>sealed</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"></path></svg></div>
 <div class="node"><b>Your Mac</b><p>Opens it with the group's key. Edits you make on the Mac come back the same way.</p></div>
 </div>
-<div class="grid3" style="margin-top:28px">
-<div class="lcard"><h3>What Apple can see</h3><p>That records exist, how many there are, their sizes and when they change. Record names use a random device ID that says nothing about the device.</p></div>
-<div class="lcard"><h3>What it can't</h3><p>Everything inside: transactions, balances, accounts, categories, notes, budgets and rules. The app says it plainly: <q>Encrypted on your devices with a key only your devices have. Apple can't read it.</q></p></div>
-<div class="lcard"><h3>What never syncs</h3><p>Your Plaid keys, the banks' access tokens, sync cursors and every key. Tokens leave the iPhone only if you turn on the recovery key, and then sealed to it alone.</p></div>
-</div>
-</div>
-</section>
-
-<section id="keys" class="band tight">
-<div class="wrap">
-<div class="head">
-<h2 class="serif">The keys, and where they live.</h2>
-<p>The keys a device holds stay in its Keychain, readable after the first unlock and only on that device. None is ever synced through iCloud Keychain, written to a file or logged.</p>
-</div>
-<div class="grid3">
-<div class="card"><span class="tag">Each device</span><h3>Device key</h3><p>An X-Wing key pair: ML-KEM-768 and X25519 together. What's sealed to this device, like a new sync key, opens only with its private half, which never leaves it.</p></div>
-<div class="card"><span class="tag">Each device</span><h3>Device ID</h3><p>16 random bytes that name the device in the group. They never reveal its name, its model or anything else about it.</p></div>
-<div class="card"><span class="tag">Main device only</span><h3>Signing key</h3><p>ML-DSA-65 and Ed25519. Every change to who's in the group is signed with both, and a device accepts it only if both signatures check out.</p></div>
-<div class="card"><span class="tag">The group</span><h3>Sync key</h3><p>32 random bytes that every device in the group shares and nobody ever sees. Each iCloud bundle's key, and the keys for Nearby, are derived from it.</p></div>
-<div class="card"><span class="tag">Once</span><h3>Join secret</h3><p>32 random bytes in the pairing code. It's kept only in memory, works for one connection, and is erased after use or after 2 minutes.</p></div>
-<div class="card"><span class="tag">Optional</span><h3>Recovery key</h3><p>Shown once, for you to write down. Your devices keep only its public half, so it can seal things they can't open.</p></div>
-</div>
-<p class="note">The group's devices share a number called the <b>epoch</b>. It goes up each time the sync key is replaced, and says which key sealed what.</p>
 </div>
 </section>
 
@@ -103,12 +84,51 @@
 </div>
 </section>
 
-<section id="icloud" class="band tight">
+<section id="keys" class="band tight light">
 <div class="wrap">
 <div class="head">
-<h2 class="serif">What goes to iCloud.</h2>
-<p>Each device uploads its data as one bundle, sealed with AES-256-GCM under a key made for that bundle alone. Every piece is bound to the same 86-byte header, so changing any byte of it means nothing opens. Tap a field:</p>
+<h2 class="serif">The keys, and where they live.</h2>
+<p>Each device keeps its keys in its own Keychain, on that device only. None is ever synced through iCloud Keychain, written to a file or logged.</p>
 </div>
+<div class="keymap" role="group" aria-label="The keys each device holds">
+<div class="kdev">
+<div class="kname"><b>Your iPhone</b><span>The main device</span></div>
+<div class="key"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"></circle><path d="M10.9 12.1L20 3M16 7l3 3M14 9l2 2"></path></svg><div><b>Device key</b><span>Its own. What's sealed to the iPhone opens only there.</span></div></div>
+<div class="key"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg><div><b>Signing key</b><span>Signs every change to who's in the group.</span></div></div>
+</div>
+<div class="kdev">
+<div class="kname"><b>Your Mac</b><span>Joined with one scan</span></div>
+<div class="key"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"></circle><path d="M10.9 12.1L20 3M16 7l3 3M14 9l2 2"></path></svg><div><b>Device key</b><span>Its own. What's sealed to the Mac opens only there.</span></div></div>
+<div class="key off"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8 12.5l2.7 2.7L16 10"></path></svg><div><b>No signing key</b><span>It checks the iPhone's signatures instead.</span></div></div>
+</div>
+<div class="kshared"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"></circle><path d="M10.9 12.1L20 3M16 7l3 3M14 9l2 2"></path></svg><div><b>Sync key, shared by both</b><span>Never shown. Every iCloud bundle's key and every Nearby key comes from it.</span></div></div>
+</div>
+<div class="rekey">
+<div>
+<h3>Removing a device replaces the key.</h3>
+<p>Only the iPhone can remove one, and it asks first. It makes a new sync key at the next <b>epoch</b>, the number that says which key sealed what, and seals it to any device that stays. The removed one keeps what it already has and can't open anything new.</p>
+</div>
+<div class="epochs">
+<div class="ep"><span class="tag">Epoch 3</span><b>Sync key A</b><p>iPhone and Mac</p></div>
+<div class="arr"><span>remove the Mac</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"></path></svg></div>
+<div class="ep on"><span class="tag">Epoch 4</span><b>Sync key B</b><p>iPhone alone</p></div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="sync" class="band tight">
+<div class="wrap">
+<div class="head">
+<h2 class="serif">Two ways across.</h2>
+<p>You pick one in Settings › Sync. Either way, everything is sealed before it leaves the device.</p>
+</div>
+<div class="seg ways" role="tablist" aria-label="How your devices sync">
+<button type="button" role="tab" id="tab-icloud" aria-controls="icloud" aria-selected="true">iCloud</button>
+<button type="button" role="tab" id="tab-nearby" aria-controls="nearby" aria-selected="false" tabindex="-1">Nearby</button>
+</div>
+<div class="way" id="icloud" role="tabpanel" aria-labelledby="tab-icloud">
+<p class="waylead">Each device uploads its data as one bundle, sealed under a key made for that bundle alone, into encrypted fields of your private iCloud database. Every piece is bound to this 86-byte header, so changing any byte of it means nothing opens. Tap a field:</p>
 <div class="grid2" style="align-items:start">
 <div>
 <div class="hdr" id="hdr" role="group" aria-label="The 86-byte bundle header"></div>
@@ -116,57 +136,23 @@
 </div>
 <div class="card hdrinfo"><span class="tag" id="hdrsize"></span><h3 id="hdrname"></h3><p id="hdrtext" aria-live="polite"></p></div>
 </div>
-<div class="grid3" style="margin-top:20px">
-<div class="card"><h3>A fresh key for every bundle</h3><p>HKDF-SHA256 makes it from the sync key, 32 random bytes of salt, and the sender, epoch and upload number. No two bundles share a key, so nonces can never repeat.</p></div>
-<div class="card"><h3>Pieces stay in order</h3><p>A bundle is cut into up to 128 pieces. Each one's nonce and associated data hold its index and whether it's the last, so pieces can't be swapped, reordered, dropped or cut short.</p></div>
-<div class="card"><h3>The key is checked first</h3><p>The bundle's manifest carries a 32-byte commitment to the bundle's key, compared in constant time before anything is decrypted. A wrong key is refused, never tried.</p></div>
-<div class="card"><h3>No going back</h3><p>Each device remembers the newest upload it accepted from every other device and refuses anything older, so an old bundle can't be slipped back in, even by someone who can write to the database.</p></div>
-<div class="card"><h3>Then Apple's own layer</h3><p>The sealed bundle is stored in encrypted fields of the app's private iCloud database. That's a second layer; the first never depended on it.</p></div>
-<div class="card"><h3>Only what syncs</h3><p>A bundle never holds Plaid keys, tokens, cursors or any key. A sweep in the tests plants fake ones and scans every byte that leaves a device for them.</p></div>
 </div>
-</div>
-</section>
-
-<section id="nearby" class="band tight light">
-<div class="wrap">
-<div class="head">
-<h2 class="serif">Nearby: two layers, straight across.</h2>
-<p>With Nearby, your iPhone finds your Mac on the local network and sends to it directly. Nothing goes through iCloud.</p>
-</div>
+<div class="way" id="nearby" role="tabpanel" aria-labelledby="tab-nearby" hidden>
+<p class="waylead">Your iPhone finds your Mac on the local network and sends to it directly, inside two layers. Nothing goes through iCloud.</p>
 <div class="layers">
 <div class="lyr outer">
 <span class="tag">Outer layer</span>
 <h3>TLS keyed by the group</h3>
-<p>TLS 1.2 with one cipher suite only, ECDHE-PSK with ChaCha20-Poly1305, checked again after the handshake. The pre-shared key and the identity sent in the clear are both derived from the sync key and the epoch, and the name the Mac advertises is random for each epoch. A removed device can't connect after the next rekey.</p>
+<p>Its key comes from the sync key, so only devices in the group can connect, and a removed device can't after the next rekey.</p>
 <div class="lyr inner">
 <span class="tag">Inner layer, post-quantum</span>
 <h3>A fresh X-Wing key for every connection</h3>
-<p>Right after the handshake, the Mac sends a public key made for this connection alone and never stored. The iPhone seals a secret to it with HPKE and proves it belongs to the group with an HMAC. Both sides derive one key per direction, tied to this TLS session, both device IDs and the epoch. Every frame is then sealed with AES-256-GCM and numbered; one out of order drops the connection.</p>
+<p>Made for this connection alone and never stored. It adds the post-quantum key exchange that TLS 1.2 lacks, so a recording of the traffic stays unreadable even if a key leaks later.</p>
 <div class="lyr core"><b>Your data</b></div>
 </div>
 </div>
 </div>
-<p class="note">Why two layers: the system's networking can key TLS from a shared secret only in TLS 1.2, whose key exchange isn't post-quantum. The inner layer adds one, so a recording of the traffic stays unreadable even if a key leaks later.</p>
 </div>
-</section>
-
-<section id="remove" class="band tight">
-<div class="wrap">
-<div class="head">
-<h2 class="serif">Removing a device replaces the key.</h2>
-<p>Only the main device can remove one. It asks first: <q>Remove '<span class="mono">name</span>'? It won't get anything synced from now on. It keeps what it already has.</q></p>
-</div>
-<div class="epochs">
-<div class="ep"><span class="tag">Epoch 3</span><b>Sync key A</b><p>iPhone and Mac</p></div>
-<div class="arr"><span>rekey</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"></path></svg></div>
-<div class="ep on"><span class="tag">Epoch 4</span><b>Sync key B</b><p>iPhone alone</p></div>
-</div>
-<ol class="list" style="margin-top:28px;max-width:820px">
-<li>The main device makes a new sync key, at the next epoch, with the removed device left off the list.</li>
-<li>It seals the new key to each remaining device's public key, signs the new epoch with both signing keys, and sends it.</li>
-<li>Each device that accepts it drops the old key at once, ignores anything sealed under an older epoch, and uploads again under the new key.</li>
-</ol>
-<p class="note">Today Finances syncs one iPhone and one Mac, so removing the Mac makes a new key with no one to send it to, as above. The format allows up to eight devices, and then the new key goes to each one that stays.</p>
 </div>
 </section>
 
@@ -174,22 +160,17 @@
 <div class="wrap">
 <div class="head">
 <h2 class="serif">If you lose your iPhone.</h2>
-<p>Without the iPhone, nothing can open the copy in iCloud. That's the point, and it's also a risk. So there's an optional recovery key, off unless you turn it on, for iCloud sync only.</p>
+<p>Without the iPhone, nothing can open the copy in iCloud. That's the point, and it's also a risk, so there's an optional recovery key.</p>
 </div>
 <div class="grid2">
-<div>
 <ul class="list">
-<li>Turning it on makes a new X-Wing key pair on the iPhone. Its 32-byte seed <b>is</b> the recovery key, shown once as 13 groups of 4 characters and a 2-character checksum. You type the last group back to show you wrote it down.</li>
-<li>Your devices keep only its public half. Each time the sync key changes, the iPhone seals the new one to it and saves that to iCloud.</li>
-<li>While it's on, the banks' access tokens are sealed to it too, so a new iPhone can pick up your banks without linking them again. Your Plaid client ID and secret never leave the phone; you type them on the new one.</li>
-<li>On a new iPhone, Restore with recovery key opens the iCloud copy and makes that iPhone the main device of a new group.</li>
-<li>Turning it off or making a new one replaces the sync key, so an old recovery key stops working at once.</li>
+<li><b>Shown once.</b> Turn it on for iCloud sync and the iPhone shows the key for you to write down. Your devices keep only its public half.</li>
+<li><b>A new iPhone picks up where you were.</b> The key opens the iCloud copy and your banks, without linking them again. You type your Plaid client ID and secret on the new phone, since those never leave the old one.</li>
+<li><b>The trade.</b> Anyone with the key can read the iCloud copy, so keep it somewhere safe and offline. Turning it off or making a new one stops an old key working at once.</li>
 </ul>
-<p class="note">The trade, which the app also says: anyone with your recovery key can read the iCloud copy. Keep it somewhere safe, offline.</p>
-</div>
 <div class="lcard rkey">
 <h3>What one looks like</h3>
-<p>A key in the same format, worked out in your browser from random bytes, with its checksum. It opens nothing and goes nowhere.</p>
+<p>A made-up key in the same format, worked out in your browser. It opens nothing and goes nowhere.</p>
 <div class="rk mono" id="rk" aria-live="polite">····-····-····-····-····-····-····-····-····-····-····-····-····-··</div>
 <button type="button" class="btnx" id="rkbtn">Make another</button>
 <p class="note" id="rknote">The last group is the one you'd type back.</p>
@@ -204,14 +185,11 @@
 <h2 class="serif">The other locks.</h2>
 <p>Sync is only one way data could leave. These cover the rest.</p>
 </div>
-<div class="grid3">
-<div class="card"><h3>Face ID to open</h3><p>Finances asks for Face ID (Touch ID on a Mac) or your passcode when it opens and after five minutes away; on the Mac you pick how long. The app switcher shows a blur, not your numbers.</p></div>
-<div class="card"><h3>Files locked after a restart</h3><p>The database uses file protection that keeps it unreadable after a restart until you unlock the device once, while still letting sync run in the background.</p></div>
-<div class="card"><h3>Backups under your password</h3><p>A backup is encrypted with a key made from your password with PBKDF2-HMAC-SHA256, at least 600,000 rounds and a random salt, then AES-GCM. The file keeps the salt and round count, never the password.</p></div>
-<div class="card"><h3>A short list of addresses</h3><p>The app talks only to Plaid's servers, a public price source for your funds if you turn it on, and an Ollama model on your own Mac if you choose one. No analytics.</p></div>
-<div class="card"><h3>Quiet logs</h3><p>Merchants, amounts and IDs are marked private in the system log, and tokens and keys are never logged at all. Sync logs only counts, sizes and status words.</p></div>
-<div class="card"><h3>The command line, too</h3><p>On the Mac, <code>finances</code> reads only through the app, after a code-signature check and Touch ID. <a href="developers.html#protocol">How it decides who gets to ask</a>.</p></div>
-</div>
+<ul class="locks">
+<li><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9.5v1M15 9.5v1M12 9.5v3.5h-1M9.5 15.5a3.5 3.5 0 0 0 5 0"></path></svg></span><b>Face ID to open</b><span>Asked for when Finances opens and after time away. The app switcher shows a blur, not your numbers.</span></li>
+<li><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"></rect><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"></path></svg></span><b>Backups under your password</b><span>Encrypted with a key made from your password. The file never keeps the password.</span></li>
+<li><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-6M12 20V9M19 20V4"></path><path d="M3 3l18 18"></path></svg></span><b>No analytics</b><span>The app talks only to Plaid, a public price source for your funds if you turn it on, and an Ollama model on your own Mac if you choose one.</span></li>
+</ul>
 </div>
 </section>
 
@@ -238,11 +216,9 @@
 <div>
 <h3 style="margin:0;font-size:21px;font-weight:600">How it's checked</h3>
 <ul class="list" style="margin-top:16px">
-<li><b>Known answers.</b> Fixed inputs for every key label, header, pairing code and epoch record, so no format can change by accident.</li>
 <li><b>Tampering.</b> Swapped, reordered, cut or repeated pieces, an older bundle replayed, the wrong epoch, one flipped header byte, a member list signed by the wrong device, a spent or expired code. Each one must fail.</li>
 <li><b>Fuzzing.</b> Every parser, from pairing codes to frames, gets random and broken input, with its size limits checked.</li>
 <li><b>A privacy sweep.</b> Fake tokens, keys and account numbers are planted on a simulated iPhone, and every byte that leaves it is searched for them.</li>
-<li><b>A guard on every change.</b> A script checks the sync code on each edit and at every commit, and blocks one that, say, logs a key or keeps a sync key where iCloud Keychain could copy it.</li>
 </ul>
 </div>
 </div>

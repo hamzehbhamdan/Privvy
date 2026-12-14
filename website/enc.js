@@ -1,4 +1,5 @@
-// The encryption page: a step-through of pairing, a map of the bundle header, and a sample recovery key.
+// The encryption page: a step-through of pairing, the iCloud / Nearby switch with a map of the bundle header, and a
+// sample recovery key.
 (function () {
   const $ = (id) => document.getElementById(id);
 
@@ -91,7 +92,7 @@
     { n: 'Device ID', b: bytes(16), c: '#C3A6E8', x: 'Which device sent it: 16 random bytes that say nothing about the device.' },
     { n: 'Role', b: [0], c: '#E6A2C8', x: 'Whether an iPhone (0) or a Mac (1) sent it.' },
     { n: 'Upload number', b: [0, 0, 0, 0, 0, 0, 0, 42], c: '#8FD3C8', x: 'Goes up with every upload. Each device refuses anything older than the newest it has accepted from this sender, so an old bundle can\'t be replayed.' },
-    { n: 'Salt', b: bytes(32), c: '#B8C27A', x: '32 fresh random bytes. With the sender, the epoch and the upload number, they make this bundle\'s own key from the sync key.' },
+    { n: 'Salt', b: bytes(32), c: '#B8C27A', x: '32 fresh random bytes. With the sender, the epoch and the upload number, they make this bundle\'s own key from the sync key, so no two bundles share one.' },
     { n: 'Piece count', b: [0, 0, 0, 1], c: '#F0B37A', x: 'How many pieces follow, from 1 to 128. Each piece is also bound to its own index and to whether it\'s the last, so none can go missing.' },
   ];
   const hdr = $('hdr');
@@ -129,6 +130,32 @@
     $('hdrtext').textContent = f.x;
   }
   pick(3);
+
+  // ---- iCloud or Nearby: one tab at a time. #icloud and #nearby links open their tab. ----
+  const tabs = [...document.querySelectorAll('.ways [role=tab]')];
+  function show(id, focus) {
+    tabs.forEach((t) => {
+      const on = t.getAttribute('aria-controls') === id;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+      $(t.getAttribute('aria-controls')).hidden = !on;
+      if (on && focus) t.focus();
+    });
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => show(t.getAttribute('aria-controls')));
+    t.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      show(tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length].getAttribute('aria-controls'), true);
+    });
+  });
+  function fromHash() {
+    const id = location.hash.slice(1);
+    if (id === 'icloud' || id === 'nearby') { show(id); $('sync').scrollIntoView(); }
+  }
+  addEventListener('hashchange', fromHash);
+  fromHash();
 
   // ---- A sample recovery key, written exactly as the app writes one ----
   // Crockford base32 of the 32-byte seed, most significant bit first, with 4 zero pad bits (52 characters),
