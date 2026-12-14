@@ -282,9 +282,14 @@ struct AskMoneyIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
         _ = try await IntentAnswers.insights(app)
-        let qs = await app.questions()
-        let words = question.trimmingCharacters(in: .whitespacesAndNewlines)
-        let text = await AskTyping.answer(words, app: app, questions: qs).spoken(qs)
+        let text: String
+        if let reply = AskTyping.notAsked(app) {
+            // Typing off, or Apple Intelligence unavailable: said as it is, with no questions built.
+            text = reply
+        } else {
+            let qs = await app.questions()
+            text = await AskTyping.ask(question.trimmingCharacters(in: .whitespacesAndNewlines), qs).spoken(qs)
+        }
         return .result(value: text, dialog: "\(text)")
     }
 }

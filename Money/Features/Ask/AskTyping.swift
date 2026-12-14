@@ -33,13 +33,13 @@ enum AskTyping {
         return await TypedAsk(questions: qs, model: AppleQuestionModel()).ask(text, normalized: nq)
     }
 
-    /// Siri and `finances ask`: typed words are asked only when Ask would show its field (`typingAvailable`).
-    /// Otherwise the reply says why: typing is off, or it's on and Apple Intelligence can't read the question.
-    @MainActor static func answer(_ text: String, app: AppModel, questions qs: Questions) async -> TypedOutcome {
-        guard app.typingAvailable else {
-            return app.askMode == .type ? .needsAppleIntelligence(AIAvailability.unavailableReason)
-                : .typingOff(onMac: Device.isMac)
-        }
-        return await ask(text, qs)
+    /// Siri and `finances ask` ask typed words only when Ask would show its field (`typingAvailable`). Otherwise this
+    /// is their reply, which says why: typing is off, or it's on and Apple Intelligence can't read the question. Nil
+    /// when they may ask. Checked before the questions are built, so a question that isn't asked costs nothing.
+    @MainActor static func notAsked(_ app: AppModel) -> String? {
+        guard !app.typingAvailable else { return nil }
+        let reply: TypedOutcome = app.askMode == .type ? .needsAppleIntelligence(AIAvailability.unavailableReason)
+            : .typingOff(onMac: Device.isMac)
+        return reply.words
     }
 }

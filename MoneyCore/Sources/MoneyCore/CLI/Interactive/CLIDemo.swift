@@ -234,7 +234,7 @@ public enum CLIDemo {
 
         static let answer = CLIAnswer(
             demo: false, question: question, answer: "You spent $1,284.62 in November, across 37 purchases.",
-            answeredBy: "apple",
+            answeredBy: "computed",
             sources: [CLISource(title: "All spending", detail: "Nov 1–30 · 37 purchases", value: "$1,284.62")],
             followUps: [], exports: [], files: [], note: nil)
 

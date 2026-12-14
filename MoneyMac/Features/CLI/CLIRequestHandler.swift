@@ -219,6 +219,8 @@ struct CLIRequestHandler: CLIRequestHandling {
         // The numbers asked about, and whether they're the demo's, are taken once, in this turn: a demo that starts or
         // ends while Apple Intelligence works doesn't relabel the answer.
         let demo = app.isDemo
+        // Typing off, or Apple Intelligence unavailable: the reply, with no questions built and nothing asked.
+        if let reply = AskTyping.notAsked(app) { return CLIResponse.notAsked(reply, question: question, demo: demo) }
         let qs = await app.questions()
         if let refusal = interrupted(request, admittedAt: generation, cancelled: cancelled) { return refusal }
 
@@ -226,7 +228,7 @@ struct CLIRequestHandler: CLIRequestHandling {
         let wait: AskWait = await withCheckedContinuation { continuation in
             let once = AskOnce(continuation)
             let task = Task { @MainActor in
-                let outcome = await AskTyping.answer(question, app: app, questions: qs)
+                let outcome = await AskTyping.ask(question, qs)
                 // Stopped before it finished: Apple's part may have failed because of the stop, so this isn't an answer.
                 once.resume(.answered(Task.isCancelled ? nil : outcome))
             }
@@ -243,7 +245,7 @@ struct CLIRequestHandler: CLIRequestHandling {
         guard case .answered(let outcome?) = wait else { return Self.failure(request, .other, Message.cancelled) }
         // Locked, or access turned off, while Apple Intelligence worked: nothing comes out.
         if let refusal = revoked(request, admittedAt: generation) { return refusal }
-        // A can't-answer is a failure with its text, not an answer, so nothing reads it as worked out.
+        // Code's answer is "computed"; a reply or a closest question is "help"; a can't-answer is a failure with its text.
         return CLIResponse.typed(outcome, question: question, in: qs, demo: demo)
     }
 

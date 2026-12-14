@@ -3,14 +3,25 @@
 import Foundation
 
 extension TypedOutcome {
-    /// Typing is off (the person chose Pick a question): where to turn it on. The Mac's choice is under Intelligence.
+    /// Typing is off (the person chose Pick a question): where to turn it on. The Mac's choice is under Intelligence,
+    /// named as Finances' own so it isn't taken for System Settings.
     public static func typingOff(onMac: Bool) -> TypedOutcome {
-        .reply("Typed questions are off. Turn on Type a question in \(onMac ? "Settings › Intelligence" : "Finances' Settings").")
+        .reply("Typed questions are off. Turn on Type a question in Finances' Settings\(onMac ? " › Intelligence" : "").")
     }
 
     /// Typing is on, but Apple Intelligence can't read the question: why, with the reason the system gives.
     public static func needsAppleIntelligence(_ reason: String?) -> TypedOutcome {
         .reply("Typed questions need Apple Intelligence." + (reason.map { " " + $0 } ?? ""))
+    }
+
+    /// The words of a reply or a can't-answer: they name no question, so they need no questions to say (Siri and the
+    /// CLI give a reply for a question they don't ask before any are built). Nil for an answer or a closest question,
+    /// whose sentence comes from the questions (`printed`).
+    public var words: String? {
+        switch self {
+        case .reply(let text), .cantAnswer(let text, _, _): text
+        case .answered, .didYouMean: nil
+        }
     }
 
     /// What `finances ask` prints. An answer says first which question it answered, so a misread shows; a check that
@@ -72,16 +83,32 @@ extension SentencePart {
 }
 
 extension CLIResponse {
-    /// `finances ask`'s response to a typed question, in the shape older `finances` tools read: the printed words are
-    /// the answer, Apple Intelligence answered, and there are no sources, follow-ups, files or note. A can't-answer is
-    /// a failure with its whole text, as "couldn't answer" was, so nothing reads it as worked out.
+    /// `finances ask`'s response to a typed question, in the shape every `finances` tool reads: the printed words are
+    /// the answer, with no sources, follow-ups, files or note. Who answered is said as those tools already print it:
+    /// code worked out an answer ("computed"; Apple Intelligence only picked the question, which the answer names), and
+    /// a reply or a closest question answers nothing ("help"). A can't-answer is a failure with its whole text, as
+    /// "couldn't answer" was, so nothing reads it as worked out.
     public static func typed(_ outcome: TypedOutcome, question: String, in qs: Questions, demo: Bool) -> CLIResponse {
         let text = outcome.printed(qs)
-        if case .cantAnswer = outcome {
+        switch outcome {
+        case .cantAnswer:
             return CLIResponse(v: CLICodec.version, op: .ask, data: nil, error: CLIError(kind: .other, message: text))
+        case .answered:
+            return answer(text, by: "computed", question: question, demo: demo)
+        case .didYouMean, .reply:
+            return answer(text, by: "help", question: question, demo: demo)
         }
-        let answer = CLIAnswer(demo: demo, question: question, answer: text, answeredBy: "apple", sources: [],
-                               followUps: [], exports: [], files: [], note: nil)
+    }
+
+    /// `finances ask`'s response to a question it didn't ask (typing off, or Apple Intelligence unavailable): the
+    /// reply, as `typed` gives any reply.
+    public static func notAsked(_ reply: String, question: String, demo: Bool) -> CLIResponse {
+        answer(reply, by: "help", question: question, demo: demo)
+    }
+
+    private static func answer(_ text: String, by: String, question: String, demo: Bool) -> CLIResponse {
+        let answer = CLIAnswer(demo: demo, question: question, answer: text, answeredBy: by, sources: [], followUps: [],
+                               exports: [], files: [], note: nil)
         return CLIResponse(v: CLICodec.version, op: .ask, data: .answer(answer), error: nil)
     }
 }

@@ -331,7 +331,7 @@ struct CLIChooserTests {
             " │ Sources                                                                        │",
             " │   - All spending: Nov 1–30 · 37 purchases ($1,284.62)                          │",
             " │                                                                                │",
-            " │ Answered by Apple Intelligence.                                                │",
+            " │ Answered by computing from your data.                                          │",
             " │                                                                                │",
             " │ ╭────────────────────────────────────────────────────────────────────────────╮ │",
             " │ │ ›                                                                          │ │",
