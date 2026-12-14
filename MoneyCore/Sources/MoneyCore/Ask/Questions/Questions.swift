@@ -13,7 +13,10 @@ public struct Questions: Sendable {
         self.savedLists = savedLists
     }
 
-    var k: QuestionWords { QuestionWords(data: data) }
+    /// The merchants each list phrase counts, set while an answer is worked out (see `answer`).
+    var counted: [String: Set<String>] = [:]
+
+    var k: QuestionWords { QuestionWords(data: data, savedLists: savedLists) }
     var ins: Insights { data.insights }
     var s: SpendingSummary { ins.summary }
     var today: DayKey { ins.today }

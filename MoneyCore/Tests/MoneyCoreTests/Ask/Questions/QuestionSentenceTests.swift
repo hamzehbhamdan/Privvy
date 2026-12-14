@@ -19,13 +19,35 @@ import Foundation
         return out
     }
 
+    /// Readings by a list of places (one the person saved, one not) for each kind whose thing blank takes a list.
+    static func listItems(_ qs: Questions) async -> [Item] {
+        var out: [Item] = []
+        for id in ["spendOn", "purchaseCount", "spendCompare", "spendAverage", "monthCompare"] {
+            guard let kind = QuestionKind.named(id), var base = await qs.defaultReading(kind) else { continue }
+            for (phrase, title) in [("coffee", "Coffee"), ("tea", "Tea")] {
+                var r = base
+                r = qs.setting(r, .thing, to: .thing(.list(phrase: phrase, title: title)), in: kind)
+                base = await qs.defaultReading(kind) ?? base
+                out.append(Item(id: "list-\(id)-\(phrase)", kind: kind, reading: r))
+            }
+        }
+        return out
+    }
+
+    /// "coffee" is saved; "tea" is not.
+    static func questionsWithLists() async throws -> Questions {
+        Questions(data: AskData(insights: try await AskWorld.insights()), savedLists: [("coffee", "Coffee")])
+    }
+
     static func blanks(_ qs: Questions, _ kind: QuestionKind, _ r: Reading) -> [Blank] {
         qs.sentence(kind, r).compactMap { if case .blank(let b) = $0 { return b } else { return nil } }
     }
 
     @Test func sentenceAloneGivesTheSameAnswer() async throws {
-        let qs = try await QuestionReadingTests.questions()
-        let items = await Self.items(qs)
+        let qs = try await Self.questionsWithLists()
+        let lists = await Self.listItems(qs)
+        #expect(lists.count == 10, "list readings: \(lists.count)")
+        let items = await Self.items(qs) + lists
         var checked = 0
         for item in items {
             // Lead lines (a guess, what the data can't separate) belong to typing; the sentence doesn't carry them.
@@ -44,9 +66,9 @@ import Foundation
     }
 
     @Test func everyBlankListHoldsItsValue() async throws {
-        let qs = try await QuestionReadingTests.questions()
+        let qs = try await Self.questionsWithLists()
         var checked = 0
-        for item in await Self.items(qs) {
+        for item in await Self.items(qs) + (await Self.listItems(qs)) {
             for b in Self.blanks(qs, item.kind, item.reading) {
                 let options = qs.options(for: b.slot, in: item.kind, item.reading)
                 #expect(options.contains(b.value), "\(item.id) \(b.slot): \(b.text)")

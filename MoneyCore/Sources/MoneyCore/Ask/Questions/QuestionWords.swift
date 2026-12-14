@@ -4,6 +4,8 @@ import Foundation
 /// what no figure can answer. Code only; nothing here asks a model. The Ask's questions and answers read through it.
 struct QuestionWords: Sendable {
     let data: AskData
+    /// Lists of places the person saved, by the word that names them.
+    var savedLists: [(phrase: String, title: String)] = []
     var ins: Insights { data.insights }
     var today: DayKey { ins.today }
     var s: SpendingSummary { ins.summary }
@@ -208,9 +210,17 @@ struct QuestionWords: Sendable {
         // A store's name isn't read for categories too ("Fieldstone Foods" isn't food).
         var rest = " " + MerchantMatch.key(q) + " "
         for st in stores { rest = rest.replacingOccurrences(of: " " + MerchantMatch.key(st) + " ", with: "  ") }
+        // A saved list is named by its title as a whole word, after stores; its words aren't read for categories too.
+        var lists: [Thing] = []
+        for l in savedLists {
+            let t = " " + MerchantMatch.key(l.title) + " "
+            guard t.count > 2, rest.contains(t), !lists.contains(.list(phrase: l.phrase, title: l.title)) else { continue }
+            lists.append(.list(phrase: l.phrase, title: l.title))
+            rest = rest.replacingOccurrences(of: t, with: "  ")
+        }
         let cats = categoriesNamed(rest)
         // A store's own category word ("Sakura Table" isn't "table") never counts twice: stores first.
-        return (stores.map { .store($0) } + cats.map { .category($0.id) }, cats.filter(\.loose).map(\.id))
+        return (stores.map { .store($0) } + lists + cats.map { .category($0.id) }, cats.filter(\.loose).map(\.id))
     }
 
     // MARK: Periods

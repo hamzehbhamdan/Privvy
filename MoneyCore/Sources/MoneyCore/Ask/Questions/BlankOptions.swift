@@ -98,7 +98,8 @@ extension Questions {
 
     // MARK: Things, accounts, bills
 
-    /// Categories with spending in the last 365 days, then the 20 stores with the most. A budget line's category for
+    /// Categories with spending in the last 365 days, then the 20 stores with the most, then the person's lists and
+    /// "New list…" (for the kinds that take stores). A budget line's category for
     /// a budget question. Typing a store or category outside this list still works; it is added as the current value.
     private func thingChoices(_ kind: QuestionKind, _ slot: BlankSlot) -> [BlankValue] {
         if kind.id == "budgetCategory" {
@@ -110,8 +111,15 @@ extension Questions {
         let stores = s.merchantCandidates(in: year).filter { $0.cents > 0 }
             .sorted { ($1.cents, $0.name) < ($0.cents, $1.name) }.prefix(20).map { BlankValue.thing(.store($0.name)) }
         let all = ["spendAverage", "monthCompare"].contains(kind.id) && slot == .thing ? [BlankValue.thing(nil)] : []
-        return all + categories + stores
+        // Lists of places take the same kinds that take stores; a budget line is a category.
+        let lists: [BlankValue] = Self.listKinds.contains(kind.id)
+            ? savedLists.sorted { ($0.title, $0.phrase) < ($1.title, $1.phrase) }.map { .thing(.list(phrase: $0.phrase, title: $0.title)) } + [.newList]
+            : []
+        return all + categories + stores + lists
     }
+
+    /// The kinds whose thing blank takes a list of places.
+    static let listKinds: Set<String> = ["spendOn", "purchaseCount", "spendCompare", "spendAverage", "monthCompare"]
 
     /// Every visible account by name, then checking, savings, cards, investments, and checking and savings.
     /// Paying from an account takes only a bank account.

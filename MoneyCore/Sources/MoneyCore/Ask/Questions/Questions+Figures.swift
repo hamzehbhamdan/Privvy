@@ -49,7 +49,7 @@ extension QuestionWords {
         switch t {
         case .store(let n): return "at \(n)"
         case .category(let id): return "on \(ins.category(id).name)"
-        case .list(_, let title): return "on \(title)"
+        case .list(let phrase, _): return "on \(phrase)"
         }
     }
 

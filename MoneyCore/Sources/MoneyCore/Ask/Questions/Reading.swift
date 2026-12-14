@@ -10,7 +10,7 @@ public struct Period: Sendable, Hashable {
     }
 }
 
-/// One thing a question is about: a category, a store, or a saved list of places (lists come later).
+/// One thing a question is about: a category, a store, or a list of places a word names ("coffee").
 public enum Thing: Sendable, Hashable {
     case category(CategoryID)
     case store(String)
@@ -61,15 +61,37 @@ public struct Reading: Sendable, Hashable {
     public init() {}
 }
 
+/// The places an answer by a list counted, so the screen can show them and open the list to change it.
+public struct PlacesUsed: Sendable, Equatable {
+    /// "Coffee".
+    public var title: String
+    /// Counted, biggest first, with their spending in the answer's period.
+    public var places: [MerchantCandidate]
+    /// True when the person saved this list. Until then the places are the AI's picks.
+    public var checked: Bool
+    /// What the place list screen opens.
+    public var review: AskReview
+
+    public init(title: String, places: [MerchantCandidate], checked: Bool, review: AskReview) {
+        self.title = title
+        self.places = places
+        self.checked = checked
+        self.review = review
+    }
+}
+
 /// What an answer says: the title Apple checks (`description`), the text, and every figure in it.
 public struct QuestionAnswer: Sendable, Equatable {
     public var description: String
     public var text: String
     public var figures: [Cents]
+    /// Set when the answer is by a list of places.
+    public var places: PlacesUsed?
 
-    public init(description: String, text: String, figures: [Cents]) {
+    public init(description: String, text: String, figures: [Cents], places: PlacesUsed? = nil) {
         self.description = description
         self.text = text
         self.figures = figures
+        self.places = places
     }
 }

@@ -20,6 +20,8 @@ public enum BlankValue: Sendable, Hashable {
     case paying([String], cardPaymentsOnly: Bool)
     /// A combination read from words ("Checking and Savings together").
     case accounts([AccountPick])
+    /// "New list…": the view asks for a word, then sets `.thing(.list(phrase:title:))`. Never a reading's own value.
+    case newList
 }
 
 public struct Blank: Sendable, Hashable {
@@ -121,6 +123,7 @@ extension Questions {
             guard let t else { return "overall" }
             if kind.id == "budgetCategory" || slot == .thing2 { return k.name(t) }
             return k.onThing(t)
+        case .newList: return "New list…"
         case .account(let a): return accountText(a)
         case .accounts(let list): return list.map(accountText).joined(separator: " and ") + " together"
         case .stream(let s): return s.merchant

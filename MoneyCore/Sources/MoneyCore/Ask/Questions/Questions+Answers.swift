@@ -12,15 +12,70 @@ extension Questions {
     }
 
     /// Each kind's answer. The lines to say first (a guess, or what the data can't separate) come from the reading.
-    /// A reading with a saved list of places has no answer until the lists work (R2).
+    /// A list of places counts the places the AI picked until the person saves the list; then exactly theirs.
     public func answer(_ kind: QuestionKind, _ r: Reading) async -> QuestionAnswer? {
-        if r.things.contains(where: { if case .list = $0 { return true } else { return false } }) { return nil }
         guard hasWhatItNeeds(kind, r) else { return nil }
-        guard let draft = Self.spendingAndIncome.contains(kind.id) ? spendingAnswer(kind, r) : otherAnswer(kind, r) else { return nil }
+        // Each list's places are found first (the figures below are worked out from them, without waiting).
+        var me = self
+        var lists: [(phrase: String, title: String, reviewed: Bool)] = []
+        for case .list(let phrase, let title) in r.things where !lists.contains(where: { $0.phrase == phrase }) {
+            let match = await data.merchants(for: phrase, in: nil).match
+            me.counted[phrase] = match.counted
+            lists.append((phrase, title, match.reviewed))
+        }
+        guard let draft = Self.spendingAndIncome.contains(kind.id) ? me.spendingAnswer(kind, r) : me.otherAnswer(kind, r) else { return nil }
         var lead = ""
         if !r.loose.isEmpty { lead = k.guessLine(r.loose) + " " }
         for note in r.notes { lead += note + " " }
-        return QuestionAnswer(description: draft.description, text: lead + draft.text, figures: draft.figures)
+        var answer = QuestionAnswer(description: draft.description, text: lead + draft.text, figures: draft.figures)
+        if !lists.isEmpty { me.addPlaces(to: &answer, lists, kind, r) }
+        return answer
+    }
+
+    /// Where a list's places are counted: the period the answer is about (the widest one, where it says two).
+    func placesRange(_ kind: QuestionKind, _ r: Reading) -> DayRange {
+        switch kind.id {
+        case "spendAverage":
+            let months = k.averagedMonths(r.overMonths ?? 6)
+            if let first = months.first, let last = months.last { return DayRange(first.firstDay, k.monthRange(last).end) }
+            return thisMonth.range
+        case "monthCompare":
+            let pair = r.months.count == 2 ? r.months : [today.monthKey, today.monthKey.previous]
+            let a = k.monthRange(pair[0]), b = k.monthRange(pair[1])
+            return DayRange(min(a.start, b.start), max(a.end, b.end))
+        case "spendOn": return r.period?.range ?? k.thisYear
+        default: return (r.period ?? thisMonth).range
+        }
+    }
+
+    /// Says which places each list counted (the top 5, then how many more), and, until the person saves the list,
+    /// that the AI picked them. The first list is what the screen opens to change.
+    private func addPlaces(to answer: inout QuestionAnswer, _ lists: [(phrase: String, title: String, reviewed: Bool)],
+                           _ kind: QuestionKind, _ r: Reading) {
+        let range = placesRange(kind, r)
+        let asked = sentence(kind, r).map { part -> String in
+            switch part { case .words(let w): return w; case .blank(let b): return b.text }
+        }.joined()
+        for (i, list) in lists.enumerated() {
+            let counted = self.counted[list.phrase] ?? []
+            let places = s.merchantCandidates(in: range).filter { counted.contains($0.key) && $0.cents > 0 }
+                .sorted { ($1.cents, $0.name) < ($0.cents, $1.name) }
+            let top = places.prefix(5), more = places.count - top.count
+            if top.isEmpty {
+                answer.text += " No places on your \(list.phrase) list had spending in that time."
+            } else {
+                let rows = top.map { "\($0.name) \(money($0.cents))" }
+                let tail = more > 0 ? ", and \(more) more \(more == 1 ? "place" : "places")" : ""
+                answer.text += " Places counted for \(list.phrase): " + rows.joined(separator: ", ") + tail + "."
+                answer.figures += top.map(\.cents)
+            }
+            if !list.reviewed { answer.text += " These places were picked by AI. Check places to change them." }
+            if i == 0 {
+                let review = AskReview(phrase: list.phrase, title: list.title, name: list.phrase, range: range,
+                                       question: asked, reviewed: list.reviewed)
+                answer.places = PlacesUsed(title: list.title, places: places, checked: list.reviewed, review: review)
+            }
+        }
     }
 
     /// A reading too short for its kind (no bill, one account where two are compared, ...) has no answer.
@@ -47,8 +102,8 @@ extension Questions {
         switch t {
         case .category(let id): return s.spending(on: .category(id), in: r)
         case .store(let n): return spentAtStore(n, r)
-        // Saved lists have no answer yet; this is never reached from `answer`.
-        case .list(let phrase, _): return spentAtStore(phrase, r)
+        // The merchants a list counts were found before the answer (see `answer`).
+        case .list(let phrase, _): return s.spending(on: .phrase(phrase), in: r, merchants: counted[phrase] ?? [])
         }
     }
 
