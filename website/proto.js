@@ -1,6 +1,8 @@
 // Clickable phone previews, built from real screenshots of the app's demo mode.
 // Each `.proto` screen gets its start screen from data-start; every spot you can tap is listed below
-// in percent of the screenshot, so the screenshots stay the only source of what the app looks like.
+// in percent of one screenful, so the screenshots stay the only source of what the app looks like.
+// The tab screens are tall: several screenshots of one scroll joined into one image, with the status
+// bar and tab bar laid on top so they stay put while the content scrolls.
 (() => {
   document.documentElement.classList.add('js');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -23,48 +25,55 @@
   const CLOSE = spot('@close', 87.2, 9.4, 8.1, 3.8, 'Close Ask', { anim: 'down', round: true });
   const BACK = (go, w, label) => spot(go, 4.2, 9.9, w, 2.7, label, { anim: 'pop' });
 
+  // `tall` is the image's height at 720 wide; `content` spots scroll with it, `fixed` ones stay on the glass.
   const SCREENS = {
     home: {
-      src: 'images/s-home-full.webp', tall: true, overlays: true, name: 'Home',
+      src: 'images/s-home-full.webp', tall: 3213, name: 'Home',
       alt: 'The Finances Home screen in demo mode: net worth of $108,473, spending this week, the budget, the next seven days and the latest transactions',
-      // On the tall Home image, this spot scrolls with the content (percent of the whole image).
-      content: [spot('ask', 85, 3.48, 11.1, 2.49, 'Open Ask', { anim: 'up', round: true })],
+      content: [ASK],
       fixed: TABS,
     },
     spending: {
-      src: 'images/s-spending.webp', name: 'Spending',
-      alt: 'Spending overview: $2,859 so far this month against November and a $3,600 plan, with categories below',
-      fixed: [ASK, ...sections(13.4), ...TABS],
+      src: 'images/s-spending-full.webp', tall: 3829, name: 'Spending',
+      alt: 'Spending overview: $2,859 so far this month against November and a $3,600 plan, then categories, cash flow, income, card bills and top merchants',
+      content: [ASK, ...sections(13.4)],
+      fixed: TABS,
     },
     transactions: {
-      src: 'images/s-transactions.webp', name: 'Transactions',
+      src: 'images/s-transactions-full.webp', tall: 2728, name: 'Transactions',
       alt: 'Transactions: 958 of them, newest first, with search and pending tags',
-      fixed: [ASK, ...sections(19.5), ...TABS],
+      content: [ASK, ...sections(19.5)],
+      fixed: TABS,
     },
     recurring: {
-      src: 'images/s-recurring.webp', name: 'Recurring',
-      alt: 'Recurring: a December calendar marking paid, upcoming and late bills and the paycheck, with the bills listed below',
-      fixed: [ASK, ...sections(13.4), ...TABS],
+      src: 'images/s-recurring-full.webp', tall: 3238, name: 'Recurring',
+      alt: 'Recurring: a December calendar marking paid, upcoming and late bills and the paycheck, then bills, subscriptions and income',
+      content: [ASK, ...sections(13.4)],
+      fixed: TABS,
     },
     reports: {
-      src: 'images/s-reports.webp', name: 'Reports',
-      alt: 'Reports: income and spending over twelve months, 12-month totals of $75,086 income and $45,767 spending, and top merchants',
-      fixed: [ASK, ...sections(13.4), ...TABS],
+      src: 'images/s-reports-full.webp', tall: 3057, name: 'Reports',
+      alt: 'Reports: income and spending over twelve months, 12-month totals of $75,086 income and $45,767 spending, top merchants and income sources',
+      content: [ASK, ...sections(13.4)],
+      fixed: TABS,
     },
     budget: {
-      src: 'images/s-budget.webp', name: 'Budget',
-      alt: 'Budget for December 2026: $665 free to spend, $66 more spent than in November by this day, $37 safe per day',
-      fixed: [ASK, ...TABS],
+      src: 'images/s-budget-full.webp', tall: 3580, name: 'Budget',
+      alt: 'Budget for December 2026: $665 free to spend, $66 more spent than in November by this day, $37 safe per day, then each category against its plan',
+      content: [ASK],
+      fixed: TABS,
     },
     investments: {
-      src: 'images/s-investments.webp', name: 'Investments',
-      alt: 'Investments: $66,487 invested, value over six months, allocation',
-      fixed: [ASK, ...TABS],
+      src: 'images/s-investments-full.webp', tall: 3966, name: 'Investments',
+      alt: 'Investments: $66,487 invested, value over six months, allocation, each account\'s holdings and recent activity',
+      content: [ASK],
+      fixed: TABS,
     },
     accounts: {
-      src: 'images/s-accounts.webp', name: 'Accounts',
-      alt: 'Accounts: Granite Card, Harbor Rewards and Lakeshore Bank, each connected and synced just now',
-      fixed: [ASK, ...TABS],
+      src: 'images/s-accounts-full.webp', tall: 2130, name: 'Accounts',
+      alt: 'Accounts: Granite Card, Harbor Rewards, Lakeshore Bank and the investment accounts, each connected and synced just now',
+      content: [ASK],
+      fixed: TABS,
     },
     ask: {
       src: 'images/s-ask.webp', name: 'Ask topics', step: 0,
@@ -97,6 +106,7 @@
       ],
     },
   };
+  const SCREEN_H = 2622 * 720 / 1206; // one screenful, at 720 wide
   const TAB_OF = { home: 'home', spending: 'spending', transactions: 'spending', recurring: 'spending', reports: 'spending', budget: 'budget', investments: 'investments', accounts: 'accounts' };
 
   // Home's own slow scroll, as before: rest at the top, glide down, rest, glide back.
@@ -111,11 +121,11 @@
     return 0;
   }
 
-  function button(s, cls) {
+  function button(s, cls, scale = 1) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'hs ' + cls + (s.tab ? ' tab' : '') + (s.round ? ' round' : '') + (s.quiet ? ' quiet' : '') + (s.next ? ' next' : '');
-    b.style.cssText = `left:${s.x}%;top:${s.y}%;width:${s.w}%;height:${s.h}%`;
+    b.style.cssText = `left:${s.x}%;top:${s.y * scale}%;width:${s.w}%;height:${s.h * scale}%`;
     b.setAttribute('aria-label', s.label);
     b._spot = s;
     return b;
@@ -138,6 +148,7 @@
     let userScrolled = false;
     let autoStart = performance.now();
     let inView = true;
+    let pausedAt = 0; // set while a mouse rests on the phone, so Home's glide holds still to be read
 
     function build(name) {
       const sc = SCREENS[name];
@@ -152,11 +163,13 @@
       img.alt = sc.alt;
       img.draggable = false;
       content.appendChild(img);
-      (sc.content || []).forEach((s) => content.appendChild(button(s, 'in')));
+      (sc.content || []).forEach((s) => content.appendChild(button(s, 'in', sc.tall ? SCREEN_H / sc.tall : 1)));
       scroller.appendChild(content);
       el.appendChild(scroller);
-      if (sc.overlays) {
-        for (const [src, cls] of [['images/s-statusbar.webp', 'sb'], ['images/s-tabbar.webp', 'tb']]) {
+      if (sc.tall) {
+        const tab = TAB_OF[name];
+        const bar = tab === 'home' ? 'images/s-tabbar.webp' : `images/s-tabbar-${tab}.webp`;
+        for (const [src, cls] of [['images/s-statusbar.webp', 'sb'], [bar, 'tb']]) {
           const o = document.createElement('img');
           o.src = src; o.alt = ''; o.className = 'ov ' + cls;
           el.appendChild(o);
@@ -170,7 +183,7 @@
       if (sc.tall) {
         const stop = () => { userScrolled = true; };
         scroller.addEventListener('wheel', stop, { passive: true });
-        scroller.addEventListener('touchmove', stop, { passive: true });
+        scroller.addEventListener('touchstart', stop, { passive: true });
         scroller.addEventListener('keydown', stop);
         scroller.tabIndex = -1;
       }
@@ -189,7 +202,7 @@
       if (old && under) root.insertBefore(next, old); else root.insertBefore(next, root.querySelector('.island'));
       layer = next;
       current = name;
-      if (name === 'home') autoStart = performance.now();
+      if (name === 'home') { autoStart = performance.now(); if (pausedAt) pausedAt = autoStart; }
       const T = 260;
       const opts = { duration: T, easing: 'cubic-bezier(.2,.8,.2,1)' };
       if (motion === 'none' || !old) old?.remove();
@@ -234,9 +247,16 @@
 
     new IntersectionObserver(([e]) => { inView = e.isIntersecting; }).observe(root);
 
+    root.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') pausedAt = performance.now(); });
+    root.addEventListener('pointerleave', (e) => {
+      if (e.pointerType !== 'mouse' || !pausedAt) return;
+      autoStart += performance.now() - pausedAt; // pick the glide up where it stopped
+      pausedAt = 0;
+    });
+
     if (start === 'home') {
       const tick = (now) => {
-        if (current === 'home' && !userScrolled && inView && !reduced.matches && layer) {
+        if (current === 'home' && !userScrolled && !pausedAt && inView && !reduced.matches && layer) {
           const sc = layer._scroller;
           sc.scrollTop = autoOffset(now - autoStart) * (sc.scrollHeight - sc.clientHeight);
         }

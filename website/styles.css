@@ -29,7 +29,6 @@ a:focus-visible{outline:2px solid #9DCBB6;outline-offset:3px}
 .proto .layer{position:absolute;inset:0;background:#F7F6F5}
 .proto .pscroll{position:absolute;inset:0;overflow:hidden}
 .proto .pscroll.tall{overflow-y:auto;scrollbar-width:none;outline:none}.proto .pscroll.tall::-webkit-scrollbar{display:none}
-@media (pointer:coarse){.proto .pscroll.tall{overflow:hidden}}
 .proto .pcontent{position:relative}.proto .pcontent img{user-select:none;-webkit-user-select:none}
 .proto .ov{position:absolute;left:0;width:100%;pointer-events:none}.proto .ov.sb{top:0}.proto .ov.tb{bottom:0}
 .proto .island{z-index:2;pointer-events:none}
@@ -40,7 +39,6 @@ a:focus-visible{outline:2px solid #9DCBB6;outline-offset:3px}
 .hs.next{box-shadow:0 0 0 2px rgba(72,114,101,.65)}.hs.next::after{content:"";position:absolute;inset:0;border-radius:inherit;animation:nudge 1.8s ease-out infinite;pointer-events:none}
 @keyframes nudge{from{box-shadow:0 0 0 0 rgba(72,114,101,.55)}to{box-shadow:0 0 0 12px rgba(72,114,101,0)}}
 .try{display:none;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 6px;margin:0;color:#AAB5AF;font-size:14px;line-height:1.4;text-align:center}.js .try{display:flex}.try svg{flex:none}
-.try .touch{display:none}@media (pointer:coarse){.try .mouse{display:none}.try .touch{display:inline}}
 .stage .hero-try{position:absolute;left:0;right:0;top:732px}
 @media (max-width:1099px){.stage .hero-try{position:static;order:1;margin-top:-16px}.flies{order:2}}
 .proto-wrap{flex:1 1 420px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}.ask-phone{width:300px;max-width:100%}
