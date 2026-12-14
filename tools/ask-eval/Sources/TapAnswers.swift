@@ -14,18 +14,14 @@ enum TapAnswers {
         let matcher = MerchantMatcher(persistent: false)
         let day = insights.today
         await matcher.prepare(insights.summary.merchantCandidates(in: DayRange(day.adding(days: -364), day)))
-        var skills = Skills(data: AskData(insights: insights, matcher: matcher))
-        let apple = AppleSlots()
-        skills.slots = apple
-        let narrow = Narrow(skills: skills, apple: apple)
-        let vocabulary = SkillsRouter.vocabulary(skills), names = SkillsRouter.names(skills)
+        let qs = Questions(data: AskData(insights: insights, matcher: matcher))
         var outs: [Out] = []
         for item in items {
-            guard let type = NarrowType.named(item.type) else { throw HarnessError("no type \(item.type)") }
-            let nq = SkillsRouter.normalized(item.question, vocabulary: vocabulary, names: names)
-            let d = await narrow.details(nq, for: type)
-            if let (interpretation, answer) = await narrow.answer(type, d, nq) {
-                outs.append(Out(key: item.key, type: item.type, interpretation: interpretation, text: answer.text))
+            guard let kind = QuestionKind.named(item.type) else { throw HarnessError("no type \(item.type)") }
+            let nq = NarrowEval.normalized(item.question, qs)
+            let reading = await qs.read(nq, for: kind, fill: nil)
+            if let answer = await qs.answer(kind, reading) {
+                outs.append(Out(key: item.key, type: item.type, interpretation: answer.description, text: answer.text))
             } else {
                 outs.append(Out(key: item.key, type: item.type, interpretation: nil, text: "(none)"))
             }

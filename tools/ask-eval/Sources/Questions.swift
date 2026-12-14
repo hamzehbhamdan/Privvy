@@ -17,7 +17,7 @@ struct Question: Codable, Sendable {
     var toolsAnyOf: [String]? = nil
     /// Tools that are fine to call as well (they don't make the call wrong).
     var alsoOK: [String]? = nil
-    /// The Ollama path's tools (`OllamaAsk.tools`), when they differ from Apple's.
+    /// The Ollama path's tools (the chat's Ollama tools), when they differ from Apple's.
     var ollamaTools: [String]? = nil
     var ollamaToolsAnyOf: [String]? = nil
     var ollamaAlsoOK: [String]? = nil

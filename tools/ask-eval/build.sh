@@ -1,8 +1,9 @@
 #!/bin/zsh
 # Builds the Ask eval harness (tools/ask-eval) as one command-line binary, without Xcode and without touching the app:
 #   1. MoneyCore, compiled as a static library (only when a MoneyCore source changed since the last build);
-#   2. the few app files outside MoneyCore that Ask uses (MerchantMatcher and what it calls), compiled unchanged. The
-#      Ask engine itself (AskEngine, the tools, the Ollama loop) is MoneyCore's, so the harness asks through the same code;
+#   2. the few app files outside MoneyCore that Ask uses (MerchantMatcher and what it calls, and AppleQuestionModel),
+#      compiled unchanged. The questions themselves (Questions, TypedAsk, TypoFixer) are MoneyCore's, so the harness
+#      asks through the same code as the app;
 #   3. the harness itself (tools/ask-eval/Sources).
 #
 #   tools/ask-eval/build.sh && tools/ask-eval/.build/ask-eval help
@@ -41,9 +42,10 @@ gen="$OUT/Generated.swift"
     echo "enum AppProfile { static func supportFile(_ name: String) -> URL? { nil } }"
 } > "$gen"
 
-# What `main` still keeps outside MoneyCore that the harness needs: the merchant matcher and what it calls.
+# What the app keeps outside MoneyCore that the harness needs: the merchant matcher and what it calls, and Apple's part.
 APP=(
     Money/AI/AIAvailability.swift Money/AI/MerchantMatcher.swift Money/AI/MerchantCategorizer.swift Money/AI/OllamaSorting.swift
+    Money/AI/AppleQuestionModel.swift
 )
 echo "Building ask-eval..."
 xcrun swiftc -O -parse-as-library -swift-version 6 -target arm64-apple-macos27.0 -suppress-warnings \
