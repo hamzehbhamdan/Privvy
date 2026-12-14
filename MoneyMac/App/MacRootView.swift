@@ -68,12 +68,6 @@ private struct MacWindowContent: View {
                 .buttonStyle(.borderless)
                 .inspectorColumnWidth(min: 340, ideal: 400, max: 560)
         }
-        // A hidden inspector keeps its view alive, so Ask's own onDisappear doesn't run: closing the panel (or the
-        // window going away, as when Finances locks) is what frees the person's Ollama model.
-        .onChange(of: router.showAsk) { _, open in
-            if !open { app.ollama.release(.ask) }
-        }
-        .onDisappear { app.ollama.release(.ask) }
         .tint(Theme.accent)
         .environment(\.openAsk, AskAction { router.showAsk = true })
         // Widgets open money://home, money://budget, money://spending. Only switches pages; carries no data.

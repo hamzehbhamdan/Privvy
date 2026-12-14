@@ -7,49 +7,27 @@ import Testing
 struct CLIAnswerTests {
     static let file = CLIExportFile(title: "Dining", filename: "dining.csv", csv: "a,b\r\n1,2\r\n")
 
-    private func make(_ provenance: AskAnswer.Provenance = .appleModel, files: [CLIExportFile] = []) -> CLIAnswer? {
-        let answer = AskAnswer(
-            text: "You spent $900.00 on Dining in November.\nThat is up.", provenance: provenance,
-            sources: [AskSource(icon: "fork.knife", title: "Spending", detail: "November by category", value: "$900.00"),
-                      AskSource(icon: "target", title: "Budget", detail: "Dining target", value: nil)],
-            exports: [AskExport(request: ExportRequest(format: .csv), title: "Dining")],
-            followUps: ["What about October?"], note: "One figure is a guess.")
-        var out = CLIAnswer(question: "How much on food?", answer: answer, demo: false)
-        out?.files = files
-        return out
-    }
-
-    /// `answeredBy` for each way Ask can answer.
-    @Test(arguments: [
-        (AskAnswer.Provenance.appleModel, "apple"),
-        (.localModel("gemma4:26b"), "ollama:gemma4:26b"),
-        (.computed, "computed"),
-        (.fallback, "computed"),
-        (.smallTalk, "computed"),
-        // Finances' help text, shown when nothing could answer, never reads as an answer that was worked out.
-        (.unanswered(help: true), "help"),
-    ])
-    func answeredBy(_ provenance: AskAnswer.Provenance, _ name: String) {
-        #expect(make(provenance)?.answeredBy == name)
-    }
-
-    /// "Couldn't answer" isn't an answer: the CLI sends it as an error.
-    @Test func nothingAnsweredIsNoAnswer() {
-        #expect(make(.unanswered(help: false)) == nil)
-        #expect(AskAnswer.Provenance.unanswered(help: false).answeredBy == nil)
+    private func make(files: [CLIExportFile] = []) -> CLIAnswer {
+        CLIAnswer(
+            demo: false, question: "How much on food?", answer: "You spent $900.00 on Dining in November.\nThat is up.",
+            answeredBy: "apple",
+            sources: [CLISource(title: "Spending", detail: "November by category", value: "$900.00"),
+                      CLISource(title: "Budget", detail: "Dining target", value: nil)],
+            followUps: ["What about October?"], exports: [CLIExportNote(title: "Dining", format: "csv")],
+            files: files, note: "One figure is a guess.")
     }
 
     @Test func noteIsPassedThroughUnchanged() {
-        #expect(make()?.note == "One figure is a guess.")
+        #expect(make().note == "One figure is a guess.")
     }
 
-    @Test func filesEmptyUnlessAsked() throws {
-        #expect(try #require(make()).files.isEmpty)
-        #expect(make(files: [Self.file])?.files == [Self.file])
+    @Test func filesEmptyUnlessAsked() {
+        #expect(make().files.isEmpty)
+        #expect(make(files: [Self.file]).files == [Self.file])
     }
 
     @Test func answerGolden() throws {
-        let answer = try #require(make(files: [Self.file]))
+        let answer = make(files: [Self.file])
         let out = CLIFormat.render(.answer(answer), as: .json, locale: CLIFormatTests.en)
         #expect(out == (try CLIFormatTests.golden("answer")))
     }

@@ -1,7 +1,7 @@
-// The interactive session's engine, shared by both looks: one connection to Finances (as `finances chat` keeps, so the
-// app keeps one conversation), the requests on it, and one `poll` loop over stdin, the connection and the terminal's
-// wake pipe. The rules for requests (one at a time, the Touch ID resend, stopping, the keepalive and the reconnect
-// note) are CLISessionFlow's; this file only performs them. Single-threaded but for one thing: connecting (which may
+// The interactive session's engine, shared by both looks: one connection to Finances (as `finances chat` keeps), the
+// requests on it, and one `poll` loop over stdin, the connection and the terminal's
+// wake pipe. The rules for requests (one at a time, the Touch ID resend, stopping, the keepalive)
+// are CLISessionFlow's; this file only performs them. Single-threaded but for one thing: connecting (which may
 // start Finances and wait for it) runs on its own thread, one attempt at a time, and wakes the loop through the
 // terminal's wake pipe, so keys are read meanwhile and Esc stops the wait at once. It never writes to the terminal and
 // never exits: every failure comes back to the look as an event.
@@ -20,8 +20,6 @@ final class SessionEngine {
         case failed(CLIError)
         /// Finances isn't running and the request doesn't start it (`lock`): already locked.
         case notRunning
-        /// A line to show before the answer (the reconnect note).
-        case note(String)
         case resized
         /// Time passed, or the status changed: redraw if anything shows it.
         case tick
@@ -82,11 +80,6 @@ final class SessionEngine {
     /// Stops the person's request: the cancel frame goes out, and the next response ends the request.
     func cancel() {
         perform(flow.cancel())
-    }
-
-    /// The next question starts a new conversation.
-    func newConversation() {
-        flow.newConversation()
     }
 
     func close() {
@@ -169,7 +162,7 @@ final class SessionEngine {
         guard flow.awaitingAnswer else {
             // Nothing was asked: Finances closed the connection (it quit), or sent what nobody asked for.
             do { _ = try connection.receive(timeout: .seconds(1)) } catch {
-                dropConnection(appClosed: Self.closedByApp(error))
+                dropConnection()
             }
             return
         }
@@ -191,7 +184,6 @@ final class SessionEngine {
         var work = effects
         while !work.isEmpty {
             switch work.removeFirst() {
-            case .note(let text): events.append(.note(text))
             case .finished(.response(let response)): events.append(.response(response))
             case .finished(.stopped): events.append(.stopped)
             case .finished(.failed(let error)): events.append(.failed(error))
@@ -265,9 +257,8 @@ final class SessionEngine {
         }
         waiting = nil
         switch outcome {
-        case .connected(let c, let fresh):
+        case .connected(let c, _):
             connection = c
-            perform(flow.connected(fresh: fresh))
             perform(transmit(next.request, on: c))
         case .notRunning:
             perform(flow.notRunning())
@@ -280,25 +271,15 @@ final class SessionEngine {
 
     /// The request on the wire failed and the connection with it (the transport closed it, or it's out of step).
     private func lose(_ error: CLITransportError) -> [CLISessionFlow.Effect] {
-        dropConnection(appClosed: Self.closedByApp(error))
+        dropConnection()
         return flow.failed(FinancesCLI.transportFailure(error))
     }
 
-    private func dropConnection(appClosed: Bool) {
+    private func dropConnection() {
         connection?.close()
         connection = nil
         answerDeadline = nil
-        flow.connectionLost(appClosed: appClosed)
         keepaliveAt = .now + Self.lostRetry
-    }
-
-    /// Finances' side closed the connection (it quit or restarted), as against a timeout or an unreadable answer.
-    private static func closedByApp(_ error: CLITransportError) -> Bool {
-        switch error {
-        case .closed: true
-        case .system(let code): code == EPIPE || code == ECONNRESET
-        default: false
-        }
     }
 
     /// A question may take minutes; a Touch ID prompt waits for a person; anything else is quick.

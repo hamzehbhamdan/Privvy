@@ -4,11 +4,6 @@
 import Foundation
 
 public enum CLISessionText {
-    /// Before the next question, when Finances went away (it closed the connection, or the reconnect found it newly
-    /// started).
-    public static let restartedNote = "Finances restarted, so this is a new conversation."
-    /// Before the next question, when the connection broke any other way (no answer in time, an unreadable answer).
-    public static let lostNote = "The connection to Finances was lost, so this is a new conversation."
     /// `/lock` with Finances not running, as the one-shot `finances lock` says it.
     public static let alreadyLocked = "Finances isn't running, so it's already locked."
     /// A question (or a command's options) longer than one request may carry: nothing was sent.

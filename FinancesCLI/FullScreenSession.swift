@@ -107,10 +107,6 @@ final class FullScreenSession {
             ended(CLISessionText.failure(error.message, color: color))
         case .notRunning:
             ended(CLISessionText.note(CLISessionText.alreadyLocked, color: color))
-        case .note(let text):
-            // The reconnect note, said as a question goes out.
-            log.add(.line(CLISessionText.note(text, color: color)))
-            changed()
         case .resized:
             painter.invalidate()
         case .tick:
@@ -253,12 +249,6 @@ final class FullScreenSession {
             log.add(.echo(typed))
             choose(CLIFullScreen.askIndex)
             begin(.ask, op, CLIArgs())
-        case .newChat:
-            engine.newConversation()
-            log.add(.echo(typed))
-            log.add(.line(CLISessionText.note("New conversation.", color: color)))
-            log.add(.blank)
-            choose(CLIFullScreen.askIndex)
         case .look:
             // Full screen's other look is Inline. It's the CLI's own preference: no Touch ID, nothing in the app.
             do { try CLILookPreference.write(.inline, to: Interactive.lookFile) } catch {

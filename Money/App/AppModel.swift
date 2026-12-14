@@ -34,25 +34,8 @@ final class AppModel {
     private let realMatcher = MerchantMatcher(persistent: true)
     private let demoMatcher = MerchantMatcher(persistent: false)
     var merchantMatcher: MerchantMatcher { isDemo ? demoMatcher : realMatcher }
-    /// Ask's past chats. The demo's stay in memory, apart from the real ones.
-    private let realAskHistory = AskHistory(persistent: true)
-    private let demoAskHistory = AskHistory(persistent: false)
-    var askHistory: AskHistory { isDemo ? demoAskHistory : realAskHistory }
-
-    /// Settings: keep Ask's chats or not. Off deletes the saved ones. Can't change during a demo, which mustn't
-    /// touch real data.
-    var keepsAskHistory: Bool {
-        get { realAskHistory.enabled }
-        set {
-            guard !isDemo else { return }
-            realAskHistory.enabled = newValue
-            demoAskHistory.enabled = newValue
-        }
-    }
-
-    func clearAskHistory() {
-        askHistory.removeAll()
-    }
+    /// Chats an earlier Ask saved. Settings offers to delete them while they're there; the demo never touches them.
+    let oldChats = OldChats()
 
     /// Ask's questions, on the numbers as they are now and the place lists the person has saved. Ask builds them
     /// again when it opens, when the numbers change and when a list changes.
@@ -1185,7 +1168,7 @@ final class AppModel {
         // The price cache is shared with the real profile (public closes only): the sync test profile leaves it.
         if !AppProfile.isSyncTest { await PriceHistory.shared.clear() }
         await realMatcher.removeAll()
-        realAskHistory.removeAll()
+        oldChats.delete()
         let defaults = AppProfile.defaults
         defaults.removeObject(forKey: Self.dismissedSuggestionsKey)
         defaults.removeObject(forKey: LedgerPipeline.versionKey)

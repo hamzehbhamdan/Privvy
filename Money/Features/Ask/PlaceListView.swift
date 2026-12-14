@@ -153,10 +153,10 @@ struct PlaceListView: View {
         // With Ollama on, the person's own model checks the merchants it hasn't judged (Apple Intelligence if it
         // can't start).
         var ownModel = false
-        if app.ollama.usable { ownModel = (try? await app.ollama.prepare(.sorting)) != nil }
+        if app.ollama.usable { ownModel = (try? await app.ollama.prepare(.lists)) != nil }
         show(await matcher.merchants(for: review.phrase, capitalized: capitalized, among: all, history: all,
                                      engine: ownModel ? app.ollama.engine : .apple), among: all)
-        if app.ollama.usable { app.ollama.release(.sorting) }
+        if app.ollama.usable { app.ollama.release(.lists) }
         kinds = await matcher.kinds(for: rows.map(\.id))
         checking = false
     }
@@ -168,9 +168,9 @@ struct PlaceListView: View {
         let ollama = app.ollama, matcher = app.merchantMatcher
         let all = rows.map(\.place) + others
         Task {
-            defer { rechecking = false; ollama.release(.sorting) }
+            defer { rechecking = false; ollama.release(.lists) }
             do {
-                try await ollama.prepare(.sorting)
+                try await ollama.prepare(.lists)
             } catch {
                 app.show("Couldn't start \(ollama.engine.name): \(error.localizedDescription)")
                 return

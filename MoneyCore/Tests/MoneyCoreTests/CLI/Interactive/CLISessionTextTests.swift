@@ -66,11 +66,9 @@ struct CLISessionTextTests {
     }
 
     @Test func exactSessionStrings() {
-        #expect(CLISessionText.restartedNote == "Finances restarted, so this is a new conversation.")
-        #expect(CLISessionText.lostNote == "The connection to Finances was lost, so this is a new conversation.")
         #expect(CLISessionText.alreadyLocked == "Finances isn't running, so it's already locked.")
-        #expect(CLISessionText.note(CLISessionText.lostNote, color: true)
-            == "\u{1B}[2mThe connection to Finances was lost, so this is a new conversation.\u{1B}[0m")
+        #expect(CLISessionText.note(CLISessionText.alreadyLocked, color: true)
+            == "\u{1B}[2mFinances isn't running, so it's already locked.\u{1B}[0m")
     }
 
     @Test func tooLongAndPickerSavingStrings() {
@@ -110,7 +108,6 @@ struct CLISessionTextTests {
         #expect(CLISessionText.echo("a\u{1B}[2Jb\u{202E}c", color: false) == "› a·[2Jb·c")
         #expect(CLISessionText.stopped(color: false) == "Stopped.")
         #expect(CLISessionText.stopped(color: true) == "\u{1B}[2mStopped.\u{1B}[0m")
-        #expect(CLISessionText.note("New conversation.", color: false) == "New conversation.")
         #expect(CLISessionText.failure("No account is called `x`.", color: true)
             == "\u{1B}[31mNo account is called `x`.\u{1B}[0m")
         #expect(!CLISessionText.failure("bad\u{1B}[2J\nnews", color: false).contains("\u{1B}"))
@@ -125,7 +122,6 @@ struct CLISessionTextTests {
         #expect(CLISessionText.saved(key: "cli.unlock-for", in: s, color: false) == "Saved: CLI unlock lasts 7 days.")
         #expect(CLISessionText.saved(key: "app.lock-after", in: s, color: false)
             == "Saved: Lock Finances after 15 minutes.")
-        #expect(CLISessionText.saved(key: "cli.save-questions", in: s, color: false) == "Saved: Save CLI questions On.")
         let off = CLISettings(access: "off", unlockFor: "7d", lockAfter: "15m", saveQuestions: true)
         #expect(CLISessionText.saved(key: "cli.access", in: off, color: false) == "Saved: Access Off.")
         #expect(CLISessionText.saved(key: "cli.unlock-for", in: s, color: true)
@@ -192,12 +188,11 @@ struct CLISessionTextTests {
 
     @Test func pagesOfTheSessionsOwnCommands() {
         #expect(page("help").hasPrefix("Usage: /help [command]\n\n"))
-        #expect(page("new").contains("new conversation"))
-        // /look: what it switches to, that the choice is saved and the conversation carries over, and --look.
+        // /look: what it switches to, that the choice is saved and what's on the screen carries over, and --look.
         for look in CLILook.allCases {
             let text = page("look", look)
             #expect(text.contains("Inline") && text.contains("Full screen") && text.contains("saved"))
-            #expect(text.contains("conversation") && text.contains("--look inline") && text.contains("--look full"))
+            #expect(text.contains("carries over") && text.contains("--look inline") && text.contains("--look full"))
         }
         // /quit: the other ways out, as each look has them.
         #expect(page("quit", .inline).contains("Ctrl-D on an empty line") && page("quit", .inline).contains("Ctrl-C twice"))

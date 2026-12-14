@@ -34,7 +34,7 @@ struct CLIArgumentsTests {
         (["budget"], .budget), (["bills"], .bills), (["networth"], .networth), (["cashflow"], .cashflow),
         (["investments"], .investments), (["status"], .status), (["unlock"], .unlock), (["lock"], .lock),
         (["ask", "how much?"], .ask), (["chat"], .chat), (["settings"], .settings),
-        (["settings", "set", "cli.save-questions", "on"], .settingsSet), (["install"], .install),
+        (["settings", "set", "cli.unlock-for", "24h"], .settingsSet), (["install"], .install),
         (["help"], .help(topic: nil)), (["help", "tx"], .help(topic: "tx")),
         (["help", "privacy"], .help(topic: "privacy")), (["help", "exit-codes"], .help(topic: "exit-codes")),
         (["help", "json"], .help(topic: "json")), (["version"], .version),

@@ -7,8 +7,8 @@ import AppKit
 
 /// The person's own Ollama model, on this Mac (Settings › Intelligence). Off unless they turn it on.
 ///
-/// The model only takes memory while something needs it: Ask from the first question until the chat closes, and a
-/// "sort again" or "check again" while it runs. Then it's unloaded. Finances opens Ollama when it isn't running and
+/// The model only takes memory while something needs it: a "sort again" or a list's "check again" while it runs.
+/// Then it's unloaded. Finances opens Ollama when it isn't running and
 /// leaves it in the menu bar (it ignores a request to quit, and uses little memory without a model loaded).
 /// Everything goes to 127.0.0.1 (`OllamaClient`), and models that run on Ollama's servers are never used.
 @MainActor @Observable
@@ -142,8 +142,6 @@ final class OllamaRuntime {
     @discardableResult
     func prepare(_ holder: Holder) async throws -> String {
         guard usable, let model else { throw OllamaError.notRunning }
-        OllamaAsk.trace("prepare \(holder)")
-        defer { OllamaAsk.trace("prepare done") }
         hold.hold(holder)
         try await startServer()
         if models.isEmpty || current == nil { models = (try? await client.models()) ?? models }
@@ -208,22 +206,4 @@ final class OllamaRuntime {
         URLSession.shared.dataTask(with: request) { _, _, _ in done.signal() }.resume()
         _ = done.wait(timeout: .now() + 1.5)
     }
-}
-
-extension OllamaRuntime {
-    /// The person's model for Ask, loaded on `holder`'s claim.
-    func asker(_ holder: Holder) -> OllamaAskModel { OllamaAskModel(runtime: self, holder: holder) }
-}
-
-/// The person's Ollama model as Ask uses it (`AskEngine`).
-struct OllamaAskModel: AskLocalModel {
-    let runtime: OllamaRuntime
-    let holder: OllamaRuntime.Holder
-
-    var usable: Bool { runtime.usable }
-    var name: String { runtime.engine.name }
-    func prepare() async throws -> (model: String, think: Bool?) {
-        (try await runtime.prepare(holder), runtime.thinking(forAnswers: true))
-    }
-    var client: any OllamaChatting { OllamaClient() }
 }

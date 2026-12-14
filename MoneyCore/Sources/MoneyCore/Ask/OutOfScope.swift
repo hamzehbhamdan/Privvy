@@ -8,8 +8,7 @@ import Foundation
 /// Only wording that is plainly one of these is caught. Anything the data answers even in part goes to the model as
 /// before: what a card's APR or minimum payment is and credit utilization (the app keeps those; a tool will read them
 /// later), "Should I buy the $800 phone?", "is my portfolio diversified", taxes already paid. Wording the list
-/// doesn't know reaches the model too, and an answer with a number in it but no tool behind it isn't shown
-/// (`AskAnswer.shown`).
+/// doesn't know reaches the model too.
 public enum OutOfScope: String, CaseIterable, Sendable {
     case creditScore, taxes, markets, tradeAdvice, actions, notMoney
 

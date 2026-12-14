@@ -183,10 +183,8 @@ struct AskToolsTests {
         }
     }
 
-    /// The person's own model gets every tool; Apple Intelligence the ten that fit its window.
+    /// The tools that fit Apple Intelligence's window are these ten.
     @Test func everyToolIsInBothLists() {
-        #expect(OllamaAsk.tools.map(\.name) == AskTool.all.map(\.name))
-        #expect(OllamaAsk.toolNames.count == AskTool.all.count)
         #expect(AskTool.onDeviceTools.map(\.name) == [
             "spending", "income", "topMerchants", "findTransactions", "budgetStatus", "recurring", "accounts", "netWorth",
             "showChart", "exportData",
@@ -258,30 +256,7 @@ struct AskToolsTests {
         #expect(!sentence.contains("-$3,000.00"))
     }
 
-    // MARK: Without a model
-
-    static let keywordAnswers: [(question: String, tool: String, text: String)] = [
-        ("What's my net worth?", "netWorth", "Over the past year your net worth went from $40,000.00 to $45,577.00, up $5,577.00. The low was $40,000.00 and the high $45,577.00."),
-        ("What's due this week?", "recurring", "In the next 7 days (through Dec 12), 1 payment is due, totaling $15.99:\n- Streamly $15.99 on Dec 9"),
-        ("Am I on track with my budget?", "budgetStatus", "For December 2026 you've spent $80.00 of your $700.00 plan, with $395.99 more than is free to spend, and are over pace. Over pace: Household, Entertainment."),
-        ("Show transactions at whole foods", "findTransactions", "I found 3 transactions for whole foods in all your history, $120.00 in all. The most recent:\n- Dec 2 Whole Foods $40.00\n- Nov 10 Whole Foods $60.00\n- Oct 12 Whole Foods $20.00"),
-        ("Where do I spend the most?", "topMerchants", "Where your money went this month:\n- Whole Foods $40.00\n- Blue Bottle $25.00\n- Trader Joe's $15.00"),
-        ("What are my balances?", "accounts", "Your net worth is $45,577.00: checking $5,777.00, savings $10,000.00 and investments $30,000.00, with $200.00 owed on credit cards."),
-        ("How much did I earn last month?", "income", "You took in $3,000.00 in November, in one deposit, and $2,900.00 was left after spending $100.00."),
-        ("How much did I spend last month?", "spending", "You spent $100.00 in November, across 3 purchases."),
-        ("Chart my spending by month", "showChart", "$200.00 in total. The largest was Nov at $100.00."),
-    ]
-
-    @Test func keywordAnswersPickTheTool() async {
-        for (question, tool, text) in Self.keywordAnswers {
-            let r = await AskFallback.answer(question, data: Self.data())
-            #expect(r?.results.map(\.tool) == [tool], "\(question)")
-            #expect(r?.text == text, "\(question)")
-        }
-        #expect(await AskFallback.answer("Tell me a joke", data: Self.data()) == nil)
-        // A request for a file is never answered with words: the export reading makes the file.
-        #expect(await AskFallback.answer("export my groceries as csv", data: Self.data()) == nil)
-    }
+    // MARK: Files
 
     @Test func exportReadsTheQuestion() async {
         let r = await Self.data().export(what: "", format: "", words: "", category: "", account: "", investment: "", from: "",

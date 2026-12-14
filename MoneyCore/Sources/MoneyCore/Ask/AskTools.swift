@@ -23,10 +23,10 @@ public enum AskToolName {
     public static let calculate = "calculate"
 }
 
-/// One of Ask's tools: its name, what a model is told about it and its arguments, and what it runs. `AskTool.all` is
-/// the one list: the person's own model gets every tool (`OllamaAsk`), Apple Intelligence the `onDevice` ones (the
-/// app's `AppleAskModel` turns each into a FoundationModels tool, its arguments described by `generationSchema`). Every tool returns totals, never single
-/// transactions, and every figure it states is one its source stands behind.
+/// One of Ask's tools: its name, its arguments, and what it runs over `AskData`. The chat that called them is gone, but
+/// `AskData` still takes its names (`AskToolName`) and its figure lists (`spendingFigures` and the rest), and the tools
+/// are how its figures are tested. Every tool returns totals, never single transactions, and every figure it states is
+/// one its source stands behind.
 public struct AskTool: Sendable {
     public struct Parameter: Sendable {
         public enum Kind: Sendable, Equatable {
@@ -95,7 +95,7 @@ public struct AskTool: Sendable {
     public let name: String
     public let description: String
     public let parameters: [Parameter]
-    /// Apple Intelligence gets it too. Its 4,096-token window holds only these.
+    /// Fit Apple Intelligence's 4,096-token window.
     public let onDevice: Bool
     /// Words for the line under the question while it runs.
     public let progress: String

@@ -92,11 +92,6 @@ struct MacCommandLineSection: View {
                     .font(.callout)
                     .foregroundStyle(.orange)
             }
-            Toggle(isOn: changer.binding(\.saveQuestions, CLISettingChange.saveQuestions)) {
-                Text("Save CLI questions to Ask history")
-                Text("Questions asked with `finances ask` show in Ask, like your own.")
-            }
-            .id("saveQuestions-\(revision)")
             if access.isUnlocked {
                 LabeledContent {
                     Button("Lock Now") { access.lockNow() }

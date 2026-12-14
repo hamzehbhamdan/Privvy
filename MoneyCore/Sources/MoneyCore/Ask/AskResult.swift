@@ -33,7 +33,7 @@ public struct AskReview: Sendable, Hashable, Identifiable, Codable {
     public var id: String { phrase }
 }
 
-/// A file Ask offers under an answer. Only the request is kept, in the chat and its history: the file itself is
+/// A file Ask offers under an answer. Only the request is kept: the file itself is
 /// made when the person saves or shares it, from the numbers as they are then.
 public struct AskExport: Sendable, Hashable, Codable, Identifiable {
     public var id = UUID()
@@ -136,7 +136,7 @@ public struct AskResult: Sendable, Identifiable, Equatable {
     var isError: Bool { detail.hasPrefix("Error:") }
 
     /// How a guess about which places count (`guess`) points at its list, which the app shows under the answer. Only
-    /// these sentences point there, so `AskAnswer.textAlone` can say where places are chosen instead.
+    /// these sentences point there.
     static let reviewToMakeExact = "Review the list to make it exact."
     static let reviewToAddPlaces = "Review the list to add places."
     static let reviewBelow = "Review the list below to make it exact."
@@ -149,7 +149,7 @@ public struct AskContext: Sendable {
     public var question = ""
     /// The dates the question names, or a follow-up carries over. They win over the model's dates.
     public var range: DayRange?
-    /// The question before it in the chat, for "export those".
+    /// The question before it, for "export those".
     public var previous: String? = nil
 
     public init(question: String = "", range: DayRange? = nil, previous: String? = nil) {

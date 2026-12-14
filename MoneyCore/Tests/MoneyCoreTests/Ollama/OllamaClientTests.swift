@@ -98,7 +98,6 @@ struct OllamaClientTests {
     @Test func sortingAndAskShareContextSize() {
         #expect(OllamaClient.ChatOptions.sharedContextTokens == 16_384)
         #expect(OllamaClient.ChatOptions().contextTokens == OllamaClient.ChatOptions.sharedContextTokens)
-        #expect(OllamaAsk.options(think: nil).contextTokens == OllamaClient.ChatOptions.sharedContextTokens)
     }
 
     @Test func readsToolCallsGivenAsObjectsOrText() async throws {

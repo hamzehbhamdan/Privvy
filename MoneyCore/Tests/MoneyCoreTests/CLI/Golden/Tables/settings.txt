@@ -1,4 +1,3 @@
-Access          Read only
-Unlock lasts    24 hours
-Lock after      5 minutes
-Save questions  On
+Access        Read only
+Unlock lasts  24 hours
+Lock after    5 minutes

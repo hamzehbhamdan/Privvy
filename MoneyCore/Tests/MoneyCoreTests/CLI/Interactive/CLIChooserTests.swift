@@ -248,7 +248,7 @@ struct CLIChooserTests {
                                             now: CLIDemo.Script.statusNow, timeZone: CLIDemo.Script.timeZone,
                                             locale: CLIDemo.Script.locale)
         let touch = CLIDemo.screen(.inline, step: 55, color: false)
-        #expect(Array(touch.suffix(8)) == picking.frame(width: 78, color: false).lines.map { CLIScreenText.pad($0, to: 78) })
+        #expect(Array(touch.suffix(7)) == picking.frame(width: 78, color: false).lines.map { CLIScreenText.pad($0, to: 78) })
     }
 
     @Test func fullStepsAreTheRealFullFrame() {

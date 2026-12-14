@@ -42,7 +42,7 @@ struct CLITableWordsTests {
         #expect(value(out, "Access") == "Read only")
         #expect(value(out, "Unlock lasts") == "24 hours")
         #expect(value(out, "Lock after") == "5 minutes")
-        #expect(value(out, "Save questions") == "On")
+        #expect(value(out, "Save questions") == nil)
         #expect(value(out, "iPhone sync") == "iCloud")
         #expect(value(out, "Last iPhone sync") == "3 hours ago")
         #expect(value(out, "Engine") == "Apple Intelligence")
@@ -73,7 +73,7 @@ struct CLITableWordsTests {
         #expect(value(out, "Access") == "Off")
         #expect(value(out, "Unlock lasts") == "7 days")
         #expect(value(out, "Lock after") == "1 hour")
-        #expect(value(out, "Save questions") == "Off")
+        #expect(value(out, "Save questions") == nil)
     }
 
     @Test func unlockedSaysWhenOnYourClock() {
@@ -208,7 +208,7 @@ struct CLITableWordsTests {
         let help = CLIHelp.text(topic: "settings")
         #expect(help.contains("cli.unlock-for      5m, 1h, 8h, 24h, 7d, 14d, off"))
         #expect(help.contains("app.lock-after      1m, 5m, 15m, 30m, 1h"))
-        #expect(help.contains("cli.save-questions  on, off"))
+        #expect(!help.contains("cli.save-questions"))
         #expect(help.contains("--no-color"))
     }
 

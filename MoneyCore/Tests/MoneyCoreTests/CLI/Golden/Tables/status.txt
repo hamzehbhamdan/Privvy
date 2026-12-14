@@ -5,7 +5,6 @@ Unlocked until    2:30 AM
 Access            Read only
 Unlock lasts      24 hours
 Lock after        5 minutes
-Save questions    Off
 iPhone sync       iCloud
 Last iPhone sync  1 day ago
 Engine            Ollama (llama3)

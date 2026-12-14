@@ -251,7 +251,7 @@ struct CLIFormatTests {
         #expect(table("networth").contains("+$13,456.00"))
         #expect(table("cashflow").contains("-$200.00"))
         #expect(table("investments").contains("VTI"))
-        #expect(table("settings").contains("Save questions  On"))
+        #expect(!table("settings").contains("Save questions"))
         let answer = table("answer")
         #expect(answer.hasPrefix("You spent $900.00 on Dining in November.\nThat is up.\n"))
         #expect(answer.contains("What about October?"))

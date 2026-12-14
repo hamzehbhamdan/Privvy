@@ -208,7 +208,7 @@ struct CLIRequestHandler: CLIRequestHandling {
 
     /// `finances ask`, and each line of `finances chat` and of the interactive session: one typed question, asked as
     /// Ask's field asks it (`AskTyping`), only while typing is on, over the same data as the window. Each question
-    /// stands alone: `--new-chat` and `--engine` are read and do nothing, and nothing goes into the chat history. If the
+    /// stands alone: `newChat` and `engine` are read and do nothing, and nothing is saved. If the
     /// client stops it (Esc's cancel frame) or hangs up, the question stops too, and this waits for that (up to
     /// `stopGrace`) before answering `Cancelled.`; an answer finished before the stop reached it goes back as usual. If
     /// Finances is locked meanwhile, the answer is refused. Nothing here is logged but the op.
@@ -285,7 +285,7 @@ struct CLIRequestHandler: CLIRequestHandling {
         return CLIStatus(
             profile: AppProfile.isSyncTest ? "test" : "real", demo: app.isDemo, cliLocked: !access.isUnlocked,
             unlockedUntil: access.unlockedUntil.map(Self.wallClock), access: s.access.rawValue,
-            unlockFor: s.unlockFor.rawValue, lockAfter: s.lockAfter.rawValue, saveQuestions: s.saveQuestions,
+            unlockFor: s.unlockFor.rawValue, lockAfter: s.lockAfter.rawValue, saveQuestions: false,
             syncMode: app.deviceSync.mode.cliCode, lastSyncWithIPhone: app.deviceSync.lastSyncedAt.map(Self.iso),
             engine: app.ollama.engine.id)
     }
@@ -328,7 +328,7 @@ struct CLIRequestHandler: CLIRequestHandling {
 
     private static func settings(_ s: CLISettingsModel) -> CLISettings {
         CLISettings(access: s.access.rawValue, unlockFor: s.unlockFor.rawValue, lockAfter: s.lockAfter.rawValue,
-                    saveQuestions: s.saveQuestions)
+                    saveQuestions: false)
     }
 
     private static func iso(_ date: Date) -> String { ISO8601DateFormatter().string(from: date) }

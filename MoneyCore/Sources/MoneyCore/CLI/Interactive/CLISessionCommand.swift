@@ -12,7 +12,7 @@ public struct CLIMenuEntry: Equatable, Sendable {
 
 public enum CLISessionCommand: Equatable, Sendable {
     case empty, question(String), run(CLIInvocation), help(String?)
-    case settings, status, unlock, lock, newChat, look, quit
+    case settings, status, unlock, lock, look, quit
 }
 
 public enum CLISessionCommands {
@@ -31,7 +31,6 @@ public enum CLISessionCommands {
         CLIMenuEntry(name: "status", summary: "Lock state, sync and settings"),
         CLIMenuEntry(name: "unlock", summary: "Unlock the command line with Touch ID"),
         CLIMenuEntry(name: "lock", summary: "Lock the command line now"),
-        CLIMenuEntry(name: "new", summary: "Start a new conversation"),
         CLIMenuEntry(name: "look", summary: "Switch between Inline and Full screen"),
         CLIMenuEntry(name: "help", summary: "Commands and keys"),
         CLIMenuEntry(name: "quit", summary: "Leave."),
@@ -51,7 +50,7 @@ public enum CLISessionCommands {
     private static let tableCommands: Set<String> = ["summary", "accounts", "tx", "spending", "budget", "bills",
                                                      "networth", "cashflow", "investments"]
     private static let noArguments: [String: CLISessionCommand] = [
-        "status": .status, "unlock": .unlock, "lock": .lock, "look": .look, "new": .newChat, "settings": .settings,
+        "status": .status, "unlock": .unlock, "lock": .lock, "look": .look, "settings": .settings,
         "quit": .quit,
     ]
 

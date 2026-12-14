@@ -1,6 +1,6 @@
 // Bare `finances` at a terminal: the interactive session. It owns the terminal (raw mode, restored on every way out)
 // and the engine. With no look saved and no `--look`, the chooser asks first, before any connection or Touch ID. Then
-// it runs the look, and `/look` switches between Inline and Full screen in place: one engine, one conversation.
+// it runs the look, and `/look` switches between Inline and Full screen in place: one engine.
 import Darwin
 import Foundation
 import MoneyCore

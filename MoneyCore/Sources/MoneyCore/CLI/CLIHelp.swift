@@ -62,7 +62,7 @@ public enum CLIHelp {
       unlock       Unlock the command line with Touch ID
       lock         Lock the command line again
       ask          Ask a question in plain words
-      chat         Ask follow-up questions, one after another
+      chat         Ask questions, one after another
       settings     Show settings, or change one with `settings set KEY VALUE`
       install      Put `finances` on your PATH
       help         Show this text, or help on one command or topic
@@ -246,7 +246,6 @@ public enum CLIHelp {
             Figures come from your data; anything that is a guess is labelled as one.
 
             Options:
-              --engine apple|ollama   Which model words the answer
               --save DIR              Also save the exports the answer offers into DIR (plain files, not encrypted)
             """,
             "chat": """
@@ -254,11 +253,9 @@ public enum CLIHelp {
 
             Ask one question after another, one per line. `exit`, `quit` or the end of input ends it; empty lines are skipped.
             Each line is the question as typed, dashes and all: no `--` is needed, as it can be with `finances ask`.
-            After 10 minutes with no question, the next one starts a new chat, and finances says so.
-            If a file can't be saved, the chat goes on, and finances exits 1 when it ends.
+            If a file can't be saved, it goes on, and finances exits 1 when it ends.
 
             Options:
-              --engine apple|ollama   Which model words the answers
               --save DIR              Also save the exports the answers offer into DIR (plain files, not encrypted)
             """,
             "settings": """
@@ -270,7 +267,6 @@ public enum CLIHelp {
 
               cli.unlock-for      \(CLIUnlockDuration.allCases.map(\.rawValue).joined(separator: ", "))
               app.lock-after      \(AppLockAfter.allCases.map(\.rawValue).joined(separator: ", "))
-              cli.save-questions  on, off
               cli.access          off (only Finances › Settings can turn it on)
 
             With cli.unlock-for off, reading and asking need no Touch ID; a change still does.
