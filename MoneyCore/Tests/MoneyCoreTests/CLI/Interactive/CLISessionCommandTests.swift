@@ -28,7 +28,7 @@ struct CLISessionCommandTests {
     }
 
     @Test func refusedFlags() {
-        for flag in ["--json", "--csv", "--save", "--test-profile", "--no-color", "-h", "--help", "--version"] {
+        for flag in ["--json", "--csv", "--test-profile", "--no-color", "-h", "--help", "--version"] {
             #expect(throws: CLIUsageError("`\(flag)` doesn't apply in a session.")) {
                 try CLISessionCommands.parse("/tx \(flag) x")
             }

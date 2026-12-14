@@ -7,10 +7,8 @@ import MoneyCore
 enum Chat {
     static func run(_ invocation: CLIInvocation) -> Never {
         let json = invocation.output == .json
-        SaveFiles.requireFolder(invocation.saveDir, json: json)
 
         var connection = FinancesCLI.connect(invocation, mayLaunch: true)
-        var failedToSave = false
         // When the app last heard from this connection: it closes one left quiet for `idleTimeout`.
         var lastHeard = ContinuousClock.now
         while true {
@@ -58,11 +56,9 @@ enum Chat {
                 connection.close()
                 fail(.other, "Finances sent an empty answer.", json: json)
             }
-            writeOut(FinancesCLI.render(.answer(SaveFiles.printable(answer, saving: invocation.saveDir != nil,
-                                                                    output: invocation.output)), invocation))
-            if let dir = invocation.saveDir, !SaveFiles.save(answer, into: dir) { failedToSave = true }
+            writeOut(FinancesCLI.render(.answer(answer), invocation))
         }
         connection.close()
-        exit(failedToSave ? CLIErrorKind.other.exitCode : 0)
+        exit(0)
     }
 }

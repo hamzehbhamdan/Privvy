@@ -44,7 +44,7 @@ public enum CLISessionCommands {
     }
 
     /// Options a session never takes: they belong to one-shot runs.
-    private static let refused: Set<String> = ["--json", "--csv", "--save", "--test-profile", "--no-color", "-h",
+    private static let refused: Set<String> = ["--json", "--csv", "--test-profile", "--no-color", "-h",
                                                "--help", "--look", "--version"]
     /// The table commands run through the one-shot parser.
     private static let tableCommands: Set<String> = ["summary", "accounts", "tx", "spending", "budget", "bills",

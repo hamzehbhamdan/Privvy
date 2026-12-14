@@ -55,8 +55,6 @@ enum FinancesCLI {
             break
         }
         guard let op = op(for: invocation.command) else { fail(.other, "That command isn't available.", json: json) }
-        // A folder for `--save` that isn't there is found out before anything is asked, and never made.
-        if op == .ask { SaveFiles.requireFolder(invocation.saveDir, json: json) }
 
         let connection = connect(invocation, mayLaunch: invocation.command != .lock)
         defer { connection.close() }
@@ -70,13 +68,6 @@ enum FinancesCLI {
         }
         if let error = response.error { fail(error.kind, error.message, json: json) }
         guard let data = response.data else { fail(.other, "Finances sent an empty answer.", json: json) }
-        if case .answer(let answer) = data {
-            writeOut(render(.answer(SaveFiles.printable(answer, saving: invocation.saveDir != nil,
-                                                        output: invocation.output)), invocation))
-            let saved = invocation.saveDir.map { SaveFiles.save(answer, into: $0) } ?? true
-            connection.close()
-            exit(saved ? 0 : CLIErrorKind.other.exitCode)
-        }
         finish(stdout: render(data, invocation))
     }
 

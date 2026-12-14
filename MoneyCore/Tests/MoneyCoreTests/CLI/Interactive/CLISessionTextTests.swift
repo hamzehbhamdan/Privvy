@@ -148,7 +148,7 @@ struct CLISessionTextTests {
     /// overview written for the one-shot tool, and no option a session refuses.
     @Test func everySessionCommandHasASessionPage() {
         let oneShot = ["Usage: finances", "finances [command]", "Options for every command", "See `finances help`",
-                       "--json", "--csv", "--save", "--test-profile", "--no-color", "-h/--help", "-h, --help", "--version"]
+                       "--json", "--csv", "--test-profile", "--no-color", "-h/--help", "-h, --help", "--version"]
         for look in CLILook.allCases {
             let overview = CLISessionText.help(color: false, look: look)
             for entry in CLISessionCommands.menu {

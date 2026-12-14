@@ -330,15 +330,6 @@ public enum CLIFormat {
                 lines.append(CLILine("You could also ask", .bold))
                 for f in p.followUps { lines.append(CLILine("  - " + CLITable.clean(f))) }
             }
-            if !p.exports.isEmpty {
-                lines.append(.blank)
-                lines.append(CLILine(p.exports.count == 1
-                                     ? "This answer offers a file; run again with --save DIR to save it."
-                                     : "This answer offers files; run again with --save DIR to save them."))
-                for e in p.exports {
-                    lines.append(CLILine("  - " + CLITable.clean(e.title) + " (" + CLITable.clean(e.format) + ")"))
-                }
-            }
             if let note = p.note {
                 // What the answer couldn't be sure of: the one thing here worth catching the eye.
                 lines.append(.blank)
