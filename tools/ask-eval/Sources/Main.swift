@@ -64,6 +64,10 @@ struct AskEval {
                 let ins = try await World.insights()
                 let only = value("--only").map { Set($0.split(separator: ",").map(String.init)) }
                 try await NarrowEval.run(questions: try QuestionFile.load(), insights: ins, out: value("--out"), only: only)
+            case "tap-answers":
+                let ins = try await World.insights()
+                guard let input = value("--in"), let output = value("--out") else { throw HarnessError("usage: ask-eval tap-answers --in F --out F") }
+                try await TapAnswers.run(input: input, output: output, insights: ins)
             case "confirm-variants":
                 let files = args.dropFirst().filter { !$0.hasPrefix("--") }
                 try await NarrowConfirm.run(file: files[files.startIndex], only: value("--only").map { $0.split(separator: ",").map(String.init) })
