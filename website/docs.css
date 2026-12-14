@@ -62,27 +62,22 @@ code{white-space:nowrap}code.w{white-space:normal;overflow-wrap:anywhere}
 .light .btnx{color:#292C33;box-shadow:inset 0 0 0 1px rgba(41,44,51,.3)}.light .btnx:hover{box-shadow:inset 0 0 0 1px #292C33}
 .btnx[disabled]{opacity:.4;cursor:default}
 
-.sess{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px 44px}
-.sessmain{grid-column:1;grid-row:1;min-width:0}
-.looks{grid-column:2;grid-row:1;display:flex;flex-direction:column;gap:12px}
+/* The session: pick a look above, then watch it */
+.sess{display:flex;flex-direction:column;gap:14px;max-width:790px}
+.sessmain{min-width:0}
+.looks{display:flex;flex-direction:column;gap:10px}
 .looks .lbl{font-size:12.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#6F7B75}
-.looktabs{flex:1;display:flex;flex-direction:column;gap:12px}
-.look{all:unset;box-sizing:border-box;flex:1;display:grid;grid-template-columns:76px minmax(0,1fr);gap:4px 18px;align-items:center;align-content:center;padding:18px 20px;border-radius:18px;background:#151C19;box-shadow:inset 0 0 0 1px rgba(236,239,234,.08);color:#56625C;cursor:pointer;transition:background .2s,box-shadow .2s,color .2s}
-.look svg{grid-row:1 / 3;width:76px;height:auto;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
-.look b{font-size:17px;font-weight:600;color:#ECEFEA;align-self:end}
-.look span{color:#AAB5AF;font-size:14.5px;line-height:1.45;align-self:start}
+.looktabs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.look{all:unset;box-sizing:border-box;display:grid;grid-template-columns:56px minmax(0,1fr);gap:2px 16px;align-items:center;padding:14px 18px;border-radius:16px;background:#151C19;box-shadow:inset 0 0 0 1px rgba(236,239,234,.08);color:#56625C;cursor:pointer;transition:background .2s,box-shadow .2s,color .2s}
+.look svg{grid-row:1 / 3;width:56px;height:auto;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+.look b{font-size:16px;font-weight:600;color:#ECEFEA;align-self:end}
+.look span{color:#AAB5AF;font-size:14px;line-height:1.4;align-self:start}
 .look:hover{box-shadow:inset 0 0 0 1px rgba(236,239,234,.28);color:#8D9893}
 .look[aria-selected=true]{background:#24312B;box-shadow:inset 0 0 0 1.5px #9DCBB6;color:#9DCBB6}
 .look:focus-visible{outline:2px solid #9DCBB6;outline-offset:3px}
-@media (max-width:1020px){
-.sess{grid-template-columns:minmax(0,1fr)}
-.sessmain,.looks{grid-column:1;grid-row:auto}
-.looks{order:-1}
-.looktabs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-}
 @media (max-width:620px){
-.look{grid-template-columns:minmax(0,1fr);padding:14px 16px;gap:8px}
-.look svg{grid-row:auto;width:56px}
+.look{grid-template-columns:40px minmax(0,1fr);padding:12px 14px;gap:12px}
+.look svg{grid-row:auto;width:40px}
 .look span{display:none}
 }
 kbd{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:.85em;padding:.05em .4em;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(236,239,234,.3)}
@@ -95,7 +90,7 @@ kbd{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:.85em;
 /* The session player: 78 x 19 cells, scaled to fit */
 .screenbox{background:#080B0A;border-radius:16px;box-shadow:inset 0 0 0 1px rgba(236,239,234,.1);padding:16px;container-type:inline-size}
 @media (max-width:480px){.screenbox{padding:10px;border-radius:12px}}
-.screenbox pre{margin:0;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:min(14px,calc((100cqw - 2px) / 47.2));line-height:1.22;color:#D7DED9;white-space:pre;overflow:hidden}
+.screenbox pre{margin:0;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:min(16px,calc((100cqw - 2px) / 47.2));line-height:1.22;color:#D7DED9;white-space:pre;overflow:hidden}
 .screenbox .b{font-weight:700;color:#F4F6F3}.screenbox .d{color:#6F7B75}.screenbox .g{color:#7DD3A4}.screenbox .r{color:#F08B7A}.screenbox .y{color:#E9C46A}
 .playerbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:14px}
 .playerbar .pos{color:#8D9893;font-size:13.5px;font-variant-numeric:tabular-nums;margin-left:auto}
