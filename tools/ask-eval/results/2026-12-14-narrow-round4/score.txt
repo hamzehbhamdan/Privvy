@@ -1,0 +1,8 @@
+Inside the suggestions: 210 questions
+  shown 141 (67.1%), right of shown 91.5%, wrong shown 12 (5.7% of all)
+  answerable questions answered right: 129/210 (61.4%)
+  without the check: shown 190 (90.5%), right of shown 84.7%; the check held back 32 right answers and 17 wrong ones
+Outside the suggestions: 40 questions
+  shown 6 (15.0%), right of shown 16.7%, wrong shown 5 (12.5% of all)
+  answerable questions answered right: 1/4 (25.0%)
+  without the check: shown 23 (57.5%), right of shown 8.7%; the check held back 1 right answers and 16 wrong ones
