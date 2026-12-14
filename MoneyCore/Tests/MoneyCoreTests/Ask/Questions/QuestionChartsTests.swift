@@ -173,7 +173,34 @@ import Foundation
         #expect(compare.text.contains("One is part of the other"), "\(compare.text)")
         #expect(compare.chart == nil)
         let side = try await Self.answer("spendCompare", qs) { $0.things = [dining, juniper]; $0.period = Self.month(months[0]) }
+        // spendCompare has no chart today, so this check only guards a chart that's added later.
         #expect(side.chart == nil)
+    }
+
+    /// The overlap is only in a charted month outside the two compared: Juniper Kitchen's November and December
+    /// purchases are moved to Shopping, so it shares a purchase with Drinks & dining only in October. Comparing
+    /// December with November, the answer adds them up (the compared months share nothing), but the chart also
+    /// shows October, where they overlap: no chart.
+    @Test func noChartWhenThingsShareAPurchaseOnlyInAnotherChartedMonth() async throws {
+        let ins = try await AskWorld.mixed()
+        var ledger = ins.ledger
+        let key = MerchantMatch.key("Juniper Kitchen")
+        let november = MonthKey(year: 2026, month: 11).firstDay
+        for i in ledger.transactions.indices where ledger.transactions[i].day >= november
+            && ledger.transactions[i].amountCents > 0
+            && MerchantMatch.key(ledger.transactions[i].merchantName ?? ledger.transactions[i].name) == key {
+            ledger.transactions[i].userCategoryID = "shopping"
+            ledger.transactions[i].categoryID = "shopping"
+        }
+        let qs = Questions(data: AskData(insights: Insights(ledger: ledger, netWorthDays: ins.netWorthDays, today: ins.today)))
+        let dining = Thing.category("dining"), juniper = Thing.store("Juniper Kitchen")
+        let dec = MonthKey(year: 2026, month: 12), nov = MonthKey(year: 2026, month: 11), oct = MonthKey(year: 2026, month: 10)
+        // The setup: no shared purchase in the two compared months, one in October.
+        #expect(qs.overlap([dining, juniper], in: [qs.k.monthRange(dec), qs.k.monthRange(nov)]) == .none)
+        try #require(qs.overlap([dining, juniper], in: [qs.k.monthRange(oct)]) != .none)
+        let a = try await Self.answer("monthCompare", qs) { $0.things = [dining, juniper]; $0.months = [dec, nov] }
+        #expect(!a.text.contains("aren't added together"), "\(a.text)")
+        #expect(a.chart == nil)
     }
 
     @Test func thingsThatShareNoPurchaseKeepTheirChart() async throws {
