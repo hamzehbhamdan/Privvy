@@ -50,14 +50,14 @@ extension Questions {
     }
 
     /// Says which places each list counted (the top 5, then how many more), and, until the person saves the list,
-    /// that the AI picked them. The first list is what the screen opens to change.
+    /// that the AI picked them. Each list's places go in `places`, in the sentence's order, for the screen to open.
     private func addPlaces(to answer: inout QuestionAnswer, _ lists: [(phrase: String, title: String, reviewed: Bool)],
                            _ kind: QuestionKind, _ r: Reading) {
         let range = placesRange(kind, r)
         let asked = sentence(kind, r).map { part -> String in
             switch part { case .words(let w): return w; case .blank(let b): return b.text }
         }.joined()
-        for (i, list) in lists.enumerated() {
+        for list in lists {
             let counted = self.counted[list.phrase] ?? []
             let places = s.merchantCandidates(in: range).filter { counted.contains($0.key) && $0.cents > 0 }
                 .sorted { ($1.cents, $0.name) < ($0.cents, $1.name) }
@@ -71,11 +71,9 @@ extension Questions {
                 answer.figures += top.map(\.cents)
             }
             if !list.reviewed { answer.text += " These places were picked by AI. Check places to change them." }
-            if i == 0 {
-                let review = AskReview(phrase: list.phrase, title: list.title, name: list.phrase, range: range,
-                                       question: asked, reviewed: list.reviewed)
-                answer.places = PlacesUsed(title: list.title, places: places, checked: list.reviewed, review: review)
-            }
+            let review = AskReview(phrase: list.phrase, title: list.title, name: list.phrase, range: range,
+                                   question: asked, reviewed: list.reviewed)
+            answer.places.append(PlacesUsed(title: list.title, places: places, checked: list.reviewed, review: review))
         }
     }
 

@@ -1,7 +1,130 @@
 import MoneyCore
 import SwiftUI
 
+/// Ask: pick a topic, then one of its questions, then change the question's green words from lists. Code works out
+/// every answer from the person's own numbers. A sheet on iPhone; on the Mac, a panel beside the page.
 struct AskView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.isPresented) private var isPresented
+
+    enum Step: Hashable {
+        case topics
+        case topic(QuestionTopic)
+        /// A question open with its answer.
+        case answer(QuestionKind)
+    }
+
+    /// A question as its topic lists it: its kind, its default choices and its sentence.
+    struct Shown: Hashable {
+        var kind: QuestionKind
+        var reading: Reading
+        var sentence: [SentencePart]
+    }
+
+    @State private var step: Step = .topics
+    /// The open question's choices.
+    @State private var reading = Reading()
+    @State private var questions: Questions?
+    /// Bumps each time `questions` is built again, so the open answer is worked out again.
+    @State private var version = 0
+    /// Each topic's questions that this person's data can answer. Nil while they're being worked out.
+    @State private var shown: [QuestionTopic: [Shown]]?
+    /// Bumps when a place list is saved or forgotten.
+    @State private var listChanges = 0
+
+    private struct BuildKey: Hashable {
+        var insights: Int
+        var demo: Bool
+        var lists: Int
+    }
+
+    var body: some View {
+        Group {
+            switch step {
+            case .topics:
+                AskTopicsView(shown: shown, close: close) { step = .topic($0) }
+            case .topic(let topic):
+                AskQuestionsView(topic: topic, questions: shown?[topic] ?? [], close: close) {
+                    step = .topics
+                } open: { q in
+                    reading = q.reading
+                    step = .answer(q.kind)
+                }
+            case .answer(let kind):
+                if let questions {
+                    AskAnswerView(kind: kind, questions: questions, version: version, reading: $reading, close: close) {
+                        step = .topic(kind.topic)
+                    } listsChanged: {
+                        listChanges += 1
+                    }
+                } else {
+                    ProgressView().controlSize(.small).padding(.top, 40)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(Theme.page)
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+        // Built when Ask opens, again on new numbers (a sync, an edit, the demo starting) and after a list changes.
+        .task(id: BuildKey(insights: app.insightsVersion, demo: app.isDemo, lists: listChanges)) { await build() }
+        // Starting or ending the demo: its numbers and lists and the real ones never mix.
+        .onChange(of: app.isDemo) {
+            step = .topics
+            reading = Reading()
+            shown = nil
+        }
+    }
+
+    /// On iPhone, Ask is a sheet with a close button. On the Mac it's a panel the toolbar's sparkles button closes.
+    private var close: (() -> Void)? {
+        isPresented && !Device.isMac ? { dismiss() } : nil
+    }
+
+    /// The questions on the numbers as they are now. An open question keeps its choices, taken again from the new
+    /// lists, so its answer is worked out from the new numbers (a balance as it is now, not as it was).
+    private func build() async {
+        let q = await app.questions()
+        guard !Task.isCancelled else { return }
+        if case .answer(let kind) = step { reading = Self.refreshed(reading, kind, in: q) }
+        questions = q
+        version += 1
+        let list = await Self.shownQuestions(q)
+        guard !Task.isCancelled else { return }
+        shown = list
+    }
+
+    /// Each topic's questions this person's data can answer, with their default choices.
+    static func shownQuestions(_ q: Questions) async -> [QuestionTopic: [Shown]] {
+        var out: [QuestionTopic: [Shown]] = [:]
+        for topic in QuestionTopic.allCases {
+            var list: [Shown] = []
+            for kind in await q.shownKinds(in: topic) {
+                guard let r = await q.defaultReading(kind) else { continue }
+                list.append(Shown(kind: kind, reading: r, sentence: q.sentence(kind, r)))
+            }
+            out[topic] = list
+        }
+        return out
+    }
+
+    /// The reading with each blank set again to the same choice from `q`'s lists, which hold today's figures.
+    static func refreshed(_ r: Reading, _ kind: QuestionKind, in q: Questions) -> Reading {
+        var r = r
+        for case .blank(let b) in q.sentence(kind, r) {
+            if let now = q.options(for: b.slot, in: kind, r).first(where: { BlankPicker.isSame($0, b.value) }) {
+                r = q.setting(r, b.slot, to: now, in: kind)
+            }
+        }
+        return r
+    }
+}
+
+// MARK: - Today's chat
+
+/// Today's chat, no longer shown: Ask is the three steps above. Kept building until Task 12 removes it.
+struct AskChatView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @Environment(\.isPresented) private var isPresented
@@ -56,7 +179,7 @@ struct AskView: View {
         #if DEBUG
         .task {
             try? await Task.sleep(for: .seconds(5))
-            for n in AskView.debugQuestionIndexes where (1...AskEngine.suggestions.count).contains(n) {
+            for n in AskChatView.debugQuestionIndexes where (1...AskEngine.suggestions.count).contains(n) {
                 while model.thinking { try? await Task.sleep(for: .milliseconds(100)) }
                 await model.ask(AskEngine.suggestions[n - 1], insights: app.insights, version: app.insightsVersion, matcher: app.merchantMatcher,
                                 local: app.ollama.asker(.ask), history: app.askHistory)
@@ -328,7 +451,7 @@ struct AskView: View {
 }
 
 #if DEBUG
-extension AskView {
+extension AskChatView {
     /// `-askQuestion 1,2` (1 to 4) auto-sends suggestions, for simulator screenshots.
     static var debugQuestionIndexes: [Int] {
         let a = ProcessInfo.processInfo.arguments
@@ -338,11 +461,69 @@ extension AskView {
 }
 #endif
 
+// MARK: - Pieces the Ask screens share
 
-/// An answer as paragraphs and bullet lines. Lines starting with "- ", "• ", "* " or "1. " become bullets (a lone one stays plain);
-/// stray markdown bold is removed. Blank lines are dropped so spacing stays even.
+/// Ask's text at the app's sizes (`Typography`), growing with the person's text size (Dynamic Type) on iPhone.
+private struct AskFont: ViewModifier {
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+    let size: CGFloat
+    let weight: Font.Weight
+    let design: Font.Design
+
+    func body(content: Content) -> some View {
+        content.font(.system(size: size * scale, weight: weight, design: design))
+    }
+}
+
+extension View {
+    /// `phone` points on iPhone and `mac` on the Mac, at the default text size.
+    func askFont(_ phone: CGFloat, mac: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default) -> some View {
+        modifier(AskFont(size: Device.isMac ? mac : phone, weight: weight, design: design))
+    }
+}
+
+/// The way back up a step: to the topics, or to a topic's questions.
+struct AskBackButton: View {
+    let title: String
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Image(systemName: "chevron.left").font(.system(size: Device.isMac ? 12 : 15, weight: .semibold))
+                Text(title)
+            }
+            .askFont(15, mac: 13, weight: .medium)
+            .foregroundStyle(Theme.accent)
+            .frame(minHeight: Device.isMac ? 28 : 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Back to \(title)")
+    }
+}
+
+/// Closes Ask on iPhone.
+struct AskCloseButton: View {
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark").font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Theme.muted).frame(width: 30, height: 30)
+                .background(Theme.fill, in: .circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Close")
+    }
+}
+
+/// An answer as paragraphs and bullet lines, with its money figures in bold. Lines starting with "- ", "• ", "* "
+/// or "1. " become bullets (a lone one stays plain); stray markdown bold is removed. Blank lines are dropped so
+/// spacing stays even.
 struct AskAnswerText: View {
     let text: String
+    var font: Font = Typography.body
 
     private enum Line: Hashable { case para(String), bullet(String) }
 
@@ -374,16 +555,32 @@ struct AskAnswerText: View {
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                 switch line {
                 case .para(let t):
-                    Text(t)
+                    Text(Self.boldFigures(t))
                 case .bullet(let t):
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text("•").foregroundStyle(Theme.muted)
-                        Text(t)
+                        Text(Self.boldFigures(t))
                     }
                 }
             }
         }
-        .font(Typography.body).foregroundStyle(Theme.ink)
+        .font(font).foregroundStyle(Theme.ink)
+        .lineSpacing(3)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// The line with its money figures ("$1,234.56", "-$12.00", "$200") in bold.
+    static func boldFigures(_ line: String) -> AttributedString {
+        var out = AttributedString()
+        var rest = line[...]
+        while let m = rest.firstMatch(of: #/[-+]?\$\d[\d,]*(?:\.\d{2})?/#) {
+            out += AttributedString(String(rest[rest.startIndex..<m.range.lowerBound]))
+            var figure = AttributedString(String(rest[m.range]))
+            figure.inlinePresentationIntent = .stronglyEmphasized
+            out += figure
+            rest = rest[m.range.upperBound...]
+        }
+        out += AttributedString(String(rest))
+        return out
     }
 }

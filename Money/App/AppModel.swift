@@ -53,6 +53,16 @@ final class AppModel {
     func clearAskHistory() {
         askHistory.removeAll()
     }
+
+    /// Ask's questions, on the numbers as they are now and the place lists the person has saved. Ask builds them
+    /// again when it opens, when the numbers change and when a list changes.
+    func questions() async -> Questions {
+        let ins = insights, matcher = merchantMatcher
+        let saved = await matcher.reviewedPhrases()
+        return Questions(data: AskData(insights: ins, matcher: matcher),
+                         savedLists: saved.map { (phrase: $0.key, title: $0.title) })
+    }
+
     private(set) var needsModelMerchants: [String] = []
     /// Low-confidence model guesses waiting for a human (spec 8.2). Not applied.
     private(set) var aiReview: [MerchantMapping] = []

@@ -40,7 +40,8 @@ import Foundation
         let total = ins.summary.spending(on: .phrase("coffee"), in: Self.november, merchants: Set(two.map(\.key))).cents
         #expect(a.figures.first == total)
         #expect(a.text.contains(MoneyFormat.string(total)))
-        let places = try #require(a.places)
+        #expect(a.places.count == 1)
+        let places = try #require(a.places.first)
         #expect(places.places.count == 2)
         #expect(places.title == "Coffee")
         #expect(!places.checked)
@@ -54,7 +55,7 @@ import Foundation
         let one = try await Self.questions(counting: [two[0].key], reviewed: false)
         let b = try #require(await one.answer(kind, r))
         #expect(b.figures.first == total - two[1].cents)
-        #expect(b.places?.places.count == 1)
+        #expect(b.places.first?.places.count == 1)
         #expect(!b.text.contains(two[1].name))
     }
 
@@ -67,8 +68,8 @@ import Foundation
         r.period = Period(range: Self.november, words: "in November")
         let qs = try await Self.questions(counting: Set(two.map(\.key)), reviewed: true)
         let a = try #require(await qs.answer(kind, r))
-        #expect(a.places?.checked == true)
-        #expect(a.places?.review.reviewed == true)
+        #expect(a.places.first?.checked == true)
+        #expect(a.places.first?.review.reviewed == true)
         #expect(!a.text.contains("picked by AI"))
         #expect(a.text.contains(two[0].name))
     }
@@ -83,9 +84,37 @@ import Foundation
         r.period = Period(range: DayRange(DayKey(2020, 1, 1), AskWorld.today), words: "over all time")
         let qs = try await Self.questions(counting: Set(many.map(\.key)), reviewed: false)
         let a = try #require(await qs.answer(kind, r))
-        let n = try #require(a.places).places.count
+        let n = try #require(a.places.first).places.count
         #expect(n >= 7)
         #expect(a.text.contains("\(n - 5) more places"))
+    }
+
+    /// spendCompare by two lists: one entry for each, in the sentence's order, so each can be checked.
+    @Test func twoListsGiveTwoPlacesInSentenceOrder() async throws {
+        let ins = try await AskWorld.insights()
+        let two = Self.twoPlaces(ins)
+        try #require(two.count == 2)
+        let kind = try #require(QuestionKind.named("spendCompare"))
+        let tea = Thing.list(phrase: "tea", title: "Tea")
+        var r = Reading()
+        r.things = [tea, Self.coffee]
+        r.period = Period(range: Self.november, words: "in November")
+        let qs = try await Self.questions(counting: Set(two.map(\.key)), reviewed: false)
+        let a = try #require(await qs.answer(kind, r))
+        #expect(a.places.map(\.title) == ["Tea", "Coffee"])
+        #expect(a.places.map(\.review.phrase) == ["tea", "coffee"])
+        #expect(a.places.allSatisfy { $0.places.count == 2 && !$0.checked })
+
+        // The other way round, the other order.
+        r.things = [Self.coffee, tea]
+        let b = try #require(await qs.answer(kind, r))
+        #expect(b.places.map(\.title) == ["Coffee", "Tea"])
+        // One list: one entry; none: none.
+        let spendOn = try #require(QuestionKind.named("spendOn"))
+        r.things = [Self.coffee]
+        #expect(try #require(await qs.answer(spendOn, r)).places.count == 1)
+        r.things = [.store(two[0].name)]
+        #expect(try #require(await qs.answer(spendOn, r)).places.isEmpty)
     }
 
     @Test func savedListsAreReadFromWords() async throws {
