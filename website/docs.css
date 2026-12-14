@@ -380,16 +380,29 @@ kbd{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:.85em;
 }
 .docsnext{margin:34px 0 0;color:#AAB5AF;font-size:15px}.docsnext a{color:#9DCBB6}
 
-/* From your bank to your Mac: three boxes, two two-way links, a note under each */
+/* From your bank to your Mac: Plaid and the Mac in boxes, the iPhone drawn as a phone in the middle,
+   two two-way links, and a note for each link underneath */
 #trip{background:#0B100E}
-.trip{display:grid;grid-template-columns:minmax(150px,.8fr) minmax(0,1.45fr) minmax(170px,.95fr) minmax(0,1.45fr) minmax(150px,.8fr);align-items:start}
+.trip{display:grid;grid-template-columns:minmax(140px,.75fr) minmax(0,1.4fr) 214px minmax(0,1.4fr) minmax(140px,.75fr);align-items:center;row-gap:34px}
+.trip>.tcol,.trip>.tlink{grid-row:1}
 .tcol{min-width:0}
 .tnode{box-sizing:border-box;min-height:136px;background:#151C19;border-radius:20px;padding:18px 20px;box-shadow:inset 0 0 0 1px rgba(236,239,234,.08)}
 .tnode .ic{display:block;color:#9DCBB6;margin-bottom:10px}
 .tnode b{display:block;font-size:16.5px;font-weight:600}.tnode>span:not(.ic){display:block;color:#AAB5AF;font-size:14px;line-height:1.45;margin-top:4px}
-.tnode.on{background:#24312B;box-shadow:inset 0 0 0 1.5px #9DCBB6}
+.tphone{position:relative;box-sizing:border-box;width:214px;margin:0 auto;padding:9px;border-radius:40px;background:#1E2925;box-shadow:inset 0 0 0 1.5px rgba(157,203,182,.75),0 0 0 9px rgba(157,203,182,.05),0 34px 70px -24px rgba(157,203,182,.32)}
+.tphone::before{content:"";position:absolute;right:-3px;top:104px;width:3px;height:58px;border-radius:0 3px 3px 0;background:#33433C}
+.tphone::after{content:"";position:absolute;left:-3px;top:88px;width:3px;height:36px;border-radius:3px 0 0 3px;background:#33433C;box-shadow:0 48px 0 #33433C}
+.tscreen{position:relative;box-sizing:border-box;min-height:356px;border-radius:31px;background:#0E1311;padding:46px 12px 34px;display:flex;flex-direction:column}
+.tscreen .island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:64px;height:19px;border-radius:10px;background:#000}
+.tscreen .home{position:absolute;bottom:9px;left:50%;transform:translateX(-50%);width:72px;height:4px;border-radius:2px;background:rgba(236,239,234,.35)}
+.tscreen>b{font-size:18px;font-weight:600;padding:0 4px}
+.tscreen>.tsub{color:#9DCBB6;font-size:12.5px;font-weight:600;padding:3px 4px 0}
+.tjobs{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
+.tjobs li{display:flex;gap:10px;align-items:center;padding:10px;border-radius:14px;background:#151C19;box-shadow:inset 0 0 0 1px rgba(236,239,234,.06);font-size:13px;line-height:1.3}
+.tjobs li i{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:rgba(157,203,182,.14);color:#9DCBB6}
+.tjobs li small{display:block;color:#AAB5AF;font-size:11.5px;margin-top:2px}
 .tlink{min-width:0;padding:0 16px}
-.lanes{box-sizing:border-box;min-height:136px;display:flex;flex-direction:column;justify-content:center;gap:12px}
+.lanes{display:flex;flex-direction:column;justify-content:center;gap:12px}
 .tbadge{align-self:center;display:inline-flex;align-items:center;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:600;letter-spacing:.03em;white-space:nowrap}
 .tbadge.std{color:#AAB5AF;box-shadow:inset 0 0 0 1px rgba(236,239,234,.22)}
 .tbadge.pq{color:#0E1311;background:#9DCBB6}
@@ -404,7 +417,8 @@ kbd{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:.85em;
 .trip.live .lane i{animation-play-state:running}
 @keyframes trR{0%{left:0;opacity:0}8%,90%{opacity:1}100%{left:calc(100% - 8px);opacity:0}}
 @keyframes trL{0%{left:calc(100% - 8px);opacity:0}8%,90%{opacity:1}100%{left:0;opacity:0}}
-.tnote{margin-top:22px}
+.tnote{grid-row:2;align-self:start}
+.tn1{grid-column:1 / 3;padding-right:28px}.tn2{grid-column:4 / 6;padding-left:16px}
 .tnote b{display:block;font-size:15px;font-weight:600;color:#ECEFEA}
 .tnote p{margin:6px 0 0;color:#AAB5AF;font-size:14.5px;line-height:1.55}
 .pqh{margin:56px 0 0;font-size:21px;font-weight:600}
@@ -414,20 +428,21 @@ kbd{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:.85em;
 .pqcol ul{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:14px}
 .pqcol li b{display:block;font-size:15.5px;font-weight:600}
 .pqcol li span{display:block;color:#AAB5AF;font-size:14.5px;line-height:1.5;margin-top:2px}
-@media (max-width:900px){
-.trip{grid-template-columns:minmax(0,1fr)}
-.tnode{min-height:0}
-.tlink{position:relative;margin-left:21px;padding:14px 0 14px 26px}
-.tlink::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:rgba(236,239,234,.2)}
-.tlink.pqlink::before{background:rgba(157,203,182,.5)}
-.lanes{min-height:0;align-items:flex-start;gap:6px}
+@media (max-width:1020px){
+.trip{grid-template-columns:minmax(0,1fr);row-gap:0;max-width:560px}
+.trip>.tcol,.trip>.tlink,.tnote{grid-row:auto;grid-column:auto}
+.tnode{min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:center;padding:16px 18px}
+.tnode .ic{grid-row:1 / 3;margin:0}.tnode>span:not(.ic){margin-top:2px}
+.tphone{margin:0;width:224px}
+.tscreen{min-height:0}
+.tlink,.tnote{position:relative;margin-left:21px;padding:14px 0 6px 26px}
+.tnote{padding:4px 0 16px 26px}
+.tlink::before,.tnote::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:rgba(236,239,234,.2)}
+.tlink.pqlink::before,.tnote.pqn::before{background:rgba(157,203,182,.5)}
+.lanes{align-items:flex-start;gap:6px}
 .tbadge{align-self:flex-start;margin-bottom:4px}
 .lane{padding:0}.lane::after,.lane i{display:none}
 .lane em{text-align:left;margin:0;font-size:13.5px}
 .lane.l em::before{content:"\2191  "}.lane.r em::after{content:none}.lane.r em::before{content:"\2193  "}
-.tnode{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:center;padding:16px 18px}
-.tnode .ic{grid-row:1 / 3;margin:0}.tnode>span:not(.ic){margin-top:2px}
-.tnote{margin-top:14px}
-.tcol .tnote{margin:14px 0 0;padding-left:47px}
 }
 @media (prefers-reduced-motion:reduce){.lane i{animation:none!important;opacity:1}.lane.r i{left:calc(100% - 8px)}.lane.l i{left:0}}
