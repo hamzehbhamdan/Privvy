@@ -2,10 +2,11 @@ import Foundation
 
 /// What a blank can be: the lists the person picks from. Every value comes from the person's own data, never invented.
 extension Questions {
-    /// The choices for one blank of `kind`, always holding the blank's current value (a typed one too).
+    /// The choices for one blank of `kind`, always holding the value its sentence shows (a typed one, or what the
+    /// answer falls back on, too).
     public func options(for slot: BlankSlot, in kind: QuestionKind, _ r: Reading) -> [BlankValue] {
         var out = listed(slot, in: kind)
-        if let current = value(of: slot, kind, r, fallbacks: false), !out.contains(where: { same($0, current) }) { out.append(current) }
+        if let current = value(of: slot, kind, r), !out.contains(where: { same($0, current) }) { out.append(current) }
         return out
     }
 
@@ -41,9 +42,12 @@ extension Questions {
             var m = today.monthKey.adding(months: -2)
             while m >= start.monthKey { out.append(.period(monthPeriod(m))); m = m.previous }
         }
-        if let year = k.periodNamed("this year"), reaches(year.range) { out.append(.period(year)) }
-        for n in [3, 6, 12] where covers(months: n) {
-            if kind.id == "cashFlow" { out.append(.overMonths(n)) } else if let p = lastMonths(n) { out.append(.period(p)) }
+        if let year = k.periodNamed("this year"), reaches(year.range), start.map({ year.range.start >= $0 }) ?? true {
+            out.append(.period(year))
+        }
+        for n in [3, 6, 12] {
+            if kind.id == "cashFlow" { if covers(months: n) { out.append(.overMonths(n)) } }
+            else if let p = lastMonths(n), start.map({ p.range.start >= $0 }) ?? false { out.append(.period(p)) }
         }
         return out
     }
@@ -115,13 +119,14 @@ extension Questions {
         for a in k.visibleAccounts where !payingFrom || a.kind == .depository {
             out.append(AccountPick(label: a.name, cents: a.currentCents ?? 0, kind: a.kind == .credit ? "card" : a.kind == .investment ? "investment" : "account"))
         }
-        out.append(AccountPick(label: "Checking", cents: k.checking, kind: "checking"))
-        out.append(AccountPick(label: "Savings", cents: k.savings, kind: "savings"))
+        let hasChecking = p.assets.contains { $0.kind == .cash }, hasSavings = p.assets.contains { $0.kind == .savings }
+        if hasChecking { out.append(AccountPick(label: "Checking", cents: k.checking, kind: "checking")) }
+        if hasSavings { out.append(AccountPick(label: "Savings", cents: k.savings, kind: "savings")) }
         if !payingFrom, !k.cards.isEmpty { out.append(AccountPick(label: "Owed on your cards", cents: p.debtsCents, kind: "cards")) }
         if !payingFrom, k.visibleAccounts.contains(where: { $0.kind == .investment }) {
             out.append(AccountPick(label: "Investments", cents: p.cents(.investments), kind: "investments"))
         }
-        out.append(AccountPick(label: "Checking and savings", cents: k.cashAndSavings, kind: "cash"))
+        if hasChecking, hasSavings { out.append(AccountPick(label: "Checking and savings", cents: k.cashAndSavings, kind: "cash")) }
         return out.map { .account($0) }
     }
 

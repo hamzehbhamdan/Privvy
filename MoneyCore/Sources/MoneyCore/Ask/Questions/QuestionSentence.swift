@@ -177,7 +177,7 @@ extension Questions {
 
     /// What a blank holds for this reading. A period, month, span or window the reading doesn't name takes the
     /// value its answer falls back on, so the sentence shows what the answer used.
-    /// `fallbacks: false` leaves out what the answer falls back on, so a list holds only values the reading names.
+    /// `fallbacks: false` leaves out what the answer falls back on, so a default reading can tell what was named.
     func value(of slot: BlankSlot, _ kind: QuestionKind, _ r: Reading, fallbacks: Bool = true) -> BlankValue? {
         let pair = kind.id == "monthCompare" && r.months.count == 2
         func fb(_ v: BlankValue) -> BlankValue? { fallbacks ? v : nil }
@@ -222,10 +222,12 @@ extension Questions {
         }
     }
 
+    static func sameAccount(_ a: AccountPick, _ b: AccountPick) -> Bool { a.label == b.label && a.kind == b.kind }
+
     /// Two choices that stand for the same thing (an account by name, a bill by id).
     func same(_ a: BlankValue, _ b: BlankValue) -> Bool {
         switch (a, b) {
-        case (.account(let x), .account(let y)): return x.label == y.label && x.kind == y.kind
+        case (.account(let x), .account(let y)): return Self.sameAccount(x, y)
         case (.accounts(let x), .accounts(let y)): return x.map(\.label) == y.map(\.label)
         case (.stream(let x), .stream(let y)): return x.id == y.id
         default: return a == b
@@ -304,13 +306,13 @@ extension Reading {
         var lastMonths: (Int) -> Period? = { _ in nil }
     }
 
-    /// The reading with one blank changed, for the blanks that need neither the kind nor the data. Screens use
-    /// `Questions.setting(_:_:to:in:)`, which also knows the kind's accounts and the person's bills and cards.
-    public func setting(_ slot: BlankSlot, to value: BlankValue) -> Reading { set(slot, value, kind: nil, Lookup()) }
+    /// The reading with one blank changed, with no kind and no data (tests). The screens use
+    /// `Questions.setting(_:_:to:in:)`, which knows the kind's accounts and the person's bills and cards.
+    func setting(_ slot: BlankSlot, to value: BlankValue) -> Reading { set(slot, value, kind: nil, Lookup()) }
 
     func set(_ slot: BlankSlot, _ value: BlankValue, kind: QuestionKind?, _ lookup: Lookup) -> Reading {
         var r = self
-        func same(_ a: AccountPick, _ b: AccountPick) -> Bool { a.label == b.label && a.kind == b.kind }
+        let same = Questions.sameAccount
         switch (slot, value) {
         case (.period, .period(let p)):
             r.period = p
