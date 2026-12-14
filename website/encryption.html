@@ -53,8 +53,8 @@
 <div class="thead"><span class="tbadge std">HTTPS</span>
 <p class="dirs"><em class="l">Plaid keys and a bank token</em><em class="r">Accounts, balances, transactions</em></p></div>
 <div class="pipe" aria-hidden="true"><span class="ln l"><i></i></span><span class="ln r"><i></i></span></div>
+<p class="tcap">You sign in on Plaid's screen, so Finances never sees your password. No server of ours in between.</p>
 </div>
-<div class="tnote tn1"><b>iPhone ⇄ Plaid</b><p>You sign in on Plaid's own screen, so Finances never sees your bank password. Then the iPhone asks Plaid directly, with no server of ours in between. Plaid and your bank see what they send.</p></div>
 <div class="tcol tmid">
 <div class="tphone">
 <div class="tscreen">
@@ -80,28 +80,11 @@
 <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7c2 0 3.7.7 5.1 1.6M22 12s-3.6 7-10 7c-2 0-3.7-.7-5.1-1.6"></path><path d="M3 3l18 18"></path></svg><span><b>Not what's inside:</b> transactions, balances, accounts, budgets.</span></li>
 </ul></div>
 </div>
+<p class="tcap">Sealed with a key only your devices share. Nothing in between can open it.</p>
 </div>
-<div class="tnote tn2 pqn"><b>iPhone ⇄ Mac</b><p>Sealed before it leaves, with a key only your devices share, so nothing in between can open it.</p></div>
 <div class="tcol"><div class="tnode"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"></rect><path d="M2 20h20"></path></svg></span><b>Your Mac</b><span>Never talks to Plaid.</span></div></div>
 </div>
-<h3 class="pqh">What's post-quantum, and what isn't.</h3>
-<div class="pqsum">
-<div class="pqcol yes"><span class="tbadge pq">Post-quantum</span>
-<ul>
-<li><b>Handing your Mac the sync key</b><span>Sealed with X-Wing (ML-KEM-768 + X25519).</span></li>
-<li><b>Signing who's in your group</b><span>ML-DSA-65 and Ed25519; both must check out.</span></li>
-<li><b>Every Nearby connection</b><span>A fresh X-Wing exchange inside the TLS.</span></li>
-<li><b>iCloud bundles</b><span>AES-256-GCM, with a key that only ever traveled under X-Wing.</span></li>
-</ul>
-</div>
-<div class="pqcol"><span class="tbadge std">Not counted as post-quantum</span>
-<ul>
-<li><b>HTTPS to Plaid</b><span>Standard TLS, set up by Plaid's servers.</span></li>
-<li><b>Nearby's outer TLS 1.2</b><span>Classical key exchange; the X-Wing layer inside covers it.</span></li>
-<li><b>Apple's own iCloud encryption</b><span>A second layer; the first doesn't depend on it.</span></li>
-</ul>
-</div>
-</div>
+<p class="protos">Looking for specific protocols? <a href="#parts">See the building blocks&nbsp;↓</a></p>
 </div>
 </section>
 
@@ -267,11 +250,11 @@
 <table class="ref">
 <thead><tr><th>Job</th><th>What's used</th></tr></thead>
 <tbody>
-<tr><td>Sealing to a device</td><td>HPKE with X-Wing (ML-KEM-768 + X25519), SHA-256 and AES-256-GCM</td></tr>
-<tr><td>Signing the member list</td><td>ML-DSA-65 and Ed25519; both must verify</td></tr>
+<tr><td>Sealing to a device</td><td>HPKE with X-Wing (ML-KEM-768 + X25519), SHA-256 and AES-256-GCM <span class="pqtag">Post-quantum</span></td></tr>
+<tr><td>Signing the member list</td><td>ML-DSA-65 and Ed25519; both must verify <span class="pqtag">Post-quantum</span></td></tr>
 <tr><td>Deriving keys</td><td>HKDF-SHA256, with its own label for each use, such as <code>finsync/v2/bundle</code></td></tr>
 <tr><td>iCloud bundles</td><td>AES-256-GCM, a key per bundle, a key commitment</td></tr>
-<tr><td>Nearby</td><td>TLS 1.2 ECDHE-PSK with ChaCha20-Poly1305; inside it, X-Wing HPKE and AES-256-GCM frames</td></tr>
+<tr><td>Nearby</td><td>TLS 1.2 ECDHE-PSK with ChaCha20-Poly1305; inside it, <span class="pqtag">Post-quantum</span> <span class="nb">X-Wing HPKE</span> and AES-256-GCM frames</td></tr>
 <tr><td>Checking a seal before it's opened</td><td>HMAC-SHA256, when joining and on every Nearby connection</td></tr>
 <tr><td>Random bytes</td><td>The system's secure random generator</td></tr>
 <tr><td>Backups</td><td>PBKDF2-HMAC-SHA256 (600,000+ rounds), AES-GCM</td></tr>

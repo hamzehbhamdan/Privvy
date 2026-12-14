@@ -383,7 +383,7 @@ kbd{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:.85em;
 /* From your bank to your Mac: Plaid and the Mac in boxes, the iPhone drawn as a phone in the middle,
    two two-way links, and a note for each link underneath */
 #trip{background:#0B100E}
-.trip{display:grid;grid-template-columns:minmax(130px,.6fr) minmax(0,1.3fr) 214px minmax(0,1.8fr) minmax(130px,.6fr);align-items:center;row-gap:34px}
+.trip{display:grid;grid-template-columns:minmax(130px,.6fr) minmax(0,1.3fr) 214px minmax(0,1.8fr) minmax(130px,.6fr);align-items:center}
 .trip>.tcol,.trip>.tlink{grid-row:1}
 .tcol{min-width:0}
 .tnode{box-sizing:border-box;min-height:136px;background:#151C19;border-radius:20px;padding:18px 20px;box-shadow:inset 0 0 0 1px rgba(236,239,234,.08)}
@@ -425,34 +425,28 @@ kbd{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:.85em;
 .tcloud .seen b{color:#fff;font-weight:600}
 @keyframes trR{0%{left:0;opacity:0}8%,90%{opacity:1}100%{left:calc(100% - 8px);opacity:0}}
 @keyframes trL{0%{left:calc(100% - 8px);opacity:0}8%,90%{opacity:1}100%{left:0;opacity:0}}
-.tnote{grid-row:2;align-self:start}
-.tn1{grid-column:1 / 3;padding-right:28px}.tn2{grid-column:4 / 6;padding-left:16px}
-.tnote b{display:block;font-size:15px;font-weight:600;color:#ECEFEA}
-.tnote p{margin:6px 0 0;color:#AAB5AF;font-size:14.5px;line-height:1.55}
-.pqh{margin:56px 0 0;font-size:21px;font-weight:600}
-.pqsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:20px;margin-top:18px}
-.pqcol{border-radius:22px;padding:22px 24px;background:#151C19;box-shadow:inset 0 0 0 1px rgba(236,239,234,.08)}
-.pqcol.yes{background:#17221D;box-shadow:inset 0 0 0 1px rgba(157,203,182,.4)}
-.pqcol ul{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:14px}
-.pqcol li b{display:block;font-size:15.5px;font-weight:600}
-.pqcol li span{display:block;color:#AAB5AF;font-size:14.5px;line-height:1.5;margin-top:2px}
+.tcap{align-self:start;margin:0;padding-top:14px;text-align:center;color:#AAB5AF;font-size:13.5px;line-height:1.5}
+.protos{margin:44px 0 0;color:#AAB5AF;font-size:15.5px}
+.protos a{color:#9DCBB6;font-weight:600;text-decoration:none}.protos a:hover{text-decoration:underline}
+.ref .nb{white-space:nowrap}
+.ref .pqtag{display:inline-block;margin:0 2px 0 6px;padding:1px 8px;border-radius:999px;background:#9DCBB6;color:#0E1311;font-size:11.5px;font-weight:600;line-height:1.6;vertical-align:1px;white-space:nowrap}
 @media (max-width:1120px){
 .trip{grid-template-columns:minmax(0,1fr);row-gap:0;max-width:560px}
-.trip>.tcol,.trip>.tlink,.tnote{grid-row:auto;grid-column:auto}
+.trip>.tcol,.trip>.tlink{grid-row:auto;grid-column:auto}
 .tnode{min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:center;padding:16px 18px}
 .tnode .ic{grid-row:1 / 3;margin:0}.tnode>span:not(.ic){margin-top:2px}
 .tphone{margin:0;width:224px}
 .tscreen{min-height:0}
-.tlink,.tnote{position:relative;margin-left:21px;padding:14px 0 6px 26px}
-.tnote{padding:4px 0 16px 26px}
-.tlink::before,.tnote::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:rgba(236,239,234,.2)}
-.tlink.pqlink::before,.tnote.pqn::before{background:rgba(157,203,182,.5)}
+.tlink{position:relative;margin-left:21px;padding:14px 0 16px 26px}
+.tlink::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:rgba(236,239,234,.2)}
+.tlink.pqlink::before{background:rgba(157,203,182,.5)}
 .tlink{display:block;align-self:auto}
 .thead{align-items:flex-start;padding:0;gap:6px}
 .tbadge{margin-bottom:4px}
 .dirs{text-align:left;gap:6px}.dirs em{font-size:13.5px}
 .dirs .r::after{content:none}.dirs .r::before{content:"\2193  "}.dirs .l::before{content:"\2191  "}
 .pipe{display:block;min-height:0}.pipe .ln{display:none}
-.tcloud{width:auto;max-width:320px;margin:14px 0 12px}
+.tcloud{width:auto;max-width:320px;margin-top:14px}
+.tcap{text-align:left;font-size:14.5px;padding-top:12px}
 }
 @media (prefers-reduced-motion:reduce){.pipe .ln i{animation:none!important;opacity:1}.pipe .ln.r i{left:calc(100% - 8px)}.pipe .ln.l i{left:0}}
