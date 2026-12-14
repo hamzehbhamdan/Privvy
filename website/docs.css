@@ -429,8 +429,7 @@ kbd{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:.85em;
 .tcloud .seen svg{margin-top:2px}
 @keyframes trR{0%{left:0;opacity:0}8%,90%{opacity:1}100%{left:calc(100% - 8px);opacity:0}}
 @keyframes trL{0%{left:calc(100% - 8px);opacity:0}8%,90%{opacity:1}100%{left:0;opacity:0}}
-.protos{margin:44px 0 0;color:#AAB5AF;font-size:15.5px}
-.protos a{color:#9DCBB6;font-weight:600;text-decoration:none}.protos a:hover{text-decoration:underline}
+#trip .head a{color:#9DCBB6;font-weight:600;text-decoration:none}#trip .head a:hover{text-decoration:underline}
 .ref .nb{white-space:nowrap}
 .ref .pqtag{display:inline-block;margin:0 2px 0 6px;padding:1px 8px;border-radius:999px;background:#9DCBB6;color:#0E1311;font-size:11.5px;font-weight:600;line-height:1.6;vertical-align:1px;white-space:nowrap}
 @media (max-width:1120px){
