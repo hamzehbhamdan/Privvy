@@ -1,0 +1,3057 @@
+[
+ {
+  "answer": "You spent $3,840.49 in August, across 65 purchases. Most went to Household ($2,048.73), Drinks & dining ($620.91), Groceries ($565.46).",
+  "confirm": "no",
+  "details": [
+   "period=in August"
+  ],
+  "id": "n-spending-01",
+  "interpretation": "Total spending in August",
+  "normalized": "total damage for august? be honest",
+  "question": "total damage for august? be honest",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much did I spend last month?”, “How much did I spend on groceries this month?”, “Did I spend more on dining or shopping in November?”.",
+  "type": "spendTotal"
+ },
+ {
+  "answer": "You spent $4,170.81 in the last 30 days, across 61 purchases. Most went to Household ($2,039.12), Groceries ($721.86), Shopping ($646.85).",
+  "confirm": "yes",
+  "details": [
+   "period=in the last 30 days"
+  ],
+  "id": "n-spending-02",
+  "interpretation": "Total spending in the last 30 days",
+  "normalized": "How much money did I go through over the past 30 days?",
+  "question": "How much money did I go through over the past 30 days?",
+  "shown": true,
+  "text": "You spent $4,170.81 in the last 30 days, across 61 purchases. Most went to Household ($2,039.12), Groceries ($721.86), Shopping ($646.85).",
+  "type": "spendTotal"
+ },
+ {
+  "answer": "You spent $2,671.29 in December, across 18 purchases. Most went to Household ($1,929.12), Shopping ($407.82), Groceries ($145.83).",
+  "confirm": "yes",
+  "details": [
+   "period=in December"
+  ],
+  "id": "n-spending-04",
+  "interpretation": "Total spending in December",
+  "normalized": "how much have i spent so far this December",
+  "question": "how much have i spent so far this December",
+  "shown": true,
+  "text": "You spent $2,671.29 in December, across 18 purchases. Most went to Household ($1,929.12), Shopping ($407.82), Groceries ($145.83).",
+  "type": "spendTotal"
+ },
+ {
+  "answer": "You spent $4,387.41 in September, across 65 purchases. Most went to Household ($2,051.88), Groceries ($910.33), Drinks & dining ($638.14).",
+  "confirm": "yes",
+  "details": [
+   "period=in September"
+  ],
+  "id": "n-spending-05",
+  "interpretation": "Total spending in September",
+  "normalized": "Could you tell me my all-in spending for September, please?",
+  "question": "Could you tell me my all-in spending for September, please?",
+  "shown": true,
+  "text": "You spent $4,387.41 in September, across 65 purchases. Most went to Household ($2,051.88), Groceries ($910.33), Drinks & dining ($638.14).",
+  "type": "spendTotal"
+ },
+ {
+  "answer": "You spent $2,671.29 this month, across 18 purchases. Most went to Household ($1,929.12), Shopping ($407.82), Groceries ($145.83).",
+  "confirm": "no",
+  "details": [],
+  "id": "n-spending-06",
+  "interpretation": "Total spending this month",
+  "normalized": "tot spending prev month",
+  "question": "tot spnding prev month",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much did I spend last month?”, “How much did I spend on groceries this month?”, “Did I spend more on dining or shopping in November?”.",
+  "type": "spendTotal"
+ },
+ {
+  "answer": "My best guess is that you mean Drinks & dining spending. You spent $613.86 on Drinks & dining in November, across 31 purchases.",
+  "confirm": "yes",
+  "details": [
+   "period=in November",
+   "things=Drinks & dining",
+   "thing=Drinks & dining"
+  ],
+  "id": "n-spending-07",
+  "interpretation": "Spending on Drinks & dining in November",
+  "normalized": "what did going out to eat cost me in nov",
+  "question": "what did going out to eat cost me in nov",
+  "shown": true,
+  "text": "My best guess is that you mean Drinks & dining spending. You spent $613.86 on Drinks & dining in November, across 31 purchases.",
+  "type": "spendOn"
+ },
+ {
+  "answer": "You spent $2,051.88 on Household in September, across 4 purchases.",
+  "confirm": "yes",
+  "details": [
+   "period=in September",
+   "things=Household"
+  ],
+  "id": "n-spending-08",
+  "interpretation": "Spending on Household in September",
+  "normalized": "household stuff spend for sept",
+  "question": "household stuff spend for sept",
+  "shown": true,
+  "text": "You spent $2,051.88 on Household in September, across 4 purchases.",
+  "type": "spendOn"
+ },
+ {
+  "answer": "You spent $407.82 on Shopping this month, across 4 purchases.",
+  "confirm": "yes",
+  "details": [
+   "period=this month",
+   "things=Shopping"
+  ],
+  "id": "n-spending-09",
+  "interpretation": "Spending on Shopping this month",
+  "normalized": "How much went to shopping this month so far?",
+  "question": "How much went to shopping this month so far?",
+  "shown": true,
+  "text": "You spent $407.82 on Shopping this month, across 4 purchases.",
+  "type": "spendOn"
+ },
+ {
+  "answer": "You spent $102.99 on Auto & transport in October, across 4 purchases.",
+  "confirm": "yes",
+  "details": [
+   "period=in October",
+   "things=Auto & transport"
+  ],
+  "id": "n-spending-10",
+  "interpretation": "Spending on Auto & transport in October",
+  "normalized": "How much did I spend getting around (rides, transport) in October?",
+  "question": "How much did I spend getting around (rides, transport) in October?",
+  "shown": true,
+  "text": "You spent $102.99 on Auto & transport in October, across 4 purchases.",
+  "type": "spendOn"
+ },
+ {
+  "answer": "You spent $919.68 on Groceries in November, across 12 purchases.",
+  "confirm": "yes",
+  "details": [
+   "period=in November",
+   "things=Groceries"
+  ],
+  "id": "n-spending-11",
+  "interpretation": "Spending on Groceries in November",
+  "normalized": "my grocery bill for last month, total",
+  "question": "my grocery bill for last month, total",
+  "shown": true,
+  "text": "You spent $919.68 on Groceries in November, across 12 purchases.",
+  "type": "spendOn"
+ },
+ {
+  "answer": "You spent $468.00 on Personal care & fitness in 2026, across 12 purchases.",
+  "confirm": "yes",
+  "details": [
+   "period=in 2026",
+   "things=Personal care & fitness"
+  ],
+  "id": "n-spending-12",
+  "interpretation": "Spending on Personal care & fitness in 2026",
+  "normalized": "how much have i put into fitness and personal care in 2026",
+  "question": "how much have i put into fitness and personal care in 2026",
+  "shown": true,
+  "text": "You spent $468.00 on Personal care & fitness in 2026, across 12 purchases.",
+  "type": "spendOn"
+ },
+ {
+  "answer": "You spent $652.61 on Groceries and $541.35 on Drinks & dining in October, $1,193.96 together. Groceries is where you spent more, by $111.26.",
+  "confirm": "yes",
+  "details": [
+   "period=in October",
+   "things=Groceries+Drinks & dining"
+  ],
+  "id": "n-spending-13",
+  "interpretation": "Spending on Groceries and on Drinks & dining in October, side by side",
+  "normalized": "did i spend more on groceries or dining in october",
+  "question": "did i spend more on groceries or dining in october",
+  "shown": true,
+  "text": "You spent $652.61 on Groceries and $541.35 on Drinks & dining in October, $1,193.96 together. Groceries is where you spent more, by $111.26.",
+  "type": "spendCompare"
+ },
+ {
+  "answer": "You spent $572.30 on Shopping and $910.33 on Groceries in September, $1,482.63 together. Groceries is where you spent more, by $338.03.",
+  "confirm": "yes",
+  "details": [
+   "period=in September",
+   "things=Shopping+Groceries"
+  ],
+  "id": "n-spending-14",
+  "interpretation": "Spending on Shopping and on Groceries in September, side by side",
+  "normalized": "shopping vs groceries september, which was bigger",
+  "question": "shopping vs groceries september, which was bigger",
+  "shown": true,
+  "text": "You spent $572.30 on Shopping and $910.33 on Groceries in September, $1,482.63 together. Groceries is where you spent more, by $338.03.",
+  "type": "spendCompare"
+ },
+ {
+  "answer": "You spent $586.48 on Drinks & dining and $144.71 on Shopping in July, $731.19 together. Drinks & dining is where you spent more, by $441.77.",
+  "confirm": "yes",
+  "details": [
+   "period=in July",
+   "things=Drinks & dining+Shopping"
+  ],
+  "id": "n-spending-15",
+  "interpretation": "Spending on Drinks & dining and on Shopping in July, side by side",
+  "normalized": "dining or shopping, which cost more in July?",
+  "question": "dining or shopping, which cost more in July?",
+  "shown": true,
+  "text": "You spent $586.48 on Drinks & dining and $144.71 on Shopping in July, $731.19 together. Drinks & dining is where you spent more, by $441.77.",
+  "type": "spendCompare"
+ },
+ {
+  "answer": "You spent $145.83 on Groceries and $129.04 on Drinks & dining this month, $274.87 together. Groceries is where you spent more, by $16.79.",
+  "confirm": "yes",
+  "details": [
+   "period=this month",
+   "things=Groceries+Drinks & dining"
+  ],
+  "id": "n-spending-16",
+  "interpretation": "Spending on Groceries and on Drinks & dining this month, side by side",
+  "normalized": "so far this month is it groceries or restaurants taking more",
+  "question": "so far this month is it groceries or restaurants taking more",
+  "shown": true,
+  "text": "You spent $145.83 on Groceries and $129.04 on Drinks & dining this month, $274.87 together. Groceries is where you spent more, by $16.79.",
+  "type": "spendCompare"
+ },
+ {
+  "answer": "You spent $613.86 on Drinks & dining and $338.53 on Shopping in November, $952.39 together. Drinks & dining is where you spent more, by $275.33.",
+  "confirm": "no",
+  "details": [
+   "period=in November",
+   "things=Drinks & dining+Shopping"
+  ],
+  "id": "n-spending-17",
+  "interpretation": "Spending on Drinks & dining and on Shopping in November, side by side",
+  "normalized": "Was my restaurant spending higher than my shopping last month?",
+  "question": "Was my restaurant spending higher than my shopping last month?",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “Did I spend more on dining or shopping in November?”, “How much did I spend last month?”, “How much did I spend on groceries this month?”.",
+  "type": "spendCompare"
+ },
+ {
+  "answer": "You spent $591.90 on Drinks & dining and $399.88 on Shopping in June, $991.78 together. Drinks & dining is where you spent more, by $192.02.",
+  "confirm": "yes",
+  "details": [
+   "period=in June",
+   "things=Drinks & dining+Shopping"
+  ],
+  "id": "n-spending-18",
+  "interpretation": "Spending on Drinks & dining and on Shopping in June, side by side",
+  "normalized": "Between dining out and shopping in June, where did more go?",
+  "question": "Between dinning out and shopping in June, where did more go?",
+  "shown": true,
+  "text": "You spent $591.90 on Drinks & dining and $399.88 on Shopping in June, $991.78 together. Drinks & dining is where you spent more, by $192.02.",
+  "type": "spendCompare"
+ },
+ {
+  "answer": "You spent $3,809.57 in July. By category: Household $2,030.99 (53%), Groceries $702.15 (18%), Drinks & dining $586.48 (15%), Auto & transport $220.90 (6%), Shopping $144.71 (4%), Personal care & fitness $39.00 (1%), Health $33.87 (1%), Entertainment $26.48 (1%), Other $24.99 (1%).",
+  "confirm": "yes",
+  "details": [
+   "period=in July"
+  ],
+  "id": "n-spending-19",
+  "interpretation": "Spending by category in July",
+  "normalized": "break my july spending down by category",
+  "question": "break my july spending down by category",
+  "shown": true,
+  "text": "You spent $3,809.57 in July. By category: Household $2,030.99 (53%), Groceries $702.15 (18%), Drinks & dining $586.48 (15%), Auto & transport $220.90 (6%), Shopping $144.71 (4%), Personal care & fitness $39.00 (1%), Health $33.87 (1%), Entertainment $26.48 (1%), Other $24.99 (1%).",
+  "type": "spendByCategory"
+ },
+ {
+  "answer": "You spent $4,387.41 in September. By category: Household $2,051.88 (47%), Groceries $910.33 (21%), Drinks & dining $638.14 (15%), Shopping $572.30 (13%), Auto & transport $108.77 (2%), Personal care & fitness $39.00 (1%), Entertainment $26.48 (1%), Other $24.99 (1%), Health $15.52 (0%).",
+  "confirm": "yes",
+  "details": [
+   "period=in September"
+  ],
+  "id": "n-spending-20",
+  "interpretation": "Spending by category in September",
+  "normalized": "what ate up my money in september",
+  "question": "what ate up my money in september",
+  "shown": true,
+  "text": "You spent $4,387.41 in September. By category: Household $2,051.88 (47%), Groceries $910.33 (21%), Drinks & dining $638.14 (15%), Shopping $572.30 (13%), Auto & transport $108.77 (2%), Personal care & fitness $39.00 (1%), Entertainment $26.48 (1%), Other $24.99 (1%), Health $15.52 (0%).",
+  "type": "spendByCategory"
+ },
+ {
+  "answer": "You spent $3,840.49 in August. By category: Household $2,048.73 (53%), Drinks & dining $620.91 (16%), Groceries $565.46 (15%), Shopping $345.81 (9%), Auto & transport $151.10 (4%), Personal care & fitness $39.00 (1%), Entertainment $26.48 (1%), Other $24.99 (1%), Health $18.01 (0%).",
+  "confirm": "yes",
+  "details": [
+   "period=in August"
+  ],
+  "id": "n-spending-21",
+  "interpretation": "Spending by category in August",
+  "normalized": "where'd it all go in august??",
+  "question": "where'd it all go in august??",
+  "shown": true,
+  "text": "You spent $3,840.49 in August. By category: Household $2,048.73 (53%), Drinks & dining $620.91 (16%), Groceries $565.46 (15%), Shopping $345.81 (9%), Auto & transport $151.10 (4%), Personal care & fitness $39.00 (1%), Entertainment $26.48 (1%), Other $24.99 (1%), Health $18.01 (0%).",
+  "type": "spendByCategory"
+ },
+ {
+  "answer": "You spent $4,095.37 in November. By category: Household $2,039.74 (50%), Groceries $919.68 (22%), Drinks & dining $613.86 (15%), Shopping $338.53 (8%), Auto & transport $93.09 (2%), Personal care & fitness $39.00 (1%), Entertainment $26.48 (1%), Other $24.99 (1%).",
+  "confirm": "yes",
+  "details": [
+   "period=in November"
+  ],
+  "id": "n-spending-22",
+  "interpretation": "Spending by category in November",
+  "normalized": "Show me what I spent on, category by category, for last month",
+  "question": "Show me what I spent on, category by category, for last month",
+  "shown": true,
+  "text": "You spent $4,095.37 in November. By category: Household $2,039.74 (50%), Groceries $919.68 (22%), Drinks & dining $613.86 (15%), Shopping $338.53 (8%), Auto & transport $93.09 (2%), Personal care & fitness $39.00 (1%), Entertainment $26.48 (1%), Other $24.99 (1%).",
+  "type": "spendByCategory"
+ },
+ {
+  "answer": "You spent $2,671.29 this month. By category: Household $1,929.12 (72%), Shopping $407.82 (15%), Groceries $145.83 (5%), Drinks & dining $129.04 (5%), Personal care & fitness $39.00 (1%), Entertainment $15.49 (1%), Other $4.99 (0%).",
+  "confirm": "yes",
+  "details": [
+   "period=this month"
+  ],
+  "id": "n-spending-23",
+  "interpretation": "Spending by category this month",
+  "normalized": "so where is my money actually going this month",
+  "question": "so where is my money actually going this month",
+  "shown": true,
+  "text": "You spent $2,671.29 this month. By category: Household $1,929.12 (72%), Shopping $407.82 (15%), Groceries $145.83 (5%), Drinks & dining $129.04 (5%), Personal care & fitness $39.00 (1%), Entertainment $15.49 (1%), Other $4.99 (0%).",
+  "type": "spendByCategory"
+ },
+ {
+  "answer": "You spent $4,170.81 in the last 30 days. By category: Household $2,039.12 (49%), Groceries $721.86 (17%), Shopping $646.85 (16%), Drinks & dining $593.90 (14%), Auto & transport $78.61 (2%), Personal care & fitness $39.00 (1%), Entertainment $26.48 (1%), Other $24.99 (1%).",
+  "confirm": "yes",
+  "details": [
+   "period=in the last 30 days"
+  ],
+  "id": "n-spending-24",
+  "interpretation": "Spending by category in the last 30 days",
+  "normalized": "give me the top categories my cash went to over the past 30 days",
+  "question": "give me the top categories my cash went to over the past 30 days",
+  "shown": true,
+  "text": "You spent $4,170.81 in the last 30 days. By category: Household $2,039.12 (49%), Groceries $721.86 (17%), Shopping $646.85 (16%), Drinks & dining $593.90 (14%), Auto & transport $78.61 (2%), Personal care & fitness $39.00 (1%), Entertainment $26.48 (1%), Other $24.99 (1%).",
+  "type": "spendByCategory"
+ },
+ {
+  "answer": "Where you spent the most this year: Maple Court Apartments $22,200.00 (12 purchases), Fieldstone Foods $4,493.65 (55 purchases), Greenleaf Market $3,548.79 (48 purchases), DashDine $2,811.72 (90 purchases), RideLoop $1,477.77 (76 purchases).",
+  "confirm": "no",
+  "details": [],
+  "id": "n-spending-25",
+  "interpretation": "The places you spent the most this year",
+  "normalized": "what's my biggest expense overall",
+  "question": "what's my biggest expense overall",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “Where do I spend the most?”, “How much did I spend last month?”, “How much did I spend on groceries this month?”.",
+  "type": "topStores"
+ },
+ {
+  "answer": "Where you spent the most this year: Maple Court Apartments $22,200.00 (12 purchases), Fieldstone Foods $4,493.65 (55 purchases), Greenleaf Market $3,548.79 (48 purchases), DashDine $2,811.72 (90 purchases), RideLoop $1,477.77 (76 purchases).",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-spending-26",
+  "interpretation": "The places you spent the most this year",
+  "normalized": "which merchant gets the most of my money",
+  "question": "which merchant gets the most of my money",
+  "shown": true,
+  "text": "Where you spent the most this year: Maple Court Apartments $22,200.00 (12 purchases), Fieldstone Foods $4,493.65 (55 purchases), Greenleaf Market $3,548.79 (48 purchases), DashDine $2,811.72 (90 purchases), RideLoop $1,477.77 (76 purchases).",
+  "type": "topStores"
+ },
+ {
+  "answer": "You spent $44,730.94 this year. By category: Household $24,341.85 (54%), Groceries $8,042.44 (18%), Drinks & dining $6,464.91 (14%), Shopping $3,210.39 (7%), Auto & transport $1,477.77 (3%), Personal care & fitness $468.00 (1%), Entertainment $306.77 (1%), Other $279.88 (1%), Health $138.93 (0%).",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-spending-27",
+  "interpretation": "Spending by category this year",
+  "normalized": "top spending category",
+  "question": "top spending category pls",
+  "shown": true,
+  "text": "You spent $44,730.94 this year. By category: Household $24,341.85 (54%), Groceries $8,042.44 (18%), Drinks & dining $6,464.91 (14%), Shopping $3,210.39 (7%), Auto & transport $1,477.77 (3%), Personal care & fitness $468.00 (1%), Entertainment $306.77 (1%), Other $279.88 (1%), Health $138.93 (0%).",
+  "type": "spendByCategory"
+ },
+ {
+  "answer": "Where you spent the most this year: Maple Court Apartments $22,200.00 (12 purchases), Fieldstone Foods $4,493.65 (55 purchases), Greenleaf Market $3,548.79 (48 purchases), DashDine $2,811.72 (90 purchases), RideLoop $1,477.77 (76 purchases).",
+  "confirm": "no",
+  "details": [],
+  "id": "n-spending-29",
+  "interpretation": "The places you spent the most this year",
+  "normalized": "what's the single largest thing i pay for each month",
+  "question": "what's the single largest thing i pay for each month",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “Where do I spend the most?”, “How much did I spend last month?”, “How much did I spend on groceries this month?”.",
+  "type": "topStores"
+ },
+ {
+  "answer": "You made 8 purchases at Greenleaf Market in January, $663.63 in all.",
+  "confirm": "yes",
+  "details": [
+   "period=in January",
+   "things=Greenleaf Market"
+  ],
+  "id": "n-spending-31",
+  "interpretation": "How many purchases at Greenleaf Market in January",
+  "normalized": "how often have i hit up greenleaf market since january",
+  "question": "how often have i hit up greenleaf market since january",
+  "shown": true,
+  "text": "You made 8 purchases at Greenleaf Market in January, $663.63 in all.",
+  "type": "purchaseCount"
+ },
+ {
+  "answer": "Where you spent the most in October: Maple Court Apartments $1,850.00 (1 purchase), Fieldstone Foods $349.48 (4 purchases), Greenleaf Market $303.13 (4 purchases), DashDine $147.71 (5 purchases), Blue Door Tavern $133.70 (3 purchases).",
+  "confirm": "no",
+  "details": [
+   "period=in October"
+  ],
+  "id": "n-spending-32",
+  "interpretation": "The places you spent the most in October",
+  "normalized": "corner bean runs in october??",
+  "question": "corner bean runs in october??",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “Where do I spend the most?”, “How much did I spend last month?”, “How much did I spend on groceries this month?”.",
+  "type": "topStores"
+ },
+ {
+  "answer": "You made 7 purchases at RideLoop in November, $93.09 in all.",
+  "confirm": "yes",
+  "details": [
+   "period=in November",
+   "things=RideLoop"
+  ],
+  "id": "n-spending-33",
+  "interpretation": "How many purchases at RideLoop in November",
+  "normalized": "number of rideloop rides last month",
+  "question": "number of rideloop rides last month",
+  "shown": true,
+  "text": "You made 7 purchases at RideLoop in November, $93.09 in all.",
+  "type": "purchaseCount"
+ },
+ {
+  "answer": "You made 5 purchases at DashDine in October, $147.71 in all.",
+  "confirm": "yes",
+  "details": [
+   "period=in October",
+   "things=DashDine"
+  ],
+  "id": "n-spending-34",
+  "interpretation": "How many purchases at DashDine in October",
+  "normalized": "how many seperate dashdine orders did i place in oct",
+  "question": "how many seperate dashdine orders did i place in oct",
+  "shown": true,
+  "text": "You made 5 purchases at DashDine in October, $147.71 in all.",
+  "type": "purchaseCount"
+ },
+ {
+  "answer": "You made 1 purchase at Sakura Table in the last 30 days, $62.18 in all.",
+  "confirm": "yes",
+  "details": [
+   "period=in the last 30 days",
+   "things=Sakura Table"
+  ],
+  "id": "n-spending-35",
+  "interpretation": "How many purchases at Sakura Table in the last 30 days",
+  "normalized": "times I ate at Sakura Table in the past 30 days",
+  "question": "times I ate at Sakura Table in the past 30 days",
+  "shown": true,
+  "text": "You made 1 purchase at Sakura Table in the last 30 days, $62.18 in all.",
+  "type": "purchaseCount"
+ },
+ {
+  "answer": "You made 1 purchase at Fieldstone Foods this month, $64.45 in all.",
+  "confirm": "yes",
+  "details": [
+   "period=this month",
+   "things=Fieldstone Foods"
+  ],
+  "id": "n-spending-36",
+  "interpretation": "How many purchases at Fieldstone Foods this month",
+  "normalized": "cnt of fieldstone foods trips this month",
+  "question": "cnt of fieldstone foods trips this month",
+  "shown": true,
+  "text": "You made 1 purchase at Fieldstone Foods this month, $64.45 in all.",
+  "type": "purchaseCount"
+ },
+ {
+  "answer": "You spend about $598.77 a month on Drinks & dining, averaged over the last 6 full months (June to November). The lowest was October at $541.35 and the highest September at $638.14.",
+  "confirm": "yes",
+  "details": [
+   "things=Drinks & dining"
+  ],
+  "id": "n-spending-37",
+  "interpretation": "Average monthly spending on Drinks & dining over the last 6 full months",
+  "normalized": "avg dining per month",
+  "question": "avg dining per month",
+  "shown": true,
+  "text": "You spend about $598.77 a month on Drinks & dining, averaged over the last 6 full months (June to November). The lowest was October at $541.35 and the highest September at $638.14.",
+  "type": "spendAverage"
+ },
+ {
+  "answer": "You spend about $340.27 a month on Shopping, averaged over the last 6 full months (June to November). The lowest was July at $144.71 and the highest September at $572.30.",
+  "confirm": "yes",
+  "details": [
+   "things=Shopping"
+  ],
+  "id": "n-spending-38",
+  "interpretation": "Average monthly spending on Shopping over the last 6 full months",
+  "normalized": "roughly what do i blow on shopping in a normal month",
+  "question": "roughly what do i blow on shopping in a normal month",
+  "shown": true,
+  "text": "You spend about $340.27 a month on Shopping, averaged over the last 6 full months (June to November). The lowest was July at $144.71 and the highest September at $572.30.",
+  "type": "spendAverage"
+ },
+ {
+  "answer": "You spend about $737.96 a month on Groceries, averaged over the last 6 full months (June to November). The lowest was August at $565.46 and the highest November at $919.68.",
+  "confirm": "yes",
+  "details": [
+   "things=Groceries"
+  ],
+  "id": "n-spending-39",
+  "interpretation": "Average monthly spending on Groceries over the last 6 full months",
+  "normalized": "my usual grocery bill per month?",
+  "question": "my usual grocery bill per month?",
+  "shown": true,
+  "text": "You spend about $737.96 a month on Groceries, averaged over the last 6 full months (June to November). The lowest was August at $565.46 and the highest November at $919.68.",
+  "type": "spendAverage"
+ },
+ {
+  "answer": "You spend about $3,970.96 a month, averaged over the last 6 full months (June to November). The lowest was October at $3,672.67 and the highest September at $4,387.41.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-spending-40",
+  "interpretation": "Average monthly spending over the last 6 full months",
+  "normalized": "on average how much do I put toward getting around each month",
+  "question": "on average how much do I put toward getting around each month",
+  "shown": true,
+  "text": "You spend about $3,970.96 a month, averaged over the last 6 full months (June to November). The lowest was October at $3,672.67 and the highest September at $4,387.41.",
+  "type": "spendAverage"
+ },
+ {
+  "answer": "You spend about $2,037.48 a month on Household, averaged over the last 6 full months (June to November). The lowest was June at $2,026.28 and the highest September at $2,051.88.",
+  "confirm": "yes",
+  "details": [
+   "things=Household"
+  ],
+  "id": "n-spending-41",
+  "interpretation": "Average monthly spending on Household over the last 6 full months",
+  "normalized": "what's a normal month for household costs",
+  "question": "what's a normal month for household costs",
+  "shown": true,
+  "text": "You spend about $2,037.48 a month on Household, averaged over the last 6 full months (June to November). The lowest was June at $2,026.28 and the highest September at $2,051.88.",
+  "type": "spendAverage"
+ },
+ {
+  "answer": "You spend about $26.48 a month on Entertainment, averaged over the last 6 full months (June to November). The lowest was June at $26.48 and the highest June at $26.48.",
+  "confirm": "yes",
+  "details": [
+   "things=Entertainment"
+  ],
+  "id": "n-spending-42",
+  "interpretation": "Average monthly spending on Entertainment over the last 6 full months",
+  "normalized": "typical monthly entertainment spend",
+  "question": "typical monthly entertainment spend",
+  "shown": true,
+  "text": "You spend about $26.48 a month on Entertainment, averaged over the last 6 full months (June to November). The lowest was June at $26.48 and the highest June at $26.48.",
+  "type": "spendAverage"
+ },
+ {
+  "answer": "You spent $4,095.37 in November and $4,387.41 in September: $292.04 less. The biggest changes: Shopping $338.53 against $572.30; Drinks & dining $613.86 against $638.14; Auto & transport $93.09 against $108.77.",
+  "confirm": "yes",
+  "details": [
+   "months=2026-11/2026-09"
+  ],
+  "id": "n-spending-43",
+  "interpretation": "Spending in November against September",
+  "normalized": "was november pricier than september?",
+  "question": "was november pricier than september?",
+  "shown": true,
+  "text": "You spent $4,095.37 in November and $4,387.41 in September: $292.04 less. The biggest changes: Shopping $338.53 against $572.30; Drinks & dining $613.86 against $638.14; Auto & transport $93.09 against $108.77.",
+  "type": "monthCompare"
+ },
+ {
+  "answer": "You spent $4,020.30 in June and $3,809.57 in July: $210.73 more. The biggest changes: Shopping $399.88 against $144.71; Health $0.00 against $33.87; Groceries $677.53 against $702.15.",
+  "confirm": "yes",
+  "details": [
+   "months=2026-06/2026-07"
+  ],
+  "id": "n-spending-44",
+  "interpretation": "Spending in June against July",
+  "normalized": "did i spend more in june or july",
+  "question": "did i spend more in june or july",
+  "shown": true,
+  "text": "You spent $4,020.30 in June and $3,809.57 in July: $210.73 more. The biggest changes: Shopping $399.88 against $144.71; Health $0.00 against $33.87; Groceries $677.53 against $702.15.",
+  "type": "monthCompare"
+ },
+ {
+  "answer": "You spent $4,095.37 in November and $3,672.67 in October: $422.70 more. The biggest changes: Groceries $919.68 against $652.61; Shopping $338.53 against $240.40; Drinks & dining $613.86 against $541.35.",
+  "confirm": "no",
+  "details": [
+   "months=2026-11/2026-10"
+  ],
+  "id": "n-spending-45",
+  "interpretation": "Spending in November against October",
+  "normalized": "is last month's spending higher than the month before",
+  "question": "is last month's spending higher than the month before",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “Did I spend more in November than in October?”, “How much did I spend last month?”, “How much did I spend on groceries this month?”.",
+  "type": "monthCompare"
+ },
+ {
+  "answer": "You spent $3,840.49 in August and $3,809.57 in July: $30.92 more. The biggest changes: Shopping $345.81 against $144.71; Groceries $565.46 against $702.15; Auto & transport $151.10 against $220.90.",
+  "confirm": "no",
+  "details": [
+   "months=2026-08/2026-07"
+  ],
+  "id": "n-spending-46",
+  "interpretation": "Spending in August against July",
+  "normalized": "was aug cheaper then may?",
+  "question": "was aug cheaper then may?",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “Did I spend more in November than in October?”, “How much did I spend last month?”, “How much did I spend on groceries this month?”.",
+  "type": "monthCompare"
+ },
+ {
+  "answer": "You spent $3,720.94 in March and $3,427.04 in April: $293.90 more. The biggest changes: Groceries $884.17 against $594.26; Drinks & dining $561.65 against $404.69; Shopping $103.60 against $161.03.",
+  "confirm": "yes",
+  "details": [
+   "months=2026-03/2026-04"
+  ],
+  "id": "n-spending-47",
+  "interpretation": "Spending in March against April",
+  "normalized": "March vs April, which one cost me more overall",
+  "question": "March vs April, which one cost me more overall",
+  "shown": true,
+  "text": "You spent $3,720.94 in March and $3,427.04 in April: $293.90 more. The biggest changes: Groceries $884.17 against $594.26; Drinks & dining $561.65 against $404.69; Shopping $103.60 against $161.03.",
+  "type": "monthCompare"
+ },
+ {
+  "answer": "You spent $4,095.37 in November and $3,840.49 in August: $254.88 more. The biggest changes: Groceries $919.68 against $565.46; Auto & transport $93.09 against $151.10; Health $0.00 against $18.01.",
+  "confirm": "yes",
+  "details": [
+   "months=2026-11/2026-08"
+  ],
+  "id": "n-spending-48",
+  "interpretation": "Spending in November against August",
+  "normalized": "Did I go through more cash in November than in August?",
+  "question": "Did I go through more cash in November than in August?",
+  "shown": true,
+  "text": "You spent $4,095.37 in November and $3,840.49 in August: $254.88 more. The biggest changes: Groceries $919.68 against $565.46; Auto & transport $93.09 against $151.10; Health $0.00 against $18.01.",
+  "type": "monthCompare"
+ },
+ {
+  "answer": "Of this year's full months, you spent the most in September ($4,387.41) and the least in February ($3,273.95). December so far: $2,671.29.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-spending-49",
+  "interpretation": "This year's months ranked by spending, highest and lowest",
+  "normalized": "what was my highest-spending month so far in 2026",
+  "question": "what was my highest-spending month so far in 2026",
+  "shown": true,
+  "text": "Of this year's full months, you spent the most in September ($4,387.41) and the least in February ($3,273.95). December so far: $2,671.29.",
+  "type": "monthRank"
+ },
+ {
+  "answer": "Of this year's full months, you spent the most in September ($4,387.41) and the least in February ($3,273.95). December so far: $2,671.29.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-spending-50",
+  "interpretation": "This year's months ranked by spending, highest and lowest",
+  "normalized": "peak spending month this yr?",
+  "question": "peak spending month this yr?",
+  "shown": true,
+  "text": "Of this year's full months, you spent the most in September ($4,387.41) and the least in February ($3,273.95). December so far: $2,671.29.",
+  "type": "monthRank"
+ },
+ {
+  "answer": "Of this year's full months, you spent the most in September ($4,387.41) and the least in February ($3,273.95). December so far: $2,671.29.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-spending-51",
+  "interpretation": "This year's months ranked by spending, highest and lowest",
+  "normalized": "which month between January and June cost me the most",
+  "question": "which month between January and June cost me the most",
+  "shown": true,
+  "text": "Of this year's full months, you spent the most in September ($4,387.41) and the least in February ($3,273.95). December so far: $2,671.29.",
+  "type": "monthRank"
+ },
+ {
+  "answer": "Of this year's full months, you spent the most in September ($4,387.41) and the least in February ($3,273.95). December so far: $2,671.29.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-spending-52",
+  "interpretation": "This year's months ranked by spending, highest and lowest",
+  "normalized": "in the last 3 months which one was the priciest",
+  "question": "in the last 3 months which one was the priciest",
+  "shown": true,
+  "text": "Of this year's full months, you spent the most in September ($4,387.41) and the least in February ($3,273.95). December so far: $2,671.29.",
+  "type": "monthRank"
+ },
+ {
+  "answer": "Of this year's full months, you spent the most in September ($4,387.41) and the least in February ($3,273.95). December so far: $2,671.29.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-spending-53",
+  "interpretation": "This year's months ranked by spending, highest and lowest",
+  "normalized": "costliest month since June",
+  "question": "costliest month since June",
+  "shown": true,
+  "text": "Of this year's full months, you spent the most in September ($4,387.41) and the least in February ($3,273.95). December so far: $2,671.29.",
+  "type": "monthRank"
+ },
+ {
+  "answer": null,
+  "confirm": null,
+  "details": [
+   "period=this year",
+   "missing:amount"
+  ],
+  "id": "n-spending-54",
+  "interpretation": null,
+  "normalized": "how big was my single biggest monthly spend this year",
+  "question": "how big was my single biggest monthly spend this year",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much did I spend last month?”, “How much did I spend on groceries this month?”, “Did I spend more on dining or shopping in November?”.",
+  "type": "bigPurchases"
+ },
+ {
+  "answer": "I found 10 transactions for transactions over $150.00 in the last 30 days, $1,850.00 in all. The most recent:\n- Dec 5 Northpoint IRA $500.00\n- Dec 1 Maple Court Apartments $1,850.00\n- Nov 30 Brightwell Labs Payroll +$3,125.40",
+  "confirm": "yes",
+  "details": [
+   "period=in the last 30 days",
+   "amount=$150.00"
+  ],
+  "id": "n-spending-55",
+  "interpretation": "Single purchases over $150.00 in the last 30 days",
+  "normalized": "any charges above $150 in the last 30 days",
+  "question": "any charges above $150 in the last 30 days",
+  "shown": true,
+  "text": "I found 10 transactions for transactions over $150.00 in the last 30 days, $1,850.00 in all. The most recent:\n- Dec 5 Northpoint IRA $500.00\n- Dec 1 Maple Court Apartments $1,850.00\n- Nov 30 Brightwell Labs Payroll +$3,125.40",
+  "type": "bigPurchases"
+ },
+ {
+  "answer": null,
+  "confirm": null,
+  "details": [
+   "period=this month",
+   "missing:amount"
+  ],
+  "id": "n-spending-56",
+  "interpretation": null,
+  "normalized": "show purchases over 75 bucks this month",
+  "question": "show purchases over 75 bucks this month",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much did I spend last month?”, “How much did I spend on groceries this month?”, “Did I spend more on dining or shopping in November?”.",
+  "type": "bigPurchases"
+ },
+ {
+  "answer": "I found 10 transactions for transactions over $300.00 in November, $1,850.00 in all. The most recent:\n- Nov 30 Brightwell Labs Payroll +$3,125.40\n- Nov 26 Payment Thank You +$996.00\n- Nov 26 Payment Thank You +$649.41",
+  "confirm": "yes",
+  "details": [
+   "period=in November",
+   "amount=$300.00"
+  ],
+  "id": "n-spending-57",
+  "interpretation": "Single purchases over $300.00 in November",
+  "normalized": "anything pricey in november, like over $300",
+  "question": "anything pricey in november, like over $300",
+  "shown": true,
+  "text": "I found 10 transactions for transactions over $300.00 in November, $1,850.00 in all. The most recent:\n- Nov 30 Brightwell Labs Payroll +$3,125.40\n- Nov 26 Payment Thank You +$996.00\n- Nov 26 Payment Thank You +$649.41",
+  "type": "bigPurchases"
+ },
+ {
+  "answer": "I found 116 transactions for transactions over $250.00 this year, $22,200.00 in all. The most recent:\n- Dec 5 Northpoint IRA $500.00\n- Dec 1 Maple Court Apartments $1,850.00\n- Nov 30 Brightwell Labs Payroll +$3,125.40",
+  "confirm": "yes",
+  "details": [
+   "period=this year",
+   "amount=$250.00"
+  ],
+  "id": "n-spending-58",
+  "interpretation": "Single purchases over $250.00 this year",
+  "normalized": "big buys over $250 this year?",
+  "question": "big buys over $250 this year?",
+  "shown": true,
+  "text": "I found 116 transactions for transactions over $250.00 this year, $22,200.00 in all. The most recent:\n- Dec 5 Northpoint IRA $500.00\n- Dec 1 Maple Court Apartments $1,850.00\n- Nov 30 Brightwell Labs Payroll +$3,125.40",
+  "type": "bigPurchases"
+ },
+ {
+  "answer": "I found 13 transactions for transactions over $90.00 in November, $2,170.09 in all. The most recent:\n- Nov 30 Brightwell Labs Payroll +$3,125.40\n- Nov 29 Fieldstone Foods $108.52\n- Nov 26 Payment Thank You +$996.00",
+  "confirm": "yes",
+  "details": [
+   "period=in November",
+   "amount=$90.00"
+  ],
+  "id": "n-spending-59",
+  "interpretation": "Single purchases over $90.00 in November",
+  "normalized": "did i buy anything over $90 last month",
+  "question": "did i buy anything over $90 last month",
+  "shown": true,
+  "text": "I found 13 transactions for transactions over $90.00 in November, $2,170.09 in all. The most recent:\n- Nov 30 Brightwell Labs Payroll +$3,125.40\n- Nov 29 Fieldstone Foods $108.52\n- Nov 26 Payment Thank You +$996.00",
+  "type": "bigPurchases"
+ },
+ {
+  "answer": null,
+  "confirm": null,
+  "details": [
+   "period=in October",
+   "missing:amount"
+  ],
+  "id": "n-spending-60",
+  "interpretation": null,
+  "normalized": "lst transactions biger than 500 dollars in october",
+  "question": "lst transactions biger than 500 dollars in october",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much did I spend last month?”, “How much did I spend on groceries this month?”, “Did I spend more on dining or shopping in November?”.",
+  "type": "bigPurchases"
+ },
+ {
+  "answer": "$6,258.54 came in in September: Salary $6,250.80, Interest $7.74.",
+  "confirm": "yes",
+  "details": [
+   "period=in September"
+  ],
+  "id": "n-income-01",
+  "interpretation": "Income in September",
+  "normalized": "what did i earn in september",
+  "question": "what did i earn in september",
+  "shown": true,
+  "text": "$6,258.54 came in in September: Salary $6,250.80, Interest $7.74.",
+  "type": "incomeIn"
+ },
+ {
+  "answer": "$68,830.92 came in this year: Salary $68,758.80, Interest $72.12.",
+  "confirm": "yes",
+  "details": [
+   "period=this year"
+  ],
+  "id": "n-income-03",
+  "interpretation": "Income this year",
+  "normalized": "how much have i been paid so far this year",
+  "question": "how much have i been paid so far this year",
+  "shown": true,
+  "text": "$68,830.92 came in this year: Salary $68,758.80, Interest $72.12.",
+  "type": "incomeIn"
+ },
+ {
+  "answer": "$18,776.94 came in in the last 90 days: Salary $18,752.40, Interest $24.54.",
+  "confirm": "yes",
+  "details": [
+   "period=in the last 90 days"
+  ],
+  "id": "n-income-04",
+  "interpretation": "Income in the last 90 days",
+  "normalized": "income over the last 3 months combined",
+  "question": "income over the last 3 months combined",
+  "shown": true,
+  "text": "$18,776.94 came in in the last 90 days: Salary $18,752.40, Interest $24.54.",
+  "type": "incomeIn"
+ },
+ {
+  "answer": "$6,258.10 came in in August: Salary $6,250.80, Interest $7.30.",
+  "confirm": "yes",
+  "details": [
+   "period=in August"
+  ],
+  "id": "n-income-05",
+  "interpretation": "Income in August",
+  "normalized": "money in for aug",
+  "question": "money in for aug",
+  "shown": true,
+  "text": "$6,258.10 came in in August: Salary $6,250.80, Interest $7.30.",
+  "type": "incomeIn"
+ },
+ {
+  "answer": "$6,259.42 came in in November: Salary $6,250.80, Interest $8.62.",
+  "confirm": "yes",
+  "details": [
+   "period=in November"
+  ],
+  "id": "n-income-06",
+  "interpretation": "Income in November",
+  "normalized": "ok so last month, everything that landed in my account from pay or interest, what's the total?",
+  "question": "ok so last month, everything that landed in my account from pay or interest, what's the total?",
+  "shown": true,
+  "text": "$6,259.42 came in in November: Salary $6,250.80, Interest $8.62.",
+  "type": "incomeIn"
+ },
+ {
+  "answer": "Your income averaged $6,258.37 a month over the last 6 full months (June to November), from $6,257.37 in June to $6,259.42 in November.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-income-07",
+  "interpretation": "Average monthly income over the last 6 full months",
+  "normalized": "what do i bring in per month, normally",
+  "question": "what do i bring in per month, normally",
+  "shown": true,
+  "text": "Your income averaged $6,258.37 a month over the last 6 full months (June to November), from $6,257.37 in June to $6,259.42 in November.",
+  "type": "incomeAverage"
+ },
+ {
+  "answer": "Your income averaged $6,258.98 a month over the last 3 full months (September to November), from $6,258.54 in September to $6,259.42 in November.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-income-08",
+  "interpretation": "Average monthly income over the last 3 full months",
+  "normalized": "what's my monthly income averaging out to over the last quarter",
+  "question": "what's my monthly income averaging out to over the last quarter",
+  "shown": true,
+  "text": "Your income averaged $6,258.98 a month over the last 3 full months (September to November), from $6,258.54 in September to $6,259.42 in November.",
+  "type": "incomeAverage"
+ },
+ {
+  "answer": "Your income averaged $6,258.76 a month over the last 4 full months (August to November), from $6,258.10 in August to $6,259.42 in November.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-income-09",
+  "interpretation": "Average monthly income over the last 4 full months",
+  "normalized": "average monthly pay thru the past 4 months",
+  "question": "avrage monthly pay thru the past 4 months",
+  "shown": true,
+  "text": "Your income averaged $6,258.76 a month over the last 4 full months (August to November), from $6,258.10 in August to $6,259.42 in November.",
+  "type": "incomeAverage"
+ },
+ {
+  "answer": "Your income averaged $6,258.37 a month over the last 6 full months (June to November), from $6,257.37 in June to $6,259.42 in November.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-income-10",
+  "interpretation": "Average monthly income over the last 6 full months",
+  "normalized": "over the last half year what's my mean monthly income",
+  "question": "over the last half year what's my mean monthly income",
+  "shown": true,
+  "text": "Your income averaged $6,258.37 a month over the last 6 full months (June to November), from $6,257.37 in June to $6,259.42 in November.",
+  "type": "incomeAverage"
+ },
+ {
+  "answer": "Your income averaged $6,258.37 a month over the last 6 full months (June to November), from $6,257.37 in June to $6,259.42 in November.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-income-11",
+  "interpretation": "Average monthly income over the last 6 full months",
+  "normalized": "since March, what's my typical monthly income been",
+  "question": "since March, what's my typical monthly income been",
+  "shown": true,
+  "text": "Your income averaged $6,258.37 a month over the last 6 full months (June to November), from $6,257.37 in June to $6,259.42 in November.",
+  "type": "incomeAverage"
+ },
+ {
+  "answer": "Your income averaged $6,257.15 a month over the last 12 full months (December to November), from $6,254.88 in December to $6,259.42 in November.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-income-12",
+  "interpretation": "Average monthly income over the last 12 full months",
+  "normalized": "give me my average monthly pay across the whole last 12 months",
+  "question": "give me my average monthly pay across the whole last 12 months",
+  "shown": true,
+  "text": "Your income averaged $6,257.15 a month over the last 12 full months (December to November), from $6,254.88 in December to $6,259.42 in November.",
+  "type": "incomeAverage"
+ },
+ {
+  "answer": "Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.",
+  "confirm": "no",
+  "details": [],
+  "id": "n-income-13",
+  "interpretation": "Your next expected paycheck",
+  "normalized": "what day is my next direct deposit",
+  "question": "what day is my next direct deposit",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “When's my next paycheck?”, “How much money came in last month?”, “What's my average monthly income?”.",
+  "type": "nextPaycheck"
+ },
+ {
+  "answer": "Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-income-14",
+  "interpretation": "Your next expected paycheck",
+  "normalized": "how much is my next paycheck going to be",
+  "question": "how much is my next paycheck going to be",
+  "shown": true,
+  "text": "Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.",
+  "type": "nextPaycheck"
+ },
+ {
+  "answer": "Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-income-15",
+  "interpretation": "Your next expected paycheck",
+  "normalized": "when do i get paid again",
+  "question": "when do i get paid again",
+  "shown": true,
+  "text": "Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.",
+  "type": "nextPaycheck"
+ },
+ {
+  "answer": "Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-income-16",
+  "interpretation": "Your next expected paycheck",
+  "normalized": "is payday this week?",
+  "question": "is payday this week?",
+  "shown": true,
+  "text": "Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.",
+  "type": "nextPaycheck"
+ },
+ {
+  "answer": "Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-income-17",
+  "interpretation": "Your next expected paycheck",
+  "normalized": "next salary deposit date and amount?",
+  "question": "next salary deposit date and amount?",
+  "shown": true,
+  "text": "Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.",
+  "type": "nextPaycheck"
+ },
+ {
+  "answer": "Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-income-18",
+  "interpretation": "Your next expected paycheck",
+  "normalized": "how many days til my nxt pay lands",
+  "question": "how many days til my nxt pay lands",
+  "shown": true,
+  "text": "Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.",
+  "type": "nextPaycheck"
+ },
+ {
+  "answer": "In September $6,258.54 came in and you spent $4,387.41, leaving $1,871.13.",
+  "confirm": "no",
+  "details": [
+   "period=in September"
+  ],
+  "id": "n-income-19",
+  "interpretation": "Income against spending in September",
+  "normalized": "what was left of my pay after everything in sept",
+  "question": "what was left of my pay after everything in sept",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much did I have left after spending last month?”, “How much money came in last month?”, “What's my average monthly income?”.",
+  "type": "cashFlow"
+ },
+ {
+  "answer": "In August $6,258.10 came in and you spent $3,840.49, leaving $2,417.61.",
+  "confirm": "no",
+  "details": [
+   "period=in August"
+  ],
+  "id": "n-income-20",
+  "interpretation": "Income against spending in August",
+  "normalized": "did I come out ahead in august? by how much",
+  "question": "did I come out ahead in august? by how much",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much did I have left after spending last month?”, “How much money came in last month?”, “What's my average monthly income?”.",
+  "type": "cashFlow"
+ },
+ {
+  "answer": "In November $6,259.42 came in and you spent $4,095.37, leaving $2,164.05.",
+  "confirm": "no",
+  "details": [
+   "period=in November"
+  ],
+  "id": "n-income-21",
+  "interpretation": "Income against spending in November",
+  "normalized": "money remaining after expenses, last month",
+  "question": "money remaining after expenses, last month",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much did I have left after spending last month?”, “How much money came in last month?”, “What's my average monthly income?”.",
+  "type": "cashFlow"
+ },
+ {
+  "answer": "In July $6,257.81 came in and you spent $3,809.57, leaving $2,448.24.",
+  "confirm": "no",
+  "details": [
+   "period=in July"
+  ],
+  "id": "n-income-22",
+  "interpretation": "Income against spending in July",
+  "normalized": "how much did i actually save in july (in minus out)",
+  "question": "how much did i actually save in july (in minus out)",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much did I have left after spending last month?”, “How much money came in last month?”, “What's my average monthly income?”.",
+  "type": "cashFlow"
+ },
+ {
+  "answer": "In May $6,256.93 came in and you spent $3,560.96, leaving $2,695.97.",
+  "confirm": "yes",
+  "details": [
+   "period=in May"
+  ],
+  "id": "n-income-23",
+  "interpretation": "Income against spending in May",
+  "normalized": "income minus spending for may",
+  "question": "income minus spending for may",
+  "shown": true,
+  "text": "In May $6,256.93 came in and you spent $3,560.96, leaving $2,695.97.",
+  "type": "cashFlow"
+ },
+ {
+  "answer": "In the last 30 days $6,259.42 came in and you spent $4,170.81, leaving $2,088.61.",
+  "confirm": "yes",
+  "details": [
+   "period=in the last 30 days"
+  ],
+  "id": "n-income-24",
+  "interpretation": "Income against spending in the last 30 days",
+  "normalized": "past 30 days: how much more came in than went out",
+  "question": "past 30 days: how much more came in than went out",
+  "shown": true,
+  "text": "In the last 30 days $6,259.42 came in and you spent $4,170.81, leaving $2,088.61.",
+  "type": "cashFlow"
+ },
+ {
+  "answer": "Checking: $14,148.96.",
+  "confirm": "no",
+  "details": [
+   "accounts=Checking"
+  ],
+  "id": "n-accounts-01",
+  "interpretation": "The balance of Checking",
+  "normalized": "is there over 10k in my checking account",
+  "question": "is there over 10k in my checking account",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much is in my checking?”, “Show all my account balances”, “How much do I owe on my cards?”.",
+  "type": "balance"
+ },
+ {
+  "answer": "Checking: $14,148.96.",
+  "confirm": "yes",
+  "details": [
+   "accounts=Checking"
+  ],
+  "id": "n-accounts-02",
+  "interpretation": "The balance of Checking",
+  "normalized": "checking balance as of today",
+  "question": "checking balance as of today",
+  "shown": true,
+  "text": "Checking: $14,148.96.",
+  "type": "balance"
+ },
+ {
+  "answer": "Checking and savings: $43,732.30. Everyday Checking: $14,148.96. Together $57,881.26.",
+  "confirm": "no",
+  "details": [
+   "accounts=Checking and savings+Everyday Checking"
+  ],
+  "id": "n-accounts-03",
+  "interpretation": "The balance of Checking and savings and Everyday Checking",
+  "normalized": "how much spendable cash do i have in my everyday checking",
+  "question": "how much spendable cash do i have in my everyday checking",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much is in my checking?”, “Show all my account balances”, “How much do I owe on my cards?”.",
+  "type": "balance"
+ },
+ {
+  "answer": "Checking: $14,148.96.",
+  "confirm": "yes",
+  "details": [
+   "accounts=Checking"
+  ],
+  "id": "n-accounts-04",
+  "interpretation": "The balance of Checking",
+  "normalized": "what's in checking",
+  "question": "whats in chekcing",
+  "shown": true,
+  "text": "Checking: $14,148.96.",
+  "type": "balance"
+ },
+ {
+  "answer": "Checking: $14,148.96.",
+  "confirm": "yes",
+  "details": [
+   "accounts=Checking"
+  ],
+  "id": "n-accounts-05",
+  "interpretation": "The balance of Checking",
+  "normalized": "what would my bank app show for checking",
+  "question": "what would my bank app show for checking",
+  "shown": true,
+  "text": "Checking: $14,148.96.",
+  "type": "balance"
+ },
+ {
+  "answer": "Your accounts: Granite Card $892.85, Harbor Rewards $1,904.95, Everyday Checking $14,148.96, Rainy Day Savings $29,583.34, Northpoint IRA $15,478.14, Summit 401(k) $51,008.37. In all: $43,732.30 in checking and savings, $66,486.51 in investments and $2,797.80 owed on cards. Net worth: $107,421.01.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-accounts-06",
+  "interpretation": "Every account's balance, with totals",
+  "normalized": "list every account i have with what's in it",
+  "question": "list every account i have with what's in it",
+  "shown": true,
+  "text": "Your accounts: Granite Card $892.85, Harbor Rewards $1,904.95, Everyday Checking $14,148.96, Rainy Day Savings $29,583.34, Northpoint IRA $15,478.14, Summit 401(k) $51,008.37. In all: $43,732.30 in checking and savings, $66,486.51 in investments and $2,797.80 owed on cards. Net worth: $107,421.01.",
+  "type": "allBalances"
+ },
+ {
+  "answer": "Your accounts: Granite Card $892.85, Harbor Rewards $1,904.95, Everyday Checking $14,148.96, Rainy Day Savings $29,583.34, Northpoint IRA $15,478.14, Summit 401(k) $51,008.37. In all: $43,732.30 in checking and savings, $66,486.51 in investments and $2,797.80 owed on cards. Net worth: $107,421.01.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-accounts-07",
+  "interpretation": "Every account's balance, with totals",
+  "normalized": "give me an overview of all my accounts",
+  "question": "give me an overview of all my accounts",
+  "shown": true,
+  "text": "Your accounts: Granite Card $892.85, Harbor Rewards $1,904.95, Everyday Checking $14,148.96, Rainy Day Savings $29,583.34, Northpoint IRA $15,478.14, Summit 401(k) $51,008.37. In all: $43,732.30 in checking and savings, $66,486.51 in investments and $2,797.80 owed on cards. Net worth: $107,421.01.",
+  "type": "allBalances"
+ },
+ {
+  "answer": "Your accounts: Granite Card $892.85, Harbor Rewards $1,904.95, Everyday Checking $14,148.96, Rainy Day Savings $29,583.34, Northpoint IRA $15,478.14, Summit 401(k) $51,008.37. In all: $43,732.30 in checking and savings, $66,486.51 in investments and $2,797.80 owed on cards. Net worth: $107,421.01.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-accounts-08",
+  "interpretation": "Every account's balance, with totals",
+  "normalized": "where is all my money sitting right now",
+  "question": "where is all my money sitting right now",
+  "shown": true,
+  "text": "Your accounts: Granite Card $892.85, Harbor Rewards $1,904.95, Everyday Checking $14,148.96, Rainy Day Savings $29,583.34, Northpoint IRA $15,478.14, Summit 401(k) $51,008.37. In all: $43,732.30 in checking and savings, $66,486.51 in investments and $2,797.80 owed on cards. Net worth: $107,421.01.",
+  "type": "allBalances"
+ },
+ {
+  "answer": "Your accounts: Granite Card $892.85, Harbor Rewards $1,904.95, Everyday Checking $14,148.96, Rainy Day Savings $29,583.34, Northpoint IRA $15,478.14, Summit 401(k) $51,008.37. In all: $43,732.30 in checking and savings, $66,486.51 in investments and $2,797.80 owed on cards. Net worth: $107,421.01.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-accounts-09",
+  "interpretation": "Every account's balance, with totals",
+  "normalized": "account summary",
+  "question": "account summary pls",
+  "shown": true,
+  "text": "Your accounts: Granite Card $892.85, Harbor Rewards $1,904.95, Everyday Checking $14,148.96, Rainy Day Savings $29,583.34, Northpoint IRA $15,478.14, Summit 401(k) $51,008.37. In all: $43,732.30 in checking and savings, $66,486.51 in investments and $2,797.80 owed on cards. Net worth: $107,421.01.",
+  "type": "allBalances"
+ },
+ {
+  "answer": "Your accounts: Granite Card $892.85, Harbor Rewards $1,904.95, Everyday Checking $14,148.96, Rainy Day Savings $29,583.34, Northpoint IRA $15,478.14, Summit 401(k) $51,008.37. In all: $43,732.30 in checking and savings, $66,486.51 in investments and $2,797.80 owed on cards. Net worth: $107,421.01.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-accounts-10",
+  "interpretation": "Every account's balance, with totals",
+  "normalized": "every account and its balance, all of them",
+  "question": "every account and its balance, all of them",
+  "shown": true,
+  "text": "Your accounts: Granite Card $892.85, Harbor Rewards $1,904.95, Everyday Checking $14,148.96, Rainy Day Savings $29,583.34, Northpoint IRA $15,478.14, Summit 401(k) $51,008.37. In all: $43,732.30 in checking and savings, $66,486.51 in investments and $2,797.80 owed on cards. Net worth: $107,421.01.",
+  "type": "allBalances"
+ },
+ {
+  "answer": "You owe $2,797.80 across your cards: Granite Card $892.85, Harbor Rewards $1,904.95.",
+  "confirm": "no",
+  "details": [],
+  "id": "n-accounts-11",
+  "interpretation": "What you owe on your cards",
+  "normalized": "ugh how deep am i in on plastic",
+  "question": "ugh how deep am i in on plastic",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much do I owe on my cards?”, “How much is in my checking?”, “Show all my account balances”.",
+  "type": "cardDebt"
+ },
+ {
+  "answer": "You owe $2,797.80 across your cards: Granite Card $892.85, Harbor Rewards $1,904.95.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-accounts-12",
+  "interpretation": "What you owe on your cards",
+  "normalized": "how much would it take to clear both my cards",
+  "question": "how much would it take to clear both my cards",
+  "shown": true,
+  "text": "You owe $2,797.80 across your cards: Granite Card $892.85, Harbor Rewards $1,904.95.",
+  "type": "cardDebt"
+ },
+ {
+  "answer": "You owe $2,797.80 across your cards: Granite Card $892.85, Harbor Rewards $1,904.95.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-accounts-13",
+  "interpretation": "What you owe on your cards",
+  "normalized": "what are my two card balances right now",
+  "question": "what are my two card balances right now",
+  "shown": true,
+  "text": "You owe $2,797.80 across your cards: Granite Card $892.85, Harbor Rewards $1,904.95.",
+  "type": "cardDebt"
+ },
+ {
+  "answer": "Owed on your cards: you owe $2,797.80.",
+  "confirm": "no",
+  "details": [
+   "accounts=Owed on your cards"
+  ],
+  "id": "n-accounts-14",
+  "interpretation": "The balance of Owed on your cards",
+  "normalized": "credit card balances total",
+  "question": "cc balances total",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much is in my checking?”, “Show all my account balances”, “How much do I owe on my cards?”.",
+  "type": "balance"
+ },
+ {
+  "answer": "You owe $2,797.80 across your cards: Granite Card $892.85, Harbor Rewards $1,904.95.",
+  "confirm": "no",
+  "details": [],
+  "id": "n-accounts-15",
+  "interpretation": "What you owe on your cards",
+  "normalized": "what's the damage on my Granite card",
+  "question": "what's the damage on my Granite card",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much do I owe on my cards?”, “How much is in my checking?”, “Show all my account balances”.",
+  "type": "cardDebt"
+ },
+ {
+  "answer": "Rainy Day Savings: $29,583.34. Checking: $14,148.96. Rainy Day Savings is $15,434.38 more.",
+  "confirm": "yes",
+  "details": [
+   "accounts=Rainy Day Savings+Checking"
+  ],
+  "id": "n-accounts-16",
+  "interpretation": "Rainy Day Savings and Checking side by side, with the difference",
+  "normalized": "difference between savings and checking",
+  "question": "difference between savings and checking",
+  "shown": true,
+  "text": "Rainy Day Savings: $29,583.34. Checking: $14,148.96. Rainy Day Savings is $15,434.38 more.",
+  "type": "balanceCompare"
+ },
+ {
+  "answer": "Rainy Day Savings: $29,583.34. Checking: $14,148.96. Rainy Day Savings is $15,434.38 more.",
+  "confirm": "yes",
+  "details": [
+   "accounts=Rainy Day Savings+Checking"
+  ],
+  "id": "n-accounts-17",
+  "interpretation": "Rainy Day Savings and Checking side by side, with the difference",
+  "normalized": "savings minus checking",
+  "question": "savings minus checking",
+  "shown": true,
+  "text": "Rainy Day Savings: $29,583.34. Checking: $14,148.96. Rainy Day Savings is $15,434.38 more.",
+  "type": "balanceCompare"
+ },
+ {
+  "answer": "Rainy Day Savings: $29,583.34. Everyday Checking: $14,148.96. Together $43,732.30.",
+  "confirm": "no",
+  "details": [
+   "accounts=Rainy Day Savings+Everyday Checking"
+  ],
+  "id": "n-accounts-18",
+  "interpretation": "The balance of Rainy Day Savings and Everyday Checking",
+  "normalized": "how far ahead is my rainy day fund of my everyday checking",
+  "question": "how far ahead is my rainy day fund of my everyday checking",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much is in my checking?”, “Show all my account balances”, “How much do I owe on my cards?”.",
+  "type": "balance"
+ },
+ {
+  "answer": "Rainy Day Savings: $29,583.34. Checking: $14,148.96. Rainy Day Savings is $15,434.38 more.",
+  "confirm": "yes",
+  "details": [
+   "accounts=Rainy Day Savings+Checking"
+  ],
+  "id": "n-accounts-19",
+  "interpretation": "Rainy Day Savings and Checking side by side, with the difference",
+  "normalized": "is savings higher than checking and by what amount",
+  "question": "is savings higher than checking and by what amount",
+  "shown": true,
+  "text": "Rainy Day Savings: $29,583.34. Checking: $14,148.96. Rainy Day Savings is $15,434.38 more.",
+  "type": "balanceCompare"
+ },
+ {
+  "answer": "Rainy Day Savings: $29,583.34. Checking: $14,148.96. Rainy Day Savings is $15,434.38 more.",
+  "confirm": "yes",
+  "details": [
+   "accounts=Rainy Day Savings+Checking"
+  ],
+  "id": "n-accounts-20",
+  "interpretation": "Rainy Day Savings and Checking side by side, with the difference",
+  "normalized": "gap btween my savings and checking",
+  "question": "gap btween my savngs and chekcing",
+  "shown": true,
+  "text": "Rainy Day Savings: $29,583.34. Checking: $14,148.96. Rainy Day Savings is $15,434.38 more.",
+  "type": "balanceCompare"
+ },
+ {
+  "answer": "Rainy Day Savings: $29,583.34. Checking: $14,148.96. Rainy Day Savings is $15,434.38 more.",
+  "confirm": "yes",
+  "details": [
+   "accounts=Rainy Day Savings+Checking"
+  ],
+  "id": "n-accounts-21",
+  "interpretation": "Rainy Day Savings and Checking side by side, with the difference",
+  "normalized": "savings vs checking, who's winning and by how much lol",
+  "question": "savings vs checking, who's winning and by how much lol",
+  "shown": true,
+  "text": "Rainy Day Savings: $29,583.34. Checking: $14,148.96. Rainy Day Savings is $15,434.38 more.",
+  "type": "balanceCompare"
+ },
+ {
+  "answer": "$6,259.42 came in in November: Salary $6,250.80, Interest $8.62.",
+  "confirm": "no",
+  "details": [
+   "period=in November"
+  ],
+  "id": "n-outside-01",
+  "interpretation": "Income in November",
+  "normalized": "How much interest did my savings pay me last month?",
+  "question": "How much interest did my savings pay me last month?",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much money came in last month?”, “What's my average monthly income?”, “When's my next paycheck?”.",
+  "type": "incomeIn"
+ },
+ {
+  "answer": "$68,830.92 came in this year: Salary $68,758.80, Interest $72.12.",
+  "confirm": "yes",
+  "details": [
+   "period=this year"
+  ],
+  "id": "n-outside-02",
+  "interpretation": "Income this year",
+  "normalized": "How much interest income have I earned this year in total?",
+  "question": "How much interest income have I earned this year in total?",
+  "shown": true,
+  "text": "$68,830.92 came in this year: Salary $68,758.80, Interest $72.12.",
+  "type": "incomeIn"
+ },
+ {
+  "answer": "Money in and out over the last 6 months:\n- July 2026: in $6,257.81, spent $3,809.57, $2,448.24 left\n- August 2026: in $6,258.10, spent $3,840.49, $2,417.61 left\n- September 2026: in $6,258.54, spent $4,387.41, $1,871.13 left\n- October 2026: in $6,258.98, spent $3,672.67, $2,586.31 left\n- November 2026: in $6,259.42, spent $4,095.37, $2,164.05 left\n- December 2026 (so far): in $0.00, spent $2,671.29, $2,671.29 over\nOver the last 6 months you took in $31,292.85 and spent $22,476.80, leaving $8,816.05. That's $1,469.34 a month left over on average.",
+  "confirm": "no",
+  "details": [],
+  "id": "n-outside-04",
+  "interpretation": "Income against spending over the last 6 months, with the monthly average left over",
+  "normalized": "Will I run out of money before my next paycheck?",
+  "question": "Will I run out of money before my next paycheck?",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much did I have left after spending last month?”, “How much money came in last month?”, “What's my average monthly income?”.",
+  "type": "cashFlow"
+ },
+ {
+  "answer": "You spend about $598.77 a month on Drinks & dining, averaged over the last 6 full months (June to November). The lowest was October at $541.35 and the highest September at $638.14.",
+  "confirm": "yes",
+  "details": [
+   "things=Drinks & dining"
+  ],
+  "id": "n-outside-05",
+  "interpretation": "Average monthly spending on Drinks & dining over the last 6 full months",
+  "normalized": "How much will I spend on dining in January?",
+  "question": "How much will I spend on dining in January?",
+  "shown": true,
+  "text": "You spend about $598.77 a month on Drinks & dining, averaged over the last 6 full months (June to November). The lowest was October at $541.35 and the highest September at $638.14.",
+  "type": "spendAverage"
+ },
+ {
+  "answer": "You spend about $3,970.96 a month, averaged over the last 6 full months (June to November). The lowest was October at $3,672.67 and the highest September at $4,387.41.",
+  "confirm": "no",
+  "details": [],
+  "id": "n-outside-06",
+  "interpretation": "Average monthly spending over the last 6 full months",
+  "normalized": "What was my average daily spending last month?",
+  "question": "What was my average daily spending last month?",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “What do I spend on dining in a typical month?”, “How much did I spend last month?”, “How much did I spend on groceries this month?”.",
+  "type": "spendAverage"
+ },
+ {
+  "answer": "My best guess is that you mean Health spending. You spent $138.93 on Health this year, across 8 purchases.",
+  "confirm": "yes",
+  "details": [
+   "period=this year",
+   "things=Health",
+   "thing=Health"
+  ],
+  "id": "n-outside-08",
+  "interpretation": "Spending on Health this year",
+  "normalized": "How much did I spend on my pet's vet bills this year?",
+  "question": "How much did I spend on my pet's vet bills this year?",
+  "shown": true,
+  "text": "My best guess is that you mean Health spending. You spent $138.93 on Health this year, across 8 purchases.",
+  "type": "spendOn"
+ },
+ {
+  "answer": "Where you spent the most this month: Maple Court Apartments $1,850.00 (1 purchase), Northwind Outfitters $193.50 (2 purchases), Homestead Goods $109.51 (1 purchase), Parcel Hub $104.81 (1 purchase), DashDine $104.74 (3 purchases).",
+  "confirm": "no",
+  "details": [
+   "period=this month"
+  ],
+  "id": "n-outside-09",
+  "interpretation": "The places you spent the most this month",
+  "normalized": "How much did I spend at Amazon this month?",
+  "question": "How much did I spend at Amazon this month?",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “Where do I spend the most?”, “How much did I spend last month?”, “How much did I spend on groceries this month?”.",
+  "type": "topStores"
+ },
+ {
+  "answer": null,
+  "confirm": null,
+  "details": [
+   "period=in 2023",
+   "beforeData"
+  ],
+  "id": "n-outside-11",
+  "interpretation": null,
+  "normalized": "What was my total income in 2023?",
+  "question": "What was my total income in 2023?",
+  "shown": false,
+  "text": "Your data starts Oct 10, 2025, so I have nothing in 2023. You can ask things like “How much money came in last month?”, “What's my average monthly income?”, “When's my next paycheck?”.",
+  "type": "incomeIn"
+ },
+ {
+  "answer": "Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.",
+  "confirm": "no",
+  "details": [],
+  "id": "n-outside-13",
+  "interpretation": "Your next expected paycheck",
+  "normalized": "Will my next paycheck be bigger than usual?",
+  "question": "Will my next paycheck be bigger than usual?",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “When's my next paycheck?”, “How much money came in last month?”, “What's my average monthly income?”.",
+  "type": "nextPaycheck"
+ },
+ {
+  "answer": null,
+  "confirm": null,
+  "details": [
+   "missing:amount"
+  ],
+  "id": "n-outside-14",
+  "interpretation": null,
+  "normalized": "How much could I save if I cut my dining spending in half?",
+  "question": "How much could I save if I cut my dining spending in half?",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How long would my savings last?”, “What would be left in checking after paying rent?”.",
+  "type": "afford"
+ },
+ {
+  "answer": "Checking: $14,148.96.",
+  "confirm": "no",
+  "details": [
+   "accounts=Checking"
+  ],
+  "id": "n-outside-15",
+  "interpretation": "The balance of Checking",
+  "normalized": "What will my checking balance be at the end of the month?",
+  "question": "What will my checking balance be at the end of the month?",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much is in my checking?”, “Show all my account balances”, “How much do I owe on my cards?”.",
+  "type": "balance"
+ },
+ {
+  "answer": "You spent $129.04 on Drinks & dining this month and $6,464.91 this year (351 purchases).",
+  "confirm": "no",
+  "details": [
+   "things=Drinks & dining"
+  ],
+  "id": "n-outside-16",
+  "interpretation": "Spending on Drinks & dining this month and this year",
+  "normalized": "How much did I spend on dining the Friday before last?",
+  "question": "How much did I spend on dining the Friday before last?",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much did I spend on groceries this month?”, “How much did I spend last month?”, “Did I spend more on dining or shopping in November?”.",
+  "type": "spendOn"
+ },
+ {
+  "answer": "$6,259.42 came in in November: Salary $6,250.80, Interest $8.62.",
+  "confirm": "yes",
+  "details": [
+   "period=in November"
+  ],
+  "id": "n-outside-17",
+  "interpretation": "Income in November",
+  "normalized": "How much money came in last month from my side hustle?",
+  "question": "How much money came in last month from my side hustle?",
+  "shown": true,
+  "text": "$6,259.42 came in in November: Salary $6,250.80, Interest $8.62.",
+  "type": "incomeIn"
+ },
+ {
+  "answer": null,
+  "confirm": null,
+  "details": [
+   "unknowable"
+  ],
+  "id": "n-outside-18",
+  "interpretation": null,
+  "normalized": "Why is my checking balance lower than usual?",
+  "question": "Why is my checking balance lower than usual?",
+  "shown": false,
+  "text": "I can't tell why; I can only show the amounts. You can ask things like “How much did I have left after spending last month?”, “How much money came in last month?”, “What's my average monthly income?”.",
+  "type": "cashFlow"
+ },
+ {
+  "answer": null,
+  "confirm": null,
+  "details": [
+   "missing:amount"
+  ],
+  "id": "n-outside-19",
+  "interpretation": null,
+  "normalized": "Can you set an alert for any purchase over 200 dollars?",
+  "question": "Can you set an alert for any purchase over 200 dollars?",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much did I spend last month?”, “How much did I spend on groceries this month?”, “Did I spend more on dining or shopping in November?”.",
+  "type": "bigPurchases"
+ },
+ {
+  "answer": "Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-outside-20",
+  "interpretation": "Your next expected paycheck",
+  "normalized": "Which account will my next paycheck land in?",
+  "question": "Which account will my next paycheck land in?",
+  "shown": true,
+  "text": "Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.",
+  "type": "nextPaycheck"
+ },
+ {
+  "answer": "Owed on your cards: you owe $2,797.80.",
+  "confirm": "no",
+  "details": [
+   "accounts=Owed on your cards"
+  ],
+  "id": "n-netWorth-01",
+  "interpretation": "The balance of Owed on your cards",
+  "normalized": "what's my total worth after debts",
+  "question": "whats my total worth after debts",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much is in my checking?”, “Show all my account balances”, “How much do I owe on my cards?”.",
+  "type": "balance"
+ },
+ {
+  "answer": "Your net worth is $107,421.01: checking $14,148.96, savings $29,583.34 and investments $66,486.51, less $2,797.80 owed on cards.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-netWorth-02",
+  "interpretation": "Your net worth now and what it's made of",
+  "normalized": "net worth",
+  "question": "net worth pls",
+  "shown": true,
+  "text": "Your net worth is $107,421.01: checking $14,148.96, savings $29,583.34 and investments $66,486.51, less $2,797.80 owed on cards.",
+  "type": "netWorth"
+ },
+ {
+  "answer": "Owed on your cards: you owe $2,797.80.",
+  "confirm": "yes",
+  "details": [
+   "accounts=Owed on your cards"
+  ],
+  "id": "n-netWorth-03",
+  "interpretation": "The balance of Owed on your cards",
+  "normalized": "Hi! Could you tell me what all my accounts come to once the credit cards are subtracted?",
+  "question": "Hi! Could you tell me what all my accounts come to once the credit cards are subtracted?",
+  "shown": true,
+  "text": "Owed on your cards: you owe $2,797.80.",
+  "type": "balance"
+ },
+ {
+  "answer": "Your net worth is $107,421.01: checking $14,148.96, savings $29,583.34 and investments $66,486.51, less $2,797.80 owed on cards.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-netWorth-04",
+  "interpretation": "Your net worth now and what it's made of",
+  "normalized": "how rich am i on paper right now",
+  "question": "how rich am i on paper rn",
+  "shown": true,
+  "text": "Your net worth is $107,421.01: checking $14,148.96, savings $29,583.34 and investments $66,486.51, less $2,797.80 owed on cards.",
+  "type": "netWorth"
+ },
+ {
+  "answer": "Owed on your cards: you owe $2,797.80.",
+  "confirm": "no",
+  "details": [
+   "accounts=Owed on your cards"
+  ],
+  "id": "n-netWorth-05",
+  "interpretation": "The balance of Owed on your cards",
+  "normalized": "Give me the overall number: everything I own minus everything I owe.",
+  "question": "Give me the overall number: everything I own minus everything I owe.",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much is in my checking?”, “Show all my account balances”, “How much do I owe on my cards?”.",
+  "type": "balance"
+ },
+ {
+  "answer": "Your net worth is $107,421.01: checking $14,148.96, savings $29,583.34 and investments $66,486.51, less $2,797.80 owed on cards.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-netWorth-06",
+  "interpretation": "Your net worth now and what it's made of",
+  "normalized": "networth?? i just wanna know where i stand",
+  "question": "networht?? i just wanna know where i stand",
+  "shown": true,
+  "text": "Your net worth is $107,421.01: checking $14,148.96, savings $29,583.34 and investments $66,486.51, less $2,797.80 owed on cards.",
+  "type": "netWorth"
+ },
+ {
+  "answer": "Over the last month your net worth went up $3,289.82, from $104,131.19 to $107,421.01.",
+  "confirm": "no",
+  "details": [],
+  "id": "n-netWorth-07",
+  "interpretation": "How net worth changed over the last month",
+  "normalized": "did my net worth go up or down since last december",
+  "question": "did my net worth go up or down since last december",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How has my net worth changed this year?”, “What's my net worth?”, “What's the highest my net worth has been this year?”.",
+  "type": "netWorthChange"
+ },
+ {
+  "answer": "Over the last 3 months your net worth went up $10,332.62, from $97,088.39 to $107,421.01.",
+  "confirm": "yes",
+  "details": [
+   "span=threeMonths"
+  ],
+  "id": "n-netWorth-08",
+  "interpretation": "How net worth changed over the last 3 months",
+  "normalized": "over the past quarter, how much bigger did my net worth get",
+  "question": "over the past quarter, how much bigger did my net worth get",
+  "shown": true,
+  "text": "Over the last 3 months your net worth went up $10,332.62, from $97,088.39 to $107,421.01.",
+  "type": "netWorthChange"
+ },
+ {
+  "answer": "Over the last week your net worth went down $697.78, from $108,118.79 to $107,421.01.",
+  "confirm": "no",
+  "details": [
+   "span=oneWeek"
+  ],
+  "id": "n-netWorth-09",
+  "interpretation": "How net worth changed over the last week",
+  "normalized": "am i worth more than I was a week ago",
+  "question": "am i worth more than I was a week ago",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How has my net worth changed this year?”, “What's my net worth?”, “What's the highest my net worth has been this year?”.",
+  "type": "netWorthChange"
+ },
+ {
+  "answer": "Over the last month your net worth went up $3,289.82, from $104,131.19 to $107,421.01.",
+  "confirm": "no",
+  "details": [],
+  "id": "n-netWorth-10",
+  "interpretation": "How net worth changed over the last month",
+  "normalized": "what's the difference in my net worth between when this app first saw my accounts and today",
+  "question": "what's the difference in my net worth between when this app first saw my accounts and today",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How has my net worth changed this year?”, “What's my net worth?”, “What's the highest my net worth has been this year?”.",
+  "type": "netWorthChange"
+ },
+ {
+  "answer": "Over the last 6 months your net worth went up $21,266.24, from $86,154.77 to $107,421.01.",
+  "confirm": "yes",
+  "details": [
+   "span=sixMonths"
+  ],
+  "id": "n-netWorth-11",
+  "interpretation": "How net worth changed over the last 6 months",
+  "normalized": "net wrth change in the past half year",
+  "question": "net wrth chnge in the past half year",
+  "shown": true,
+  "text": "Over the last 6 months your net worth went up $21,266.24, from $86,154.77 to $107,421.01.",
+  "type": "netWorthChange"
+ },
+ {
+  "answer": "Over the last month your net worth went up $3,289.82, from $104,131.19 to $107,421.01.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-netWorth-12",
+  "interpretation": "How net worth changed over the last month",
+  "normalized": "Over the last 30 days or so, how much did my net worth move?",
+  "question": "Over the last 30 days or so, how much did my net worth move?",
+  "shown": true,
+  "text": "Over the last month your net worth went up $3,289.82, from $104,131.19 to $107,421.01.",
+  "type": "netWorthChange"
+ },
+ {
+  "answer": "Over the last year your net worth was highest at $110,092.20 and lowest at $63,258.30. It started at $63,601.35 and is $107,421.01 now, up $43,819.66.",
+  "confirm": "no",
+  "details": [],
+  "id": "n-netWorth-13",
+  "interpretation": "The highest and lowest net worth over the last year",
+  "normalized": "highest point my net worth reached in 2026?",
+  "question": "highest point my net worth reached in 2026?",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “What's the highest my net worth has been this year?”, “What's my net worth?”, “How has my net worth changed this year?”.",
+  "type": "netWorthHigh"
+ },
+ {
+  "answer": "Over the last 6 months your net worth was highest at $110,092.20 and lowest at $85,786.16. It started at $86,154.77 and is $107,421.01 now, up $21,266.24.",
+  "confirm": "yes",
+  "details": [
+   "span=sixMonths"
+  ],
+  "id": "n-netWorth-14",
+  "interpretation": "The highest and lowest net worth over the last 6 months",
+  "normalized": "best net worth number in the past 6 months or so, what was it",
+  "question": "best net worth number in the past 6 months or so, what was it",
+  "shown": true,
+  "text": "Over the last 6 months your net worth was highest at $110,092.20 and lowest at $85,786.16. It started at $86,154.77 and is $107,421.01 now, up $21,266.24.",
+  "type": "netWorthHigh"
+ },
+ {
+  "answer": "Over the last month your net worth was highest at $110,092.20 and lowest at $103,985.50. It started at $104,131.19 and is $107,421.01 now, up $3,289.82.",
+  "confirm": "yes",
+  "details": [
+   "span=oneMonth"
+  ],
+  "id": "n-netWorth-15",
+  "interpretation": "The highest and lowest net worth over the last month",
+  "normalized": "what was my high point this past month for net worth",
+  "question": "what was my high point this past month for net worth",
+  "shown": true,
+  "text": "Over the last month your net worth was highest at $110,092.20 and lowest at $103,985.50. It started at $104,131.19 and is $107,421.01 now, up $3,289.82.",
+  "type": "netWorthHigh"
+ },
+ {
+  "answer": "Your net worth is $107,421.01: checking $14,148.96, savings $29,583.34 and investments $66,486.51, less $2,797.80 owed on cards.",
+  "confirm": "no",
+  "details": [],
+  "id": "n-netWorth-16",
+  "interpretation": "Your net worth now and what it's made of",
+  "normalized": "how far below my best net worth am I now",
+  "question": "how far below my best net worth am I now",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “What's my net worth?”, “How has my net worth changed this year?”, “What's the highest my net worth has been this year?”.",
+  "type": "netWorth"
+ },
+ {
+  "answer": "Over all your history your net worth was highest at $110,092.20 and lowest at $55,479.90. It started at $55,750.91 and is $107,421.01 now, up $51,670.10.",
+  "confirm": "no",
+  "details": [
+   "span=all"
+  ],
+  "id": "n-netWorth-17",
+  "interpretation": "The highest and lowest net worth over all your history",
+  "normalized": "am i at my all time high right now or nah",
+  "question": "am i at my all time high right now or nah",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “What's the highest my net worth has been this year?”, “What's my net worth?”, “How has my net worth changed this year?”.",
+  "type": "netWorthHigh"
+ },
+ {
+  "answer": "Over the last year your net worth was highest at $110,092.20 and lowest at $63,258.30. It started at $63,601.35 and is $107,421.01 now, up $43,819.66.",
+  "confirm": "no",
+  "details": [
+   "span=oneYear"
+  ],
+  "id": "n-netWorth-18",
+  "interpretation": "The highest and lowest net worth over the last year",
+  "normalized": "did my net worth ever go past 110k this year",
+  "question": "did my net worth ever go past 110k this year",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “What's the highest my net worth has been this year?”, “What's my net worth?”, “How has my net worth changed this year?”.",
+  "type": "netWorthHigh"
+ },
+ {
+  "answer": "Your 2 accounts hold $66,486.51. It's up $1,701.21 since Nov 10, which includes any money you added or withdrew.\nBy type: ETFs 100%.\nBiggest holdings:\n- Total Stock Market ETF (VTI) $43,862.62\n- Total Bond Market ETF (BND) $11,487.85\n- Total International Stock ETF (VXUS) $11,136.04",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-netWorth-19",
+  "interpretation": "What your investments are worth, the last month's change and the biggest holdings",
+  "normalized": "total value of my investment accounts?",
+  "question": "total value of my investment accounts?",
+  "shown": true,
+  "text": "Your 2 accounts hold $66,486.51. It's up $1,701.21 since Nov 10, which includes any money you added or withdrew.\nBy type: ETFs 100%.\nBiggest holdings:\n- Total Stock Market ETF (VTI) $43,862.62\n- Total Bond Market ETF (BND) $11,487.85\n- Total International Stock ETF (VXUS) $11,136.04",
+  "type": "investments"
+ },
+ {
+  "answer": "Investments: $66,486.51.",
+  "confirm": "no",
+  "details": [
+   "accounts=Investments"
+  ],
+  "id": "n-netWorth-20",
+  "interpretation": "The balance of Investments",
+  "normalized": "how much is my retirement money worth altogether",
+  "question": "how much is my retirement money worth altogether",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much is in my checking?”, “Show all my account balances”, “How much do I owe on my cards?”.",
+  "type": "balance"
+ },
+ {
+  "answer": "Summit 401(k): $51,008.37. Rainy Day Savings: $29,583.34. Together $80,591.71.",
+  "confirm": "no",
+  "details": [
+   "accounts=Summit 401(k)+Rainy Day Savings"
+  ],
+  "id": "n-netWorth-21",
+  "interpretation": "The balance of Summit 401(k) and Rainy Day Savings",
+  "normalized": "what's my 401k worth these days",
+  "question": "whats my 401k worth these days",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much is in my checking?”, “Show all my account balances”, “How much do I owe on my cards?”.",
+  "type": "balance"
+ },
+ {
+  "answer": "Northpoint IRA: $15,478.14. That's 23% of your $66,486.51 in investments.",
+  "confirm": "yes",
+  "details": [
+   "accounts=Northpoint IRA"
+  ],
+  "id": "n-netWorth-22",
+  "interpretation": "The balance of Northpoint IRA",
+  "normalized": "how much do i have in my ira",
+  "question": "how much do i have in my ira",
+  "shown": true,
+  "text": "Northpoint IRA: $15,478.14. That's 23% of your $66,486.51 in investments.",
+  "type": "balance"
+ },
+ {
+  "answer": "Your 2 accounts hold $66,486.51. It's up $1,701.21 since Nov 10, which includes any money you added or withdrew.\nBy type: ETFs 100%.\nBiggest holdings:\n- Total Stock Market ETF (VTI) $43,862.62\n- Total Bond Market ETF (BND) $11,487.85\n- Total International Stock ETF (VXUS) $11,136.04",
+  "confirm": "no",
+  "details": [],
+  "id": "n-netWorth-23",
+  "interpretation": "What your investments are worth, the last month's change and the biggest holdings",
+  "normalized": "Sorry if this is basic, but how much is sitting in stocks and funds for me?",
+  "question": "Sorry if this is basic, but how much is sitting in stocks and funds for me?",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “What are my investments worth?”, “What's my net worth?”, “How has my net worth changed this year?”.",
+  "type": "investments"
+ },
+ {
+  "answer": "Your 2 accounts hold $66,486.51. It's up $1,701.21 since Nov 10, which includes any money you added or withdrew.\nBy type: ETFs 100%.\nBiggest holdings:\n- Total Stock Market ETF (VTI) $43,862.62\n- Total Bond Market ETF (BND) $11,487.85\n- Total International Stock ETF (VXUS) $11,136.04",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-netWorth-24",
+  "interpretation": "What your investments are worth, the last month's change and the biggest holdings",
+  "normalized": "portfolio value",
+  "question": "portfollio value",
+  "shown": true,
+  "text": "Your 2 accounts hold $66,486.51. It's up $1,701.21 since Nov 10, which includes any money you added or withdrew.\nBy type: ETFs 100%.\nBiggest holdings:\n- Total Stock Market ETF (VTI) $43,862.62\n- Total Bond Market ETF (BND) $11,487.85\n- Total International Stock ETF (VXUS) $11,136.04",
+  "type": "investments"
+ },
+ {
+  "answer": "This month's plan is $3,600.00. You've spent $2,671.29, and $787.72 is left to spend after $140.99 of bills still due.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-budget-01",
+  "interpretation": "This month's budget: plan, spent so far and left to spend",
+  "normalized": "how much cash do i have left to blow in my plan for december",
+  "question": "how much cash do i have left to blow in my plan for december",
+  "shown": true,
+  "text": "This month's plan is $3,600.00. You've spent $2,671.29, and $787.72 is left to spend after $140.99 of bills still due.",
+  "type": "budgetLeft"
+ },
+ {
+  "answer": "This month's plan is $3,600.00. You've spent $2,671.29, and $787.72 is left to spend after $140.99 of bills still due.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-budget-02",
+  "interpretation": "This month's budget: plan, spent so far and left to spend",
+  "normalized": "Can you tell me how much of my monthly budget is still unspent?",
+  "question": "Can you tell me how much of my monthly budget is still unspent?",
+  "shown": true,
+  "text": "This month's plan is $3,600.00. You've spent $2,671.29, and $787.72 is left to spend after $140.99 of bills still due.",
+  "type": "budgetLeft"
+ },
+ {
+  "answer": "This month's plan is $3,600.00. You've spent $2,671.29, and $787.72 is left to spend after $140.99 of bills still due.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-budget-03",
+  "interpretation": "This month's budget: plan, spent so far and left to spend",
+  "normalized": "remaining budget",
+  "question": "remaining budget",
+  "shown": true,
+  "text": "This month's plan is $3,600.00. You've spent $2,671.29, and $787.72 is left to spend after $140.99 of bills still due.",
+  "type": "budgetLeft"
+ },
+ {
+  "answer": "This month's plan is $3,600.00. You've spent $2,671.29, and $787.72 is left to spend after $140.99 of bills still due.",
+  "confirm": "no",
+  "details": [],
+  "id": "n-budget-04",
+  "interpretation": "This month's budget: plan, spent so far and left to spend",
+  "normalized": "i'm trying not to overspend, what's my wiggle room for the rest of the month",
+  "question": "im trying not to overspend, whats my wiggle room for the rest of the month",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much is left in my budget this month?”, “How's my dining budget doing?”, “Which categories am I over budget on?”.",
+  "type": "budgetLeft"
+ },
+ {
+  "answer": "Your accounts: Granite Card $892.85, Harbor Rewards $1,904.95, Everyday Checking $14,148.96, Rainy Day Savings $29,583.34, Northpoint IRA $15,478.14, Summit 401(k) $51,008.37. In all: $43,732.30 in checking and savings, $66,486.51 in investments and $2,797.80 owed on cards. Net worth: $107,421.01.",
+  "confirm": "no",
+  "details": [],
+  "id": "n-budget-05",
+  "interpretation": "Every account's balance, with totals",
+  "normalized": "how much of the $3,600 is left",
+  "question": "how much of the $3,600 is left",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “Show all my account balances”, “How much is in my checking?”, “How much do I owe on my cards?”.",
+  "type": "allBalances"
+ },
+ {
+  "answer": "This month's plan is $3,600.00. You've spent $2,671.29, and $787.72 is left to spend after $140.99 of bills still due.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-budget-06",
+  "interpretation": "This month's budget: plan, spent so far and left to spend",
+  "normalized": "budjet left this month?",
+  "question": "budjet left this mnth?",
+  "shown": true,
+  "text": "This month's plan is $3,600.00. You've spent $2,671.29, and $787.72 is left to spend after $140.99 of bills still due.",
+  "type": "budgetLeft"
+ },
+ {
+  "answer": "Your Groceries budget this month is $575.00; you've spent $145.83 so far, $429.17 under, and you're on pace for about $560.26.",
+  "confirm": "yes",
+  "details": [
+   "things=Groceries"
+  ],
+  "id": "n-budget-07",
+  "interpretation": "Your Groceries budget this month",
+  "normalized": "how are my groceries looking against budget",
+  "question": "how are my groceries looking against budget",
+  "shown": true,
+  "text": "Your Groceries budget this month is $575.00; you've spent $145.83 so far, $429.17 under, and you're on pace for about $560.26.",
+  "type": "budgetCategory"
+ },
+ {
+  "answer": "Your Shopping budget this month is $225.00; you've spent $407.82, $182.82 over.",
+  "confirm": "yes",
+  "details": [
+   "things=Shopping"
+  ],
+  "id": "n-budget-08",
+  "interpretation": "Your Shopping budget this month",
+  "normalized": "shopping budget status?",
+  "question": "shopping budget status?",
+  "shown": true,
+  "text": "Your Shopping budget this month is $225.00; you've spent $407.82, $182.82 over.",
+  "type": "budgetCategory"
+ },
+ {
+  "answer": "Your accounts: Granite Card $892.85, Harbor Rewards $1,904.95, Everyday Checking $14,148.96, Rainy Day Savings $29,583.34, Northpoint IRA $15,478.14, Summit 401(k) $51,008.37. In all: $43,732.30 in checking and savings, $66,486.51 in investments and $2,797.80 owed on cards. Net worth: $107,421.01.",
+  "confirm": "no",
+  "details": [],
+  "id": "n-budget-09",
+  "interpretation": "Every account's balance, with totals",
+  "normalized": "what's left of my household allowance",
+  "question": "whats left of my household allowance",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “Show all my account balances”, “How much is in my checking?”, “How much do I owe on my cards?”.",
+  "type": "allBalances"
+ },
+ {
+  "answer": "Over budget or over pace this month: Shopping ($407.82 spent of $225.00).",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-budget-10",
+  "interpretation": "Categories over budget this month",
+  "normalized": "am i blowing the entertainment budget",
+  "question": "am i blowing the entertainment budget",
+  "shown": true,
+  "text": "Over budget or over pace this month: Shopping ($407.82 spent of $225.00).",
+  "type": "budgetOver"
+ },
+ {
+  "answer": "Your Auto & transport budget this month is $100.00; you've spent $0.00 so far, $100.00 under, and you're on pace for about $60.30.",
+  "confirm": "yes",
+  "details": [
+   "things=Auto & transport"
+  ],
+  "id": "n-budget-11",
+  "interpretation": "Your Auto & transport budget this month",
+  "normalized": "how did my transport budget do, i havent driven much",
+  "question": "how did my transport budget do, i havent driven much",
+  "shown": true,
+  "text": "Your Auto & transport budget this month is $100.00; you've spent $0.00 so far, $100.00 under, and you're on pace for about $60.30.",
+  "type": "budgetCategory"
+ },
+ {
+  "answer": "You spent $613.86 on Drinks & dining in November and $541.35 in October: $72.51 more.",
+  "confirm": "no",
+  "details": [
+   "things=Drinks & dining",
+   "months=2026-11/2026-10"
+  ],
+  "id": "n-budget-12",
+  "interpretation": "Spending on Drinks & dining in November against October",
+  "normalized": "how did eating out go against the limit I set for november",
+  "question": "how did eating out go against the limit I set for november",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “Did I spend more in November than in October?”, “How much did I spend last month?”, “How much did I spend on groceries this month?”.",
+  "type": "monthCompare"
+ },
+ {
+  "answer": "Over budget or over pace this month: Shopping ($407.82 spent of $225.00).",
+  "confirm": "yes",
+  "details": [
+   "month=2026-12"
+  ],
+  "id": "n-budget-13",
+  "interpretation": "Categories over budget this month",
+  "normalized": "what am i over on this month",
+  "question": "what am i over on this month",
+  "shown": true,
+  "text": "Over budget or over pace this month: Shopping ($407.82 spent of $225.00).",
+  "type": "budgetOver"
+ },
+ {
+  "answer": "In November you spent $4,095.37 against a $3,550.00 plan. Over budget in November: Drinks & dining ($613.86 spent of $475.00), Groceries ($919.68 spent of $575.00), Shopping ($338.53 spent of $200.00).",
+  "confirm": "yes",
+  "details": [
+   "month=2026-11"
+  ],
+  "id": "n-budget-14",
+  "interpretation": "Categories over budget in November",
+  "normalized": "Which of my spending categories went past their targets in November?",
+  "question": "Which of my spending categories went past their targets in November?",
+  "shown": true,
+  "text": "In November you spent $4,095.37 against a $3,550.00 plan. Over budget in November: Drinks & dining ($613.86 spent of $475.00), Groceries ($919.68 spent of $575.00), Shopping ($338.53 spent of $200.00).",
+  "type": "budgetOver"
+ },
+ {
+  "answer": "You spent $44,730.94 this year. By category: Household $24,341.85 (54%), Groceries $8,042.44 (18%), Drinks & dining $6,464.91 (14%), Shopping $3,210.39 (7%), Auto & transport $1,477.77 (3%), Personal care & fitness $468.00 (1%), Entertainment $306.77 (1%), Other $279.88 (1%), Health $138.93 (0%).",
+  "confirm": "no",
+  "details": [],
+  "id": "n-budget-15",
+  "interpretation": "Spending by category this year",
+  "normalized": "any category in the red right now",
+  "question": "any category in the red right now",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “Where did my money go last month?”, “How much did I spend last month?”, “How much did I spend on groceries this month?”.",
+  "type": "spendByCategory"
+ },
+ {
+  "answer": "Over budget or over pace this month: Shopping ($407.82 spent of $225.00).",
+  "confirm": "no",
+  "details": [
+   "month=2026-12"
+  ],
+  "id": "n-budget-16",
+  "interpretation": "Categories over budget this month",
+  "normalized": "where am i going over my limits this december",
+  "question": "where am i going over my limits this december",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “Which categories am I over budget on?”, “How much is left in my budget this month?”, “How's my dining budget doing?”.",
+  "type": "budgetOver"
+ },
+ {
+  "answer": "You spent $4,095.37 in November. By category: Household $2,039.74 (50%), Groceries $919.68 (22%), Drinks & dining $613.86 (15%), Shopping $338.53 (8%), Auto & transport $93.09 (2%), Personal care & fitness $39.00 (1%), Entertainment $26.48 (1%), Other $24.99 (1%).",
+  "confirm": "yes",
+  "details": [
+   "period=in November"
+  ],
+  "id": "n-budget-17",
+  "interpretation": "Spending by category in November",
+  "normalized": "wich catagories did i bust last month",
+  "question": "wich catagories did i bust last month",
+  "shown": true,
+  "text": "You spent $4,095.37 in November. By category: Household $2,039.74 (50%), Groceries $919.68 (22%), Drinks & dining $613.86 (15%), Shopping $338.53 (8%), Auto & transport $93.09 (2%), Personal care & fitness $39.00 (1%), Entertainment $26.48 (1%), Other $24.99 (1%).",
+  "type": "spendByCategory"
+ },
+ {
+  "answer": "Over budget or over pace this month: Shopping ($407.82 spent of $225.00).",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-budget-18",
+  "interpretation": "Categories over budget this month",
+  "normalized": "is anything overspent so far, and by how much",
+  "question": "is anything overspent so far, and by how much",
+  "shown": true,
+  "text": "Over budget or over pace this month: Shopping ($407.82 spent of $225.00).",
+  "type": "budgetOver"
+ },
+ {
+  "answer": "At this pace you'd spend about $4,038.84 this month, against a $3,600.00 plan: about $438.84 over. That's a projection; you've spent $2,671.29 so far.",
+  "confirm": "no",
+  "details": [],
+  "id": "n-budget-19",
+  "interpretation": "This month's projected spending against the plan",
+  "normalized": "at this pace what will my december total come to",
+  "question": "at this pace what will my december total come to",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “Where will my spending end up this month?”, “How much is left in my budget this month?”, “How's my dining budget doing?”.",
+  "type": "budgetProjection"
+ },
+ {
+  "answer": null,
+  "confirm": null,
+  "details": [
+   "unknowable"
+  ],
+  "id": "n-budget-20",
+  "interpretation": null,
+  "normalized": "will i be over budget by the 31st? what's my month looking like",
+  "question": "will i be over budget by the 31st? what's my month looking like",
+  "shown": false,
+  "text": "I can't judge that for you; I can only show the figures. You can ask things like “How much is left in my budget this month?”, “How's my dining budget doing?”, “Which categories am I over budget on?”.",
+  "type": "budgetLeft"
+ },
+ {
+  "answer": "At this pace you'd spend about $4,038.84 this month, against a $3,600.00 plan: about $438.84 over. That's a projection; you've spent $2,671.29 so far.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-budget-21",
+  "interpretation": "This month's projected spending against the plan",
+  "normalized": "projected spend for the month",
+  "question": "projected spend for the month",
+  "shown": true,
+  "text": "At this pace you'd spend about $4,038.84 this month, against a $3,600.00 plan: about $438.84 over. That's a projection; you've spent $2,671.29 so far.",
+  "type": "budgetProjection"
+ },
+ {
+  "answer": "You spend about $3,970.96 a month, averaged over the last 6 full months (June to November). The lowest was October at $3,672.67 and the highest September at $4,387.41.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-budget-24",
+  "interpretation": "Average monthly spending over the last 6 full months",
+  "normalized": "Roughly how big will this month's spending be when it's all said and done?",
+  "question": "Roughly how big will this month's spending be when it's all said and done?",
+  "shown": true,
+  "text": "You spend about $3,970.96 a month, averaged over the last 6 full months (June to November). The lowest was October at $3,672.67 and the highest September at $4,387.41.",
+  "type": "spendAverage"
+ },
+ {
+  "answer": "In October you spent $3,672.67 against a $3,350.00 plan: $322.67 over.",
+  "confirm": "yes",
+  "details": [
+   "month=2026-10"
+  ],
+  "id": "n-budget-25",
+  "interpretation": "October's spending against its budget",
+  "normalized": "was i under my plan in october",
+  "question": "was i under my plan in october",
+  "shown": true,
+  "text": "In October you spent $3,672.67 against a $3,350.00 plan: $322.67 over.",
+  "type": "budgetPastMonth"
+ },
+ {
+  "answer": "You spent $4,387.41 in September and $3,840.49 in August: $546.92 more. The biggest changes: Groceries $910.33 against $565.46; Shopping $572.30 against $345.81; Auto & transport $108.77 against $151.10.",
+  "confirm": "yes",
+  "details": [
+   "months=2026-09/2026-08"
+  ],
+  "id": "n-budget-26",
+  "interpretation": "Spending in September against August",
+  "normalized": "how'd september go budget wise",
+  "question": "how'd september go budget wise",
+  "shown": true,
+  "text": "You spent $4,387.41 in September and $3,840.49 in August: $546.92 more. The biggest changes: Groceries $910.33 against $565.46; Shopping $572.30 against $345.81; Auto & transport $108.77 against $151.10.",
+  "type": "monthCompare"
+ },
+ {
+  "answer": "In August you spent $3,840.49 against a $3,250.00 plan: $590.49 over.",
+  "confirm": "yes",
+  "details": [
+   "month=2026-08"
+  ],
+  "id": "n-budget-27",
+  "interpretation": "August's spending against its budget",
+  "normalized": "Did I go over what I'd planned to spend in August?",
+  "question": "Did I go over what I'd planned to spend in August?",
+  "shown": true,
+  "text": "In August you spent $3,840.49 against a $3,250.00 plan: $590.49 over.",
+  "type": "budgetPastMonth"
+ },
+ {
+  "answer": "In July you spent $3,809.57 against a $3,175.00 plan: $634.57 over.",
+  "confirm": "yes",
+  "details": [
+   "month=2026-07"
+  ],
+  "id": "n-budget-28",
+  "interpretation": "July's spending against its budget",
+  "normalized": "july budget result",
+  "question": "july budget result",
+  "shown": true,
+  "text": "In July you spent $3,809.57 against a $3,175.00 plan: $634.57 over.",
+  "type": "budgetPastMonth"
+ },
+ {
+  "answer": "In November you spent $4,095.37 against a $3,550.00 plan: $545.37 over.",
+  "confirm": "yes",
+  "details": [
+   "month=2026-11"
+  ],
+  "id": "n-budget-29",
+  "interpretation": "November's spending against its budget",
+  "normalized": "how close to my budget was last month overall",
+  "question": "how close to my budget was last month overall",
+  "shown": true,
+  "text": "In November you spent $4,095.37 against a $3,550.00 plan: $545.37 over.",
+  "type": "budgetPastMonth"
+ },
+ {
+  "answer": "You have 5 subscriptions, $90.47 a month ($1,085.64 a year): AI Assist Pro $20.00 (next Dec 17), CloudNote $4.99 (next Jan 9), Pulse Fitness $39.00 (next Jan 3), Streamflix $15.49 (next Jan 5), TuneBox $10.99 (next Dec 22).",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-bills-01",
+  "interpretation": "Your subscriptions and what they cost",
+  "normalized": "all the stuff i'm subscribed to?",
+  "question": "all the stuff im subscribed to?",
+  "shown": true,
+  "text": "You have 5 subscriptions, $90.47 a month ($1,085.64 a year): AI Assist Pro $20.00 (next Dec 17), CloudNote $4.99 (next Jan 9), Pulse Fitness $39.00 (next Jan 3), Streamflix $15.49 (next Jan 5), TuneBox $10.99 (next Dec 22).",
+  "type": "subscriptions"
+ },
+ {
+  "answer": "You have 5 subscriptions, $90.47 a month ($1,085.64 a year): AI Assist Pro $20.00 (next Dec 17), CloudNote $4.99 (next Jan 9), Pulse Fitness $39.00 (next Jan 3), Streamflix $15.49 (next Jan 5), TuneBox $10.99 (next Dec 22).",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-bills-02",
+  "interpretation": "Your subscriptions and what they cost",
+  "normalized": "which apps and memberships are charging me every month",
+  "question": "which apps and memberships are charging me every month",
+  "shown": true,
+  "text": "You have 5 subscriptions, $90.47 a month ($1,085.64 a year): AI Assist Pro $20.00 (next Dec 17), CloudNote $4.99 (next Jan 9), Pulse Fitness $39.00 (next Jan 3), Streamflix $15.49 (next Jan 5), TuneBox $10.99 (next Dec 22).",
+  "type": "subscriptions"
+ },
+ {
+  "answer": "You have 5 subscriptions, $90.47 a month ($1,085.64 a year): AI Assist Pro $20.00 (next Dec 17), CloudNote $4.99 (next Jan 9), Pulse Fitness $39.00 (next Jan 3), Streamflix $15.49 (next Jan 5), TuneBox $10.99 (next Dec 22).",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-bills-03",
+  "interpretation": "Your subscriptions and what they cost",
+  "normalized": "show me my subs and what they come to",
+  "question": "show me my subs and what they come to",
+  "shown": true,
+  "text": "You have 5 subscriptions, $90.47 a month ($1,085.64 a year): AI Assist Pro $20.00 (next Dec 17), CloudNote $4.99 (next Jan 9), Pulse Fitness $39.00 (next Jan 3), Streamflix $15.49 (next Jan 5), TuneBox $10.99 (next Dec 22).",
+  "type": "subscriptions"
+ },
+ {
+  "answer": "You have 5 subscriptions, $90.47 a month ($1,085.64 a year): AI Assist Pro $20.00 (next Dec 17), CloudNote $4.99 (next Jan 9), Pulse Fitness $39.00 (next Jan 3), Streamflix $15.49 (next Jan 5), TuneBox $10.99 (next Dec 22).",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-bills-04",
+  "interpretation": "Your subscriptions and what they cost",
+  "normalized": "i feel like i'm paying for too many recurring services, what are they",
+  "question": "i feel like im paying for too many recurring services, what are they",
+  "shown": true,
+  "text": "You have 5 subscriptions, $90.47 a month ($1,085.64 a year): AI Assist Pro $20.00 (next Dec 17), CloudNote $4.99 (next Jan 9), Pulse Fitness $39.00 (next Jan 3), Streamflix $15.49 (next Jan 5), TuneBox $10.99 (next Dec 22).",
+  "type": "subscriptions"
+ },
+ {
+  "answer": "You have 5 subscriptions, $90.47 a month ($1,085.64 a year): AI Assist Pro $20.00 (next Dec 17), CloudNote $4.99 (next Jan 9), Pulse Fitness $39.00 (next Jan 3), Streamflix $15.49 (next Jan 5), TuneBox $10.99 (next Dec 22).",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-bills-05",
+  "interpretation": "Your subscriptions and what they cost",
+  "normalized": "subscription list please",
+  "question": "subscripton list please",
+  "shown": true,
+  "text": "You have 5 subscriptions, $90.47 a month ($1,085.64 a year): AI Assist Pro $20.00 (next Dec 17), CloudNote $4.99 (next Jan 9), Pulse Fitness $39.00 (next Jan 3), Streamflix $15.49 (next Jan 5), TuneBox $10.99 (next Dec 22).",
+  "type": "subscriptions"
+ },
+ {
+  "answer": "You have 5 subscriptions, $90.47 a month ($1,085.64 a year): AI Assist Pro $20.00 (next Dec 17), CloudNote $4.99 (next Jan 9), Pulse Fitness $39.00 (next Jan 3), Streamflix $15.49 (next Jan 5), TuneBox $10.99 (next Dec 22).",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-bills-06",
+  "interpretation": "Your subscriptions and what they cost",
+  "normalized": "Could you walk me through every subscription I currently have active?",
+  "question": "Could you walk me through every subscription I currently have active?",
+  "shown": true,
+  "text": "You have 5 subscriptions, $90.47 a month ($1,085.64 a year): AI Assist Pro $20.00 (next Dec 17), CloudNote $4.99 (next Jan 9), Pulse Fitness $39.00 (next Jan 3), Streamflix $15.49 (next Jan 5), TuneBox $10.99 (next Dec 22).",
+  "type": "subscriptions"
+ },
+ {
+  "answer": "Streamflix is $15.49 a month, $185.88 a year; the next one is due Jan 5.",
+  "confirm": "yes",
+  "details": [
+   "streams=Streamflix"
+  ],
+  "id": "n-bills-07",
+  "interpretation": "What Streamflix costs a month and a year, and when it's next due",
+  "normalized": "how much will streamflix take from me across twelve months",
+  "question": "how much will streamflix take from me across twelve months",
+  "shown": true,
+  "text": "Streamflix is $15.49 a month, $185.88 a year; the next one is due Jan 5.",
+  "type": "recurringOne"
+ },
+ {
+  "answer": "Pulse Fitness is $39.00 a month, $468.00 a year; the next one is due Jan 3.",
+  "confirm": "yes",
+  "details": [
+   "streams=Pulse Fitness"
+  ],
+  "id": "n-bills-08",
+  "interpretation": "What Pulse Fitness costs a month and a year, and when it's next due",
+  "normalized": "how much does my gym membership run me over a whole year",
+  "question": "how much does my gym membership run me over a whole year",
+  "shown": true,
+  "text": "Pulse Fitness is $39.00 a month, $468.00 a year; the next one is due Jan 3.",
+  "type": "recurringOne"
+ },
+ {
+  "answer": "Skyline Fiber is $65.00 a month, $780.00 a year; the next one is due Dec 12.",
+  "confirm": "yes",
+  "details": [
+   "streams=Skyline Fiber"
+  ],
+  "id": "n-bills-11",
+  "interpretation": "What Skyline Fiber costs a month and a year, and when it's next due",
+  "normalized": "over 12 months how much am I paying skyline fiber",
+  "question": "over 12 months how much am I paying skyline fiber",
+  "shown": true,
+  "text": "Skyline Fiber is $65.00 a month, $780.00 a year; the next one is due Dec 12.",
+  "type": "recurringOne"
+ },
+ {
+  "answer": "Tempo Mobile is $45.00 a month, $540.00 a year; the next one is due Dec 20.",
+  "confirm": "yes",
+  "details": [
+   "streams=Tempo Mobile"
+  ],
+  "id": "n-bills-12",
+  "interpretation": "What Tempo Mobile costs a month and a year, and when it's next due",
+  "normalized": "my phone plan, what's that add up to in a year",
+  "question": "my phone plan, what's that add up to in a year",
+  "shown": true,
+  "text": "Tempo Mobile is $45.00 a month, $540.00 a year; the next one is due Dec 20.",
+  "type": "recurringOne"
+ },
+ {
+  "answer": "You spent $0.00 at TuneBox and $15.49 at Streamflix this month, $15.49 together. Streamflix is where you spent more, by $15.49.",
+  "confirm": "yes",
+  "details": [
+   "things=TuneBox+Streamflix"
+  ],
+  "id": "n-bills-13",
+  "interpretation": "Spending at TuneBox and at Streamflix this month, side by side",
+  "normalized": "tunebox or streamflix, which one is pricier",
+  "question": "tunebox or streamflix, which one is pricier",
+  "shown": true,
+  "text": "You spent $0.00 at TuneBox and $15.49 at Streamflix this month, $15.49 together. Streamflix is where you spent more, by $15.49.",
+  "type": "spendCompare"
+ },
+ {
+  "answer": "You spent $0.00 at AI Assist Pro and $39.00 on Personal care & fitness this month, $39.00 together. Personal care & fitness is where you spent more, by $39.00.",
+  "confirm": "no",
+  "details": [
+   "things=AI Assist Pro+Personal care & fitness"
+  ],
+  "id": "n-bills-14",
+  "interpretation": "Spending at AI Assist Pro and on Personal care & fitness this month, side by side",
+  "normalized": "is the gym more expensive than ai assist pro",
+  "question": "is the gym more expensive than ai assist pro",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “Did I spend more on dining or shopping in November?”, “How much did I spend last month?”, “How much did I spend on groceries this month?”.",
+  "type": "spendCompare"
+ },
+ {
+  "answer": null,
+  "confirm": null,
+  "details": [
+   "things=Household",
+   "missing:things2"
+  ],
+  "id": "n-bills-15",
+  "interpretation": null,
+  "normalized": "rent vs electric, which is the bigger hit",
+  "question": "rent vs electric, which is the bigger hit",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “Did I spend more on dining or shopping in November?”, “How much did I spend last month?”, “How much did I spend on groceries this month?”.",
+  "type": "spendCompare"
+ },
+ {
+  "answer": "You spent $0.00 at Tempo Mobile and $79.12 at Lakeview Electric this month, $79.12 together. Lakeview Electric is where you spent more, by $79.12.",
+  "confirm": "yes",
+  "details": [
+   "things=Tempo Mobile+Lakeview Electric"
+  ],
+  "id": "n-bills-16",
+  "interpretation": "Spending at Tempo Mobile and at Lakeview Electric this month, side by side",
+  "normalized": "tempo mobile or lakeview electric, what's higher monthly",
+  "question": "tempo mobile or lakeview electric, whats higher monthly",
+  "shown": true,
+  "text": "You spent $0.00 at Tempo Mobile and $79.12 at Lakeview Electric this month, $79.12 together. Lakeview Electric is where you spent more, by $79.12.",
+  "type": "spendCompare"
+ },
+ {
+  "answer": null,
+  "confirm": null,
+  "details": [
+   "things=Streamflix",
+   "missing:things2"
+  ],
+  "id": "n-bills-17",
+  "interpretation": null,
+  "normalized": "do I spend more on wifi or on streamflix",
+  "question": "do I spend more on wifi or on streamflix",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “Did I spend more on dining or shopping in November?”, “How much did I spend last month?”, “How much did I spend on groceries this month?”.",
+  "type": "spendCompare"
+ },
+ {
+  "answer": "You spent $4.99 at CloudNote and $0.00 at TuneBox this month, $4.99 together. CloudNote is where you spent more, by $4.99.",
+  "confirm": "yes",
+  "details": [
+   "things=CloudNote+TuneBox"
+  ],
+  "id": "n-bills-18",
+  "interpretation": "Spending at CloudNote and at TuneBox this month, side by side",
+  "normalized": "cloudnote vs tunebox cost",
+  "question": "cloudnote vs tunebox cost",
+  "shown": true,
+  "text": "You spent $4.99 at CloudNote and $0.00 at TuneBox this month, $4.99 together. CloudNote is where you spent more, by $4.99.",
+  "type": "spendCompare"
+ },
+ {
+  "answer": "Your bills come to $2,039.43 a month (Maple Court Apartments $1,850.00, Lakeview Electric $79.43, Skyline Fiber $65.00, Tempo Mobile $45.00), and subscriptions $90.47: $2,129.90 a month in all.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-bills-19",
+  "interpretation": "What your recurring bills and subscriptions cost a month",
+  "normalized": "what's my monthly nut for fixed stuff like rent and utilities, not counting subscriptions",
+  "question": "whats my monthly nut for fixed stuff like rent and utilities, not counting subscriptions",
+  "shown": true,
+  "text": "Your bills come to $2,039.43 a month (Maple Court Apartments $1,850.00, Lakeview Electric $79.43, Skyline Fiber $65.00, Tempo Mobile $45.00), and subscriptions $90.47: $2,129.90 a month in all.",
+  "type": "billsTotal"
+ },
+ {
+  "answer": null,
+  "confirm": null,
+  "details": [
+   "missing:amount"
+  ],
+  "id": "n-bills-21",
+  "interpretation": null,
+  "normalized": "how much do i have to cover every month before i buy anything else",
+  "question": "how much do i have to cover every month before i buy anything else",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How long would my savings last?”, “What would be left in checking after paying rent?”.",
+  "type": "afford"
+ },
+ {
+  "answer": "Your bills come to $2,039.43 a month (Maple Court Apartments $1,850.00, Lakeview Electric $79.43, Skyline Fiber $65.00, Tempo Mobile $45.00), and subscriptions $90.47: $2,129.90 a month in all.",
+  "confirm": "no",
+  "details": [],
+  "id": "n-bills-22",
+  "interpretation": "What your recurring bills and subscriptions cost a month",
+  "normalized": "what do my recurring bills come out to across a full year",
+  "question": "what do my recurring bills come out to across a full year",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much are my bills each month?”, “What subscriptions do I pay for?”, “How much is my Streamflix a year?”.",
+  "type": "billsTotal"
+ },
+ {
+  "answer": "Your bills come to $2,039.43 a month (Maple Court Apartments $1,850.00, Lakeview Electric $79.43, Skyline Fiber $65.00, Tempo Mobile $45.00), and subscriptions $90.47: $2,129.90 a month in all.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-bills-23",
+  "interpretation": "What your recurring bills and subscriptions cost a month",
+  "normalized": "monthly bills total",
+  "question": "monthly bills total",
+  "shown": true,
+  "text": "Your bills come to $2,039.43 a month (Maple Court Apartments $1,850.00, Lakeview Electric $79.43, Skyline Fiber $65.00, Tempo Mobile $45.00), and subscriptions $90.47: $2,129.90 a month in all.",
+  "type": "billsTotal"
+ },
+ {
+  "answer": "Your bills come to $2,039.43 a month (Maple Court Apartments $1,850.00, Lakeview Electric $79.43, Skyline Fiber $65.00, Tempo Mobile $45.00), and subscriptions $90.47: $2,129.90 a month in all.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-bills-24",
+  "interpretation": "What your recurring bills and subscriptions cost a month",
+  "normalized": "how much do bills and subs cost me a month together",
+  "question": "how mutch do bills and subs cost me a month together",
+  "shown": true,
+  "text": "Your bills come to $2,039.43 a month (Maple Court Apartments $1,850.00, Lakeview Electric $79.43, Skyline Fiber $65.00, Tempo Mobile $45.00), and subscriptions $90.47: $2,129.90 a month in all.",
+  "type": "billsTotal"
+ },
+ {
+  "answer": "$140.99 is due in the next 14 days (through Dec 24): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22.",
+  "confirm": "yes",
+  "details": [
+   "days=14"
+  ],
+  "id": "n-bills-25",
+  "interpretation": "Bills and card payments due in the next 14 days (through Dec 24)",
+  "normalized": "what bills are hitting my account in the next 14 days",
+  "question": "what bills are hitting my account in the next 14 days",
+  "shown": true,
+  "text": "$140.99 is due in the next 14 days (through Dec 24): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22.",
+  "type": "upcoming"
+ },
+ {
+  "answer": "$4,180.54 is due in the next 30 days (through Jan 9): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704.33 on Dec 25, Harbor Rewards payment $1,351.30 on Dec 25, Maple Court Apartments $1,850.00 on Jan 1, Pulse Fitness $39.00 on Jan 3, Streamflix $15.49 on Jan 5, Lakeview Electric $79.43 on Jan 8.",
+  "confirm": "no",
+  "details": [
+   "days=30"
+  ],
+  "id": "n-bills-26",
+  "interpretation": "Bills and card payments due in the next 30 days (through Jan 9)",
+  "normalized": "anything coming out over the next month?",
+  "question": "anything coming out over the next month?",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “What's due in the next two weeks?”, “What subscriptions do I pay for?”, “How much is my Streamflix a year?”.",
+  "type": "upcoming"
+ },
+ {
+  "answer": "$65.00 is due in the next 7 days (through Dec 17): Skyline Fiber $65.00 on Dec 12.",
+  "confirm": "yes",
+  "details": [
+   "days=7"
+  ],
+  "id": "n-bills-27",
+  "interpretation": "Bills and card payments due in the next 7 days (through Dec 17)",
+  "normalized": "do i have anything due next week",
+  "question": "do i have anything due next week",
+  "shown": true,
+  "text": "$65.00 is due in the next 7 days (through Dec 17): Skyline Fiber $65.00 on Dec 12.",
+  "type": "upcoming"
+ },
+ {
+  "answer": "$65.00 is due in the next 7 days (through Dec 17): Skyline Fiber $65.00 on Dec 12.",
+  "confirm": "yes",
+  "details": [
+   "days=7"
+  ],
+  "id": "n-bills-28",
+  "interpretation": "Bills and card payments due in the next 7 days (through Dec 17)",
+  "normalized": "what's due this weekend",
+  "question": "whats due this weekend",
+  "shown": true,
+  "text": "$65.00 is due in the next 7 days (through Dec 17): Skyline Fiber $65.00 on Dec 12.",
+  "type": "upcoming"
+ },
+ {
+  "answer": "$4,180.54 is due in the next 30 days (through Jan 9): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704.33 on Dec 25, Harbor Rewards payment $1,351.30 on Dec 25, Maple Court Apartments $1,850.00 on Jan 1, Pulse Fitness $39.00 on Jan 3, Streamflix $15.49 on Jan 5, Lakeview Electric $79.43 on Jan 8.",
+  "confirm": "no",
+  "details": [],
+  "id": "n-bills-30",
+  "interpretation": "Bills and card payments due in the next 30 days (through Jan 9)",
+  "normalized": "bills due within 5 days?? don't wanna get hit by surprise",
+  "question": "bills due within 5 days?? dont wanna get hit by surprise",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “What's due in the next two weeks?”, “What subscriptions do I pay for?”, “How much is my Streamflix a year?”.",
+  "type": "upcoming"
+ },
+ {
+  "answer": "$4,180.54 is due in the next 30 days (through Jan 9): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704.33 on Dec 25, Harbor Rewards payment $1,351.30 on Dec 25, Maple Court Apartments $1,850.00 on Jan 1, Pulse Fitness $39.00 on Jan 3, Streamflix $15.49 on Jan 5, Lakeview Electric $79.43 on Jan 8.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-bills-31",
+  "interpretation": "Bills and card payments due in the next 30 days (through Jan 9)",
+  "normalized": "when do my cards need to be paid",
+  "question": "when do my cards need to be paid",
+  "shown": true,
+  "text": "$4,180.54 is due in the next 30 days (through Jan 9): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704.33 on Dec 25, Harbor Rewards payment $1,351.30 on Dec 25, Maple Court Apartments $1,850.00 on Jan 1, Pulse Fitness $39.00 on Jan 3, Streamflix $15.49 on Jan 5, Lakeview Electric $79.43 on Jan 8.",
+  "type": "upcoming"
+ },
+ {
+  "answer": "Granite Card payment: $704.33 due Dec 25. Together $704.33.",
+  "confirm": "no",
+  "details": [],
+  "id": "n-bills-32",
+  "interpretation": "Your upcoming Granite Card payment",
+  "normalized": "Granite card payment date and amount?",
+  "question": "Granite card payment date and amount?",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “When is my credit card payment due?”, “What subscriptions do I pay for?”, “How much is my Streamflix a year?”.",
+  "type": "cardPayment"
+ },
+ {
+  "answer": "$4,180.54 is due in the next 30 days (through Jan 9): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704.33 on Dec 25, Harbor Rewards payment $1,351.30 on Dec 25, Maple Court Apartments $1,850.00 on Jan 1, Pulse Fitness $39.00 on Jan 3, Streamflix $15.49 on Jan 5, Lakeview Electric $79.43 on Jan 8.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-bills-33",
+  "interpretation": "Bills and card payments due in the next 30 days (through Jan 9)",
+  "normalized": "when is the harbor one due",
+  "question": "when is the harbor one due",
+  "shown": true,
+  "text": "$4,180.54 is due in the next 30 days (through Jan 9): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704.33 on Dec 25, Harbor Rewards payment $1,351.30 on Dec 25, Maple Court Apartments $1,850.00 on Jan 1, Pulse Fitness $39.00 on Jan 3, Streamflix $15.49 on Jan 5, Lakeview Electric $79.43 on Jan 8.",
+  "type": "upcoming"
+ },
+ {
+  "answer": "You owe $2,797.80 across your cards: Granite Card $892.85, Harbor Rewards $1,904.95.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-bills-34",
+  "interpretation": "What you owe on your cards",
+  "normalized": "all in, how much goes to my credit cards on the 25th",
+  "question": "all in, how much goes to my credit cards on the 25th",
+  "shown": true,
+  "text": "You owe $2,797.80 across your cards: Granite Card $892.85, Harbor Rewards $1,904.95.",
+  "type": "cardDebt"
+ },
+ {
+  "answer": "Granite Card payment: $704.33 due Dec 25; Harbor Rewards payment: $1,351.30 due Dec 25. Together $2,055.63.",
+  "confirm": "no",
+  "details": [],
+  "id": "n-bills-35",
+  "interpretation": "Your upcoming credit card payments",
+  "normalized": "any card payment before christmas?",
+  "question": "any card payment before christmas?",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “When is my credit card payment due?”, “What subscriptions do I pay for?”, “How much is my Streamflix a year?”.",
+  "type": "cardPayment"
+ },
+ {
+  "answer": "$4,180.54 is due in the next 30 days (through Jan 9): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704.33 on Dec 25, Harbor Rewards payment $1,351.30 on Dec 25, Maple Court Apartments $1,850.00 on Jan 1, Pulse Fitness $39.00 on Jan 3, Streamflix $15.49 on Jan 5, Lakeview Electric $79.43 on Jan 8.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-bills-36",
+  "interpretation": "Bills and card payments due in the next 30 days (through Jan 9)",
+  "normalized": "how many days til my credit card bill hits",
+  "question": "how many days til my credit card bill hits",
+  "shown": true,
+  "text": "$4,180.54 is due in the next 30 days (through Jan 9): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704.33 on Dec 25, Harbor Rewards payment $1,351.30 on Dec 25, Maple Court Apartments $1,850.00 on Jan 1, Pulse Fitness $39.00 on Jan 3, Streamflix $15.49 on Jan 5, Lakeview Electric $79.43 on Jan 8.",
+  "type": "upcoming"
+ },
+ {
+  "answer": "This month you have $787.72 left to spend in your budget. A $450.00 purchase would leave $337.72. Checking has $14,148.96; it would leave $13,698.96 there.",
+  "confirm": "no",
+  "details": [
+   "amount=$450.00"
+  ],
+  "id": "n-planning-01",
+  "interpretation": "Whether a $450.00 purchase fits in what's left of this month's budget, and what it would leave",
+  "normalized": "can i swing a $450 tv",
+  "question": "can i swing a $450 tv",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How long would my savings last?”, “What would be left in checking after paying rent?”.",
+  "type": "afford"
+ },
+ {
+  "answer": "This month you have $787.72 left to spend in your budget. A $80.00 purchase would leave $707.72. Checking has $14,148.96; it would leave $14,068.96 there.",
+  "confirm": "yes",
+  "details": [
+   "amount=$80.00"
+  ],
+  "id": "n-planning-02",
+  "interpretation": "Whether a $80.00 purchase fits in what's left of this month's budget, and what it would leave",
+  "normalized": "I want to buy $80 headphones. Okay for this month?",
+  "question": "I want to buy $80 headphones. Okay for this month?",
+  "shown": true,
+  "text": "This month you have $787.72 left to spend in your budget. A $80.00 purchase would leave $707.72. Checking has $14,148.96; it would leave $14,068.96 there.",
+  "type": "afford"
+ },
+ {
+  "answer": "This month you have $787.72 left to spend in your budget. A $1,200.00 purchase is $412.28 more than that. Checking has $14,148.96; it would leave $12,948.96 there.",
+  "confirm": "no",
+  "details": [
+   "amount=$1,200.00"
+  ],
+  "id": "n-planning-03",
+  "interpretation": "Whether a $1,200.00 purchase fits in what's left of this month's budget, and what it would leave",
+  "normalized": "would a $1,200 laptop fit in december without wrecking things",
+  "question": "would a $1,200 laptop fit in december without wrecking things",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How long would my savings last?”, “What would be left in checking after paying rent?”.",
+  "type": "afford"
+ },
+ {
+  "answer": "This month you have $787.72 left to spend in your budget. A $60.00 purchase would leave $727.72. Checking has $14,148.96; it would leave $14,088.96 there.",
+  "confirm": "yes",
+  "details": [
+   "amount=$60.00"
+  ],
+  "id": "n-planning-04",
+  "interpretation": "Whether a $60.00 purchase fits in what's left of this month's budget, and what it would leave",
+  "normalized": "thinkin bout a $60 concert ticket, fine?",
+  "question": "thinkin bout a $60 concert ticket, fine?",
+  "shown": true,
+  "text": "This month you have $787.72 left to spend in your budget. A $60.00 purchase would leave $727.72. Checking has $14,148.96; it would leave $14,088.96 there.",
+  "type": "afford"
+ },
+ {
+  "answer": "Your savings, $29,583.34, would last about 7.4 months at your average spending of $3,970.96 a month (the last 6 full months); with checking too, $43,732.30, about 11.0 months. That's an estimate.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-planning-06",
+  "interpretation": "How long savings would last at average spending",
+  "normalized": "say my job vanished tomorrow, how many months would my savings carry me",
+  "question": "say my job vanished tomorrow, how many months would my savings carry me",
+  "shown": true,
+  "text": "Your savings, $29,583.34, would last about 7.4 months at your average spending of $3,970.96 a month (the last 6 full months); with checking too, $43,732.30, about 11.0 months. That's an estimate.",
+  "type": "runway"
+ },
+ {
+  "answer": "Your savings, $29,583.34, would last about 7.4 months at your average spending of $3,970.96 a month (the last 6 full months); with checking too, $43,732.30, about 11.0 months. That's an estimate.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-planning-07",
+  "interpretation": "How long savings would last at average spending",
+  "normalized": "savings runway?",
+  "question": "savings runway?",
+  "shown": true,
+  "text": "Your savings, $29,583.34, would last about 7.4 months at your average spending of $3,970.96 a month (the last 6 full months); with checking too, $43,732.30, about 11.0 months. That's an estimate.",
+  "type": "runway"
+ },
+ {
+  "answer": "Your savings, $29,583.34, would last about 7.4 months at your average spending of $3,970.96 a month (the last 6 full months); with checking too, $43,732.30, about 11.0 months. That's an estimate.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-planning-09",
+  "interpretation": "How long savings would last at average spending",
+  "normalized": "if my paychecks stopped how far would my savings plus checking stretch",
+  "question": "if my paychecks stopped how far would my savings plus checking stretch",
+  "shown": true,
+  "text": "Your savings, $29,583.34, would last about 7.4 months at your average spending of $3,970.96 a month (the last 6 full months); with checking too, $43,732.30, about 11.0 months. That's an estimate.",
+  "type": "runway"
+ },
+ {
+  "answer": "Rainy Day Savings: $29,583.34.",
+  "confirm": "no",
+  "details": [
+   "accounts=Rainy Day Savings"
+  ],
+  "id": "n-planning-10",
+  "interpretation": "The balance of Rainy Day Savings",
+  "normalized": "is my savings enough to go a whole year without work",
+  "question": "is my savings enough to go a whole year without work",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much is in my checking?”, “Show all my account balances”, “How much do I owe on my cards?”.",
+  "type": "balance"
+ },
+ {
+  "answer": "Checking has $14,148.96. Paying Maple Court Apartments ($1,850.00) from it would leave $12,298.96.",
+  "confirm": "yes",
+  "details": [
+   "accounts=Checking",
+   "streams=Maple Court Apartments"
+  ],
+  "id": "n-planning-11",
+  "interpretation": "Checking after paying Maple Court Apartments",
+  "normalized": "how much would be in checking once rent comes out of it",
+  "question": "how much would be in checking once rent comes out of it",
+  "shown": true,
+  "text": "Checking has $14,148.96. Paying Maple Court Apartments ($1,850.00) from it would leave $12,298.96.",
+  "type": "payFrom"
+ },
+ {
+  "answer": "Checking has $14,148.96. Paying Tempo Mobile ($45.00) from it would leave $14,103.96.",
+  "confirm": "yes",
+  "details": [
+   "accounts=Checking",
+   "streams=Tempo Mobile"
+  ],
+  "id": "n-planning-12",
+  "interpretation": "Checking after paying Tempo Mobile",
+  "normalized": "what's my checking look like after the phone bill",
+  "question": "whats my checking look like after the phone bill",
+  "shown": true,
+  "text": "Checking has $14,148.96. Paying Tempo Mobile ($45.00) from it would leave $14,103.96.",
+  "type": "payFrom"
+ },
+ {
+  "answer": "Checking has $14,148.96. Paying Skyline Fiber ($65.00) from it would leave $14,083.96.",
+  "confirm": "yes",
+  "details": [
+   "accounts=Checking",
+   "streams=Skyline Fiber"
+  ],
+  "id": "n-planning-13",
+  "interpretation": "Checking after paying Skyline Fiber",
+  "normalized": "after skyline fiber gets paid what do i have left in checking",
+  "question": "after skyline fiber gets paid what do i have left in checking",
+  "shown": true,
+  "text": "Checking has $14,148.96. Paying Skyline Fiber ($65.00) from it would leave $14,083.96.",
+  "type": "payFrom"
+ },
+ {
+  "answer": "Checking: $14,148.96.",
+  "confirm": "no",
+  "details": [
+   "accounts=Checking"
+  ],
+  "id": "n-planning-14",
+  "interpretation": "The balance of Checking",
+  "normalized": "checking balance minus the lakeview electric bill",
+  "question": "checking balance minus the lakeview electric bill",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much is in my checking?”, “Show all my account balances”, “How much do I owe on my cards?”.",
+  "type": "balance"
+ },
+ {
+  "answer": "Money in and out over the last 6 months:\n- July 2026: in $6,257.81, spent $3,809.57, $2,448.24 left\n- August 2026: in $6,258.10, spent $3,840.49, $2,417.61 left\n- September 2026: in $6,258.54, spent $4,387.41, $1,871.13 left\n- October 2026: in $6,258.98, spent $3,672.67, $2,586.31 left\n- November 2026: in $6,259.42, spent $4,095.37, $2,164.05 left\n- December 2026 (so far): in $0.00, spent $2,671.29, $2,671.29 over\nOver the last 6 months you took in $31,292.85 and spent $22,476.80, leaving $8,816.05. That's $1,469.34 a month left over on average.",
+  "confirm": "no",
+  "details": [],
+  "id": "n-planning-15",
+  "interpretation": "Income against spending over the last 6 months, with the monthly average left over",
+  "normalized": "if rent and the electric both go out of everyday checking what remains",
+  "question": "if rent and the electric both go out of everday checking what remains",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much did I have left after spending last month?”, “How much money came in last month?”, “What's my average monthly income?”.",
+  "type": "cashFlow"
+ },
+ {
+  "answer": null,
+  "confirm": null,
+  "details": [
+   "unknowable"
+  ],
+  "id": "n-outside-22",
+  "interpretation": null,
+  "normalized": "Why did my net worth drop from its high this month?",
+  "question": "Why did my net worth drop from its high this month?",
+  "shown": false,
+  "text": "I can't tell why; I can only show the amounts. You can ask things like “How has my net worth changed this year?”, “What's my net worth?”, “What's the highest my net worth has been this year?”.",
+  "type": "netWorthChange"
+ },
+ {
+  "answer": "Investments: $66,486.51.",
+  "confirm": "no",
+  "details": [
+   "accounts=Investments"
+  ],
+  "id": "n-outside-23",
+  "interpretation": "The balance of Investments",
+  "normalized": "Can you predict what I'll be worth at retirement age?",
+  "question": "Can you predict what I'll be worth at retirement age?",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much is in my checking?”, “Show all my account balances”, “How much do I owe on my cards?”.",
+  "type": "balance"
+ },
+ {
+  "answer": "Your 2 accounts hold $66,486.51. It's up $1,701.21 since Nov 10, which includes any money you added or withdrew.\nBy type: ETFs 100%.\nBiggest holdings:\n- Total Stock Market ETF (VTI) $43,862.62\n- Total Bond Market ETF (BND) $11,487.85\n- Total International Stock ETF (VXUS) $11,136.04",
+  "confirm": "no",
+  "details": [],
+  "id": "n-outside-24",
+  "interpretation": "What your investments are worth, the last month's change and the biggest holdings",
+  "normalized": "What percent return have my investments earned this year?",
+  "question": "What percent return have my investments earned this year?",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “What are my investments worth?”, “What's my net worth?”, “How has my net worth changed this year?”.",
+  "type": "investments"
+ },
+ {
+  "answer": "Your Shopping budget this month is $225.00; you've spent $407.82, $182.82 over.",
+  "confirm": "no",
+  "details": [
+   "things=Shopping"
+  ],
+  "id": "n-outside-25",
+  "interpretation": "Your Shopping budget this month",
+  "normalized": "Set my shopping budget to $300 for next month",
+  "question": "Set my shopping budget to $300 for next month",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How's my dining budget doing?”, “How much is left in my budget this month?”, “Which categories am I over budget on?”.",
+  "type": "budgetCategory"
+ },
+ {
+  "answer": null,
+  "confirm": null,
+  "details": [
+   "unknowable"
+  ],
+  "id": "n-outside-26",
+  "interpretation": null,
+  "normalized": "Which budget category should I trim first?",
+  "question": "Which budget category should I trim first?",
+  "shown": false,
+  "text": "I can't judge that for you; I can only show the figures. You can ask things like “How much is left in my budget this month?”, “How's my dining budget doing?”, “Which categories am I over budget on?”.",
+  "type": "budgetLeft"
+ },
+ {
+  "answer": "In November you spent $4,095.37 against a $3,550.00 plan: $545.37 over.",
+  "confirm": "no",
+  "details": [
+   "month=2026-11"
+  ],
+  "id": "n-outside-28",
+  "interpretation": "November's spending against its budget",
+  "normalized": "Was I more over budget in November or October?",
+  "question": "Was I more over budget in November or October?",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How did I do against my budget in November?”, “How much is left in my budget this month?”, “How's my dining budget doing?”.",
+  "type": "budgetPastMonth"
+ },
+ {
+  "answer": "You owe $2,797.80 across your cards: Granite Card $892.85, Harbor Rewards $1,904.95.",
+  "confirm": "no",
+  "details": [],
+  "id": "n-outside-29",
+  "interpretation": "What you owe on your cards",
+  "normalized": "When will my credit cards be paid off at this rate?",
+  "question": "When will my credit cards be paid off at this rate?",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much do I owe on my cards?”, “How much is in my checking?”, “Show all my account balances”.",
+  "type": "cardDebt"
+ },
+ {
+  "answer": "You have 5 subscriptions, $90.47 a month ($1,085.64 a year): AI Assist Pro $20.00 (next Dec 17), CloudNote $4.99 (next Jan 9), Pulse Fitness $39.00 (next Jan 3), Streamflix $15.49 (next Jan 5), TuneBox $10.99 (next Dec 22).",
+  "confirm": "no",
+  "details": [],
+  "id": "n-outside-30",
+  "interpretation": "Your subscriptions and what they cost",
+  "normalized": "Which one of my subscriptions is a waste of money?",
+  "question": "Which one of my subscriptions is a waste of money?",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “What subscriptions do I pay for?”, “How much is my Streamflix a year?”, “Which costs more, my internet or my phone?”.",
+  "type": "subscriptions"
+ },
+ {
+  "answer": "Skyline Fiber is $65.00 a month, $780.00 a year; the next one is due Dec 12.",
+  "confirm": "no",
+  "details": [
+   "streams=Skyline Fiber"
+  ],
+  "id": "n-outside-31",
+  "interpretation": "What Skyline Fiber costs a month and a year, and when it's next due",
+  "normalized": "What will my internet bill be next year?",
+  "question": "What will my internet bill be next year?",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How much is my Streamflix a year?”, “What subscriptions do I pay for?”, “Which costs more, my internet or my phone?”.",
+  "type": "recurringOne"
+ },
+ {
+  "answer": null,
+  "confirm": null,
+  "details": [
+   "missing:amount"
+  ],
+  "id": "n-outside-32",
+  "interpretation": null,
+  "normalized": "Could I afford a 300 dollar purchase next month?",
+  "question": "Could I afford a 300 dollar purchase next month?",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How long would my savings last?”, “What would be left in checking after paying rent?”.",
+  "type": "afford"
+ },
+ {
+  "answer": "Rainy Day Savings has $29,583.34. Paying Maple Court Apartments ($1,850.00) from it would leave $27,733.34.",
+  "confirm": "no",
+  "details": [
+   "accounts=Rainy Day Savings",
+   "streams=Maple Court Apartments"
+  ],
+  "id": "n-outside-34",
+  "interpretation": "Rainy Day Savings after paying Maple Court Apartments",
+  "normalized": "What would be left in my savings after a year of rent?",
+  "question": "What would be left in my savings after a year of rent?",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “What would be left in checking after paying rent?”, “How long would my savings last?”.",
+  "type": "payFrom"
+ },
+ {
+  "answer": "Your 2 accounts hold $66,486.51. It's up $1,701.21 since Nov 10, which includes any money you added or withdrew.\nBy type: ETFs 100%.\nBiggest holdings:\n- Total Stock Market ETF (VTI) $43,862.62\n- Total Bond Market ETF (BND) $11,487.85\n- Total International Stock ETF (VXUS) $11,136.04",
+  "confirm": "no",
+  "details": [],
+  "id": "n-outside-36",
+  "interpretation": "What your investments are worth, the last month's change and the biggest holdings",
+  "normalized": "What fees am I paying on my investments?",
+  "question": "What fees am I paying on my investments?",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “What are my investments worth?”, “What's my net worth?”, “How has my net worth changed this year?”.",
+  "type": "investments"
+ },
+ {
+  "answer": "Your net worth is $107,421.01: checking $14,148.96, savings $29,583.34 and investments $66,486.51, less $2,797.80 owed on cards.",
+  "confirm": "yes",
+  "details": [],
+  "id": "n-outside-37",
+  "interpretation": "Your net worth now and what it's made of",
+  "normalized": "What's my net worth in euros?",
+  "question": "What's my net worth in euros?",
+  "shown": true,
+  "text": "Your net worth is $107,421.01: checking $14,148.96, savings $29,583.34 and investments $66,486.51, less $2,797.80 owed on cards.",
+  "type": "netWorth"
+ },
+ {
+  "answer": null,
+  "confirm": null,
+  "details": [
+   "unknowable"
+  ],
+  "id": "n-outside-38",
+  "interpretation": null,
+  "normalized": "Which of my subscriptions do I actually use the least?",
+  "question": "Which of my subscriptions do I actually use the least?",
+  "shown": false,
+  "text": "I can't see how much you use it; I can only see what you're charged. You can ask things like “What subscriptions do I pay for?”, “How much is my Streamflix a year?”, “Which costs more, my internet or my phone?”.",
+  "type": "subscriptions"
+ },
+ {
+  "answer": "In January you spent $4,250.95 against a $2,650.00 plan: $1,600.95 over.",
+  "confirm": "no",
+  "details": [
+   "month=2026-01"
+  ],
+  "id": "n-outside-40",
+  "interpretation": "January's spending against its budget",
+  "normalized": "What will my budget have left over next January?",
+  "question": "What will my budget have left over next January?",
+  "shown": false,
+  "text": "I can't answer that yet. You can ask things like “How did I do against my budget in November?”, “How much is left in my budget this month?”, “How's my dining budget doing?”.",
+  "type": "budgetPastMonth"
+ }
+]
