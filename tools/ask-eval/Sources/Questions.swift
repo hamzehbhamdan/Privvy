@@ -213,9 +213,11 @@ struct Expected {
         case "bal.checking": return NetWorthParts.build(ins).cents(.cash)
         case "bal.savings": return NetWorthParts.build(ins).cents(.savings)
         case "bal.investments": return NetWorthParts.build(ins).cents(.investments)
-        case "bal.owed": return NetWorthParts.build(ins).debtsCents
+        // Cards only, as the card answers say it; loans are listed on their own.
+        case "bal.owed": return NetWorthParts.build(ins).cents(.cards)
         case "bal.cash": return NetWorthParts.build(ins).cents(.otherAssets)
-        case "bal.cashAndSavings": let b = NetWorthParts.build(ins); return b.cents(.cash) + b.cents(.savings) + b.cents(.otherAssets)
+        // Checking and savings, without manual assets, as the answers add them.
+        case "bal.cashAndSavings": let b = NetWorthParts.build(ins); return b.cents(.cash) + b.cents(.savings)
         case "subs.monthly", "bills.monthly", "recurring.monthly", "subs.yearly":
             let active = ins.bills.filter { $0.isActive && $0.direction == .outflow }
             let subs = active.filter(\.isSubscription).reduce(Cents(0)) { $0 + $1.cadence.monthlyCents($1.typicalCents) }
