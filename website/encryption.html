@@ -48,7 +48,7 @@
 <p>What moves on each hop, and how it's locked.</p>
 </div>
 <div class="trip" id="tripmap" role="group" aria-label="How your data moves between Plaid, your iPhone and your Mac">
-<div class="tcol"><div class="tnode"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5H3z"></path><path d="M3 20h18M5 10v7M9.7 10v7M14.3 10v7M19 10v7"></path></svg></span><b>Plaid</b><span>Reads your banks and passes it on.</span></div></div>
+<div class="tcol"><div class="tnode"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5H3z"></path><path d="M3 20h18M5 10v7M9.7 10v7M14.3 10v7M19 10v7"></path></svg></span><b>Plaid</b><span>Reads your banks.</span></div></div>
 <div class="tlink">
 <div class="thead"><span class="tbadge std">HTTPS</span>
 <p class="dirs"><em class="l">Plaid keys and a bank token</em><em class="r">Accounts, balances, transactions</em></p></div>
@@ -88,28 +88,7 @@
 </div>
 </section>
 
-<section id="where" class="band tight light">
-<div class="wrap">
-<div class="head">
-<h2 class="serif">Two devices, and nothing in between that can read.</h2>
-<p>Your iPhone talks to your banks through Plaid and works out every number. Your Mac gets a copy, through iCloud or straight over your local network.</p>
-</div>
-<div class="flow light-flow" aria-label="Where your data goes when you sync">
-<div class="node"><b>Your iPhone</b><p>Holds the bank links, so it's the main device: the only one that adds or removes devices. Bank links and keys are never synced.</p></div>
-<div class="arr"><span>sealed</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"></path></svg></div>
-<div class="node on mid"><b>iCloud or Nearby</b><p>iCloud keeps sealed bundles in your private database. Nearby goes straight across your network.</p>
-<ul class="seen">
-<li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg><span><b>Apple sees</b> that records exist, their sizes and when they change.</span></li>
-<li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7c2 0 3.7.7 5.1 1.6M22 12s-3.6 7-10 7c-2 0-3.7-.7-5.1-1.6"></path><path d="M3 3l18 18"></path></svg><span><b>Not what's inside:</b> transactions, balances, accounts, budgets.</span></li>
-</ul>
-</div>
-<div class="arr"><span>sealed</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"></path></svg></div>
-<div class="node"><b>Your Mac</b><p>Opens it with the group's key. Edits you make on the Mac come back the same way.</p></div>
-</div>
-</div>
-</section>
-
-<section id="join" class="band tight" style="background:#0B100E">
+<section id="join" class="band tight">
 <div class="wrap">
 <div class="head">
 <h2 class="serif">Adding your Mac takes one scan.</h2>
