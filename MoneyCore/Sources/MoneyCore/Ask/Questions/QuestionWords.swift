@@ -20,8 +20,6 @@ struct QuestionWords: Sendable {
     static let monthNames = ["january", "february", "march", "april", "may", "june", "july", "august", "september",
                              "october", "november", "december"]
     static let monthShort = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
-    func monthName(_ m: MonthKey) -> String { Self.monthNames[m.month - 1].capitalized }
-    func monthRange(_ m: MonthKey) -> DayRange { DayRange(m.firstDay, min(m.lastDay, today)) }
     /// A month name is its latest one up to this month.
     func latest(_ month: Int) -> MonthKey {
         let k = MonthKey(year: today.year, month: month)
@@ -60,16 +58,6 @@ struct QuestionWords: Sendable {
               let r = Range(m.range(at: 1), in: l), let d = Double(l[r]) else { return nil }
         return Cents((d * 100).rounded())
     }
-
-    // MARK: Figures the reading needs
-
-    var parts: NetWorthParts { NetWorthParts.build(ins) }
-    var checking: Cents { parts.cents(.cash) }
-    var savings: Cents { parts.cents(.savings) }
-    var cashAndSavings: Cents { let p = parts; return p.cents(.cash) + p.cents(.savings) + p.cents(.otherAssets) }
-    var visibleAccounts: [Account] { ins.ledger.accounts.filter { !$0.isHidden } }
-    var activeOut: [RecurringStream] { ins.bills.filter { $0.isActive && $0.direction == .outflow } }
-    var nextPaycheck: UpcomingItem? { ins.upcoming(days: 45).first { $0.kind == .income } }
 
     /// Accounts the question names by name ("Granite", "harbor rewards", "401k", "IRA").
     func accountsNamed(_ q: String) -> [Account] {
@@ -239,8 +227,6 @@ struct QuestionWords: Sendable {
         let n = String(l[m]).split(separator: " ").compactMap { Int($0) ?? words[String($0)] }.first
         return n.map { min(max($0, 1), 12) }
     }
-
-    var thisYear: DayRange { QueryPeriod.thisYear.range(today: today) ?? monthRange(today.monthKey) }
 
     /// The first period the question names: a month, a span of months, or what the app's reader finds. With its words.
     func periodNamed(_ q: String) -> Period? {

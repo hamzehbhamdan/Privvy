@@ -3,12 +3,12 @@ import Foundation
 @testable import MoneyCore
 
 @Suite struct QuestionReadingTests {
-    private func questions() async throws -> Questions {
+    static func questions() async throws -> Questions {
         Questions(data: AskData(insights: try await AskWorld.insights()))
     }
 
     /// Apple's fill, as the golden recorded it: the golden's own `thing=`, `account=` or `stream=` value.
-    private func fill(for g: GoldenTyped) -> @Sendable (String, [String]) async -> String? {
+    static func fill(for g: GoldenTyped) -> @Sendable (String, [String]) async -> String? {
         let filled = g.details.filter { $0.hasPrefix("thing=") || $0.hasPrefix("account=") || $0.hasPrefix("stream=") }
         return { about, _ in
             let key = about.contains("spending category") ? "thing=" : about.contains("accounts") ? "account=" : "stream="
@@ -17,12 +17,12 @@ import Foundation
     }
 
     @Test func readsEveryGoldenAsThePrototypeDid() async throws {
-        let qs = try await questions()
+        let qs = try await Self.questions()
         var checked = 0
         for g in Golden.typed {
             guard let kind = QuestionKind.named(g.type) else { continue }
             if g.details.contains("unknowable") || g.details.contains("past") { continue }
-            let r = await qs.read(g.normalized, for: kind, fill: fill(for: g))
+            let r = await qs.read(g.normalized, for: kind, fill: Self.fill(for: g))
             var want = g.details.filter { !$0.hasPrefix("missing:") && !["unknowable", "past", "beforeData"].contains($0) }
             var got = qs.describe(r)
             // The reading holds spendByCategory's default period; the prototype's answer chose it later.
@@ -38,7 +38,7 @@ import Foundation
     }
 
     @Test func wordsTheAnswersReadAreInTheReading() async throws {
-        let qs = try await questions()
+        let qs = try await Self.questions()
         func read(_ words: String, _ id: String) async -> Reading {
             await qs.read(words, for: QuestionKind.named(id)!, fill: nil)
         }

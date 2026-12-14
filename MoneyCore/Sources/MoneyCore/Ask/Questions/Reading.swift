@@ -60,3 +60,16 @@ public struct Reading: Sendable, Hashable {
 
     public init() {}
 }
+
+/// What an answer says: the title Apple checks (`description`), the text, and every figure in it.
+public struct QuestionAnswer: Sendable, Equatable {
+    public var description: String
+    public var text: String
+    public var figures: [Cents]
+
+    public init(description: String, text: String, figures: [Cents]) {
+        self.description = description
+        self.text = text
+        self.figures = figures
+    }
+}
