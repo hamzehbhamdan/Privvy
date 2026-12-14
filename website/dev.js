@@ -72,40 +72,53 @@
     io.observe(term);
   }
 
-  // ---- Three checks: tap one to make it fail, and the terminal shows what really happens ----
-  const gates = [...document.querySelectorAll('#gates .gate')];
+  // ---- How it reaches the app: tap a check to make it fail, and the terminal shows what really happens ----
+  const conn = $('conn'), checks = [...conn.querySelectorAll('.ck')];
   const pass = [true, true, true];
-  const summary = D.cmds.find((c) => c.id === 'summary');
   const ACCESS_OFF = 'finances: Command-line access is off. Turn it on in Finances › Settings › General.';
+  const CUR = '<span class="cur"></span>';
   const OUT = [
-    { bar: 'Another program', term: PROMPT + 'nc -U finances.sock\n' + PROMPT + '<span class="cur"></span>',
-      note: 'Anything that isn\'t the genuine tool, like this plain socket client, gets nothing back: the app closes the connection before reading or sending a byte.' },
-    { bar: 'Terminal', term: PROMPT + 'finances summary\n' + esc(ACCESS_OFF) + '\n' + PROMPT + 'echo $?\n4\n' + PROMPT + '<span class="cur"></span>',
-      note: 'Every command gets this, before any data is opened.' },
-    { bar: 'A script', term: PROMPT + 'finances summary\n' + D.errLocked + '\n' + PROMPT + 'echo $?\n3\n' + PROMPT + '<span class="cur"></span>',
+    { bar: 'Another program', exit: 'no answer', term: PROMPT + 'nc -U finances.sock\n' + PROMPT + CUR,
+      note: 'Anything that isn\'t the genuine tool, like this plain socket client, gets nothing: the app hangs up before reading or sending a byte.' },
+    { bar: 'Terminal', exit: 'exit 4', term: PROMPT + 'finances summary\n' + esc(ACCESS_OFF) + '\n' + PROMPT + CUR,
+      note: 'Every command gets this, and the app checks it before it opens any data.' },
+    { bar: 'A script', exit: 'exit 3', term: PROMPT + 'finances summary\n' + D.errLocked + '\n' + PROMPT + CUR,
       note: 'From a script it stops at once. At a terminal it says “Waiting for Touch ID on your Mac…” and the app asks.' },
-    { bar: 'Terminal · demo data', term: PROMPT + 'finances summary\n' + summary.table.split('\n\n')[0] + '\n' + PROMPT + '<span class="cur"></span>',
-      note: 'All three pass, so the app answers (the top of the summary).' },
+    // A real jq run on the demo data's summary --json.
+    { bar: 'A script', exit: 'exit 0', term: PROMPT + 'finances summary --json | jq .netWorthCents\n10697323\n' + PROMPT + CUR,
+      note: 'All three pass, so the app answers.' },
   ];
-  const ST = { pass: 'Passes', fail: 'Fails', skip: 'Not reached', yes: 'Answered', no: 'No answer' };
-  function drawGates() {
+  const MARK = { pass: '✓', fail: '✕', skip: '–' };
+  function drawChecks() {
     const f = pass.indexOf(false);
-    gates.forEach((g, i) => {
-      const state = i === 3 ? (f < 0 ? 'yes' : 'no') : f >= 0 && i > f ? 'skip' : pass[i] ? 'pass' : 'fail';
-      g.dataset.state = state;
-      g.querySelector('.st').textContent = ST[state];
-      if (i < 3) g.setAttribute('aria-pressed', String(pass[i]));
+    checks.forEach((c, i) => {
+      const state = f >= 0 && i > f ? 'skip' : pass[i] ? 'pass' : 'fail';
+      c.dataset.state = state;
+      c.querySelector('.st').textContent = MARK[state];
+      c.setAttribute('aria-pressed', String(!pass[i]));
     });
+    conn.classList.toggle('failed', f >= 0);
+    conn.classList.toggle('cut', f === 0);
+    conn.classList.toggle('err', f > 0);
     const o = OUT[f < 0 ? 3 : f];
-    $('gatebar').textContent = o.bar;
-    $('gateterm').innerHTML = o.term;
-    // Error lines wrap like a terminal's; the summary table keeps its columns and fits the width.
-    $('gateterm').classList.toggle('wrap', f >= 0);
-    $('gateterm').style.setProperty('--cols', summary.cols);
-    $('gatenote').textContent = o.note;
+    $('rbar').textContent = o.bar;
+    $('rexit').textContent = o.exit;
+    $('result').classList.toggle('bad', f >= 0);
+    $('rterm').innerHTML = o.term;
+    $('rnote').textContent = o.note;
   }
-  gates.slice(0, 3).forEach((g, i) => g.addEventListener('click', () => { pass[i] = !pass[i]; drawGates(); }));
-  drawGates();
+  checks.forEach((c, i) => c.addEventListener('click', () => { pass[i] = !pass[i]; drawChecks(); }));
+  drawChecks();
+  // The request and answer dots move only while the diagram is on screen.
+  new IntersectionObserver((es) => conn.classList.toggle('live', es[0].isIntersecting)).observe(conn);
+
+  // ---- Setup: copy the install command ----
+  $('copybtn').addEventListener('click', () => {
+    const btn = $('copybtn');
+    const done = (t) => { btn.textContent = t; setTimeout(() => { btn.textContent = 'Copy'; }, 1600); };
+    if (navigator.clipboard) navigator.clipboard.writeText($('inst').textContent).then(() => done('Copied'), () => done('Select it to copy'));
+    else done('Select it to copy');
+  });
 
   // ---- The session's welcome demo ----
   const screen = $('screen'), playBtn = $('playbtn');

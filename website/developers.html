@@ -85,22 +85,26 @@
 <div class="wrap">
 <div class="head">
 <h2 class="serif">Made for scripts and agents.</h2>
-<p>Add <code>--json</code> to any command for stable output. And if it's locked, it says so and exits, so nothing hangs waiting for a person.</p>
+<p>Every command takes <code>--json</code>. Here's what else makes it safe to automate.</p>
 </div>
-<div class="grid2">
-<pre class="code"><span class="c"># Which budget lines are over pace?</span>
-<span class="p">$</span> finances budget --json | jq -r '.lines[]
-    | select(.status == "overPace") | .category'
-<span class="o">Drinks &amp; dining
-Groceries
-Auto &amp; transport</span></pre>
-<pre class="code"><span class="c"># Run from a script while it's locked</span>
-<span class="p">$</span> finances summary
-<span class="o">finances: Finances is locked. Run `finances unlock` and touch the sensor.</span>
-<span class="p">$</span> echo $?
-<span class="o">3</span></pre>
+<div class="why">
+<div class="whycol">
+<h3><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"></rect><path d="M7 9l3 3-3 3M12.5 15H17"></path></svg>For scripts</h3>
+<ul>
+<li><span class="tok">exit 3</span><div><b>Never hangs on a lock</b><span class="t">Locked with no one at the keyboard, it exits instead of waiting.</span></div></li>
+<li><span class="tok">exit 0–7</span><div><b>Exit codes to branch on</b><div class="xcodes"><i><em>0</em>OK</i><i><em>1</em>error</i><i><em>2</em>usage</i><i><em>3</em>locked</i><i><em>4</em>not allowed</i><i><em>5</em>unavailable</i><i><em>6</em>app updated</i><i><em>7</em>busy</i></div></div></li>
+<li><span class="tok">"schema": 1</span><div><b>Typed JSON</b><span class="t">Every answer names its schema and type. With <code>--json</code>, errors are JSON too.</span></div></li>
+</ul>
 </div>
-<div class="codes" aria-label="Exit codes"><span class="lbl">Exit codes</span><span><b>0</b>OK</span><span><b>1</b>error</span><span><b>2</b>usage</span><span><b>3</b>locked</span><span><b>4</b>not allowed</span><span><b>5</b>unavailable</span><span><b>6</b>app updated</span><span><b>7</b>busy</span></div>
+<div class="whycol">
+<h3><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"></rect><path d="M12 4v4M9 13h.01M15 13h.01M9.5 17h5"></path></svg>For agents</h3>
+<ul>
+<li><span class="tok">read only</span><div><b>Look, don't touch</b><span class="t">No command can change an account, a transaction or a budget.</span></div></li>
+<li><span class="tok">Touch ID</span><div><b>You hold the key</b><span class="t">An unlock lasts as long as you choose, and every settings change asks for your touch.</span></div></li>
+<li><span class="tok">•••• 1177</span><div><b>Less to leak</b><span class="t">Account numbers show only their last 4 digits.</span></div></li>
+</ul>
+</div>
+</div>
 </div>
 </section>
 
@@ -108,54 +112,53 @@ Auto &amp; transport</span></pre>
 <div class="wrap">
 <div class="head">
 <h2 class="serif">How it reaches the app.</h2>
-<p>No web API and no port. The tool holds no data and no keys: it asks the running app over one local socket, and the app answers with the same calculators the screens use.</p>
+<p>No web API and no port. The tool holds no data and no keys: it asks the running app over one local socket, and the app checks who's asking before it answers.</p>
 </div>
-<div class="flow" aria-label="How a command travels">
-<div class="node"><b>Your terminal or script</b><p>Runs <code>finances</code>.</p></div>
-<div class="arr"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"></path></svg></div>
-<div class="node"><b>The <code>finances</code> tool</b><p>Lives inside Finances.app. Starts the app hidden if it isn't open.</p></div>
-<div class="arr"><span>local socket</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"></path></svg></div>
-<div class="node on"><b>Finances for Mac</b><p>Checks who's asking, then answers from its own data.</p></div>
+<div class="conn" id="conn" aria-label="How a command travels">
+<div class="cnode"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"></rect><path d="M7 9l3 3-3 3M12.5 15H17"></path></svg></span><b>Your terminal or script</b><span>Runs <code>finances</code>.</span></div>
+<div class="cline one" aria-hidden="true"><i class="q"></i><i class="a"></i></div>
+<div class="cnode"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4l-5 8 5 8M16 4l5 8-5 8"></path></svg></span><b>The <code>finances</code> tool</b><span>Inside Finances.app. Starts the app if it isn't open.</span></div>
+<div class="cline two" aria-hidden="true"><em>local socket</em><i class="q"></i><i class="a"></i></div>
+<div class="cpanel">
+<div class="pt"><b>Finances for Mac</b></div>
+<div class="sub"><span class="lbl">First, three checks</span><em>Tap one to see it fail.</em></div>
+<div class="chks" id="chks">
+<button type="button" class="ck" data-c="0" aria-pressed="false"><span class="top"><span class="st"></span><b>Real tool?</b></span><span class="t">Its code signature: the genuine <code>finances</code>, same developer.</span></button>
+<span class="ar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
+<button type="button" class="ck" data-c="1" aria-pressed="false"><span class="top"><span class="st"></span><b>Access on?</b></span><span class="t">Off until you turn it on in Settings.</span></button>
+<span class="ar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
+<button type="button" class="ck" data-c="2" aria-pressed="false"><span class="top"><span class="st"></span><b>Unlocked?</b></span><span class="t">One Touch ID, for as long as you pick.</span></button>
 </div>
-<div class="card" style="margin-top:20px">
-<h3>What the app answers</h3>
-<p>16 operations. Your money stays read-only; only lock settings can change.</p>
+<div class="answers">
+<div class="sub"><span class="lbl">Then it answers</span><em>16 operations. Your money stays read-only; only lock settings can change.</em></div>
 <div class="opgroups">
-<div><span class="lbl"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Your data, once unlocked</span><div class="ops"><span>summary</span><span>accounts</span><span>transactions</span><span>spending</span><span>budget</span><span>bills</span><span>networth</span><span>cashflow</span><span>investments</span><span>ask</span></div></div>
-<div><span class="lbl"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M4.2 7l2.6 1.5M17.2 15.5l2.6 1.5M4.2 17l2.6-1.5M17.2 8.5l2.6-1.5"></path><circle cx="12" cy="12" r="3.5"></circle></svg>Settings</span><div class="ops"><span>settingsGet</span><span class="strong">settingsSet<small>Touch ID every time</small></span></div></div>
+<div><span class="lbl"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg> Your data</span><div class="ops"><span>summary</span><span>accounts</span><span>transactions</span><span>spending</span><span>budget</span><span>bills</span><span>networth</span><span>cashflow</span><span>investments</span><span>ask</span></div></div>
+<div class="og2">
+<div><span class="lbl"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M4.2 7l2.6 1.5M17.2 15.5l2.6 1.5M4.2 17l2.6-1.5M17.2 8.5l2.6-1.5"></path><circle cx="12" cy="12" r="3.5"></circle></svg> Settings</span><div class="ops"><span>settingsGet</span><span class="strong">settingsSet<small>Touch ID every time</small></span></div></div>
 <div><span class="lbl">The connection itself</span><div class="ops dim"><span>status</span><span>unlock</span><span>lock</span><span>cancel</span></div></div>
 </div>
 </div>
 </div>
-</section>
-
-<section id="security" class="band tight">
-<div class="wrap">
-<div class="head">
-<h2 class="serif">Three checks before any answer.</h2>
-<p>Every request passes all three, in order. Tap one to see what happens when it fails.</p>
 </div>
-<div class="gates" id="gates">
-<button type="button" class="gate" data-g="0" aria-pressed="true"><span class="st"></span><b>Is it the real <code>finances</code>?</b><span>The app checks the caller's code signature: the genuine tool, from the same developer, with the hardened runtime on.</span></button>
-<button type="button" class="gate" data-g="1" aria-pressed="true"><span class="st"></span><b>Is access on?</b><span>Settings › General › Command-line access. Off until you turn it on, and only the Mac's Settings can.</span></button>
-<button type="button" class="gate" data-g="2" aria-pressed="true"><span class="st"></span><b>Is it unlocked?</b><span>One Touch ID keeps it open for as long as you pick:</span><span class="durs"><i>5m</i><i>1h</i><i>8h</i><i class="on">24h</i><i>7d</i><i>14d</i></span></button>
-<div class="gate end"><span class="st"></span><b>Answer</b><span>Read-only, with the same numbers as the app.</span></div>
+<div class="rwrap"><div class="tw result" id="result"><div class="bar"><i></i><i></i><i></i><span id="rbar">A script</span><span class="xb" id="rexit">exit 0</span></div><pre class="wrap" id="rterm" aria-live="polite"></pre></div>
+<p class="note" id="rnote"></p></div>
 </div>
-<div class="tw" style="margin-top:20px"><div class="bar"><i></i><i></i><i></i><span id="gatebar">Terminal</span></div><pre id="gateterm" aria-live="polite"></pre></div>
-<p class="note" id="gatenote"></p>
 </div>
 </section>
 
-<section id="install" class="band tight" style="background:#0B100E">
+<section id="install" class="band tight">
 <div class="wrap">
-<div class="head">
-<h2 class="serif">Set it up in three steps.</h2>
-</div>
-<div class="steps3">
-<div class="card"><span class="n">1</span><h3>Turn it on</h3><p>In Finances, Settings › General › Command-line access: Read only.</p></div>
-<div class="card"><span class="n">2</span><h3>Add it to your PATH</h3><p>Settings shows the command. It links <code>~/.local/bin/finances</code> to the app's copy.</p></div>
-<div class="card"><span class="n">3</span><h3>Unlock it</h3><p>Run <code>finances unlock</code> and touch the sensor. Then try <code>finances</code>.</p></div>
-</div>
+<div class="head"><h2 class="serif">Set it up in three steps.</h2></div>
+<ol class="track">
+<li><span class="n">1</span><h3>Turn it on</h3><p>In Finances, Settings › General.</p>
+<div class="stepvis macset"><div class="hd">Command-Line Tool</div><div class="row"><div><b>Command-line access</b><small>Lets finances in Terminal read your finances after Touch ID. It can't change them.</small></div><span class="pop">Read only<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10l4-4 4 4M8 14l4 4 4-4"></path></svg></span></div></div></li>
+<li><span class="n">2</span><h3>Add it to your PATH</h3><p>Settings shows this command. Run it once.</p>
+<div class="stepvis"><small class="f">To use finances in Terminal, run this once:</small><div class="copyrow"><code id="inst">"/Applications/Finances.app/Contents/Helpers/finances" install</code><button type="button" id="copybtn">Copy</button></div></div></li>
+<li><span class="n">3</span><h3>Unlock it</h3><p>Touch the sensor, then try <code>finances</code>.</p>
+<div class="stepvis tid"><span class="fp"><svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 25v-5a14 14 0 0 1 24.5-9.3"></path><path d="M33.2 15.5c.5 1.4.8 2.9.8 4.5v3"></path><path d="M10.5 31v-11a9.5 9.5 0 0 1 19 0v8"></path><path d="M15 35V20a5 5 0 0 1 10 0v13"></path><path d="M20 20v16"></path></svg></span><pre><span class="p">$</span> finances unlock
+<span class="d">Waiting for Touch ID on your Mac…</span>
+Unlocked until 3:14 AM.</pre></div></li>
+</ol>
 </div>
 </section>
 
