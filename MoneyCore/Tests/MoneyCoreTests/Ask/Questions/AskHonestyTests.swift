@@ -557,6 +557,46 @@ import Foundation
         #expect(c.text.contains("Some purchases are in more than one of them, so they aren't added together."), "\(c.text)")
     }
 
+    /// A list that counts one of a store's two merchant spellings, and another store besides, against the store.
+    @Test func aListAndAStoreThatShareSomePurchasesSaySome() async throws {
+        let ins = try await AskWorld.mixed()
+        var ledger = ins.ledger
+        let key = MerchantMatch.key("Juniper Kitchen")
+        let moved = try #require(ledger.transactions.firstIndex {
+            Self.november.contains($0.day) && $0.amountCents > 0 && MerchantMatch.key($0.merchantName ?? $0.name) == key
+        })
+        // One purchase is spelled differently, so the store has two merchants and the list counts only one of them.
+        ledger.transactions[moved].merchantName = "Juniper Kitchens"
+        let changed = Insights(ledger: ledger, netWorthDays: ins.netWorthDays, today: ins.today)
+        let mine = changed.summary.merchantCandidates(in: nil).filter { MerchantMatch.key($0.name) == key }
+        try #require(mine.count == 2)
+        let kept = try #require(mine.max { $0.cents < $1.cents })
+        let other = try #require(changed.summary.merchantCandidates(in: Self.november)
+            .first { MerchantMatch.key($0.name) != key && $0.cents > 0 })
+        let qs = try await Self.questions(changed, matcher: Self.counting([kept.key, other.key]))
+        let kind = try #require(QuestionKind.named("spendCompare"))
+        var r = Reading()
+        r.period = Period(range: Self.november, words: "in November")
+        r.things = [.list(phrase: "dinner", title: "Dinner"), .store("Juniper Kitchen")]
+        let a = try #require(await qs.answer(kind, r))
+        #expect(a.text.contains("Some purchases are in both, so they aren't added together."), "\(a.text)")
+        #expect(!a.text.contains("One is part of the other"), "\(a.text)")
+    }
+
+    @Test func aSideWithNoPurchasesIsAddedWithoutSayingTheyOverlap() async throws {
+        let qs = try await Self.questions()
+        let dining = Thing.category("dining"), nowhere = Thing.store("Nowhere Cafe")
+        let all = qs.spent(dining, Self.november).cents
+        try #require(all > 0 && qs.spent(nowhere, Self.november).cents == 0)
+        let kind = try #require(QuestionKind.named("spendCompare"))
+        var r = Reading()
+        r.period = Period(range: Self.november, words: "in November")
+        r.things = [dining, nowhere]
+        let a = try #require(await qs.answer(kind, r))
+        #expect(a.text.contains("\(Self.money(all)) together.") && !a.text.contains("aren't added together"), "\(a.text)")
+        #expect(a.figures.contains(all))
+    }
+
     // MARK: m1, m2: bills and refunds
 
     @Test func recurringListsAddUpToTheirMonthlyTotals() async throws {

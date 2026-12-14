@@ -136,9 +136,13 @@ extension Questions {
     }
 
     private func spentAtStore(_ n: String, _ r: DayRange) -> SubjectSpending {
+        s.spending(on: .phrase(MerchantMatch.key(n)), in: r, merchants: storeMerchants(n))
+    }
+
+    /// The merchants a store covers: every one whose name keys to the store's.
+    func storeMerchants(_ n: String) -> Set<String> {
         let key = MerchantMatch.key(n)
-        return s.spending(on: .phrase(key), in: r,
-                          merchants: Set(s.merchantCandidates(in: nil).filter { MerchantMatch.key($0.name) == key }.map(\.key)))
+        return Set(s.merchantCandidates(in: nil).filter { MerchantMatch.key($0.name) == key }.map(\.key))
     }
 
     /// How the things' purchases overlap. A store inside the category, or a list that counts the store, is counted in both.
@@ -161,12 +165,10 @@ extension Questions {
         let subject: SpendingSubject, merchants: Set<String>
         switch t {
         case .category(let id): (subject, merchants) = (.category(id), [])
-        case .store(let n):
-            let key = MerchantMatch.key(n)
-            (subject, merchants) = (.phrase(key), Set(s.merchantCandidates(in: nil).filter { MerchantMatch.key($0.name) == key }.map(\.key)))
+        case .store(let n): (subject, merchants) = (.phrase(MerchantMatch.key(n)), storeMerchants(n))
         case .list(let phrase, _): (subject, merchants) = (.phrase(phrase), counted[phrase] ?? [])
         }
-        return Set(s.rows.filter { $0.flow == .spending && r.contains($0.txn.day) && subject.matches($0, merchants: merchants) }.map(\.txn.id))
+        return Set(s.spendingRows(on: subject, in: r, merchants: merchants).map(\.txn.id))
     }
 
     /// Whether the things share a purchase in any of the ranges (together, when there are two months).

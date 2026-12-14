@@ -137,10 +137,15 @@ public struct SubjectSpending: Sendable, Equatable {
 }
 
 extension SpendingSummary {
+    /// The spending rows in `range` that `subject` covers: the rows `spending(on:in:merchants:)` adds up.
+    public func spendingRows(on subject: SpendingSubject, in range: DayRange, merchants: Set<String> = []) -> [ClassifiedTransaction] {
+        rows.filter { $0.flow == .spending && range.contains($0.txn.day) && subject.matches($0, merchants: merchants) }
+    }
+
     /// Spending on `subject` in `range`. Category totals are the same figures the Spending screens show; a phrase
     /// counts the rows of the merchants it covers.
     public func spending(on subject: SpendingSubject, in range: DayRange, merchants: Set<String> = []) -> SubjectSpending {
-        let hits = rows.filter { $0.flow == .spending && range.contains($0.txn.day) && subject.matches($0, merchants: merchants) }
+        let hits = spendingRows(on: subject, in: range, merchants: merchants)
         var cents = hits.reduce(Cents(0)) { $0 + $1.txn.amountCents }
         switch subject {
         case .all: cents = totalSpending(range: range)
