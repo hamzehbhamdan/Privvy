@@ -117,7 +117,19 @@ import Foundation
         func check(_ kind: QuestionKind, _ r: Reading, _ label: String) {
             for part in qs.sentence(kind, r) {
                 guard case .blank(let b) = part else { continue }
-                #expect(qs.options(for: b.slot, in: kind, r).contains(b.value), "\(label) \(b.slot): \(b.text)")
+                let options = qs.options(for: b.slot, in: kind, r)
+                #expect(options.contains(b.value), "\(label) \(b.slot): \(b.text)")
+                // Nothing offered reaches before the data, except this year as the year-to-date fallback (R17).
+                for v in options {
+                    switch v {
+                    case .period(let p?):
+                        let yearToDate = p.words == "this year" && ["spendByCategory", "topStores"].contains(kind.id)
+                        #expect(p.range.start >= first || yearToDate, "\(label) \(b.slot) \(p.words)")
+                    case .month(let m): #expect(m.firstDay >= first, "\(label) \(b.slot) \(m)")
+                    case .overMonths(let n): #expect(n <= (kind.id == "cashFlow" ? 3 : 2), "\(label) \(b.slot) \(n) months")
+                    default: break
+                    }
+                }
             }
         }
         let typed = [("spendAverage", "what do I spend in a typical month"), ("incomeAverage", "what's my average monthly income"),
@@ -132,7 +144,63 @@ import Foundation
             if let r = await qs.defaultReading(kind) { check(kind, r, "default \(kind.id)") }
         }
         // The average spans stop at the full months there are.
-        #expect(qs.listed(.overMonths, in: QuestionKind.named("spendAverage")!).isEmpty)
+        #expect(qs.listed(.overMonths, in: QuestionKind.named("spendAverage")!) == [.overMonths(2)])
+    }
+
+    /// An average over a person's 2 full months is over those 2 months, not 6 with 4 of them empty (R16).
+    @Test func averagesUseOnlyTheMonthsTheDataHas() async throws {
+        let first = DayKey(2026, 10, 1)
+        let qs = try await Self.world { $0.transactions = $0.transactions.filter { $0.day >= first } }
+        let s = qs.s
+        let months = [MonthKey(year: 2026, month: 10), MonthKey(year: 2026, month: 11)]
+        let spent = months.map { s.totalSpending(range: DayRange($0.firstDay, $0.lastDay)) }
+        let kind = QuestionKind.named("spendAverage")!
+        var r = await qs.read("what do I spend in a typical month", for: kind, fill: nil)
+        #expect(r.overMonths == 6)
+        let a = try #require(await qs.answer(kind, r))
+        #expect(a.text.contains("averaged over the last 2 full months (October to November)"), "\(a.text)")
+        #expect(a.figures.first == spent.reduce(0, +) / 2, "\(a.figures)")
+        #expect(a.figures.dropFirst() == ArraySlice(spent))
+        // The income average too, and a month before the data is never counted.
+        let income = QuestionKind.named("incomeAverage")!
+        r = await qs.read("what's my average monthly income", for: income, fill: nil)
+        let b = try #require(await qs.answer(income, r))
+        #expect(b.text.contains("over the last 2 full months"), "\(b.text)")
+        // No full month yet: no answer, and the kind is not shown.
+        let new = try await Self.world { $0.transactions = $0.transactions.filter { $0.day >= DayKey(2026, 12, 1) } }
+        #expect(await new.answer(kind, Reading()) == nil)
+        #expect(!(await Self.shown(new)).map(\.id).contains("spendAverage"))
+    }
+
+    /// One bill and one bank account: the pair questions are hidden, and a short reading has no answer (it never traps).
+    @Test func shortReadingsAndSinglePairsAreHiddenNotBroken() async throws {
+        let qs = try await Self.world { l in
+            let keep = l.accounts.first { $0.kind == .depository && !["savings", "money market", "cd"].contains($0.subtype ?? "") }!
+            l.accounts = [keep]
+            l.transactions = l.transactions.filter { $0.accountID == keep.id }
+            l.liabilities = []; l.holdings = []; l.investmentTxns = []
+            l.recurring = [l.recurring.first { $0.isActive && $0.direction == .outflow && $0.source == .plaid }
+                           ?? l.recurring.first { $0.isActive && $0.direction == .outflow }!]
+        }
+        let ids = Set((await Self.shown(qs)).map(\.id))
+        #expect(ids.contains("recurringOne") && ids.contains("balance") && ids.contains("payFrom"))
+        for hidden in ["recurringCompare", "balanceCompare"] { #expect(!ids.contains(hidden), "\(hidden)") }
+        await Self.expectAllDefaultsAnswer(qs, shown: await Self.shown(qs))
+        // Hand-built short readings: nil, never a crash. Every kind, with an empty reading.
+        for kind in QuestionKind.all { _ = await qs.answer(kind, Reading()) }
+        var one = Reading()
+        let thing = Thing.category(CategoryID(rawValue: "dining"))
+        one.things = [thing]
+        #expect(await qs.answer(QuestionKind.named("spendCompare")!, one) == nil)
+        #expect(await qs.answer(QuestionKind.named("recurringOne")!, Reading()) == nil)
+        one.streams = []
+        #expect(await qs.answer(QuestionKind.named("recurringCompare")!, one) == nil)
+        one.accounts = [AccountPick(label: "Checking", cents: 100, kind: "checking")]
+        #expect(await qs.answer(QuestionKind.named("balanceCompare")!, one) == nil)
+        if let b = qs.k.activeOut.first {
+            one.streams = [b]
+            #expect(await qs.answer(QuestionKind.named("recurringCompare")!, one) == nil)
+        }
     }
 
     /// No savings account: no Savings or Checking and savings choice, and the defaults still answer.

@@ -17,6 +17,16 @@ extension QuestionWords {
 
     /// The last `n` full months, oldest first.
     func fullMonths(_ n: Int) -> [MonthKey] { (1...n).reversed().map { today.monthKey.adding(months: -$0) } }
+    /// The first month the data has in full: the month of the first day of data if that is its 1st, else the next.
+    var firstFullMonth: MonthKey? {
+        guard let d = ins.ledger.transactions.map(\.day).min() else { return nil }
+        return d.day == 1 ? d.monthKey : d.monthKey.next
+    }
+    /// The last `n` full months, but only those the data covers in full (none when it has no full month yet).
+    func averagedMonths(_ n: Int) -> [MonthKey] {
+        guard n >= 1, let first = firstFullMonth else { return [] }
+        return fullMonths(n).filter { $0 >= first }
+    }
     func averageSpending(months n: Int = 6) -> Cents {
         fullMonths(n).reduce(Cents(0)) { $0 + s.totalSpending(range: monthRange($1)) } / Cents(n)
     }

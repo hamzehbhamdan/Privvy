@@ -184,7 +184,7 @@ extension Questions {
         switch slot {
         case .period:
             switch kind.id {
-            case "cashFlow": return r.overMonths.map { .overMonths($0) } ?? r.period.map { .period($0) } ?? fb(.overMonths(6))
+            case "cashFlow": return r.overMonths.map { .overMonths($0) } ?? r.period.map { .period($0) } ?? fb(.overMonths(min(6, max(1, fullMonthsOfData()))))
             case "spendOn": return .period(r.period)
             case "spendByCategory", "topStores": return r.period.map { .period($0) } ?? fb(.period(named("this year")))
             case "incomeIn": return r.period.map { .period($0) } ?? fb(.period(named("last month")))
@@ -217,7 +217,10 @@ extension Questions {
             return r.span.map { .span($0) } ?? fb(.span(kind.id == "netWorthHigh" ? .oneYear : .oneMonth))
         case .span2: return r.spans.count >= 2 ? .span(r.spans[1]) : nil
         case .window: return r.days.map { .window($0) } ?? fb(.window(30))
-        case .overMonths: return r.overMonths.map { .overMonths($0) } ?? fb(.overMonths(6))
+        case .overMonths:
+            // The months the average really covers: 6 when none is named, and never more than the data has in full.
+            let have = fullMonthsOfData()
+            return have >= 1 ? (r.overMonths == nil ? fb(.overMonths(min(6, have))) : .overMonths(min(r.overMonths!, have))) : nil
         case .card: return .card(r.cards.first)
         }
     }
@@ -268,14 +271,35 @@ extension Questions {
             let list = listed(slot, in: kind)
             let current = value(of: slot, kind, r)
             let other = partner[slot].flatMap { value(of: $0, kind, r) }
-            let fits = current.map { c in list.contains { same($0, c) } && !(other.map { same($0, c) } ?? false) } ?? false
-            guard let chosen = fits ? current : list.first(where: { v in !(other.map { same($0, v) } ?? false) }) else {
+            let fits = current.map { c in list.contains { same($0, c) } && !(other.map { clash($0, c) } ?? false) } ?? false
+            guard let chosen = fits ? current : list.first(where: { v in !(other.map { clash($0, v) } ?? false) }) else {
                 if isRequired(slot, kind) { return nil }
                 continue
             }
             r = setting(r, slot, to: chosen, in: kind)
         }
         return r
+    }
+
+    /// Two choices a pair can't both hold: the same thing, or two accounts that cover the same money.
+    private func clash(_ a: BlankValue, _ b: BlankValue) -> Bool {
+        if case .account(let x) = a, case .account(let y) = b { return covers(x) == covers(y) }
+        return same(a, b)
+    }
+
+    private func covers(_ a: AccountPick) -> Set<String> {
+        let p = k.parts
+        func names(_ kinds: [NetWorthParts.Group.Kind]) -> Set<String> {
+            Set((p.assets + p.debts).filter { kinds.contains($0.kind) }.flatMap { $0.lines.map(\.name) })
+        }
+        switch a.kind {
+        case "checking": return names([.cash])
+        case "savings": return names([.savings])
+        case "cash": return names([.cash, .savings, .otherAssets])
+        case "cards": return names([.cards])
+        case "investments": return names([.investments])
+        default: return [a.label]
+        }
     }
 
     private func isRequired(_ slot: BlankSlot, _ kind: QuestionKind) -> Bool {

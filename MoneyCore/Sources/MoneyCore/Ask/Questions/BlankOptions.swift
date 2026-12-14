@@ -90,6 +90,9 @@ extension Questions {
         var out = [3, 6, 12].filter { $0 <= have }
         let thisYear = today.month - 1
         if thisYear >= 2, thisYear <= have, !out.contains(thisYear) { out.append(thisYear); out.sort() }
+        // Thin data: the full months there are (up to 6), as the sentence's own fallback says.
+        let few = min(6, have)
+        if few >= 1, !out.contains(few) { out.append(few); out.sort() }
         return out
     }
 

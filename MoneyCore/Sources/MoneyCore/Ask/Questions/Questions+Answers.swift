@@ -15,11 +15,25 @@ extension Questions {
     /// A reading with a saved list of places has no answer until the lists work (R2).
     public func answer(_ kind: QuestionKind, _ r: Reading) async -> QuestionAnswer? {
         if r.things.contains(where: { if case .list = $0 { return true } else { return false } }) { return nil }
+        guard hasWhatItNeeds(kind, r) else { return nil }
         guard let draft = Self.spendingAndIncome.contains(kind.id) ? spendingAnswer(kind, r) : otherAnswer(kind, r) else { return nil }
         var lead = ""
         if !r.loose.isEmpty { lead = k.guessLine(r.loose) + " " }
         for note in r.notes { lead += note + " " }
         return QuestionAnswer(description: draft.description, text: lead + draft.text, figures: draft.figures)
+    }
+
+    /// A reading too short for its kind (no bill, one account where two are compared, ...) has no answer.
+    func hasWhatItNeeds(_ kind: QuestionKind, _ r: Reading) -> Bool {
+        switch kind.id {
+        case "spendOn", "purchaseCount": return r.things.count >= 1
+        case "spendCompare": return r.things.count >= 2
+        case "balance": return r.accounts.count >= 1
+        case "balanceCompare": return r.accounts.count >= 2
+        case "recurringOne": return r.streams.count >= 1
+        case "recurringCompare": return r.streams.count >= 2
+        default: return true
+        }
     }
 
     static let spendingAndIncome: Set<String> = [
@@ -102,7 +116,9 @@ extension Questions {
                         "You made \(purchases(x.count)) \(k.onThing(d.things[0])) \(p.words), \(money(x.cents)) in all.", [x.cents])
 
         case "spendAverage":
-            let months = k.fullMonths((d.overMonths ?? 6))
+            // Only the months the data covers in full: a month before the data started is not a month of zero spending.
+            let months = k.averagedMonths(d.overMonths ?? 6)
+            guard !months.isEmpty else { return nil }
             let t0 = d.things.first
             let per = months.map { m in (m, t0.map { spent($0, k.monthRange(m)).cents } ?? s.totalSpending(range: k.monthRange(m))) }
             let avg = per.reduce(Cents(0)) { $0 + $1.1 } / Cents(per.count)
@@ -163,7 +179,8 @@ extension Questions {
             return done("Income \(p.words)", t + ".", [f.income] + types.map(\.cents))
 
         case "incomeAverage":
-            let months = k.fullMonths((d.overMonths ?? 6))
+            let months = k.averagedMonths(d.overMonths ?? 6)
+            guard !months.isEmpty else { return nil }
             let per = months.map { ($0, s.cashFlow(range: k.monthRange($0)).income) }
             let avg = k.averageIncome(months: months.count)
             let lo = per.min { $0.1 < $1.1 }!, hi = per.max { $0.1 < $1.1 }!
@@ -189,8 +206,9 @@ extension Questions {
                     + (f.net >= 0 ? "leaving \(money(f.net))." : "\(money(-f.net)) more than came in.")
                 return done("Income against spending \(p.words)", t, [f.income, f.spending, abs(f.net)])
             }
-            let a = k.cashFlow(months: 6)
-            return done("Income against spending over the last 6 months, with the monthly average left over", a.text, a.figures)
+            let n = min(6, max(1, fullMonthsOfData()))
+            let a = k.cashFlow(months: n)
+            return done("Income against spending over the last \(n) months, with the monthly average left over", a.text, a.figures)
 
         default:
             return nil
