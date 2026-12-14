@@ -45,27 +45,22 @@
 <div class="wrap">
 <div class="head">
 <h2 class="serif">Try the commands.</h2>
-<p>Pick one. What prints is real output: the app's own queries and formatter, run on its demo bank (made-up banks, made-up money) as of December 14.</p>
+<p>Pick one. This is real output from the app's demo data.</p>
 </div>
-<div class="play">
-<div class="cmds" id="cmdlist" role="group" aria-label="Commands"><h4>Commands</h4></div>
-<div>
-<div class="termhead">
+<div class="trybar">
+<div class="chips" id="cmdlist" role="group" aria-label="Commands"></div>
 <div class="seg" role="group" aria-label="Output format"><button type="button" data-fmt="table" aria-pressed="true">Table</button><button type="button" data-fmt="json" aria-pressed="false"><code style="all:unset">--json</code></button></div>
-<span class="note" id="cmdnote" style="margin:0"></span>
 </div>
 <div class="tw"><div class="bar"><i></i><i></i><i></i><span>Terminal · demo data</span></div><pre id="term" aria-live="polite"></pre></div>
-<p class="note">With colour on a terminal; never in a pipe, or with <code>--no-color</code> or <code>NO_COLOR</code>. For <code>ask</code>, Apple Intelligence picks which question you meant and checks the answer, and code works out every figure. This page can't run Apple Intelligence, so that one pick was scripted. <code>status</code> shows example settings.</p>
-</div>
-</div>
+<p class="note" id="cmdnote"></p>
 </div>
 </section>
 
 <section id="session" class="band tight" style="background:#0B100E">
 <div class="wrap">
 <div class="head">
-<h2 class="serif">Run it bare, and it opens a session.</h2>
-<p>Type <code>finances</code> on its own and you get a place to ask questions in plain words, open tables with <code>/</code> commands and change settings. Scripts never see it: in a pipe, bare <code>finances</code> prints the summary.</p>
+<h2 class="serif">On its own, it opens a session.</h2>
+<p>Ask questions in plain words, open any table with <code>/</code>, and change settings, in the look you prefer.</p>
 </div>
 <div class="sess">
 <div>
@@ -76,18 +71,12 @@
 <button type="button" class="btnx" id="restartbtn">Start over</button>
 <span class="pos" id="playpos"></span>
 </div>
-<p class="note">This is the welcome demo <code>finances</code> plays the first time you run it, so you can pick a look. It's drawn by the session's own code, with made-up numbers.</p>
 </div>
-<div>
-<ul class="list">
-<li><b>Inline</b> prints answers and tables into your scrollback, with an input box, a <code>/</code> menu and a status line under them.</li>
-<li><b>Full screen</b> puts the views down the left, fits the chosen table to the pane (it drops columns before it cuts text, and never cuts an amount) and keeps an Ask box at the bottom. It needs a window of 80 × 20.</li>
-<li>Anything that doesn't start with <code>/</code> is a question for Ask. <code>/summary</code> to <code>/investments</code> take the same options as the one-shot commands.</li>
-<li><kbd>Esc</kbd> stops a question that's running. <code>/quit</code>, or <kbd>Ctrl-C</kbd> twice on an empty line, leaves.</li>
-<li><code>/look</code> switches between the two and remembers your choice; <code>--look full</code> opens one just this once.</li>
-<li>The status line shows the lock state. It checks every minute, and every 3 seconds while locked, so a Touch ID in the app shows up within seconds.</li>
-<li>The lines you typed are kept in memory for <kbd>↑</kbd> and <kbd>↓</kbd> and gone when the session ends. Your terminal is put back exactly as it was on every way out.</li>
-</ul>
+<div class="minis">
+<div class="mini"><b>Inline</b><span>Answers and tables land in your scrollback.</span></div>
+<div class="mini"><b>Full screen</b><span>Views down the side, an Ask box at the bottom.</span></div>
+<div class="mini"><b><kbd>Esc</kbd> stops, <code>/look</code> switches</b><span>Your terminal is left as it was when you quit.</span></div>
+<p class="note" style="margin:4px 0 0">The welcome demo it plays the first time, with made-up numbers.</p>
 </div>
 </div>
 </div>
@@ -97,64 +86,22 @@
 <div class="wrap">
 <div class="head">
 <h2 class="serif">Made for scripts and agents.</h2>
-<p>Add <code>--json</code> to any command for one line of JSON with a fixed shape. Tables are for people; read the JSON from a program.</p>
+<p>Add <code>--json</code> to any command for stable output in whole cents. And if it's locked, it says so and exits, so nothing hangs waiting for a person.</p>
 </div>
 <div class="grid2">
-<div>
-<ul class="list">
-<li>Every object has <code>"schema":1</code> and a <code>"type"</code> that names it.</li>
-<li>Money is whole cents in fields ending in <code>Cents</code>. In transactions, <code>amountCents</code> is negative for money out and positive for money in.</li>
-<li>Days are <code>yyyy-MM-dd</code>; times are ISO 8601. Values are codes that don't change between versions: <code>"onTrack"</code>, <code>"icloud"</code>, <code>"24h"</code>.</li>
-<li>A missing key means no value. Nothing is ever <code>null</code>.</li>
-<li>In <code>tx</code>, <code>count</code> is the rows returned and <code>matched</code> is every match, and the totals cover every match.</li>
-<li><code>--csv</code> works on <code>accounts</code>, <code>tx</code>, <code>spending</code> and <code>cashflow</code>, written so a spreadsheet can't run what's in a cell.</li>
-<li>Text from banks is made terminal-safe before it's printed, so a merchant name can't drive your terminal.</li>
-</ul>
-</div>
 <pre class="code"><span class="c"># Which budget lines are over pace?</span>
-<span class="p">$</span> finances budget --json \
-    | jq -r '.lines[] | select(.status == "overPace") | .category'
+<span class="p">$</span> finances budget --json | jq -r '.lines[]
+    | select(.status == "overPace") | .category'
 <span class="o">Drinks &amp; dining
 Groceries
-Auto &amp; transport</span>
-
-<span class="c"># What's free to spend this month, in dollars</span>
-<span class="p">$</span> finances summary --json | jq '.freeToSpendCents / 100'
-<span class="o">665.22</span>
-
-<span class="c"># Coffee in November</span>
-<span class="p">$</span> finances tx --merchant "Corner Bean Coffee" \
-    --month 2026-11 --json \
-    | jq '{matched, spent: (.spendingCents / 100)}'
-<span class="o">{
-  "matched": 15,
-  "spent": 83.7
-}</span></pre>
+Auto &amp; transport</span></pre>
+<pre class="code"><span class="c"># Run from a script while it's locked</span>
+<span class="p">$</span> finances summary
+<span class="o">finances: Finances is locked. Run `finances unlock` and touch the sensor.</span>
+<span class="p">$</span> echo $?
+<span class="o">3</span></pre>
 </div>
-
-<div class="grid2" style="margin-top:20px">
-<div class="card">
-<h3>It never waits for a person</h3>
-<p>If the command line is locked and there's no terminal to show a prompt in, <code>finances</code> exits at once with code 3 instead of waiting for Touch ID. A program or an agent can't raise its own access; a person runs <code>finances unlock</code>.</p>
-<div class="tw" style="margin-top:20px"><pre class="wrap" id="lockedjson"></pre></div>
-</div>
-<div class="card">
-<h3>Exit codes</h3>
-<table class="ref" style="margin-top:14px">
-<thead><tr><th>Code</th><th>Meaning</th></tr></thead>
-<tbody>
-<tr><td><code>0</code></td><td>OK</td></tr>
-<tr><td><code>1</code></td><td>Some other error, such as a question Ask couldn't answer</td></tr>
-<tr><td><code>2</code></td><td>A command, option or value wasn't understood</td></tr>
-<tr><td><code>3</code></td><td>Locked: run <code>finances unlock</code> and touch the sensor</td></tr>
-<tr><td><code>4</code></td><td>Not allowed: command-line access is off, or a change needs Touch ID</td></tr>
-<tr><td><code>5</code></td><td>Finances is unavailable: not running and couldn't start, or not answering</td></tr>
-<tr><td><code>6</code></td><td>Finances was updated while open: quit it and open it again</td></tr>
-<tr><td><code>7</code></td><td>Busy: a Touch ID prompt is already showing on your Mac</td></tr>
-</tbody>
-</table>
-</div>
-</div>
+<div class="codes" aria-label="Exit codes"><span class="lbl">Exit codes</span><span><b>0</b>OK</span><span><b>1</b>error</span><span><b>2</b>usage</span><span><b>3</b>locked</span><span><b>4</b>not allowed</span><span><b>5</b>unavailable</span><span><b>6</b>app updated</span><span><b>7</b>busy</span></div>
 </div>
 </section>
 
@@ -162,54 +109,30 @@ Auto &amp; transport</span>
 <div class="wrap">
 <div class="head">
 <h2 class="serif">How it reaches the app.</h2>
-<p>There's no web API and no port. The tool and the app talk over one Unix socket on your Mac, and each checks who the other is before any of your data moves.</p>
+<p>No web API and no port. The tool holds no data and no keys: it asks the running app over one local socket, and the app answers with the same calculators the screens use.</p>
 </div>
 <div class="flow" aria-label="How a command travels">
-<div class="node"><b>Your terminal or script</b><p>Runs <code>finances</code>, a link to the copy inside the app.</p></div>
+<div class="node"><b>Your terminal or script</b><p>Runs <code>finances</code>.</p></div>
 <div class="arr"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"></path></svg></div>
-<div class="node"><b>The <code>finances</code> tool</b><p>In <code class="w">Finances.app/Contents/Helpers</code>. Parses your words; holds no data and no keys.</p></div>
-<div class="arr"><span>Unix socket</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"></path></svg><span>owner only</span></div>
-<div class="node on"><b>Finances for Mac</b><p>Checks the caller's code signature, then answers with the same calculators the screens use.</p></div>
+<div class="node"><b>The <code>finances</code> tool</b><p>Lives inside Finances.app. Starts the app hidden if it isn't open.</p></div>
+<div class="arr"><span>local socket</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"></path></svg></div>
+<div class="node on"><b>Finances for Mac</b><p>Checks who's asking, then answers from its own data.</p></div>
 </div>
-<p class="note">If Finances isn't open, the tool starts it hidden (no window, not in front) and waits up to 20 seconds. Only one copy runs per profile, and two commands at once start it only once.</p>
-
-<div class="grid2" style="margin-top:48px">
-<div>
-<h3 style="margin:0;font-size:21px;font-weight:600">One request, as it crosses the socket</h3>
-<p class="sub" style="margin:10px 0 0">Four bytes of length, big-endian, then compact JSON with sorted keys. This is <code class="w">finances tx -n 2 --merchant "Corner Bean Coffee"</code>, framed by the real codec:</p>
-<div class="tw" style="margin-top:18px"><pre class="wrap" id="wire"></pre></div>
-<div class="legend"><span><i style="background:#E9C46A"></i>length: 98 bytes follow</span><span><i style="background:#9DCBB6"></i>the request</span></div>
-<ul class="list" style="margin-top:22px">
-<li>Every request carries the protocol version, now <code>2</code>. If the tool and the app differ, you get exit 6.</li>
-<li>Requests can be up to 64 KB and answers up to 16 MB. The length is checked before anything is read or allocated.</li>
-<li>An answer is <code class="w">{"v":2,"op":…,"data":{"type":…},"error":…}</code>: a payload whose <code>type</code> names it, or an error with a kind and a message.</li>
-<li>One request at a time per connection. A <code>cancel</code> frame stops the one that's running, which then answers <q>Cancelled.</q> in its place.</li>
-</ul>
+<div class="grid2" style="margin-top:20px">
+<div class="card">
+<h3>One request, on the wire</h3>
+<p>Four bytes of length, then compact JSON. This is <code class="w">tx -n 2 --merchant "Corner Bean Coffee"</code>:</p>
+<div class="tw" style="margin-top:16px"><pre class="wrap" id="wire"></pre></div>
+<div class="legend"><span><i style="background:#E9C46A"></i>length</span><span><i style="background:#9DCBB6"></i>request</span></div>
 </div>
-<div>
-<h3 style="margin:0;font-size:21px;font-weight:600">Every operation the app answers</h3>
-<p class="sub" style="margin:10px 0 0">There are sixteen, and none of them writes your financial data.</p>
-<table class="ref ops" style="margin-top:14px">
-<thead><tr><th>Op</th><th>What it answers</th><th>Unlock</th></tr></thead>
-<tbody>
-<tr><td><code>status</code></td><td>Lock state, sync state and settings</td><td class="no">No</td></tr>
-<tr><td><code>unlock</code></td><td>Shows the Touch ID prompt on your Mac</td><td class="no">No</td></tr>
-<tr><td><code>lock</code></td><td>Locks the command line again</td><td class="no">No</td></tr>
-<tr><td><code>summary</code></td><td>Net worth, the month against budget, what's due</td><td class="yes">Yes</td></tr>
-<tr><td><code>accounts</code></td><td>Accounts and balances, last 4 digits only</td><td class="yes">Yes</td></tr>
-<tr><td><code>transactions</code></td><td>Filtered transactions with totals (<code>tx</code>)</td><td class="yes">Yes</td></tr>
-<tr><td><code>spending</code></td><td>By category or merchant, against last month</td><td class="yes">Yes</td></tr>
-<tr><td><code>budget</code></td><td>Each line: spent, left and pace</td><td class="yes">Yes</td></tr>
-<tr><td><code>bills</code></td><td>Recurring bills and subscriptions</td><td class="yes">Yes</td></tr>
-<tr><td><code>networth</code></td><td>Now, and over time</td><td class="yes">Yes</td></tr>
-<tr><td><code>cashflow</code></td><td>In, out and net by month</td><td class="yes">Yes</td></tr>
-<tr><td><code>investments</code></td><td>Holdings and returns</td><td class="yes">Yes</td></tr>
-<tr><td><code>ask</code></td><td>A question in plain words, answered by code</td><td class="yes">Yes</td></tr>
-<tr><td><code>settingsGet</code></td><td>The command line's settings</td><td class="yes">Yes</td></tr>
-<tr><td><code>settingsSet</code></td><td>Changes one setting, with its own Touch ID every time</td><td class="yes">Its own</td></tr>
-<tr><td><code>cancel</code></td><td>Stops this connection's running request</td><td class="no">No</td></tr>
-</tbody>
-</table>
+<div class="card">
+<h3>What the app answers</h3>
+<p>Sixteen operations. None of them changes your financial data.</p>
+<div class="opgroups">
+<div><span class="lbl"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Your data, once unlocked</span><div class="ops"><span>summary</span><span>accounts</span><span>transactions</span><span>spending</span><span>budget</span><span>bills</span><span>networth</span><span>cashflow</span><span>investments</span><span>ask</span></div></div>
+<div><span class="lbl"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M4.2 7l2.6 1.5M17.2 15.5l2.6 1.5M4.2 17l2.6-1.5M17.2 8.5l2.6-1.5"></path><circle cx="12" cy="12" r="3.5"></circle></svg>Settings</span><div class="ops"><span>settingsGet</span><span class="strong">settingsSet<small>Touch ID every time</small></span></div></div>
+<div><span class="lbl">The connection itself</span><div class="ops dim"><span>status</span><span>unlock</span><span>lock</span><span>cancel</span></div></div>
+</div>
 </div>
 </div>
 </div>
@@ -218,33 +141,21 @@ Auto &amp; transport</span>
 <section id="security" class="band tight">
 <div class="wrap">
 <div class="head">
-<h2 class="serif">Who gets to ask.</h2>
-<p>The socket sits in the app's own container, but a folder isn't a lock. So the app checks every caller itself, and you decide when the command line is open.</p>
+<h2 class="serif">Three checks before any answer.</h2>
+<p>Every request passes all three, in order. Tap one to see what happens when it fails.</p>
 </div>
-<div class="grid3">
-<div class="card"><h3>Both ends check each other</h3><p>The app answers only the genuine <code>finances</code> inside Finances.app, signed by the same developer team with the hardened runtime on. A caller that allows code injection is refused, and a failed check closes the connection without sending a byte. The tool checks the app the same way.</p></div>
-<div class="card"><h3>Off until you turn it on</h3><p>Command-line access in Settings › General is Off by default. Only the Mac's Settings can turn it on; the tool can only turn it off. While it's off, every command gets exit 4 before any data is opened.</p></div>
-<div class="card"><h3>Touch ID, on your terms</h3><p>One Touch ID, in the app or from <code>finances unlock</code>, opens the command line for as long as you pick: 5 minutes, 1 hour, 8 hours, 24 hours (the default), 7 days or 14 days. <code>finances lock</code>, quitting Finances or locking the app ends it sooner.</p></div>
-<div class="card"><h3>The app asks, never the tool</h3><p>The prompt always comes from Finances itself, even while it's hidden, and goes away after 60 seconds. If the app is locked while it's working out an answer, the answer is thrown away: <q>Finances was locked while answering.</q></p></div>
-<div class="card"><h3>Settings take their own touch</h3><p><code>finances settings set</code> asks for a fresh Touch ID for every change, even one that makes things stricter, and the prompt names the change. An unlock you already have doesn't count.</p></div>
-<div class="card"><h3>Quiet by design</h3><p>The app logs operation names and numbers, never what was asked or answered, and the tool logs nothing. Your terminal's scrollback and shell history still keep what's printed; <code>finances help privacy</code> says so.</p></div>
+<div class="gates" id="gates">
+<button type="button" class="gate" data-g="0" aria-pressed="true"><span class="st"></span><b>Is it the real <code>finances</code>?</b><span>The app checks the caller's code signature: the genuine tool, from the same developer, with the hardened runtime on.</span></button>
+<button type="button" class="gate" data-g="1" aria-pressed="true"><span class="st"></span><b>Is access on?</b><span>Settings › General › Command-line access. Off until you turn it on, and only the Mac's Settings can.</span></button>
+<button type="button" class="gate" data-g="2" aria-pressed="true"><span class="st"></span><b>Is it unlocked?</b><span>One Touch ID keeps it open for as long as you pick:</span><span class="durs"><i>5m</i><i>1h</i><i>8h</i><i class="on">24h</i><i>7d</i><i>14d</i></span></button>
+<div class="gate end"><span class="st"></span><b>Answer</b><span>Read-only, with the same numbers as the app.</span></div>
 </div>
-<div class="grid2" style="margin-top:20px">
-<div class="card">
-<h3>The settings you can change from the terminal</h3>
-<table class="ref" style="margin-top:14px">
-<thead><tr><th>Key</th><th>Values</th></tr></thead>
-<tbody>
-<tr><td><code>cli.unlock-for</code></td><td><code>5m</code> <code>1h</code> <code>8h</code> <code>24h</code> <code>7d</code> <code>14d</code> <code>off</code></td></tr>
-<tr><td><code>app.lock-after</code></td><td><code>1m</code> <code>5m</code> <code>15m</code> <code>30m</code> <code>1h</code>: how long the window waits in the background before it locks</td></tr>
-<tr><td><code>cli.access</code></td><td><code>off</code> only: you can close it from here, not open it</td></tr>
-</tbody>
-</table>
-</div>
-<div class="card">
-<h3>If you turn Touch ID off for it</h3>
-<p>With <code>cli.unlock-for</code> set to <code>off</code>, reading and asking need no Touch ID at all while access is on. That's handy for a long-running agent, and it means anything running as you can read your finances through <code>finances</code>. Settings says exactly that when you pick it, and choosing it always asks for Touch ID.</p>
-</div>
+<div class="tw" style="margin-top:20px"><div class="bar"><i></i><i></i><i></i><span id="gatebar">Terminal</span></div><pre id="gateterm" aria-live="polite"></pre></div>
+<p class="note" id="gatenote"></p>
+<div class="facts" style="margin-top:28px">
+<div class="fact"><b>Touch ID comes from the app</b><span>The prompt is always Finances itself, never the tool.</span></div>
+<div class="fact"><b>Settings ask every time</b><span>Each change from the terminal needs its own Touch ID.</span></div>
+<div class="fact"><b>Quiet logs</b><span>The app logs which command ran, never what was asked or answered. The tool logs nothing.</span></div>
 </div>
 </div>
 </section>
@@ -252,16 +163,12 @@ Auto &amp; transport</span>
 <section id="install" class="band tight" style="background:#0B100E">
 <div class="wrap">
 <div class="head">
-<h2 class="serif">Set it up.</h2>
-<p>Three steps on your Mac.</p>
+<h2 class="serif">Set it up in three steps.</h2>
 </div>
-<div class="grid2">
-<ol class="list" style="counter-reset:s">
-<li><b>Turn it on.</b> In Finances, open Settings › General and set Command-line access to Read only. It asks for Touch ID.</li>
-<li><b>Put it on your PATH.</b> Settings shows a command to copy. It runs <code>finances install</code> from inside the app, which links <code>~/.local/bin/finances</code> to it. It never replaces anything that's there, and if that folder isn't on your PATH it prints the line to add. <code>--to DIR</code> picks another folder.</li>
-<li><b>Unlock it.</b> Run <code>finances unlock</code> and touch the sensor. <code>finances status</code> shows how long it stays open.</li>
-</ol>
-<div class="tw"><div class="bar"><i></i><i></i><i></i><span>finances help</span></div><pre id="helptext"></pre></div>
+<div class="steps3">
+<div class="card"><span class="n">1</span><h3>Turn it on</h3><p>In Finances, Settings › General › Command-line access: Read only.</p></div>
+<div class="card"><span class="n">2</span><h3>Add it to your PATH</h3><p>Settings shows the command. It links <code>~/.local/bin/finances</code> to the app's copy.</p></div>
+<div class="card"><span class="n">3</span><h3>Unlock it</h3><p>Run <code>finances unlock</code> and touch the sensor. Then try <code>finances</code>.</p></div>
 </div>
 </div>
 </section>

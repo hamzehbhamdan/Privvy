@@ -9,9 +9,8 @@
 
   // ---- One-shot commands ----
   const NOTES = {
-    ask: 'Ask picks your question with Apple Intelligence; here that pick was scripted.',
-    status: 'Status with example settings.',
-    'tx-merchant': 'Filters can be combined, and totals cover every match.',
+    ask: 'Apple Intelligence works out which question you mean, and code works out every figure. This page can\'t run Apple Intelligence, so that one step was scripted.',
+    tx: 'Filter by merchant, category, account, amount or date, and the totals cover every match.',
   };
   const list = $('cmdlist'), term = $('term'), note = $('cmdnote');
   let current = D.cmds[0], fmt = 'table', typing = 0;
@@ -19,7 +18,7 @@
   D.cmds.forEach((c) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = c.cmd.replace(/^finances /, '');
+    b.textContent = c.cmd.replace(/^finances /, '').split(' ')[0];
     b.setAttribute('aria-pressed', 'false');
     b.addEventListener('click', () => show(c, true));
     c.button = b;
@@ -53,11 +52,43 @@
   }
   show(current, false);
 
-  // ---- Fixed snippets ----
-  $('lockedjson').innerHTML = PROMPT + 'finances summary --json\n' + D.errLockedJSON + '\n' + PROMPT + 'echo $?\n3';
+  // ---- The request on the wire ----
   $('wire').innerHTML = '<span class="y">' + D.wireHeader + '</span>  <span class="k">' + D.wireBody.replace(/<span class="k">|<\/span>/g, '') + '</span>';
-  $('helptext').innerHTML = PROMPT + 'finances help\n' + D.help;
-  $('helptext').style.setProperty('--cols', Math.max(...$('helptext').textContent.split('\n').map((l) => l.length)));
+
+  // ---- Three checks: tap one to make it fail, and the terminal shows what really happens ----
+  const gates = [...document.querySelectorAll('#gates .gate')];
+  const pass = [true, true, true];
+  const summary = D.cmds.find((c) => c.id === 'summary');
+  const ACCESS_OFF = 'finances: Command-line access is off. Turn it on in Finances › Settings › General.';
+  const OUT = [
+    { bar: 'Another program', term: PROMPT + 'nc -U finances.sock\n' + PROMPT + '<span class="cur"></span>',
+      note: 'Anything that isn\'t the genuine tool, like this plain socket client, gets nothing back: the app closes the connection before reading or sending a byte.' },
+    { bar: 'Terminal', term: PROMPT + 'finances summary\n' + esc(ACCESS_OFF) + '\n' + PROMPT + 'echo $?\n4\n' + PROMPT + '<span class="cur"></span>',
+      note: 'Every command gets this, before any data is opened.' },
+    { bar: 'A script', term: PROMPT + 'finances summary\n' + D.errLocked + '\n' + PROMPT + 'echo $?\n3\n' + PROMPT + '<span class="cur"></span>',
+      note: 'From a script it stops at once. At a terminal it says “Waiting for Touch ID on your Mac…” and the app asks.' },
+    { bar: 'Terminal · demo data', term: PROMPT + 'finances summary\n' + summary.table.split('\n\n')[0] + '\n' + PROMPT + '<span class="cur"></span>',
+      note: 'All three pass, so the app answers (the top of the summary).' },
+  ];
+  const ST = { pass: 'Passes', fail: 'Fails', skip: 'Not reached', yes: 'Answered', no: 'No answer' };
+  function drawGates() {
+    const f = pass.indexOf(false);
+    gates.forEach((g, i) => {
+      const state = i === 3 ? (f < 0 ? 'yes' : 'no') : f >= 0 && i > f ? 'skip' : pass[i] ? 'pass' : 'fail';
+      g.dataset.state = state;
+      g.querySelector('.st').textContent = ST[state];
+      if (i < 3) g.setAttribute('aria-pressed', String(pass[i]));
+    });
+    const o = OUT[f < 0 ? 3 : f];
+    $('gatebar').textContent = o.bar;
+    $('gateterm').innerHTML = o.term;
+    // Error lines wrap like a terminal's; the summary table keeps its columns and fits the width.
+    $('gateterm').classList.toggle('wrap', f >= 0);
+    $('gateterm').style.setProperty('--cols', summary.cols);
+    $('gatenote').textContent = o.note;
+  }
+  gates.slice(0, 3).forEach((g, i) => g.addEventListener('click', () => { pass[i] = !pass[i]; drawGates(); }));
+  drawGates();
 
   // ---- The session's welcome demo ----
   const screen = $('screen'), playBtn = $('playbtn'), pos = $('playpos');
