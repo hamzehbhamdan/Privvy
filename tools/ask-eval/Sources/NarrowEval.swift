@@ -126,7 +126,7 @@ enum NarrowEval {
                     unconfirmed = await qs.answer(kind, reading)
                     line.interpretation = unconfirmed?.description
                     loose = !reading.loose.isEmpty
-                case .cantAnswer(let text):
+                case .cantAnswer(let text, _, _):
                     line.type = recorder.picked.flatMap(QuestionKind.named).map { qs.fitted($0, nq).id }
                     line.text = text
                 }

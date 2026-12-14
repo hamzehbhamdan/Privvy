@@ -264,6 +264,12 @@ public struct Questions: Sendable {
 
     /// What to say when a question can't be answered: the sentence, with a few questions that can be.
     func decline(_ type: QuestionKind?) -> String {
+        let parts = declineParts(type)
+        return Self.declineText(lead: "I can't answer that yet.", suggested: parts)
+    }
+
+    /// The questions a decline offers, in the order it lists them.
+    func declineParts(_ type: QuestionKind?) -> [QuestionKind] {
         let plain = QuestionKind.all.filter { !$0.suggestion.contains(where: \.isNumber) }
         var picks: [QuestionKind] = []
         if let type {
@@ -271,8 +277,12 @@ public struct Questions: Sendable {
         } else {
             picks = ["spendOn", "budgetLeft", "subscriptions"].compactMap(QuestionKind.named)
         }
-        let list = picks.filter { !$0.suggestion.contains(where: \.isNumber) }.prefix(3).map { "“\($0.suggestion)”" }
-        return "I can't answer that yet. You can ask things like " + list.joined(separator: ", ") + "."
+        return Array(picks.filter { !$0.suggestion.contains(where: \.isNumber) }.prefix(3))
+    }
+
+    /// A decline as one text: the lead sentence(s), then the questions that can be asked.
+    public static func declineText(lead: String, suggested: [QuestionKind]) -> String {
+        lead + " You can ask things like " + suggested.map { "“\($0.suggestion)”" }.joined(separator: ", ") + "."
     }
 
     /// The first day the person's data has.

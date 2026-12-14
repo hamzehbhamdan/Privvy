@@ -12,8 +12,10 @@ enum AskTypedResult: Equatable {
     case reply(String)
     /// The check said no: the question it would have answered, to open or not.
     case didYouMean(AskView.Shown)
-    /// Nothing to answer: its text, and questions to try.
+    /// Nothing to answer: what's wrong, and questions to try.
     case cantAnswer(String, [AskView.Shown])
+    /// The question was answered while the person was looking at something else: it waits here to be opened.
+    case answered(AskView.Shown)
 }
 
 /// The typed way in, over Topics: a field, and under it what came of the last question. Apple Intelligence picks
@@ -24,8 +26,8 @@ struct AskTypedView: View {
     let busy: Bool
     let result: AskTypedResult?
     var send: () -> Void
-    /// A suggested question was tapped.
-    var open: (AskView.Shown) -> Void
+    /// A question was tapped; true when it's the one just answered.
+    var open: (AskView.Shown, _ answered: Bool) -> Void
 
     @FocusState private var focused: Bool
 
@@ -37,6 +39,7 @@ struct AskTypedView: View {
                 TextField("Type a question", text: $text)
                     .askFont(15, mac: 13.5)
                     .focused($focused)
+                    .disabled(busy)
                     .submitLabel(.send)
                     .onSubmit { if canSend { send() } }
                     .textFieldStyle(.plain)
@@ -71,9 +74,28 @@ struct AskTypedView: View {
             switch result {
             case .reply(let words):
                 sayWords(words)
+            case .answered(let shown):
+                sayWords("Your answer is ready.")
+                Button { open(shown, true) } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Answering:")
+                            .askFont(12, mac: 11.5)
+                            .foregroundStyle(Theme.muted)
+                        Text(AskAnswerView.plain(shown.sentence))
+                            .askFont(14, mac: 12.5, weight: .semibold)
+                            .foregroundStyle(Theme.accent)
+                            .multilineTextAlignment(.leading)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, minHeight: Device.isMac ? 28 : 44, alignment: .leading)
+                    .background(Theme.accentSoft, in: .rect(cornerRadius: 12))
+                    .contentShape(.rect(cornerRadius: 12))
+                }
+                .buttonStyle(.plain)
             case .didYouMean(let shown):
                 sayWords("I can't answer that yet.")
-                Button { open(shown) } label: {
+                Button { open(shown, false) } label: {
                     Text("Did you mean: \(AskAnswerView.plain(shown.sentence))")
                         .askFont(14, mac: 12.5, weight: .semibold)
                         .foregroundStyle(Theme.accent)
@@ -89,7 +111,7 @@ struct AskTypedView: View {
                 sayWords(why)
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(suggestions, id: \.kind.id) { s in
-                        Button { open(s) } label: {
+                        Button { open(s, false) } label: {
                             Text(s.kind.suggestion)
                                 .askFont(13.5, mac: 12.5)
                                 .foregroundStyle(Theme.ink)
@@ -137,14 +159,6 @@ enum AskTyping {
     /// The question as code reads it.
     @MainActor static func normalized(_ question: String, _ qs: Questions) -> String {
         TypoFixer.normalized(question, vocabulary: TypoFixer.vocabulary(qs), names: TypoFixer.names(qs), isWord: isWord)
-    }
-
-    /// The questions a decline's text offers (it quotes each one), in the order it lists them.
-    static func suggested(in text: String) -> [QuestionKind] {
-        QuestionKind.all
-            .compactMap { k in text.range(of: "“\(k.suggestion)”").map { (k, $0.lowerBound) } }
-            .sorted { $0.1 < $1.1 }
-            .map(\.0)
     }
 }
 

@@ -37,6 +37,8 @@ struct AskView: View {
     @State private var typedBusy = false
     @State private var typedResult: AskTypedResult?
     @State private var typedTask: Task<Void, Never>?
+    /// The words being matched, put back in the field if the match is stopped by new numbers or by closing Ask.
+    @State private var typedPending = ""
     /// The open answer came from typing: Back goes to Topics, where the field is.
     @State private var fromTyping = false
     /// The open answer is the question a typed one was read as ("Answering:").
@@ -90,7 +92,13 @@ struct AskView: View {
         }
         // Typing turned off, or Apple Intelligence gone: no field, and nothing left of the last question.
         .onChange(of: app.typingAvailable) { if !app.typingAvailable { resetTyping() } }
-        .onDisappear { typedTask?.cancel() }
+        // New numbers: a match in progress stops, its words go back in the field, and no card keeps old numbers.
+        .onChange(of: app.insightsVersion) {
+            stopTyping(keepingWords: true)
+            typedResult = nil
+        }
+        // Closing Ask stops a match; opening a topic while it works doesn't (this view stays, only its step changes).
+        .background { Color.clear.onDisappear { stopTyping(keepingWords: true) } }
     }
 
     // MARK: Typing
@@ -98,17 +106,26 @@ struct AskView: View {
     /// The field over Topics, when typing is on and Apple Intelligence can read the question.
     private var typingView: AskTypedView? {
         guard app.typingAvailable else { return nil }
-        return AskTypedView(text: $typedText, busy: typedBusy, result: typedResult, send: sendTyped) { s in
+        return AskTypedView(text: $typedText, busy: typedBusy, result: typedResult, send: sendTyped) { s, answered in
             reading = s.reading
             fromTyping = true
-            answering = false
+            answering = answered
+            if answered { typedResult = nil }
             step = .answer(s.kind)
         }
     }
 
-    private func resetTyping() {
+    /// Stops a match in progress. `keepingWords` puts the words being matched back in the field.
+    private func stopTyping(keepingWords: Bool) {
         typedTask?.cancel()
+        typedTask = nil
+        if typedBusy && keepingWords { typedText = typedPending }
         typedBusy = false
+        typedPending = ""
+    }
+
+    private func resetTyping() {
+        stopTyping(keepingWords: false)
         typedResult = nil
         typedText = ""
         fromTyping = false
@@ -120,6 +137,7 @@ struct AskView: View {
     private func sendTyped() {
         let text = typedText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !typedBusy, app.typingAvailable, let questions else { return }
+        typedPending = text
         typedText = ""
         typedResult = nil
         typedBusy = true
@@ -132,22 +150,26 @@ struct AskView: View {
             switch outcome {
             case .answered(let kind, let r, _):
                 open = (kind, r)
+                result = .answered(Shown(kind: kind, reading: r, sentence: questions.sentence(kind, r)))
             case .reply(let words):
                 result = .reply(words)
             case .didYouMean(let kind, let r):
                 result = .didYouMean(Shown(kind: kind, reading: r, sentence: questions.sentence(kind, r)))
-            case .cantAnswer(let words):
+            case .cantAnswer(_, let lead, let suggested):
                 var suggestions: [Shown] = []
-                for kind in AskTyping.suggested(in: words) {
+                for kind in suggested {
                     guard let r = await questions.defaultReading(kind) else { continue }
                     suggestions.append(Shown(kind: kind, reading: r, sentence: questions.sentence(kind, r)))
                 }
-                result = .cantAnswer(words, suggestions)
+                result = .cantAnswer(lead, suggestions)
             }
             guard !Task.isCancelled else { return }
             typedBusy = false
+            typedPending = ""
             typedResult = result
-            if let (kind, r) = open {
+            // Still on Topics: open the answer. Anywhere else the screen stays; the result waits on Topics.
+            if let (kind, r) = open, step == .topics {
+                typedResult = nil
                 reading = r
                 fromTyping = true
                 answering = true

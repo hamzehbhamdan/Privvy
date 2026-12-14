@@ -37,7 +37,7 @@ struct FakeModel: QuestionModel {
                     didYouMean += 1
                 }
             } else {
-                #expect(outcome == .cantAnswer(g.text), "\(g.id)")
+                #expect(Self.declineText(outcome) == g.text, "\(g.id)")
                 cant += 1
             }
         }
@@ -51,8 +51,8 @@ struct FakeModel: QuestionModel {
         let q = "How much did I spend last month?"
         for kind in [nil, "bogus", "none"] as [String?] {
             let outcome = await TypedAsk(questions: qs, model: FakeModel(kind: kind)).ask(q, normalized: q)
-            #expect(outcome == .cantAnswer(qs.decline(nil)), "kind \(kind ?? "nil")")
-            if case .cantAnswer(let text) = outcome { #expect(text.contains("You can ask things like")) }
+            #expect(Self.declineText(outcome) == qs.decline(nil), "kind \(kind ?? "nil")")
+            if case .cantAnswer(let text, _, _) = outcome { #expect(text.contains("You can ask things like")) }
         }
         // The check fails, and so does the plain one: the sentence is offered, never a figure.
         let failing = FakeModel(kind: "spendTotal", verdict: "failed", plainVerdict: "failed")
@@ -68,7 +68,7 @@ struct FakeModel: QuestionModel {
         // A pick outside the options is no fill.
         let wild = FakeModel(kind: "spendOn", picks: { _, _ in "not in the list" })
         let outcome = await TypedAsk(questions: qs, model: wild).ask("how much did I spend on it", normalized: "how much did I spend on it")
-        #expect(outcome == .cantAnswer(qs.decline(QuestionKind.named("spendOn"))))
+        #expect(Self.declineText(outcome) == qs.decline(QuestionKind.named("spendOn")))
     }
 
     @Test func smallTalkAndOutOfScopeGetTheirReplies() async throws {
@@ -80,6 +80,32 @@ struct FakeModel: QuestionModel {
         // About "my" money, markets is not out of scope.
         let mine = "How is the market doing for my 401k"
         let outcome = await ask.ask(mine, normalized: mine)
-        #expect(outcome == .cantAnswer(qs.decline(nil)))
+        #expect(Self.declineText(outcome) == qs.decline(nil))
+    }
+
+    /// The whole text of a can't-answer outcome, nil for any other outcome.
+    static func declineText(_ outcome: TypedOutcome) -> String? {
+        if case .cantAnswer(let text, _, _) = outcome { text } else { nil }
+    }
+
+    /// The lead and the suggested questions rebuild the full text exactly, which is what the eval and the CLI print.
+    @Test func declineLeadAndListRebuildTheText() async throws {
+        let qs = try await QuestionReadingTests.questions()
+        let ask = TypedAsk(questions: qs, model: FakeModel(kind: "none"))
+        // No kind picked.
+        let none = await ask.ask("How much did I spend last month?", normalized: "How much did I spend last month?")
+        guard case .cantAnswer(let text, let lead, let suggested) = none else { Issue.record("\(none)"); return }
+        #expect(lead == "I can't answer that yet.")
+        #expect(suggested.map(\.id) == ["spendOn", "budgetLeft", "subscriptions"])
+        #expect(Questions.declineText(lead: lead, suggested: suggested) == text)
+        #expect(text == qs.decline(nil))
+        // A period before the data starts.
+        let q = "How much did I spend in January 2001?"
+        let early = await TypedAsk(questions: qs, model: FakeModel(kind: "spendTotal")).ask(q, normalized: q)
+        guard case .cantAnswer(let text2, let lead2, let suggested2) = early else { Issue.record("\(early)"); return }
+        #expect(lead2.hasPrefix("Your data starts"))
+        #expect(!suggested2.isEmpty)
+        #expect(Questions.declineText(lead: lead2, suggested: suggested2) == text2)
+        #expect(text2 == lead2 + " " + qs.decline(QuestionKind.named("spendTotal")).replacingOccurrences(of: "I can't answer that yet. ", with: ""))
     }
 }

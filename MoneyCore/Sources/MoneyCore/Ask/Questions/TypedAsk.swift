@@ -22,8 +22,9 @@ public enum TypedOutcome: Sendable, Equatable {
     case answered(QuestionKind, Reading, QuestionAnswer)
     /// The check said no or failed: offer the sentence, with no figure.
     case didYouMean(QuestionKind, Reading)
-    /// No kind, can't know, past, before the data, missing details: say so, with questions to try.
-    case cantAnswer(String)
+    /// No kind, can't know, past, before the data, missing details: say so, with questions to try. `text` is the whole
+    /// message: `lead` (what's wrong), then the list of `suggested` questions (`Questions.declineText`).
+    case cantAnswer(String, lead: String, suggested: [QuestionKind])
 }
 
 /// The typed path: small talk and out of scope first, then Apple picks a kind, code adjusts the pick, declines what
@@ -70,18 +71,18 @@ public struct TypedAsk: Sendable {
         let ids = QuestionKind.all.map(\.id)
         guard let id = await model.kind(of: text, instructions: Self.kindInstructions, ids: ids),
               let picked = QuestionKind.named(id) else {
-            return .cantAnswer(qs.decline(nil))
+            return qs.declined("I can't answer that yet.", nil)
         }
         let kind = qs.fitted(picked, nq)
         // Something the app can't know (why, how much it's used, a judgment): say so instead of showing figures.
         if let cant = qs.k.unknowable(nq, skill: Questions.skill[kind.topic.rawValue] ?? kind.topic.rawValue),
            !qs.statusAsked(nq, kind) {
-            return .cantAnswer(cant + " " + qs.decline(kind).replacingOccurrences(of: "I can't answer that yet. ", with: ""))
+            return qs.declined(cant, kind)
         }
         // Kinds that only look ahead, asked about the past ("when did I last pay my card"): not something they show.
         if ["upcoming", "cardPayment", "nextPaycheck"].contains(kind.id),
            qs.k.has(nq, "did i", "did my", "have i paid", "i paid", "last paid", "last pay", "last time") {
-            return .cantAnswer(qs.decline(kind))
+            return qs.declined("I can't answer that yet.", kind)
         }
         let model = self.model
         let fill: @Sendable (String, [String]) async -> String? = { about, options in
@@ -91,17 +92,24 @@ public struct TypedAsk: Sendable {
         let reading = await qs.read(nq, for: kind, fill: fill)
         // A period before the data starts: say so instead of showing nothing spent.
         if let p = reading.period, let first = qs.dataStart, p.range.end < first {
-            return .cantAnswer("Your data starts \(qs.k.day(first)), \(first.year), so I have nothing \(p.words). "
-                + qs.decline(kind).replacingOccurrences(of: "I can't answer that yet. ", with: ""))
+            return qs.declined("Your data starts \(qs.k.day(first)), \(first.year), so I have nothing \(p.words).", kind)
         }
         let missing = kind.slots.filter { !kind.optional.contains($0) && !qs.has(reading, $0) }
         guard missing.isEmpty, let answer = await qs.answer(kind, reading) else {
-            return .cantAnswer(qs.decline(kind))
+            return qs.declined("I can't answer that yet.", kind)
         }
         var verdict = await model.check(text, shows: answer.description)
         // Apple's safety filter sometimes stops the verdict ("may contain sensitive content" for a card debt or a
         // 401k): ask once more in plain text, under the filter Apple offers for working over text the person gave.
         if verdict == "failed" { verdict = await model.checkPlain(text, shows: answer.description) }
         return verdict == "yes" ? .answered(kind, reading, answer) : .didYouMean(kind, reading)
+    }
+}
+
+extension Questions {
+    /// A can't-answer outcome: the lead, then the questions that can be asked, as `decline` builds them.
+    func declined(_ lead: String, _ type: QuestionKind?) -> TypedOutcome {
+        let suggested = declineParts(type)
+        return .cantAnswer(Self.declineText(lead: lead, suggested: suggested), lead: lead, suggested: suggested)
     }
 }
