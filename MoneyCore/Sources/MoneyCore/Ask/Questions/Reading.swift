@@ -87,11 +87,14 @@ public struct QuestionAnswer: Sendable, Equatable {
     public var figures: [Cents]
     /// Set when the answer is by a list of places.
     public var places: PlacesUsed?
+    /// Set when the answer reads better with a chart (see `Questions.chart`).
+    public var chart: AskChart?
 
-    public init(description: String, text: String, figures: [Cents], places: PlacesUsed? = nil) {
+    public init(description: String, text: String, figures: [Cents], places: PlacesUsed? = nil, chart: AskChart? = nil) {
         self.description = description
         self.text = text
         self.figures = figures
         self.places = places
+        self.chart = chart
     }
 }

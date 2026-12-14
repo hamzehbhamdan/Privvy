@@ -1,0 +1,133 @@
+import Testing
+import Foundation
+@testable import MoneyCore
+
+@Suite struct QuestionChartsTests {
+    static func questions() async throws -> Questions {
+        Questions(data: AskData(insights: try await AskWorld.insights()))
+    }
+
+    static func answer(_ id: String, _ qs: Questions, _ edit: (inout Reading) -> Void) async throws -> QuestionAnswer {
+        let kind = try #require(QuestionKind.named(id))
+        var r = Reading()
+        edit(&r)
+        return try #require(await qs.answer(kind, r), "no answer for \(id)")
+    }
+
+    static func month(_ m: MonthKey) -> Period {
+        Period(range: DayRange(m.firstDay, min(m.lastDay, AskWorld.today)), words: "in \(m.title)")
+    }
+
+    @Test func chartsAddUpToTheAnswer() async throws {
+        let qs = try await Self.questions()
+        let ins = try await AskWorld.insights()
+        let today = AskWorld.today
+
+        // Where the money went last month: the bars add up to the total.
+        let last = today.monthKey.previous
+        let byCat = try await Self.answer("spendByCategory", qs) { $0.period = Self.month(last) }
+        let cat = try #require(byCat.chart)
+        #expect(cat.style == .ranked)
+        #expect(!cat.points.isEmpty)
+        #expect(cat.points.map(\.cents) == cat.points.map(\.cents).sorted(by: >))
+        #expect(cat.points.reduce(Cents(0)) { $0 + $1.cents } == byCat.figures[0])
+
+        // Groceries in November: November's bar is the answer's figure, and it is the last bar.
+        let groceries = try #require(ins.ledger.categories.first { $0.name == "Groceries" }).id
+        let nov = MonthKey(year: today.year, month: 11)
+        let on = try await Self.answer("spendOn", qs) { $0.things = [.category(groceries)]; $0.period = Self.month(nov) }
+        let bars = try #require(on.chart)
+        #expect(bars.style == .bars)
+        #expect(bars.points.last?.cents == on.figures[0])
+        #expect(bars.points.last?.label == "Nov")
+        #expect(bars.points.count <= 6)
+
+        // Net worth over a year: a line, one point a day, ending at today's net worth.
+        let nw = try await Self.answer("netWorthChange", qs) { $0.span = .oneYear; $0.spans = [.oneYear] }
+        let line = try #require(nw.chart)
+        #expect(line.style == .line)
+        #expect(line.points.last?.cents == ins.netWorthCents)
+        #expect(line.points.last?.day == today)
+        let days = line.points.compactMap(\.day)
+        #expect(days.count == line.points.count)
+        #expect(zip(days, days.dropFirst()).allSatisfy { $1.days(since: $0) == 1 })
+
+        // A balance reads fine without one.
+        let acct = AccountPick(label: "Checking", cents: 100, kind: "checking")
+        let bal = try await Self.answer("balance", qs) { $0.accounts = [acct] }
+        #expect(bal.chart == nil)
+    }
+
+    @Test func averageBarsAreTheAveragedMonthsAndAverageToTheFigure() async throws {
+        let qs = try await Self.questions()
+        for n in [3, 6, 12] {
+            let a = try await Self.answer("spendAverage", qs) { $0.overMonths = n }
+            let chart = try #require(a.chart)
+            let months = qs.k.averagedMonths(n)
+            #expect(chart.points.count == months.count)
+            #expect(chart.points.compactMap(\.day) == months.map(\.firstDay))
+            #expect(chart.points.reduce(Cents(0)) { $0 + $1.cents } / Cents(months.count) == a.figures[0])
+        }
+    }
+
+    @Test func barsNeverStartBeforeTheData() async throws {
+        let qs = try await Self.questions()
+        let first = try #require(qs.dataStart).monthKey
+        let today = AskWorld.today.monthKey
+        let spend = try await Self.answer("spendTotal", qs) { $0.period = qs.thisMonth }
+        let chart = try #require(spend.chart)
+        #expect(chart.points.last?.day == today.firstDay)
+        #expect(chart.points.allSatisfy { ($0.day ?? today.firstDay) >= first.firstDay })
+        #expect(chart.points.count == min(6, ((today.year - first.year) * 12 + today.month - first.month) + 1))
+        // The last bar is the month so far, which is the answer's figure.
+        #expect(chart.points.last?.cents == spend.figures[0])
+        #expect(chart.note?.contains("only to today") == true)
+    }
+
+    @Test func barsStopAtTheFirstMonthWithData() async throws {
+        let qs = try await Self.questions()
+        let first = try #require(qs.dataStart).monthKey
+        // Three months after the data starts: only the months since, not six.
+        let end = first.adding(months: 2)
+        let a = try await Self.answer("spendTotal", qs) { $0.period = Self.month(end) }
+        let chart = try #require(a.chart)
+        #expect(chart.points.compactMap(\.day) == [first, first.next, end].map(\.firstDay))
+        // The month the data starts in alone has nothing to compare, so no chart.
+        let one = try await Self.answer("spendTotal", qs) { $0.period = Self.month(first) }
+        #expect(one.chart == nil)
+    }
+
+    @Test func comparedMonthsComeLast() async throws {
+        let qs = try await Self.questions()
+        let today = AskWorld.today.monthKey
+        let a = today.previous, b = a.previous
+        let c = try await Self.answer("monthCompare", qs) { $0.months = [a, b] }
+        let chart = try #require(c.chart)
+        #expect(chart.points.suffix(2).compactMap(\.day) == [b.firstDay, a.firstDay])
+        #expect(chart.points.suffix(2).map(\.cents) == [c.figures[1], c.figures[0]])
+    }
+
+    @Test func cashFlowBarsAreWhatWasLeft() async throws {
+        let qs = try await Self.questions()
+        let a = try await Self.answer("cashFlow", qs) { _ in }
+        let chart = try #require(a.chart)
+        #expect(chart.style == .bars)
+        let months = chart.points.compactMap(\.day).map(\.monthKey)
+        #expect(months.last == AskWorld.today.monthKey)
+        let net = months.map { qs.s.cashFlow(range: qs.k.monthRange($0)).net }
+        #expect(chart.points.map(\.cents) == net)
+        let two = try await Self.answer("cashFlow", qs) { $0.overMonths = 3 }
+        #expect(two.chart?.points.count == 3)
+    }
+
+    @Test func aListChartsWithItsOwnSpending() async throws {
+        let ins = try await AskWorld.insights()
+        let two = PlaceListAnswerTests.twoPlaces(ins)
+        let qs = try await PlaceListAnswerTests.questions(counting: Set(two.map(\.key)), reviewed: true)
+        let a = try await Self.answer("spendOn", qs) {
+            $0.things = [PlaceListAnswerTests.coffee]
+            $0.period = Period(range: PlaceListAnswerTests.november, words: "in November")
+        }
+        #expect(a.chart?.points.last?.cents == a.figures[0])
+    }
+}

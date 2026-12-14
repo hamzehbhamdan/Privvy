@@ -176,7 +176,7 @@ extension AskData {
     }
 
     /// Top 7 plus "Other", largest first; zero and negative totals dropped.
-    private func ranked(_ pairs: [(String, Cents)]) -> [AskChart.Point] {
+    func ranked(_ pairs: [(String, Cents)]) -> [AskChart.Point] {
         let sorted = pairs.filter { $0.1 > 0 }.sorted { ($0.1, $1.0) > ($1.1, $0.0) }
         var out = sorted.prefix(7).map { AskChart.Point(label: $0.0, cents: $0.1) }
         let rest = sorted.dropFirst(7).reduce(Cents(0)) { $0 + $1.1 }

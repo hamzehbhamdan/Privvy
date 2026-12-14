@@ -29,6 +29,7 @@ extension Questions {
         for note in r.notes { lead += note + " " }
         var answer = QuestionAnswer(description: draft.description, text: lead + draft.text, figures: draft.figures)
         if !lists.isEmpty { me.addPlaces(to: &answer, lists, kind, r) }
+        answer.chart = me.chart(kind, r)
         return answer
     }
 
