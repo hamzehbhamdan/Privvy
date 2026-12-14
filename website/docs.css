@@ -383,24 +383,24 @@ kbd{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:.85em;
 /* From your bank to your Mac: Plaid and the Mac in boxes, the iPhone drawn as a phone in the middle,
    two two-way links, and a note for each link underneath */
 #trip{background:#0B100E}
-.trip{display:grid;grid-template-columns:minmax(130px,.6fr) minmax(0,1.3fr) 214px minmax(0,1.8fr) minmax(130px,.6fr);align-items:center}
+.trip{display:grid;grid-template-columns:minmax(130px,.6fr) minmax(0,1.3fr) 252px minmax(0,1.55fr) minmax(130px,.6fr);align-items:center}
 .trip>.tcol,.trip>.tlink{grid-row:1}
 .tcol{min-width:0}
 .tnode{box-sizing:border-box;min-height:136px;background:#151C19;border-radius:20px;padding:18px 20px;box-shadow:inset 0 0 0 1px rgba(236,239,234,.08)}
 .tnode .ic{display:block;color:#9DCBB6;margin-bottom:10px}
 .tnode b{display:block;font-size:16.5px;font-weight:600}.tnode>span:not(.ic){display:block;color:#AAB5AF;font-size:14px;line-height:1.45;margin-top:4px}
-.tphone{position:relative;box-sizing:border-box;width:214px;margin:0 auto;padding:9px;border-radius:40px;background:#1E2925;box-shadow:inset 0 0 0 1.5px rgba(157,203,182,.75),0 0 0 9px rgba(157,203,182,.05),0 34px 70px -24px rgba(157,203,182,.32)}
-.tphone::before{content:"";position:absolute;right:-3px;top:104px;width:3px;height:58px;border-radius:0 3px 3px 0;background:#33433C}
-.tphone::after{content:"";position:absolute;left:-3px;top:88px;width:3px;height:36px;border-radius:3px 0 0 3px;background:#33433C;box-shadow:0 48px 0 #33433C}
-.tscreen{position:relative;box-sizing:border-box;min-height:356px;border-radius:31px;background:#0E1311;padding:46px 12px 34px;display:flex;flex-direction:column}
-.tscreen .island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:64px;height:19px;border-radius:10px;background:#000}
-.tscreen .home{position:absolute;bottom:9px;left:50%;transform:translateX(-50%);width:72px;height:4px;border-radius:2px;background:rgba(236,239,234,.35)}
-.tscreen>b{font-size:18px;font-weight:600;padding:0 4px}
-.tscreen>.tsub{color:#9DCBB6;font-size:12.5px;font-weight:600;padding:3px 4px 0}
-.tjobs{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
-.tjobs li{display:flex;gap:10px;align-items:center;padding:10px;border-radius:14px;background:#151C19;box-shadow:inset 0 0 0 1px rgba(236,239,234,.06);font-size:13px;line-height:1.3}
-.tjobs li i{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:rgba(157,203,182,.14);color:#9DCBB6}
-.tjobs li small{display:block;color:#AAB5AF;font-size:11.5px;margin-top:2px}
+.tphone{position:relative;box-sizing:border-box;width:252px;margin:0 auto;padding:10px;border-radius:46px;background:#1E2925;box-shadow:inset 0 0 0 1.5px rgba(157,203,182,.75),0 0 0 9px rgba(157,203,182,.05),0 34px 70px -24px rgba(157,203,182,.32)}
+.tphone::before{content:"";position:absolute;right:-3px;top:122px;width:3px;height:68px;border-radius:0 3px 3px 0;background:#33433C}
+.tphone::after{content:"";position:absolute;left:-3px;top:104px;width:3px;height:42px;border-radius:3px 0 0 3px;background:#33433C;box-shadow:0 56px 0 #33433C}
+.tscreen{position:relative;box-sizing:border-box;min-height:410px;border-radius:36px;background:#0E1311;padding:54px 14px 38px;display:flex;flex-direction:column}
+.tscreen .island{position:absolute;top:13px;left:50%;transform:translateX(-50%);width:76px;height:22px;border-radius:10px;background:#000}
+.tscreen .home{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);width:86px;height:4px;border-radius:2px;background:rgba(236,239,234,.35)}
+.tscreen>b{font-size:21px;font-weight:600;padding:0 4px}
+.tscreen>.tsub{color:#9DCBB6;font-size:13.5px;font-weight:600;padding:3px 4px 0}
+.tjobs{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:10px}
+.tjobs li{display:flex;gap:10px;align-items:center;padding:12px;border-radius:16px;background:#151C19;box-shadow:inset 0 0 0 1px rgba(236,239,234,.06);font-size:14px;line-height:1.3}
+.tjobs li i{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:rgba(157,203,182,.14);color:#9DCBB6}
+.tjobs li small{display:block;color:#AAB5AF;font-size:12px;margin-top:2px}
 .tlink{min-width:0;padding:0 16px;align-self:stretch;display:grid;grid-template-rows:1fr auto 1fr}
 .thead{align-self:end;display:flex;flex-direction:column;align-items:center;gap:8px;padding-bottom:14px}
 .tbadge{display:inline-flex;align-items:center;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:600;letter-spacing:.03em;white-space:nowrap}
@@ -417,12 +417,12 @@ kbd{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:.85em;
 .pqlink .pipe .ln i{background:#9DCBB6}
 .pipe .ln.l i{animation-name:trL;animation-delay:1.4s}
 .trip.live .pipe .ln i{animation-play-state:running}
-.tcloud{position:relative;z-index:1;box-sizing:border-box;width:min(232px,72%);background:#487265;border-radius:18px;padding:14px 15px 15px;box-shadow:0 18px 40px -20px rgba(72,114,101,.8)}
+.tcloud{position:relative;z-index:1;box-sizing:border-box;width:min(204px,74%);background:#487265;border-radius:16px;padding:13px 14px 14px;box-shadow:0 18px 40px -20px rgba(72,114,101,.8)}
 .tcloud>b{display:block;font-size:15px;font-weight:600;color:#fff}
-.tcloud>p{margin:4px 0 0;color:#E4EEEA;font-size:12.5px;line-height:1.45}
-.tcloud .seen{margin-top:11px;padding-top:10px;gap:7px}
+.tcloud .seen{margin-top:10px;padding-top:10px;gap:6px}
 .tcloud .seen li{font-size:12.5px;line-height:1.4;gap:8px}
-.tcloud .seen b{color:#fff;font-weight:600}
+.tcloud .seen b{display:block;color:#fff;font-weight:600}
+.tcloud .seen svg{margin-top:2px}
 @keyframes trR{0%{left:0;opacity:0}8%,90%{opacity:1}100%{left:calc(100% - 8px);opacity:0}}
 @keyframes trL{0%{left:calc(100% - 8px);opacity:0}8%,90%{opacity:1}100%{left:0;opacity:0}}
 .tcap{align-self:start;margin:0;padding-top:14px;text-align:center;color:#AAB5AF;font-size:13.5px;line-height:1.5}
@@ -435,7 +435,7 @@ kbd{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:.85em;
 .trip>.tcol,.trip>.tlink{grid-row:auto;grid-column:auto}
 .tnode{min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:center;padding:16px 18px}
 .tnode .ic{grid-row:1 / 3;margin:0}.tnode>span:not(.ic){margin-top:2px}
-.tphone{margin:0;width:224px}
+.tphone{margin:0;width:252px}
 .tscreen{min-height:0}
 .tlink{position:relative;margin-left:21px;padding:14px 0 16px 26px}
 .tlink::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:rgba(236,239,234,.2)}
