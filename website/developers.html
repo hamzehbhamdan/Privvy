@@ -63,19 +63,21 @@
 <p>Ask questions in plain words, open any table with <code>/</code>, and change settings, in the look you prefer.</p>
 </div>
 <div class="sess">
-<div>
-<div class="termhead"><div class="seg" role="tablist" aria-label="Look"><button type="button" role="tab" data-look="inline" aria-selected="true">Inline</button><button type="button" role="tab" data-look="full" aria-selected="false">Full screen</button></div></div>
+<div class="sessmain">
 <div class="screenbox"><pre id="screen" role="img" aria-label="The finances session, playing its welcome demo"></pre></div>
 <div class="playerbar">
 <button type="button" class="btnx" id="playbtn" aria-label="Pause the demo"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"></path></svg><span>Pause</span></button>
 <button type="button" class="btnx" id="restartbtn">Start over</button>
 </div>
 </div>
-<div class="minis">
-<div class="mini"><b>Inline</b><span>Answers and tables land in your scrollback.</span></div>
-<div class="mini"><b>Full screen</b><span>Views down the side, an Ask box at the bottom.</span></div>
-<div class="mini"><b><kbd>Esc</kbd> stops, <code>/look</code> switches</b><span>Your terminal is left as it was when you quit.</span></div>
+<div class="looks">
+<span class="lbl" id="looklbl">Pick a look</span>
+<div class="looktabs" role="tablist" aria-labelledby="looklbl">
+<button type="button" role="tab" class="look" data-look="inline" aria-selected="true"><svg viewBox="0 0 64 44" aria-hidden="true"><rect x="1" y="1" width="62" height="42" rx="5"></rect><path d="M8 9h22M8 14h36M8 19h28"></path><rect x="7" y="25" width="50" height="7" rx="1.5"></rect><path d="M9 37.5h22" opacity=".5"></path></svg><b>Inline</b><span>Answers and tables print into your scrollback, like any command.</span></button>
+<button type="button" role="tab" class="look" data-look="full" aria-selected="false"><svg viewBox="0 0 64 44" aria-hidden="true"><rect x="1" y="1" width="62" height="42" rx="5"></rect><path d="M17 1v31M1 32h62"></path><path d="M6 8h6M6 13h6M6 18h6M23 8h33M23 13h33M23 18h25M23 23h29"></path><path d="M7 37.5h16" opacity=".5"></path></svg><b>Full screen</b><span>Views down the side, a table sized to the window, Ask at the bottom.</span></button>
 </div>
+</div>
+<div class="keys" aria-label="Keys"><kbd>Esc</kbd><span>stops a question</span><kbd>/</kbd><span>opens the command menu</span><code>/look</code><span>switches looks</span></div>
 </div>
 </div>
 </section>
