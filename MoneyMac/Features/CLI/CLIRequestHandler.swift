@@ -363,8 +363,7 @@ struct CLIRequestHandler: CLIRequestHandling {
     private static func message(_ error: CLISettingParseError) -> String {
         switch error {
         case .unknownKey(let key):
-            "`\(key)` isn't a setting. The settings are cli.unlock-for, app.lock-after, cli.save-questions and "
-                + "cli.access."
+            "`\(key)` isn't a setting. The settings are cli.unlock-for, app.lock-after and cli.access."
         case .badValue(let key, let value):
             "`\(key)` must be \(choices(for: key)), not `\(value)`."
         case .cannotRaiseAccess:
@@ -376,7 +375,6 @@ struct CLIRequestHandler: CLIRequestHandling {
         let values: [String] = switch key {
         case "cli.unlock-for": CLIUnlockDuration.allCases.map(\.rawValue)
         case "app.lock-after": AppLockAfter.allCases.map(\.rawValue)
-        case "cli.save-questions": ["on", "off"]
         default: ["off"]
         }
         guard let last = values.last, values.count > 1 else { return values.first ?? "" }

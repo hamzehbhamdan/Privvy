@@ -222,7 +222,7 @@ public enum CLIArgumentParser {
                     throw CLIUsageError(unknown: "settings command", word, candidates: ["set"])
                 }
                 guard positionals.count == 3 else {
-                    throw CLIUsageError("`settings set` needs exactly KEY VALUE, like: finances settings set cli.save-questions on")
+                    throw CLIUsageError("`settings set` needs exactly KEY VALUE, like: finances settings set cli.unlock-for 1h")
                 }
                 inv.command = .settingsSet
                 args.key = positionals[1]
