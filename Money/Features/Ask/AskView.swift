@@ -32,6 +32,15 @@ struct AskView: View {
     @State private var shown: [QuestionTopic: [Shown]]?
     /// Bumps when a place list is saved or forgotten.
     @State private var listChanges = 0
+    /// Typing: the words in the field, whether Apple Intelligence is working, and what came of the last question.
+    @State private var typedText = ""
+    @State private var typedBusy = false
+    @State private var typedResult: AskTypedResult?
+    @State private var typedTask: Task<Void, Never>?
+    /// The open answer came from typing: Back goes to Topics, where the field is.
+    @State private var fromTyping = false
+    /// The open answer is the question a typed one was read as ("Answering:").
+    @State private var answering = false
 
     private struct BuildKey: Hashable {
         var insights: Int
@@ -43,18 +52,21 @@ struct AskView: View {
         Group {
             switch step {
             case .topics:
-                AskTopicsView(shown: shown, close: close) { step = .topic($0) }
+                AskTopicsView(shown: shown, close: close, typing: typingView) { step = .topic($0) }
             case .topic(let topic):
                 AskQuestionsView(topic: topic, questions: shown?[topic] ?? [], close: close) {
                     step = .topics
                 } open: { q in
                     reading = q.reading
+                    fromTyping = false
+                    answering = false
                     step = .answer(q.kind)
                 }
             case .answer(let kind):
                 if let questions {
-                    AskAnswerView(kind: kind, questions: questions, version: version, reading: $reading, close: close) {
-                        step = .topic(kind.topic)
+                    AskAnswerView(kind: kind, questions: questions, version: version, reading: $reading, close: close,
+                                  answering: answering, backTitle: fromTyping ? "Topics" : nil) {
+                        step = fromTyping ? .topics : .topic(kind.topic)
                     } listsChanged: {
                         listChanges += 1
                     }
@@ -74,6 +86,73 @@ struct AskView: View {
             step = .topics
             reading = Reading()
             shown = nil
+            resetTyping()
+        }
+        // Typing turned off, or Apple Intelligence gone: no field, and nothing left of the last question.
+        .onChange(of: app.typingAvailable) { if !app.typingAvailable { resetTyping() } }
+        .onDisappear { typedTask?.cancel() }
+    }
+
+    // MARK: Typing
+
+    /// The field over Topics, when typing is on and Apple Intelligence can read the question.
+    private var typingView: AskTypedView? {
+        guard app.typingAvailable else { return nil }
+        return AskTypedView(text: $typedText, busy: typedBusy, result: typedResult, send: sendTyped) { s in
+            reading = s.reading
+            fromTyping = true
+            answering = false
+            step = .answer(s.kind)
+        }
+    }
+
+    private func resetTyping() {
+        typedTask?.cancel()
+        typedBusy = false
+        typedResult = nil
+        typedText = ""
+        fromTyping = false
+        answering = false
+    }
+
+    /// Asks the words in the field: Apple Intelligence picks which of the questions it was, and code answers. The
+    /// words aren't kept; they're gone from the field as soon as they're sent.
+    private func sendTyped() {
+        let text = typedText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, !typedBusy, app.typingAvailable, let questions else { return }
+        typedText = ""
+        typedResult = nil
+        typedBusy = true
+        // Same calls as the measured eval (tools/ask-eval NarrowEval): TypoFixer reads the words, TypedAsk answers.
+        let nq = AskTyping.normalized(text, questions)
+        typedTask = Task {
+            let outcome = await TypedAsk(questions: questions, model: AppleQuestionModel()).ask(text, normalized: nq)
+            var result: AskTypedResult?
+            var open: (QuestionKind, Reading)?
+            switch outcome {
+            case .answered(let kind, let r, _):
+                open = (kind, r)
+            case .reply(let words):
+                result = .reply(words)
+            case .didYouMean(let kind, let r):
+                result = .didYouMean(Shown(kind: kind, reading: r, sentence: questions.sentence(kind, r)))
+            case .cantAnswer(let words):
+                var suggestions: [Shown] = []
+                for kind in AskTyping.suggested(in: words) {
+                    guard let r = await questions.defaultReading(kind) else { continue }
+                    suggestions.append(Shown(kind: kind, reading: r, sentence: questions.sentence(kind, r)))
+                }
+                result = .cantAnswer(words, suggestions)
+            }
+            guard !Task.isCancelled else { return }
+            typedBusy = false
+            typedResult = result
+            if let (kind, r) = open {
+                reading = r
+                fromTyping = true
+                answering = true
+                step = .answer(kind)
+            }
         }
     }
 

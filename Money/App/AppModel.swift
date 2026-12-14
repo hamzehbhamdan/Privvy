@@ -442,6 +442,18 @@ final class AppModel {
         }
     }
 
+    // MARK: How you ask
+
+    nonisolated static let askModeKey = "askMode"
+
+    /// Settings: how the person asks. Pick a question until they choose to type.
+    var askMode: AskMode = AskMode(rawValue: AppProfile.defaults.string(forKey: AppModel.askModeKey) ?? "") ?? .pick {
+        didSet { AppProfile.defaults.set(askMode.rawValue, forKey: Self.askModeKey) }
+    }
+
+    /// Whether Ask shows its field: typing is chosen and Apple Intelligence can read the question.
+    var typingAvailable: Bool { askMode == .type && AIAvailability.isAvailable }
+
     // MARK: Widgets
 
     nonisolated static let widgetsKey = "widgets.enabled"
@@ -1202,4 +1214,9 @@ final class AppModel {
             if toast == current { toast = nil }
         }
     }
+}
+
+/// How the person asks: by picking a question, or by typing one (needs Apple Intelligence).
+enum AskMode: String {
+    case pick, type
 }

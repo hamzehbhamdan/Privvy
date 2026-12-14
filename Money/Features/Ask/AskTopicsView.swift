@@ -6,6 +6,8 @@ struct AskTopicsView: View {
     /// Each topic's questions. Nil while they're being worked out.
     let shown: [QuestionTopic: [AskView.Shown]]?
     var close: (() -> Void)?
+    /// The field for typing a question, when typing is on.
+    var typing: AskTypedView?
     var pick: (QuestionTopic) -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -26,6 +28,7 @@ struct AskTopicsView: View {
                     Spacer(minLength: 0)
                     if let close { AskCloseButton(action: close) }
                 }
+                if let typing { typing }
                 topics
                 Text("Every answer is worked out on this \(Device.model) from your own numbers.")
                     .askFont(12, mac: 11.5)

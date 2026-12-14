@@ -96,6 +96,8 @@ struct SettingsView: View {
                 EmptyView()
             } content: {
                 VStack(alignment: .leading, spacing: 12) {
+                    Text("How you ask").font(Typography.sub).foregroundStyle(Theme.muted)
+                    AskModeChoice()
                     Toggle("Keep chat history", isOn: Binding(
                         get: { app.keepsAskHistory },
                         set: { on in

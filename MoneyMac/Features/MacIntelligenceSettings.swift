@@ -12,6 +12,10 @@ struct MacIntelligenceSettings: View {
     var body: some View {
         @Bindable var ollama = app.ollama
         Form {
+            Section("How you ask") {
+                AskModeChoice()
+            }
+
             Section {
                 LabeledContent("Apple Intelligence") {
                     Text(AIAvailability.isAvailable ? "Ready" : "Not available").foregroundStyle(.secondary)

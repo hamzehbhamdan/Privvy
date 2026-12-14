@@ -10,6 +10,10 @@ struct AskAnswerView: View {
     let version: Int
     @Binding var reading: Reading
     var close: (() -> Void)?
+    /// A typed question's answer: says it's the question that was answered, and where to tap to fix a misread.
+    var answering = false
+    /// What the way back is called, when it isn't the question's topic (Topics, for a typed question).
+    var backTitle: String?
     var back: () -> Void
     /// A place list was saved or forgotten.
     var listsChanged: () -> Void
@@ -42,7 +46,7 @@ struct AskAnswerView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 8) {
-                    AskBackButton(title: kind.topic.title, action: back)
+                    AskBackButton(title: backTitle ?? kind.topic.title, action: back)
                     Spacer(minLength: 0)
                     if let close { AskCloseButton(action: close) }
                 }
@@ -74,6 +78,11 @@ struct AskAnswerView: View {
         let parts = questions.sentence(kind, reading)
         let blanks = parts.compactMap { part -> Blank? in if case .blank(let b) = part { b } else { nil } }
         return VStack(alignment: .leading, spacing: 8) {
+            if answering {
+                Text("Answering:")
+                    .askFont(12, mac: 11.5)
+                    .foregroundStyle(Theme.muted)
+            }
             SentenceFlow(spacing: sentenceSize * 0.27, lineSpacing: 6) {
                 ForEach(Self.pieces(parts)) { piece in
                     HStack(alignment: .firstTextBaseline, spacing: 0) {
@@ -95,7 +104,8 @@ struct AskAnswerView: View {
                 }
             }
             if !blanks.isEmpty {
-                Text("\(Device.Tap) a green word to change it.")
+                Text(answering ? "Not what you asked? \(Device.Tap) a green word to change it."
+                               : "\(Device.Tap) a green word to change it.")
                     .askFont(12, mac: 11.5)
                     .foregroundStyle(Theme.muted)
             }
