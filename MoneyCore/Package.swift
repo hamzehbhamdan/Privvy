@@ -15,7 +15,7 @@ let package = Package(
         .testTarget(
             name: "MoneyCoreTests",
             dependencies: ["MoneyCore"],
-            resources: [.copy("CLI/Golden")],
+            resources: [.copy("CLI/Golden"), .copy("Ask/Fixtures")],
             swiftSettings: [.swiftLanguageMode(.v6)]
         )
     ]
