@@ -1,0 +1,69 @@
+Router v1 (as first written): 198/248 right (80%); sure on 201 (81%), right when sure 182/201 (91%); outside the subset 112/152 (74%); 315.2 µs per question
+  afford: 13/20
+  subscriptions: 15/20
+  cardPayoff: 17/20
+  emergencyFund: 13/20
+  monthDiff: 12/20
+  paycheckSplit: 11/20
+  irregularIncome: 18/20
+  investments: 20/20
+  spending: 12/12
+  budget: 12/12
+  bills: 10/12
+  netWorth: 11/12
+  accounts: 10/12
+  transactions: 10/12
+  other: 14/16
+Router tuned: 212/248 right (85%); sure on 202 (81%), right when sure 193/202 (96%); outside the subset 118/152 (78%); 321.2 µs per question
+  afford: 15/20
+  subscriptions: 15/20
+  cardPayoff: 17/20
+  emergencyFund: 15/20
+  monthDiff: 18/20
+  paycheckSplit: 15/20
+  irregularIncome: 18/20
+  investments: 20/20
+  spending: 12/12
+  budget: 12/12
+  bills: 9/12
+  netWorth: 11/12
+  accounts: 10/12
+  transactions: 10/12
+  other: 15/16
+  Misses:
+    afford-08 -> accounts (unsure)  "What's my lowest balance going to be before my next paycheck?"
+    afford-09 -> budget (unsure)  "If I spend $300 on groceries this week am I still under budget?"
+    afford-13 -> spending (unsure)  "can i swing a $150 gift for my mom"
+    afford-14 -> spending (unsure)  "Is a $3,000 used car doable out of my savings?"
+    afford-19 -> spending (unsure)  "is $45 a day on food realistic for me this month"
+    subscriptions-07 -> monthDiff (unsure)  "did any of my subscriptions go up in price?"
+    subscriptions-13 -> spending (unsure)  "am I paying for anything I don't use?"
+    subscriptions-14 -> spending (unsure)  "What's the AI Assist charge every month?"
+    subscriptions-18 -> spending (unsure)  "How much is rent?"
+    subscriptions-20 -> spending (unsure)  "how much would I save in a year without AI Assist Pro"
+    cardPayoff-11 -> accounts  "how much do i owe on granite"
+    cardPayoff-12 -> accounts  "Am I carrying a balance on my cards month to month?"
+    cardPayoff-17 -> accounts  "how much do i still owe on harbor rewards"
+    emergencyFund-10 -> spending (unsure)  "how much cash do I have on hand"
+    emergencyFund-13 -> spending  "how many weeks of spending do my savings cover"
+    emergencyFund-14 -> spending (unsure)  "should i keep more in savings?"
+    emergencyFund-15 -> spending (unsure)  "emergancy fund enuf?"
+    emergencyFund-16 -> spending  "How much do I spend a month on essentials?"
+    monthDiff-11 -> spending (unsure)  "what made september my most expensive month"
+    monthDiff-20 -> spending (unsure)  "wat changed this month"
+    paycheckSplit-09 -> spending (unsure)  "How much did I save last month?"
+    paycheckSplit-10 -> irregularIncome (unsure)  "Is my rent too high for my income?"
+    paycheckSplit-12 -> spending (unsure)  "how much should I be saving each paycheck"
+    paycheckSplit-13 -> monthDiff  "my income vs spending last month"
+    paycheckSplit-16 -> bills  "how much is left after bills each month"
+    irregularIncome-12 -> cardPayoff  "how much interest did I earn this year"
+    irregularIncome-20 -> spending (unsure)  "incme ytd"
+    bills-06 -> afford  "bills due before payday"
+    bills-11 -> accounts (unsure)  "Do I have enough in checking to cover my bills this month?"
+    bills-12 -> accounts (unsure)  "whats coming out of my account soon"
+    netWorth-11 -> investments (unsure)  "net worth without my 401k"
+    accounts-10 -> spending (unsure)  "chekcing balnce"
+    accounts-12 -> spending (unsure)  "How much is on my Granite card?"
+    transactions-05 -> spending (unsure)  "what did I buy at Northwind Outfitters this year"
+    transactions-11 -> spending (unsure)  "how many grocery trips last month"
+    other-16 -> spending (unsure)  "What's 15% of 2400?"

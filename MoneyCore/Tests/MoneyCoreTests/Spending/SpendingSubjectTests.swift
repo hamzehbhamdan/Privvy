@@ -35,6 +35,31 @@ import Testing
         #expect(named("Plot my grocery spending per week") == .category(.groceries))
     }
 
+    /// The words left over once a question's dates and filler are gone aren't a thing bought unless the question
+    /// says so ("on coffee", "at Starbucks", "coffee spending", or a short follow-up like "coffee?"). Asked eval:
+    /// "come more compared" was judged against every merchant, then answered "I didn't find any come more compared
+    /// purchases".
+    @Test func leftoverQuestionWordsAreNotAPurchase() {
+        func named(_ q: String) -> SpendingSubject { SpendingSubject.named(in: q, today: today, categories: cats) }
+        #expect(named("how come i spent so much more in november compared to october") == .all)
+        #expect(named("average monthly income over the last 6 months?") == .all)
+        #expect(named("Find my purchases over $100 last month") == .all)
+        #expect(named("Why did I spend more last month?") == .all)
+        #expect(named("What changed in my spending this month vs last month?") == .all)
+        #expect(named("Why was November so expensive?") == .all)
+        #expect(named("what's different about my spending this month") == .all)
+        #expect(named("what % of my take home goes to food") == .all)
+        #expect(named("why so expensive?") == .all)
+        // Still a thing bought, a store, or a short follow-up.
+        #expect(named("can i afford to spend $250 on concert tickets?") == .phrase("concert tickets"))
+        #expect(named("How many times did I order from DashDine in November?") == .phrase("dashdine"))
+        #expect(named("what did I pay for gas last week") == .phrase("gas"))
+        #expect(named("coffee last month?") == .phrase("coffee"))
+        #expect(named("Starbucks?") == .phrase("starbucks"))
+        #expect(named("how much did I spend at Whole Foods") == .phrase("whole foods"))
+    }
+
+
     @Test func aPhraseCountsTheMerchantsItCovers() {
         let nov = DayKey(2026, 11, 3)
         let s = summary([
@@ -105,6 +130,34 @@ import Testing
 
         cache.removeAll()
         #expect(cache == MerchantMatchCache())
+    }
+
+    /// A merchant the model couldn't give a verdict for (the call failed, or the answer left it out) isn't asked about
+    /// again for a week: until then it counts by plain matching, every time. Ask eval: "subscriptions" spent about
+    /// 3 minutes judging on each of three runs, because nothing was kept from batches that failed.
+    @Test func aMerchantTheModelCouldntJudgeWaitsAWeek() throws {
+        let list = [candidate("Starbucks"), candidate("Corner Bean Coffee"), candidate("Olive Garden")]
+        let day = DayKey(2026, 12, 10)
+        var cache = MerchantMatchCache()
+        cache.noVerdict("coffee", [list[1].key, list[2].key], on: day)
+        // Not asked again the same week...
+        #expect(cache.unjudged("coffee", list, today: day) == [list[0]])
+        #expect(cache.unjudged("coffee", list, today: day.adding(days: 6)) == [list[0]])
+        // ...but asked again after it, and other phrases aren't affected.
+        #expect(cache.unjudged("coffee", list, today: day.adding(days: 7)).count == 3)
+        #expect(cache.unjudged("gas", list, today: day).count == 3)
+        // Meanwhile plain matching decides for them: "Corner Bean Coffee" counts, the same each time.
+        let plain = MerchantMatch.plain("coffee", in: cache.unjudged("coffee", list))
+        #expect(cache.match("coffee", list, fallback: plain).counted == [list[1].key])
+        // A verdict replaces it; asking again from scratch (a recheck, another model) forgets it.
+        cache.record("coffee", [list[1].key: true])
+        #expect(cache.unjudged("coffee", list, today: day) == [list[0]])
+        cache.clearVerdicts("coffee")
+        #expect(cache.unjudged("coffee", list, today: day).count == 3)
+        // Kept in the file.
+        cache.noVerdict("gas", [list[0].key], on: day)
+        let back = try JSONDecoder().decode(MerchantMatchCache.self, from: JSONEncoder().encode(cache))
+        #expect(back == cache && back.unjudged("gas", list, today: day).count == 2)
     }
 
     @Test func aReviewedListIsExactlyWhatCounts() throws {
@@ -221,6 +274,13 @@ import Testing
 }
 
 @Suite struct AnswerCheckTests {
+    /// A sum or difference of known figures is not itself known: the app does sums through `calculate`.
+    @Test func arithmeticOfKnownFiguresIsNotKnown() {
+        #expect(AnswerCheck.unsupported(in: "That leaves $187.72.", known: [78_772, 60_000]) == [18_772])
+        #expect(AnswerCheck.unsupported(in: "Together $26.48.", known: [1_549, 1_099]) == [2_648])
+        #expect(AnswerCheck.unsupported(in: "That is $15.49 and $10.99.", known: [1_549, 1_099]).isEmpty)
+    }
+
     @Test func readsDollarAmountsAsWritten() {
         #expect(AnswerCheck.amounts(in: "You spent $1,472.38 on dining, $34.80 on coffee and $5 on tea.") == [147_238, 3_480, 500])
         #expect(AnswerCheck.amounts(in: "Net worth is $111K, up from $1.2M?") == [11_100_000, 120_000_000])

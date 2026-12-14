@@ -76,10 +76,6 @@ final class InlineSession {
             finished(lines: [CLISessionText.failure(error.message, color: color)])
         case .notRunning:
             finished(lines: [CLISessionText.alreadyLocked])
-        case .note(let text):
-            let line = CLISessionText.note(text, color: color)
-            if case .question? = pending { log.add(.line(line)) }
-            printAbove([line])
         case .resized:
             resized()
         case .tick:
@@ -167,9 +163,6 @@ final class InlineSession {
         case .lock:
             printAbove([echo])
             begin(.output, .lock, CLIArgs())
-        case .newChat:
-            engine.newConversation()
-            printAbove([echo, CLISessionText.note("New conversation.", color: color), ""])
         case .look:
             // Inline's other look is Full screen. It's the CLI's own preference: no Touch ID, nothing in the app.
             let next = CLILook.full

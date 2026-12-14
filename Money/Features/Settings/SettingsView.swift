@@ -14,8 +14,7 @@ struct SettingsView: View {
     @State private var importPassword = ""
     @State private var showDelete = false
     @State private var showResync = false
-    @State private var confirmHistoryOff = false
-    @State private var confirmClearHistory = false
+    @State private var confirmDeleteOldChats = false
     @AppStorage(SyncedSetting.backfillPrices.rawValue) private var backfillPrices = false
 
     var body: some View {
@@ -92,33 +91,20 @@ struct SettingsView: View {
                     #endif
                 }
             }
-            Card("Ask", info: "Ask saves your chats on this phone so you can go back to them from History. They aren't synced or included in backups, and Delete everything removes them too.\n\nTurning this off deletes the chats already saved.") {
+            Card("Ask", info: "Pick a question to ask, or type one if you turn that on. Every figure is worked out on this phone from your own numbers.") {
                 EmptyView()
             } content: {
                 VStack(alignment: .leading, spacing: 12) {
-                    Toggle("Keep chat history", isOn: Binding(
-                        get: { app.keepsAskHistory },
-                        set: { on in
-                            if on || app.askHistory.chats.isEmpty { app.keepsAskHistory = on } else { confirmHistoryOff = true }
-                        }))
-                        .font(Typography.body).tint(Theme.accent)
-                        .disabled(app.isDemo)
-                    if app.keepsAskHistory && !app.askHistory.chats.isEmpty && !app.isDemo {
-                        Button("Delete all chats") { confirmClearHistory = true }
+                    Text("How you ask").font(Typography.sub).foregroundStyle(Theme.muted)
+                    AskModeChoice()
+                    if app.oldChats.exist && !app.isDemo {
+                        Button("Delete old chats") { confirmDeleteOldChats = true }
                             .buttonStyle(.pillGhost)
-                    }
-                    if app.isDemo {
-                        Text("Chat history can't be changed during a demo.").font(Typography.tiny).foregroundStyle(Theme.muted)
                     }
                 }
             }
-            .confirmationDialog("Turn off chat history?", isPresented: $confirmHistoryOff, titleVisibility: .visible) {
-                Button("Turn Off and Delete Chats", role: .destructive) { app.keepsAskHistory = false }
-            } message: {
-                Text("Ask stops saving chats, and the ones saved on this phone are deleted. This can't be undone.")
-            }
-            .confirmationDialog("Delete all chats?", isPresented: $confirmClearHistory, titleVisibility: .visible) {
-                Button("Delete All Chats", role: .destructive) { app.clearAskHistory() }
+            .confirmationDialog("Delete old chats?", isPresented: $confirmDeleteOldChats, titleVisibility: .visible) {
+                Button("Delete Old Chats", role: .destructive) { app.oldChats.delete() }
             } message: {
                 Text("Every saved chat on this phone is deleted. This can't be undone.")
             }

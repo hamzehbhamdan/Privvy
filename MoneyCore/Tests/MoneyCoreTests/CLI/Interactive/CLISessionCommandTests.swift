@@ -28,7 +28,7 @@ struct CLISessionCommandTests {
     }
 
     @Test func refusedFlags() {
-        for flag in ["--json", "--csv", "--save", "--test-profile", "--no-color", "-h", "--help", "--version"] {
+        for flag in ["--json", "--csv", "--test-profile", "--no-color", "-h", "--help", "--version"] {
             #expect(throws: CLIUsageError("`\(flag)` doesn't apply in a session.")) {
                 try CLISessionCommands.parse("/tx \(flag) x")
             }
@@ -62,7 +62,6 @@ struct CLISessionCommandTests {
         #expect(try CLISessionCommands.parse("/status") == .status)
         #expect(try CLISessionCommands.parse("/unlock") == .unlock)
         #expect(try CLISessionCommands.parse("/lock") == .lock)
-        #expect(try CLISessionCommands.parse("/new") == .newChat)
         #expect(try CLISessionCommands.parse("/look") == .look)
         #expect(try CLISessionCommands.parse("/help") == .help(nil))
         #expect(try CLISessionCommands.parse("/help tx") == .help("tx"))
@@ -75,7 +74,7 @@ struct CLISessionCommandTests {
             #expect(try CLISessionCommands.parse("/help \(entry.name)") == .help(entry.name))
             #expect(try CLISessionCommands.parse("/help /\(entry.name)") == .help(entry.name))
         }
-        for topic in ["nope", "privacy", "json", "exit-codes", "ask", "chat", "install", "version"] {
+        for topic in ["nope", "privacy", "json", "exit-codes", "ask", "chat", "install", "version", "new"] {
             #expect(throws: CLIUsageError("Unknown command /\(topic). Type /help for the list.")) {
                 try CLISessionCommands.parse("/help \(topic)")
             }
@@ -87,7 +86,6 @@ struct CLISessionCommandTests {
 
     @Test func argumentsWhereNoneAreTaken() {
         #expect(throws: CLIUsageError("`/lock` takes no arguments.")) { try CLISessionCommands.parse("/lock now") }
-        #expect(throws: CLIUsageError("`/new` takes no arguments.")) { try CLISessionCommands.parse("/new x") }
         #expect(throws: CLIUsageError("`/help` takes one topic at most.")) { try CLISessionCommands.parse("/help a b") }
     }
 
@@ -108,7 +106,7 @@ struct CLISessionCommandTests {
     @Test func menuAndMatches() {
         let names = CLISessionCommands.menu.map(\.name)
         #expect(names == ["summary", "accounts", "tx", "spending", "budget", "bills", "networth", "cashflow",
-                          "investments", "settings", "status", "unlock", "lock", "new", "look", "help", "quit"])
+                          "investments", "settings", "status", "unlock", "lock", "look", "help", "quit"])
         #expect(CLISessionCommands.menu.first?.summary == "Net worth, this month against budget, what's due soon")
         #expect(CLISessionCommands.menu.last == CLIMenuEntry(name: "quit", summary: "Leave."))
         #expect(CLISessionCommands.matches("/").map(\.name) == names)

@@ -1,5 +1,5 @@
-// `finances chat`: one connection, one conversation. Each line typed is an `ask` on that connection, so the app keeps
-// the chat between lines. Answers go to stdout only (text, or one JSON object per line); the prompt goes to stderr.
+// `finances chat`: one connection, one question per line. Each line typed is an `ask` on that connection, and each
+// question stands alone. Answers go to stdout only (text, or one JSON object per line); the prompt goes to stderr.
 import Darwin
 import Foundation
 import MoneyCore
@@ -7,13 +7,9 @@ import MoneyCore
 enum Chat {
     static func run(_ invocation: CLIInvocation) -> Never {
         let json = invocation.output == .json
-        SaveFiles.requireFolder(invocation.saveDir, json: json)
 
         var connection = FinancesCLI.connect(invocation, mayLaunch: true)
-        var first = true
-        var failedToSave = false
-        // When the app last heard from this connection: it closes one left quiet for `idleTimeout`, and the chat
-        // with it.
+        // When the app last heard from this connection: it closes one left quiet for `idleTimeout`.
         var lastHeard = ContinuousClock.now
         while true {
             if FinancesCLI.atTerminal { writeErr("you> ") }
@@ -24,13 +20,11 @@ enum Chat {
 
             var args = invocation.args
             args.question = question
-            args.newChat = first
-            first = false
             let response: CLIResponse
             do {
                 response = try FinancesCLI.send(.ask, args, on: connection, timeout: .seconds(240))
             } catch {
-                // Left quiet too long, the app closed the connection. Connect again once, and start a new chat.
+                // Left quiet too long, the app closed the connection. Connect again once.
                 let idle = ContinuousClock.now - lastHeard >= CLIServerTransport.idleTimeout - .seconds(5)
                 guard error == .closed, idle else {
                     let failure = FinancesCLI.transportFailure(error)
@@ -39,8 +33,6 @@ enum Chat {
                 }
                 connection.close()
                 connection = FinancesCLI.connect(invocation, mayLaunch: true)
-                writeErr("The chat was idle too long and started over.\n")
-                args.newChat = true
                 do { response = try FinancesCLI.send(.ask, args, on: connection, timeout: .seconds(240)) } catch {
                     let failure = FinancesCLI.transportFailure(error)
                     connection.close()
@@ -51,7 +43,7 @@ enum Chat {
             if let error = response.error {
                 switch error.kind {
                 case .usage, .other:
-                    // The chat goes on: this line just didn't work.
+                    // Asking goes on: this line just didn't work.
                     let text = CLIFormat.renderError(error, json: json)
                     if json { writeOut(text) } else { writeErr(text) }
                     continue
@@ -64,11 +56,9 @@ enum Chat {
                 connection.close()
                 fail(.other, "Finances sent an empty answer.", json: json)
             }
-            writeOut(FinancesCLI.render(.answer(SaveFiles.printable(answer, saving: invocation.saveDir != nil,
-                                                                    output: invocation.output)), invocation))
-            if let dir = invocation.saveDir, !SaveFiles.save(answer, into: dir) { failedToSave = true }
+            writeOut(FinancesCLI.render(.answer(answer), invocation))
         }
         connection.close()
-        exit(failedToSave ? CLIErrorKind.other.exitCode : 0)
+        exit(0)
     }
 }

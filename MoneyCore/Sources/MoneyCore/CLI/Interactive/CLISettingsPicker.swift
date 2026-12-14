@@ -4,7 +4,7 @@ import Foundation
 
 public struct CLISettingsPicker: Equatable, Sendable {
     public enum Row: Int, CaseIterable, Sendable {
-        case access, unlockFor, lockAfter, saveQuestions
+        case access, unlockFor, lockAfter
 
         /// The `settings set` key that changes this row.
         public var key: String { CLISettingsPicker.keys[rawValue] }
@@ -19,7 +19,7 @@ public struct CLISettingsPicker: Equatable, Sendable {
 
     public init(_ settings: CLISettings, row: Row = .access) {
         self.row = row
-        let codes = [settings.access, settings.unlockFor, settings.lockAfter, settings.saveQuestions ? "on" : "off"]
+        let codes = [settings.access, settings.unlockFor, settings.lockAfter]
         built = codes
         current = codes
     }
@@ -29,7 +29,6 @@ public struct CLISettingsPicker: Equatable, Sendable {
         case .access: "Access"
         case .unlockFor: "CLI unlock lasts"
         case .lockAfter: "Lock Finances after"
-        case .saveQuestions: "Save CLI questions"
         }
     }
 
@@ -39,7 +38,6 @@ public struct CLISettingsPicker: Equatable, Sendable {
         case .access: built[Row.access.rawValue] == CLIAccessLevel.off.rawValue ? ["off"] : ["read", "off"]
         case .unlockFor: CLIUnlockDuration.allCases.map(\.rawValue)
         case .lockAfter: AppLockAfter.allCases.map(\.rawValue)
-        case .saveQuestions: ["on", "off"]
         }
     }
 
@@ -51,7 +49,6 @@ public struct CLISettingsPicker: Equatable, Sendable {
         case .access: return words.access(code)
         case .unlockFor: return words.unlockFor(code)
         case .lockAfter: return words.lockAfter(code)
-        case .saveQuestions: return code == "on" ? words.onOff(true) : code == "off" ? words.onOff(false) : code
         }
     }
 
@@ -70,7 +67,7 @@ public struct CLISettingsPicker: Equatable, Sendable {
         }
     }
 
-    private static let keys = ["cli.access", "cli.unlock-for", "app.lock-after", "cli.save-questions"]
+    private static let keys = ["cli.access", "cli.unlock-for", "app.lock-after"]
     private static let words = CLIWords(locale: .current, timeZone: .current, now: Date())
 
     private mutating func moveRow(_ step: Int) -> Outcome {

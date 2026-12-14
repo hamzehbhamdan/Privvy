@@ -23,10 +23,10 @@ public enum AskToolName {
     public static let calculate = "calculate"
 }
 
-/// One of Ask's tools: its name, what a model is told about it and its arguments, and what it runs. `AskTool.all` is
-/// the one list: the person's own model gets every tool (`OllamaAsk`), Apple Intelligence the `onDevice` ones (the
-/// app's `AppleAskModel` turns each into a FoundationModels tool, its arguments described by `generationSchema`). Every tool returns totals, never single
-/// transactions, and every figure it states is one its source stands behind.
+/// One of Ask's tools: its name, its arguments, and what it runs over `AskData`. The chat that called them is gone, but
+/// `AskData` still takes its names (`AskToolName`) and its figure lists (`spendingFigures` and the rest), and the tools
+/// are how its figures are tested. Every tool returns totals, never single transactions, and every figure it states is
+/// one its source stands behind.
 public struct AskTool: Sendable {
     public struct Parameter: Sendable {
         public enum Kind: Sendable, Equatable {
@@ -50,6 +50,13 @@ public struct AskTool: Sendable {
             self.name = name; self.kind = kind; self.description = description; self.optional = optional
         }
 
+        /// The one figure that answers the question, picked from a short list: required, so Apple's guided generation
+        /// always fills it in. `options`: each value with a few words on what it is.
+        static func figure(_ options: [(String, String)]) -> Parameter {
+            Parameter("figure", .choice(options.map(\.0)),
+                      "The figure that answers: " + options.map { "\($0.0) (\($0.1))" }.joined(separator: ", "))
+        }
+
         /// False for a number nothing can count: past what a whole number or whole cents hold, of either sign, or not
         /// finite (a model's "nan" or "inf"). A missing value, or one that isn't a number, is left to the tool.
         func accepts(_ value: JSONValue?) -> Bool {
@@ -69,6 +76,8 @@ public struct AskTool: Sendable {
         let read = Mutex<Set<String>>([])
         init(json: JSONValue) { self.json = json }
         func text(_ key: String) -> String { value(key)?.string?.trimmingCharacters(in: .whitespaces) ?? "" }
+        /// A choice as the list spells it ("Last Month " is "lastMonth"); empty when it isn't on the list.
+        func choice(_ key: String, in names: [String]) -> String { AskChoices.match(text(key), in: names) ?? "" }
         func whole(_ key: String, _ fallback: Int, _ range: ClosedRange<Int>) -> Int {
             min(max(value(key)?.int ?? fallback, range.lowerBound), range.upperBound)
         }
@@ -86,7 +95,7 @@ public struct AskTool: Sendable {
     public let name: String
     public let description: String
     public let parameters: [Parameter]
-    /// Apple Intelligence gets it too. Its 4,096-token window holds only these.
+    /// Fit Apple Intelligence's 4,096-token window.
     public let onDevice: Bool
     /// Words for the line under the question while it runs.
     public let progress: String
@@ -147,101 +156,145 @@ public struct AskTool: Sendable {
 // MARK: - The tools
 
 extension AskTool {
-    private static let first = Parameter("from", .text, "First day, yyyy-mm-dd")
-    private static let last = Parameter("to", .text, "Last day, yyyy-mm-dd")
+    private static let periodNames = AskChoices.periods.map(\.name)
+    private static let compareNames = ["over", "under", "about", "exactly"]
+    private static let perNames = ["total", "month"]
+    private static let monthNames = ["thisMonth", "lastMonth"]
+    private static let windowNames = ["next7Days", "next30Days", "next60Days"]
+
+    private static let periodAbout = "A month name is its latest one. last3Months, last6Months and last12Months are full months before this one. allTime is everything."
+    /// The period a tool covers, picked from the list; code turns the name into dates.
+    private static let period = Parameter("period", .choice(periodNames),
+                                          Self.periodAbout)
+    private static let per = Parameter("per", .choice(perNames), "total: the whole period; month: average full month")
+
+    // Each tool's figures. A figure's value is what the tool's `figure` argument is matched against.
+    static let spendingFigures = [("total", "total spent"), ("count", "number of purchases"), ("average", "average purchase")]
+    static let incomeFigures = [("in", "money that came in"), ("left", "left after spending"), ("spent", "spending in the same period")]
+    static let findFigures = [("total", "total of the matches"), ("count", "how many matched")]
+    static let budgetFigures = [("free", "left to spend this month"), ("spent", "spent so far"), ("plan", "the month's budget"),
+                                ("overUnder", "over or under the plan"), ("overCategories", "which categories are over pace")]
+    static let accountsFigures = [("netWorth", "everything owned minus owed"), ("cash", "checking and savings"),
+                                  ("owed", "card and loan balances"), ("invested", "investment accounts"), ("account", "one account's balance")]
+    static let netWorthFigures = [("now", "net worth now"), ("change", "change over the range")]
+    static let recurringFigures = [("total", "total due in the window"), ("next", "the next one due")]
+    static let subscriptionsFigures = [("perMonth", "subscriptions, per month"), ("perYear", "subscriptions, per year"),
+                                      ("billsPerMonth", "other recurring bills, per month"),
+                                      ("allPerMonth", "subscriptions and bills together, per month"),
+                                      ("service", "one service's usual charge")]
+    static let merchantFigures = [("total", "all-time total"), ("thisMonth", "this month"), ("lastMonth", "last month"),
+                                  ("average", "average purchase")]
+    static let monthlyFigures = [("average", "average full month"), ("latest", "this month so far"), ("highest", "highest month"),
+                                 ("lowest", "lowest month")]
+    static let cashFlowFigures = [("leftAverage", "left over, average month"), ("inAverage", "income, average month"),
+                                  ("spentAverage", "spending, average month")]
+    static let investmentFigures = [("total", "total value"), ("change", "change, last 30 days")]
 
     public static let all: [AskTool] = [
         AskTool(name: AskToolName.spending,
-                description: "How much the person spent over a date range, in total or on one thing: a category (groceries), a kind of purchase (coffee, gas) or a store (Starbucks). Gives the total, the number of purchases and, for a kind of purchase, the places it counted.",
-                parameters: [Parameter("what", .text, "What it was spent on, in the person's own words: groceries, coffee, gas, Starbucks. Empty for all spending."),
-                             first, last],
+                description: "How much the person spent over a period, in total or on one category, kind of purchase or store. Gives the total and the number of purchases.",
+                parameters: [Parameter("what", .text, "What it was spent on, in the person's words (groceries, coffee, Starbucks); empty for all spending"),
+                             period, per, .figure(spendingFigures)],
                 onDevice: true, progress: "Adding up your spending") { a, data, ctx, _ in
-            await data.spending(what: a.text("what"), from: a.text("from"), to: a.text("to"), context: ctx)
+            await data.spending(what: a.text("what"), period: a.choice("period", in: periodNames),
+                                per: a.choice("per", in: perNames), figure: a.choice("figure", in: spendingFigures.map(\.0)), context: ctx)
         },
         AskTool(name: AskToolName.income,
-                description: "Money that came in over a date range (pay, interest, other deposits), with spending and what was left over.",
-                parameters: [first, last], onDevice: true, progress: "Looking at money in and out") { a, data, ctx, _ in
-            data.income(from: a.text("from"), to: a.text("to"), context: ctx)
+                description: "Money that came in over a period (pay, interest, other deposits), with spending and what was left over.",
+                parameters: [period, per, .figure(incomeFigures)], onDevice: true, progress: "Looking at money in and out") { a, data, ctx, _ in
+            data.income(period: a.choice("period", in: periodNames), per: a.choice("per", in: perNames),
+                        figure: a.choice("figure", in: incomeFigures.map(\.0)), context: ctx)
         },
         AskTool(name: AskToolName.categoryBreakdown,
-                description: "Spending by category over a date range, biggest first, with each category's share of the total.",
-                parameters: [first, last], onDevice: false, progress: "Adding up your spending") { a, data, ctx, _ in
-            data.categoryBreakdown(from: a.text("from"), to: a.text("to"), context: ctx)
+                description: "Spending by category over a period, biggest first, with each category's share of the total.",
+                parameters: [period], onDevice: false, progress: "Adding up your spending") { a, data, ctx, _ in
+            data.categoryBreakdown(period: a.choice("period", in: periodNames), context: ctx)
         },
         AskTool(name: AskToolName.monthlyTotals,
                 description: "Spending per month for the last N months (the current month so far), on everything, a category or a kind of purchase, with the average, highest and lowest full month.",
                 parameters: [Parameter("what", .text, "What it was spent on, in the person's words; empty for all spending"),
-                             Parameter("months", .integer(1...24), "How many months, 1 to 24")],
+                             Parameter("months", .integer(1...24), "How many months, 1 to 24"), .figure(monthlyFigures)],
                 onDevice: false, progress: "Adding up your spending") { a, data, ctx, _ in
-            await data.monthlyTotals(what: a.text("what"), months: a.whole("months", 6, 1...24), context: ctx)
+            await data.monthlyTotals(what: a.text("what"), months: a.whole("months", 6, 1...24),
+                                     figure: a.choice("figure", in: monthlyFigures.map(\.0)), context: ctx)
         },
         AskTool(name: AskToolName.topMerchants,
-                description: "The stores and merchants the person spent the most at over a date range.",
-                parameters: [first, last, Parameter("limit", .integer(1...10), "How many merchants, 1 to 10")],
+                description: "The stores and merchants the person spent the most at over a period.",
+                parameters: [period, Parameter("limit", .integer(1...10), "How many merchants, 1 to 10")],
                 onDevice: true, progress: "Adding up your spending") { a, data, ctx, _ in
-            data.topMerchants(from: a.text("from"), to: a.text("to"), limit: a.whole("limit", 5, 1...10), context: ctx)
+            data.topMerchants(period: a.choice("period", in: periodNames), limit: a.whole("limit", 5, 1...10), context: ctx)
         },
         AskTool(name: AskToolName.merchantProfile,
-                description: "Everything about the person's spending at one store or merchant: total, purchases, average purchase, first and most recent purchase, this month and last month, and its category.",
-                parameters: [Parameter("name", .text, "The store or merchant's name")],
+                description: "Everything about the person's spending at one store: total, purchases, average, first and latest purchase, this and last month.",
+                parameters: [Parameter("name", .text, "The store or merchant's name"), .figure(merchantFigures)],
                 onDevice: false, progress: "Adding up your spending") { a, data, _, _ in
-            data.merchantProfile(name: a.text("name"))
+            data.merchantProfile(name: a.text("name"), figure: a.choice("figure", in: merchantFigures.map(\.0)))
         },
         AskTool(name: AskToolName.findTransactions,
-                description: "Finds and counts individual transactions by store or purchase words, category, amount and dates. Gives the count and the total.",
+                description: "Finds and counts individual transactions by words, category, amount and period. Gives the count and the total.",
                 parameters: [Parameter("words", .text, "Store or purchase words, lowercase; empty for none"),
                              Parameter("category", .text, "Category name; empty for any"),
-                             Parameter("minDollars", .number, "Smallest amount in dollars; omit for none", optional: true),
-                             Parameter("maxDollars", .number, "Largest amount in dollars; omit for none", optional: true),
-                             Parameter("from", .text, "First day, yyyy-mm-dd; empty for no limit"),
-                             Parameter("to", .text, "Last day, yyyy-mm-dd; empty for today")],
+                             Parameter("amount", .number, "An amount in dollars; omit for none", optional: true),
+                             Parameter("compare", .choice(compareNames),
+                                       "How to read the amount: over, under, about (within 10%) or exactly; omit for exactly", optional: true),
+                             Parameter("period", .choice(periodNames),
+                                       "The period: use allTime unless the person named a period. " + Self.periodAbout),
+                             .figure(findFigures)],
                 onDevice: true, progress: "Adding up your spending") { a, data, ctx, _ in
-            await data.findTransactions(words: a.text("words"), category: a.text("category"), minCents: a.dollars("minDollars"),
-                                        maxCents: a.dollars("maxDollars"), from: a.text("from"), to: a.text("to"), context: ctx)
+            await data.findTransactions(words: a.text("words"), category: a.text("category"), amount: a.dollars("amount"),
+                                        compare: a.choice("compare", in: compareNames), period: a.choice("period", in: periodNames),
+                                        figure: a.choice("figure", in: findFigures.map(\.0)), context: ctx)
         },
         AskTool(name: AskToolName.budgetStatus,
                 description: "The person's budget for a month: plan, spent, projected, free to spend and each category's status.",
-                parameters: [Parameter("month", .text, "Month as yyyy-mm")],
+                parameters: [Parameter("month", .choice(monthNames), "thisMonth or lastMonth"), .figure(budgetFigures)],
                 onDevice: true, progress: "Checking your budget") { a, data, ctx, _ in
-            data.budgetStatus(month: a.text("month"), context: ctx)
+            data.budgetStatus(month: a.choice("month", in: monthNames), figure: a.choice("figure", in: budgetFigures.map(\.0)), context: ctx)
         },
         AskTool(name: AskToolName.cashFlow,
                 description: "Income, spending and what was left over for each of the last N months (the current month so far), and in total.",
-                parameters: [Parameter("months", .integer(1...12), "How many months, 1 to 12")],
+                parameters: [Parameter("months", .integer(1...12), "How many months, 1 to 12"), .figure(cashFlowFigures)],
                 onDevice: false, progress: "Looking at money in and out") { a, data, _, _ in
-            data.cashFlow(months: a.whole("months", 6, 1...12))
+            data.cashFlow(months: a.whole("months", 6, 1...12), figure: a.choice("figure", in: cashFlowFigures.map(\.0)))
         },
         AskTool(name: AskToolName.recurring,
                 description: "Bills, subscriptions, card payments and expected paychecks coming up in the next N days.",
-                parameters: [Parameter("upcomingDays", .integer(1...60), "Days ahead, 1 to 60")],
-                onDevice: true, progress: "Looking at your bills") { a, data, _, _ in
-            data.recurring(upcomingDays: a.whole("upcomingDays", 30, 1...60))
+                parameters: [Parameter("window", .choice(windowNames), "How far ahead: next7Days, next30Days or next60Days; the default is next30Days"),
+                             .figure(recurringFigures)],
+                onDevice: true, progress: "Looking at your bills") { a, data, ctx, _ in
+            data.recurring(window: a.choice("window", in: windowNames), figure: a.choice("figure", in: recurringFigures.map(\.0)), context: ctx)
         },
         AskTool(name: AskToolName.subscriptions,
-                description: "Every subscription and recurring bill the app tracks, with each one's usual amount, how often it comes, and what they come to per month.",
-                parameters: [], onDevice: false, progress: "Looking at your bills") { _, data, _, _ in
-            data.subscriptions()
+                description: "Every subscription and recurring bill, with each one's usual amount, how often it comes, and the monthly total.",
+                parameters: [Parameter("name", .text, "One service's name, for a question about one; empty for all", optional: true),
+                             .figure(subscriptionsFigures)],
+                onDevice: false, progress: "Looking at your bills") { a, data, ctx, _ in
+            data.subscriptions(name: a.text("name"), figure: a.choice("figure", in: subscriptionsFigures.map(\.0)), context: ctx)
         },
         AskTool(name: AskToolName.accounts, description: "Current balances by account type and total net worth.",
-                parameters: [], onDevice: true, progress: "Reading your balances") { _, data, _, _ in
-            data.accounts()
+                parameters: [Parameter("account", .text, "One account's name or kind, such as checking, savings, 401k or credit card; empty for all",
+                                       optional: true),
+                             .figure(accountsFigures)],
+                onDevice: true, progress: "Reading your balances") { a, data, ctx, _ in
+            data.accounts(account: a.text("account"), figure: a.choice("figure", in: accountsFigures.map(\.0)), context: ctx)
         },
         AskTool(name: AskToolName.netWorth,
                 description: "Net worth at the start and end of a range, the change, and the lowest and highest values.",
-                parameters: [Parameter("range", .choice(["1W", "1M", "3M", "6M", "1Y", "all"]), "Range")],
+                parameters: [Parameter("range", .choice(["1W", "1M", "3M", "6M", "1Y", "all"]), "Range: 1W, 1M, 3M, 6M, 1Y or all"),
+                             .figure(netWorthFigures)],
                 onDevice: true, progress: "Reading your balances") { a, data, _, _ in
-            data.netWorth(range: a.text("range").isEmpty ? "1M" : a.text("range"))
+            data.netWorth(range: a.text("range").isEmpty ? "1M" : a.text("range"), figure: a.choice("figure", in: netWorthFigures.map(\.0)))
         },
         AskTool(name: AskToolName.investments,
                 description: "The investment accounts: total value, change over the last 30 days, allocation by type and the biggest holdings.",
-                parameters: [], onDevice: false, progress: "Reading your balances") { _, data, _, _ in
-            data.investments()
+                parameters: [.figure(investmentFigures)], onDevice: false, progress: "Reading your balances") { a, data, _, _ in
+            data.investments(figure: a.choice("figure", in: investmentFigures.map(\.0)))
         },
         AskTool(name: AskToolName.showChart,
-                description: "Shows the person a chart of spending, income, net worth or investments. Use when they ask to see, chart, plot, compare or track something over time.",
-                parameters: [Parameter("subject", .choice(["spending", "income", "net worth", "investments"]), "What to chart"),
-                             Parameter("by", .choice(["month", "week", "day", "category", "merchant"]), "Split by"),
-                             Parameter("period", .choice(AskData.chartPeriods), "Period"),
+                description: "Shows a chart of spending, income, net worth or investments. Use when the person asks to see, chart, plot, compare or track something over time.",
+                parameters: [Parameter("subject", .choice(["spending", "income", "net worth", "investments"]), "spending, income, net worth or investments"),
+                             Parameter("by", .choice(["month", "week", "day", "category", "merchant"]), "month, week, day, category or merchant"),
+                             Parameter("period", .choice(AskData.chartPeriods), AskData.chartPeriods.joined(separator: ", ")),
                              Parameter("category", .text, "Category id or name; empty for all"),
                              Parameter("merchant", .text, "Merchant name; empty for all"),
                              Parameter("title", .text, "Short title, under 6 words")],
@@ -251,22 +304,22 @@ extension AskTool {
                              category: a.text("category"), merchant: a.text("merchant"), title: a.text("title"))
         },
         AskTool(name: AskToolName.exportData,
-                description: "Makes a CSV or Excel file of the person's transactions, accounts, holdings, investment activity, net worth or bills, filtered by words, category, account, investment and dates. The app shows the file under the answer for them to save or share; the tool says how many rows it holds and their total.",
-                parameters: [Parameter("what", .text, "What to export: transactions, accounts, holdings, investment activity, net worth, bills, or everything"),
-                             Parameter("format", .choice(["csv", "excel"]), "File format"),
+                description: "Makes a CSV or Excel file of transactions, accounts, holdings, investment activity, net worth or bills, with optional filters. The app shows the file under the answer; the tool gives its row count and total.",
+                parameters: [Parameter("what", .text, "transactions, accounts, holdings, investment activity, net worth, bills, or everything"),
+                             Parameter("format", .choice(["csv", "excel"]), "File format: csv or excel"),
                              Parameter("words", .text, "Store or purchase words, lowercase; empty for none"),
                              Parameter("category", .text, "Category name; empty for any"),
-                             Parameter("account", .text, "Account name, last 4 digits or kind like checking or credit card; empty for all accounts"),
+                             Parameter("account", .text, "Account name, last 4 digits or kind (checking); empty for all"),
                              Parameter("investment", .text, "Ticker or fund name; empty for none"),
-                             Parameter("from", .text, "First day, yyyy-mm-dd; empty unless the person named dates"),
-                             Parameter("to", .text, "Last day, yyyy-mm-dd; empty unless the person named dates")],
+                             Parameter("from", .text, "First day, yyyy-mm-dd; empty if none named"),
+                             Parameter("to", .text, "Last day, yyyy-mm-dd; empty if none named")],
                 onDevice: true, progress: "Making your file") { a, data, ctx, _ in
             await data.export(what: a.text("what"), format: a.text("format"), words: a.text("words"), category: a.text("category"),
                               account: a.text("account"), investment: a.text("investment"), from: a.text("from"), to: a.text("to"),
                               context: ctx)
         },
         AskTool(name: AskToolName.calculate,
-                description: "Exact arithmetic on figures from tool results: + - * / and parentheses, for example (1240.50 - 980.25) / 3. Use it for every difference, sum, average, percentage or per-month figure.",
+                description: "Exact arithmetic on figures from tool results: + - * / and parentheses, e.g. (a - b) / 3 with the figures in place of a and b. Use it for every difference, sum, average, percentage or per-month figure.",
                 parameters: [Parameter("expression", .text, "The arithmetic, using figures tools returned")],
                 onDevice: false, progress: "Doing the math") { a, _, _, known in
             calculate(a.text("expression"), known: known)

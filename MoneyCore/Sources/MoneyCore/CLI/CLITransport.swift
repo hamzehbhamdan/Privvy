@@ -146,7 +146,7 @@ public final class CLIServerTransport: Sendable {
         var live: [CLIConnectionID: Live] = [:]
     }
 
-    /// How long a connection may wait between requests before the app closes it, and its chat with it.
+    /// How long a connection may wait between requests before the app closes it.
     public static let idleTimeout: Duration = .seconds(600)
 
     /// `readTimeout` bounds each request frame, including the wait for it (so it's also the idle timeout);

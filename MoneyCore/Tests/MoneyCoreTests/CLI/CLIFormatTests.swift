@@ -251,7 +251,7 @@ struct CLIFormatTests {
         #expect(table("networth").contains("+$13,456.00"))
         #expect(table("cashflow").contains("-$200.00"))
         #expect(table("investments").contains("VTI"))
-        #expect(table("settings").contains("Save questions  On"))
+        #expect(!table("settings").contains("Save questions"))
         let answer = table("answer")
         #expect(answer.hasPrefix("You spent $900.00 on Dining in November.\nThat is up.\n"))
         #expect(answer.contains("What about October?"))
@@ -267,20 +267,16 @@ struct CLIFormatTests {
         #expect(!summary.contains("Budget left") && !summary.contains("Spent this month"))
     }
 
-    /// An answer that offers a file says how to save it; with the files saved, the table doesn't say it again.
-    @Test func answerOffersFilesWithSave() {
+    /// Answers carry no files, so the table never mentions `--save`, even when an older app still lists exports.
+    @Test func answerNeverMentionsSave() {
         let one = CLIFormat.render(CLISamples.payloads.first { $0.type == "answer" }!.payload, as: .table, locale: Self.en)
-        #expect(one.contains("This answer offers a file; run again with --save DIR to save it.\n  - Dining (csv)"))
-        #expect(!one.contains("Exports available in Finances"))
+        #expect(!one.contains("--save") && !one.contains("This answer offers"))
+        #expect(!one.contains("Dining (csv)"))
         let two = CLIFormat.render(.answer(CLIAnswer(
             demo: false, question: "q", answer: "a", answeredBy: "computed", sources: [], followUps: [],
             exports: [CLIExportNote(title: "Dining", format: "csv"), CLIExportNote(title: "Groceries", format: "excel")],
             files: [], note: nil)), as: .table, locale: Self.en)
-        #expect(two.contains("This answer offers files; run again with --save DIR to save them."))
-        let none = CLIFormat.render(.answer(CLIAnswer(
-            demo: false, question: "q", answer: "a", answeredBy: "computed", sources: [], followUps: [], exports: [],
-            files: [], note: nil)), as: .table, locale: Self.en)
-        #expect(!none.contains("--save"))
+        #expect(!two.contains("--save") && !two.contains("This answer offers"))
     }
 
     @Test func helpAnswerSaysSo() {
@@ -572,7 +568,6 @@ struct CLIFormatFitTests {
             "3 matched from Dec 1, 2025 to Dec 9: spending $12,465.67, income $3,000.00.",
             "12 matched from Dec 1 to Dec 9: spending $980.00, income $3,000.00.",
             "Over 3 months, since Sep 9: +$13,456.00 ($110,000.00 to $123,456.00)",
-            "This answer offers a file; run again with --save DIR to save it.",
         ]
         let natural = Self.render(payload, width: nil)
         let joined = Self.render(payload, width: 61).replacingOccurrences(of: "\n", with: " ")

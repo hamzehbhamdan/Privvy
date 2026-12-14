@@ -34,25 +34,18 @@ final class AppModel {
     private let realMatcher = MerchantMatcher(persistent: true)
     private let demoMatcher = MerchantMatcher(persistent: false)
     var merchantMatcher: MerchantMatcher { isDemo ? demoMatcher : realMatcher }
-    /// Ask's past chats. The demo's stay in memory, apart from the real ones.
-    private let realAskHistory = AskHistory(persistent: true)
-    private let demoAskHistory = AskHistory(persistent: false)
-    var askHistory: AskHistory { isDemo ? demoAskHistory : realAskHistory }
+    /// Chats an earlier Ask saved. Settings offers to delete them while they're there; the demo never touches them.
+    let oldChats = OldChats()
 
-    /// Settings: keep Ask's chats or not. Off deletes the saved ones. Can't change during a demo, which mustn't
-    /// touch real data.
-    var keepsAskHistory: Bool {
-        get { realAskHistory.enabled }
-        set {
-            guard !isDemo else { return }
-            realAskHistory.enabled = newValue
-            demoAskHistory.enabled = newValue
-        }
+    /// Ask's questions, on the numbers as they are now and the place lists the person has saved. Ask builds them
+    /// again when it opens, when the numbers change and when a list changes.
+    func questions() async -> Questions {
+        let ins = insights, matcher = merchantMatcher
+        let saved = await matcher.reviewedPhrases()
+        return Questions(data: AskData(insights: ins, matcher: matcher),
+                         savedLists: saved.map { (phrase: $0.key, title: $0.title) })
     }
 
-    func clearAskHistory() {
-        askHistory.removeAll()
-    }
     private(set) var needsModelMerchants: [String] = []
     /// Low-confidence model guesses waiting for a human (spec 8.2). Not applied.
     private(set) var aiReview: [MerchantMapping] = []
@@ -431,6 +424,18 @@ final class AppModel {
             budgetCache[month] = snap
         }
     }
+
+    // MARK: How you ask
+
+    nonisolated static let askModeKey = "askMode"
+
+    /// Settings: how the person asks. Pick a question until they choose to type.
+    var askMode: AskMode = AskMode(rawValue: AppProfile.defaults.string(forKey: AppModel.askModeKey) ?? "") ?? .pick {
+        didSet { AppProfile.defaults.set(askMode.rawValue, forKey: Self.askModeKey) }
+    }
+
+    /// Whether Ask shows its field: typing is chosen and Apple Intelligence can read the question.
+    var typingAvailable: Bool { askMode == .type && AIAvailability.isAvailable }
 
     // MARK: Widgets
 
@@ -1163,7 +1168,7 @@ final class AppModel {
         // The price cache is shared with the real profile (public closes only): the sync test profile leaves it.
         if !AppProfile.isSyncTest { await PriceHistory.shared.clear() }
         await realMatcher.removeAll()
-        realAskHistory.removeAll()
+        oldChats.delete()
         let defaults = AppProfile.defaults
         defaults.removeObject(forKey: Self.dismissedSuggestionsKey)
         defaults.removeObject(forKey: LedgerPipeline.versionKey)
@@ -1192,4 +1197,9 @@ final class AppModel {
             if toast == current { toast = nil }
         }
     }
+}
+
+/// How the person asks: by picking a question, or by typing one (needs Apple Intelligence).
+enum AskMode: String {
+    case pick, type
 }

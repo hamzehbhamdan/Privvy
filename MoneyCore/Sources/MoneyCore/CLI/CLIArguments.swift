@@ -49,8 +49,6 @@ public struct CLIInvocation: Equatable, Sendable {
     public var args: CLIArgs
     public var output: CLIOutput
     public var testProfile: Bool
-    /// The folder given to `--save`. It stays with the tool and never goes to the app.
-    public var saveDir: String?
     public var installTo: String?
     /// `--no-color`: tables in plain text even on a colour terminal.
     public var noColor: Bool
@@ -61,10 +59,10 @@ public struct CLIInvocation: Equatable, Sendable {
     public var isBare: Bool
 
     public init(command: CLICommand, args: CLIArgs = CLIArgs(), output: CLIOutput = .table, testProfile: Bool = false,
-                saveDir: String? = nil, installTo: String? = nil, noColor: Bool = false, look: CLILook? = nil,
+                installTo: String? = nil, noColor: Bool = false, look: CLILook? = nil,
                 isBare: Bool = false) {
         self.command = command; self.args = args; self.output = output; self.testProfile = testProfile
-        self.saveDir = saveDir; self.installTo = installTo; self.noColor = noColor; self.look = look
+        self.installTo = installTo; self.noColor = noColor; self.look = look
         self.isBare = isBare
     }
 }
@@ -99,7 +97,7 @@ public enum CLIArgumentParser {
         case "networth", "investments": return ["--history": .value]
         case "cashflow": return ["--months": .value]
         case "accounts": return ["--all": .flag]
-        case "ask", "chat": return ["--engine": .value, "--save": .value]
+        case "ask", "chat": return ["--engine": .value]
         case "install": return ["--to": .value]
         default: return [:]
         }
@@ -151,6 +149,10 @@ public enum CLIArgumentParser {
         if wantsVersion { return CLIInvocation(command: .version) }
 
         let name = command?.name ?? "summary"
+        // Answers carry no files, so `--save` has nothing to save. Only after a lone `--` is it a word of the question.
+        if name == "ask" || name == "chat", scanned.contains("--save") {
+            throw CLIUsageError("Ask answers don't offer files any more, so --save was removed.")
+        }
         let allowed = options(for: name).merging(globalFlags) { a, _ in a }
         var seen = Set<String>()
         var flags = Set<String>()
@@ -222,7 +224,7 @@ public enum CLIArgumentParser {
                     throw CLIUsageError(unknown: "settings command", word, candidates: ["set"])
                 }
                 guard positionals.count == 3 else {
-                    throw CLIUsageError("`settings set` needs exactly KEY VALUE, like: finances settings set cli.save-questions on")
+                    throw CLIUsageError("`settings set` needs exactly KEY VALUE, like: finances settings set cli.unlock-for 1h")
                 }
                 inv.command = .settingsSet
                 args.key = positionals[1]
@@ -243,7 +245,6 @@ public enum CLIArgumentParser {
         }
 
         inv.args = args
-        inv.saveDir = values["--save"]
         inv.installTo = name == "install" ? values["--to"] : nil
         return inv
     }
@@ -304,8 +305,6 @@ public enum CLIArgumentParser {
             }
             args.engine = v
         }
-        // `--save DIR` asks the app for the export files; the folder itself stays here.
-        if values["--save"] != nil { args.wantFiles = true }
     }
 
     private static func dollars(_ text: String?, flag: String) throws(CLIUsageError) -> Int64? {

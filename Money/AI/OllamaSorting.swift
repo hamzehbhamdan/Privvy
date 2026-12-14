@@ -24,7 +24,7 @@ enum OllamaSorting {
     }
 
     private static func ask(_ model: String, system: String, prompt: String, format: JSONValue) async -> JSONValue? {
-        let options = OllamaClient.ChatOptions(temperature: 0, contextTokens: 8_192, think: await noThinking(model), timeout: 240)
+        let options = OllamaClient.ChatOptions(temperature: 0, contextTokens: OllamaClient.ChatOptions.sharedContextTokens, think: await noThinking(model), timeout: 240)
         let reply = try? await OllamaClient().chat(
             model: model, messages: [.init(role: .system, content: system), .init(role: .user, content: prompt)],
             format: format, options: options)

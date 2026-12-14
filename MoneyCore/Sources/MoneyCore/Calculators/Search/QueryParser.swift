@@ -4,6 +4,13 @@ import Foundation
 /// Used when Apple Intelligence is unavailable, and as the quick path for short queries.
 public enum QueryParser {
     public static func parse(_ input: String, today: DayKey, categories: [Category]) -> TransactionQuery {
+        read(input, today: today, categories: categories).query
+    }
+
+    /// `parse`, and whether its amount was a bare one ("$40", no "over", "under" or range), which it reads as a span
+    /// of dollars. Ask reads a bare amount with the model's own comparison instead.
+    static func read(_ input: String, today: DayKey, categories: [Category]) -> (query: TransactionQuery, bareAmount: Bool) {
+        var bare = false
         var s = " " + input.lowercased().replacingOccurrences(of: "\u{2019}", with: "'") + " "
         var q = TransactionQuery()
 
@@ -28,6 +35,7 @@ public enum QueryParser {
            let m = take(#"(?:\$(\d[\d,]*(?:\.\d{1,2})?)|\b(\d[\d,]*(?:\.\d{1,2})?)\s*(?:dollars|bucks|usd)\b)"#, in: &s) {
             let text = m[1].isEmpty ? m[2] : m[1]
             if let c = cents(text) {
+                bare = true
                 q.minCents = c
                 q.maxCents = text.contains(".") ? c : c + 99
             }
@@ -50,7 +58,7 @@ public enum QueryParser {
             .map(String.init)
             .filter { !stopwords.contains($0) }
         q.text = words.joined(separator: " ")
-        return q
+        return (q, bare)
     }
 
     // MARK: Periods

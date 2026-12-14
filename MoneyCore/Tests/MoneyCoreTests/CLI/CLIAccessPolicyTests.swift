@@ -241,9 +241,9 @@ struct CLIAccessPolicyTests {
         let t0 = ContinuousClock.now
         var policy = Self.policy(.h1)
         policy.recordUnlock(at: t0, source: .cli)
-        policy.update(settings: CLISettingsModel(access: .read, unlockFor: .h1, lockAfter: .h1, saveQuestions: true),
+        policy.update(settings: CLISettingsModel(access: .read, unlockFor: .h1, lockAfter: .h1),
                       now: t0)
-        #expect(policy.settings.saveQuestions)
+        #expect(policy.settings.lockAfter == .h1)
         #expect(policy.unlockedUntil(now: t0) == t0.advanced(by: .seconds(3_600)))
         #expect(policy.decide(.summary, now: t0) == .allow)
     }
@@ -322,7 +322,7 @@ struct CLIAccessPolicyTests {
         var policy = Self.policy(.h24)
         policy.recordUnlock(at: t0, source: .window)
         let g0 = policy.generation
-        policy.update(settings: CLISettingsModel(access: .read, unlockFor: .h24, lockAfter: .m30, saveQuestions: true),
+        policy.update(settings: CLISettingsModel(access: .read, unlockFor: .h24, lockAfter: .m30),
                       now: t0)
         policy.update(settings: Self.read(.h8), now: t0.advanced(by: .seconds(60)))    // shorter, still open
         policy.update(settings: Self.read(.d7), now: t0.advanced(by: .seconds(120)))   // longer, never extended

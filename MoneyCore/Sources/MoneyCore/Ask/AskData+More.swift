@@ -28,8 +28,8 @@ extension AskData {
 
     /// Spending by category over a range, biggest first, each with its share of the total. Same classified rows as
     /// the Spending screens (`spendingByCategory`, `totalSpending`).
-    func categoryBreakdown(from: String, to: String, context ctx: AskContext = .init()) -> AskResult {
-        let r = dates(from, to, ctx)
+    func categoryBreakdown(period: String = "", context ctx: AskContext = .init()) -> AskResult {
+        let r = dates(period: period, ctx)
         let when = r.phrase(today: today)
         let total = insights.summary.totalSpending(range: r)
         let rows = insights.summary.spendingByCategory(range: r).filter { $0.value > 0 }
@@ -63,7 +63,7 @@ extension AskData {
 
     /// Spending per month for the last `months` months (the current one marked "so far"), on everything, a category,
     /// or a phrase like "coffee". Phrases keep `spending()`'s honesty: a guessed list says so and can be reviewed.
-    func monthlyTotals(what: String, months: Int, context ctx: AskContext = .init()) async -> AskResult {
+    func monthlyTotals(what: String, months: Int, figure: String = "", context ctx: AskContext = .init()) async -> AskResult {
         let n = min(max(months, 1), 24)
         let current = today.monthKey
         guard let firstData = insights.summary.rows.map(\.txn.day).min()?.monthKey else {
@@ -120,6 +120,15 @@ extension AskData {
                                                      reviewed: found?.match.reviewed ?? false) })
         }
 
+        // Average, highest and lowest are of the full months; "latest" is the current month so far.
+        let headline: AskHeadline? = switch figureChoice(figure, from: AskTool.monthlyFigures) {
+        case "average": complete.isEmpty ? nil : .money(complete.reduce(Cents(0)) { $0 + $1.cents } / Cents(complete.count), "a month on average")
+        case "latest": values.last.flatMap { $0.partial ? .money($0.cents, "spent this month so far") : nil }
+        case "highest": complete.map(\.cents).max().map { .money($0, "in the highest month") }
+        case "lowest": complete.map(\.cents).min().map { .money($0, "in the lowest month") }
+        default: nil
+        }
+
         // Nothing at all: a plain sentence, never "$0" read as a measured fact when the places are only a guess.
         if values.allSatisfy({ $0.cents == 0 }) {
             let sentence: String
@@ -131,6 +140,7 @@ extension AskData {
             return AskResult(tool: AskToolName.monthlyTotals, source: source(nil, []),
                              detail: "No spending\(on) \(span). Answer: \(sentence)", sentence: sentence, range: whole,
                              verbatim: phrase != nil, guess: phrase != nil && !certain ? name : nil)
+                .leading(with: phrase != nil && !certain ? nil : headline, figure: figure)
         }
 
         let lines = values.map { "- \(monthLabel($0.month)): \(money($0.cents))" }
@@ -168,13 +178,14 @@ extension AskData {
         return AskResult(tool: AskToolName.monthlyTotals, source: source(value, figures + [total]),
                          detail: "Spending\(on) by month, \(span) (\(whole.start.iso) to \(whole.end.iso)): \(monthly). \(facts)\(detailPlaces) Answer: \(answer)",
                          sentence: sentence, range: whole, verbatim: phrase != nil, guess: phrase != nil && !certain ? name : nil)
+            .leading(with: headline, figure: figure)
     }
 
     // MARK: One merchant
 
     /// What the person has spent at one merchant, found by name the way the Merchants list finds it (names are
     /// normalized by `MerchantNormalizer`, then `MerchantDirectory.search`). The biggest spender wins a tie.
-    func merchantProfile(name: String) -> AskResult {
+    func merchantProfile(name: String, figure: String = "") -> AskResult {
         let typed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !typed.isEmpty else { return bad(AskToolName.merchantProfile, "name is empty") }
         let rows = insights.countedRows
@@ -223,18 +234,28 @@ extension AskData {
             + "This month so far it's \(money(now.spendingCents)), and last month \(money(last.spendingCents)). "
             + "Your purchases there are \(span). It's filed under \(category).\(alsoMatched)"
         let detail = "\(m.name) (category \(category)), all time: \(money(m.spendingCents)) spent across \(purchases); average purchase \(money(average)); first purchase \(firstMonth.title); most recent purchase \(lastMonth.title); this month so far \(money(now.spendingCents)) (\(count(now.count, "purchase"))); last month \(money(last.spendingCents)) (\(count(last.count, "purchase"))).\(alsoMatched) Answer: You've spent \(money(m.spendingCents)) at \(m.name) in all, across \(purchases), \(money(average)) on average; \(money(now.spendingCents)) this month so far and \(money(last.spendingCents)) last month."
+        let headline: AskHeadline? = switch figureChoice(figure, from: AskTool.merchantFigures) {
+        case "total": .money(m.spendingCents, "spent in all")
+        case "thisMonth": .money(now.spendingCents, "spent this month so far")
+        case "lastMonth": .money(last.spendingCents, "spent last month")
+        case "average": .money(average, "average purchase")
+        default: nil
+        }
         return AskResult(tool: AskToolName.merchantProfile,
                          source: AskSource(icon: "storefront", title: m.name, detail: "All time · \(purchases)",
                                            value: money(m.spendingCents),
                                            figures: [m.spendingCents, average, now.spendingCents, last.spendingCents]),
-                         detail: detail, sentence: sentence)
+                         detail: detail, sentence: sentence).leading(with: headline, figure: figure)
     }
 
     // MARK: Subscriptions and bills
 
     /// The recurring charges the app tracks (`Insights.bills`): subscriptions first, then other bills, each with its
     /// usual amount and how often. The monthly figure is `Cadence.monthlyCents`, the same conversion budgets use.
-    func subscriptions() -> AskResult {
+    /// `name`: a service or several, else the tracked streams whose names the question contains as whole words. A
+    /// service found decides the headline, whatever `figure` says: its charge, or with several their monthly amounts
+    /// added up. A `name` that matches no tracked stream gets no headline.
+    func subscriptions(name: String = "", figure: String = "", context ctx: AskContext = .init()) -> AskResult {
         let active = insights.bills.filter { $0.isActive && $0.direction == .outflow }
         guard !active.isEmpty else {
             let sentence = "I haven't found any subscriptions or recurring bills yet."
@@ -271,20 +292,85 @@ extension AskData {
                 + bills.prefix(8).map { "- \(row($0))" }.joined(separator: "\n")
         }
         sentence += "\nIn all that's about \(money(all)) a month."
+        // A year is twelve of the months the app already added up.
+        let found = namedStreams(name, question: ctx.question, among: active)
+        let foundMonthly = found.reduce(Cents(0)) { $0 + monthly($1) }
+        let headline: AskHeadline? = if found.count == 1, let one = found.first {
+            .money(one.typicalCents, "\(often(one.cadence)) for \(one.merchant)")
+        } else if found.count > 1 {
+            .money(foundMonthly, "a month for \(list(found.map(\.merchant)))")
+        } else if !name.trimmingCharacters(in: .whitespaces).isEmpty {
+            nil
+        } else {
+            switch figureChoice(figure, from: AskTool.subscriptionsFigures) {
+            case "perMonth": .money(subsTotal, "a month in subscriptions")
+            case "perYear": .money(subsTotal * 12, "a year in subscriptions")
+            case "billsPerMonth": .money(billsTotal, "a month in other bills")
+            case "allPerMonth": .money(all, "a month in subscriptions and bills")
+            default: nil
+            }
+        }
         return AskResult(tool: AskToolName.subscriptions,
                          source: AskSource(icon: "repeat", title: "Subscriptions and bills",
                                            detail: "\(count(subs.count, "subscription")) · \(count(bills.count, "bill"))",
                                            value: money(all),
                                            figures: [subsTotal, billsTotal, all]
-                                               + (subs + bills).prefix(30).flatMap { [$0.typicalCents, monthly($0)] }),
-                         detail: detail, sentence: sentence)
+                                               + (subs + bills).prefix(30).flatMap { [$0.typicalCents, monthly($0)] }
+                                               + (found.count > 1 ? found.map(monthly) + [foundMonthly] : [])),
+                         detail: detail, sentence: sentence).leading(with: headline, figure: figure)
+    }
+
+    /// How often a charge comes, as it follows an amount: "a month", "every 2 weeks".
+    private func often(_ c: Cadence) -> String {
+        switch c {
+        case .weekly: "a week"
+        case .biweekly: "every 2 weeks"
+        case .semimonthly: "twice a month"
+        case .monthly: "a month"
+        case .quarterly: "a quarter"
+        case .yearly: "a year"
+        case .unknown: "each time"
+        }
+    }
+
+    /// The tracked streams a name, else the question, mentions: each merchant name as whole words, any case, in the
+    /// order written. A longer name hides a shorter one inside it. The name also finds a merchant when all its words
+    /// are words of the merchant's name ("spotify" finds "Spotify USA"); the question never does.
+    func namedStreams(_ name: String, question: String, among streams: [RecurringStream]) -> [RecurringStream] {
+        func mentioned(in words: String) -> [RecurringStream] {
+            let text = words.trimmingCharacters(in: .whitespaces)
+            guard !text.isEmpty else { return [] }
+            var picked: [(stream: RecurringStream, range: Range<String.Index>)] = []
+            for s in streams.sorted(by: { $0.merchant.count > $1.merchant.count }) {
+                let m = s.merchant.trimmingCharacters(in: .whitespaces)
+                guard m.count >= 2,
+                      let r = text.range(of: "(?<![\\p{L}\\p{N}])\(NSRegularExpression.escapedPattern(for: m))(?![\\p{L}\\p{N}])",
+                                         options: [.regularExpression, .caseInsensitive]),
+                      !picked.contains(where: { $0.range.overlaps(r) }) else { continue }
+                picked.append((s, r))
+            }
+            return picked.sorted { $0.range.lowerBound < $1.range.lowerBound }.map(\.stream)
+        }
+        func containing(allOf words: String) -> [RecurringStream] {
+            func tokens(_ text: String) -> Set<String> {
+                Set(text.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init))
+            }
+            let wanted = tokens(words)
+            guard !wanted.isEmpty else { return [] }
+            var seen = Set<String>()
+            return streams.filter { wanted.isSubset(of: tokens($0.merchant)) && seen.insert($0.merchant.lowercased()).inserted }
+        }
+        let byName = mentioned(in: name)
+        if !byName.isEmpty { return byName }
+        let byWords = containing(allOf: name)
+        return byWords.isEmpty ? mentioned(in: question) : byWords
     }
 
     // MARK: Cash flow
 
     /// Income, spending and what was left for each of the last `months` months (the current one so far). Same
     /// `cashFlow(range:)` that `income()` reads, so the two always agree.
-    func cashFlow(months: Int) -> AskResult {
+    func cashFlow(months: Int, figure: String = "") -> AskResult {
         let n = min(max(months, 1), 12)
         let current = today.monthKey
         let firstData = insights.summary.rows.map(\.txn.day).min()?.monthKey
@@ -314,6 +400,13 @@ extension AskData {
             ? "\(span.prefix(1).uppercased() + span.dropFirst()) you took in \(money(income)) and spent \(money(spending)), leaving \(money(net))."
             : "\(span.prefix(1).uppercased() + span.dropFirst()) you took in \(money(income)) and spent \(money(spending)), \(money(-net)) more than came in.")
             + perMonth
+        let monthCount = Cents(keys.count)
+        let headline: AskHeadline? = switch figureChoice(figure, from: AskTool.cashFlowFigures) {
+        case "leftAverage": .money(average, "a month left over on average", negative: "a month more went out than came in on average")
+        case "inAverage": .money(income / monthCount, "a month came in on average")
+        case "spentAverage": .money(spending / monthCount, "a month spent on average")
+        default: nil
+        }
         let sentence = "Money in and out \(span):\n" + flows.map { "- \(line($0))" }.joined(separator: "\n") + "\n" + answer
         return AskResult(tool: AskToolName.cashFlow,
                          source: AskSource(icon: "arrow.left.arrow.right", title: "Cash flow",
@@ -321,7 +414,7 @@ extension AskData {
                                            value: money(net, signed: true),
                                            figures: [income, spending, net, abs(average)] + flows.flatMap { [$0.flow.income, $0.flow.spending, abs($0.flow.net)] }),
                          detail: "Cash flow \(span) (\(whole.start.iso) to \(whole.end.iso)): \(flows.map(line).joined(separator: "; ")). Total in \(money(income)), spent \(money(spending)), \(net >= 0 ? "left over" : "over by") \(money(abs(net)))\(keys.count > 1 ? "; per month on average \(average >= 0 ? "left over" : "over by") \(money(abs(average)))" : ""). Answer: \(answer)",
-                         sentence: sentence, range: whole)
+                         sentence: sentence, range: whole).leading(with: headline, figure: figure)
     }
 
     // MARK: Investments
@@ -329,7 +422,7 @@ extension AskData {
     /// The Investments screen's numbers: total in the investment accounts that count toward net worth, the change
     /// since the earliest reading in the last 30 days (which includes money added or withdrawn), allocation by the
     /// security types brokers report, and the biggest holdings.
-    func investments() -> AskResult {
+    func investments(figure: String = "") -> AskResult {
         let ledger = insights.ledger
         let counted = ledger.accounts.filter { $0.kind == .investment && $0.includeInNetWorth }
         guard !counted.isEmpty else {
@@ -348,6 +441,7 @@ extension AskData {
         var changeText = ""
         var changeSentence = ""
         var figures: [Cents] = [total]
+        var change: Cents?
         let days = insights.netWorthDays
         if let asOf = InvestmentSummary.latestValueDay(days) {
             changeText = " The latest value on file is from \(asOf.shortTitle), so there's no recent change to report."
@@ -358,19 +452,25 @@ extension AskData {
                let was = base.investmentsCents {
                 let delta = nowValue - was
                 figures.append(delta)
+                change = delta
                 let dir = delta >= 0 ? "up" : "down"
                 changeText = " Since \(base.day.shortTitle) the value is \(dir) \(money(abs(delta))); that includes money you added or withdrew, not only market moves."
                 changeSentence = " It's \(dir) \(money(abs(delta))) since \(base.day.shortTitle), which includes any money you added or withdrew."
             }
         }
 
+        let headline: AskHeadline? = switch figureChoice(figure, from: AskTool.investmentFigures) {
+        case "total": .money(total, "invested in all")
+        case "change": change.map { .money($0, "change in the last 30 days", negative: "down in the last 30 days") }
+        default: nil
+        }
         guard !held.isEmpty else {
             let sentence = "Your \(accountsText) hold \(money(total)). No individual holdings are reported.\(changeSentence)"
             return AskResult(tool: AskToolName.investments,
                              source: AskSource(icon: "chart.line.uptrend.xyaxis", title: "Investments", detail: accountsText,
                                                value: money(total), figures: figures),
                              detail: "Investments: \(money(total)) across \(accountsText); no holdings reported.\(changeText) Answer: \(sentence)",
-                             sentence: sentence)
+                             sentence: sentence).leading(with: headline, figure: figure)
         }
 
         // Allocation by type, the screen's grouping.
@@ -400,6 +500,6 @@ extension AskData {
                          source: AskSource(icon: "chart.line.uptrend.xyaxis", title: "Investments",
                                            detail: "\(accountsText) · \(count(held.count, "holding"))", value: money(total), figures: figures),
                          detail: "Investments: \(money(total)) across \(accountsText), \(count(held.count, "holding")).\(changeText) Allocation of the holdings by type: \(allocation). Top holdings: \(topText.joined(separator: "; ")). Answer: \(answer)",
-                         sentence: sentence)
+                         sentence: sentence).leading(with: headline, figure: figure)
     }
 }

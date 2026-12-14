@@ -117,17 +117,16 @@ struct CLIInlineScreenTests {
         #expect(s.frame(width: 80, color: false).lines.count == 3 + 1 + 1)
     }
 
-    @Test func pickerShowsItsFourRowsInsteadOfTheMenu() {
+    @Test func pickerShowsItsThreeRowsInsteadOfTheMenu() {
         var s = CLIInlineScreen()
         type(&s, "/se")
         s.picker = picker()
         let f = s.frame(width: 80, color: false)
-        #expect(f.lines.count == 3 + 4 + 1)
+        #expect(f.lines.count == 3 + 3 + 1)
         #expect(f.lines[3].contains("Access"))
         #expect(f.lines[3].hasPrefix("❯"))
         #expect(f.lines[4].contains("CLI unlock lasts"))
         #expect(f.lines[5].contains("Lock Finances after"))
-        #expect(f.lines[6].contains("Save CLI questions"))
         for line in f.lines { #expect(w(line) <= 80) }
     }
 

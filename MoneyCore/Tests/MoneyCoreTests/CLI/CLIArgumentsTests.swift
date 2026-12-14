@@ -19,7 +19,7 @@ struct CLIArgumentsTests {
         #expect(inv.args == CLIArgs())
         #expect(inv.output == .table)
         #expect(!inv.testProfile)
-        #expect(inv.saveDir == nil && inv.installTo == nil)
+        #expect(inv.installTo == nil)
     }
 
     @Test func onlyGlobalFlagsStillSummary() throws {
@@ -34,7 +34,7 @@ struct CLIArgumentsTests {
         (["budget"], .budget), (["bills"], .bills), (["networth"], .networth), (["cashflow"], .cashflow),
         (["investments"], .investments), (["status"], .status), (["unlock"], .unlock), (["lock"], .lock),
         (["ask", "how much?"], .ask), (["chat"], .chat), (["settings"], .settings),
-        (["settings", "set", "cli.save-questions", "on"], .settingsSet), (["install"], .install),
+        (["settings", "set", "cli.unlock-for", "24h"], .settingsSet), (["install"], .install),
         (["help"], .help(topic: nil)), (["help", "tx"], .help(topic: "tx")),
         (["help", "privacy"], .help(topic: "privacy")), (["help", "exit-codes"], .help(topic: "exit-codes")),
         (["help", "json"], .help(topic: "json")), (["version"], .version),
@@ -106,18 +106,31 @@ struct CLIArgumentsTests {
         #expect(install.args.to == nil)
     }
 
-    @Test func askJoinsWordsAndKeepsSaveDirOutOfArgs() throws {
+    @Test func askJoinsWords() throws {
         let a = try parse("ask", "how", "much", "did", "I", "spend")
         #expect(a.args.question == "how much did I spend")
         #expect(try parse("ask", "how much did I spend").args.question == "how much did I spend")
-        let saved = try parse("ask", "--save", "/tmp/out", "food?", "--engine", "ollama")
-        #expect(saved.args.question == "food?")
-        #expect(saved.args.engine == "ollama")
-        #expect(saved.args.wantFiles == true)
-        #expect(saved.saveDir == "/tmp/out")
-        #expect(try parse("chat", "--save", "/tmp/x").args.wantFiles == true)
+        let engine = try parse("ask", "food?", "--engine", "ollama")
+        #expect(engine.args.question == "food?")
+        #expect(engine.args.engine == "ollama")
         #expect(try parse("ask", "q").args.wantFiles == nil)
         #expect(try parse("ask", "--", "-5", "dollars").args.question == "-5 dollars")
+    }
+
+    /// `--save` is gone: answers carry no files. It is a usage error on ask and chat, with or without a folder, and
+    /// only after a lone `--` is it a word of the question.
+    @Test func saveIsRefusedOnAskAndChat() throws {
+        let line = "Ask answers don't offer files any more, so --save was removed."
+        for argv in [["ask", "--save", "/tmp/out", "food?"], ["ask", "food?", "--save", "/tmp/out"], ["ask", "--save"],
+                     ["chat", "--save", "/tmp/x"], ["chat", "--save"], ["ask", "--save", "/tmp/out", "food?", "--engine", "ollama"]] {
+            #expect(usageMessage(argv) == line, "\(argv)")
+        }
+        let asked = try parse("ask", "--", "--save")
+        #expect(asked.args.question == "--save")
+        #expect(asked.args.wantFiles == nil)
+        #expect(try parse("ask", "how", "--", "--save", "x").args.question == "how --save x")
+        // Not an ask or chat: it's an option that command doesn't have.
+        #expect(usageMessage("tx", "--save", "/tmp")?.contains("Unknown option `--save` for `tx`") == true)
     }
 
     @Test func csvOnlyForListCommands() throws {
@@ -151,7 +164,7 @@ struct CLIArgumentsTests {
 
     @Test func missingValueErrors() {
         for argv in [["tx", "-n"], ["tx", "--category"], ["tx", "--min"], ["spending", "--by"], ["cashflow", "--months"],
-                     ["install", "--to"], ["ask", "--save"], ["tx", "--category", "--json"]] {
+                     ["install", "--to"], ["ask", "--engine"], ["tx", "--category", "--json"]] {
             #expect(usageMessage(argv)?.contains("needs a value") == true, "\(argv)")
         }
     }
@@ -212,7 +225,6 @@ struct CLIArgumentsTests {
             #expect(CLIHelp.text(topic: name).contains("finances"), "\(name)")
         }
         #expect(CLIHelp.text(topic: "privacy").contains("Terminal scrollback and your shell history"))
-        #expect(CLIHelp.text(topic: "privacy").contains("aren't encrypted"))
         #expect(CLIHelp.text(topic: "privacy").contains("any program or AI agent running as you"))
         for code in 0...7 { #expect(CLIHelp.text(topic: "exit-codes").contains("  \(code)  ")) }
         let json = CLIHelp.text(topic: "json")

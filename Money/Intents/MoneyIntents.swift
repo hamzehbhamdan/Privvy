@@ -188,7 +188,7 @@ struct SpendingOnIntent: AppIntent {
         let ins = try await IntentAnswers.insights(app)
         let range = period.range(today: ins.today)
         let data = AskData(insights: ins, matcher: app.merchantMatcher)
-        let r = await data.spending(what: subject.id, from: range.start.iso, to: range.end.iso, context: AskContext(range: range))
+        let r = await data.spending(what: subject.id, context: AskContext(range: range))
         let cents = AnswerCheck.amounts(in: r.source?.value ?? "").first ?? 0
         let said = r.spoken
         return .result(value: Double(cents) / 100, dialog: "\(said)")
@@ -267,6 +267,8 @@ struct BudgetStatusIntent: AppIntent {
 
 // MARK: - Ask
 
+/// The question is asked as Ask's field asks it (`AskTyping`), only while typing is on: Apple Intelligence picks which
+/// of the questions it is, and code answers. Nothing is kept: no chat, no history, no log of the words.
 struct AskMoneyIntent: AppIntent {
     static let title: LocalizedStringResource = "Ask Finances"
     static let description = IntentDescription("Ask a question about your spending, budget, bills, balances or net worth.")
@@ -279,9 +281,16 @@ struct AskMoneyIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
-        let ins = try await IntentAnswers.insights(app)
-        let answer = await AskEngine(apple: AppleAskModel()).ask(question, insights: ins, matcher: app.merchantMatcher)
-        let text = AskAnswer.spoken(answer)
+        // Only the lock gate: it throws while Finances is locked. The answer is worked out from `app.questions()` below.
+        _ = try await IntentAnswers.insights(app)
+        let text: String
+        if let reply = AskTyping.notAsked(app) {
+            // Typing off, or Apple Intelligence unavailable: said as it is, with no questions built.
+            text = reply
+        } else {
+            let qs = await app.questions()
+            text = await AskTyping.ask(question.trimmingCharacters(in: .whitespacesAndNewlines), qs).spoken(qs)
+        }
         return .result(value: text, dialog: "\(text)")
     }
 }

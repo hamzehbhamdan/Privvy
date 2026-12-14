@@ -7,7 +7,12 @@ import Observation
 @MainActor @Observable
 public final class OllamaHold {
     /// What needs the model right now.
-    public enum Holder: Hashable, Sendable { case ask, sorting, cli }
+    public enum Holder: Hashable, Sendable {
+        /// Sorting the merchants again, or the sort after a sync.
+        case sorting
+        /// Picking the places for a list.
+        case lists
+    }
 
     public enum Status: Equatable, Sendable {
         /// Not checked yet this launch.
@@ -54,7 +59,6 @@ public final class OllamaHold {
 
     /// `holder` is done with the model. When nothing else needs it, it's unloaded.
     public func release(_ holder: Holder) {
-        OllamaAsk.trace("release \(holder) (held: \(holders.map { "\($0)" }.sorted()))")
         guard holders.remove(holder) != nil, holders.isEmpty else { return }
         Task { await stop() }
     }
@@ -117,7 +121,6 @@ public final class OllamaHold {
 
     /// Unloads the model Finances loaded, unless something needs it again by then.
     public func stop() async {
-        OllamaAsk.trace("stop: unloading \(loadedByUs ?? "nothing")")
         guard let m = loadedByUs, holders.isEmpty else { return }
         loadedByUs = nil
         unloading = m

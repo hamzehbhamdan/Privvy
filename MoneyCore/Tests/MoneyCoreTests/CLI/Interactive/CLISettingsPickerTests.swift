@@ -4,20 +4,18 @@ import Testing
 
 @Suite("CLI settings picker")
 struct CLISettingsPickerTests {
-    private func settings(access: String = "read", unlockFor: String = "24h", lockAfter: String = "5m",
-                          saveQuestions: Bool = true) -> CLISettings {
-        CLISettings(access: access, unlockFor: unlockFor, lockAfter: lockAfter, saveQuestions: saveQuestions)
+    private func settings(access: String = "read", unlockFor: String = "24h", lockAfter: String = "5m") -> CLISettings {
+        CLISettings(access: access, unlockFor: unlockFor, lockAfter: lockAfter, saveQuestions: false)
     }
 
     @Test func labelsAndChoices() {
         let p = CLISettingsPicker(settings())
         #expect(CLISettingsPicker.Row.allCases.map { p.label($0) }
-            == ["Access", "CLI unlock lasts", "Lock Finances after", "Save CLI questions"])
+            == ["Access", "CLI unlock lasts", "Lock Finances after"])
         #expect(p.choices(.access) == ["read", "off"])
         #expect(CLISettingsPicker(settings(access: "off")).choices(.access) == ["off"])
         #expect(p.choices(.unlockFor) == ["5m", "1h", "8h", "24h", "7d", "14d", "off"])
         #expect(p.choices(.lockAfter) == ["1m", "5m", "15m", "30m", "1h"])
-        #expect(p.choices(.saveQuestions) == ["on", "off"])
     }
 
     @Test func valuesInWords() {
@@ -25,11 +23,9 @@ struct CLISettingsPickerTests {
         #expect(p.value(.access) == "Read only")
         #expect(p.value(.unlockFor) == "24 hours")
         #expect(p.value(.lockAfter) == "5 minutes")
-        #expect(p.value(.saveQuestions) == "On")
-        let off = CLISettingsPicker(settings(access: "off", unlockFor: "off", saveQuestions: false))
+        let off = CLISettingsPicker(settings(access: "off", unlockFor: "off"))
         #expect(off.value(.access) == "Off")
         #expect(off.value(.unlockFor) == "Off")
-        #expect(off.value(.saveQuestions) == "Off")
     }
 
     @Test func rowsMoveAndClamp() {
@@ -39,11 +35,10 @@ struct CLISettingsPickerTests {
         #expect(p.handle(.down) == .moved)
         #expect(p.row == .unlockFor)
         #expect(p.handle(.down) == .moved)
-        #expect(p.handle(.down) == .moved)
-        #expect(p.row == .saveQuestions)
+        #expect(p.row == .lockAfter)
         #expect(p.handle(.down) == .none)
         #expect(p.handle(.up) == .moved)
-        #expect(p.row == .lockAfter)
+        #expect(p.row == .unlockFor)
     }
 
     @Test func startRow() {
@@ -89,10 +84,6 @@ struct CLISettingsPickerTests {
         var l = CLISettingsPicker(settings(), row: .lockAfter)
         _ = l.handle(.left)
         #expect(l.handle(.enter) == .save(key: "app.lock-after", value: "1m"))
-
-        var s = CLISettingsPicker(settings(), row: .saveQuestions)
-        _ = s.handle(.right)
-        #expect(s.handle(.enter) == .save(key: "cli.save-questions", value: "off"))
     }
 
     @Test func pendingChoiceStaysWhenMovingAway() {

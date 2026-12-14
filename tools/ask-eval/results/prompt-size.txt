@@ -1,0 +1,7 @@
+Apple Intelligence context size: 8192 tokens
+Apple A (10 tools): instructions 544 tokens (1828 chars), tool definitions 1692 tokens (5456 chars of name, description and JSON schema), total 2236 tokens
+Apple B (oracle tools, subset of 96): total tokens median 687, min 408, max 1358, mean 683; tools per question mean 1.0
+Apple D (skill picker): instructions 258 tokens + output schema 118 tokens
+Ollama A (17 tools): instructions 2598 chars, tool JSON 8004 chars; 2489 prompt tokens before the question (llama3.1:8b, cold; a bare 'hi' is 11)
+Ollama B (oracle tools + calculate, subset): prompt tokens median 749, min 501, max 1544, mean 773 (15 distinct tool sets)
+Ollama D (skill picker): 209 prompt tokens before the question (plus a JSON-schema format)

@@ -104,12 +104,11 @@ public struct CLISettingsModel: Sendable, Equatable {
     public var access: CLIAccessLevel
     public var unlockFor: CLIUnlockDuration
     public var lockAfter: AppLockAfter
-    public var saveQuestions: Bool
 
-    /// The defaults: access off, a 24-hour unlock, lock after 5 minutes away, CLI questions not saved.
+    /// The defaults: access off, a 24-hour unlock, lock after 5 minutes away.
     public init(access: CLIAccessLevel = .off, unlockFor: CLIUnlockDuration = .default,
-                lockAfter: AppLockAfter = .default, saveQuestions: Bool = false) {
-        self.access = access; self.unlockFor = unlockFor; self.lockAfter = lockAfter; self.saveQuestions = saveQuestions
+                lockAfter: AppLockAfter = .default) {
+        self.access = access; self.unlockFor = unlockFor; self.lockAfter = lockAfter
     }
 
     /// Fails closed:
@@ -133,36 +132,32 @@ public struct CLISettingsModel: Sendable, Equatable {
         return CLISettingsModel(
             access: CLIAccessLevel.selectable.contains(access) ? access : .off,
             unlockFor: unlock,
-            lockAfter: stored.lockAfter.flatMap(AppLockAfter.init(rawValue:)) ?? fallback.lockAfter,
-            saveQuestions: stored.saveQuestions ?? fallback.saveQuestions)
+            lockAfter: stored.lockAfter.flatMap(AppLockAfter.init(rawValue:)) ?? fallback.lockAfter)
     }
 
     /// Compact JSON with sorted keys, for example
-    /// `{"cli.access":"read","cli.saveQuestions":false,"cli.unlockFor":"24h","lock.after":"5m"}`.
+    /// `{"cli.access":"read","cli.unlockFor":"24h","lock.after":"5m"}`.
     public func save(to store: any CLISettingsStore) throws {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         try store.write(try encoder.encode(Stored(self)))
     }
 
-    /// The stored form: the four raw values. Each field decodes on its own, so one bad field doesn't spoil the rest,
+    /// The stored form: the three raw values. Each field decodes on its own, so one bad field doesn't spoil the rest,
     /// and a value of the wrong JSON type (such as `1` for the Bool) counts as bad.
     private struct Stored: Codable {
         var access: String?
         var unlockFor: String?
         var lockAfter: String?
-        var saveQuestions: Bool?
 
         enum CodingKeys: String, CodingKey {
             case access = "cli.access", unlockFor = "cli.unlockFor", lockAfter = "lock.after"
-            case saveQuestions = "cli.saveQuestions"
         }
 
         init(_ model: CLISettingsModel) {
             access = model.access.rawValue
             unlockFor = model.unlockFor.rawValue
             lockAfter = model.lockAfter.rawValue
-            saveQuestions = model.saveQuestions
         }
 
         init(from decoder: any Decoder) throws {
@@ -170,7 +165,6 @@ public struct CLISettingsModel: Sendable, Equatable {
             access = try? c.decode(String.self, forKey: .access)
             unlockFor = try? c.decode(String.self, forKey: .unlockFor)
             lockAfter = try? c.decode(String.self, forKey: .lockAfter)
-            saveQuestions = try? c.decode(Bool.self, forKey: .saveQuestions)
         }
     }
 }
@@ -216,7 +210,6 @@ public enum CLISettingParseError: Error, Sendable, Equatable {
 public enum CLISettingChange: Sendable, Equatable {
     case unlockFor(CLIUnlockDuration)
     case lockAfter(AppLockAfter)
-    case saveQuestions(Bool)
     case access(CLIAccessLevel)
 
     /// The CLI's keys and values, matched exactly (no case folding or trimming).
@@ -229,12 +222,6 @@ public enum CLISettingChange: Sendable, Equatable {
         case "app.lock-after":
             guard let after = AppLockAfter(rawValue: value) else { throw bad }
             return .lockAfter(after)
-        case "cli.save-questions":
-            switch value {
-            case "on": return .saveQuestions(true)
-            case "off": return .saveQuestions(false)
-            default: throw bad
-            }
         case "cli.access":
             switch CLIAccessLevel(rawValue: value) {
             case .off: return .access(.off)
@@ -251,7 +238,6 @@ public enum CLISettingChange: Sendable, Equatable {
         switch self {
         case .unlockFor(let duration): out.unlockFor = duration
         case .lockAfter(let after): out.lockAfter = after
-        case .saveQuestions(let save): out.saveQuestions = save
         case .access(let level): out.access = level
         }
         return out
@@ -264,8 +250,6 @@ public enum CLISettingChange: Sendable, Equatable {
         case .unlockFor(.off): "turn off Touch ID for the command line"
         case .unlockFor(let duration): "change how long the CLI stays unlocked to \(duration.label)"
         case .lockAfter(let after): "change how long Finances waits before locking to \(after.label)"
-        case .saveQuestions(true): "save CLI questions to Ask history"
-        case .saveQuestions(false): "stop saving CLI questions to Ask history"
         case .access(.off): "turn off command-line access"
         case .access(.read): "turn on read-only command-line access"
         case .access(.readWrite): "turn on read-and-write command-line access"
@@ -273,12 +257,11 @@ public enum CLISettingChange: Sendable, Equatable {
     }
 
     /// True when the change loosens nothing: a shorter (or the same) unlock, with Off the loosest; a
-    /// shorter (or the same) lock-after; saving off, or unchanged; a lower (or the same) access level.
+    /// shorter (or the same) lock-after; a lower (or the same) access level.
     public func isStricter(than settings: CLISettingsModel) -> Bool {
         switch self {
         case .unlockFor(let duration): (duration.seconds ?? .max) <= (settings.unlockFor.seconds ?? .max)
         case .lockAfter(let after): after.seconds <= settings.lockAfter.seconds
-        case .saveQuestions(let save): !save || settings.saveQuestions
         case .access(let level): level.rank <= settings.access.rank
         }
     }

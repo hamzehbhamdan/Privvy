@@ -7,9 +7,7 @@
 // - `lock` never starts Finances (as the one-shot `lock`); with Finances not running it's answered as already locked;
 // - `status` after every request, and as the keepalive when the session is idle (every few seconds while the status
 //   says Locked, so an unlock made elsewhere shows); neither ever starts Finances;
-// - after a lost connection the next question starts a new conversation, saying so once: that Finances restarted when
-//   it went away, or that the connection was lost when it may not have;
-// - a request stopped while Finances is still being reached never went out, and leaves the conversation as it was;
+// - a request stopped while Finances is still being reached never went out;
 // - a request too long to send (a long paste) is refused before anything goes out, and the connection is kept.
 // Pure: the engine performs the effects and reports back what happened, including each new connection.
 import Foundation
@@ -22,8 +20,6 @@ public struct CLISessionFlow: Equatable, Sendable {
         case send(CLIRequest, mayLaunch: Bool)
         /// Write the cancel frame for the request on the wire.
         case sendCancel
-        /// A line for the session to show before the answer.
-        case note(String)
         /// The person's request is over.
         case finished(Outcome)
     }
@@ -64,30 +60,12 @@ public struct CLISessionFlow: Equatable, Sendable {
         case none, status, user(CLIRequest)
     }
 
-    /// The note owed to the next question.
-    private enum Note: Equatable, Sendable {
-        case lost, restarted
-
-        var text: String { self == .restarted ? CLISessionText.restartedNote : CLISessionText.lostNote }
-    }
-
     /// The one request out and not yet answered.
     private var wire: Wire = .none
     /// The person's request, waiting for the session's `status` on the wire.
     private var queued: CLIRequest?
     /// The cancel frame went out for the person's request on the wire.
     private var stopping = false
-    /// The next question starts a new conversation.
-    private var newChat = true
-    /// What the next question says about the conversation starting over.
-    private var noteDue: Note?
-    /// `/new` was typed: the next question starts over by choice, so it says nothing about why.
-    private var chosenNew = false
-    /// Finances has answered something this session.
-    private var heard = false
-    /// The engine has a connection. A request put on the wire without one waits for `connected`, and a question's note
-    /// is said then.
-    private var linked = false
 
     public init() {}
 
@@ -117,11 +95,8 @@ public struct CLISessionFlow: Equatable, Sendable {
         // `unlock` and `settings set` always may ask for Touch ID; `unlock` under Off answers at once without it.
         let prompts = op == .unlock || op == .settingsSet
         let request = CLIRequest(v: CLICodec.version, op: op, interactive: prompts, args: args)
-        // Checked as it would go out at its longest (a question may carry the new-conversation flag; the Touch ID
-        // resend only turns `interactive` on), so a request that passes here can always be framed.
-        var longest = request
-        if op == .ask { longest.args.newChat = true }
-        guard CLICodec.fits(longest) else {
+        // The Touch ID resend only turns `interactive` on, so a request that passes here can always be framed.
+        guard CLICodec.fits(request) else {
             let message = op == .ask ? CLISessionText.questionTooLong : CLISessionText.commandTooLong
             return [.finished(.failed(CLIError(kind: .usage, message: message)))]
         }
@@ -145,13 +120,6 @@ public struct CLISessionFlow: Equatable, Sendable {
         guard isUserOnWire, !stopping else { return [] }
         stopping = true
         return [.sendCancel]
-    }
-
-    /// The next question starts a new conversation.
-    public mutating func newConversation() {
-        newChat = true
-        noteDue = nil
-        chosenNew = true
     }
 
     // MARK: The session's own status
@@ -189,17 +157,7 @@ public struct CLISessionFlow: Equatable, Sendable {
         }
     }
 
-    /// The engine made a new connection, for the request on the wire. `fresh`: nothing was listening at first, so the
-    /// Finances it reached started since the last one. A question waiting for it says its note now.
-    public mutating func connected(fresh: Bool) -> [Effect] {
-        linked = true
-        if fresh, heard, !chosenNew { noteDue = .restarted }
-        guard case .user(let request) = wire, request.op == .ask else { return [] }
-        return goingOut()
-    }
-
-    /// The request on the wire failed: Finances couldn't be reached, or the connection broke (report that with
-    /// `connectionLost` first).
+    /// The request on the wire failed: Finances couldn't be reached, or the connection broke.
     public mutating func failed(_ error: CLIError) -> [Effect] {
         switch wire {
         case .none:
@@ -208,8 +166,7 @@ public struct CLISessionFlow: Equatable, Sendable {
             wire = .none
             problem = error
             return sendQueued()
-        case .user(let request):
-            unsent(request)
+        case .user:
             return end(.failed(error))
         }
     }
@@ -218,34 +175,22 @@ public struct CLISessionFlow: Equatable, Sendable {
     public mutating func notRunning() -> [Effect] {
         running = false
         problem = nil
-        if noteDue == .lost { noteDue = .restarted }   // it went away after all
         switch wire {
         case .none:
             return []
         case .status:
             wire = .none
             return sendQueued()
-        case .user(let request):
-            unsent(request)
+        case .user:
             return end(.notRunning)
         }
     }
 
     /// The person's request was stopped before it went out, while Finances was still being reached.
     public mutating func notSent() -> [Effect] {
-        guard case .user(let request) = wire else { return [] }
-        unsent(request)
+        guard case .user = wire else { return [] }
         wire = .none
         return [finish(.stopped)]
-    }
-
-    /// The connection closed: the app's conversation went with it. `appClosed`: Finances' side closed it (it quit or
-    /// restarted); otherwise it broke here (no answer in time, an answer that couldn't be read).
-    public mutating func connectionLost(appClosed: Bool) {
-        linked = false
-        newChat = true
-        guard heard, !chosenNew else { return }
-        if appClosed || noteDue == .restarted { noteDue = .restarted } else { noteDue = .lost }
     }
 
     private mutating func sendQueued() -> [Effect] {
@@ -254,29 +199,10 @@ public struct CLISessionFlow: Equatable, Sendable {
         return putOnWire(request)
     }
 
-    /// Sends the person's request. A question learns here whether it starts a new conversation; its note is said as
-    /// it goes out, now if there's a connection, else once `connected`.
+    /// Sends the person's request.
     private mutating func putOnWire(_ request: CLIRequest) -> [Effect] {
-        var request = request
-        if request.op == .ask {
-            if newChat { request.args.newChat = true }
-            newChat = false
-        }
         wire = .user(request)
-        let note = request.op == .ask && linked ? goingOut() : []
-        return note + [.send(request, mayLaunch: Self.mayLaunch(request))]
-    }
-
-    /// A question is going out: the note it owes, once.
-    private mutating func goingOut() -> [Effect] {
-        defer { noteDue = nil; chosenNew = false }
-        guard let note = noteDue, !chosenNew else { return [] }
-        return [.note(note.text)]
-    }
-
-    /// The person's request never reached the app: a question it was to start a conversation leaves that to the next.
-    private mutating func unsent(_ request: CLIRequest) {
-        if request.op == .ask, request.args.newChat == true { newChat = true }
+        return [.send(request, mayLaunch: Self.mayLaunch(request))]
     }
 
     /// The person's request is over; the status follows, as after every request.
@@ -292,7 +218,6 @@ public struct CLISessionFlow: Equatable, Sendable {
     }
 
     private mutating func answered() {
-        heard = true
         running = true
         problem = nil
     }

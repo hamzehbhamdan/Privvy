@@ -33,7 +33,7 @@ public struct AskReview: Sendable, Hashable, Identifiable, Codable {
     public var id: String { phrase }
 }
 
-/// A file Ask offers under an answer. Only the request is kept, in the chat and its history: the file itself is
+/// A file Ask offers under an answer. Only the request is kept: the file itself is
 /// made when the person saves or shares it, from the numbers as they are then.
 public struct AskExport: Sendable, Hashable, Codable, Identifiable {
     public var id = UUID()
@@ -42,8 +42,51 @@ public struct AskExport: Sendable, Hashable, Codable, Identifiable {
     public var title: String
 }
 
-/// One tool result: `detail` goes to the model, `source` is shown under the answer, `sentence` is the answer
-/// written straight from the numbers (used offline, and whenever the model's wording can't be trusted).
+/// The one figure a result leads with (the old chat chose it with a `figure` argument; the tests still do).
+public struct AskHeadline: Sendable, Equatable {
+    /// Two headlines are the same figure when their value and label match; the words for below zero follow from the label.
+    public static func == (a: AskHeadline, b: AskHeadline) -> Bool { a.value == b.value && a.label == b.label }
+
+    public enum Value: Sendable, Equatable { case money(Cents), count(Int) }
+    public var value: Value
+    /// As it reads in a sentence: "free to spend", "spent so far".
+    public var label: String
+    /// For an amount that can fall below zero: how it reads then, with its direction in words ("more than is free to
+    /// spend"), so the answer never starts with a minus sign. The value itself keeps its sign.
+    public var negative: String?
+
+    public init(_ value: Value, _ label: String, negative: String? = nil) {
+        self.value = value; self.label = label; self.negative = negative
+    }
+    static func money(_ cents: Cents, _ label: String, negative: String? = nil) -> AskHeadline {
+        AskHeadline(.money(cents), label, negative: negative)
+    }
+    static func count(_ n: Int, _ label: String) -> AskHeadline { AskHeadline(.count(n), label) }
+
+    /// True when the value is below zero and has its own words for that.
+    var isBelowZero: Bool {
+        if case .money(let c) = value, c < 0, negative != nil { return true }
+        return false
+    }
+
+    /// The value as the app writes it: money as money, a count as a plain number. Below zero (with words for it) the
+    /// amount alone: "$395.99", not "-$395.99".
+    var text: String {
+        switch value {
+        case .money(let c): MoneyFormat.string(isBelowZero ? -c : c)
+        case .count(let n): n.formatted()
+        }
+    }
+
+    /// The label that goes with `text`.
+    var shownLabel: String { isBelowZero ? negative ?? label : label }
+
+    /// "$787.72 free to spend": how a sentence starts.
+    var phrase: String { "\(text) \(shownLabel)" }
+}
+
+/// One lookup's result: `sentence` is the answer written straight from the numbers, `source` is shown under it, and
+/// `detail` is the longer text the old chat gave its model (the chat is gone).
 public struct AskResult: Sendable, Identifiable, Equatable {
     public var id = UUID()
     public var tool: String
@@ -54,31 +97,59 @@ public struct AskResult: Sendable, Identifiable, Equatable {
     public var chart: AskChart? = nil
     /// The dates the result covers, so a follow-up ("what about Starbucks?") can keep them.
     public var range: DayRange? = nil
-    /// Shown as written, never reworded by the model: what it says about how sure it is matters.
+    /// Shown as written, never reworded: what it says about how sure it is matters.
     public var verbatim = false
     /// When which places count is the app's guess (no reviewed list): the phrase as it reads in a sentence ("coffee").
     public var guess: String? = nil
     /// A file to offer under the answer (exportData only).
     public var export: AskExport? = nil
+    /// The figure to answer with; nil when none was chosen, or the tool can't give it.
+    public var headline: AskHeadline? = nil
+    /// The sentence without its headline lead; nil when no lead was put on (then `sentence` is the body).
+    public var body: String? = nil
+    /// The `figure` asked for, as written (empty when none was); nil when no headline was put on. When a named account
+    /// or service set the headline, this is still the word asked, not the item.
+    public var figure: String? = nil
 
-    /// The tool refused the call (a bad argument): the model hears why, the person never does.
+    /// The result with its headline first: in the sentence ("$787.72 free to spend."), and as the detail's first line.
+    /// The headline's amount joins the source's figures, so an answer that states it passes the made-up-figure check.
+    ///
+    /// A guess about which places count keeps its headline (the eval reads it) but is never put in front of the
+    /// caveat: its sentence and detail still open with how unsure it is. (A guess that found nothing is given none.)
+    func leading(with h: AskHeadline?, figure: String? = nil) -> AskResult {
+        guard let h, !isError else { return self }
+        var r = self
+        r.headline = h
+        r.body = sentence
+        r.figure = figure
+        if guess == nil {
+            r.sentence = "\(h.phrase). " + sentence
+            r.detail = (h.isBelowZero ? "Headline: \(h.phrase).\n" : "Headline: \(h.label) \(h.text).\n") + detail
+        }
+        if case .money(let c) = h.value, r.source != nil, !(r.source?.figures.contains(c) ?? false) {
+            r.source?.figures.append(c)
+        }
+        return r
+    }
+
+    /// The lookup refused the call (a bad argument); the person never sees why.
     var isError: Bool { detail.hasPrefix("Error:") }
 
     /// How a guess about which places count (`guess`) points at its list, which the app shows under the answer. Only
-    /// these sentences point there, so `AskAnswer.textAlone` can say where places are chosen instead.
+    /// these sentences point there.
     static let reviewToMakeExact = "Review the list to make it exact."
     static let reviewToAddPlaces = "Review the list to add places."
     static let reviewBelow = "Review the list below to make it exact."
     static let pointers = [reviewToMakeExact, reviewToAddPlaces, reviewBelow]
 }
 
-/// What the tools know about the question beyond the model's arguments.
+/// What a lookup knows about the question beyond its arguments.
 public struct AskContext: Sendable {
     /// The question in the user's own words.
     public var question = ""
-    /// The dates the question names, or a follow-up carries over. They win over the model's dates.
+    /// The dates the question names, or a follow-up carries over. They win over the arguments' dates.
     public var range: DayRange?
-    /// The question before it in the chat, for "export those".
+    /// The question before it, for "export those".
     public var previous: String? = nil
 
     public init(question: String = "", range: DayRange? = nil, previous: String? = nil) {

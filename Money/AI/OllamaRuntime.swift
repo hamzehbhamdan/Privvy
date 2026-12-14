@@ -7,8 +7,8 @@ import AppKit
 
 /// The person's own Ollama model, on this Mac (Settings › Intelligence). Off unless they turn it on.
 ///
-/// The model only takes memory while something needs it: Ask from the first question until the chat closes, and a
-/// "sort again" or "check again" while it runs. Then it's unloaded. Finances opens Ollama when it isn't running and
+/// The model only takes memory while something needs it: a "sort again" or a list's "check again" while it runs.
+/// Then it's unloaded. Finances opens Ollama when it isn't running and
 /// leaves it in the menu bar (it ignores a request to quit, and uses little memory without a model loaded).
 /// Everything goes to 127.0.0.1 (`OllamaClient`), and models that run on Ollama's servers are never used.
 @MainActor @Observable
@@ -28,7 +28,7 @@ final class OllamaRuntime {
     }
     static let appBundleID = "com.electron.ollama"
     static let downloadURL = URL(string: "https://ollama.com/download")!
-    private static let enabledKey = "ollama.enabled", modelKey = "ollama.model", thinkKey = "ollama.think"
+    private static let enabledKey = "ollama.enabled", modelKey = "ollama.model"
 
     var enabled: Bool {
         didSet {
@@ -45,9 +45,6 @@ final class OllamaRuntime {
         }
     }
 
-    /// Let a model that can reason first do so before answering (slower).
-    var think: Bool { didSet { AppProfile.defaults.set(think, forKey: Self.thinkKey) } }
-
     /// What needs the model, the model Finances loaded, and the status.
     private let hold = OllamaHold()
     var status: Status { hold.status }
@@ -60,7 +57,6 @@ final class OllamaRuntime {
         let d = AppProfile.defaults
         enabled = d.bool(forKey: Self.enabledKey)
         model = d.string(forKey: Self.modelKey)
-        think = d.bool(forKey: Self.thinkKey)
         hold.afterUnload = { [weak self] in await self?.refresh() }
         #if os(macOS)
         // Quitting Finances frees the model at once instead of leaving it in memory for Ollama's 20 minutes.
@@ -82,12 +78,6 @@ final class OllamaRuntime {
 
     /// Models Finances can use: on this Mac, and able to call tools.
     var choices: [OllamaModel] { models.filter { !$0.isRemote && $0.supportsTools } }
-
-    /// What to send as `think`: only for models that can reason, and nil for the rest (Ollama refuses it there).
-    func thinking(forAnswers: Bool) -> Bool? {
-        guard current?.canThink == true else { return nil }
-        return forAnswers ? think : false
-    }
 
     /// Why a model can't be chosen, nil when it can.
     static func whyNot(_ m: OllamaModel) -> String? {
@@ -142,8 +132,6 @@ final class OllamaRuntime {
     @discardableResult
     func prepare(_ holder: Holder) async throws -> String {
         guard usable, let model else { throw OllamaError.notRunning }
-        OllamaAsk.trace("prepare \(holder)")
-        defer { OllamaAsk.trace("prepare done") }
         hold.hold(holder)
         try await startServer()
         if models.isEmpty || current == nil { models = (try? await client.models()) ?? models }
@@ -208,22 +196,4 @@ final class OllamaRuntime {
         URLSession.shared.dataTask(with: request) { _, _, _ in done.signal() }.resume()
         _ = done.wait(timeout: .now() + 1.5)
     }
-}
-
-extension OllamaRuntime {
-    /// The person's model for Ask, loaded on `holder`'s claim.
-    func asker(_ holder: Holder) -> OllamaAskModel { OllamaAskModel(runtime: self, holder: holder) }
-}
-
-/// The person's Ollama model as Ask uses it (`AskEngine`).
-struct OllamaAskModel: AskLocalModel {
-    let runtime: OllamaRuntime
-    let holder: OllamaRuntime.Holder
-
-    var usable: Bool { runtime.usable }
-    var name: String { runtime.engine.name }
-    func prepare() async throws -> (model: String, think: Bool?) {
-        (try await runtime.prepare(holder), runtime.thinking(forAnswers: true))
-    }
-    var client: any OllamaChatting { OllamaClient() }
 }

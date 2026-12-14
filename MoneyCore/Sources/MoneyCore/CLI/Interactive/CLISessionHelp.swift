@@ -1,6 +1,6 @@
 // What `/help <command>` shows in a session: that command's page as the session has it. A table command (and
 // `/status`, `/unlock`, `/lock`) keeps its one-shot page, typed as `/tx` and without the options a session refuses;
-// the session's own commands (`/settings`, `/new`, `/look`, `/help`, `/quit`) have pages of their own, for the look
+// the session's own commands (`/settings`, `/look`, `/help`, `/quit`) have pages of their own, for the look
 // they're asked in. No page is written for the one-shot tool and shown here as it is.
 import Foundation
 
@@ -35,19 +35,12 @@ extension CLISessionText {
     private static func ownPage(_ name: String, look: CLILook) -> String? {
         switch name {
         case "settings": settingsPage(look)
-        case "new":
-            """
-            Usage: /new
-
-            Starts a new conversation: the next question doesn't follow on from the
-            ones before it. What's on the screen stays.
-            """
         case "look":
             """
             Usage: /look
 
             \(look == .inline ? "Switches from Inline to Full screen." : "Switches from Full screen to Inline, like Claude Code.")
-            The conversation carries over, and the choice is saved: the next session
+            What's on the screen carries over, and the choice is saved: the next session
             opens the same way. For one look once, without saving it, start with
             `finances --look inline` or `finances --look full`.
             """
@@ -82,7 +75,6 @@ extension CLISessionText {
             ("Access", "Read only or Off. Off ends the session."),
             ("CLI unlock lasts", list(CLIUnlockDuration.allCases.map(\.title))),
             ("Lock Finances after", list(AppLockAfter.allCases.map(\.label))),
-            ("Save CLI questions", "On or Off: whether questions asked here go into Ask history"),
         ]
         let width = rows.map { CLIScreenText.width($0.0) }.max() ?? 0
         let table = rows.map { "  " + CLIScreenText.pad($0.0, to: width + 2) + $0.1 }

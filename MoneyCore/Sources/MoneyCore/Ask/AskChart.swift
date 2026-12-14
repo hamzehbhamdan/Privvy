@@ -176,7 +176,7 @@ extension AskData {
     }
 
     /// Top 7 plus "Other", largest first; zero and negative totals dropped.
-    private func ranked(_ pairs: [(String, Cents)]) -> [AskChart.Point] {
+    func ranked(_ pairs: [(String, Cents)]) -> [AskChart.Point] {
         let sorted = pairs.filter { $0.1 > 0 }.sorted { ($0.1, $1.0) > ($1.1, $0.0) }
         var out = sorted.prefix(7).map { AskChart.Point(label: $0.0, cents: $0.1) }
         let rest = sorted.dropFirst(7).reduce(Cents(0)) { $0 + $1.1 }
@@ -211,7 +211,7 @@ extension AskData {
         }
     }
 
-    private func valueChart(_ subject: ChartSubject, range: DayRange, monthly: Bool) -> AskChart {
+    func valueChart(_ subject: ChartSubject, range: DayRange, monthly: Bool) -> AskChart {
         let days = insights.netWorthDays.filter { range.contains($0.day) }.sorted { $0.day < $1.day }
         var points: [AskChart.Point] = days.compactMap { d in
             let cents = subject == .netWorth ? d.totalCents : d.investmentsCents

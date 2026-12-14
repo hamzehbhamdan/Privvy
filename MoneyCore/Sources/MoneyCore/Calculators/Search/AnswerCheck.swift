@@ -37,7 +37,8 @@ public enum AnswerCheck {
         }
     }
 
-    /// The figures in `answer` that match none of `known` (as written or rounded the way people round).
+    /// The figures in `answer` that match none of `known` (as written or rounded the way people round). A sum or a
+    /// difference of known figures is not known: the model is told to use `calculate` for those, so the app does the sum.
     public static func unsupported(in answer: String, known: [Cents]) -> [Cents] {
         let figures = known.map { abs($0) }
         return written(in: answer).filter { w in
@@ -88,6 +89,36 @@ public enum AnswerCheck {
     /// Whether `answer` mentions `figure`, exactly or rounded.
     public static func mentions(_ answer: String, _ figure: Cents) -> Bool {
         written(in: answer).contains { abs($0.cents - abs(figure)) <= $0.tolerance }
+    }
+
+    /// Whether `answer` states a headline. Money is matched by its amount without a sign ("$40" for a fall of $40,
+    /// and "$0" or "$0.00" for nothing). A count is matched as the whole number in digits, or as a word from one to
+    /// twenty.
+    public static func mentions(_ answer: String, _ headline: AskHeadline) -> Bool {
+        switch headline.value {
+        case .money(let cents): return mentions(answer, cents)
+        case .count(let n): return mentionsCount(answer, n)
+        }
+    }
+
+    private static let numberWords = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
+                                      "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen",
+                                      "nineteen", "twenty"]
+
+    private static func mentionsCount(_ answer: String, _ n: Int) -> Bool {
+        let n = abs(n)
+        // The digits, not part of a longer number, a decimal or an amount ("13", "3.5", "$3").
+        let digits = n.formatted(.number.grouping(.never))
+        let grouped = n.formatted(.number.grouping(.automatic))
+        for shown in Set([digits, grouped]) {
+            let pattern = #"(?<![\d$.,])"# + NSRegularExpression.escapedPattern(for: shown) + #"(?![\d]|[.,]\d)"#
+            if answer.range(of: pattern, options: .regularExpression) != nil { return true }
+        }
+        if (1...20).contains(n) {
+            let word = numberWords[n - 1]
+            return answer.range(of: #"(?<![A-Za-z$-])"# + word + #"(?![A-Za-z])"#, options: [.regularExpression, .caseInsensitive]) != nil
+        }
+        return false
     }
 }
 

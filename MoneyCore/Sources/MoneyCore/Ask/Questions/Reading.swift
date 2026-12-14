@@ -1,0 +1,100 @@
+import Foundation
+
+/// A period the question names, with the words that say it ("last month", "this year", "in March").
+public struct Period: Sendable, Hashable {
+    public var range: DayRange
+    public var words: String
+    public init(range: DayRange, words: String) {
+        self.range = range
+        self.words = words
+    }
+}
+
+/// One thing a question is about: a category, a store, or a list of places a word names ("coffee").
+public enum Thing: Sendable, Hashable {
+    case category(CategoryID)
+    case store(String)
+    case list(phrase: String, title: String)
+}
+
+/// An account as the question names it: a kind ("checking", "cards") or one by name.
+public struct AccountPick: Sendable, Hashable {
+    public var label: String
+    public var cents: Cents
+    public var kind: String
+    public init(label: String, cents: Cents, kind: String) {
+        self.label = label
+        self.cents = cents
+        self.kind = kind
+    }
+}
+
+/// Everything code read from a question's words. The answers read only this, never the words.
+public struct Reading: Sendable, Hashable {
+    public var period: Period?
+    public var things: [Thing] = []
+    public var loose: [CategoryID] = []
+    public var accounts: [AccountPick] = []
+    public var streams: [RecurringStream] = []
+    public var amount: Cents?
+    /// monthPair: 0 or 2.
+    public var months: [MonthKey] = []
+    /// The one span the question names (what the prototype read as `span`).
+    public var span: NetWorthRange?
+    /// netWorthChange may name 2, in the order named; with one or none named it holds `span` alone.
+    public var spans: [NetWorthRange] = []
+    public var days: Int?
+    public var month: MonthKey?
+    // What the prototype's answers read from the words, now part of the reading:
+    /// spendAverage, incomeAverage: the months to average over. cashFlow: the span of months it names.
+    public var overMonths: Int?
+    /// cardPayment, payFrom: credit cards named, by account name.
+    public var cards: [String] = []
+    /// payFrom: "together", "combined", "both", "total".
+    public var together = false
+    /// payFrom: "payment" or "card bill" with a card named.
+    public var cardPaymentsOnly = false
+    /// Typed only: lines to say before the answer (freelance and essentials).
+    public var notes: [String] = []
+    public var appleFilled: [String] = []
+
+    public init() {}
+}
+
+/// The places an answer by a list counted, so the screen can show them and open the list to change it.
+public struct PlacesUsed: Sendable, Equatable {
+    /// "Coffee".
+    public var title: String
+    /// Counted, biggest first, with their spending in the answer's period.
+    public var places: [MerchantCandidate]
+    /// True when the person saved this list. Until then the places are the AI's picks.
+    public var checked: Bool
+    /// What the place list screen opens.
+    public var review: AskReview
+
+    public init(title: String, places: [MerchantCandidate], checked: Bool, review: AskReview) {
+        self.title = title
+        self.places = places
+        self.checked = checked
+        self.review = review
+    }
+}
+
+/// What an answer says: the title Apple checks (`description`), the text, and every figure in it.
+public struct QuestionAnswer: Sendable, Equatable {
+    public var description: String
+    public var text: String
+    public var figures: [Cents]
+    /// One for each list of places the answer is by, in the sentence's order. Empty when it's by none.
+    public var places: [PlacesUsed]
+    /// Set when the answer reads better with a chart (see `Questions.chart`).
+    public var chart: AskChart?
+
+    public init(description: String, text: String, figures: [Cents], places: [PlacesUsed] = [], chart: AskChart? = nil) {
+        self.description = description
+        self.text = text
+        self.figures = figures
+        self.places = places
+        self.chart = chart
+    }
+}

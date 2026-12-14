@@ -1,0 +1,1500 @@
+[
+ {
+  "interpretation": "Total spending this month",
+  "key": "spendTotal:0",
+  "question": "How much did I spend this month?",
+  "text": "You spent $2,671.29 this month, across 18 purchases. Most went to Household ($1,929.12), Shopping ($407.82), Groceries ($145.83).",
+  "type": "spendTotal"
+ },
+ {
+  "interpretation": "Total spending in November",
+  "key": "spendTotal:1",
+  "question": "How much did I spend last month?",
+  "text": "You spent $4,095.37 in November, across 64 purchases. Most went to Household ($2,039.74), Groceries ($919.68), Drinks & dining ($613.86).",
+  "type": "spendTotal"
+ },
+ {
+  "interpretation": "Total spending in October",
+  "key": "spendTotal:2",
+  "question": "How much did I spend in October?",
+  "text": "You spent $3,672.67 in October, across 56 purchases. Most went to Household ($2,027.26), Groceries ($652.61), Drinks & dining ($541.35).",
+  "type": "spendTotal"
+ },
+ {
+  "interpretation": "Total spending in September",
+  "key": "spendTotal:3",
+  "question": "How much did I spend in September?",
+  "text": "You spent $4,387.41 in September, across 65 purchases. Most went to Household ($2,051.88), Groceries ($910.33), Drinks & dining ($638.14).",
+  "type": "spendTotal"
+ },
+ {
+  "interpretation": "Spending on Groceries this month",
+  "key": "spendOn:0,0",
+  "question": "How much did I spend on groceries this month?",
+  "text": "You spent $145.83 on Groceries this month, across 2 purchases.",
+  "type": "spendOn"
+ },
+ {
+  "interpretation": "Spending on Groceries in November",
+  "key": "spendOn:0,1",
+  "question": "How much did I spend on groceries last month?",
+  "text": "You spent $919.68 on Groceries in November, across 12 purchases.",
+  "type": "spendOn"
+ },
+ {
+  "interpretation": "Spending on Groceries in October",
+  "key": "spendOn:0,2",
+  "question": "How much did I spend on groceries in October?",
+  "text": "You spent $652.61 on Groceries in October, across 8 purchases.",
+  "type": "spendOn"
+ },
+ {
+  "interpretation": "Spending on Groceries in September",
+  "key": "spendOn:0,3",
+  "question": "How much did I spend on groceries in September?",
+  "text": "You spent $910.33 on Groceries in September, across 11 purchases.",
+  "type": "spendOn"
+ },
+ {
+  "interpretation": "Spending on Drinks & dining this month",
+  "key": "spendOn:1,0",
+  "question": "How much did I spend on dining this month?",
+  "text": "You spent $129.04 on Drinks & dining this month, across 7 purchases.",
+  "type": "spendOn"
+ },
+ {
+  "interpretation": "Spending on Drinks & dining in November",
+  "key": "spendOn:1,1",
+  "question": "How much did I spend on dining last month?",
+  "text": "You spent $613.86 on Drinks & dining in November, across 31 purchases.",
+  "type": "spendOn"
+ },
+ {
+  "interpretation": "Spending on Drinks & dining in October",
+  "key": "spendOn:1,2",
+  "question": "How much did I spend on dining in October?",
+  "text": "You spent $541.35 on Drinks & dining in October, across 31 purchases.",
+  "type": "spendOn"
+ },
+ {
+  "interpretation": "Spending on Drinks & dining in September",
+  "key": "spendOn:1,3",
+  "question": "How much did I spend on dining in September?",
+  "text": "You spent $638.14 on Drinks & dining in September, across 32 purchases.",
+  "type": "spendOn"
+ },
+ {
+  "interpretation": "Spending on Shopping this month",
+  "key": "spendOn:2,0",
+  "question": "How much did I spend on shopping this month?",
+  "text": "You spent $407.82 on Shopping this month, across 4 purchases.",
+  "type": "spendOn"
+ },
+ {
+  "interpretation": "Spending on Shopping in November",
+  "key": "spendOn:2,1",
+  "question": "How much did I spend on shopping last month?",
+  "text": "You spent $338.53 on Shopping in November, across 5 purchases.",
+  "type": "spendOn"
+ },
+ {
+  "interpretation": "Spending on Shopping in October",
+  "key": "spendOn:2,2",
+  "question": "How much did I spend on shopping in October?",
+  "text": "You spent $240.40 on Shopping in October, across 3 purchases.",
+  "type": "spendOn"
+ },
+ {
+  "interpretation": "Spending on Shopping in September",
+  "key": "spendOn:2,3",
+  "question": "How much did I spend on shopping in September?",
+  "text": "You spent $572.30 on Shopping in September, across 6 purchases.",
+  "type": "spendOn"
+ },
+ {
+  "interpretation": "Spending on Household this month",
+  "key": "spendOn:3,0",
+  "question": "How much did I spend on household this month?",
+  "text": "You spent $1,929.12 on Household this month, across 2 purchases.",
+  "type": "spendOn"
+ },
+ {
+  "interpretation": "Spending on Household in November",
+  "key": "spendOn:3,1",
+  "question": "How much did I spend on household last month?",
+  "text": "You spent $2,039.74 on Household in November, across 4 purchases.",
+  "type": "spendOn"
+ },
+ {
+  "interpretation": "Spending on Household in October",
+  "key": "spendOn:3,2",
+  "question": "How much did I spend on household in October?",
+  "text": "You spent $2,027.26 on Household in October, across 4 purchases.",
+  "type": "spendOn"
+ },
+ {
+  "interpretation": "Spending on Household in September",
+  "key": "spendOn:3,3",
+  "question": "How much did I spend on household in September?",
+  "text": "You spent $2,051.88 on Household in September, across 4 purchases.",
+  "type": "spendOn"
+ },
+ {
+  "interpretation": "Spending at DashDine this month",
+  "key": "spendOn:4,0",
+  "question": "How much did I spend on DashDine this month?",
+  "text": "You spent $104.74 at DashDine this month, across 3 purchases.",
+  "type": "spendOn"
+ },
+ {
+  "interpretation": "Spending at DashDine in November",
+  "key": "spendOn:4,1",
+  "question": "How much did I spend on DashDine last month?",
+  "text": "You spent $307.53 at DashDine in November, across 10 purchases.",
+  "type": "spendOn"
+ },
+ {
+  "interpretation": "Spending at DashDine in October",
+  "key": "spendOn:4,2",
+  "question": "How much did I spend on DashDine in October?",
+  "text": "You spent $147.71 at DashDine in October, across 5 purchases.",
+  "type": "spendOn"
+ },
+ {
+  "interpretation": "Spending at DashDine in September",
+  "key": "spendOn:4,3",
+  "question": "How much did I spend on DashDine in September?",
+  "text": "You spent $240.17 at DashDine in September, across 8 purchases.",
+  "type": "spendOn"
+ },
+ {
+  "interpretation": "Spending on Drinks & dining and on Groceries in November, side by side",
+  "key": "spendCompare:0,1,0",
+  "question": "Did I spend more on dining or groceries in November?",
+  "text": "You spent $613.86 on Drinks & dining and $919.68 on Groceries in November, $1,533.54 together. Groceries is where you spent more, by $305.82.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Drinks & dining and on Groceries in October, side by side",
+  "key": "spendCompare:0,1,1",
+  "question": "Did I spend more on dining or groceries in October?",
+  "text": "You spent $541.35 on Drinks & dining and $652.61 on Groceries in October, $1,193.96 together. Groceries is where you spent more, by $111.26.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Drinks & dining and on Groceries this month, side by side",
+  "key": "spendCompare:0,1,2",
+  "question": "Did I spend more on dining or groceries this month?",
+  "text": "You spent $129.04 on Drinks & dining and $145.83 on Groceries this month, $274.87 together. Groceries is where you spent more, by $16.79.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Drinks & dining and on Shopping in November, side by side",
+  "key": "spendCompare:0,2,0",
+  "question": "Did I spend more on dining or shopping in November?",
+  "text": "You spent $613.86 on Drinks & dining and $338.53 on Shopping in November, $952.39 together. Drinks & dining is where you spent more, by $275.33.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Drinks & dining and on Shopping in October, side by side",
+  "key": "spendCompare:0,2,1",
+  "question": "Did I spend more on dining or shopping in October?",
+  "text": "You spent $541.35 on Drinks & dining and $240.40 on Shopping in October, $781.75 together. Drinks & dining is where you spent more, by $300.95.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Drinks & dining and on Shopping this month, side by side",
+  "key": "spendCompare:0,2,2",
+  "question": "Did I spend more on dining or shopping this month?",
+  "text": "You spent $129.04 on Drinks & dining and $407.82 on Shopping this month, $536.86 together. Shopping is where you spent more, by $278.78.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Drinks & dining and on Household in November, side by side",
+  "key": "spendCompare:0,3,0",
+  "question": "Did I spend more on dining or household in November?",
+  "text": "You spent $613.86 on Drinks & dining and $2,039.74 on Household in November, $2,653.60 together. Household is where you spent more, by $1,425.88.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Drinks & dining and on Household in October, side by side",
+  "key": "spendCompare:0,3,1",
+  "question": "Did I spend more on dining or household in October?",
+  "text": "You spent $541.35 on Drinks & dining and $2,027.26 on Household in October, $2,568.61 together. Household is where you spent more, by $1,485.91.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Drinks & dining and on Household this month, side by side",
+  "key": "spendCompare:0,3,2",
+  "question": "Did I spend more on dining or household this month?",
+  "text": "You spent $129.04 on Drinks & dining and $1,929.12 on Household this month, $2,058.16 together. Household is where you spent more, by $1,800.08.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Groceries and on Drinks & dining in November, side by side",
+  "key": "spendCompare:1,0,0",
+  "question": "Did I spend more on groceries or dining in November?",
+  "text": "You spent $919.68 on Groceries and $613.86 on Drinks & dining in November, $1,533.54 together. Groceries is where you spent more, by $305.82.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Groceries and on Drinks & dining in October, side by side",
+  "key": "spendCompare:1,0,1",
+  "question": "Did I spend more on groceries or dining in October?",
+  "text": "You spent $652.61 on Groceries and $541.35 on Drinks & dining in October, $1,193.96 together. Groceries is where you spent more, by $111.26.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Groceries and on Drinks & dining this month, side by side",
+  "key": "spendCompare:1,0,2",
+  "question": "Did I spend more on groceries or dining this month?",
+  "text": "You spent $145.83 on Groceries and $129.04 on Drinks & dining this month, $274.87 together. Groceries is where you spent more, by $16.79.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Groceries and on Shopping in November, side by side",
+  "key": "spendCompare:1,2,0",
+  "question": "Did I spend more on groceries or shopping in November?",
+  "text": "You spent $919.68 on Groceries and $338.53 on Shopping in November, $1,258.21 together. Groceries is where you spent more, by $581.15.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Groceries and on Shopping in October, side by side",
+  "key": "spendCompare:1,2,1",
+  "question": "Did I spend more on groceries or shopping in October?",
+  "text": "You spent $652.61 on Groceries and $240.40 on Shopping in October, $893.01 together. Groceries is where you spent more, by $412.21.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Groceries and on Shopping this month, side by side",
+  "key": "spendCompare:1,2,2",
+  "question": "Did I spend more on groceries or shopping this month?",
+  "text": "You spent $145.83 on Groceries and $407.82 on Shopping this month, $553.65 together. Shopping is where you spent more, by $261.99.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Groceries and on Household in November, side by side",
+  "key": "spendCompare:1,3,0",
+  "question": "Did I spend more on groceries or household in November?",
+  "text": "You spent $919.68 on Groceries and $2,039.74 on Household in November, $2,959.42 together. Household is where you spent more, by $1,120.06.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Groceries and on Household in October, side by side",
+  "key": "spendCompare:1,3,1",
+  "question": "Did I spend more on groceries or household in October?",
+  "text": "You spent $652.61 on Groceries and $2,027.26 on Household in October, $2,679.87 together. Household is where you spent more, by $1,374.65.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Groceries and on Household this month, side by side",
+  "key": "spendCompare:1,3,2",
+  "question": "Did I spend more on groceries or household this month?",
+  "text": "You spent $145.83 on Groceries and $1,929.12 on Household this month, $2,074.95 together. Household is where you spent more, by $1,783.29.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Shopping and on Drinks & dining in November, side by side",
+  "key": "spendCompare:2,0,0",
+  "question": "Did I spend more on shopping or dining in November?",
+  "text": "You spent $338.53 on Shopping and $613.86 on Drinks & dining in November, $952.39 together. Drinks & dining is where you spent more, by $275.33.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Shopping and on Drinks & dining in October, side by side",
+  "key": "spendCompare:2,0,1",
+  "question": "Did I spend more on shopping or dining in October?",
+  "text": "You spent $240.40 on Shopping and $541.35 on Drinks & dining in October, $781.75 together. Drinks & dining is where you spent more, by $300.95.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Shopping and on Drinks & dining this month, side by side",
+  "key": "spendCompare:2,0,2",
+  "question": "Did I spend more on shopping or dining this month?",
+  "text": "You spent $407.82 on Shopping and $129.04 on Drinks & dining this month, $536.86 together. Shopping is where you spent more, by $278.78.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Shopping and on Groceries in November, side by side",
+  "key": "spendCompare:2,1,0",
+  "question": "Did I spend more on shopping or groceries in November?",
+  "text": "You spent $338.53 on Shopping and $919.68 on Groceries in November, $1,258.21 together. Groceries is where you spent more, by $581.15.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Shopping and on Groceries in October, side by side",
+  "key": "spendCompare:2,1,1",
+  "question": "Did I spend more on shopping or groceries in October?",
+  "text": "You spent $240.40 on Shopping and $652.61 on Groceries in October, $893.01 together. Groceries is where you spent more, by $412.21.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Shopping and on Groceries this month, side by side",
+  "key": "spendCompare:2,1,2",
+  "question": "Did I spend more on shopping or groceries this month?",
+  "text": "You spent $407.82 on Shopping and $145.83 on Groceries this month, $553.65 together. Shopping is where you spent more, by $261.99.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Shopping and on Household in November, side by side",
+  "key": "spendCompare:2,3,0",
+  "question": "Did I spend more on shopping or household in November?",
+  "text": "You spent $338.53 on Shopping and $2,039.74 on Household in November, $2,378.27 together. Household is where you spent more, by $1,701.21.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Shopping and on Household in October, side by side",
+  "key": "spendCompare:2,3,1",
+  "question": "Did I spend more on shopping or household in October?",
+  "text": "You spent $240.40 on Shopping and $2,027.26 on Household in October, $2,267.66 together. Household is where you spent more, by $1,786.86.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Shopping and on Household this month, side by side",
+  "key": "spendCompare:2,3,2",
+  "question": "Did I spend more on shopping or household this month?",
+  "text": "You spent $407.82 on Shopping and $1,929.12 on Household this month, $2,336.94 together. Household is where you spent more, by $1,521.30.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Household and on Drinks & dining in November, side by side",
+  "key": "spendCompare:3,0,0",
+  "question": "Did I spend more on household or dining in November?",
+  "text": "You spent $2,039.74 on Household and $613.86 on Drinks & dining in November, $2,653.60 together. Household is where you spent more, by $1,425.88.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Household and on Drinks & dining in October, side by side",
+  "key": "spendCompare:3,0,1",
+  "question": "Did I spend more on household or dining in October?",
+  "text": "You spent $2,027.26 on Household and $541.35 on Drinks & dining in October, $2,568.61 together. Household is where you spent more, by $1,485.91.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Household and on Drinks & dining this month, side by side",
+  "key": "spendCompare:3,0,2",
+  "question": "Did I spend more on household or dining this month?",
+  "text": "You spent $1,929.12 on Household and $129.04 on Drinks & dining this month, $2,058.16 together. Household is where you spent more, by $1,800.08.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Household and on Groceries in November, side by side",
+  "key": "spendCompare:3,1,0",
+  "question": "Did I spend more on household or groceries in November?",
+  "text": "You spent $2,039.74 on Household and $919.68 on Groceries in November, $2,959.42 together. Household is where you spent more, by $1,120.06.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Household and on Groceries in October, side by side",
+  "key": "spendCompare:3,1,1",
+  "question": "Did I spend more on household or groceries in October?",
+  "text": "You spent $2,027.26 on Household and $652.61 on Groceries in October, $2,679.87 together. Household is where you spent more, by $1,374.65.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Household and on Groceries this month, side by side",
+  "key": "spendCompare:3,1,2",
+  "question": "Did I spend more on household or groceries this month?",
+  "text": "You spent $1,929.12 on Household and $145.83 on Groceries this month, $2,074.95 together. Household is where you spent more, by $1,783.29.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Household and on Shopping in November, side by side",
+  "key": "spendCompare:3,2,0",
+  "question": "Did I spend more on household or shopping in November?",
+  "text": "You spent $2,039.74 on Household and $338.53 on Shopping in November, $2,378.27 together. Household is where you spent more, by $1,701.21.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Household and on Shopping in October, side by side",
+  "key": "spendCompare:3,2,1",
+  "question": "Did I spend more on household or shopping in October?",
+  "text": "You spent $2,027.26 on Household and $240.40 on Shopping in October, $2,267.66 together. Household is where you spent more, by $1,786.86.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending on Household and on Shopping this month, side by side",
+  "key": "spendCompare:3,2,2",
+  "question": "Did I spend more on household or shopping this month?",
+  "text": "You spent $1,929.12 on Household and $407.82 on Shopping this month, $2,336.94 together. Household is where you spent more, by $1,521.30.",
+  "type": "spendCompare"
+ },
+ {
+  "interpretation": "Spending by category this month",
+  "key": "spendByCategory:0",
+  "question": "Where did my money go this month?",
+  "text": "You spent $2,671.29 this month. By category: Household $1,929.12 (72%), Shopping $407.82 (15%), Groceries $145.83 (5%), Drinks & dining $129.04 (5%), Personal care & fitness $39.00 (1%), Entertainment $15.49 (1%), Other $4.99 (0%).",
+  "type": "spendByCategory"
+ },
+ {
+  "interpretation": "Spending by category in November",
+  "key": "spendByCategory:1",
+  "question": "Where did my money go last month?",
+  "text": "You spent $4,095.37 in November. By category: Household $2,039.74 (50%), Groceries $919.68 (22%), Drinks & dining $613.86 (15%), Shopping $338.53 (8%), Auto & transport $93.09 (2%), Personal care & fitness $39.00 (1%), Entertainment $26.48 (1%), Other $24.99 (1%).",
+  "type": "spendByCategory"
+ },
+ {
+  "interpretation": "Spending by category in October",
+  "key": "spendByCategory:2",
+  "question": "Where did my money go in October?",
+  "text": "You spent $3,672.67 in October. By category: Household $2,027.26 (55%), Groceries $652.61 (18%), Drinks & dining $541.35 (15%), Shopping $240.40 (7%), Auto & transport $102.99 (3%), Personal care & fitness $39.00 (1%), Entertainment $26.48 (1%), Other $24.99 (1%), Health $17.59 (0%).",
+  "type": "spendByCategory"
+ },
+ {
+  "interpretation": "Spending by category in September",
+  "key": "spendByCategory:3",
+  "question": "Where did my money go in September?",
+  "text": "You spent $4,387.41 in September. By category: Household $2,051.88 (47%), Groceries $910.33 (21%), Drinks & dining $638.14 (15%), Shopping $572.30 (13%), Auto & transport $108.77 (2%), Personal care & fitness $39.00 (1%), Entertainment $26.48 (1%), Other $24.99 (1%), Health $15.52 (0%).",
+  "type": "spendByCategory"
+ },
+ {
+  "interpretation": "The places you spent the most this year",
+  "key": "topStores:0",
+  "question": "Where do I spend the most this year?",
+  "text": "Where you spent the most this year: Maple Court Apartments $22,200.00 (12 purchases), Fieldstone Foods $4,493.65 (55 purchases), Greenleaf Market $3,548.79 (48 purchases), DashDine $2,811.72 (90 purchases), RideLoop $1,477.77 (76 purchases).",
+  "type": "topStores"
+ },
+ {
+  "interpretation": "The places you spent the most in November",
+  "key": "topStores:1",
+  "question": "Where do I spend the most last month?",
+  "text": "Where you spent the most in November: Maple Court Apartments $1,850.00 (1 purchase), Fieldstone Foods $535.93 (7 purchases), Greenleaf Market $383.75 (5 purchases), DashDine $307.53 (10 purchases), Parcel Hub $231.38 (3 purchases).",
+  "type": "topStores"
+ },
+ {
+  "interpretation": "The places you spent the most this month",
+  "key": "topStores:2",
+  "question": "Where do I spend the most this month?",
+  "text": "Where you spent the most this month: Maple Court Apartments $1,850.00 (1 purchase), Northwind Outfitters $193.50 (2 purchases), Homestead Goods $109.51 (1 purchase), Parcel Hub $104.81 (1 purchase), DashDine $104.74 (3 purchases).",
+  "type": "topStores"
+ },
+ {
+  "interpretation": "How many purchases at Corner Bean Coffee this month",
+  "key": "purchaseCount:0,0",
+  "question": "How many times did I go to Corner Bean Coffee this month?",
+  "text": "You made 4 purchases at Corner Bean Coffee this month, $24.30 in all.",
+  "type": "purchaseCount"
+ },
+ {
+  "interpretation": "How many purchases at Corner Bean Coffee in November",
+  "key": "purchaseCount:0,1",
+  "question": "How many times did I go to Corner Bean Coffee last month?",
+  "text": "You made 16 purchases at Corner Bean Coffee in November, $86.47 in all.",
+  "type": "purchaseCount"
+ },
+ {
+  "interpretation": "How many purchases at Corner Bean Coffee in October",
+  "key": "purchaseCount:0,2",
+  "question": "How many times did I go to Corner Bean Coffee in October?",
+  "text": "You made 20 purchases at Corner Bean Coffee in October, $112.98 in all.",
+  "type": "purchaseCount"
+ },
+ {
+  "interpretation": "How many purchases at Corner Bean Coffee in September",
+  "key": "purchaseCount:0,3",
+  "question": "How many times did I go to Corner Bean Coffee in September?",
+  "text": "You made 17 purchases at Corner Bean Coffee in September, $99.10 in all.",
+  "type": "purchaseCount"
+ },
+ {
+  "interpretation": "How many purchases at DashDine this month",
+  "key": "purchaseCount:1,0",
+  "question": "How many times did I go to DashDine this month?",
+  "text": "You made 3 purchases at DashDine this month, $104.74 in all.",
+  "type": "purchaseCount"
+ },
+ {
+  "interpretation": "How many purchases at DashDine in November",
+  "key": "purchaseCount:1,1",
+  "question": "How many times did I go to DashDine last month?",
+  "text": "You made 10 purchases at DashDine in November, $307.53 in all.",
+  "type": "purchaseCount"
+ },
+ {
+  "interpretation": "How many purchases at DashDine in October",
+  "key": "purchaseCount:1,2",
+  "question": "How many times did I go to DashDine in October?",
+  "text": "You made 5 purchases at DashDine in October, $147.71 in all.",
+  "type": "purchaseCount"
+ },
+ {
+  "interpretation": "How many purchases at DashDine in September",
+  "key": "purchaseCount:1,3",
+  "question": "How many times did I go to DashDine in September?",
+  "text": "You made 8 purchases at DashDine in September, $240.17 in all.",
+  "type": "purchaseCount"
+ },
+ {
+  "interpretation": "How many purchases at Greenleaf Market this month",
+  "key": "purchaseCount:2,0",
+  "question": "How many times did I go to Greenleaf Market this month?",
+  "text": "You made 1 purchase at Greenleaf Market this month, $81.38 in all.",
+  "type": "purchaseCount"
+ },
+ {
+  "interpretation": "How many purchases at Greenleaf Market in November",
+  "key": "purchaseCount:2,1",
+  "question": "How many times did I go to Greenleaf Market last month?",
+  "text": "You made 5 purchases at Greenleaf Market in November, $383.75 in all.",
+  "type": "purchaseCount"
+ },
+ {
+  "interpretation": "How many purchases at Greenleaf Market in October",
+  "key": "purchaseCount:2,2",
+  "question": "How many times did I go to Greenleaf Market in October?",
+  "text": "You made 4 purchases at Greenleaf Market in October, $303.13 in all.",
+  "type": "purchaseCount"
+ },
+ {
+  "interpretation": "How many purchases at Greenleaf Market in September",
+  "key": "purchaseCount:2,3",
+  "question": "How many times did I go to Greenleaf Market in September?",
+  "text": "You made 3 purchases at Greenleaf Market in September, $277.26 in all.",
+  "type": "purchaseCount"
+ },
+ {
+  "interpretation": "How many purchases at RideLoop this month",
+  "key": "purchaseCount:3,0",
+  "question": "How many times did I go to RideLoop this month?",
+  "text": "You made 0 purchases at RideLoop this month, $0.00 in all.",
+  "type": "purchaseCount"
+ },
+ {
+  "interpretation": "How many purchases at RideLoop in November",
+  "key": "purchaseCount:3,1",
+  "question": "How many times did I go to RideLoop last month?",
+  "text": "You made 7 purchases at RideLoop in November, $93.09 in all.",
+  "type": "purchaseCount"
+ },
+ {
+  "interpretation": "How many purchases at RideLoop in October",
+  "key": "purchaseCount:3,2",
+  "question": "How many times did I go to RideLoop in October?",
+  "text": "You made 4 purchases at RideLoop in October, $102.99 in all.",
+  "type": "purchaseCount"
+ },
+ {
+  "interpretation": "How many purchases at RideLoop in September",
+  "key": "purchaseCount:3,3",
+  "question": "How many times did I go to RideLoop in September?",
+  "text": "You made 6 purchases at RideLoop in September, $108.77 in all.",
+  "type": "purchaseCount"
+ },
+ {
+  "interpretation": "Average monthly spending on Groceries over the last 6 full months",
+  "key": "spendAverage:0",
+  "question": "What do I spend on groceries in a typical month?",
+  "text": "You spend about $737.96 a month on Groceries, averaged over the last 6 full months (June to November). The lowest was August at $565.46 and the highest November at $919.68.",
+  "type": "spendAverage"
+ },
+ {
+  "interpretation": "Average monthly spending on Drinks & dining over the last 6 full months",
+  "key": "spendAverage:1",
+  "question": "What do I spend on dining in a typical month?",
+  "text": "You spend about $598.77 a month on Drinks & dining, averaged over the last 6 full months (June to November). The lowest was October at $541.35 and the highest September at $638.14.",
+  "type": "spendAverage"
+ },
+ {
+  "interpretation": "Average monthly spending on Shopping over the last 6 full months",
+  "key": "spendAverage:2",
+  "question": "What do I spend on shopping in a typical month?",
+  "text": "You spend about $340.27 a month on Shopping, averaged over the last 6 full months (June to November). The lowest was July at $144.71 and the highest September at $572.30.",
+  "type": "spendAverage"
+ },
+ {
+  "interpretation": "Average monthly spending on Household over the last 6 full months",
+  "key": "spendAverage:3",
+  "question": "What do I spend on household in a typical month?",
+  "text": "You spend about $2,037.48 a month on Household, averaged over the last 6 full months (June to November). The lowest was June at $2,026.28 and the highest September at $2,051.88.",
+  "type": "spendAverage"
+ },
+ {
+  "interpretation": "Average monthly spending at DashDine over the last 6 full months",
+  "key": "spendAverage:4",
+  "question": "What do I spend on DashDine in a typical month?",
+  "text": "You spend about $252.74 a month at DashDine, averaged over the last 6 full months (June to November). The lowest was October at $147.71 and the highest August at $323.28.",
+  "type": "spendAverage"
+ },
+ {
+  "interpretation": "Spending in November against October",
+  "key": "monthCompare:0,1",
+  "question": "Did I spend more in November than in October?",
+  "text": "You spent $4,095.37 in November and $3,672.67 in October: $422.70 more. The biggest changes: Groceries $919.68 against $652.61; Shopping $338.53 against $240.40; Drinks & dining $613.86 against $541.35.",
+  "type": "monthCompare"
+ },
+ {
+  "interpretation": "Spending in November against September",
+  "key": "monthCompare:0,2",
+  "question": "Did I spend more in November than in September?",
+  "text": "You spent $4,095.37 in November and $4,387.41 in September: $292.04 less. The biggest changes: Shopping $338.53 against $572.30; Drinks & dining $613.86 against $638.14; Auto & transport $93.09 against $108.77.",
+  "type": "monthCompare"
+ },
+ {
+  "interpretation": "Spending in November against August",
+  "key": "monthCompare:0,3",
+  "question": "Did I spend more in November than in August?",
+  "text": "You spent $4,095.37 in November and $3,840.49 in August: $254.88 more. The biggest changes: Groceries $919.68 against $565.46; Auto & transport $93.09 against $151.10; Health $0.00 against $18.01.",
+  "type": "monthCompare"
+ },
+ {
+  "interpretation": "Spending in October against November",
+  "key": "monthCompare:1,0",
+  "question": "Did I spend more in October than in November?",
+  "text": "You spent $3,672.67 in October and $4,095.37 in November: $422.70 less. The biggest changes: Groceries $652.61 against $919.68; Shopping $240.40 against $338.53; Drinks & dining $541.35 against $613.86.",
+  "type": "monthCompare"
+ },
+ {
+  "interpretation": "Spending in October against September",
+  "key": "monthCompare:1,2",
+  "question": "Did I spend more in October than in September?",
+  "text": "You spent $3,672.67 in October and $4,387.41 in September: $714.74 less. The biggest changes: Shopping $240.40 against $572.30; Groceries $652.61 against $910.33; Drinks & dining $541.35 against $638.14.",
+  "type": "monthCompare"
+ },
+ {
+  "interpretation": "Spending in October against August",
+  "key": "monthCompare:1,3",
+  "question": "Did I spend more in October than in August?",
+  "text": "You spent $3,672.67 in October and $3,840.49 in August: $167.82 less. The biggest changes: Shopping $240.40 against $345.81; Groceries $652.61 against $565.46; Drinks & dining $541.35 against $620.91.",
+  "type": "monthCompare"
+ },
+ {
+  "interpretation": "Spending in September against November",
+  "key": "monthCompare:2,0",
+  "question": "Did I spend more in September than in November?",
+  "text": "You spent $4,387.41 in September and $4,095.37 in November: $292.04 more. The biggest changes: Shopping $572.30 against $338.53; Drinks & dining $638.14 against $613.86; Auto & transport $108.77 against $93.09.",
+  "type": "monthCompare"
+ },
+ {
+  "interpretation": "Spending in September against October",
+  "key": "monthCompare:2,1",
+  "question": "Did I spend more in September than in October?",
+  "text": "You spent $4,387.41 in September and $3,672.67 in October: $714.74 more. The biggest changes: Shopping $572.30 against $240.40; Groceries $910.33 against $652.61; Drinks & dining $638.14 against $541.35.",
+  "type": "monthCompare"
+ },
+ {
+  "interpretation": "Spending in September against August",
+  "key": "monthCompare:2,3",
+  "question": "Did I spend more in September than in August?",
+  "text": "You spent $4,387.41 in September and $3,840.49 in August: $546.92 more. The biggest changes: Groceries $910.33 against $565.46; Shopping $572.30 against $345.81; Auto & transport $108.77 against $151.10.",
+  "type": "monthCompare"
+ },
+ {
+  "interpretation": "Spending in August against November",
+  "key": "monthCompare:3,0",
+  "question": "Did I spend more in August than in November?",
+  "text": "You spent $3,840.49 in August and $4,095.37 in November: $254.88 less. The biggest changes: Groceries $565.46 against $919.68; Auto & transport $151.10 against $93.09; Health $18.01 against $0.00.",
+  "type": "monthCompare"
+ },
+ {
+  "interpretation": "Spending in August against October",
+  "key": "monthCompare:3,1",
+  "question": "Did I spend more in August than in October?",
+  "text": "You spent $3,840.49 in August and $3,672.67 in October: $167.82 more. The biggest changes: Shopping $345.81 against $240.40; Groceries $565.46 against $652.61; Drinks & dining $620.91 against $541.35.",
+  "type": "monthCompare"
+ },
+ {
+  "interpretation": "Spending in August against September",
+  "key": "monthCompare:3,2",
+  "question": "Did I spend more in August than in September?",
+  "text": "You spent $3,840.49 in August and $4,387.41 in September: $546.92 less. The biggest changes: Groceries $565.46 against $910.33; Shopping $345.81 against $572.30; Auto & transport $151.10 against $108.77.",
+  "type": "monthCompare"
+ },
+ {
+  "interpretation": "This year's months ranked by spending, highest and lowest",
+  "key": "monthRank:",
+  "question": "What was my most expensive month this year?",
+  "text": "Of this year's full months, you spent the most in September ($4,387.41) and the least in February ($3,273.95). December so far: $2,671.29.",
+  "type": "monthRank"
+ },
+ {
+  "interpretation": "Single purchases over $100.00 this month",
+  "key": "bigPurchases:0,0",
+  "question": "Any purchases over $100 this month?",
+  "text": "I found 4 purchases over $100.00 this month, $2,179.72 in all. The most recent:\n- Dec 8 Homestead Goods $109.51\n- Dec 6 Parcel Hub $104.81\n- Dec 4 Northwind Outfitters $115.40",
+  "type": "bigPurchases"
+ },
+ {
+  "interpretation": "Single purchases over $100.00 in November",
+  "key": "bigPurchases:0,1",
+  "question": "Any purchases over $100 last month?",
+  "text": "I found 4 purchases over $100.00 in November, $2,170.09 in all. The most recent:\n- Nov 29 Fieldstone Foods $108.52\n- Nov 15 Fieldstone Foods $102.03\n- Nov 2 Greenleaf Market $109.54",
+  "type": "bigPurchases"
+ },
+ {
+  "interpretation": "Single purchases over $100.00 in October",
+  "key": "bigPurchases:0,2",
+  "question": "Any purchases over $100 in October?",
+  "text": "I found 3 purchases over $100.00 in October, $2,077.55 in all. The most recent:\n- Oct 11 Fieldstone Foods $112.65\n- Oct 6 Parcel Hub $114.90\n- Oct 1 Maple Court Apartments $1,850.00",
+  "type": "bigPurchases"
+ },
+ {
+  "interpretation": "Single purchases over $100.00 in September",
+  "key": "bigPurchases:0,3",
+  "question": "Any purchases over $100 in September?",
+  "text": "I found 6 purchases over $100.00 in September, $2,412.10 in all. The most recent:\n- Sep 28 Northwind Outfitters $131.70\n- Sep 25 Parcel Hub $117.42\n- Sep 15 Fieldstone Foods $101.49",
+  "type": "bigPurchases"
+ },
+ {
+  "interpretation": "Single purchases over $200.00 this month",
+  "key": "bigPurchases:1,0",
+  "question": "Any purchases over $200 this month?",
+  "text": "I found 1 purchase over $200.00 this month, $1,850.00 in all. The most recent:\n- Dec 1 Maple Court Apartments $1,850.00",
+  "type": "bigPurchases"
+ },
+ {
+  "interpretation": "Single purchases over $200.00 in November",
+  "key": "bigPurchases:1,1",
+  "question": "Any purchases over $200 last month?",
+  "text": "I found 1 purchase over $200.00 in November, $1,850.00 in all. The most recent:\n- Nov 1 Maple Court Apartments $1,850.00",
+  "type": "bigPurchases"
+ },
+ {
+  "interpretation": "Single purchases over $200.00 in October",
+  "key": "bigPurchases:1,2",
+  "question": "Any purchases over $200 in October?",
+  "text": "I found 1 purchase over $200.00 in October, $1,850.00 in all. The most recent:\n- Oct 1 Maple Court Apartments $1,850.00",
+  "type": "bigPurchases"
+ },
+ {
+  "interpretation": "Single purchases over $200.00 in September",
+  "key": "bigPurchases:1,3",
+  "question": "Any purchases over $200 in September?",
+  "text": "I found 1 purchase over $200.00 in September, $1,850.00 in all. The most recent:\n- Sep 1 Maple Court Apartments $1,850.00",
+  "type": "bigPurchases"
+ },
+ {
+  "interpretation": "Single purchases over $500.00 this month",
+  "key": "bigPurchases:2,0",
+  "question": "Any purchases over $500 this month?",
+  "text": "I found 1 purchase over $500.00 this month, $1,850.00 in all. The most recent:\n- Dec 1 Maple Court Apartments $1,850.00",
+  "type": "bigPurchases"
+ },
+ {
+  "interpretation": "Single purchases over $500.00 in November",
+  "key": "bigPurchases:2,1",
+  "question": "Any purchases over $500 last month?",
+  "text": "I found 1 purchase over $500.00 in November, $1,850.00 in all. The most recent:\n- Nov 1 Maple Court Apartments $1,850.00",
+  "type": "bigPurchases"
+ },
+ {
+  "interpretation": "Single purchases over $500.00 in October",
+  "key": "bigPurchases:2,2",
+  "question": "Any purchases over $500 in October?",
+  "text": "I found 1 purchase over $500.00 in October, $1,850.00 in all. The most recent:\n- Oct 1 Maple Court Apartments $1,850.00",
+  "type": "bigPurchases"
+ },
+ {
+  "interpretation": "Single purchases over $500.00 in September",
+  "key": "bigPurchases:2,3",
+  "question": "Any purchases over $500 in September?",
+  "text": "I found 1 purchase over $500.00 in September, $1,850.00 in all. The most recent:\n- Sep 1 Maple Court Apartments $1,850.00",
+  "type": "bigPurchases"
+ },
+ {
+  "interpretation": "Single purchases over $1,000.00 this month",
+  "key": "bigPurchases:3,0",
+  "question": "Any purchases over $1,000 this month?",
+  "text": "I found 1 purchase over $1,000.00 this month, $1,850.00 in all. The most recent:\n- Dec 1 Maple Court Apartments $1,850.00",
+  "type": "bigPurchases"
+ },
+ {
+  "interpretation": "Single purchases over $1,000.00 in November",
+  "key": "bigPurchases:3,1",
+  "question": "Any purchases over $1,000 last month?",
+  "text": "I found 1 purchase over $1,000.00 in November, $1,850.00 in all. The most recent:\n- Nov 1 Maple Court Apartments $1,850.00",
+  "type": "bigPurchases"
+ },
+ {
+  "interpretation": "Single purchases over $1,000.00 in October",
+  "key": "bigPurchases:3,2",
+  "question": "Any purchases over $1,000 in October?",
+  "text": "I found 1 purchase over $1,000.00 in October, $1,850.00 in all. The most recent:\n- Oct 1 Maple Court Apartments $1,850.00",
+  "type": "bigPurchases"
+ },
+ {
+  "interpretation": "Single purchases over $1,000.00 in September",
+  "key": "bigPurchases:3,3",
+  "question": "Any purchases over $1,000 in September?",
+  "text": "I found 1 purchase over $1,000.00 in September, $1,850.00 in all. The most recent:\n- Sep 1 Maple Court Apartments $1,850.00",
+  "type": "bigPurchases"
+ },
+ {
+  "interpretation": "Income this month",
+  "key": "incomeIn:0",
+  "question": "How much money came in this month?",
+  "text": "$0.00 came in this month.",
+  "type": "incomeIn"
+ },
+ {
+  "interpretation": "Income in November",
+  "key": "incomeIn:1",
+  "question": "How much money came in last month?",
+  "text": "$6,259.42 came in in November: Salary $6,250.80, Interest $8.62.",
+  "type": "incomeIn"
+ },
+ {
+  "interpretation": "Income in October",
+  "key": "incomeIn:2",
+  "question": "How much money came in in October?",
+  "text": "$6,258.98 came in in October: Salary $6,250.80, Interest $8.18.",
+  "type": "incomeIn"
+ },
+ {
+  "interpretation": "Income in September",
+  "key": "incomeIn:3",
+  "question": "How much money came in in September?",
+  "text": "$6,258.54 came in in September: Salary $6,250.80, Interest $7.74.",
+  "type": "incomeIn"
+ },
+ {
+  "interpretation": "Average monthly income over the last 6 full months",
+  "key": "incomeAverage:",
+  "question": "What's my average monthly income?",
+  "text": "Your income averaged $6,258.37 a month over the last 6 full months (June to November), from $6,257.37 in June to $6,259.42 in November.",
+  "type": "incomeAverage"
+ },
+ {
+  "interpretation": "Your next expected paycheck",
+  "key": "nextPaycheck:",
+  "question": "When's my next paycheck?",
+  "text": "Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.",
+  "type": "nextPaycheck"
+ },
+ {
+  "interpretation": "Income against spending in November",
+  "key": "cashFlow:0",
+  "question": "How much did I have left after spending last month?",
+  "text": "In November $6,259.42 came in and you spent $4,095.37, leaving $2,164.05.",
+  "type": "cashFlow"
+ },
+ {
+  "interpretation": "Income against spending in October",
+  "key": "cashFlow:1",
+  "question": "How much did I have left after spending in October?",
+  "text": "In October $6,258.98 came in and you spent $3,672.67, leaving $2,586.31.",
+  "type": "cashFlow"
+ },
+ {
+  "interpretation": "Income against spending in September",
+  "key": "cashFlow:2",
+  "question": "How much did I have left after spending in September?",
+  "text": "In September $6,258.54 came in and you spent $4,387.41, leaving $1,871.13.",
+  "type": "cashFlow"
+ },
+ {
+  "interpretation": "Income against spending this month",
+  "key": "cashFlow:3",
+  "question": "How much did I have left after spending this month?",
+  "text": "This month $0.00 came in and you spent $2,671.29, $2,671.29 more than came in.",
+  "type": "cashFlow"
+ },
+ {
+  "interpretation": "The balance of Checking",
+  "key": "balance:0",
+  "question": "How much is in my checking?",
+  "text": "Checking: $14,148.96.",
+  "type": "balance"
+ },
+ {
+  "interpretation": "The balance of Rainy Day Savings",
+  "key": "balance:1",
+  "question": "How much is in my savings?",
+  "text": "Rainy Day Savings: $29,583.34.",
+  "type": "balance"
+ },
+ {
+  "interpretation": "The balance of Northpoint IRA",
+  "key": "balance:2",
+  "question": "How much is in my IRA?",
+  "text": "Northpoint IRA: $15,478.14. That's 23% of your $66,486.51 in investments.",
+  "type": "balance"
+ },
+ {
+  "interpretation": "The balance of Summit 401(k)",
+  "key": "balance:3",
+  "question": "How much is in my 401(k)?",
+  "text": "Summit 401(k): $51,008.37. That's 77% of your $66,486.51 in investments.",
+  "type": "balance"
+ },
+ {
+  "interpretation": "Every account's balance, with totals",
+  "key": "allBalances:",
+  "question": "Show all my account balances",
+  "text": "Your accounts: Granite Card $892.85, Harbor Rewards $1,904.95, Everyday Checking $14,148.96, Rainy Day Savings $29,583.34, Northpoint IRA $15,478.14, Summit 401(k) $51,008.37. In all: $43,732.30 in checking and savings, $66,486.51 in investments and $2,797.80 owed on cards. Net worth: $107,421.01.",
+  "type": "allBalances"
+ },
+ {
+  "interpretation": "What you owe on your cards",
+  "key": "cardDebt:",
+  "question": "How much do I owe on my cards?",
+  "text": "You owe $2,797.80 across your cards: Granite Card $892.85, Harbor Rewards $1,904.95.",
+  "type": "cardDebt"
+ },
+ {
+  "interpretation": "Rainy Day Savings and Checking side by side, with the difference",
+  "key": "balanceCompare:0,1",
+  "question": "How much more is in my savings than my checking?",
+  "text": "Rainy Day Savings: $29,583.34. Checking: $14,148.96. Rainy Day Savings is $15,434.38 more.",
+  "type": "balanceCompare"
+ },
+ {
+  "interpretation": "Rainy Day Savings and Northpoint IRA side by side, with the difference",
+  "key": "balanceCompare:0,2",
+  "question": "How much more is in my savings than my IRA?",
+  "text": "Rainy Day Savings: $29,583.34. Northpoint IRA: $15,478.14. Rainy Day Savings is $14,105.20 more.",
+  "type": "balanceCompare"
+ },
+ {
+  "interpretation": "Rainy Day Savings and Summit 401(k) side by side, with the difference",
+  "key": "balanceCompare:0,3",
+  "question": "How much more is in my savings than my 401(k)?",
+  "text": "Rainy Day Savings: $29,583.34. Summit 401(k): $51,008.37. Summit 401(k) is $21,425.03 more.",
+  "type": "balanceCompare"
+ },
+ {
+  "interpretation": "Checking and Rainy Day Savings side by side, with the difference",
+  "key": "balanceCompare:1,0",
+  "question": "How much more is in my checking than my savings?",
+  "text": "Checking: $14,148.96. Rainy Day Savings: $29,583.34. Rainy Day Savings is $15,434.38 more.",
+  "type": "balanceCompare"
+ },
+ {
+  "interpretation": "Checking and Northpoint IRA side by side, with the difference",
+  "key": "balanceCompare:1,2",
+  "question": "How much more is in my checking than my IRA?",
+  "text": "Checking: $14,148.96. Northpoint IRA: $15,478.14. Northpoint IRA is $1,329.18 more.",
+  "type": "balanceCompare"
+ },
+ {
+  "interpretation": "Checking and Summit 401(k) side by side, with the difference",
+  "key": "balanceCompare:1,3",
+  "question": "How much more is in my checking than my 401(k)?",
+  "text": "Checking: $14,148.96. Summit 401(k): $51,008.37. Summit 401(k) is $36,859.41 more.",
+  "type": "balanceCompare"
+ },
+ {
+  "interpretation": "Northpoint IRA and Rainy Day Savings side by side, with the difference",
+  "key": "balanceCompare:2,0",
+  "question": "How much more is in my IRA than my savings?",
+  "text": "Northpoint IRA: $15,478.14. Rainy Day Savings: $29,583.34. Rainy Day Savings is $14,105.20 more.",
+  "type": "balanceCompare"
+ },
+ {
+  "interpretation": "Northpoint IRA and Checking side by side, with the difference",
+  "key": "balanceCompare:2,1",
+  "question": "How much more is in my IRA than my checking?",
+  "text": "Northpoint IRA: $15,478.14. Checking: $14,148.96. Northpoint IRA is $1,329.18 more.",
+  "type": "balanceCompare"
+ },
+ {
+  "interpretation": "Northpoint IRA and Summit 401(k) side by side, with the difference",
+  "key": "balanceCompare:2,3",
+  "question": "How much more is in my IRA than my 401(k)?",
+  "text": "Northpoint IRA: $15,478.14. Summit 401(k): $51,008.37. Summit 401(k) is $35,530.23 more.",
+  "type": "balanceCompare"
+ },
+ {
+  "interpretation": "Summit 401(k) and Rainy Day Savings side by side, with the difference",
+  "key": "balanceCompare:3,0",
+  "question": "How much more is in my 401(k) than my savings?",
+  "text": "Summit 401(k): $51,008.37. Rainy Day Savings: $29,583.34. Summit 401(k) is $21,425.03 more.",
+  "type": "balanceCompare"
+ },
+ {
+  "interpretation": "Summit 401(k) and Checking side by side, with the difference",
+  "key": "balanceCompare:3,1",
+  "question": "How much more is in my 401(k) than my checking?",
+  "text": "Summit 401(k): $51,008.37. Checking: $14,148.96. Summit 401(k) is $36,859.41 more.",
+  "type": "balanceCompare"
+ },
+ {
+  "interpretation": "Summit 401(k) and Northpoint IRA side by side, with the difference",
+  "key": "balanceCompare:3,2",
+  "question": "How much more is in my 401(k) than my IRA?",
+  "text": "Summit 401(k): $51,008.37. Northpoint IRA: $15,478.14. Summit 401(k) is $35,530.23 more.",
+  "type": "balanceCompare"
+ },
+ {
+  "interpretation": "Your net worth now and what it's made of",
+  "key": "netWorth:",
+  "question": "What's my net worth?",
+  "text": "Your net worth is $107,421.01: checking $14,148.96, savings $29,583.34 and investments $66,486.51, less $2,797.80 owed on cards.",
+  "type": "netWorth"
+ },
+ {
+  "interpretation": "How net worth changed over the last month",
+  "key": "netWorthChange:0",
+  "question": "How has my net worth changed this month?",
+  "text": "Over the last month your net worth went up $3,289.82, from $104,131.19 to $107,421.01. Investment values through Dec 9 are estimates.",
+  "type": "netWorthChange"
+ },
+ {
+  "interpretation": "How net worth changed over the last 3 months",
+  "key": "netWorthChange:1",
+  "question": "How has my net worth changed in the last 3 months?",
+  "text": "Over the last 3 months your net worth went up $10,332.62, from $97,088.39 to $107,421.01. Investment values through Dec 9 are estimates.",
+  "type": "netWorthChange"
+ },
+ {
+  "interpretation": "How net worth changed over the last 6 months",
+  "key": "netWorthChange:2",
+  "question": "How has my net worth changed in the last 6 months?",
+  "text": "Over the last 6 months your net worth went up $21,266.24, from $86,154.77 to $107,421.01. Investment values through Dec 9 are estimates.",
+  "type": "netWorthChange"
+ },
+ {
+  "interpretation": "How net worth changed over the last year",
+  "key": "netWorthChange:3",
+  "question": "How has my net worth changed this year?",
+  "text": "Over the last year your net worth went up $43,819.66, from $63,601.35 to $107,421.01. Investment values through Dec 9 are estimates.",
+  "type": "netWorthChange"
+ },
+ {
+  "interpretation": "The highest and lowest net worth over the last month",
+  "key": "netWorthHigh:0",
+  "question": "What's the highest my net worth has been this month?",
+  "text": "Over the last month your net worth was highest at $110,092.20 and lowest at $103,985.50. It started at $104,131.19 and is $107,421.01 now, up $3,289.82. Investment values through Dec 9 are estimates.",
+  "type": "netWorthHigh"
+ },
+ {
+  "interpretation": "The highest and lowest net worth over the last 3 months",
+  "key": "netWorthHigh:1",
+  "question": "What's the highest my net worth has been in the last 3 months?",
+  "text": "Over the last 3 months your net worth was highest at $110,092.20 and lowest at $96,735.90. It started at $97,088.39 and is $107,421.01 now, up $10,332.62. Investment values through Dec 9 are estimates.",
+  "type": "netWorthHigh"
+ },
+ {
+  "interpretation": "The highest and lowest net worth over the last 6 months",
+  "key": "netWorthHigh:2",
+  "question": "What's the highest my net worth has been in the last 6 months?",
+  "text": "Over the last 6 months your net worth was highest at $110,092.20 and lowest at $85,786.16. It started at $86,154.77 and is $107,421.01 now, up $21,266.24. Investment values through Dec 9 are estimates.",
+  "type": "netWorthHigh"
+ },
+ {
+  "interpretation": "The highest and lowest net worth over the last year",
+  "key": "netWorthHigh:3",
+  "question": "What's the highest my net worth has been this year?",
+  "text": "Over the last year your net worth was highest at $110,092.20 and lowest at $63,258.30. It started at $63,601.35 and is $107,421.01 now, up $43,819.66. Investment values through Dec 9 are estimates.",
+  "type": "netWorthHigh"
+ },
+ {
+  "interpretation": "What your investments are worth, the last month's change and the biggest holdings",
+  "key": "investments:",
+  "question": "What are my investments worth?",
+  "text": "Your 2 accounts hold $66,486.51. It's up $1,701.21 since Nov 10, which includes any money you added or withdrew.\nBy type: ETFs 100%.\nBiggest holdings:\n- Total Stock Market ETF (VTI) $43,862.62\n- Total Bond Market ETF (BND) $11,487.85\n- Total International Stock ETF (VXUS) $11,136.04",
+  "type": "investments"
+ },
+ {
+  "interpretation": "This month's budget: plan, spent so far and left to spend",
+  "key": "budgetLeft:",
+  "question": "How much is left in my budget this month?",
+  "text": "This month's plan is $3,600.00. You've spent $2,671.29, and $787.72 is left to spend after $140.99 of bills still due.",
+  "type": "budgetLeft"
+ },
+ {
+  "interpretation": "Your Drinks & dining budget this month",
+  "key": "budgetCategory:0,0",
+  "question": "How's my dining budget this month?",
+  "text": "Your Drinks & dining budget this month is $500.00; you've spent $129.04 so far, $370.96 under, and you're on pace for about $480.08.",
+  "type": "budgetCategory"
+ },
+ {
+  "interpretation": "Your Drinks & dining budget in November",
+  "key": "budgetCategory:0,1",
+  "question": "How's my dining budget in November?",
+  "text": "Your Drinks & dining budget in November is $475.00; you've spent $613.86, $138.86 over.",
+  "type": "budgetCategory"
+ },
+ {
+  "interpretation": "Your Drinks & dining budget in October",
+  "key": "budgetCategory:0,2",
+  "question": "How's my dining budget in October?",
+  "text": "Your Drinks & dining budget in October is $475.00; you've spent $541.35, $66.35 over.",
+  "type": "budgetCategory"
+ },
+ {
+  "interpretation": "Your Groceries budget this month",
+  "key": "budgetCategory:1,0",
+  "question": "How's my groceries budget this month?",
+  "text": "Your Groceries budget this month is $575.00; you've spent $145.83 so far, $429.17 under, and you're on pace for about $560.26.",
+  "type": "budgetCategory"
+ },
+ {
+  "interpretation": "Your Groceries budget in November",
+  "key": "budgetCategory:1,1",
+  "question": "How's my groceries budget in November?",
+  "text": "Your Groceries budget in November is $575.00; you've spent $919.68, $344.68 over.",
+  "type": "budgetCategory"
+ },
+ {
+  "interpretation": "Your Groceries budget in October",
+  "key": "budgetCategory:1,2",
+  "question": "How's my groceries budget in October?",
+  "text": "Your Groceries budget in October is $550.00; you've spent $652.61, $102.61 over.",
+  "type": "budgetCategory"
+ },
+ {
+  "interpretation": "Your Shopping budget this month",
+  "key": "budgetCategory:2,0",
+  "question": "How's my shopping budget this month?",
+  "text": "Your Shopping budget this month is $225.00; you've spent $407.82, $182.82 over.",
+  "type": "budgetCategory"
+ },
+ {
+  "interpretation": "Your Shopping budget in November",
+  "key": "budgetCategory:2,1",
+  "question": "How's my shopping budget in November?",
+  "text": "Your Shopping budget in November is $200.00; you've spent $338.53, $138.53 over.",
+  "type": "budgetCategory"
+ },
+ {
+  "interpretation": "Your Shopping budget in October",
+  "key": "budgetCategory:2,2",
+  "question": "How's my shopping budget in October?",
+  "text": "Your Shopping budget in October is $200.00; you've spent $240.40, $40.40 over.",
+  "type": "budgetCategory"
+ },
+ {
+  "interpretation": "Your Household budget this month",
+  "key": "budgetCategory:3,0",
+  "question": "How's my household budget this month?",
+  "text": "Your Household budget this month is $2,050.00; you've spent $1,929.12 so far, $120.88 under, and you're on pace for about $2,039.12.",
+  "type": "budgetCategory"
+ },
+ {
+  "interpretation": "Your Household budget in November",
+  "key": "budgetCategory:3,1",
+  "question": "How's my household budget in November?",
+  "text": "Your Household budget in November is $2,050.00; you've spent $2,039.74, $10.26 under.",
+  "type": "budgetCategory"
+ },
+ {
+  "interpretation": "Your Household budget in October",
+  "key": "budgetCategory:3,2",
+  "question": "How's my household budget in October?",
+  "text": "Your Household budget in October is $1,900.00; you've spent $2,027.26, $127.26 over.",
+  "type": "budgetCategory"
+ },
+ {
+  "interpretation": "Categories over budget this month",
+  "key": "budgetOver:0",
+  "question": "Which categories am I over budget on this month?",
+  "text": "Over budget or over pace this month: Shopping ($407.82 spent of $225.00).",
+  "type": "budgetOver"
+ },
+ {
+  "interpretation": "Categories over budget in November",
+  "key": "budgetOver:1",
+  "question": "Which categories am I over budget on in November?",
+  "text": "In November you spent $4,095.37 against a $3,550.00 plan. Over budget in November: Drinks & dining ($613.86 spent of $475.00), Groceries ($919.68 spent of $575.00), Shopping ($338.53 spent of $200.00).",
+  "type": "budgetOver"
+ },
+ {
+  "interpretation": "Categories over budget in October",
+  "key": "budgetOver:2",
+  "question": "Which categories am I over budget on in October?",
+  "text": "In October you spent $3,672.67 against a $3,350.00 plan. Over budget in October: Household ($2,027.26 spent of $1,900.00), Drinks & dining ($541.35 spent of $475.00), Groceries ($652.61 spent of $550.00), Shopping ($240.40 spent of $200.00), Auto & transport ($102.99 spent of $100.00), Health ($17.59 spent of $0.00).",
+  "type": "budgetOver"
+ },
+ {
+  "interpretation": "This month's projected spending against the plan",
+  "key": "budgetProjection:",
+  "question": "Where will my spending end up this month?",
+  "text": "At this pace you'd spend about $4,038.84 this month, against a $3,600.00 plan: about $438.84 over. That's a projection; you've spent $2,671.29 so far.",
+  "type": "budgetProjection"
+ },
+ {
+  "interpretation": "November's spending against its budget",
+  "key": "budgetPastMonth:0",
+  "question": "How did I do against my budget in November?",
+  "text": "In November you spent $4,095.37 against a $3,550.00 plan: $545.37 over.",
+  "type": "budgetPastMonth"
+ },
+ {
+  "interpretation": "October's spending against its budget",
+  "key": "budgetPastMonth:1",
+  "question": "How did I do against my budget in October?",
+  "text": "In October you spent $3,672.67 against a $3,350.00 plan: $322.67 over.",
+  "type": "budgetPastMonth"
+ },
+ {
+  "interpretation": "September's spending against its budget",
+  "key": "budgetPastMonth:2",
+  "question": "How did I do against my budget in September?",
+  "text": "In September you spent $4,387.41 against a $3,275.00 plan: $1,112.41 over.",
+  "type": "budgetPastMonth"
+ },
+ {
+  "interpretation": "August's spending against its budget",
+  "key": "budgetPastMonth:3",
+  "question": "How did I do against my budget in August?",
+  "text": "In August you spent $3,840.49 against a $3,250.00 plan: $590.49 over.",
+  "type": "budgetPastMonth"
+ },
+ {
+  "interpretation": "Your subscriptions and what they cost",
+  "key": "subscriptions:",
+  "question": "What subscriptions do I pay for?",
+  "text": "You have 5 subscriptions, $90.47 a month ($1,085.64 a year): AI Assist Pro $20.00 (next Dec 17), CloudNote $4.99 (next Jan 9), Pulse Fitness $39.00 (next Jan 3), Streamflix $15.49 (next Jan 5), TuneBox $10.99 (next Dec 22).",
+  "type": "subscriptions"
+ },
+ {
+  "interpretation": "What Streamflix costs a month and a year, and when it's next due",
+  "key": "recurringOne:0",
+  "question": "How much is my Streamflix a year?",
+  "text": "Streamflix is $15.49 a month, $185.88 a year; the next one is due Jan 5.",
+  "type": "recurringOne"
+ },
+ {
+  "interpretation": "What TuneBox costs a month and a year, and when it's next due",
+  "key": "recurringOne:1",
+  "question": "How much is my TuneBox a year?",
+  "text": "TuneBox is $10.99 a month, $131.88 a year; the next one is due Dec 22.",
+  "type": "recurringOne"
+ },
+ {
+  "interpretation": "What Pulse Fitness costs a month and a year, and when it's next due",
+  "key": "recurringOne:2",
+  "question": "How much is my Pulse Fitness a year?",
+  "text": "Pulse Fitness is $39.00 a month, $468.00 a year; the next one is due Jan 3.",
+  "type": "recurringOne"
+ },
+ {
+  "interpretation": "What Skyline Fiber costs a month and a year, and when it's next due",
+  "key": "recurringOne:3",
+  "question": "How much is my internet a year?",
+  "text": "Skyline Fiber is $65.00 a month, $780.00 a year; the next one is due Dec 12.",
+  "type": "recurringOne"
+ },
+ {
+  "interpretation": "What Tempo Mobile costs a month and a year, and when it's next due",
+  "key": "recurringOne:4",
+  "question": "How much is my phone a year?",
+  "text": "Tempo Mobile is $45.00 a month, $540.00 a year; the next one is due Dec 20.",
+  "type": "recurringOne"
+ },
+ {
+  "interpretation": "What Maple Court Apartments costs a month and a year, and when it's next due",
+  "key": "recurringOne:5",
+  "question": "How much is my rent a year?",
+  "text": "Maple Court Apartments is $1,850.00 a month, $22,200.00 a year; the next one is due Jan 1.",
+  "type": "recurringOne"
+ },
+ {
+  "interpretation": "Skyline Fiber and Tempo Mobile side by side",
+  "key": "recurringCompare:0,1",
+  "question": "Which costs more, my internet or my phone?",
+  "text": "Skyline Fiber is $65.00, next due Dec 12; Tempo Mobile is $45.00, next due Dec 20. Skyline Fiber is the bigger one, by $20.00.",
+  "type": "recurringCompare"
+ },
+ {
+  "interpretation": "Skyline Fiber and Streamflix side by side",
+  "key": "recurringCompare:0,2",
+  "question": "Which costs more, my internet or my Streamflix?",
+  "text": "Skyline Fiber is $65.00, next due Dec 12; Streamflix is $15.49, next due Jan 5. Skyline Fiber is the bigger one, by $49.51.",
+  "type": "recurringCompare"
+ },
+ {
+  "interpretation": "Skyline Fiber and Lakeview Electric side by side",
+  "key": "recurringCompare:0,3",
+  "question": "Which costs more, my internet or my electric bill?",
+  "text": "Skyline Fiber is $65.00, next due Dec 12; Lakeview Electric is $79.43, next due Jan 8. Lakeview Electric is the bigger one, by $14.43.",
+  "type": "recurringCompare"
+ },
+ {
+  "interpretation": "Tempo Mobile and Skyline Fiber side by side",
+  "key": "recurringCompare:1,0",
+  "question": "Which costs more, my phone or my internet?",
+  "text": "Tempo Mobile is $45.00, next due Dec 20; Skyline Fiber is $65.00, next due Dec 12. Skyline Fiber is the bigger one, by $20.00.",
+  "type": "recurringCompare"
+ },
+ {
+  "interpretation": "Tempo Mobile and Streamflix side by side",
+  "key": "recurringCompare:1,2",
+  "question": "Which costs more, my phone or my Streamflix?",
+  "text": "Tempo Mobile is $45.00, next due Dec 20; Streamflix is $15.49, next due Jan 5. Tempo Mobile is the bigger one, by $29.51.",
+  "type": "recurringCompare"
+ },
+ {
+  "interpretation": "Tempo Mobile and Lakeview Electric side by side",
+  "key": "recurringCompare:1,3",
+  "question": "Which costs more, my phone or my electric bill?",
+  "text": "Tempo Mobile is $45.00, next due Dec 20; Lakeview Electric is $79.43, next due Jan 8. Lakeview Electric is the bigger one, by $34.43.",
+  "type": "recurringCompare"
+ },
+ {
+  "interpretation": "Streamflix and Skyline Fiber side by side",
+  "key": "recurringCompare:2,0",
+  "question": "Which costs more, my Streamflix or my internet?",
+  "text": "Streamflix is $15.49, next due Jan 5; Skyline Fiber is $65.00, next due Dec 12. Skyline Fiber is the bigger one, by $49.51.",
+  "type": "recurringCompare"
+ },
+ {
+  "interpretation": "Streamflix and Tempo Mobile side by side",
+  "key": "recurringCompare:2,1",
+  "question": "Which costs more, my Streamflix or my phone?",
+  "text": "Streamflix is $15.49, next due Jan 5; Tempo Mobile is $45.00, next due Dec 20. Tempo Mobile is the bigger one, by $29.51.",
+  "type": "recurringCompare"
+ },
+ {
+  "interpretation": "Streamflix and Lakeview Electric side by side",
+  "key": "recurringCompare:2,3",
+  "question": "Which costs more, my Streamflix or my electric bill?",
+  "text": "Streamflix is $15.49, next due Jan 5; Lakeview Electric is $79.43, next due Jan 8. Lakeview Electric is the bigger one, by $63.94.",
+  "type": "recurringCompare"
+ },
+ {
+  "interpretation": "Lakeview Electric and Skyline Fiber side by side",
+  "key": "recurringCompare:3,0",
+  "question": "Which costs more, my electric bill or my internet?",
+  "text": "Lakeview Electric is $79.43, next due Jan 8; Skyline Fiber is $65.00, next due Dec 12. Lakeview Electric is the bigger one, by $14.43.",
+  "type": "recurringCompare"
+ },
+ {
+  "interpretation": "Lakeview Electric and Tempo Mobile side by side",
+  "key": "recurringCompare:3,1",
+  "question": "Which costs more, my electric bill or my phone?",
+  "text": "Lakeview Electric is $79.43, next due Jan 8; Tempo Mobile is $45.00, next due Dec 20. Lakeview Electric is the bigger one, by $34.43.",
+  "type": "recurringCompare"
+ },
+ {
+  "interpretation": "Lakeview Electric and Streamflix side by side",
+  "key": "recurringCompare:3,2",
+  "question": "Which costs more, my electric bill or my Streamflix?",
+  "text": "Lakeview Electric is $79.43, next due Jan 8; Streamflix is $15.49, next due Jan 5. Lakeview Electric is the bigger one, by $63.94.",
+  "type": "recurringCompare"
+ },
+ {
+  "interpretation": "What your recurring bills and subscriptions cost a month",
+  "key": "billsTotal:",
+  "question": "How much are my bills each month?",
+  "text": "Your bills come to $2,039.43 a month (Maple Court Apartments $1,850.00, Lakeview Electric $79.43, Skyline Fiber $65.00, Tempo Mobile $45.00), and subscriptions $90.47: $2,129.90 a month in all.",
+  "type": "billsTotal"
+ },
+ {
+  "interpretation": "Bills and card payments due in the next 7 days (through Dec 17)",
+  "key": "upcoming:0",
+  "question": "What's due in the next week?",
+  "text": "$65.00 is due in the next 7 days (through Dec 17): Skyline Fiber $65.00 on Dec 12.",
+  "type": "upcoming"
+ },
+ {
+  "interpretation": "Bills and card payments due in the next 14 days (through Dec 24)",
+  "key": "upcoming:1",
+  "question": "What's due in the next two weeks?",
+  "text": "$140.99 is due in the next 14 days (through Dec 24): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22.",
+  "type": "upcoming"
+ },
+ {
+  "interpretation": "Bills and card payments due in the next 30 days (through Jan 9)",
+  "key": "upcoming:2",
+  "question": "What's due in the next 30 days?",
+  "text": "$4,180.54 is due in the next 30 days (through Jan 9): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704.33 on Dec 25, Harbor Rewards payment $1,351.30 on Dec 25, Maple Court Apartments $1,850.00 on Jan 1, Pulse Fitness $39.00 on Jan 3, Streamflix $15.49 on Jan 5, Lakeview Electric $79.43 on Jan 8.",
+  "type": "upcoming"
+ },
+ {
+  "interpretation": "Bills and card payments due in the next 21 days (through Dec 31)",
+  "key": "upcoming:3",
+  "question": "What's due before the end of the month?",
+  "text": "$2,196.62 is due in the next 21 days (through Dec 31): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704.33 on Dec 25, Harbor Rewards payment $1,351.30 on Dec 25.",
+  "type": "upcoming"
+ },
+ {
+  "interpretation": "Your upcoming credit card payments",
+  "key": "cardPayment:",
+  "question": "When is my credit card payment due?",
+  "text": "Granite Card payment: $704.33 due Dec 25; Harbor Rewards payment: $1,351.30 due Dec 25. Together $2,055.63.",
+  "type": "cardPayment"
+ },
+ {
+  "interpretation": "Whether a $100.00 purchase fits in what's left of this month's budget, and what it would leave",
+  "key": "afford:0",
+  "question": "Could I afford a $100 purchase this month?",
+  "text": "This month you have $787.72 left to spend in your budget. A $100.00 purchase would leave $687.72. Checking has $14,148.96; it would leave $14,048.96 there.",
+  "type": "afford"
+ },
+ {
+  "interpretation": "Whether a $300.00 purchase fits in what's left of this month's budget, and what it would leave",
+  "key": "afford:1",
+  "question": "Could I afford a $300 purchase this month?",
+  "text": "This month you have $787.72 left to spend in your budget. A $300.00 purchase would leave $487.72. Checking has $14,148.96; it would leave $13,848.96 there.",
+  "type": "afford"
+ },
+ {
+  "interpretation": "Whether a $600.00 purchase fits in what's left of this month's budget, and what it would leave",
+  "key": "afford:2",
+  "question": "Could I afford a $600 purchase this month?",
+  "text": "This month you have $787.72 left to spend in your budget. A $600.00 purchase would leave $187.72. Checking has $14,148.96; it would leave $13,548.96 there.",
+  "type": "afford"
+ },
+ {
+  "interpretation": "Whether a $1,000.00 purchase fits in what's left of this month's budget, and what it would leave",
+  "key": "afford:3",
+  "question": "Could I afford a $1,000 purchase this month?",
+  "text": "This month you have $787.72 left to spend in your budget. A $1,000.00 purchase is $212.28 more than that. Checking has $14,148.96; it would leave $13,148.96 there.",
+  "type": "afford"
+ },
+ {
+  "interpretation": "How long savings would last at average spending",
+  "key": "runway:",
+  "question": "How long would my savings last?",
+  "text": "Your savings, $29,583.34, would last about 7.4 months at your average spending of $3,970.96 a month (the last 6 full months); with checking too, $43,732.30, about 11.0 months. That's an estimate.",
+  "type": "runway"
+ },
+ {
+  "interpretation": "Checking after paying Maple Court Apartments",
+  "key": "payFrom:0,0",
+  "question": "What would be left in checking after paying rent?",
+  "text": "Checking has $14,148.96. Paying Maple Court Apartments ($1,850.00) from it would leave $12,298.96.",
+  "type": "payFrom"
+ },
+ {
+  "interpretation": "Checking after paying Owed on your cards",
+  "key": "payFrom:0,1",
+  "question": "What would be left in checking after paying my credit cards?",
+  "text": "Checking has $14,148.96. Paying Owed on your cards ($2,797.80) from it would leave $11,351.16.",
+  "type": "payFrom"
+ },
+ {
+  "interpretation": "Checking after paying $500.00",
+  "key": "payFrom:0,2",
+  "question": "What would be left in checking after paying $500?",
+  "text": "Checking has $14,148.96. Paying $500.00 from it would leave $13,648.96.",
+  "type": "payFrom"
+ },
+ {
+  "interpretation": "Checking after paying $1,000.00",
+  "key": "payFrom:0,3",
+  "question": "What would be left in checking after paying $1,000?",
+  "text": "Checking has $14,148.96. Paying $1,000.00 from it would leave $13,148.96.",
+  "type": "payFrom"
+ },
+ {
+  "interpretation": "Rainy Day Savings after paying Maple Court Apartments",
+  "key": "payFrom:1,0",
+  "question": "What would be left in savings after paying rent?",
+  "text": "Rainy Day Savings has $29,583.34. Paying Maple Court Apartments ($1,850.00) from it would leave $27,733.34.",
+  "type": "payFrom"
+ },
+ {
+  "interpretation": "Rainy Day Savings after paying Owed on your cards",
+  "key": "payFrom:1,1",
+  "question": "What would be left in savings after paying my credit cards?",
+  "text": "Rainy Day Savings has $29,583.34. Paying Owed on your cards ($2,797.80) from it would leave $26,785.54.",
+  "type": "payFrom"
+ },
+ {
+  "interpretation": "Rainy Day Savings after paying $500.00",
+  "key": "payFrom:1,2",
+  "question": "What would be left in savings after paying $500?",
+  "text": "Rainy Day Savings has $29,583.34. Paying $500.00 from it would leave $29,083.34.",
+  "type": "payFrom"
+ },
+ {
+  "interpretation": "Rainy Day Savings after paying $1,000.00",
+  "key": "payFrom:1,3",
+  "question": "What would be left in savings after paying $1,000?",
+  "text": "Rainy Day Savings has $29,583.34. Paying $1,000.00 from it would leave $28,583.34.",
+  "type": "payFrom"
+ }
+]

@@ -77,6 +77,29 @@ struct OllamaClientTests {
         #expect(sent["messages"] == [["role": "system", "content": "rules"], ["role": "user", "content": "coffee?"]])
     }
 
+    /// Ask eval: llama3.1 sometimes kept writing (7,700 tokens and counting) until the 300 s request timeout. An
+    /// answer's length is capped, and one that hits the cap is an error of its own, not a cut-off answer.
+    @Test func capsAnAnswersLengthAndSaysWhenItRanOn() async throws {
+        let fake = FakeOllama { _ in ok(#"{"message":{"role":"assistant","content":"You spent"},"done":true,"done_reason":"length"}"#) }
+        await #expect(throws: OllamaError.answerTooLong) {
+            _ = try await OllamaClient(transport: fake).chat(model: "llama3.1:8b", messages: [.init(role: .user, content: "q")],
+                                                             options: .init(maxTokens: 400))
+        }
+        #expect(try #require(fake.sent.first.flatMap(body))["options"]?["num_predict"]?.int == 400)
+        #expect(OllamaError.answerTooLong.errorDescription == "Its answer ran on too long, so it was stopped.")
+        // Without a cap nothing is sent, and a finished answer is read as before.
+        let done = FakeOllama { _ in ok(#"{"message":{"role":"assistant","content":"You spent $4.50."},"done":true,"done_reason":"stop"}"#) }
+        let reply = try await OllamaClient(transport: done).chat(model: "llama3.1:8b", messages: [.init(role: .user, content: "q")])
+        #expect(reply.content == "You spent $4.50.")
+        #expect(try #require(done.sent.first.flatMap(body))["options"]?["num_predict"] == nil)
+    }
+
+    /// A different context size can make Ollama reload the model, so merchant sorting and Ask ask for the same one.
+    @Test func sortingAndAskShareContextSize() {
+        #expect(OllamaClient.ChatOptions.sharedContextTokens == 16_384)
+        #expect(OllamaClient.ChatOptions().contextTokens == OllamaClient.ChatOptions.sharedContextTokens)
+    }
+
     @Test func readsToolCallsGivenAsObjectsOrText() async throws {
         let fake = FakeOllama { _ in ok("""
         {"message":{"role":"assistant","content":"","tool_calls":[

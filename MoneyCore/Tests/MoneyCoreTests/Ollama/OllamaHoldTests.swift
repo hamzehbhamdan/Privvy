@@ -97,31 +97,31 @@ struct OllamaHoldTests {
     }
 
     @Test func aModelFinancesLoadedIsUnloadedWhenNothingNeedsIt() async throws {
-        hold.hold(.ask)
-        hold.hold(.cli)
+        hold.hold(.sorting)
+        hold.hold(.lists)
         try await hold.load("m")
         #expect(hold.status == .ready("m") && hold.loadedByUs == "m")
         #expect(ollama.sent == ["ps", "load m"])
-        hold.release(.ask)
+        hold.release(.sorting)
         try? await Task.sleep(for: .milliseconds(20))
         #expect(!ollama.sent.contains("unload m") && hold.loadedByUs == "m")
-        hold.release(.cli)
+        hold.release(.lists)
         #expect(await eventually { ollama.sent.last == "unload m" && hold.loadedByUs == nil })
     }
 
     @Test func aModelSomethingElseLoadedIsLeftAsItWas() async throws {
         ollama.setInMemory(["m"])
-        hold.hold(.ask)
+        hold.hold(.sorting)
         try await hold.load("m")
         #expect(hold.status == .ready("m") && hold.loadedByUs == nil)
-        hold.release(.ask)
+        hold.release(.sorting)
         try? await Task.sleep(for: .milliseconds(20))
         #expect(ollama.sent == ["ps"])
     }
 
     @Test func aFailedLoadSaysWhy() async {
         ollama.failLoads()
-        hold.hold(.ask)
+        hold.hold(.sorting)
         await #expect(throws: OllamaError.self) { try await hold.load("m") }
         guard case .failed = hold.status else { Issue.record("\(hold.status)"); return }
         #expect(hold.loadedByUs == nil)
@@ -132,12 +132,12 @@ struct OllamaHoldTests {
     @Test func aStopWhileListingNeverClaimsAModel() async {
         ollama.setInMemory(["m"])
         ollama.stopWhileListing()
-        hold.hold(.cli)
+        hold.hold(.lists)
         let load = Task { try await hold.load("m") }
         await #expect(throws: CancellationError.self) { try await load.value }
         #expect(hold.loadedByUs == nil && hold.status == .running("0.40.19"))
         #expect(ollama.sent == ["ps"])
-        hold.release(.cli)
+        hold.release(.lists)
         try? await Task.sleep(for: .milliseconds(20))
         #expect(ollama.sent == ["ps"])
     }
@@ -149,8 +149,8 @@ struct OllamaHoldTests {
         let first = Gate(), second = Gate()
         ollama.addGate(first)
         ollama.addGate(second)
-        hold.hold(.ask)
-        hold.hold(.cli)
+        hold.hold(.sorting)
+        hold.hold(.lists)
         let a = Task { try await hold.load("m") }
         #expect(await eventually { ollama.sent.filter { $0 == "load m" }.count == 1 })
         let b = Task { try await hold.load("m") }
@@ -184,10 +184,10 @@ struct OllamaHoldTests {
     @Test func aLoadStoppedAfterTheChatClosedIsUnloaded() async {
         let gate = Gate()
         ollama.addGate(gate)
-        hold.hold(.cli)
+        hold.hold(.lists)
         let load = Task { try await hold.load("m") }
         #expect(await eventually { hold.status == .loading("m") })
-        hold.release(.cli)
+        hold.release(.lists)
         try? await Task.sleep(for: .milliseconds(5))
         load.cancel()
         _ = try? await load.value
@@ -200,18 +200,18 @@ struct OllamaHoldTests {
     @Test func aLoadThatFinishesAfterTheChatClosedStaysForItsQuestion() async throws {
         let gate = Gate()
         ollama.addGate(gate)
-        hold.hold(.ask)
+        hold.hold(.sorting)
         let load = Task { try await hold.load("m") }
         #expect(await eventually { hold.status == .loading("m") })
-        hold.release(.ask)
+        hold.release(.sorting)
         try? await Task.sleep(for: .milliseconds(5))
         gate.open()
         try await load.value
         try? await Task.sleep(for: .milliseconds(20))
         #expect(!ollama.sent.contains("unload m"))
         #expect(hold.status == .ready("m") && hold.loadedByUs == "m")
-        hold.hold(.ask)
-        hold.release(.ask)
+        hold.hold(.sorting)
+        hold.release(.sorting)
         #expect(await eventually { ollama.sent.last == "unload m" && hold.loadedByUs == nil })
     }
 
@@ -221,16 +221,16 @@ struct OllamaHoldTests {
     @Test func aLoadDuringTheUnloadIsFinancesOwn() async throws {
         let unload = Gate()
         ollama.addUnloadGate(unload)
-        hold.hold(.ask)
+        hold.hold(.sorting)
         try await hold.load("m")
-        hold.release(.ask)
+        hold.release(.sorting)
         #expect(await eventually { ollama.sent.last == "unload m" })
-        hold.hold(.ask)
+        hold.hold(.sorting)
         try await hold.load("m")
         unload.open()
         #expect(hold.loadedByUs == "m" && hold.status == .ready("m"))
         #expect(ollama.sent == ["ps", "load m", "unload m", "ps", "load m"])
-        hold.release(.ask)
+        hold.release(.sorting)
         #expect(await eventually { ollama.sent.count == 6 && ollama.sent.last == "unload m" })
     }
 
@@ -239,7 +239,7 @@ struct OllamaHoldTests {
     @Test func aLoadStoppedPutsTheStatusBack() async {
         let gate = Gate()
         ollama.addGate(gate)
-        hold.hold(.cli)
+        hold.hold(.lists)
         let load = Task { try await hold.load("m") }
         #expect(await eventually { hold.status == .loading("m") })
         load.cancel()

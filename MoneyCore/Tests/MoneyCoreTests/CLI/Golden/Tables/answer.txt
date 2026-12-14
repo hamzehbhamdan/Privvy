@@ -8,9 +8,6 @@ That is up.
 [1mYou could also ask[0m
   - What about October?
 
-This answer offers a file; run again with --save DIR to save it.
-  - Dining (csv)
-
 [33mNote: One figure is a guess.[0m
 
 [2mAnswered by Apple Intelligence.[0m
