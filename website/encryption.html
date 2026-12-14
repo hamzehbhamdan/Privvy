@@ -50,11 +50,9 @@
 <div class="trip" id="tripmap" role="group" aria-label="How your data moves between Plaid, your iPhone and your Mac">
 <div class="tcol"><div class="tnode"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5H3z"></path><path d="M3 20h18M5 10v7M9.7 10v7M14.3 10v7M19 10v7"></path></svg></span><b>Plaid</b><span>Reads your banks and passes it on.</span></div></div>
 <div class="tlink">
-<div class="lanes">
-<span class="tbadge std">HTTPS</span>
-<div class="lane l"><em>Plaid keys and a bank token</em><i></i></div>
-<div class="lane r"><em>Accounts, balances, transactions</em><i></i></div>
-</div>
+<div class="thead"><span class="tbadge std">HTTPS</span>
+<p class="dirs"><em class="l">Plaid keys and a bank token</em><em class="r">Accounts, balances, transactions</em></p></div>
+<div class="pipe" aria-hidden="true"><span class="ln l"><i></i></span><span class="ln r"><i></i></span></div>
 </div>
 <div class="tnote tn1"><b>iPhone ⇄ Plaid</b><p>You sign in on Plaid's own screen, so Finances never sees your bank password. Then the iPhone asks Plaid directly, with no server of ours in between. Plaid and your bank see what they send.</p></div>
 <div class="tcol tmid">
@@ -73,13 +71,17 @@
 </div>
 </div>
 <div class="tlink pqlink">
-<div class="lanes">
-<span class="tbadge pq">Post-quantum</span>
-<div class="lane r"><em>Everything else, sealed</em><i></i></div>
-<div class="lane l"><em>Your edits, sealed</em><i></i></div>
+<div class="thead"><span class="tbadge pq">Post-quantum</span>
+<p class="dirs"><em class="r">Everything else, sealed</em><em class="l">Your edits, sealed</em></p></div>
+<div class="pipe"><span class="ln r" aria-hidden="true"><i></i></span><span class="ln l" aria-hidden="true"><i></i></span>
+<div class="tcloud"><b>iCloud or Nearby</b><p>Sealed bundles wait in your private iCloud, or go straight across your network.</p>
+<ul class="seen">
+<li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg><span><b>Apple sees</b> that records exist, their sizes and when they change.</span></li>
+<li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7c2 0 3.7.7 5.1 1.6M22 12s-3.6 7-10 7c-2 0-3.7-.7-5.1-1.6"></path><path d="M3 3l18 18"></path></svg><span><b>Not what's inside:</b> transactions, balances, accounts, budgets.</span></li>
+</ul></div>
 </div>
 </div>
-<div class="tnote tn2 pqn"><b>iPhone ⇄ Mac</b><p>Sealed before it leaves, with a key only your devices share. It goes through iCloud or straight across your network, and Apple can't read it either way.</p></div>
+<div class="tnote tn2 pqn"><b>iPhone ⇄ Mac</b><p>Sealed before it leaves, with a key only your devices share, so nothing in between can open it.</p></div>
 <div class="tcol"><div class="tnode"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"></rect><path d="M2 20h20"></path></svg></span><b>Your Mac</b><span>Never talks to Plaid.</span></div></div>
 </div>
 <h3 class="pqh">What's post-quantum, and what isn't.</h3>
