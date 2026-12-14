@@ -496,6 +496,67 @@ import Foundation
         #expect(e.text.hasPrefix("You spent \(Self.money(all + qs.spent(.category("shopping"), Self.november).cents)) on Drinks & dining and Shopping in November"), "\(e.text)")
     }
 
+    /// The mixed world with one November Juniper Kitchen purchase moved to Shopping: the store now has purchases in two
+    /// categories, and the two categories share a merchant but no purchase.
+    static func juniperInTwoCategories() async throws -> (Questions, Insights) {
+        let ins = try await AskWorld.mixed()
+        var ledger = ins.ledger
+        let key = MerchantMatch.key("Juniper Kitchen")
+        let moved = try #require(ledger.transactions.firstIndex {
+            Self.november.contains($0.day) && $0.amountCents > 0 && MerchantMatch.key($0.merchantName ?? $0.name) == key
+        })
+        ledger.transactions[moved].userCategoryID = "shopping"
+        ledger.transactions[moved].categoryID = "shopping"
+        let changed = Insights(ledger: ledger, netWorthDays: ins.netWorthDays, today: ins.today)
+        return (Questions(data: AskData(insights: changed)), changed)
+    }
+
+    @Test func twoCategoriesThatShareAMerchantAreAddedTogether() async throws {
+        let (qs, _) = try await Self.juniperInTwoCategories()
+        let dining = Thing.category("dining"), shopping = Thing.category("shopping")
+        // The merchant is in both categories, but no purchase is.
+        let d = qs.spent(dining, Self.november), s = qs.spent(shopping, Self.november)
+        try #require(Set(d.merchants.map(\.key)).intersection(s.merchants.map(\.key)).isEmpty == false)
+        let sum = d.cents + s.cents
+        let kind = try #require(QuestionKind.named("spendCompare"))
+        var r = Reading()
+        r.period = Period(range: Self.november, words: "in November")
+        r.things = [dining, shopping]
+        let a = try #require(await qs.answer(kind, r))
+        #expect(a.text.contains("\(Self.money(sum)) together."), "\(a.text)")
+        #expect(!a.text.contains("aren't added together") && a.figures.contains(sum), "\(a.text)")
+        let compare = try #require(QuestionKind.named("monthCompare"))
+        var m = Reading()
+        m.things = [dining, shopping]
+        m.months = [MonthKey(year: 2026, month: 11), MonthKey(year: 2026, month: 10)]
+        let b = try #require(await qs.answer(compare, m))
+        #expect(b.text.hasPrefix("You spent \(Self.money(sum)) on Drinks & dining and Shopping in November"), "\(b.text)")
+    }
+
+    @Test func aStoreThatPartlyOverlapsACategorySaysSome() async throws {
+        let (qs, _) = try await Self.juniperInTwoCategories()
+        let shopping = Thing.category("shopping"), juniper = Thing.store("Juniper Kitchen")
+        let a0 = qs.spent(shopping, Self.november).cents, b0 = qs.spent(juniper, Self.november).cents
+        try #require(a0 > 0 && b0 > 0)
+        let kind = try #require(QuestionKind.named("spendCompare"))
+        var r = Reading()
+        r.period = Period(range: Self.november, words: "in November")
+        r.things = [shopping, juniper]
+        let a = try #require(await qs.answer(kind, r))
+        #expect(a.text.contains("Some purchases are in both, so they aren't added together."), "\(a.text)")
+        #expect(!a.text.contains("One is part of the other") && !a.figures.contains(a0 + b0), "\(a.text)")
+        let compare = try #require(QuestionKind.named("monthCompare"))
+        var m = Reading()
+        m.things = [shopping, juniper]
+        m.months = [MonthKey(year: 2026, month: 11), MonthKey(year: 2026, month: 10)]
+        let b = try #require(await qs.answer(compare, m))
+        #expect(b.text.contains("Some purchases are in both, so they aren't added together.") && !b.text.contains("You spent"), "\(b.text)")
+        // Three things with a shared purchase.
+        r.things = [shopping, juniper, .category("dining")]
+        let c = try #require(await qs.answer(kind, r))
+        #expect(c.text.contains("Some purchases are in more than one of them, so they aren't added together."), "\(c.text)")
+    }
+
     // MARK: m1, m2: bills and refunds
 
     @Test func recurringListsAddUpToTheirMonthlyTotals() async throws {

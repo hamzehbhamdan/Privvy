@@ -141,18 +141,42 @@ extension Questions {
                           merchants: Set(s.merchantCandidates(in: nil).filter { MerchantMatch.key($0.name) == key }.map(\.key)))
     }
 
-    /// Whether two of the things share a place in any of the ranges: a store inside the category, or a list that counts
-    /// the store. What they spent would be counted in both.
-    func overlapping(_ things: [Thing], in ranges: [DayRange]) -> Bool {
-        for range in ranges {
-            var seen = Set<String>()
-            for t in things {
-                let keys = Set(spent(t, range).merchants.map(\.key))
-                if !seen.isDisjoint(with: keys) { return true }
-                seen.formUnion(keys)
+    /// How the things' purchases overlap. A store inside the category, or a list that counts the store, is counted in both.
+    /// Two things that only share a merchant, like Costco gas and Costco groceries, share no purchase.
+    enum Overlap { case none, inside, some, several
+
+        /// What to say in place of the total, or nil when the things add up.
+        var sentence: String? {
+            switch self {
+            case .none: return nil
+            case .inside: return "One is part of the other, so they aren't added together."
+            case .some: return "Some purchases are in both, so they aren't added together."
+            case .several: return "Some purchases are in more than one of them, so they aren't added together."
             }
         }
-        return false
+    }
+
+    /// The purchases a thing counts in a range, by transaction id: the rows `spent` adds up.
+    func purchaseIDs(_ t: Thing, _ r: DayRange) -> Set<String> {
+        let subject: SpendingSubject, merchants: Set<String>
+        switch t {
+        case .category(let id): (subject, merchants) = (.category(id), [])
+        case .store(let n):
+            let key = MerchantMatch.key(n)
+            (subject, merchants) = (.phrase(key), Set(s.merchantCandidates(in: nil).filter { MerchantMatch.key($0.name) == key }.map(\.key)))
+        case .list(let phrase, _): (subject, merchants) = (.phrase(phrase), counted[phrase] ?? [])
+        }
+        return Set(s.rows.filter { $0.flow == .spending && r.contains($0.txn.day) && subject.matches($0, merchants: merchants) }.map(\.txn.id))
+    }
+
+    /// Whether the things share a purchase in any of the ranges (together, when there are two months).
+    func overlap(_ things: [Thing], in ranges: [DayRange]) -> Overlap {
+        let sets = things.map { t in ranges.reduce(into: Set<String>()) { $0.formUnion(purchaseIDs(t, $1)) } }
+        var shared = false
+        for i in sets.indices { for j in sets.indices where j > i && !sets[i].isDisjoint(with: sets[j]) { shared = true } }
+        guard shared else { return .none }
+        if sets.count > 2 { return .several }
+        return sets[0].isSubset(of: sets[1]) || sets[1].isSubset(of: sets[0]) ? .inside : .some
     }
 
     func purchases(_ n: Int) -> String { n == 1 ? "1 purchase" : "\(n) purchases" }
@@ -184,14 +208,14 @@ extension Questions {
             let p = d.period ?? thisMonth
             let rows = d.things.map { ($0, spent($0, p.range).cents) }
             let sum = rows.reduce(Cents(0)) { $0 + $1.1 }
-            // A store inside the category, or a list that counts the store, is counted in both: no sum then.
-            let overlap = overlapping(d.things, in: [p.range])
+            // Purchases counted in both things are counted twice: no sum then.
+            let shared = overlap(d.things, in: [p.range]).sentence
             var t = "You spent " + rows.map { "\(money($0.1)) \(k.onThing($0.0))" }.joined(separator: " and ") + " \(p.words)"
-                + (overlap ? ". One is part of the other, so they aren't added together." : ", \(money(sum)) together.")
+                + (shared.map { ". " + $0 } ?? ", \(money(sum)) together.")
             t += k.biggest(rows.map { (k.name($0.0), $0.1) }, "is where you spent more")
             let sorted = rows.map(\.1).sorted(by: >)
             return done("Spending " + rows.map { k.onThing($0.0) }.joined(separator: " and ") + " \(p.words), side by side", t,
-                        rows.map(\.1) + (overlap ? [] : [sum]) + [sorted[0] - sorted[1]])
+                        rows.map(\.1) + (shared != nil ? [] : [sum]) + [sorted[0] - sorted[1]])
 
         case "spendByCategory":
             // No period: where the money goes, so this year rather than ten days of this month; "a month" is this month.
@@ -243,11 +267,11 @@ extension Questions {
             let things = d.things
             func tot(_ r: DayRange) -> Cents { things.isEmpty ? s.totalSpending(range: r) : things.reduce(Cents(0)) { $0 + spent($1, r).cents } }
             let on = things.isEmpty ? "" : " " + (things.count == 1 ? k.onThing(things[0]) : "on " + things.map(k.name).joined(separator: " and "))
-            // Two things where one is part of the other are counted in both, so no total for them.
-            if things.count >= 2, overlapping(things, in: [ra, rb]) {
+            // Things that share a purchase are counted in both, so no total for them.
+            if things.count >= 2, let shared = overlap(things, in: [ra, rb]).sentence {
                 let t = "In \(monthLabel(a)) against \(monthLabel(b)): "
                     + things.map { x in "\(k.name(x)) \(money(spent(x, ra).cents)) against \(money(spent(x, rb).cents))" }.joined(separator: "; ")
-                    + ". One is part of the other, so they aren't added together."
+                    + ". " + shared
                 return done("Spending\(on) in \(monthLabel(a)) against \(monthLabel(b))", t,
                             things.flatMap { [spent($0, ra).cents, spent($0, rb).cents] })
             }
