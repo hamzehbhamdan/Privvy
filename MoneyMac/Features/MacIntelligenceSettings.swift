@@ -21,11 +21,11 @@ struct MacIntelligenceSettings: View {
                 }
                 Toggle(isOn: $ollama.enabled) {
                     Text("Use a model from Ollama")
-                    Text("A bigger model you run yourself on this Mac sorts your merchants and picks the places for your lists.")
+                    Text("A bigger model you run yourself on this Mac sorts your merchants again when you ask, and checks the places on a list you open.")
                 }
             } footer: {
                 Text(ollama.enabled
-                     ? "Apple Intelligence sorts whenever your model can't. Typed questions and Siri keep using Apple Intelligence."
+                     ? "Apple Intelligence still sorts new merchants as they arrive and makes the first picks for a new list. Typed questions and Siri use it too."
                      : "Typed questions, Siri and sorting use Apple Intelligence on this Mac.")
                     .settingsFooter()
             }

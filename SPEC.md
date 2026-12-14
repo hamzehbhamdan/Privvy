@@ -322,7 +322,7 @@ Ask has no free chat. It is 36 fixed questions, and code works out every figure.
 
 ### 8.5 Your own model with Ollama (Mac, optional)
 
-Ollama sorts merchants and judges place lists. It does not answer Ask, and it does not pick Ask's questions.
+Ollama sorts merchants when the person taps Sort Again, and judges the places on a list when the list is opened or checked again. It does not answer Ask, and it does not pick Ask's questions. New merchants, and Ask's first picks for a new list, always use Apple Intelligence.
 
 - Settings › Intelligence: turn it on and pick a model installed in Ollama (only local models that can use tools). It shows whether Ollama is running, with Start Ollama or Get Ollama when it isn't.
 - Only http://127.0.0.1:11434. Cloud models are refused before anything is sent.
