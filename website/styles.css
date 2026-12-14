@@ -66,3 +66,37 @@ a:focus-visible{outline:2px solid #9DCBB6;outline-offset:3px}
 .js .flies{scrollbar-width:none}.js .flies::-webkit-scrollbar{display:none}
 .flyarrows{order:3;margin-top:-30px}@media (min-width:1100px){.js .flyarrows{display:none}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.scroll,.fly,.hs.next::after{animation:none}}
+
+/* Home privacy, option B: the encryption page's map, simplified for a light band. The Option tags go once one is picked. */
+.hm-opt{display:inline-block;margin-bottom:20px;padding:4px 11px;border-radius:999px;border:1px dashed #487265;color:#487265;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase}
+.hm-map{display:grid;grid-template-columns:minmax(0,1fr) minmax(70px,.55fr) 190px minmax(70px,.55fr) minmax(0,1fr);align-items:center}
+.hm-node{background:#fff;border-radius:20px;padding:22px 24px;box-shadow:0 1px 2px rgba(41,44,51,.06),0 10px 30px -16px rgba(41,44,51,.2)}
+.hm-node b{font-size:18px;font-weight:600}.hm-node p{margin:6px 0 0;color:#55585F;font-size:15px;line-height:1.5}
+.hm-link{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:0 14px}
+.hm-link em{font-style:normal;text-align:center;color:#487265;font-size:13px;font-weight:600;margin-bottom:2px}
+.hm-ln{position:relative;height:2px;border-radius:2px;background:rgba(72,114,101,.35)}
+.hm-ln i{position:absolute;top:-3px;width:8px;height:8px;border-radius:50%;background:#487265;opacity:0;animation:hmR 2.8s linear infinite}
+.hm-ln.back i{animation-name:hmL;animation-delay:1.4s}
+@keyframes hmR{0%{left:0;opacity:0}8%,90%{opacity:1}100%{left:calc(100% - 8px);opacity:0}}
+@keyframes hmL{0%{left:calc(100% - 8px);opacity:0}8%,90%{opacity:1}100%{left:0;opacity:0}}
+.hm-phone{position:relative;box-sizing:border-box;display:flex;width:190px;aspect-ratio:71.5/149.6;margin:0 auto;padding:5px;border-radius:30px;background:#1E2925;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 30px 60px -24px rgba(41,44,51,.55)}
+.hm-phone::before{content:"";position:absolute;right:-2.5px;top:27%;width:2.5px;height:14%;border-radius:0 2px 2px 0;background:#2B3833}
+.hm-phone::after{content:"";position:absolute;left:-2.5px;top:19%;width:2.5px;height:25%;border-radius:2px 0 0 2px;background:linear-gradient(#2B3833 0 18%,transparent 18% 36%,#2B3833 36% 64%,transparent 64% 72%,#2B3833 72%)}
+.hm-screen{position:relative;flex:1;min-width:0;box-sizing:border-box;border-radius:25px;background:#0E1311;color:#ECEFEA;padding:34px 10px 22px;display:flex;flex-direction:column;justify-content:center}
+.hm-island{position:absolute;top:7px;left:50%;transform:translateX(-50%);width:32%;height:16px;border-radius:9px;background:#000}
+.hm-sbar{position:absolute;top:10px;left:17px;right:15px;display:flex;justify-content:space-between;align-items:center;font-size:9px;font-weight:600;line-height:10px}
+.hm-batt{position:relative;width:15px;height:7px;box-sizing:border-box;border:1px solid rgba(236,239,234,.55);border-radius:2px;padding:1px}
+.hm-batt::before{content:"";display:block;width:75%;height:100%;border-radius:1px;background:#ECEFEA}
+.hm-home{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);width:34%;height:3px;border-radius:2px;background:rgba(236,239,234,.35)}
+.hm-screen>b{font-size:16px;font-weight:600;padding:0 3px}
+.hm-screen ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.hm-screen li{display:flex;gap:8px;align-items:center;padding:8px;border-radius:12px;background:#151C19;box-shadow:inset 0 0 0 1px rgba(236,239,234,.06);font-size:11.5px;line-height:1.25}
+.hm-screen li i{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:rgba(157,203,182,.14);color:#9DCBB6}
+.hm-points{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:36px 40px;margin-top:56px;border-top:1px solid #DCD9D5;padding-top:44px}
+@media (max-width:900px){
+.hm-map{grid-template-columns:minmax(0,1fr);max-width:460px;margin-inline:auto}
+.hm-link{flex-direction:row;justify-content:center;align-items:center;height:64px;padding:0;gap:0}
+.hm-link em{position:absolute;left:calc(50% + 18px);top:50%;transform:translateY(-50%);margin:0}
+.hm-ln{width:2px;height:100%;margin:0 4px}.hm-ln i{display:none}
+}
+@media (prefers-reduced-motion:reduce){.hm-ln i{animation:none!important;opacity:1;left:calc(100% - 8px)}.hm-ln.back i{left:0}}
