@@ -44,7 +44,7 @@
 <div class="wrap stage">
 <div class="glow" aria-hidden="true"></div>
 <div class="phone hero-phone">
-<div class="screen">
+<div class="screen proto" data-start="home" role="group" aria-label="The Finances app, with demo data">
 <img class="scroll" src="images/s-home-full.webp" alt="The Finances Home screen in demo mode: net worth of $108,473, spending this week, the budget, the next seven days and the latest transactions">
 <img class="sb" src="images/s-statusbar.webp" alt="">
 <img class="tb" src="images/s-tabbar.webp" alt="">
@@ -86,6 +86,7 @@
 <div class="s" style="margin-top:8px">You spent <b>$3,733.11</b>: Household 55%, Groceries 22%, Drinks &amp; dining 12%.</div>
 </div>
 </div>
+<p class="try hero-try"><span class="mouse">Try it: scroll the screen, tap a tab, or tap</span><span class="touch">Try it: tap a tab, or tap</span> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9DCBB6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"></path></svg> to ask.</p>
 </div>
 </section>
 
@@ -204,39 +205,25 @@
 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9DCBB6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"></path></svg>Ask</p>
 <h2 class="serif" style="margin:20px 0 0;font-size:clamp(34px,4.2vw,56px);line-height:1.04;letter-spacing:-.01em">Ask a question. Get the exact number.</h2>
 <p style="margin:18px 0 0;color:#AAB5AF;font-size:18px;line-height:1.55">No AI writes the figures. Code works them out from your accounts, the same way the screens do.</p>
-<div style="display:grid;gap:0;margin-top:32px">
-<div style="display:grid;grid-template-columns:20px minmax(0,1fr);gap:16px">
-<div style="display:flex;flex-direction:column;align-items:center"><span style="width:11px;height:11px;border-radius:50%;background:#9DCBB6;margin-top:6px"></span><span style="flex:1;width:1.5px;background:rgba(157,203,182,.3)"></span></div>
-<div style="padding-bottom:20px"><b style="font-weight:600;font-size:17px">Pick a topic</b><div style="color:#AAB5AF;font-size:15px;line-height:1.5">Spending, income, accounts, net worth, budget, bills or planning.</div></div>
-</div>
-<div style="display:grid;grid-template-columns:20px minmax(0,1fr);gap:16px">
-<div style="display:flex;flex-direction:column;align-items:center"><span style="width:11px;height:11px;border-radius:50%;background:#9DCBB6;margin-top:6px"></span><span style="flex:1;width:1.5px;background:rgba(157,203,182,.3)"></span></div>
-<div style="padding-bottom:20px"><b style="font-weight:600;font-size:17px">Pick one of 36 questions</b><div style="color:#AAB5AF;font-size:15px;line-height:1.5">Each one written in plain words, like "Where did my money go in November?"</div></div>
-</div>
-<div style="display:grid;grid-template-columns:20px minmax(0,1fr);gap:16px">
-<div style="display:flex;flex-direction:column;align-items:center"><span style="width:11px;height:11px;border-radius:50%;background:#9DCBB6;margin-top:6px"></span><span style="flex:1;width:1.5px;background:rgba(157,203,182,.3)"></span></div>
-<div style="padding-bottom:20px"><b style="font-weight:600;font-size:17px">Change the green words</b><div style="color:#AAB5AF;font-size:15px;line-height:1.5">Months, categories, stores and accounts come from your own lists, so you only ask about what exists.</div></div>
-</div>
-<div style="display:grid;grid-template-columns:20px minmax(0,1fr);gap:16px">
-<div style="display:flex;flex-direction:column;align-items:center"><span style="width:11px;height:11px;border-radius:50%;background:#9DCBB6;margin-top:6px"></span></div>
-<div><b style="font-weight:600;font-size:17px">Read the answer</b><div style="color:#AAB5AF;font-size:15px;line-height:1.5">Parts always add up to the total, guesses say they're guesses, and many answers come with a chart.</div></div>
-</div>
-</div>
+<ol class="steps" id="asksteps">
+<li><button type="button" data-step="0"><b>Pick a topic</b><span>Spending, income, accounts, net worth, budget, bills or planning.</span></button></li>
+<li><button type="button" data-step="1"><b>Pick one of 36 questions</b><span>Each one written in plain words, like "Where did my money go in November?"</span></button></li>
+<li><button type="button" data-step="2"><b>Change the green words</b><span>Months, categories, stores and accounts come from your own lists, so you only ask about what exists.</span></button></li>
+<li><button type="button" data-step="3"><b>Read the answer</b><span>Parts always add up to the total, guesses say they're guesses, and many answers come with a chart.</span></button></li>
+</ol>
 <div style="margin-top:32px;padding:20px 22px;border-radius:18px;background:rgba(236,239,234,.05);box-shadow:inset 0 0 0 1px rgba(236,239,234,.08)">
 <b style="font-weight:600">Rather type?</b>
 <p style="margin:6px 0 0;color:#AAB5AF;font-size:15px;line-height:1.55">Turn on "Type a question" and Apple Intelligence, on your device, matches your words to one of the 36. The answer shows the question it picked, so a misread is one tap to fix.</p>
 </div>
 </div>
-<div style="flex:1 1 420px;position:relative;min-height:600px;display:flex;justify-content:center;align-items:center">
-<div class="phone sm" style="position:absolute;width:230px;left:4%;top:56px;transform:rotate(-6deg);opacity:.92">
-<div class="screen"><img src="images/s-ask.webp" alt="Ask topics: Spending, Income, Accounts, Net worth, Budget, Bills and Planning"><span class="island" aria-hidden="true"></span></div>
+<div class="proto-wrap">
+<div class="phone ask-phone">
+<div class="screen proto" data-start="ask" data-steps="#asksteps" role="group" aria-label="Ask in the Finances app, with demo data">
+<img src="images/s-ask_answer.webp" alt="Answer: You spent $3,733.11 in November, broken down by category, with a bar chart">
+<span class="island" aria-hidden="true"></span>
 </div>
-<div class="phone sm" style="position:absolute;width:250px;right:2%;top:8px;transform:rotate(4deg)">
-<div class="screen"><img src="images/s-ask_questions.webp" alt="The ten Spending questions, with their changeable words in green"><span class="island" aria-hidden="true"></span></div>
 </div>
-<div class="phone" style="position:relative;width:270px;margin-top:70px;z-index:2">
-<div class="screen"><img src="images/s-ask_answer.webp" alt="Answer: You spent $3,733.11 in November, broken down by category, with a bar chart"><span class="island" aria-hidden="true"></span></div>
-</div>
+<p class="try">Try it: tap where the green ring pulses, or pick a step.</p>
 </div>
 </div>
 </div>
@@ -482,5 +469,6 @@
 </footer>
 
 </div>
+<script src="proto.js"></script>
 </body>
 </html>
