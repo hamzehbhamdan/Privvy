@@ -6,7 +6,21 @@ extension QuestionWords {
     var parts: NetWorthParts { NetWorthParts.build(ins) }
     var checking: Cents { parts.cents(.cash) }
     var savings: Cents { parts.cents(.savings) }
-    var cashAndSavings: Cents { let p = parts; return p.cents(.cash) + p.cents(.savings) + p.cents(.otherAssets) }
+    /// Checking plus savings. A manual asset (a house, a car) is not cash, so it is not here.
+    var cashAndSavings: Cents { let p = parts; return p.cents(.cash) + p.cents(.savings) }
+    /// What net worth counts as owed on credit cards alone (loans are `loansOwed`).
+    var cardsOwed: Cents { parts.cents(.cards) }
+    var loansOwed: Cents { parts.cents(.loans) }
+    /// Manual assets and accounts of no other kind: a house, a car.
+    var otherAssets: Cents { parts.cents(.otherAssets) }
+    /// The lines net worth counts in these groups: accounts in the ledger's order, then manual assets.
+    func lines(_ kinds: [NetWorthParts.Group.Kind]) -> [NetWorthParts.Line] {
+        let p = parts
+        let all = (p.assets + p.debts).filter { kinds.contains($0.kind) }.flatMap(\.lines)
+        let order = ins.ledger.accounts.map(\.id)
+        let accounts = all.filter { $0.accountID != nil }.sorted { (order.firstIndex(of: $0.accountID!) ?? 0) < (order.firstIndex(of: $1.accountID!) ?? 0) }
+        return accounts + all.filter { $0.accountID == nil }
+    }
     var cards: [Account] { ins.ledger.accounts.filter { $0.kind == .credit && !$0.isHidden } }
     var visibleAccounts: [Account] { ins.ledger.accounts.filter { !$0.isHidden } }
     var activeOut: [RecurringStream] { ins.bills.filter { $0.isActive && $0.direction == .outflow } }
@@ -27,11 +41,16 @@ extension QuestionWords {
         guard n >= 1, let first = firstFullMonth else { return [] }
         return fullMonths(n).filter { $0 >= first }
     }
-    func averageSpending(months n: Int = 6) -> Cents {
-        fullMonths(n).reduce(Cents(0)) { $0 + s.totalSpending(range: monthRange($1)) } / Cents(n)
+    /// The average spending over exactly these months (from `averagedMonths`); nil when there are none, so a month the
+    /// data doesn't cover is never counted as $0.
+    func averageSpending(over months: [MonthKey]) -> Cents? {
+        guard !months.isEmpty else { return nil }
+        return months.reduce(Cents(0)) { $0 + s.totalSpending(range: monthRange($1)) } / Cents(months.count)
     }
-    func averageIncome(months n: Int = 6) -> Cents {
-        fullMonths(n).reduce(Cents(0)) { $0 + s.cashFlow(range: monthRange($1)).income } / Cents(n)
+    /// The average income over exactly these months, as `averageSpending`.
+    func averageIncome(over months: [MonthKey]) -> Cents? {
+        guard !months.isEmpty else { return nil }
+        return months.reduce(Cents(0)) { $0 + s.cashFlow(range: monthRange($1)).income } / Cents(months.count)
     }
 
     func monthName(_ m: MonthKey) -> String { Self.monthNames[m.month - 1].capitalized }
@@ -64,9 +83,26 @@ extension QuestionWords {
         return " \(top.0) \(phrase), by \(money(top.1 - (items.filter { $0.0 != top.0 }.map(\.1).max() ?? 0)))."
     }
 
-    func subscriptionList(_ list: [RecurringStream]) -> String {
-        list.sorted { monthly($0) > monthly($1) }.map { "\($0.merchant) \(money($0.typicalCents))" }.joined(separator: ", ")
+    /// "billed yearly" for a bill that isn't charged monthly, so its monthly amount reads as the share it is.
+    func billed(_ b: RecurringStream) -> String? {
+        switch b.cadence {
+        case .monthly, .unknown: nil
+        default: "billed \(b.cadence.label.lowercased())"
+        }
     }
+
+    /// Each bill at its monthly amount, so the list adds up to the monthly total.
+    func subscriptionList(_ list: [RecurringStream]) -> String {
+        list.sorted { monthly($0) > monthly($1) }.map { b in
+            "\(b.merchant) \(money(monthly(b)))" + (billed(b).map { " (\($0))" } ?? "")
+        }.joined(separator: ", ")
+    }
+
+    /// "a, b and c".
+    func andList(_ parts: [String]) -> String {
+        parts.count < 2 ? (parts.first ?? "") : parts.dropLast().joined(separator: ", ") + " and " + parts.last!
+    }
+    func capitalized(_ s: String) -> String { s.prefix(1).uppercased() + s.dropFirst() }
 
     /// The app's cash-flow tool over the last `months` months, this one included.
     func cashFlow(months: Int) -> (text: String, figures: [Cents]) {

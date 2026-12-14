@@ -711,7 +711,7 @@
   "type": "bigPurchases"
  },
  {
-  "answer": "I found 10 transactions for transactions over $150.00 in the last 30 days, $1,850.00 in all. The most recent:\n- Dec 5 Northpoint IRA $500.00\n- Dec 1 Maple Court Apartments $1,850.00\n- Nov 30 Brightwell Labs Payroll +$3,125.40",
+  "answer": "I found 1 purchase over $150.00 in the last 30 days, $1,850.00 in all. The most recent:\n- Dec 1 Maple Court Apartments $1,850.00",
   "confirm": "yes",
   "details": [
    "period=in the last 30 days",
@@ -722,7 +722,7 @@
   "normalized": "any charges above $150 in the last 30 days",
   "question": "any charges above $150 in the last 30 days",
   "shown": true,
-  "text": "I found 10 transactions for transactions over $150.00 in the last 30 days, $1,850.00 in all. The most recent:\n- Dec 5 Northpoint IRA $500.00\n- Dec 1 Maple Court Apartments $1,850.00\n- Nov 30 Brightwell Labs Payroll +$3,125.40",
+  "text": "I found 1 purchase over $150.00 in the last 30 days, $1,850.00 in all. The most recent:\n- Dec 1 Maple Court Apartments $1,850.00",
   "type": "bigPurchases"
  },
  {
@@ -741,7 +741,7 @@
   "type": "bigPurchases"
  },
  {
-  "answer": "I found 10 transactions for transactions over $300.00 in November, $1,850.00 in all. The most recent:\n- Nov 30 Brightwell Labs Payroll +$3,125.40\n- Nov 26 Payment Thank You +$996.00\n- Nov 26 Payment Thank You +$649.41",
+  "answer": "I found 1 purchase over $300.00 in November, $1,850.00 in all. The most recent:\n- Nov 1 Maple Court Apartments $1,850.00",
   "confirm": "yes",
   "details": [
    "period=in November",
@@ -752,11 +752,11 @@
   "normalized": "anything pricey in november, like over $300",
   "question": "anything pricey in november, like over $300",
   "shown": true,
-  "text": "I found 10 transactions for transactions over $300.00 in November, $1,850.00 in all. The most recent:\n- Nov 30 Brightwell Labs Payroll +$3,125.40\n- Nov 26 Payment Thank You +$996.00\n- Nov 26 Payment Thank You +$649.41",
+  "text": "I found 1 purchase over $300.00 in November, $1,850.00 in all. The most recent:\n- Nov 1 Maple Court Apartments $1,850.00",
   "type": "bigPurchases"
  },
  {
-  "answer": "I found 116 transactions for transactions over $250.00 this year, $22,200.00 in all. The most recent:\n- Dec 5 Northpoint IRA $500.00\n- Dec 1 Maple Court Apartments $1,850.00\n- Nov 30 Brightwell Labs Payroll +$3,125.40",
+  "answer": "I found 12 purchases over $250.00 this year, $22,200.00 in all. The most recent:\n- Dec 1 Maple Court Apartments $1,850.00\n- Nov 1 Maple Court Apartments $1,850.00\n- Oct 1 Maple Court Apartments $1,850.00",
   "confirm": "yes",
   "details": [
    "period=this year",
@@ -767,11 +767,11 @@
   "normalized": "big buys over $250 this year?",
   "question": "big buys over $250 this year?",
   "shown": true,
-  "text": "I found 116 transactions for transactions over $250.00 this year, $22,200.00 in all. The most recent:\n- Dec 5 Northpoint IRA $500.00\n- Dec 1 Maple Court Apartments $1,850.00\n- Nov 30 Brightwell Labs Payroll +$3,125.40",
+  "text": "I found 12 purchases over $250.00 this year, $22,200.00 in all. The most recent:\n- Dec 1 Maple Court Apartments $1,850.00\n- Nov 1 Maple Court Apartments $1,850.00\n- Oct 1 Maple Court Apartments $1,850.00",
   "type": "bigPurchases"
  },
  {
-  "answer": "I found 13 transactions for transactions over $90.00 in November, $2,170.09 in all. The most recent:\n- Nov 30 Brightwell Labs Payroll +$3,125.40\n- Nov 29 Fieldstone Foods $108.52\n- Nov 26 Payment Thank You +$996.00",
+  "answer": "I found 4 purchases over $90.00 in November, $2,170.09 in all. The most recent:\n- Nov 29 Fieldstone Foods $108.52\n- Nov 15 Fieldstone Foods $102.03\n- Nov 2 Greenleaf Market $109.54",
   "confirm": "yes",
   "details": [
    "period=in November",
@@ -782,7 +782,7 @@
   "normalized": "did i buy anything over $90 last month",
   "question": "did i buy anything over $90 last month",
   "shown": true,
-  "text": "I found 13 transactions for transactions over $90.00 in November, $2,170.09 in all. The most recent:\n- Nov 30 Brightwell Labs Payroll +$3,125.40\n- Nov 29 Fieldstone Foods $108.52\n- Nov 26 Payment Thank You +$996.00",
+  "text": "I found 4 purchases over $90.00 in November, $2,170.09 in all. The most recent:\n- Nov 29 Fieldstone Foods $108.52\n- Nov 15 Fieldstone Foods $102.03\n- Nov 2 Greenleaf Market $109.54",
   "type": "bigPurchases"
  },
  {
@@ -1672,7 +1672,7 @@
   "type": "netWorth"
  },
  {
-  "answer": "Over the last month your net worth went up $3,289.82, from $104,131.19 to $107,421.01.",
+  "answer": "Over the last month your net worth went up $3,289.82, from $104,131.19 to $107,421.01. Investment values through Dec 9 are estimates.",
   "confirm": "no",
   "details": [],
   "id": "n-netWorth-07",
@@ -1684,7 +1684,7 @@
   "type": "netWorthChange"
  },
  {
-  "answer": "Over the last 3 months your net worth went up $10,332.62, from $97,088.39 to $107,421.01.",
+  "answer": "Over the last 3 months your net worth went up $10,332.62, from $97,088.39 to $107,421.01. Investment values through Dec 9 are estimates.",
   "confirm": "yes",
   "details": [
    "span=threeMonths"
@@ -1694,11 +1694,11 @@
   "normalized": "over the past quarter, how much bigger did my net worth get",
   "question": "over the past quarter, how much bigger did my net worth get",
   "shown": true,
-  "text": "Over the last 3 months your net worth went up $10,332.62, from $97,088.39 to $107,421.01.",
+  "text": "Over the last 3 months your net worth went up $10,332.62, from $97,088.39 to $107,421.01. Investment values through Dec 9 are estimates.",
   "type": "netWorthChange"
  },
  {
-  "answer": "Over the last week your net worth went down $697.78, from $108,118.79 to $107,421.01.",
+  "answer": "Over the last week your net worth went down $697.78, from $108,118.79 to $107,421.01. Investment values through Dec 9 are estimates.",
   "confirm": "no",
   "details": [
    "span=oneWeek"
@@ -1712,7 +1712,7 @@
   "type": "netWorthChange"
  },
  {
-  "answer": "Over the last month your net worth went up $3,289.82, from $104,131.19 to $107,421.01.",
+  "answer": "Over the last month your net worth went up $3,289.82, from $104,131.19 to $107,421.01. Investment values through Dec 9 are estimates.",
   "confirm": "no",
   "details": [],
   "id": "n-netWorth-10",
@@ -1724,7 +1724,7 @@
   "type": "netWorthChange"
  },
  {
-  "answer": "Over the last 6 months your net worth went up $21,266.24, from $86,154.77 to $107,421.01.",
+  "answer": "Over the last 6 months your net worth went up $21,266.24, from $86,154.77 to $107,421.01. Investment values through Dec 9 are estimates.",
   "confirm": "yes",
   "details": [
    "span=sixMonths"
@@ -1734,11 +1734,11 @@
   "normalized": "net wrth change in the past half year",
   "question": "net wrth chnge in the past half year",
   "shown": true,
-  "text": "Over the last 6 months your net worth went up $21,266.24, from $86,154.77 to $107,421.01.",
+  "text": "Over the last 6 months your net worth went up $21,266.24, from $86,154.77 to $107,421.01. Investment values through Dec 9 are estimates.",
   "type": "netWorthChange"
  },
  {
-  "answer": "Over the last month your net worth went up $3,289.82, from $104,131.19 to $107,421.01.",
+  "answer": "Over the last month your net worth went up $3,289.82, from $104,131.19 to $107,421.01. Investment values through Dec 9 are estimates.",
   "confirm": "yes",
   "details": [],
   "id": "n-netWorth-12",
@@ -1746,11 +1746,11 @@
   "normalized": "Over the last 30 days or so, how much did my net worth move?",
   "question": "Over the last 30 days or so, how much did my net worth move?",
   "shown": true,
-  "text": "Over the last month your net worth went up $3,289.82, from $104,131.19 to $107,421.01.",
+  "text": "Over the last month your net worth went up $3,289.82, from $104,131.19 to $107,421.01. Investment values through Dec 9 are estimates.",
   "type": "netWorthChange"
  },
  {
-  "answer": "Over the last year your net worth was highest at $110,092.20 and lowest at $63,258.30. It started at $63,601.35 and is $107,421.01 now, up $43,819.66.",
+  "answer": "Over the last year your net worth was highest at $110,092.20 and lowest at $63,258.30. It started at $63,601.35 and is $107,421.01 now, up $43,819.66. Investment values through Dec 9 are estimates.",
   "confirm": "no",
   "details": [],
   "id": "n-netWorth-13",
@@ -1762,7 +1762,7 @@
   "type": "netWorthHigh"
  },
  {
-  "answer": "Over the last 6 months your net worth was highest at $110,092.20 and lowest at $85,786.16. It started at $86,154.77 and is $107,421.01 now, up $21,266.24.",
+  "answer": "Over the last 6 months your net worth was highest at $110,092.20 and lowest at $85,786.16. It started at $86,154.77 and is $107,421.01 now, up $21,266.24. Investment values through Dec 9 are estimates.",
   "confirm": "yes",
   "details": [
    "span=sixMonths"
@@ -1772,11 +1772,11 @@
   "normalized": "best net worth number in the past 6 months or so, what was it",
   "question": "best net worth number in the past 6 months or so, what was it",
   "shown": true,
-  "text": "Over the last 6 months your net worth was highest at $110,092.20 and lowest at $85,786.16. It started at $86,154.77 and is $107,421.01 now, up $21,266.24.",
+  "text": "Over the last 6 months your net worth was highest at $110,092.20 and lowest at $85,786.16. It started at $86,154.77 and is $107,421.01 now, up $21,266.24. Investment values through Dec 9 are estimates.",
   "type": "netWorthHigh"
  },
  {
-  "answer": "Over the last month your net worth was highest at $110,092.20 and lowest at $103,985.50. It started at $104,131.19 and is $107,421.01 now, up $3,289.82.",
+  "answer": "Over the last month your net worth was highest at $110,092.20 and lowest at $103,985.50. It started at $104,131.19 and is $107,421.01 now, up $3,289.82. Investment values through Dec 9 are estimates.",
   "confirm": "yes",
   "details": [
    "span=oneMonth"
@@ -1786,7 +1786,7 @@
   "normalized": "what was my high point this past month for net worth",
   "question": "what was my high point this past month for net worth",
   "shown": true,
-  "text": "Over the last month your net worth was highest at $110,092.20 and lowest at $103,985.50. It started at $104,131.19 and is $107,421.01 now, up $3,289.82.",
+  "text": "Over the last month your net worth was highest at $110,092.20 and lowest at $103,985.50. It started at $104,131.19 and is $107,421.01 now, up $3,289.82. Investment values through Dec 9 are estimates.",
   "type": "netWorthHigh"
  },
  {
@@ -1802,7 +1802,7 @@
   "type": "netWorth"
  },
  {
-  "answer": "Over all your history your net worth was highest at $110,092.20 and lowest at $55,479.90. It started at $55,750.91 and is $107,421.01 now, up $51,670.10.",
+  "answer": "Over all your history your net worth was highest at $110,092.20 and lowest at $55,479.90. It started at $55,750.91 and is $107,421.01 now, up $51,670.10. Investment values through Dec 9 are estimates.",
   "confirm": "no",
   "details": [
    "span=all"
@@ -1816,7 +1816,7 @@
   "type": "netWorthHigh"
  },
  {
-  "answer": "Over the last year your net worth was highest at $110,092.20 and lowest at $63,258.30. It started at $63,601.35 and is $107,421.01 now, up $43,819.66.",
+  "answer": "Over the last year your net worth was highest at $110,092.20 and lowest at $63,258.30. It started at $63,601.35 and is $107,421.01 now, up $43,819.66. Investment values through Dec 9 are estimates.",
   "confirm": "no",
   "details": [
    "span=oneYear"

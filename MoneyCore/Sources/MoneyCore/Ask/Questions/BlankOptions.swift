@@ -20,7 +20,7 @@ extension Questions {
         case .paying: return payingChoices()
         case .amount: return Self.amounts.map { .amount($0) }
         case .month, .month2: return monthChoices(kind).map { .month($0) }
-        case .span, .span2: return NetWorthRange.allCases.map { .span($0) }
+        case .span, .span2: return spanChoices().map { .span($0) }
         case .window: return windowChoices().map { .window($0) }
         case .overMonths: return averageChoices().map { .overMonths($0) }
         case .card: return [.card(nil)] + k.cards.map { .card($0.name) }
@@ -96,6 +96,15 @@ extension Questions {
         return out
     }
 
+    /// The spans the net worth history reaches back through, then all of it. When it reaches back through none of them,
+    /// the shortest is kept.
+    private func spanChoices() -> [NetWorthRange] {
+        guard let first = ins.netWorthDays.map(\.day).min() else { return NetWorthRange.allCases }
+        var out = NetWorthRange.allCases.filter { $0 != .all && ($0.startDay(today: today).map { $0 >= first } ?? false) }
+        if out.isEmpty { out = [.oneWeek] }
+        return out + [.all]
+    }
+
     // MARK: Things, accounts, bills
 
     /// Categories with spending in the last 365 days, then the 20 stores with the most, then the person's lists and
@@ -133,7 +142,7 @@ extension Questions {
         let hasChecking = p.assets.contains { $0.kind == .cash }, hasSavings = p.assets.contains { $0.kind == .savings }
         if hasChecking { out.append(AccountPick(label: "Checking", cents: k.checking, kind: "checking")) }
         if hasSavings { out.append(AccountPick(label: "Savings", cents: k.savings, kind: "savings")) }
-        if !payingFrom, !k.cards.isEmpty { out.append(AccountPick(label: "Owed on your cards", cents: p.debtsCents, kind: "cards")) }
+        if !payingFrom, !k.cards.isEmpty { out.append(AccountPick(label: "Owed on your cards", cents: p.cents(.cards), kind: "cards")) }
         if !payingFrom, k.visibleAccounts.contains(where: { $0.kind == .investment }) {
             out.append(AccountPick(label: "Investments", cents: p.cents(.investments), kind: "investments"))
         }

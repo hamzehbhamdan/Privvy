@@ -17,11 +17,11 @@ extension Questions {
         guard hasWhatItNeeds(kind, r) else { return nil }
         // Each list's places are found first (the figures below are worked out from them, without waiting).
         var me = self
-        var lists: [(phrase: String, title: String, reviewed: Bool)] = []
+        var lists: [PlaceList] = []
         for case .list(let phrase, let title) in r.things where !lists.contains(where: { $0.phrase == phrase }) {
             let match = await data.merchants(for: phrase, in: nil).match
             me.counted[phrase] = match.counted
-            lists.append((phrase, title, match.reviewed))
+            lists.append(PlaceList(phrase: phrase, title: title, reviewed: match.reviewed, byModel: match.byModel))
         }
         guard let draft = Self.spendingAndIncome.contains(kind.id) ? me.spendingAnswer(kind, r) : me.otherAnswer(kind, r) else { return nil }
         var lead = ""
@@ -33,7 +33,8 @@ extension Questions {
         return answer
     }
 
-    /// Where a list's places are counted: the period the answer is about (the widest one, where it says two).
+    /// Where a list's places are counted: the period the answer is about (the widest one, where it says two). This
+    /// is the range the place list screen opens on.
     func placesRange(_ kind: QuestionKind, _ r: Reading) -> DayRange {
         switch kind.id {
         case "spendAverage":
@@ -41,36 +42,64 @@ extension Questions {
             if let first = months.first, let last = months.last { return DayRange(first.firstDay, k.monthRange(last).end) }
             return thisMonth.range
         case "monthCompare":
-            let pair = r.months.count == 2 ? r.months : [today.monthKey, today.monthKey.previous]
-            let a = k.monthRange(pair[0]), b = k.monthRange(pair[1])
-            return DayRange(min(a.start, b.start), max(a.end, b.end))
+            let ranges = placeRanges(kind, r)
+            return DayRange(ranges.map(\.start).min()!, ranges.map(\.end).max()!)
         case "spendOn": return r.period?.range ?? k.thisYear
         default: return (r.period ?? thisMonth).range
         }
     }
 
+    /// The days each place is summed over: the answer's own days. Two months compared are two ranges, so the months
+    /// between them are not counted.
+    func placeRanges(_ kind: QuestionKind, _ r: Reading) -> [DayRange] {
+        guard kind.id == "monthCompare" else { return [placesRange(kind, r)] }
+        let pair = r.months.count == 2 ? r.months : [today.monthKey, today.monthKey.previous]
+        return pair.map { k.monthRange($0) }
+    }
+
+    /// A list of places an answer is by, and how its places were found.
+    struct PlaceList {
+        var phrase: String
+        var title: String
+        var reviewed: Bool
+        /// A model said yes or no for some of its places.
+        var byModel: Bool
+    }
+
+    /// What an answer's text says to point at the list of places. The CLI and Siri have no such button, and say
+    /// where places are chosen instead (`TypedOutcome.printed`).
+    static let checkPlacesPointer = "Check places to change them."
+
     /// Says which places each list counted (the top 5, then how many more), and, until the person saves the list,
-    /// that the AI picked them. Each list's places go in `places`, in the sentence's order, for the screen to open.
-    private func addPlaces(to answer: inout QuestionAnswer, _ lists: [(phrase: String, title: String, reviewed: Bool)],
-                           _ kind: QuestionKind, _ r: Reading) {
+    /// how they were picked. Each list's places go in `places`, in the sentence's order, for the screen to open.
+    private func addPlaces(to answer: inout QuestionAnswer, _ lists: [PlaceList], _ kind: QuestionKind, _ r: Reading) {
         let range = placesRange(kind, r)
+        let ranges = placeRanges(kind, r)
         let asked = sentence(kind, r).map { part -> String in
             switch part { case .words(let w): return w; case .blank(let b): return b.text }
         }.joined()
         for list in lists {
             let counted = self.counted[list.phrase] ?? []
-            let places = s.merchantCandidates(in: range).filter { counted.contains($0.key) && $0.cents > 0 }
-                .sorted { ($1.cents, $0.name) < ($0.cents, $1.name) }
+            // Each place's spending over the answer's own days (a place seen in two ranges is added up).
+            var byKey: [String: MerchantCandidate] = [:]
+            for days in ranges {
+                for c in s.merchantCandidates(in: days) where counted.contains(c.key) {
+                    if var have = byKey[c.key] { have.cents += c.cents; have.count += c.count; byKey[c.key] = have } else { byKey[c.key] = c }
+                }
+            }
+            let places = byKey.values.filter { $0.cents > 0 }.sorted { ($1.cents, $0.name) < ($0.cents, $1.name) }
             let top = places.prefix(5), more = places.count - top.count
             if top.isEmpty {
-                answer.text += " No places on your \(list.phrase) list had spending in that time."
+                answer.text += " No places on \(list.reviewed ? "your" : "the") \(list.phrase) list had spending in that time."
             } else {
                 let rows = top.map { "\($0.name) \(money($0.cents))" }
                 let tail = more > 0 ? ", and \(more) more \(more == 1 ? "place" : "places")" : ""
                 answer.text += " Places counted for \(list.phrase): " + rows.joined(separator: ", ") + tail + "."
                 answer.figures += top.map(\.cents)
             }
-            if !list.reviewed { answer.text += " These places were picked by AI. Check places to change them." }
+            if !list.reviewed {
+                answer.text += " These places were picked \(list.byModel ? "by AI" : "automatically"). \(Self.checkPlacesPointer)"
+            }
             let review = AskReview(phrase: list.phrase, title: list.title, name: list.phrase, range: range,
                                    question: asked, reviewed: list.reviewed)
             answer.places.append(PlacesUsed(title: list.title, places: places, checked: list.reviewed, review: review))
@@ -112,6 +141,20 @@ extension Questions {
                           merchants: Set(s.merchantCandidates(in: nil).filter { MerchantMatch.key($0.name) == key }.map(\.key)))
     }
 
+    /// Whether two of the things share a place in any of the ranges: a store inside the category, or a list that counts
+    /// the store. What they spent would be counted in both.
+    func overlapping(_ things: [Thing], in ranges: [DayRange]) -> Bool {
+        for range in ranges {
+            var seen = Set<String>()
+            for t in things {
+                let keys = Set(spent(t, range).merchants.map(\.key))
+                if !seen.isDisjoint(with: keys) { return true }
+                seen.formUnion(keys)
+            }
+        }
+        return false
+    }
+
     func purchases(_ n: Int) -> String { n == 1 ? "1 purchase" : "\(n) purchases" }
     func monthLabel(_ m: MonthKey) -> String { m == today.monthKey ? "\(k.monthName(m)) so far" : k.monthName(m) }
     var thisMonth: Period { Period(range: k.monthRange(today.monthKey), words: "this month") }
@@ -141,20 +184,32 @@ extension Questions {
             let p = d.period ?? thisMonth
             let rows = d.things.map { ($0, spent($0, p.range).cents) }
             let sum = rows.reduce(Cents(0)) { $0 + $1.1 }
-            var t = "You spent " + rows.map { "\(money($0.1)) \(k.onThing($0.0))" }.joined(separator: " and ") + " \(p.words), \(money(sum)) together."
+            // A store inside the category, or a list that counts the store, is counted in both: no sum then.
+            let overlap = overlapping(d.things, in: [p.range])
+            var t = "You spent " + rows.map { "\(money($0.1)) \(k.onThing($0.0))" }.joined(separator: " and ") + " \(p.words)"
+                + (overlap ? ". One is part of the other, so they aren't added together." : ", \(money(sum)) together.")
             t += k.biggest(rows.map { (k.name($0.0), $0.1) }, "is where you spent more")
             let sorted = rows.map(\.1).sorted(by: >)
             return done("Spending " + rows.map { k.onThing($0.0) }.joined(separator: " and ") + " \(p.words), side by side", t,
-                        rows.map(\.1) + [sum, sorted[0] - sorted[1]])
+                        rows.map(\.1) + (overlap ? [] : [sum]) + [sorted[0] - sorted[1]])
 
         case "spendByCategory":
             // No period: where the money goes, so this year rather than ten days of this month; "a month" is this month.
             let p = d.period ?? Period(range: k.thisYear, words: "this year")
             let total = s.totalSpending(range: p.range)
-            let cats = s.spendingByCategory(range: p.range).filter { $0.value > 0 }.sorted { $0.value > $1.value }
-            let t = "You spent \(money(total)) \(p.words). By category: "
+            let all = s.spendingByCategory(range: p.range)
+            let cats = all.filter { $0.value > 0 }.sorted { $0.value > $1.value }
+            // A category that refunds took below zero isn't listed, but its refunds are in the total.
+            let negative = all.filter { $0.value < 0 }.sorted { $0.value < $1.value }
+            var t = "You spent \(money(total)) \(p.words). By category: "
                 + cats.map { "\(ins.category($0.key).name) \(money($0.value)) (\(k.pct($0.value, of: total)))" }.joined(separator: ", ") + "."
-            return done("Spending by category \(p.words)", t, [total] + cats.map(\.value))
+            var figs = [total] + cats.map(\.value)
+            if !negative.isEmpty {
+                let back = negative.reduce(Cents(0)) { $0 - $1.value }
+                t += " Less \(money(back)) in refunds in \(negative.map { ins.category($0.key).name }.joined(separator: " and ")), where refunds were more than spending."
+                figs.append(back)
+            }
+            return done("Spending by category \(p.words)", t, figs)
 
         case "topStores":
             let p = d.period ?? Period(range: k.thisYear, words: "this year")
@@ -187,8 +242,16 @@ extension Questions {
             let ra = k.monthRange(a), rb = k.monthRange(b)
             let things = d.things
             func tot(_ r: DayRange) -> Cents { things.isEmpty ? s.totalSpending(range: r) : things.reduce(Cents(0)) { $0 + spent($1, r).cents } }
-            let ta = tot(ra), tb = tot(rb), diff = ta - tb
             let on = things.isEmpty ? "" : " " + (things.count == 1 ? k.onThing(things[0]) : "on " + things.map(k.name).joined(separator: " and "))
+            // Two things where one is part of the other are counted in both, so no total for them.
+            if things.count >= 2, overlapping(things, in: [ra, rb]) {
+                let t = "In \(monthLabel(a)) against \(monthLabel(b)): "
+                    + things.map { x in "\(k.name(x)) \(money(spent(x, ra).cents)) against \(money(spent(x, rb).cents))" }.joined(separator: "; ")
+                    + ". One is part of the other, so they aren't added together."
+                return done("Spending\(on) in \(monthLabel(a)) against \(monthLabel(b))", t,
+                            things.flatMap { [spent($0, ra).cents, spent($0, rb).cents] })
+            }
+            let ta = tot(ra), tb = tot(rb), diff = ta - tb
             var t = "You spent \(money(ta))\(on) in \(monthLabel(a)) and \(money(tb)) in \(monthLabel(b)): \(money(abs(diff))) \(diff >= 0 ? "more" : "less")."
             var figs = [ta, tb, abs(diff)]
             if things.count >= 2 {
@@ -205,24 +268,38 @@ extension Questions {
             return done("Spending\(on) in \(monthLabel(a)) against \(monthLabel(b))", t, figs)
 
         case "monthRank":
-            let months = (1..<today.month).map { MonthKey(year: today.year, month: $0) }
+            // Only this year's months the data has in full: a month before the data started, or the one it started
+            // partway through, is not a month of zero spending.
+            guard let first = k.firstFullMonth else { return nil }
+            let months = (1..<today.month).map { MonthKey(year: today.year, month: $0) }.filter { $0 >= first }
             guard !months.isEmpty else { return nil }
             let per = months.map { ($0, s.totalSpending(range: k.monthRange($0))) }
             let lo = per.min { $0.1 < $1.1 }!, hi = per.max { $0.1 < $1.1 }!
             let now = s.totalSpending(range: thisMonth.range)
-            let t = "Of this year's full months, you spent the most in \(k.monthName(hi.0)) (\(money(hi.1))) and the least in \(k.monthName(lo.0)) (\(money(lo.1)))."
-                + " \(k.monthName(today.monthKey)) so far: \(money(now))."
+            let head = per.count == 1
+                ? "This year's only full month so far is \(k.monthName(hi.0)), when you spent \(money(hi.1))."
+                : "Of this year's full months, you spent the most in \(k.monthName(hi.0)) (\(money(hi.1))) and the least in \(k.monthName(lo.0)) (\(money(lo.1)))."
+            let t = head + " \(k.monthName(today.monthKey)) so far: \(money(now))."
             return done("This year's months ranked by spending, highest and lowest", t, per.map(\.1) + [now])
 
         case "bigPurchases":
             guard let amt = d.amount else { return nil }
             let p = d.period ?? thisMonth
+            // Purchases only: payroll, card payments, transfers and refunds are not purchases, so the count, the list
+            // and the total are all worked out from the same rows.
             var tq = TransactionQuery()
             tq.minCents = amt
             tq.period = .between(p.range)
-            let r = k.data.findTransactions(query: tq, merchants: nil)
-            return done("Single purchases over \(money(amt)) \(p.words)", r.sentence,
-                        (r.source?.figures ?? []) + AnswerCheck.amounts(in: r.detail) + AnswerCheck.amounts(in: r.sentence) + [amt])
+            let rows = TransactionFilter(query: tq).run(ins, today: today).rows
+                .filter { $0.flow == .spending && $0.txn.amountCents > 0 }
+            let when = p.range.phrase(today: today)
+            guard !rows.isEmpty else {
+                return done("Single purchases over \(money(amt)) \(p.words)", "I found no purchases over \(money(amt)) \(when).", [amt])
+            }
+            let total = rows.reduce(Cents(0)) { $0 + $1.txn.amountCents }
+            let list = rows.prefix(3).map { "- \(k.data.short($0.txn.day)) \($0.txn.displayMerchant) \(MoneyFormat.transaction($0.txn.amountCents))" }
+            let t = "I found \(purchases(rows.count)) over \(money(amt)) \(when), \(money(total)) in all. The most recent:\n" + list.joined(separator: "\n")
+            return done("Single purchases over \(money(amt)) \(p.words)", t, [total, amt] + rows.prefix(3).map(\.txn.amountCents))
 
         case "incomeIn":
             let p = d.period ?? Period(range: k.monthRange(today.monthKey.previous), words: "last month")
@@ -236,7 +313,7 @@ extension Questions {
             let months = k.averagedMonths(d.overMonths ?? 6)
             guard !months.isEmpty else { return nil }
             let per = months.map { ($0, s.cashFlow(range: k.monthRange($0)).income) }
-            let avg = k.averageIncome(months: months.count)
+            let avg = k.averageIncome(over: months) ?? 0
             let lo = per.min { $0.1 < $1.1 }!, hi = per.max { $0.1 < $1.1 }!
             let t = "Your income averaged \(money(avg)) a month over the last \(months.count) full months (\(k.monthName(months[0])) to \(k.monthName(months.last!))),"
                 + " from \(money(lo.1)) in \(k.monthName(lo.0)) to \(money(hi.1)) in \(k.monthName(hi.0))."

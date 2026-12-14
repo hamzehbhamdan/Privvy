@@ -75,7 +75,7 @@ public struct Questions: Sendable {
                     let p = k.parts
                     switch pick {
                     case "Checking and savings": r.accounts = [AccountPick(label: pick, cents: k.cashAndSavings, kind: "cash")]
-                    case "All cards": r.accounts = [AccountPick(label: "Owed on your cards", cents: p.debtsCents, kind: "cards")]
+                    case "All cards": r.accounts = [AccountPick(label: "Owed on your cards", cents: p.cents(.cards), kind: "cards")]
                     case "All investments": r.accounts = [AccountPick(label: "Investments", cents: p.cents(.investments), kind: "investments")]
                     default:
                         if let a = k.visibleAccounts.first(where: { $0.name == pick }) {
@@ -326,7 +326,7 @@ public struct Questions: Sendable {
             (["checking", "chequing", "checkng", "chekcing"], AccountPick(label: "Checking", cents: k.checking, kind: "checking"), "account"),
             (["saving"], AccountPick(label: "Savings", cents: k.savings, kind: "savings"), "account"),
             (["cash"], AccountPick(label: "Checking and savings", cents: k.cashAndSavings, kind: "cash"), "account"),
-            (["cards?\\b", "credit", "owe", "debt"], AccountPick(label: "Owed on your cards", cents: p.debtsCents, kind: "cards"), "card"),
+            (["cards?\\b", "credit", "owe", "debt"], AccountPick(label: "Owed on your cards", cents: p.cents(.cards), kind: "cards"), "card"),
             (["invest", "retirement", "portfolio", "brokerage"], AccountPick(label: "Investments", cents: p.cents(.investments), kind: "investments"), "investment"),
         ]
         for (words, acct, namedKind) in kinds {
@@ -391,11 +391,14 @@ public struct Questions: Sendable {
         return nil
     }
 
-    /// Months to average over: the span the question names ("last 3 months", "the past year"), else 6.
-    func averageMonths(_ q: String) -> Int {
+    /// Months to average over, when the question names them ("last 3 months", "the past year", "this year").
+    func namedAverageMonths(_ q: String) -> Int? {
         if let n = k.monthsSpan(q) { return n }
         if k.has(q, "past year", "last year", "over a year", "over the year", "12 months", "twelve months", "past 12", "last 12") { return 12 }
         if k.has(q, "this year", "ytd") { return max(today.month - 1, 1) }
-        return 6
+        return nil
     }
+
+    /// Months to average over: the span the question names, else 6.
+    func averageMonths(_ q: String) -> Int { namedAverageMonths(q) ?? 6 }
 }

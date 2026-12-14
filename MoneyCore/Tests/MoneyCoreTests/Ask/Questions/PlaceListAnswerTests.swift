@@ -7,9 +7,10 @@ import Foundation
     struct Fixed: MerchantMatching {
         var counted: Set<String>
         var reviewed: Bool
+        var byModel = false
         func merchants(for phrase: String, capitalized: Bool, among candidates: [MerchantCandidate],
                        history: [MerchantCandidate], engine: AIEngine) async -> PhraseMatch {
-            PhraseMatch(counted: counted, reviewed: reviewed)
+            PhraseMatch(counted: counted, reviewed: reviewed, byModel: byModel)
         }
     }
 
@@ -21,9 +22,10 @@ import Foundation
         Array(insights.summary.merchantCandidates(in: november).filter { $0.cents > 0 }.sorted { $0.cents > $1.cents }.prefix(2))
     }
 
-    static func questions(counting keys: Set<String>, reviewed: Bool, saved: [(phrase: String, title: String)] = []) async throws -> Questions {
+    static func questions(counting keys: Set<String>, reviewed: Bool, byModel: Bool = true,
+                          saved: [(phrase: String, title: String)] = []) async throws -> Questions {
         let ins = try await AskWorld.insights()
-        return Questions(data: AskData(insights: ins, matcher: Fixed(counted: keys, reviewed: reviewed)), savedLists: saved)
+        return Questions(data: AskData(insights: ins, matcher: Fixed(counted: keys, reviewed: reviewed, byModel: byModel)), savedLists: saved)
     }
 
     @Test func answerNamesEveryPlaceAndUnticksExactly() async throws {

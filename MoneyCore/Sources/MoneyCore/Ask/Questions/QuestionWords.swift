@@ -50,7 +50,6 @@ struct QuestionWords: Sendable {
         return found.sorted { $0.0 < $1.0 }.map(\.1).filter { seen.insert($0).inserted }
     }
 
-
     /// "$600", "$1,200", or a bare "for 120".
     func amount(_ q: String) -> Cents? {
         if let a = AnswerCheck.amounts(in: q).first { return a }

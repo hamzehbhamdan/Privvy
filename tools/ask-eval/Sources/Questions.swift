@@ -176,12 +176,15 @@ struct Expected {
             guard let i = ins.upcoming(days: 30).first(where: { $0.kind == .income }) else { throw Failure.unknown(key) }
             return i.cents
         case "find":
-            // find:<min dollars>:P, the total findTransactions reports for purchases over that amount.
+            // find:<min dollars>:P, the total of the purchases over that amount (payroll, refunds and transfers left out,
+            // as the answer does).
             guard let lo = Int(parts[1]) else { throw Failure.unknown(key) }
             var q = TransactionQuery()
             q.minCents = Cents(lo * 100)
             q.period = .between(try period(parts[2]))
-            return AskData(insights: ins).findTransactions(query: q, merchants: nil).source?.figures.first ?? 0
+            return TransactionFilter(query: q).run(ins, today: ins.today).rows
+                .filter { $0.flow == .spending && $0.txn.amountCents > 0 }
+                .reduce(Cents(0)) { $0 + $1.txn.amountCents }
         case "net": return s.cashFlow(range: try period(parts[1])).net
         case "budget.free": return ins.budget(month: try month(parts[1])).summary.freeToSpendCents
         case "budget.spent": return ins.budget(month: try month(parts[1])).summary.spentCents

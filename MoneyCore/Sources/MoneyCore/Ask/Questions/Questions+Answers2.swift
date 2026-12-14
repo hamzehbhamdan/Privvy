@@ -13,6 +13,33 @@ extension Questions {
         }
     }
 
+    /// "over the last year", or "since Nov 5" when the data starts after the span does.
+    func spanClause(_ span: NetWorthRange, _ c: NetWorthChange) -> String {
+        if let start = span.startDay(today: today), c.startDay > start { return "since \(k.day(c.startDay))" }
+        return "over \(spanWords(span))"
+    }
+
+    /// One span's change as it can honestly be said. Where investments are tracked only from part-way through the span,
+    /// the change is of cash and debts alone, and no start and end are given that would not add up to it.
+    /// `short`: a clause to join with another span's.
+    func changeClause(_ span: NetWorthRange, _ c: NetWorthChange, short: Bool) -> String {
+        let dir = c.deltaCents >= 0 ? "up" : "down", amount = money(abs(c.deltaCents))
+        if c.cashOnly, let since = c.investmentsSince {
+            if short {
+                return "\(k.capitalized(spanClause(span, c))) your cash and debts went \(dir) \(amount) (investments are tracked only from \(k.day(since)))"
+            }
+            return "Investments are tracked only from \(k.day(since)), so comparing like for like, your cash and debts went \(dir) \(amount) \(spanClause(span, c)). Net worth today is \(money(c.endCents))."
+        }
+        let head = "\(k.capitalized(spanClause(span, c))) your net worth went \(dir) \(amount), from \(money(c.startCents))"
+        return short ? head : head + " to \(money(c.endCents))."
+    }
+
+    /// Says investment values that were estimated rather than read, when any are in the spans.
+    func estimateNote(_ changes: [NetWorthChange]) -> String {
+        guard let until = changes.compactMap(\.investmentsEstimatedUntil).max() else { return "" }
+        return " Investment values through \(k.day(until)) are estimates."
+    }
+
     func otherAnswer(_ type: QuestionKind, _ d: Reading) -> Draft? {
         let k = self.k
         switch type.id {
@@ -35,17 +62,25 @@ extension Questions {
             return done("The balance of " + d.accounts.map(\.label).joined(separator: " and "), t, figs)
 
         case "allBalances":
-            let p = k.parts
-            let t = "Your accounts: " + k.visibleAccounts.map { "\($0.name) \(money($0.currentCents ?? 0))" }.joined(separator: ", ")
-                + ". In all: \(money(k.cashAndSavings)) in checking and savings, \(money(p.cents(.investments))) in investments and"
-                + " \(money(p.debtsCents)) owed on cards. Net worth: \(money(ins.netWorthCents))."
-            return done("Every account's balance, with totals", t,
-                        k.visibleAccounts.compactMap(\.currentCents) + [k.cashAndSavings, p.cents(.investments), p.debtsCents, ins.netWorthCents])
+            // The accounts listed are the ones the totals add up (those net worth counts), with manual assets.
+            let all = k.lines(NetWorthParts.Group.Kind.allCases)
+            var inAll = ["\(money(k.cashAndSavings)) in checking and savings", "\(money(k.parts.cents(.investments))) in investments"]
+            var figs = all.map(\.cents) + [k.cashAndSavings, k.parts.cents(.investments)]
+            if k.otherAssets != 0 { inAll.append("\(money(k.otherAssets)) in other assets"); figs.append(k.otherAssets) }
+            inAll.append("\(money(k.cardsOwed)) owed on cards")
+            figs.append(k.cardsOwed)
+            if k.loansOwed != 0 { inAll.append("\(money(k.loansOwed)) owed on loans"); figs.append(k.loansOwed) }
+            let t = "Your accounts: " + all.map { "\($0.name) \(money($0.cents))" }.joined(separator: ", ")
+                + ". In all: \(k.andList(inAll)). Net worth: \(money(ins.netWorthCents))."
+            return done("Every account's balance, with totals", t, figs + [ins.netWorthCents])
 
         case "cardDebt":
-            let owed = k.parts.debtsCents
-            let t = "You owe \(money(owed)) across your cards: " + k.cards.map { "\($0.name) \(money($0.currentCents ?? 0))" }.joined(separator: ", ") + "."
-            return done("What you owe on your cards", t, [owed] + k.cards.compactMap(\.currentCents))
+            // The cards net worth counts: the list is exactly what the total adds up. Loans are not cards.
+            let cards = k.lines([.cards])
+            guard !cards.isEmpty else { return nil }
+            let owed = k.cardsOwed
+            let t = "You owe \(money(owed)) across your cards: " + cards.map { "\($0.name) \(money($0.cents))" }.joined(separator: ", ") + "."
+            return done("What you owe on your cards", t, [owed] + cards.map(\.cents))
 
         case "balanceCompare":
             let a = d.accounts[0]
@@ -60,28 +95,46 @@ extension Questions {
         case "netWorth":
             let p = k.parts
             let now = ins.netWorthCents
-            let t = "Your net worth is \(money(now)): checking \(money(p.cents(.cash))), savings \(money(p.cents(.savings))) and investments \(money(p.cents(.investments))), less \(money(p.debtsCents)) owed on cards."
-            return done("Your net worth now and what it's made of", t, [now, p.cents(.cash), p.cents(.savings), p.cents(.investments), p.debtsCents, p.cents(.otherAssets)])
+            // The parts add up to the total: checking, savings and investments, other assets when there are any, less
+            // what's owed on cards and, when there are loans, on loans.
+            var assets = ["checking \(money(p.cents(.cash)))", "savings \(money(p.cents(.savings)))", "investments \(money(p.cents(.investments)))"]
+            var figs = [now, p.cents(.cash), p.cents(.savings), p.cents(.investments), k.cardsOwed, k.otherAssets]
+            if k.otherAssets != 0 { assets.append("other assets \(money(k.otherAssets))") }
+            var owed = "\(money(k.cardsOwed)) owed on cards"
+            if k.loansOwed != 0 { owed += " and \(money(k.loansOwed)) owed on loans"; figs.append(k.loansOwed) }
+            let t = "Your net worth is \(money(now)): \(k.andList(assets)), less \(owed)."
+            return done("Your net worth now and what it's made of", t, figs)
 
         case "netWorthChange":
             let spans = d.spans
             if spans.count >= 2 {
                 let cs = spans.prefix(2).compactMap { r in NetWorthSeries.change(ins.netWorthDays, over: r, today: today).map { (r, $0) } }
                 guard cs.count == 2 else { return nil }
-                let t = cs.map { "Over \(spanWords($0.0)) your net worth went \($0.1.deltaCents >= 0 ? "up" : "down") \(money(abs($0.1.deltaCents))), from \(money($0.1.startCents))" }
-                    .joined(separator: ". ") + ". It's \(money(ins.netWorthCents)) now."
+                // Each span as it can honestly be said (see `changeClause`), then where net worth stands.
+                let t = cs.map { changeClause($0.0, $0.1, short: true) }.joined(separator: ". ") + ". It's \(money(ins.netWorthCents)) now."
+                    + estimateNote(cs.map(\.1))
                 return done("How net worth changed over \(spanWords(cs[0].0)) and over \(spanWords(cs[1].0))", t,
-                            cs.flatMap { [abs($0.1.deltaCents), $0.1.startCents] } + [ins.netWorthCents])
+                            cs.flatMap { $0.1.cashOnly ? [abs($0.1.deltaCents)] : [abs($0.1.deltaCents), $0.1.startCents] } + [ins.netWorthCents])
             }
             let span = d.span ?? .oneMonth
             guard let c = NetWorthSeries.change(ins.netWorthDays, over: span, today: today) else { return nil }
-            let t = "Over \(spanWords(span)) your net worth went \(c.deltaCents >= 0 ? "up" : "down") \(money(abs(c.deltaCents))), from \(money(c.startCents)) to \(money(c.endCents))."
-            return done("How net worth changed over \(spanWords(span))", t, [abs(c.deltaCents), c.startCents, c.endCents])
+            let t = changeClause(span, c, short: false) + estimateNote([c])
+            return done("How net worth changed over \(spanWords(span))", t, c.cashOnly ? [abs(c.deltaCents), c.endCents] : [abs(c.deltaCents), c.startCents, c.endCents])
 
         case "netWorthHigh":
             let span = d.span ?? .oneYear
             guard let c = NetWorthSeries.change(ins.netWorthDays, over: span, today: today) else { return nil }
-            let t = "Over \(spanWords(span)) your net worth was highest at \(money(c.maxCents)) and lowest at \(money(c.minCents)). It started at \(money(c.startCents)) and is \(money(ins.netWorthCents)) now, \(c.deltaCents >= 0 ? "up" : "down") \(money(abs(c.deltaCents)))."
+            let dir = c.deltaCents >= 0 ? "up" : "down"
+            if c.cashOnly, let since = c.investmentsSince {
+                // Before investments are tracked, net worth leaves them out, so its highs and lows only compare from then on.
+                let totals = ins.netWorthDays.filter { $0.day >= since && $0.day <= today }.map(\.totalCents)
+                let hi = totals.max() ?? c.endCents, lo = totals.min() ?? c.endCents
+                let t = "Investments are tracked only from \(k.day(since)). Since then your net worth was highest at \(money(hi)) and lowest at \(money(lo)), and is \(money(ins.netWorthCents)) now."
+                    + " \(k.capitalized(spanClause(span, c))) your cash and debts went \(dir) \(money(abs(c.deltaCents)))." + estimateNote([c])
+                return done("The highest and lowest net worth over \(spanWords(span))", t, [hi, lo, ins.netWorthCents, abs(c.deltaCents)])
+            }
+            let t = "\(k.capitalized(spanClause(span, c))) your net worth was highest at \(money(c.maxCents)) and lowest at \(money(c.minCents)). It started at \(money(c.startCents)) and is \(money(ins.netWorthCents)) now, \(dir) \(money(abs(c.deltaCents)))."
+                + estimateNote([c])
             return done("The highest and lowest net worth over \(spanWords(span))", t, [c.maxCents, c.minCents, c.startCents, ins.netWorthCents, abs(c.deltaCents)])
 
         case "investments":
@@ -134,9 +187,13 @@ extension Questions {
 
         case "subscriptions":
             let subs = k.activeOut.filter(\.isSubscription)
-            let list = subs.map { b in "\(b.merchant) \(money(b.typicalCents))" + (b.nextDay.map { " (next \(k.day($0)))" } ?? "") }.joined(separator: ", ")
+            // Each at its monthly amount, so the list adds up to the monthly total; a yearly one says it's billed yearly.
+            let list = subs.map { b in
+                let notes = [k.billed(b), b.nextDay.map { "next \(k.day($0))" }].compactMap { $0 }
+                return "\(b.merchant) \(money(k.monthly(b)))" + (notes.isEmpty ? "" : " (\(notes.joined(separator: ", ")))")
+            }.joined(separator: ", ")
             let t = "You have \(subs.count) subscriptions, \(money(k.subsMonthly)) a month (\(money(k.subsMonthly * 12)) a year): " + list + "."
-            return done("Your subscriptions and what they cost", t, [k.subsMonthly, k.subsMonthly * 12] + subs.map(\.typicalCents))
+            return done("Your subscriptions and what they cost", t, [k.subsMonthly, k.subsMonthly * 12] + subs.map(k.monthly))
 
         case "recurringOne":
             let b = d.streams[0]
@@ -147,15 +204,21 @@ extension Questions {
 
         case "recurringCompare":
             let two = Array(d.streams.prefix(2))
-            let t = two.map { b in "\(b.merchant) is \(money(b.typicalCents))" + (b.nextDay.map { ", next due \(k.day($0))" } ?? "") }.joined(separator: "; ") + "."
-                + k.biggest(two.map { ($0.merchant, $0.typicalCents) })
-            return done("\(two[0].merchant) and \(two[1].merchant) side by side", t, two.map(\.typicalCents) + [abs(two[0].typicalCents - two[1].typicalCents)])
+            // Like with like: a yearly bill says so, with its monthly amount, and the bigger one is the bigger a month.
+            let mixed = two.contains { k.monthly($0) != $0.typicalCents }
+            let t = two.map { b in
+                "\(b.merchant) is \(money(b.typicalCents))" + (k.monthly(b) != b.typicalCents ? " (\(k.billed(b) ?? "billed \(b.cadence.label.lowercased())"), about \(money(k.monthly(b))) a month)" : "")
+                    + (b.nextDay.map { ", next due \(k.day($0))" } ?? "")
+            }.joined(separator: "; ") + "."
+                + k.biggest(two.map { ($0.merchant, k.monthly($0)) }, mixed ? "is the bigger one a month" : "is the bigger one")
+            let figs = two.map(\.typicalCents) + (mixed ? two.map(k.monthly) : []) + [abs(k.monthly(two[0]) - k.monthly(two[1]))]
+            return done("\(two[0].merchant) and \(two[1].merchant) side by side", t, figs)
 
         case "billsTotal":
             let bills = k.activeOut.filter { !$0.isSubscription }
             let t = "Your bills come to \(money(k.billsMonthly)) a month (\(k.subscriptionList(bills))), and subscriptions \(money(k.subsMonthly)): \(money(k.billsMonthly + k.subsMonthly)) a month in all."
             return done("What your recurring bills and subscriptions cost a month", t,
-                        [k.billsMonthly, k.subsMonthly, k.billsMonthly + k.subsMonthly] + bills.map(\.typicalCents))
+                        [k.billsMonthly, k.subsMonthly, k.billsMonthly + k.subsMonthly] + bills.map(k.monthly))
 
         case "upcoming":
             let days = d.days ?? 30
@@ -181,9 +244,12 @@ extension Questions {
             return done("Whether a \(money(amt)) purchase fits in what's left of this month's budget, and what it would leave", t, [free, amt, abs(free - amt), k.checking, k.checking - amt])
 
         case "runway":
-            let avg = k.averageSpending()
-            func months(_ c: Cents) -> String { String(format: "about %.1f months", Double(c) / Double(max(avg, 1))) }
-            let t = "Your savings, \(money(k.savings)), would last \(months(k.savings)) at your average spending of \(money(avg)) a month (the last 6 full months); with checking too, \(money(k.cashAndSavings)), \(months(k.cashAndSavings)). That's an estimate."
+            // Average over the full months the data has (the last 6 at most); none yet, no answer.
+            let months = k.averagedMonths(6)
+            guard let avg = k.averageSpending(over: months), avg > 0 else { return nil }
+            func howLong(_ c: Cents) -> String { String(format: "about %.1f months", Double(c) / Double(avg)) }
+            let basis = months.count == 1 ? "the last full month" : "the last \(months.count) full months"
+            let t = "Your savings, \(money(k.savings)), would last \(howLong(k.savings)) at your average spending of \(money(avg)) a month (\(basis)); with checking too, \(money(k.cashAndSavings)), \(howLong(k.cashAndSavings)). That's an estimate."
             return done("How long savings would last at average spending", t, [k.savings, avg, k.cashAndSavings])
 
         case "payFrom":
@@ -194,7 +260,7 @@ extension Questions {
                 from = AccountPick(label: banks.map(\.label).joined(separator: " and "), cents: banks.reduce(Cents(0)) { $0 + $1.cents }, kind: "cash")
             }
             var items: [(String, Cents)] = d.streams.map { ($0.merchant, $0.typicalCents) }
-                        if d.cardPaymentsOnly {
+            if d.cardPaymentsOnly {
                 // The card payments coming due, not the whole balances.
                 items += cardPayments(d).map { ($0.title, $0.cents) }
             } else {
@@ -208,7 +274,6 @@ extension Questions {
             let together = items.count >= 2 ? ", \(money(sum)) together," : ""
             let t = "\(from.label) \(has) \(money(from.cents)). Paying \(list)\(together) from it would leave \(money(from.cents - sum))."
             return done("\(from.label) after paying \(items.map(\.0).joined(separator: " and "))", t, items.map(\.1) + [sum, from.cents, from.cents - sum])
-
 
         default:
             return nil

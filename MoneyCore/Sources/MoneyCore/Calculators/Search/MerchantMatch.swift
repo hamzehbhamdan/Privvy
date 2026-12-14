@@ -139,13 +139,18 @@ public struct PhraseMatch: Sendable, Equatable {
     /// True when the phrase names a business and `counted` is the merchants with that name
     /// (`MerchantMatch.namesBusiness`): a rule, not the model's guess.
     public var byName: Bool
+    /// True when a model said yes or no for at least one of the merchants considered. False when the places were
+    /// picked by words alone (no model, or none had judged them yet).
+    public var byModel: Bool
 
     /// Whether an answer can state the total plainly: the person's own list, or a business by its name.
     /// Otherwise the merchants are the model's guess and the answer says so.
     public var certain: Bool { reviewed || byName }
 
-    public init(counted: Set<String> = [], suggested: Set<String> = [], reviewed: Bool = false, byName: Bool = false) {
+    public init(counted: Set<String> = [], suggested: Set<String> = [], reviewed: Bool = false, byName: Bool = false,
+                byModel: Bool = false) {
         self.counted = counted; self.suggested = suggested; self.reviewed = reviewed; self.byName = byName
+        self.byModel = byModel
     }
 }
 
@@ -296,8 +301,9 @@ public struct MerchantMatchCache: Codable, Sendable, Equatable {
         let p = MerchantMatch.key(phrase)
         let model = verdicts[p] ?? [:]
         func looksLike(_ key: String) -> Bool { model[key] ?? fallback.contains(key) }
+        let judged = candidates.contains { model[$0.key] != nil }
         guard let mine = lists[p] else {
-            return PhraseMatch(counted: Set(candidates.map(\.key).filter(looksLike)))
+            return PhraseMatch(counted: Set(candidates.map(\.key).filter(looksLike)), byModel: judged)
         }
         let keys = candidates.map(\.key)
         return PhraseMatch(counted: Set(keys.filter { mine[$0] == true }),

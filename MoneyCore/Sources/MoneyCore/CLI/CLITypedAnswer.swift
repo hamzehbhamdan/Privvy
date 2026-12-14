@@ -31,7 +31,9 @@ extension TypedOutcome {
         case .reply(let text), .cantAnswer(let text, _, _):
             return text
         case .answered(let kind, let r, let answer):
-            return "Answering: " + Self.ended(SentencePart.plain(qs.sentence(kind, r))) + "\n" + answer.text
+            // The pointer to the Check places button is for the app's screen; here, say where places are chosen.
+            let said = answer.text.replacingOccurrences(of: Questions.checkPlacesPointer, with: AskResult.choosePlaces)
+            return "Answering: " + Self.ended(SentencePart.plain(qs.sentence(kind, r))) + "\n" + said
         case .didYouMean(let kind, let r):
             return "I can't answer that yet. The closest question is: " + Self.ended(SentencePart.plain(qs.sentence(kind, r)))
         }

@@ -90,10 +90,8 @@ public struct TypedAsk: Sendable {
             return pick
         }
         let reading = await qs.read(nq, for: kind, fill: fill)
-        // A period before the data starts: say so instead of showing nothing spent.
-        if let p = reading.period, let first = qs.dataStart, p.range.end < first {
-            return qs.declined("Your data starts \(qs.k.day(first)), \(first.year), so I have nothing \(p.words).", kind)
-        }
+        // A period, month or span before the data starts: say so instead of showing nothing spent.
+        if let lead = qs.beforeData(kind, reading, nq) { return qs.declined(lead, kind) }
         let missing = kind.slots.filter { !kind.optional.contains($0) && !qs.has(reading, $0) }
         guard missing.isEmpty, let answer = await qs.answer(kind, reading) else {
             return qs.declined("I can't answer that yet.", kind)
@@ -107,6 +105,28 @@ public struct TypedAsk: Sendable {
 }
 
 extension Questions {
+    /// What to say when the reading asks about time the data doesn't have: a period, a month (one compared, or a
+    /// budget's) or a number of months to average over that ends before the data starts or is longer than it. Nil when
+    /// the data has it.
+    func beforeData(_ kind: QuestionKind, _ reading: Reading, _ words: String) -> String? {
+        guard let first = dataStart else { return nil }
+        let starts = "Your data starts \(k.day(first)), \(first.year), so"
+        if let p = reading.period, p.range.end < first { return "\(starts) I have nothing \(p.words)." }
+        func named(_ m: MonthKey) -> String { m.year == today.year ? k.monthName(m) : "\(k.monthName(m)) \(m.year)" }
+        for m in reading.months + (reading.month.map { [$0] } ?? []) where m.lastDay < first {
+            return "\(starts) I have nothing in \(named(m))."
+        }
+        // Months to average over, only where the question named them (an unnamed average takes the months there are).
+        if let n = reading.overMonths, kind.id == "spendAverage" || kind.id == "incomeAverage" ? namedAverageMonths(words) != nil : kind.id == "cashFlow" {
+            let have = kind.id == "cashFlow" ? (today.year - first.year) * 12 + today.month - first.month + 1 : fullMonthsOfData()
+            if n > have {
+                return have == 0 ? "\(starts) I have no full month to average yet."
+                    : "\(starts) I only have \(have) \(kind.id == "cashFlow" ? "" : "full ")\(have == 1 ? "month" : "months"), not \(n)."
+            }
+        }
+        return nil
+    }
+
     /// A can't-answer outcome: the lead, then the questions that can be asked, as `decline` builds them.
     func declined(_ lead: String, _ type: QuestionKind?) -> TypedOutcome {
         let suggested = declineParts(type)

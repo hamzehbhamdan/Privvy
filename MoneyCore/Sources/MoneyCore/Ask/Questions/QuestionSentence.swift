@@ -249,7 +249,7 @@ extension Questions {
         let lookup = Reading.Lookup(
             stream: { name in k.activeOut.first { $0.merchant == name } },
             card: { [self] name in
-                if name == Self.allCards { return AccountPick(label: "Owed on your cards", cents: k.parts.debtsCents, kind: "cards") }
+                if name == Self.allCards { return AccountPick(label: "Owed on your cards", cents: k.parts.cents(.cards), kind: "cards") }
                 return cards.first { $0.name == name }.map { AccountPick(label: $0.name, cents: $0.currentCents ?? 0, kind: "card") }
             },
             lastMonths: { [self] n in lastMonths(n) })

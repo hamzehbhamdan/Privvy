@@ -710,112 +710,112 @@
   "interpretation": "Single purchases over $100.00 this month",
   "key": "bigPurchases:0,0",
   "question": "Any purchases over $100 this month?",
-  "text": "I found 5 transactions for transactions over $100.00 this month, $2,179.72 in all. The most recent:\n- Dec 8 Homestead Goods $109.51\n- Dec 6 Parcel Hub $104.81\n- Dec 5 Northpoint IRA $500.00",
+  "text": "I found 4 purchases over $100.00 this month, $2,179.72 in all. The most recent:\n- Dec 8 Homestead Goods $109.51\n- Dec 6 Parcel Hub $104.81\n- Dec 4 Northwind Outfitters $115.40",
   "type": "bigPurchases"
  },
  {
   "interpretation": "Single purchases over $100.00 in November",
   "key": "bigPurchases:0,1",
   "question": "Any purchases over $100 last month?",
-  "text": "I found 13 transactions for transactions over $100.00 in November, $2,170.09 in all. The most recent:\n- Nov 30 Brightwell Labs Payroll +$3,125.40\n- Nov 29 Fieldstone Foods $108.52\n- Nov 26 Payment Thank You +$996.00",
+  "text": "I found 4 purchases over $100.00 in November, $2,170.09 in all. The most recent:\n- Nov 29 Fieldstone Foods $108.52\n- Nov 15 Fieldstone Foods $102.03\n- Nov 2 Greenleaf Market $109.54",
   "type": "bigPurchases"
  },
  {
   "interpretation": "Single purchases over $100.00 in October",
   "key": "bigPurchases:0,2",
   "question": "Any purchases over $100 in October?",
-  "text": "I found 12 transactions for transactions over $100.00 in October, $2,077.55 in all. The most recent:\n- Oct 30 Brightwell Labs Payroll +$3,125.40\n- Oct 26 Payment Thank You +$1,591.40\n- Oct 26 Payment Thank You +$744.13",
+  "text": "I found 3 purchases over $100.00 in October, $2,077.55 in all. The most recent:\n- Oct 11 Fieldstone Foods $112.65\n- Oct 6 Parcel Hub $114.90\n- Oct 1 Maple Court Apartments $1,850.00",
   "type": "bigPurchases"
  },
  {
   "interpretation": "Single purchases over $100.00 in September",
   "key": "bigPurchases:0,3",
   "question": "Any purchases over $100 in September?",
-  "text": "I found 15 transactions for transactions over $100.00 in September, $2,412.10 in all. The most recent:\n- Sep 30 Brightwell Labs Payroll +$3,125.40\n- Sep 28 Northwind Outfitters $131.70\n- Sep 26 Payment Thank You +$1,062.37",
+  "text": "I found 6 purchases over $100.00 in September, $2,412.10 in all. The most recent:\n- Sep 28 Northwind Outfitters $131.70\n- Sep 25 Parcel Hub $117.42\n- Sep 15 Fieldstone Foods $101.49",
   "type": "bigPurchases"
  },
  {
   "interpretation": "Single purchases over $200.00 this month",
   "key": "bigPurchases:1,0",
   "question": "Any purchases over $200 this month?",
-  "text": "I found 2 transactions for transactions over $200.00 this month, $1,850.00 in all. The most recent:\n- Dec 5 Northpoint IRA $500.00\n- Dec 1 Maple Court Apartments $1,850.00",
+  "text": "I found 1 purchase over $200.00 this month, $1,850.00 in all. The most recent:\n- Dec 1 Maple Court Apartments $1,850.00",
   "type": "bigPurchases"
  },
  {
   "interpretation": "Single purchases over $200.00 in November",
   "key": "bigPurchases:1,1",
   "question": "Any purchases over $200 last month?",
-  "text": "I found 10 transactions for transactions over $200.00 in November, $1,850.00 in all. The most recent:\n- Nov 30 Brightwell Labs Payroll +$3,125.40\n- Nov 26 Payment Thank You +$996.00\n- Nov 26 Payment Thank You +$649.41",
+  "text": "I found 1 purchase over $200.00 in November, $1,850.00 in all. The most recent:\n- Nov 1 Maple Court Apartments $1,850.00",
   "type": "bigPurchases"
  },
  {
   "interpretation": "Single purchases over $200.00 in October",
   "key": "bigPurchases:1,2",
   "question": "Any purchases over $200 in October?",
-  "text": "I found 10 transactions for transactions over $200.00 in October, $1,850.00 in all. The most recent:\n- Oct 30 Brightwell Labs Payroll +$3,125.40\n- Oct 26 Payment Thank You +$1,591.40\n- Oct 26 Payment Thank You +$744.13",
+  "text": "I found 1 purchase over $200.00 in October, $1,850.00 in all. The most recent:\n- Oct 1 Maple Court Apartments $1,850.00",
   "type": "bigPurchases"
  },
  {
   "interpretation": "Single purchases over $200.00 in September",
   "key": "bigPurchases:1,3",
   "question": "Any purchases over $200 in September?",
-  "text": "I found 10 transactions for transactions over $200.00 in September, $1,850.00 in all. The most recent:\n- Sep 30 Brightwell Labs Payroll +$3,125.40\n- Sep 26 Payment Thank You +$1,062.37\n- Sep 26 Payment Thank You +$729.39",
+  "text": "I found 1 purchase over $200.00 in September, $1,850.00 in all. The most recent:\n- Sep 1 Maple Court Apartments $1,850.00",
   "type": "bigPurchases"
  },
  {
   "interpretation": "Single purchases over $500.00 this month",
   "key": "bigPurchases:2,0",
   "question": "Any purchases over $500 this month?",
-  "text": "I found 2 transactions for transactions over $500.00 this month, $1,850.00 in all. The most recent:\n- Dec 5 Northpoint IRA $500.00\n- Dec 1 Maple Court Apartments $1,850.00",
+  "text": "I found 1 purchase over $500.00 this month, $1,850.00 in all. The most recent:\n- Dec 1 Maple Court Apartments $1,850.00",
   "type": "bigPurchases"
  },
  {
   "interpretation": "Single purchases over $500.00 in November",
   "key": "bigPurchases:2,1",
   "question": "Any purchases over $500 last month?",
-  "text": "I found 10 transactions for transactions over $500.00 in November, $1,850.00 in all. The most recent:\n- Nov 30 Brightwell Labs Payroll +$3,125.40\n- Nov 26 Payment Thank You +$996.00\n- Nov 26 Payment Thank You +$649.41",
+  "text": "I found 1 purchase over $500.00 in November, $1,850.00 in all. The most recent:\n- Nov 1 Maple Court Apartments $1,850.00",
   "type": "bigPurchases"
  },
  {
   "interpretation": "Single purchases over $500.00 in October",
   "key": "bigPurchases:2,2",
   "question": "Any purchases over $500 in October?",
-  "text": "I found 10 transactions for transactions over $500.00 in October, $1,850.00 in all. The most recent:\n- Oct 30 Brightwell Labs Payroll +$3,125.40\n- Oct 26 Payment Thank You +$1,591.40\n- Oct 26 Payment Thank You +$744.13",
+  "text": "I found 1 purchase over $500.00 in October, $1,850.00 in all. The most recent:\n- Oct 1 Maple Court Apartments $1,850.00",
   "type": "bigPurchases"
  },
  {
   "interpretation": "Single purchases over $500.00 in September",
   "key": "bigPurchases:2,3",
   "question": "Any purchases over $500 in September?",
-  "text": "I found 10 transactions for transactions over $500.00 in September, $1,850.00 in all. The most recent:\n- Sep 30 Brightwell Labs Payroll +$3,125.40\n- Sep 26 Payment Thank You +$1,062.37\n- Sep 26 Payment Thank You +$729.39",
+  "text": "I found 1 purchase over $500.00 in September, $1,850.00 in all. The most recent:\n- Sep 1 Maple Court Apartments $1,850.00",
   "type": "bigPurchases"
  },
  {
   "interpretation": "Single purchases over $1,000.00 this month",
   "key": "bigPurchases:3,0",
   "question": "Any purchases over $1,000 this month?",
-  "text": "I found 1 transaction for transactions over $1,000.00 this month, $1,850.00 in all. The most recent:\n- Dec 1 Maple Court Apartments $1,850.00",
+  "text": "I found 1 purchase over $1,000.00 this month, $1,850.00 in all. The most recent:\n- Dec 1 Maple Court Apartments $1,850.00",
   "type": "bigPurchases"
  },
  {
   "interpretation": "Single purchases over $1,000.00 in November",
   "key": "bigPurchases:3,1",
   "question": "Any purchases over $1,000 last month?",
-  "text": "I found 5 transactions for transactions over $1,000.00 in November, $1,850.00 in all. The most recent:\n- Nov 30 Brightwell Labs Payroll +$3,125.40\n- Nov 16 Transfer from Checking +$1,500.00\n- Nov 16 Transfer to Savings $1,500.00",
+  "text": "I found 1 purchase over $1,000.00 in November, $1,850.00 in all. The most recent:\n- Nov 1 Maple Court Apartments $1,850.00",
   "type": "bigPurchases"
  },
  {
   "interpretation": "Single purchases over $1,000.00 in October",
   "key": "bigPurchases:3,2",
   "question": "Any purchases over $1,000 in October?",
-  "text": "I found 7 transactions for transactions over $1,000.00 in October, $1,850.00 in all. The most recent:\n- Oct 30 Brightwell Labs Payroll +$3,125.40\n- Oct 26 Payment Thank You +$1,591.40\n- Oct 25 Harbor Rewards $1,591.40",
+  "text": "I found 1 purchase over $1,000.00 in October, $1,850.00 in all. The most recent:\n- Oct 1 Maple Court Apartments $1,850.00",
   "type": "bigPurchases"
  },
  {
   "interpretation": "Single purchases over $1,000.00 in September",
   "key": "bigPurchases:3,3",
   "question": "Any purchases over $1,000 in September?",
-  "text": "I found 7 transactions for transactions over $1,000.00 in September, $1,850.00 in all. The most recent:\n- Sep 30 Brightwell Labs Payroll +$3,125.40\n- Sep 26 Payment Thank You +$1,062.37\n- Sep 25 Harbor Rewards $1,062.37",
+  "text": "I found 1 purchase over $1,000.00 in September, $1,850.00 in all. The most recent:\n- Sep 1 Maple Court Apartments $1,850.00",
   "type": "bigPurchases"
  },
  {
@@ -1025,56 +1025,56 @@
   "interpretation": "How net worth changed over the last month",
   "key": "netWorthChange:0",
   "question": "How has my net worth changed this month?",
-  "text": "Over the last month your net worth went up $3,289.82, from $104,131.19 to $107,421.01.",
+  "text": "Over the last month your net worth went up $3,289.82, from $104,131.19 to $107,421.01. Investment values through Dec 9 are estimates.",
   "type": "netWorthChange"
  },
  {
   "interpretation": "How net worth changed over the last 3 months",
   "key": "netWorthChange:1",
   "question": "How has my net worth changed in the last 3 months?",
-  "text": "Over the last 3 months your net worth went up $10,332.62, from $97,088.39 to $107,421.01.",
+  "text": "Over the last 3 months your net worth went up $10,332.62, from $97,088.39 to $107,421.01. Investment values through Dec 9 are estimates.",
   "type": "netWorthChange"
  },
  {
   "interpretation": "How net worth changed over the last 6 months",
   "key": "netWorthChange:2",
   "question": "How has my net worth changed in the last 6 months?",
-  "text": "Over the last 6 months your net worth went up $21,266.24, from $86,154.77 to $107,421.01.",
+  "text": "Over the last 6 months your net worth went up $21,266.24, from $86,154.77 to $107,421.01. Investment values through Dec 9 are estimates.",
   "type": "netWorthChange"
  },
  {
   "interpretation": "How net worth changed over the last year",
   "key": "netWorthChange:3",
   "question": "How has my net worth changed this year?",
-  "text": "Over the last year your net worth went up $43,819.66, from $63,601.35 to $107,421.01.",
+  "text": "Over the last year your net worth went up $43,819.66, from $63,601.35 to $107,421.01. Investment values through Dec 9 are estimates.",
   "type": "netWorthChange"
  },
  {
   "interpretation": "The highest and lowest net worth over the last month",
   "key": "netWorthHigh:0",
   "question": "What's the highest my net worth has been this month?",
-  "text": "Over the last month your net worth was highest at $110,092.20 and lowest at $103,985.50. It started at $104,131.19 and is $107,421.01 now, up $3,289.82.",
+  "text": "Over the last month your net worth was highest at $110,092.20 and lowest at $103,985.50. It started at $104,131.19 and is $107,421.01 now, up $3,289.82. Investment values through Dec 9 are estimates.",
   "type": "netWorthHigh"
  },
  {
   "interpretation": "The highest and lowest net worth over the last 3 months",
   "key": "netWorthHigh:1",
   "question": "What's the highest my net worth has been in the last 3 months?",
-  "text": "Over the last 3 months your net worth was highest at $110,092.20 and lowest at $96,735.90. It started at $97,088.39 and is $107,421.01 now, up $10,332.62.",
+  "text": "Over the last 3 months your net worth was highest at $110,092.20 and lowest at $96,735.90. It started at $97,088.39 and is $107,421.01 now, up $10,332.62. Investment values through Dec 9 are estimates.",
   "type": "netWorthHigh"
  },
  {
   "interpretation": "The highest and lowest net worth over the last 6 months",
   "key": "netWorthHigh:2",
   "question": "What's the highest my net worth has been in the last 6 months?",
-  "text": "Over the last 6 months your net worth was highest at $110,092.20 and lowest at $85,786.16. It started at $86,154.77 and is $107,421.01 now, up $21,266.24.",
+  "text": "Over the last 6 months your net worth was highest at $110,092.20 and lowest at $85,786.16. It started at $86,154.77 and is $107,421.01 now, up $21,266.24. Investment values through Dec 9 are estimates.",
   "type": "netWorthHigh"
  },
  {
   "interpretation": "The highest and lowest net worth over the last year",
   "key": "netWorthHigh:3",
   "question": "What's the highest my net worth has been this year?",
-  "text": "Over the last year your net worth was highest at $110,092.20 and lowest at $63,258.30. It started at $63,601.35 and is $107,421.01 now, up $43,819.66.",
+  "text": "Over the last year your net worth was highest at $110,092.20 and lowest at $63,258.30. It started at $63,601.35 and is $107,421.01 now, up $43,819.66. Investment values through Dec 9 are estimates.",
   "type": "netWorthHigh"
  },
  {
