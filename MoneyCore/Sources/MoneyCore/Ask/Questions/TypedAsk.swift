@@ -1,0 +1,107 @@
+import Foundation
+
+/// Apple Intelligence's jobs in typed Ask. The app implements it (`AppleQuestionModel`); tests fake it.
+/// Apple never writes an answer: it picks a kind, fills one missing detail from the person's own list, and says
+/// yes or no to whether what the app would show is what was asked.
+public protocol QuestionModel: Sendable {
+    /// One of `ids` or "none", guided; nil when the model fails. `instructions` is `TypedAsk.kindInstructions`.
+    func kind(of question: String, instructions: String, ids: [String]) async -> String?
+    /// One of `options`, guided (`about` says what); nil when the model fails.
+    func pick(_ question: String, about: String, from options: [String]) async -> String?
+    /// The lenient check, variant C ("asks", "shows", then the verdict): "yes", "no" or "failed".
+    func check(_ question: String, shows: String) async -> String
+    /// The same check as plain text under the permissive guardrails, for when `check` fails: "yes", "no" or "failed".
+    func checkPlain(_ question: String, shows: String) async -> String
+}
+
+/// What typed Ask does with a question.
+public enum TypedOutcome: Sendable, Equatable {
+    /// Small talk or out of scope: the fixed reply.
+    case reply(String)
+    /// Apple said yes: the figure is shown.
+    case answered(QuestionKind, Reading, QuestionAnswer)
+    /// The check said no or failed: offer the sentence, with no figure.
+    case didYouMean(QuestionKind, Reading)
+    /// No kind, can't know, past, before the data, missing details: say so, with questions to try.
+    case cantAnswer(String)
+}
+
+/// The typed path: small talk and out of scope first, then Apple picks a kind, code adjusts the pick, declines what
+/// it can't know, reads the details (Apple fills a missing one), answers, and Apple checks the description.
+public struct TypedAsk: Sendable {
+    let questions: Questions
+    let model: any QuestionModel
+
+    public init(questions: Questions, model: any QuestionModel) {
+        self.questions = questions
+        self.model = model
+    }
+
+    /// What Apple reads when it picks the kind.
+    public static let kindInstructions = """
+    Pick the kind of question the person is asking about their own money, from this list. Pick none if it isn't one \
+    of them: if it asks for advice, an opinion, whether something is enough or good, a reason why, a prediction \
+    beyond this month, something to be done for them, or a figure none of these gives.
+    """ + "\n" + QuestionKind.all.map { "\($0.id): \($0.about) For example: \($0.suggestion)" }.joined(separator: "\n")
+
+    /// Picked on the first set (Dec 13) from five wordings: lenient, and the model first says what was asked and what
+    /// the app shows. It let through 86 of 116 right answers and 11 of 47 wrong ones.
+    public static let checkInstructions = """
+    A person asked a money app a question. Decide whether the app's answer, described below, gives the person what \
+    they asked for. Say yes if it's about the same thing and gives the figure or list they want, even if it shows more \
+    than that or words it differently. Say no if it's about something else, a different period or a different account, \
+    category or store, or if the question wants something the answer doesn't have: advice, an opinion, a reason why, \
+    a forecast, or a different calculation.
+    """
+
+    /// `text` as typed (Apple reads it); `normalized` from `TypoFixer` (code reads it).
+    public func ask(_ text: String, normalized nq: String) async -> TypedOutcome {
+        let qs = questions
+        // Small talk and out of scope get a fixed reply, before any model is asked. Markets is the exception when
+        // the question is about "my" money ("how is the market doing for my 401k").
+        if let talk = SmallTalk.classify(text) { return .reply(talk.reply) }
+        if let oos = OutOfScope.classify(text) {
+            if case .markets = oos, (" " + text.lowercased() + " ").contains(" my ") {
+                // About the person's own money: carry on.
+            } else {
+                return .reply(oos.reply)
+            }
+        }
+        let ids = QuestionKind.all.map(\.id)
+        guard let id = await model.kind(of: text, instructions: Self.kindInstructions, ids: ids),
+              let picked = QuestionKind.named(id) else {
+            return .cantAnswer(qs.decline(nil))
+        }
+        let kind = qs.fitted(picked, nq)
+        // Something the app can't know (why, how much it's used, a judgment): say so instead of showing figures.
+        if let cant = qs.k.unknowable(nq, skill: Questions.skill[kind.topic.rawValue] ?? kind.topic.rawValue),
+           !qs.statusAsked(nq, kind) {
+            return .cantAnswer(cant + " " + qs.decline(kind).replacingOccurrences(of: "I can't answer that yet. ", with: ""))
+        }
+        // Kinds that only look ahead, asked about the past ("when did I last pay my card"): not something they show.
+        if ["upcoming", "cardPayment", "nextPaycheck"].contains(kind.id),
+           qs.k.has(nq, "did i", "did my", "have i paid", "i paid", "last paid", "last pay", "last time") {
+            return .cantAnswer(qs.decline(kind))
+        }
+        let model = self.model
+        let fill: @Sendable (String, [String]) async -> String? = { about, options in
+            guard let pick = await model.pick(text, about: about, from: options), options.contains(pick) else { return nil }
+            return pick
+        }
+        let reading = await qs.read(nq, for: kind, fill: fill)
+        // A period before the data starts: say so instead of showing nothing spent.
+        if let p = reading.period, let first = qs.dataStart, p.range.end < first {
+            return .cantAnswer("Your data starts \(qs.k.day(first)), \(first.year), so I have nothing \(p.words). "
+                + qs.decline(kind).replacingOccurrences(of: "I can't answer that yet. ", with: ""))
+        }
+        let missing = kind.slots.filter { !kind.optional.contains($0) && !qs.has(reading, $0) }
+        guard missing.isEmpty, let answer = await qs.answer(kind, reading) else {
+            return .cantAnswer(qs.decline(kind))
+        }
+        var verdict = await model.check(text, shows: answer.description)
+        // Apple's safety filter sometimes stops the verdict ("may contain sensitive content" for a card debt or a
+        // 401k): ask once more in plain text, under the filter Apple offers for working over text the person gave.
+        if verdict == "failed" { verdict = await model.checkPlain(text, shows: answer.description) }
+        return verdict == "yes" ? .answered(kind, reading, answer) : .didYouMean(kind, reading)
+    }
+}

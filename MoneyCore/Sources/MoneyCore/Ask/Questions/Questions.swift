@@ -148,6 +148,133 @@ public struct Questions: Sendable {
         }
     }
 
+    // MARK: Fitting and declining
+
+    /// A status question that the judgment words alone would decline: "am I ok on my grocery budget" (the budget
+    /// against what was spent), "enough left if I buy a $85 basket" (what the purchase would leave).
+    func statusAsked(_ q: String, _ type: QuestionKind) -> Bool {
+        if k.has(q, "should") { return false }
+        if type.topic.rawValue == "budget", k.has(q, "budget"),
+           k.has(q, "am i ok", "am i okay", "doing ok", "doing okay", "doing alright", "doing well", "doing good", "doing fine") { return true }
+        if type.id == "afford", k.amount(q) != nil,
+           k.lower(q).range(of: #"\b(enough|enuf)\s+(left|room)\b"#, options: .regularExpression) != nil { return true }
+        return false
+    }
+
+    /// The reader's name for each topic, for the words only it can't know.
+    static let skill = ["spending": "spending", "income": "irregularIncome", "accounts": "accounts", "netWorth": "netWorth",
+                        "budget": "budget", "bills": "bills", "planning": "afford"]
+
+    /// The type the question's details fit, when Apple picked a near one: a store or category named under "where do I
+    /// spend the most", a past month or a category under this month's budget, an account under net worth.
+    func fitted(_ type: QuestionKind, _ q: String) -> QuestionKind {
+        // A move can lead to another ("my 401k" under investments is a balance; two balances with "than" a comparison).
+        var t = type
+        for _ in 0..<3 {
+            let next = fittedOnce(t, q)
+            if next.id == t.id { break }
+            t = next
+        }
+        return t
+    }
+
+    func fittedOnce(_ type: QuestionKind, _ q: String) -> QuestionKind {
+        let things = k.thingsNamed(q).things
+        let accounts = accountsIn(q)
+        func to(_ id: String) -> QuestionKind { QuestionKind.named(id) ?? type }
+        switch type.id {
+        case "spendTotal", "spendByCategory", "topStores", "spendOn":
+            // A budget is asked about: the budget's types.
+            if k.has(q, "budget") {
+                if things.contains(where: { if case .category = $0 { return true } else { return false } }) { return to("budgetCategory") }
+                if let m = k.monthsNamed(q).first, m < today.monthKey { return to("budgetPastMonth") }
+                return to("budgetLeft")
+            }
+            // Bills or subscriptions named, asking what they cost: the recurring types.
+            let streams = k.streamsNamed(q)
+            if !things.isEmpty, k.periodNamed(q) == nil, k.has(q, "cost", "charg", "price", "pay for", "paying", "bill"),
+               things.allSatisfy({ t in
+                   if case .store(let n) = t { return streams.contains { MerchantMatch.key($0.merchant) == MerchantMatch.key(n) } }
+                   return false
+               }) {
+                return to(streams.count >= 2 ? "recurringCompare" : "recurringOne")
+            }
+            if things.count >= 2 { return to("spendCompare") }
+            if things.count == 1 {
+                // "every month", "a month": the monthly average, not this month.
+                if k.periodNamed(q) == nil, k.has(q, "every month", "a month", "per month", "monthly", "each month", "typical", "usually", "average")
+                { return to("spendAverage") }
+                return to("spendOn")
+            }
+        case "budgetLeft", "budgetProjection":
+            if things.contains(where: { if case .category = $0 { return true } else { return false } }) { return to("budgetCategory") }
+            if let m = k.monthsNamed(q).first, m < today.monthKey { return to("budgetPastMonth") }
+        case "budgetCategory":
+            // No category code can read ("did I stay inside my budget in October"): the whole budget.
+            if !things.contains(where: { if case .category = $0 { return true } else { return false } }) {
+                if let m = k.monthsNamed(q).first, m < today.monthKey { return to("budgetPastMonth") }
+                return to("budgetLeft")
+            }
+        case "budgetOver":
+            // "How far over budget was I in June": the month against its plan (or the category's, when one is named),
+            // not the list of categories over.
+            if let m = k.monthsNamed(q).first, m < today.monthKey, !k.has(q, "which", "what categor", "categories", "where") {
+                if things.contains(where: { if case .category = $0 { return true } else { return false } }) { return to("budgetCategory") }
+                return to("budgetPastMonth")
+            }
+        case "netWorth", "allBalances":
+            if !accounts.isEmpty, !(type.id == "netWorth" && k.has(q, "net worth", "networth")) { return to("balance") }
+        case "balance":
+            // No account the code can read: the question is about all of them ("which has the least").
+            if accounts.isEmpty { return to("allBalances") }
+            if k.has(q, "net worth", "networth") { return to("netWorth") }
+            // An amount taken out: what the account would have left.
+            if k.amount(q) != nil, k.has(q, "left", "leave", "after", "remain", "still have") { return to("payFrom") }
+            if accounts.count >= 2, k.has(q, "than", "minus", "difference", " vs", "versus", "compare") { return to("balanceCompare") }
+        case "investments":
+            // One investment account by name ("my 401k"): its balance.
+            // What's held in it ("what's inside my IRA") stays here: the holdings.
+            if accounts.contains(where: { $0.kind == "investment" }),
+               !k.has(q, "inside", "holding", "made of", "invested in", "stock", "fund", "etf", "bond") { return to("balance") }
+        case "upcoming", "cardPayment":
+            // "Will checking cover my card payments": checking after paying them.
+            if accounts.contains(where: { ["checking", "savings", "cash", "account"].contains($0.kind) }),
+               k.has(q, "cover", "enough", "left", "after", "leave") { return to("payFrom") }
+        case "recurringCompare":
+            // One bill named: that bill. None: all of them.
+            let n = k.streamsNamed(q).count
+            if n == 1 { return to("recurringOne") }
+            if n == 0 { return to("billsTotal") }
+        case "subscriptions":
+            // Bills asked about, not subscriptions: the bills and subscriptions together.
+            if k.has(q, "bill"), !k.has(q, "subscri") { return to("billsTotal") }
+            if k.streamsNamed(q).count == 1 { return to("recurringOne") }
+        case "afford":
+            // A purchase from a named account: what that account would have left.
+            if accounts.contains(where: { ["checking", "savings", "cash", "account"].contains($0.kind) }) { return to("payFrom") }
+        case "netWorthChange", "netWorthHigh":
+            if accounts.contains(where: { $0.kind == "investments" || $0.kind == "investment" }) { return to("investments") }
+        default: break
+        }
+        return type
+    }
+
+    /// What to say when a question can't be answered: the sentence, with a few questions that can be.
+    func decline(_ type: QuestionKind?) -> String {
+        let plain = QuestionKind.all.filter { !$0.suggestion.contains(where: \.isNumber) }
+        var picks: [QuestionKind] = []
+        if let type {
+            picks = [type] + plain.filter { $0.topic == type.topic && $0.id != type.id }
+        } else {
+            picks = ["spendOn", "budgetLeft", "subscriptions"].compactMap(QuestionKind.named)
+        }
+        let list = picks.filter { !$0.suggestion.contains(where: \.isNumber) }.prefix(3).map { "“\($0.suggestion)”" }
+        return "I can't answer that yet. You can ask things like " + list.joined(separator: ", ") + "."
+    }
+
+    /// The first day the person's data has.
+    var dataStart: DayKey? { ins.ledger.transactions.map(\.day).min() }
+
     // MARK: Describing
 
     /// The reading as short lines, for the record and the tests.
