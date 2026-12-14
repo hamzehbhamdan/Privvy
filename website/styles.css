@@ -23,7 +23,6 @@ a:focus-visible{outline:2px solid #9DCBB6;outline-offset:3px}
 .views{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(540px,100%),1fr));gap:20px}.view{flex-direction:row;flex-wrap:wrap;gap:28px;align-items:center}.view .phone{flex:0 0 210px}.view .vt{flex:1 1 230px}.view h3{font-family:Newsreader,'New York',ui-serif,Georgia,'Times New Roman',serif;font-weight:500;font-size:34px;letter-spacing:0}.view ul{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:9px}.view li{position:relative;padding-left:20px;color:#C9D1CC;font-size:15px;line-height:1.5}.view li::before{content:"";position:absolute;left:2px;top:.6em;width:7px;height:7px;border-radius:50%;background:#9DCBB6}
 .mac-body{display:grid;grid-template-columns:190px minmax(0,1fr) 270px}@media (max-width:1000px){.mac-body{grid-template-columns:minmax(0,1fr)}.side,.insp{display:none!important}}.mcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px;align-items:start}.mcols img,.insp img{display:block;width:100%;border-radius:12px;box-shadow:0 1px 2px rgba(41,44,51,.06),0 8px 24px -12px rgba(41,44,51,.18)}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:20px}
-@media (max-width:760px){.farrow{flex-basis:100%!important}.farrow svg{transform:rotate(90deg)}}
 /* Clickable phones (proto.js) */
 /* The command-line card: long commands wrap like a terminal does, under the command rather than the prompt, so there is nothing to scroll. */
 .more{display:inline-flex;align-items:center;gap:6px;margin-top:18px;min-height:44px;font-weight:600;font-size:15.5px;text-decoration:none}.more:hover{text-decoration:underline}.card>.more{align-self:flex-start}
@@ -67,8 +66,7 @@ a:focus-visible{outline:2px solid #9DCBB6;outline-offset:3px}
 .flyarrows{order:3;margin-top:-30px}@media (min-width:1100px){.js .flyarrows{display:none}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.scroll,.fly,.hs.next::after{animation:none}}
 
-/* Home privacy, option B: the encryption page's map, simplified for a light band. The Option tags go once one is picked. */
-.hm-opt{display:inline-block;margin-bottom:20px;padding:4px 11px;border-radius:999px;border:1px dashed #487265;color:#487265;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase}
+/* Home privacy: the encryption page's map, simplified for a light band. */
 .hm-map{display:grid;grid-template-columns:minmax(0,1fr) minmax(70px,.55fr) 190px minmax(70px,.55fr) minmax(0,1fr);align-items:center}
 .hm-node{background:#fff;border-radius:20px;padding:22px 24px;box-shadow:0 1px 2px rgba(41,44,51,.06),0 10px 30px -16px rgba(41,44,51,.2)}
 .hm-node b{font-size:18px;font-weight:600}.hm-node p{margin:6px 0 0;color:#55585F;font-size:15px;line-height:1.5}
@@ -81,7 +79,8 @@ a:focus-visible{outline:2px solid #9DCBB6;outline-offset:3px}
 @keyframes hmL{0%{left:calc(100% - 8px);opacity:0}8%,90%{opacity:1}100%{left:0;opacity:0}}
 .hm-phone{box-sizing:border-box;width:200px;margin:0 auto;padding:6px;border-radius:34px;background:#050605;box-shadow:0 0 0 1.5px #3B423F,0 30px 60px -22px rgba(41,44,51,.5)}
 .hm-screen{position:relative;overflow:hidden;box-sizing:border-box;aspect-ratio:1206/2622;border-radius:28px;background:#F7F6F5;color:#292C33;padding:44px 9px 0;display:flex;flex-direction:column}
-.hm-sb,.hm-tb{position:absolute;left:0;display:block;width:100%}.hm-sb{top:0}.hm-tb{bottom:0}
+.hm-sb{position:absolute;top:0;left:0;display:block;width:100%}
+.hm-home{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);width:36%;height:4px;border-radius:2px;background:#1B1D21}
 .hm-island{position:absolute;top:1.25%;left:35%;width:30%;height:3.5%;border-radius:99px;background:#000}
 .hm-screen>b{font-size:19px;font-weight:700;letter-spacing:-.01em;padding:0 4px}
 .hm-sub{padding:1px 4px 0;font-size:10.5px;font-weight:600;color:#487265}
