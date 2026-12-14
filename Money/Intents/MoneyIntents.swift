@@ -281,6 +281,7 @@ struct AskMoneyIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        // Only the lock gate: it throws while Finances is locked. The answer is worked out from `app.questions()` below.
         _ = try await IntentAnswers.insights(app)
         let text: String
         if let reply = AskTyping.notAsked(app) {

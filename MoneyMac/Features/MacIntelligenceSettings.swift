@@ -53,12 +53,6 @@ struct MacIntelligenceSettings: View {
                                 Text(Self.label(m)).tag(Optional(m.name))
                             }
                         }
-                        if ollama.current?.canThink == true {
-                            Toggle(isOn: $ollama.think) {
-                                Text("Think before answering")
-                                Text("The model reasons first. Better on hard questions, but answers take longer.")
-                            }
-                        }
                     }
                 } header: {
                     Text("Ollama")

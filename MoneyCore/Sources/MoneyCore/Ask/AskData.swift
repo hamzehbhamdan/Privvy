@@ -382,7 +382,7 @@ public struct AskData: Sendable {
     // MARK: Transactions
 
     /// Finds individual transactions (spec 8.4 extension) with the list's search (`TransactionFilter`), so over counted
-    /// accounts only; the model only picks filters. `merchants` limits it to the places a phrase covers ("coffee" is
+    /// accounts only. `merchants` limits it to the places a phrase covers ("coffee" is
     /// every coffee shop, not only rows with the word).
     /// `within`: the amount an "about" search is around; the sentence says "within 10% of $X" instead of a range.
     func findTransactions(query q: TransactionQuery, merchants: [MerchantCandidate]? = nil, phrase: String? = nil,
@@ -424,15 +424,15 @@ public struct AskData: Sendable {
         let list = result.rows.prefix(3).map { "- \(short($0.txn.day)) \($0.txn.displayMerchant) \(MoneyFormat.transaction($0.txn.amountCents))" }
         let sentence = "I found \(count(result.count, noun)) for \(about) \(when), \(money(total)) in all. The most recent:\n" + list.joined(separator: "\n")
         return AskResult(tool: AskToolName.findTransactions, source: source,
-                         // Counts and totals only: the model never sees individual transactions. The rows are for the person.
+                         // Counts and totals only; the rows are for the person.
                          detail: "\(count(result.count, noun)) match \(about) \(when) (\(range.map { "\($0.start.iso) to \($0.end.iso)" } ?? "all dates")), \(money(total)) in all. Answer: I found \(count(result.count, noun)) for \(about) \(when), \(money(total)) in all.",
                          sentence: sentence, range: range).leading(with: headline, figure: figure)
     }
 
-    /// The model picks words, a category, an amount and how to read it (`compare`: over, under, about or exactly; an
-    /// amount alone means exactly) and a period; code turns them into cents and dates. The question is read too
+    /// Words, a category, an amount and how to read it (`compare`: over, under, about or exactly; an
+    /// amount alone means exactly) and a period; code turns them into cents and dates (the old chat's find tool; the CLI and the tests still use it). The question is read too
     /// (`QueryParser`, merged by `QueryMerge`), and what it names wins: its amounts, direction and category, and its
-    /// dates (`ctx.range`). Its leftover words are not a purchase, so only the model's words are searched.
+    /// dates (`ctx.range`). Its leftover words are not a purchase, so only the given words are searched.
     /// `period`: empty (or "allTime") searches all dates.
     func findTransactions(words: String, category: String?, amount: Cents?, compare: String = "",
                           period: String = "", figure: String = "", context ctx: AskContext = .init()) async -> AskResult {
@@ -457,7 +457,7 @@ public struct AskData: Sendable {
         if !ctx.question.trimmingCharacters(in: .whitespaces).isEmpty {
             var (parsed, bare) = QueryParser.read(ctx.question, today: today, categories: categories)
             parsed.text = ""
-            // A bare "$40" in the question is the amount; the model says how to read it.
+            // A bare "$40" in the question is the amount; `compare` says how to read it.
             if bare, let c = parsed.minCents {
                 let r = Self.amountRange(c, name)
                 parsed.minCents = r.min; parsed.maxCents = r.max; around = r.around
@@ -465,7 +465,7 @@ public struct AskData: Sendable {
                 around = nil
             }
             q = QueryMerge.combine(parsed: parsed, model: modelQuery, request: ctx.question, accounts: insights.ledger.accounts)
-            // The words are the model's (it may name "coffee" for "lattes", or carry it over from the last question);
+            // The words are the ones given (they may name "coffee" for "lattes", or carry it over from the last question);
             // the question's reading wins on amounts, direction, dates and category.
             q.text = modelQuery.text
             if parsed.categoryIDs.isEmpty { q.categoryIDs = modelQuery.categoryIDs }

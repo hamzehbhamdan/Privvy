@@ -88,6 +88,7 @@ struct AskView: View {
             step = .topics
             reading = Reading()
             shown = nil
+            questions = nil
             resetTyping()
         }
         // Typing turned off, or Apple Intelligence gone: no field, and nothing left of the last question.

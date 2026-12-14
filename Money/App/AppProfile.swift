@@ -32,7 +32,7 @@ enum AppProfile {
         return dir
     }
 
-    /// A file kept beside the store, such as the place lists or Ask's chats.
+    /// A file kept beside the store, such as the place lists.
     static func supportFile(_ name: String) -> URL? {
         try? supportDirectory().appendingPathComponent(name)
     }

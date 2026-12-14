@@ -1,7 +1,7 @@
 import Foundation
 
 /// What to export and which rows: the filters on the Export screen, and what Ask's export tool fills in.
-/// Saved in Ask's chat history, so a chat can make its file again; reading tolerates keys it doesn't know or lacks.
+/// Reading tolerates keys it doesn't know or lacks (old Ask chats saved it).
 public struct ExportRequest: Codable, Sendable, Hashable {
     public enum Dataset: String, Codable, Sendable, CaseIterable, Identifiable {
         case transactions, accounts, holdings, investmentActivity, netWorth, recurring

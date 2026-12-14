@@ -212,7 +212,6 @@ struct CLIArgumentsTests {
             #expect(CLIHelp.text(topic: name).contains("finances"), "\(name)")
         }
         #expect(CLIHelp.text(topic: "privacy").contains("Terminal scrollback and your shell history"))
-        #expect(CLIHelp.text(topic: "privacy").contains("aren't encrypted"))
         #expect(CLIHelp.text(topic: "privacy").contains("any program or AI agent running as you"))
         for code in 0...7 { #expect(CLIHelp.text(topic: "exit-codes").contains("  \(code)  ")) }
         let json = CLIHelp.text(topic: "json")

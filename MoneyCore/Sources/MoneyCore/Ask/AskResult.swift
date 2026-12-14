@@ -42,7 +42,7 @@ public struct AskExport: Sendable, Hashable, Codable, Identifiable {
     public var title: String
 }
 
-/// The one figure a tool's result answers with, chosen by the model's `figure` argument.
+/// The one figure a result leads with (the old chat chose it with a `figure` argument; the tests still do).
 public struct AskHeadline: Sendable, Equatable {
     /// Two headlines are the same figure when their value and label match; the words for below zero follow from the label.
     public static func == (a: AskHeadline, b: AskHeadline) -> Bool { a.value == b.value && a.label == b.label }
@@ -85,8 +85,8 @@ public struct AskHeadline: Sendable, Equatable {
     var phrase: String { "\(text) \(shownLabel)" }
 }
 
-/// One tool result: `detail` goes to the model, `source` is shown under the answer, `sentence` is the answer
-/// written straight from the numbers (used offline, and whenever the model's wording can't be trusted).
+/// One lookup's result: `sentence` is the answer written straight from the numbers, `source` is shown under it, and
+/// `detail` is the longer text the old chat gave its model (the chat is gone).
 public struct AskResult: Sendable, Identifiable, Equatable {
     public var id = UUID()
     public var tool: String
@@ -97,18 +97,18 @@ public struct AskResult: Sendable, Identifiable, Equatable {
     public var chart: AskChart? = nil
     /// The dates the result covers, so a follow-up ("what about Starbucks?") can keep them.
     public var range: DayRange? = nil
-    /// Shown as written, never reworded by the model: what it says about how sure it is matters.
+    /// Shown as written, never reworded: what it says about how sure it is matters.
     public var verbatim = false
     /// When which places count is the app's guess (no reviewed list): the phrase as it reads in a sentence ("coffee").
     public var guess: String? = nil
     /// A file to offer under the answer (exportData only).
     public var export: AskExport? = nil
-    /// The figure the model chose to answer with; nil when it chose none, or the tool can't give it.
+    /// The figure to answer with; nil when none was chosen, or the tool can't give it.
     public var headline: AskHeadline? = nil
     /// The sentence without its headline lead; nil when no lead was put on (then `sentence` is the body).
     public var body: String? = nil
-    /// The `figure` the model asked this tool for, as it wrote it (empty when it wrote none); nil when no headline was put
-    /// on. When a named account or service set the headline, this is still the model's own word, not the item.
+    /// The `figure` asked for, as written (empty when none was); nil when no headline was put on. When a named account
+    /// or service set the headline, this is still the word asked, not the item.
     public var figure: String? = nil
 
     /// The result with its headline first: in the sentence ("$787.72 free to spend."), and as the detail's first line.
@@ -132,7 +132,7 @@ public struct AskResult: Sendable, Identifiable, Equatable {
         return r
     }
 
-    /// The tool refused the call (a bad argument): the model hears why, the person never does.
+    /// The lookup refused the call (a bad argument); the person never sees why.
     var isError: Bool { detail.hasPrefix("Error:") }
 
     /// How a guess about which places count (`guess`) points at its list, which the app shows under the answer. Only
@@ -143,11 +143,11 @@ public struct AskResult: Sendable, Identifiable, Equatable {
     static let pointers = [reviewToMakeExact, reviewToAddPlaces, reviewBelow]
 }
 
-/// What the tools know about the question beyond the model's arguments.
+/// What a lookup knows about the question beyond its arguments.
 public struct AskContext: Sendable {
     /// The question in the user's own words.
     public var question = ""
-    /// The dates the question names, or a follow-up carries over. They win over the model's dates.
+    /// The dates the question names, or a follow-up carries over. They win over the arguments' dates.
     public var range: DayRange?
     /// The question before it, for "export those".
     public var previous: String? = nil

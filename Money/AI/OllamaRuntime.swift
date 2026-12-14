@@ -28,7 +28,7 @@ final class OllamaRuntime {
     }
     static let appBundleID = "com.electron.ollama"
     static let downloadURL = URL(string: "https://ollama.com/download")!
-    private static let enabledKey = "ollama.enabled", modelKey = "ollama.model", thinkKey = "ollama.think"
+    private static let enabledKey = "ollama.enabled", modelKey = "ollama.model"
 
     var enabled: Bool {
         didSet {
@@ -45,9 +45,6 @@ final class OllamaRuntime {
         }
     }
 
-    /// Let a model that can reason first do so before answering (slower).
-    var think: Bool { didSet { AppProfile.defaults.set(think, forKey: Self.thinkKey) } }
-
     /// What needs the model, the model Finances loaded, and the status.
     private let hold = OllamaHold()
     var status: Status { hold.status }
@@ -60,7 +57,6 @@ final class OllamaRuntime {
         let d = AppProfile.defaults
         enabled = d.bool(forKey: Self.enabledKey)
         model = d.string(forKey: Self.modelKey)
-        think = d.bool(forKey: Self.thinkKey)
         hold.afterUnload = { [weak self] in await self?.refresh() }
         #if os(macOS)
         // Quitting Finances frees the model at once instead of leaving it in memory for Ollama's 20 minutes.
@@ -82,12 +78,6 @@ final class OllamaRuntime {
 
     /// Models Finances can use: on this Mac, and able to call tools.
     var choices: [OllamaModel] { models.filter { !$0.isRemote && $0.supportsTools } }
-
-    /// What to send as `think`: only for models that can reason, and nil for the rest (Ollama refuses it there).
-    func thinking(forAnswers: Bool) -> Bool? {
-        guard current?.canThink == true else { return nil }
-        return forAnswers ? think : false
-    }
 
     /// Why a model can't be chosen, nil when it can.
     static func whyNot(_ m: OllamaModel) -> String? {

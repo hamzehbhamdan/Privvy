@@ -125,7 +125,6 @@ public enum CLIHelp {
     finances asks the Finances app on this Mac. It reads nothing itself, and it connects to nothing but the app.
     Still, what it prints doesn't stay in the app:
       - Terminal scrollback and your shell history keep what's shown and what you typed, including questions.
-      - Ask exports saved with --save are plain files. They aren't encrypted.
       - While the command line is unlocked, any program or AI agent running as you can use `finances`.
         Run `finances lock` when you're done, or let it lock itself.
         With `cli.unlock-for` off it never locks: while command-line access is on, anything you run can read
@@ -244,19 +243,12 @@ public enum CLIHelp {
             If a word in the question starts with a dash, put `--` before the question:
               finances ask -- why is there a -40.00 refund?
             Figures come from your data; anything that is a guess is labelled as one.
-
-            Options:
-              --save DIR              Also save the exports the answer offers into DIR (plain files, not encrypted)
             """,
             "chat": """
             Usage: finances chat [options]
 
             Ask one question after another, one per line. `exit`, `quit` or the end of input ends it; empty lines are skipped.
             Each line is the question as typed, dashes and all: no `--` is needed, as it can be with `finances ask`.
-            If a file can't be saved, it goes on, and finances exits 1 when it ends.
-
-            Options:
-              --save DIR              Also save the exports the answers offer into DIR (plain files, not encrypted)
             """,
             "settings": """
             Usage: finances settings
