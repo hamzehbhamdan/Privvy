@@ -1,0 +1,56 @@
+import Testing
+import Foundation
+@testable import MoneyCore
+
+@Suite struct QuestionReadingTests {
+    private func questions() async throws -> Questions {
+        Questions(data: AskData(insights: try await AskWorld.insights()))
+    }
+
+    /// Apple's fill, as the golden recorded it: the golden's own `thing=`, `account=` or `stream=` value.
+    private func fill(for g: GoldenTyped) -> @Sendable (String, [String]) async -> String? {
+        let filled = g.details.filter { $0.hasPrefix("thing=") || $0.hasPrefix("account=") || $0.hasPrefix("stream=") }
+        return { about, _ in
+            let key = about.contains("spending category") ? "thing=" : about.contains("accounts") ? "account=" : "stream="
+            return filled.first { $0.hasPrefix(key) }.map { String($0.dropFirst(key.count)) }
+        }
+    }
+
+    @Test func readsEveryGoldenAsThePrototypeDid() async throws {
+        let qs = try await questions()
+        var checked = 0
+        for g in Golden.typed {
+            guard let kind = QuestionKind.named(g.type) else { continue }
+            if g.details.contains("unknowable") || g.details.contains("past") { continue }
+            let r = await qs.read(g.normalized, for: kind, fill: fill(for: g))
+            var want = g.details.filter { !$0.hasPrefix("missing:") && !["unknowable", "past", "beforeData"].contains($0) }
+            var got = qs.describe(r)
+            // The reading holds spendByCategory's default period; the prototype's answer chose it later.
+            if kind.id == "spendByCategory", !want.contains(where: { $0.hasPrefix("period=") }) {
+                #expect(got.contains { $0.hasPrefix("period=") }, "\(g.id) has a default period")
+                got.removeAll { $0.hasPrefix("period=") }
+                want.removeAll { $0.hasPrefix("period=") }
+            }
+            #expect(got == want, "\(g.id): \(g.normalized)")
+            checked += 1
+        }
+        #expect(checked >= 213, "checked \(checked)")
+    }
+
+    @Test func wordsTheAnswersReadAreInTheReading() async throws {
+        let qs = try await questions()
+        func read(_ words: String, _ id: String) async -> Reading {
+            await qs.read(words, for: QuestionKind.named(id)!, fill: nil)
+        }
+        #expect(await read("what's my average monthly income over the last 4 months", "incomeAverage").overMonths == 4)
+        #expect(await read("what do I spend on dining in a typical month", "spendAverage").overMonths == 6)
+        #expect(await read("average spending this year", "spendAverage").overMonths == 11)
+        #expect(await read("how much did I have left each month over the last 3 months", "cashFlow").overMonths == 3)
+        #expect(await read("how has my net worth changed over the last month and the last three months", "netWorthChange").spans
+                == [.oneMonth, .threeMonths])
+        #expect(await read("what would be left in checking and savings together after paying rent", "payFrom").together)
+        #expect(await read("how much freelance income came in last month", "incomeIn").notes
+                == ["I can't tell which of it is freelance income; here's everything that came in."])
+        #expect(await read("where did my money go each month", "spendByCategory").period?.words == "this month")
+    }
+}
