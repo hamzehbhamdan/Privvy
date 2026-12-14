@@ -233,15 +233,8 @@ struct AskAnswerView: View {
         return out
     }
 
-    /// The question as plain words.
-    static func plain(_ parts: [SentencePart]) -> String {
-        parts.map { part in
-            switch part {
-            case .words(let w): w
-            case .blank(let b): b.text
-            }
-        }.joined()
-    }
+    /// The question as plain words, as Siri and `finances ask` say it too.
+    static func plain(_ parts: [SentencePart]) -> String { SentencePart.plain(parts) }
 }
 
 /// Words and green words that wrap like a line of text: each piece goes on the line if it fits, else starts the

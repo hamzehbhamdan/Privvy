@@ -1,10 +1,5 @@
 import MoneyCore
 import SwiftUI
-#if canImport(UIKit)
-import UIKit
-#elseif canImport(AppKit)
-import AppKit
-#endif
 
 /// What typed Ask shows under its field when the question isn't answered outright.
 enum AskTypedResult: Equatable {
@@ -139,26 +134,6 @@ struct AskTypedView: View {
             .askFont(15, mac: 13.5)
             .foregroundStyle(Theme.ink)
             .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-/// What typed Ask does with the words, the way the measured eval does: `TypoFixer` reads typos and slang as words
-/// the readers know, using the system's spelling dictionary and the person's own category and place words.
-enum AskTyping {
-    /// A word the system's spelling dictionary knows (UITextChecker on iPhone, NSSpellChecker on the Mac).
-    @MainActor static func isWord(_ w: String) -> Bool {
-        #if canImport(UIKit)
-        let checker = UITextChecker()
-        return checker.rangeOfMisspelledWord(in: w, range: NSRange(location: 0, length: (w as NSString).length),
-                                             startingAt: 0, wrap: false, language: "en_US").location == NSNotFound
-        #else
-        return NSSpellChecker.shared.checkSpelling(of: w, startingAt: 0).location == NSNotFound
-        #endif
-    }
-
-    /// The question as code reads it.
-    @MainActor static func normalized(_ question: String, _ qs: Questions) -> String {
-        TypoFixer.normalized(question, vocabulary: TypoFixer.vocabulary(qs), names: TypoFixer.names(qs), isWord: isWord)
     }
 }
 

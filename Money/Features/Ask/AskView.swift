@@ -141,10 +141,10 @@ struct AskView: View {
         typedText = ""
         typedResult = nil
         typedBusy = true
-        // Same calls as the measured eval (tools/ask-eval NarrowEval): TypoFixer reads the words, TypedAsk answers.
-        let nq = AskTyping.normalized(text, questions)
+        // Same calls as the measured eval (tools/ask-eval NarrowEval), and as Siri and `finances ask`: TypoFixer reads
+        // the words, TypedAsk answers.
         typedTask = Task {
-            let outcome = await TypedAsk(questions: questions, model: AppleQuestionModel()).ask(text, normalized: nq)
+            let outcome = await AskTyping.ask(text, questions)
             var result: AskTypedResult?
             var open: (QuestionKind, Reading)?
             switch outcome {
