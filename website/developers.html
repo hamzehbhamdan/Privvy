@@ -36,7 +36,7 @@
 <div class="fact"><b>Read-only</b><span>It can look at your finances, never change them.</span></div>
 <div class="fact"><b>No network</b><span>One local socket to the app on your Mac, and nothing else.</span></div>
 <div class="fact"><b>Touch ID</b><span>One touch unlocks it for as long as you choose.</span></div>
-<div class="fact"><b><code>--json</code> on every command</b><span>Stable, typed output for programs, in whole cents.</span></div>
+<div class="fact"><b><code>--json</code> on every command</b><span>Stable, typed output for programs.</span></div>
 </div>
 </div>
 </section>
@@ -69,14 +69,12 @@
 <div class="playerbar">
 <button type="button" class="btnx" id="playbtn" aria-label="Pause the demo"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"></path></svg><span>Pause</span></button>
 <button type="button" class="btnx" id="restartbtn">Start over</button>
-<span class="pos" id="playpos"></span>
 </div>
 </div>
 <div class="minis">
 <div class="mini"><b>Inline</b><span>Answers and tables land in your scrollback.</span></div>
 <div class="mini"><b>Full screen</b><span>Views down the side, an Ask box at the bottom.</span></div>
 <div class="mini"><b><kbd>Esc</kbd> stops, <code>/look</code> switches</b><span>Your terminal is left as it was when you quit.</span></div>
-<p class="note" style="margin:4px 0 0">The welcome demo it plays the first time, with made-up numbers.</p>
 </div>
 </div>
 </div>
@@ -86,7 +84,7 @@
 <div class="wrap">
 <div class="head">
 <h2 class="serif">Made for scripts and agents.</h2>
-<p>Add <code>--json</code> to any command for stable output in whole cents. And if it's locked, it says so and exits, so nothing hangs waiting for a person.</p>
+<p>Add <code>--json</code> to any command for stable output. And if it's locked, it says so and exits, so nothing hangs waiting for a person.</p>
 </div>
 <div class="grid2">
 <pre class="code"><span class="c"># Which budget lines are over pace?</span>
@@ -118,21 +116,13 @@ Auto &amp; transport</span></pre>
 <div class="arr"><span>local socket</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"></path></svg></div>
 <div class="node on"><b>Finances for Mac</b><p>Checks who's asking, then answers from its own data.</p></div>
 </div>
-<div class="grid2" style="margin-top:20px">
-<div class="card">
-<h3>One request, on the wire</h3>
-<p>Four bytes of length, then compact JSON. This is <code class="w">tx -n 2 --merchant "Corner Bean Coffee"</code>:</p>
-<div class="tw" style="margin-top:16px"><pre class="wrap" id="wire"></pre></div>
-<div class="legend"><span><i style="background:#E9C46A"></i>length</span><span><i style="background:#9DCBB6"></i>request</span></div>
-</div>
-<div class="card">
+<div class="card" style="margin-top:20px">
 <h3>What the app answers</h3>
-<p>Sixteen operations. None of them changes your financial data.</p>
+<p>16 operations. Your money stays read-only; only lock settings can change.</p>
 <div class="opgroups">
 <div><span class="lbl"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Your data, once unlocked</span><div class="ops"><span>summary</span><span>accounts</span><span>transactions</span><span>spending</span><span>budget</span><span>bills</span><span>networth</span><span>cashflow</span><span>investments</span><span>ask</span></div></div>
 <div><span class="lbl"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M4.2 7l2.6 1.5M17.2 15.5l2.6 1.5M4.2 17l2.6-1.5M17.2 8.5l2.6-1.5"></path><circle cx="12" cy="12" r="3.5"></circle></svg>Settings</span><div class="ops"><span>settingsGet</span><span class="strong">settingsSet<small>Touch ID every time</small></span></div></div>
 <div><span class="lbl">The connection itself</span><div class="ops dim"><span>status</span><span>unlock</span><span>lock</span><span>cancel</span></div></div>
-</div>
 </div>
 </div>
 </div>
@@ -152,11 +142,6 @@ Auto &amp; transport</span></pre>
 </div>
 <div class="tw" style="margin-top:20px"><div class="bar"><i></i><i></i><i></i><span id="gatebar">Terminal</span></div><pre id="gateterm" aria-live="polite"></pre></div>
 <p class="note" id="gatenote"></p>
-<div class="facts" style="margin-top:28px">
-<div class="fact"><b>Touch ID comes from the app</b><span>The prompt is always Finances itself, never the tool.</span></div>
-<div class="fact"><b>Settings ask every time</b><span>Each change from the terminal needs its own Touch ID.</span></div>
-<div class="fact"><b>Quiet logs</b><span>The app logs which command ran, never what was asked or answered. The tool logs nothing.</span></div>
-</div>
 </div>
 </section>
 

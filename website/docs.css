@@ -48,7 +48,11 @@ code{white-space:nowrap}code.w{white-space:normal;overflow-wrap:anywhere}
 .chips button:hover{color:#fff;box-shadow:inset 0 0 0 1px rgba(236,239,234,.3)}
 .chips button[aria-pressed=true]{background:#24312B;color:#fff;box-shadow:inset 0 0 0 1px #9DCBB6}
 .chips button:focus-visible,.seg button:focus-visible,.btnx:focus-visible,.gate:focus-visible{outline:2px solid #9DCBB6;outline-offset:2px}
-#try .tw{max-width:none}
+#try .tw{max-width:none;position:relative}
+#term{min-height:calc(19 * 1.5em + 36px)}
+#term.json{max-height:calc(26 * 1.5em + 36px);overflow-y:auto;overscroll-behavior:contain}
+#try .tw::after{content:"";position:absolute;left:1px;right:1px;bottom:1px;height:64px;border-radius:0 0 15px 15px;background:linear-gradient(rgba(8,11,10,0),#080B0A);pointer-events:none;opacity:0;transition:opacity .2s}
+#try .tw.below::after{opacity:1}
 .termhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin-bottom:12px}
 .seg{display:inline-flex;background:#151C19;border-radius:999px;padding:4px;box-shadow:inset 0 0 0 1px rgba(236,239,234,.08)}
 .seg button{all:unset;cursor:pointer;padding:7px 16px;border-radius:999px;font-size:14px;font-weight:500;color:#AAB5AF;min-height:22px}
@@ -69,6 +73,7 @@ kbd{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:.85em;
 .codes span:not(.lbl){display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 5px;border-radius:999px;background:#151C19;box-shadow:inset 0 0 0 1px rgba(236,239,234,.08)}
 .codes b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#24312B;color:#9DCBB6;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:12.5px}
 .opgroups{display:flex;flex-direction:column;gap:16px;margin-top:18px}
+@media (min-width:900px){.opgroups{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr) minmax(0,1fr);gap:32px}}
 .opgroups .lbl{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#9DCBB6;margin-bottom:8px}
 .ops{display:flex;flex-wrap:wrap;gap:6px}
 .ops span{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:13px;padding:6px 11px;border-radius:8px;background:#24312B;color:#ECEFEA}

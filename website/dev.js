@@ -13,7 +13,7 @@
     tx: 'Filter by merchant, category, account, amount or date, and the totals cover every match.',
   };
   const list = $('cmdlist'), term = $('term'), note = $('cmdnote');
-  let current = D.cmds[0], fmt = 'table', typing = 0;
+  let current = D.cmds[0], fmt = 'table', typing = 0, started = false;
 
   D.cmds.forEach((c) => {
     const b = document.createElement('button');
@@ -32,14 +32,19 @@
 
   function show(c, animate) {
     current = c;
+    started = true;
     D.cmds.forEach((x) => x.button.setAttribute('aria-pressed', String(x === c)));
     note.textContent = NOTES[c.id] || '';
-    const line = c.cmd + (fmt === 'json' ? ' --json' : '');
+    const line = c.cmd + (fmt === 'json' ? ' --json | jq' : '');
     const body = fmt === 'json' ? c.json : c.table;
-    // JSON is one long line, and so is an answer: a terminal wraps them. Tables keep their columns and fit the width.
+    // JSON and long answers wrap, as in a terminal. Tables keep their columns and fit the width. Long JSON scrolls
+    // inside the terminal, with a fade while there's more below.
     term.classList.toggle('wrap', fmt === 'json' || c.cols > 120);
+    term.classList.toggle('json', fmt === 'json');
+    term.scrollTop = 0;
+    fade();
     term.style.setProperty('--cols', Math.max(c.cols, line.length + 2));
-    const done = () => { term.innerHTML = PROMPT + esc(line) + '\n' + body + '\n' + PROMPT + '<span class="cur"></span>'; };
+    const done = () => { term.innerHTML = PROMPT + esc(line) + '\n' + body + '\n' + PROMPT + '<span class="cur"></span>'; fade(); };
     const run = ++typing;
     if (!animate || reduce) return done();
     let i = 0;
@@ -50,10 +55,22 @@
       else setTimeout(() => { if (run === typing) done(); }, 260);
     })();
   }
-  show(current, false);
+  function fade() {
+    term.parentElement.classList.toggle('below', term.scrollHeight - term.scrollTop - term.clientHeight > 4);
+  }
+  term.addEventListener('scroll', fade, { passive: true });
 
-  // ---- The request on the wire ----
-  $('wire').innerHTML = '<span class="y">' + D.wireHeader + '</span>  <span class="k">' + D.wireBody.replace(/<span class="k">|<\/span>/g, '') + '</span>';
+  // Start on an empty prompt, and type the first command once the terminal is on screen.
+  if (reduce) show(current, false);
+  else {
+    term.innerHTML = PROMPT + '<span class="cur"></span>';
+    const io = new IntersectionObserver((es) => {
+      if (!es[0].isIntersecting) return;
+      io.disconnect();
+      setTimeout(() => { if (!started) show(current, true); }, 400);
+    }, { threshold: 0.6 });
+    io.observe(term);
+  }
 
   // ---- Three checks: tap one to make it fail, and the terminal shows what really happens ----
   const gates = [...document.querySelectorAll('#gates .gate')];
@@ -91,13 +108,12 @@
   drawGates();
 
   // ---- The session's welcome demo ----
-  const screen = $('screen'), playBtn = $('playbtn'), pos = $('playpos');
+  const screen = $('screen'), playBtn = $('playbtn');
   let look = 'inline', i = 0, timer = 0, playing = !reduce, inView = false;
   const frames = () => D.frames[look];
   function draw() {
     const [, ids] = frames()[i];
     screen.innerHTML = ids.map((n) => D.lines[n]).join('\n');
-    pos.textContent = 'Step ' + (i + 1) + ' of ' + frames().length;
   }
   function schedule() {
     clearTimeout(timer);
@@ -128,5 +144,5 @@
   i = reduce ? 44 : 0;
   draw();
   setPlaying(playing);
-  new IntersectionObserver((es) => { inView = es[0].isIntersecting; schedule(); }, { threshold: 0.25 }).observe(screen);
+  new IntersectionObserver((es) => { inView = es[0].isIntersecting; schedule(); }, { threshold: 0.5 }).observe(screen);
 })();
