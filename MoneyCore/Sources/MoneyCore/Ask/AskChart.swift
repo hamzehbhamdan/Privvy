@@ -211,7 +211,7 @@ extension AskData {
         }
     }
 
-    private func valueChart(_ subject: ChartSubject, range: DayRange, monthly: Bool) -> AskChart {
+    func valueChart(_ subject: ChartSubject, range: DayRange, monthly: Bool) -> AskChart {
         let days = insights.netWorthDays.filter { range.contains($0.day) }.sorted { $0.day < $1.day }
         var points: [AskChart.Point] = days.compactMap { d in
             let cents = subject == .netWorth ? d.totalCents : d.investmentsCents

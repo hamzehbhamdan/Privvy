@@ -48,9 +48,15 @@ import Foundation
         #expect(line.style == .line)
         #expect(line.points.last?.cents == ins.netWorthCents)
         #expect(line.points.last?.day == today)
-        let days = line.points.compactMap(\.day)
-        #expect(days.count == line.points.count)
-        #expect(zip(days, days.dropFirst()).allSatisfy { $1.days(since: $0) == 1 })
+        // Past 120 days the line keeps a point a week, like the chat chart.
+        let all = try await Self.answer("netWorthChange", qs) { $0.span = .all; $0.spans = [.all] }
+        let allDays = ins.netWorthDays.filter { $0.day <= today }.count
+        let allChart = try #require(all.chart)
+        #expect(allChart.points.count <= allDays / 7 + 2)
+        #expect(allChart.points.last?.cents == ins.netWorthCents)
+        // The high and low answer's default span is a year, and so is its chart.
+        let high = try await Self.answer("netWorthHigh", qs) { _ in }
+        #expect(high.chart?.points.first?.day == line.points.first?.day)
 
         // A balance reads fine without one.
         let acct = AccountPick(label: "Checking", cents: 100, kind: "checking")
@@ -95,6 +101,31 @@ import Foundation
         // The month the data starts in alone has nothing to compare, so no chart.
         let one = try await Self.answer("spendTotal", qs) { $0.period = Self.month(first) }
         #expect(one.chart == nil)
+    }
+
+    @Test func averageOfTwoThingsChartsTheFirstOnly() async throws {
+        let qs = try await Self.questions()
+        let ins = try await AskWorld.insights()
+        let g = try #require(ins.ledger.categories.first { $0.name == "Groceries" }).id
+        let h = try #require(ins.ledger.categories.first { $0.name == "Household" }).id
+        for things in [[Thing.category(g)], [.category(g), .category(h)]] {
+            let a = try await Self.answer("spendAverage", qs) { $0.things = things; $0.overMonths = 6 }
+            let chart = try #require(a.chart)
+            #expect(chart.points.reduce(Cents(0)) { $0 + $1.cents } / Cents(chart.points.count) == a.figures[0])
+            #expect(chart.title == "Spending each month: Groceries")
+        }
+    }
+
+    @Test func comparedMonthBeforeTheDataLeavesNoZeroBar() async throws {
+        let qs = try await Self.questions()
+        let first = try #require(qs.dataStart).monthKey
+        let before = first.adding(months: -2), later = first.adding(months: 1)
+        let c = try await Self.answer("monthCompare", qs) { $0.months = [later, before] }
+        // One month left with data: no chart.
+        #expect(c.chart == nil)
+        // A far-apart pair with both in the data still shows just the two.
+        let far = try await Self.answer("monthCompare", qs) { $0.months = [first, AskWorld.today.monthKey.previous] }
+        #expect(far.chart?.points.count == 2)
     }
 
     @Test func comparedMonthsComeLast() async throws {

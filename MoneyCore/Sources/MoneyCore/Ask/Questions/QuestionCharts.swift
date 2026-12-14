@@ -30,12 +30,14 @@ extension Questions {
             let later = max(pair[0], pair[1]), earlier = min(pair[0], pair[1])
             // The two chosen months come last. A pair too far apart for one window shows just the two.
             let window = monthsEnding(at: later)
-            months = window.contains(earlier) ? window : [earlier, later]
+            let first = dataStart?.monthKey
+            months = window.contains(earlier) ? window : [earlier, later].filter { m in first.map { m >= $0 } ?? false }
         default:
             months = monthsEnding(at: (r.period ?? thisMonth).range.end.monthKey)
         }
         guard months.count >= 2 else { return nil }
-        let things = r.things
+        // spendAverage's answer reads only the first thing named, so its bars do too.
+        let things = kind.id == "spendAverage" ? Array(r.things.prefix(1)) : r.things
         let amounts: [Cents] = months.map { m in
             let range = k.monthRange(m)
             if kind.id == "spendOn" || kind.id == "purchaseCount" { return things.first.map { spent($0, range).cents } ?? 0 }
@@ -114,15 +116,10 @@ extension Questions {
         let spans = r.spans.isEmpty ? [r.span ?? (kind.id == "netWorthHigh" ? .oneYear : .oneMonth)] : r.spans
         let order = NetWorthRange.allCases
         guard let span = spans.max(by: { order.firstIndex(of: $0)! < order.firstIndex(of: $1)! }) else { return nil }
-        let start = span.startDay(today: today)
-        let days = ins.netWorthDays.filter { d in d.day <= today && (start.map { d.day >= $0 } ?? true) }.sorted { $0.day < $1.day }
-        // Investment values before the first real reading are estimates, drawn dashed (as in the chat chart).
-        let points = days.map { d in
-            AskChart.Point(label: d.day.iso, day: d.day, cents: d.totalCents,
-                           estimated: d.investmentsSource == .estimated && d.investmentsCents != nil)
-        }
-        guard points.count >= 2, let first = points.first?.day, let last = points.last?.day else { return nil }
-        let note = points.last { $0.estimated }?.day.map { "Investment values through \($0.shortTitle) are estimated." }
-        return AskChart(title: "Net worth", subtitle: spanText(first, last), style: .line, points: points, note: note)
+        let range = DayRange(span.startDay(today: today) ?? ins.netWorthDays.map(\.day).min() ?? today, today)
+        var chart = data.valueChart(.netWorth, range: range, monthly: false)
+        guard chart.points.count >= 2, let first = chart.points.first?.day, let last = chart.points.last?.day else { return nil }
+        chart.subtitle = spanText(first, last)
+        return chart
     }
 }
