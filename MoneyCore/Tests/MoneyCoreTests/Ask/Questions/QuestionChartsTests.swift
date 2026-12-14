@@ -161,4 +161,31 @@ import Foundation
         }
         #expect(a.chart?.points.last?.cents == a.figures[0])
     }
+
+    // MARK: Things that share a purchase
+
+    @Test func noChartAddsUpThingsThatShareAPurchase() async throws {
+        let qs = Questions(data: AskData(insights: try await AskWorld.mixed()))
+        let dining = Thing.category("dining"), juniper = Thing.store("Juniper Kitchen")
+        let months = [MonthKey(year: 2026, month: 11), MonthKey(year: 2026, month: 10)]
+        // Juniper Kitchen's purchases are in Drinks & dining already: the answer leaves the total out, and so does the chart.
+        let compare = try await Self.answer("monthCompare", qs) { $0.things = [dining, juniper]; $0.months = months }
+        #expect(compare.text.contains("One is part of the other"), "\(compare.text)")
+        #expect(compare.chart == nil)
+        let side = try await Self.answer("spendCompare", qs) { $0.things = [dining, juniper]; $0.period = Self.month(months[0]) }
+        #expect(side.chart == nil)
+    }
+
+    @Test func thingsThatShareNoPurchaseKeepTheirChart() async throws {
+        let qs = Questions(data: AskData(insights: try await AskWorld.mixed()))
+        let things: [Thing] = [.category("dining"), .category("shopping")]
+        let months = [MonthKey(year: 2026, month: 11), MonthKey(year: 2026, month: 10)]
+        let a = try await Self.answer("monthCompare", qs) { $0.things = things; $0.months = months }
+        let chart = try #require(a.chart)
+        for p in chart.points {
+            let range = qs.k.monthRange(try #require(p.day).monthKey)
+            #expect(p.cents == things.reduce(Cents(0)) { $0 + qs.spent($1, range).cents })
+        }
+        #expect(chart.points.last?.cents == a.figures[0])
+    }
 }

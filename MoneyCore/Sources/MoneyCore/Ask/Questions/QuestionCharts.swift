@@ -38,6 +38,9 @@ extension Questions {
         guard months.count >= 2 else { return nil }
         // spendAverage's answer reads only the first thing named, so its bars do too.
         let things = kind.id == "spendAverage" ? Array(r.things.prefix(1)) : r.things
+        // Bars that add up things sharing a purchase would count it twice, in any month shown: no chart then.
+        let adds = kind.id != "spendOn" && kind.id != "purchaseCount" && things.count >= 2
+        if adds, overlap(things, in: months.map { k.monthRange($0) }) != .none { return nil }
         let amounts: [Cents] = months.map { m in
             let range = k.monthRange(m)
             if kind.id == "spendOn" || kind.id == "purchaseCount" { return things.first.map { spent($0, range).cents } ?? 0 }
