@@ -452,7 +452,7 @@ kbd{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:.85em;
 
 /* The light theme. Developer Tools, Docs and Security are light pages: each has class="page lt".
    The rules above draw these parts dark; these set their light colors on top, with every second band
-   (.alt) a pale green. Terminals and code blocks stay dark. */
+   (.alt) a pale green. Terminals and code blocks are light too. */
 html:has(.page.lt),body:has(.page.lt){background:#F7F6F5}
 .page.lt{background:#F7F6F5;color:#292C33}
 .lt .alt{background:#EAF0EC}
@@ -484,8 +484,16 @@ html:has(.page.lt),body:has(.page.lt){background:#F7F6F5}
 .lt .fact span,.lt .card p,.lt .lcard p,.lt .key span,.lt .jstage>p,.lt .lyr.outer>p,.lt .epochs .ep p,.lt .rekey p,.lt .locks li>span:last-child,.lt .cnode span,.lt .whycol li span.t,.lt .track p,.lt .look span{color:#55585F}
 .lt .card h3,.lt .whycol h3,.lt .look b{color:#292C33}
 
-/* Terminals stay dark, with a lighter shadow */
-.lt .tw,.lt .screenbox{box-shadow:0 1px 2px rgba(41,44,51,.12),0 24px 50px -26px rgba(41,44,51,.55)}
+/* Terminals: a white window with a pale title bar, and its colors darkened to read on white */
+.lt .tw,.lt .screenbox{background:#fff;border:1px solid rgba(41,44,51,.13);box-shadow:0 1px 2px rgba(41,44,51,.06),0 18px 40px -24px rgba(41,44,51,.35)}
+.lt .tw .bar{background:#F4F3F1;border-bottom-color:rgba(41,44,51,.08);color:#6E7179}.lt .tw .bar i{background:#DCDAD6}
+.lt .tw pre,.lt .screenbox pre{color:#292C33}
+.lt .tw .p,.lt .tw .d,.lt .screenbox .d{color:#7A7D84}.lt .tw .p{color:#A3A6AC}
+.lt .tw .b,.lt .screenbox .b{color:#111315}
+.lt .tw .g,.lt .screenbox .g{color:#2E7D4F}.lt .tw .r,.lt .screenbox .r{color:#C4513E}.lt .tw .y,.lt .screenbox .y{color:#94670A}
+.lt .tw .k{color:#487265}.lt .tw .cur{background:#487265}
+.lt #try .tw::after{left:0;right:0;bottom:0;border-radius:0 0 15px 15px;background:linear-gradient(rgba(255,255,255,0),#fff)}
+.lt .result .bar .xb{background:rgba(72,114,101,.12);color:#487265}.lt .result.bad .bar .xb{background:rgba(196,81,62,.12);color:#C4513E}
 
 /* Developer Tools: commands, session, scripts */
 .lt .chips button{background:#fff;color:#3E4148;box-shadow:inset 0 0 0 1px rgba(41,44,51,.14)}
@@ -589,8 +597,8 @@ html:has(.page.lt),body:has(.page.lt){background:#F7F6F5}
 .lt .prose li::marker{color:#A3A6AC}
 .lt .prose a{color:#487265;text-decoration-color:rgba(72,114,101,.4)}.lt .prose a:hover{text-decoration-color:#487265}
 .lt .prose code{color:#2E3A35;background:rgba(41,44,51,.07)}
-.lt .prose pre code{background:none;color:#D7DED9}
-.lt .prose pre{box-shadow:0 1px 2px rgba(41,44,51,.12)}
+.lt .prose pre code{background:none;color:#292C33}
+.lt .prose pre{background:#fff;box-shadow:inset 0 0 0 1px rgba(41,44,51,.12)}
 .lt .tblwrap{box-shadow:inset 0 0 0 1px rgba(41,44,51,.12)}
 .lt .prose th{color:#292C33;background:#EFEEEB}
 .lt .prose td{border-top-color:rgba(41,44,51,.08)}
