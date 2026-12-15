@@ -231,8 +231,8 @@
 <tr><td>Signing the member list</td><td>ML-DSA-65 and Ed25519; both must verify<span class="pqtag">Post-quantum</span></td></tr>
 <tr><td>Deriving keys</td><td>HKDF-SHA256, with its own label for each use, such as <code>finsync/v2/bundle</code></td></tr>
 <tr><td>iCloud bundles</td><td>AES-256-GCM, a key per bundle, a key commitment</td></tr>
-<tr><td>Nearby</td><td>TLS 1.2 ECDHE-PSK with ChaCha20-Poly1305; inside it, <span class="nb">X-Wing HPKE</span> and AES-256-GCM frames<span class="pqtag">Post-quantum inner layer</span></td></tr>
-<tr><td>Checking a seal before it's opened</td><td>HMAC-SHA256, when joining and on every Nearby connection</td></tr>
+<tr><td>Wi-Fi</td><td>TLS 1.2 ECDHE-PSK with ChaCha20-Poly1305; inside it, <span class="nb">X-Wing HPKE</span> and AES-256-GCM frames<span class="pqtag">Post-quantum inner layer</span></td></tr>
+<tr><td>Checking a seal before it's opened</td><td>HMAC-SHA256, when joining and on every Wi-Fi connection</td></tr>
 <tr><td>Random bytes</td><td>The system's secure random generator</td></tr>
 <tr><td>Backups</td><td>PBKDF2-HMAC-SHA256 (600,000+ rounds), AES-GCM</td></tr>
 </tbody>
