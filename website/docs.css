@@ -100,6 +100,11 @@ kbd{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:.85em;
 
 
 /* Light sections */
+/* The second band color: a lighter green between the darker sections, with its cards lifted to match */
+.alt{background:#16231E}
+.alt .look,.alt .cnode,.alt .ck,.alt .kdev,.alt .lcard,.alt .epochs .ep{background:#1D2B25}
+.alt .look[aria-selected=true],.alt .epochs .ep.on,.alt .ops span{background:#2A3C34}
+.alt .cpanel{background:#21302A}
 .light{background:#F7F6F5;color:#292C33}
 .light .head h2{color:#292C33}.light .head p,.light .sub{color:#55585F}
 .lcard{background:#151C19;border-radius:22px;padding:24px 26px;box-shadow:inset 0 0 0 1px rgba(236,239,234,.08)}
