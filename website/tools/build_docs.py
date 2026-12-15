@@ -161,7 +161,7 @@ PAGE = """<!doctype html>
 <link rel="stylesheet" href="docs.css">
 </head>
 <body>
-<div id="top" class="page">
+<div id="top" class="page lt">
 <!-- Built from docs.md by tools/build_docs.py. Edit docs.md, not this file. -->
 <header class="wrap nav">
 <a href="index.html" aria-label="Finances home" style="display:flex;align-items:center;gap:10px;color:#ECEFEA;text-decoration:none;margin-right:auto;min-height:44px">

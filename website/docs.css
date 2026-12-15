@@ -99,13 +99,6 @@ kbd{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:.85em;
 @media (max-width:640px){.ref,.ref tbody,.ref tr,.ref td{display:block}.ref thead{display:none}.ref tr{padding:12px 0;border-bottom:1px solid rgba(236,239,234,.07)}.ref td{border:0;padding:2px 0}}
 
 
-/* Light sections */
-/* Cards on the green band (.alt, set in styles.css) are lifted to match */
-.alt .look,.alt .cnode,.alt .ck,.alt .kdev,.alt .lcard,.alt .epochs .ep{background:#1D2B25}
-.alt .look[aria-selected=true],.alt .epochs .ep.on,.alt .ops span{background:#2A3C34}
-.alt .cpanel{background:#21302A}
-.light{background:#F7F6F5;color:#292C33}
-.light .head h2{color:#292C33}.light .head p,.light .sub{color:#55585F}
 .lcard{background:#151C19;border-radius:22px;padding:24px 26px;box-shadow:inset 0 0 0 1px rgba(236,239,234,.08)}
 .lcard h3{margin:0;font-size:19px;font-weight:600}.lcard p{margin:8px 0 0;color:#AAB5AF;font-size:15.5px;line-height:1.55}
 
@@ -117,7 +110,7 @@ kbd{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:.85em;
 
 /* Encryption page */
 .tag{display:inline-block;align-self:flex-start;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#9DCBB6;margin-bottom:10px}
-.light q,.page q{quotes:"\201C" "\201D"}
+.page q{quotes:"\201C" "\201D"}
 
 .join{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:28px;align-items:start}
 @media (max-width:880px){.join{grid-template-columns:minmax(0,1fr)}}
@@ -456,3 +449,154 @@ kbd{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:.85em;
 .tcloud{align-self:stretch;width:auto;max-width:320px;margin-top:14px}.tcloud::before{display:none}
 }
 @media (prefers-reduced-motion:reduce){.pipe .ln i{animation:none!important;opacity:1}.pipe .ln.r i{left:calc(100% - 8px)}.pipe .ln.l i{left:0}}
+
+/* The light theme. Developer Tools, Docs and Security are light pages: each has class="page lt".
+   The rules above draw these parts dark; these set their light colors on top, with every second band
+   (.alt) a pale green. Terminals and code blocks stay dark. */
+html:has(.page.lt),body:has(.page.lt){background:#F7F6F5}
+.page.lt{background:#F7F6F5;color:#292C33}
+.lt .alt{background:#EAF0EC}
+.lt a{color:#487265}.lt a:hover{color:#2F5247}
+.lt :focus-visible{outline-color:#487265!important}
+.lt code{color:#2E3A35;background:rgba(41,44,51,.07)}
+.lt kbd{box-shadow:inset 0 0 0 1px rgba(41,44,51,.3)}
+
+/* Top bar, buttons, footer */
+.lt .nav>a{color:#292C33!important}
+.lt .links a{color:#55585F}.lt .links a:hover{color:#292C33}
+.lt .links a[aria-current]{color:#292C33;box-shadow:inset 0 -2px 0 #487265}
+.lt .btn{background:#1E2B26;color:#fff}.lt .btn:hover{background:#2C3F37;color:#fff}
+.lt .btn.ghost{background:transparent;color:#292C33;box-shadow:inset 0 0 0 1px rgba(41,44,51,.28)}
+.lt .btn.ghost:hover{background:transparent;color:#292C33;box-shadow:inset 0 0 0 1px #292C33}
+.lt footer{border-top-color:rgba(41,44,51,.1)!important;color:#6E7179!important}
+.lt footer .serif{color:#292C33!important}
+
+/* Hero and text */
+.lt .dhero{background:radial-gradient(ellipse at 50% -10%,#DCE8E1 0%,#F7F6F5 62%)}
+.lt .eyebrow{color:#487265}
+.lt .dhero .lead,.lt .head p,.lt .sub,.lt .waylead{color:#55585F}
+.lt .note{color:#6E7179}
+.lt .list li{color:#3E4148}.lt .list li::before{background:#487265}
+.lt .tag{color:#487265}.lt .lyr.inner .tag{color:#CFE3DA}
+
+/* Cards: white, with a soft shadow instead of a ring */
+.lt .fact,.lt .card,.lt .lcard,.lt .kdev,.lt .jsteps,.lt .jstage,.lt .lyr.outer,.lt .epochs .ep,.lt .look,.lt .cnode,.lt .whycol,.lt .stepvis{background:#fff;box-shadow:0 1px 2px rgba(41,44,51,.06),0 10px 30px -16px rgba(41,44,51,.2)}
+.lt .fact span,.lt .card p,.lt .lcard p,.lt .key span,.lt .jstage>p,.lt .lyr.outer>p,.lt .epochs .ep p,.lt .rekey p,.lt .locks li>span:last-child,.lt .cnode span,.lt .whycol li span.t,.lt .track p,.lt .look span{color:#55585F}
+.lt .card h3,.lt .whycol h3,.lt .look b{color:#292C33}
+
+/* Terminals stay dark, with a lighter shadow */
+.lt .tw,.lt .screenbox{box-shadow:0 1px 2px rgba(41,44,51,.12),0 24px 50px -26px rgba(41,44,51,.55)}
+
+/* Developer Tools: commands, session, scripts */
+.lt .chips button{background:#fff;color:#3E4148;box-shadow:inset 0 0 0 1px rgba(41,44,51,.14)}
+.lt .chips button:hover{color:#1B1D21;box-shadow:inset 0 0 0 1px rgba(41,44,51,.35)}
+.lt .chips button[aria-pressed=true]{background:#E3ECE7;color:#1E2B26;box-shadow:inset 0 0 0 1.5px #487265}
+.lt .seg{background:#fff;box-shadow:inset 0 0 0 1px rgba(41,44,51,.12)}
+.lt .seg button{color:#55585F}
+.lt .seg button[aria-pressed=true],.lt .seg button[aria-selected=true]{background:#1E2B26;color:#fff}
+.lt .btnx{color:#292C33;box-shadow:inset 0 0 0 1px rgba(41,44,51,.28)}.lt .btnx:hover{box-shadow:inset 0 0 0 1px #292C33}
+.lt .looks .lbl{color:#6E7179}
+.lt .look{color:#A3A6AC}
+.lt .look:hover{color:#6E7179;box-shadow:0 0 0 1px rgba(41,44,51,.18),0 10px 30px -16px rgba(41,44,51,.2)}
+.lt .look[aria-selected=true]{background:#fff;color:#487265;box-shadow:inset 0 0 0 1.5px #487265,0 10px 30px -16px rgba(41,44,51,.2)}
+.lt .playerbar .pos{color:#6E7179}
+.lt .opgroups .lbl{color:#487265}
+.lt .ops span{background:#E3ECE7;color:#1E2B26}
+.lt .ops.dim span{background:rgba(41,44,51,.05);color:#55585F}
+.lt .ops span.strong{box-shadow:inset 0 0 0 1px #487265}.lt .ops small{color:#487265}
+.lt .whycol h3 svg{color:#487265}
+.lt .whycol li{border-top-color:rgba(41,44,51,.08)}
+.lt .tok{color:#487265;background:rgba(72,114,101,.1)}
+.lt .xcodes i{background:#F1F0EE;color:#55585F}.lt .xcodes i em{background:#E3ECE7;color:#487265}
+
+/* Developer Tools: how it reaches the app */
+.lt .cnode .ic{color:#487265}
+.lt .cline{background:rgba(72,114,101,.35)}.lt .cline em{color:#487265}
+.lt .cline i.q{background:#487265}.lt .cline i.a{background:#C99A2E}
+.lt .conn.err .cline i.a{background:#D9705E}
+.lt .cpanel{background:#fff;box-shadow:inset 0 0 0 1.5px #487265,0 10px 30px -16px rgba(41,44,51,.2)}
+.lt .cpanel .sub .lbl{color:#487265}.lt .cpanel .sub em{color:#6E7179}
+.lt .chks .ar{color:#A3A6AC}
+.lt .ck{background:#F5F7F5;box-shadow:inset 0 0 0 1px rgba(41,44,51,.1)}
+.lt .ck:hover{box-shadow:inset 0 0 0 1px rgba(41,44,51,.3)}
+.lt .ck span.t{color:#6E7179}
+.lt .ck[data-state=pass] .st{background:rgba(72,114,101,.14);color:#487265}
+.lt .ck[data-state=fail]{background:#FBEDEA;box-shadow:inset 0 0 0 1.5px #D9705E}.lt .ck[data-state=fail] .st{background:rgba(217,112,94,.16);color:#C4513E}
+.lt .ck[data-state=skip] .st{background:rgba(41,44,51,.06);color:#6E7179}
+
+/* Developer Tools: setup */
+.lt .track .n{background:#E3ECE7;color:#487265;box-shadow:0 0 0 6px #F7F6F5}
+.lt .macset .hd,.lt .stepvis small.f,.lt .macset .row small{color:#6E7179}
+.lt .macset .row{background:#F4F3F1}
+.lt .pop{background:#fff;color:#292C33;box-shadow:0 1px 2px rgba(41,44,51,.18)}
+.lt .copyrow code{background:none;padding:0;color:#3E4148}
+.lt .copyrow button{background:#E3ECE7;color:#1E2B26}
+.lt .stepvis pre{color:#3E4148}.lt .stepvis pre .p{color:#A3A6AC}.lt .stepvis pre .d{color:#6E7179}.lt .stepvis pre .g{color:#2E8A57}
+.lt .tid .fp{color:#487265;background:rgba(72,114,101,.1)}
+.lt .docsnext{color:#55585F}.lt .docsnext a{color:#487265}
+
+/* Security: pairing */
+.lt .jsteps button{color:#55585F}
+.lt .jsteps button:hover{background:rgba(41,44,51,.04);color:#292C33}
+.lt .jsteps .n{box-shadow:inset 0 0 0 1.5px rgba(41,44,51,.22)}
+.lt .jsteps button.past .n{background:#E3ECE7;color:#487265}
+.lt .jsteps button[aria-current=step]{background:#E3ECE7;color:#1E2B26}
+.lt .jsteps button[aria-current=step] .n{background:#487265;color:#fff}
+.lt .jname{color:#6E7179}
+.lt .jpay{color:#487265}
+.lt .jline{background:rgba(41,44,51,.14)}.lt .jline i{background:#487265}.lt .jline.both{background:#487265}
+
+/* Security: keys, epochs, recovery */
+.lt .kname span{color:#487265}
+.lt .key{background:rgba(72,114,101,.08)}.lt .key svg{color:#487265}
+.lt .key.off{background:none;box-shadow:inset 0 0 0 1px rgba(41,44,51,.14)}.lt .key.off svg{color:#A3A6AC}.lt .key.off b{color:#55585F}
+.lt .rekey{border-top-color:rgba(41,44,51,.1)}
+.lt .epochs .ep.on{background:#fff;box-shadow:inset 0 0 0 1.5px #487265,0 10px 30px -16px rgba(41,44,51,.2)}
+.lt .epochs .arr{color:#487265}
+.lt .rkey .rk{background:#F4F3F1;color:#292C33;box-shadow:inset 0 0 0 1px rgba(41,44,51,.08)}
+.lt .rkey .rk b{color:#487265}.lt .rkey .rk .rksum{color:#A3A6AC}
+
+/* Security: the iCloud header and the Wi-Fi layers */
+.lt .hgrid span{color:color-mix(in srgb,var(--c) 42%,#1B1D21);background:color-mix(in srgb,var(--c) 34%,#fff)}
+.lt .hgrid span.dim{opacity:.5}
+.lt .hlegend button{color:#3E4148;box-shadow:inset 0 0 0 1px rgba(41,44,51,.14)}
+.lt .hlegend button span{color:#6E7179}
+.lt .hlegend button[aria-pressed=true]{background:color-mix(in srgb,var(--c) 34%,#fff);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 70%,#1B1D21);color:#1B1D21}
+.lt .legend,.lt .bytes{color:#55585F}
+
+/* Security: other locks and the building blocks */
+.lt .locks li{border-top-color:rgba(41,44,51,.1)}
+.lt .locks .ic{background:#E3ECE7;color:#487265}
+.lt .ref th{color:#6E7179;border-bottom-color:rgba(41,44,51,.14)}
+.lt .ref td{color:#3E4148;border-bottom-color:rgba(41,44,51,.08)}
+.lt .ref td:first-child code{color:#292C33}
+.lt .ref .yes{color:#487265}.lt .ref .no{color:#6E7179}
+.lt .ref .pqtag{background:#487265;color:#fff}
+@media (max-width:640px){.lt .ref tr{border-bottom-color:rgba(41,44,51,.08)}}
+
+/* Docs */
+.lt .refdoc-toc summary,.lt .refdoc-md .lbl{color:#6E7179}
+.lt .refdoc-toc a{color:#55585F}
+.lt .refdoc-toc a:hover{color:#292C33;background:#ECEBE8}
+.lt .refdoc-toc a[aria-current=true]{color:#292C33;background:#E3ECE7;box-shadow:inset 2px 0 0 #487265}
+.lt .refdoc-md{border-top-color:rgba(41,44,51,.1)}
+.lt .refdoc-md a,.lt .refdoc-md button{color:#487265}
+.lt .refdoc-md a:hover,.lt .refdoc-md button:hover{color:#292C33}
+.lt .prose{color:#3E4148}
+.lt .prose h1,.lt .prose h2,.lt .prose h3,.lt .prose strong{color:#292C33}
+.lt .prose .lead{color:#55585F}
+.lt .prose h2{border-top-color:rgba(41,44,51,.1)}
+.lt .prose li::marker{color:#A3A6AC}
+.lt .prose a{color:#487265;text-decoration-color:rgba(72,114,101,.4)}.lt .prose a:hover{text-decoration-color:#487265}
+.lt .prose code{color:#2E3A35;background:rgba(41,44,51,.07)}
+.lt .prose pre code{background:none;color:#D7DED9}
+.lt .prose pre{box-shadow:0 1px 2px rgba(41,44,51,.12)}
+.lt .tblwrap{box-shadow:inset 0 0 0 1px rgba(41,44,51,.12)}
+.lt .prose th{color:#292C33;background:#EFEEEB}
+.lt .prose td{border-top-color:rgba(41,44,51,.08)}
+.lt .anchor{color:#A3A6AC}
+@media (max-width:900px){
+.lt .refdoc-side{background:#fff;box-shadow:0 1px 2px rgba(41,44,51,.06),0 10px 30px -16px rgba(41,44,51,.2)}
+.lt .refdoc-toc summary::after{color:#6E7179}
+.lt .refdoc-toc a:hover,.lt .refdoc-toc a[aria-current=true]{background:#E3ECE7}
+}
