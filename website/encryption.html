@@ -125,7 +125,7 @@
 <div class="key"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"></circle><path d="M10.9 12.1L20 3M16 7l3 3M14 9l2 2"></path></svg><div><b>Device key</b><span>Its own. What's sealed to the Mac opens only there.</span></div></div>
 <div class="key off"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8 12.5l2.7 2.7L16 10"></path></svg><div><b>No signing key</b><span>It checks the iPhone's signatures instead.</span></div></div>
 </div>
-<div class="kshared"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"></circle><path d="M10.9 12.1L20 3M16 7l3 3M14 9l2 2"></path></svg><div><b>Sync key, shared by both</b><span>Never shown. Every iCloud bundle's key and every Nearby key comes from it.</span></div></div>
+<div class="kshared"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"></circle><path d="M10.9 12.1L20 3M16 7l3 3M14 9l2 2"></path></svg><div><b>Sync key, shared by both</b><span>Never shown. Every key for iCloud and for Wi-Fi comes from it.</span></div></div>
 </div>
 <div class="rekey">
 <div>
@@ -149,7 +149,7 @@
 </div>
 <div class="seg ways" role="tablist" aria-label="How your devices sync">
 <button type="button" role="tab" id="tab-icloud" aria-controls="icloud" aria-selected="true">iCloud</button>
-<button type="button" role="tab" id="tab-nearby" aria-controls="nearby" aria-selected="false" tabindex="-1">Nearby</button>
+<button type="button" role="tab" id="tab-nearby" aria-controls="nearby" aria-selected="false" tabindex="-1">Wi-Fi</button>
 </div>
 <div class="way" id="icloud" role="tabpanel" aria-labelledby="tab-icloud">
 <p class="waylead">Each device uploads its data as one bundle, sealed under a key made for that bundle alone, into encrypted fields of your private iCloud database. Every piece is bound to this 86-byte header, so changing any byte of it means nothing opens. Tap a field:</p>
