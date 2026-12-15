@@ -4,10 +4,11 @@
   const $ = (id) => document.getElementById(id);
 
   // ---- From your bank to your Mac: the dots move only while the map is on screen. ----
-  const trip = $('tripmap');
-  if (trip && 'IntersectionObserver' in window)
-    new IntersectionObserver((es) => trip.classList.toggle('live', es[0].isIntersecting)).observe(trip);
-  else if (trip) trip.classList.add('live');
+  document.querySelectorAll('.trip').forEach((trip) => {
+    if ('IntersectionObserver' in window)
+      new IntersectionObserver((es) => trip.classList.toggle('live', es[0].isIntersecting)).observe(trip);
+    else trip.classList.add('live');
+  });
 
   // ---- Pairing, step by step. Screens show only the app's own words; the rest is in the caption. ----
   const ICON = '<img src="images/icon.png" alt="" class="jicon">';
