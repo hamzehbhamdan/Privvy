@@ -170,9 +170,8 @@ PAGE = """<!doctype html>
 </a>
 <nav class="links" aria-label="Pages">
 <a href="index.html">Overview</a>
-<a href="developers.html">Developers</a>
-<a href="docs.html" aria-current="page">Docs</a>
-<a href="encryption.html">Encryption</a>
+<a href="developers.html" aria-current="true">Developer Tools</a>
+<a href="encryption.html">Security</a>
 </nav>
 </header>
 <div class="wrap refdoc">
@@ -198,7 +197,7 @@ PAGE = """<!doctype html>
 </div>
 <footer class="wrap" style="display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;align-items:center;padding-block:28px 40px;border-top:1px solid rgba(236,239,234,.08);font-size:14px;color:#8D9893">
 <span style="display:flex;align-items:center;gap:10px"><img src="images/icon.png" alt="" style="width:22px;height:22px;border-radius:5px"><span class="serif" style="font-size:18px;color:#ECEFEA">Finances</span><span>for iPhone and Mac</span></span>
-<span style="display:flex;flex-wrap:wrap;gap:6px 20px"><a href="index.html">Overview</a><a href="developers.html">For developers</a><a href="encryption.html">How encryption works</a></span>
+<span style="display:flex;flex-wrap:wrap;gap:6px 20px"><a href="index.html">Overview</a><a href="developers.html">Developer Tools</a><a href="encryption.html">Security</a></span>
 <span>Examples on this page come from the app's demo mode: made-up banks, made-up money.</span>
 </footer>
 </div>
