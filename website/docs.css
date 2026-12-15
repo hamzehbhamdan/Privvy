@@ -103,13 +103,6 @@ kbd{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:.85em;
 @media (max-width:640px){.ref,.ref tbody,.ref tr,.ref td{display:block}.ref thead{display:none}.ref tr{padding:12px 0;border-bottom:1px solid rgba(236,239,234,.07)}.ref td{border:0;padding:2px 0}}
 .light .ref th{color:#6E7179;border-color:#DCD9D5}.light .ref td{color:#3E4148;border-color:#E6E3DF}.light .ref td:first-child code{color:#292C33}
 
-/* Boxes joined by arrows */
-.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px}
-.flow .node{flex:1 1 200px;background:#151C19;border-radius:18px;padding:18px 20px;box-shadow:inset 0 0 0 1px rgba(236,239,234,.08)}
-.flow .node.on{background:#487265;box-shadow:none}.flow .node.on p{color:#E4EEEA}
-.flow .node b{display:block;font-size:16.5px;font-weight:600}.flow .node p{margin:6px 0 0;color:#AAB5AF;font-size:14.5px;line-height:1.5}
-.flow .arr{flex:0 1 96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#9DCBB6;font-size:12.5px;font-weight:600;text-align:center;min-height:44px}
-@media (max-width:760px){.flow .arr{flex-basis:100%}.flow .arr svg{transform:rotate(90deg)}}
 
 /* Light sections */
 .light{background:#F7F6F5;color:#292C33}
@@ -126,8 +119,6 @@ kbd{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:.85em;
 /* Encryption page */
 .tag{display:inline-block;align-self:flex-start;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#9DCBB6;margin-bottom:10px}
 .light .tag{color:#487265}
-.light-flow .node{background:#fff;box-shadow:0 1px 2px rgba(41,44,51,.06),0 10px 30px -16px rgba(41,44,51,.2)}.light-flow .node p{color:#55585F}
-.light-flow .node.on{background:#487265;color:#fff;box-shadow:none}.light-flow .node.on p{color:#E4EEEA}.light-flow .arr{color:#487265}
 .light q,.page q{quotes:"\201C" "\201D"}
 
 .join{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:28px;align-items:start}
