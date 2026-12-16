@@ -34,3 +34,27 @@ Commit the corrected fixtures and the corrections copy before the run.
 
 Both scripts print ids and counts only, never a question or a label, so the person running them stays blind to the
 set. Tested on a stand-in made from the seen round-4 set (guided2a/b with made-up types), not on guided3.
+
+## AI labelers first (optional)
+
+Before the review, independent AI labelers can label the set, so the review starts where they disagree:
+
+```
+python3 tools/ask-eval/review/labelers.py prep            # label-free inputs: question text only, then text + keys
+python3 tools/ask-eval/review/labelers.py run gemini      # GEMINI_API_KEY; model in MODELS at the top
+python3 tools/ask-eval/review/labelers.py run openai      # OPENAI_API_KEY
+# Claude Opus labels the same inputs as a subagent, writing labels/opus/ in the same format
+python3 tools/ask-eval/review/labelers.py compare         # -> labels/labelers.json
+python3 tools/ask-eval/review/make_page.py                # the page picks it up
+```
+
+Two passes: the type pass sees only the question (no labels, no figure keys, since keys give the type away); the
+figure pass sees the question and its keys in words and says whether they fit. A question goes to "To review" when any
+labeler's type isn't the label's type or one of its fair types, when any labeler says a figure doesn't fit, or when a
+rule flags it. Each card shows every labeler's pick and reason. Errors all the labelers share won't surface; the
+non-Claude labelers matter because Claude helpers wrote both the questions and the labels. Our own classifier and Apple
+are never labelers: reviewing only where they disagree would pull the labels toward the versions being tested.
+
+The set is sent to the labelers' providers (made-up test data, no real finances); every command prints ids and
+counts only.
+

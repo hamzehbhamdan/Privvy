@@ -17,7 +17,7 @@
   code, .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13px; }
 
   header { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line);
-           display: flex; align-items: center; gap: 18px; padding: 10px 20px; }
+           display: flex; align-items: center; flex-wrap: wrap; gap: 18px; padding: 10px 20px; }
   header h1 { font-size: 16px; margin: 0; font-weight: 600; white-space: nowrap; }
   .progress { flex: 1; min-width: 110px; }
   .progress .txt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -30,9 +30,9 @@
   .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   .btn.small { padding: 3px 9px; font-size: 13px; }
 
-  .layout { display: grid; grid-template-columns: 250px 1fr; min-height: calc(100vh - 57px); }
-  nav { border-right: 1px solid var(--line); padding: 14px 10px 40px; position: sticky; top: 57px;
-        height: calc(100vh - 57px); overflow-y: auto; }
+  .layout { display: grid; grid-template-columns: 250px 1fr; min-height: calc(100vh - var(--hh, 57px)); }
+  nav { border-right: 1px solid var(--line); padding: 14px 10px 40px; position: sticky; top: var(--hh, 57px);
+        height: calc(100vh - var(--hh, 57px)); overflow-y: auto; }
   nav h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--soft); margin: 16px 8px 6px; }
   nav a { display: flex; justify-content: space-between; gap: 8px; padding: 4px 8px; border-radius: 6px;
           color: var(--ink); text-decoration: none; font-size: 14px; cursor: pointer; }
@@ -92,7 +92,7 @@
   .keyedit { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
   .keyedit label { font-size: 12.5px; color: var(--muted); }
 
-  aside { position: fixed; top: 57px; right: 0; bottom: 0; width: min(560px, 92vw); background: var(--card);
+  aside { position: fixed; top: var(--hh, 57px); right: 0; bottom: 0; width: min(560px, 92vw); background: var(--card);
           border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(0,0,0,.06); padding: 16px 20px 40px;
           overflow-y: auto; display: none; z-index: 6; }
   aside.open { display: block; }
@@ -124,6 +124,16 @@
   .tour .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
   .tour .dots { display: flex; gap: 5px; } .tour .dots i { width: 7px; height: 7px; border-radius: 4px; background: var(--line); }
   .tour .dots i.on { background: var(--accent); }
+  .labs { margin-top: 10px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fbfaf7; }
+  .labs .cap { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--soft); margin-bottom: 4px; }
+  .labs .agree { font-size: 13.5px; color: var(--ok); }
+  .labs table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  .labs td { padding: 3px 8px 3px 0; vertical-align: top; border-top: 1px solid #efede8; }
+  .labs tr:first-child td { border-top: 0; }
+  .labs td.who { white-space: nowrap; color: var(--muted); width: 1%; }
+  .labs td.pick { white-space: nowrap; width: 1%; font-weight: 600; }
+  .labs .off { color: #9a3d00; }
+  .labs .why { color: var(--muted); }
   .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff;
            padding: 8px 16px; border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
   .toast.show { opacity: 1; }
@@ -183,6 +193,9 @@ function changes(it) {
 const isChanged = it => Object.keys(changes(it)).length > 0;
 const hasNote = it => { const s = S.items[uid(it)] || {}; return !!(s.figuresWrong || (s.note || '').trim()); };
 const isChecked = it => !!(S.items[uid(it)] || {}).checked;
+const labOff = it => !!(it.lab && (it.lab.typeDisagree || it.lab.figuresDisagree));
+const toReview = it => it.flags.length > 0 || labOff(it);
+const LABNAME = { opus: 'Claude Opus', gemini: 'Gemini', openai: 'OpenAI' };
 
 // ---------- the types ----------
 const TYPES = D.types;
@@ -264,7 +277,7 @@ const FLAG = {
 };
 
 // ---------- view ----------
-let view = { filter: 'all', type: TYPES.length ? TYPES[0].id : 'none', q: '' };
+let view = { filter: D.labelerModels ? 'review' : 'all', type: TYPES.length ? TYPES[0].id : 'none', q: '' };
 const $ = (sel, el = document) => el.querySelector(sel);
 const h = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -282,6 +295,8 @@ function matches(it) {
     if (!(it.question || '').toLowerCase().includes(q) && !it.id.toLowerCase().includes(q)) return false;
   }
   switch (view.filter) {
+    case 'review': return toReview(it);
+    case 'labelers': return labOff(it);
     case 'flagged': return it.flags.length > 0;
     case 'unchecked': return !isChecked(it);
     case 'changed': return isChanged(it);
@@ -297,7 +312,8 @@ function renderNav() {
   nav.append(h('input', { type: 'search', placeholder: 'Search questions', value: view.q,
     oninput: e => { view.q = e.target.value; renderMain(); renderNavCounts(); } }));
   nav.append(h('h2', {}, 'Show'));
-  const F = [['all', 'Everything'], ['flagged', 'Worth a look'], ['unchecked', 'Not checked yet'], ['changed', 'Changed'], ['notes', 'With notes']];
+  const F = [...(D.labelerModels ? [['review', 'To review'], ['labelers', 'Labelers disagree']] : []),
+    ['flagged', 'Worth a look'], ['all', 'Everything'], ['unchecked', 'Not checked yet'], ['changed', 'Changed'], ['notes', 'With notes']];
   for (const [id, name] of F) nav.append(h('a', { class: 'f' + (view.filter === id ? ' on' : ''), 'data-f': id,
     onclick: () => { view.filter = id; renderNav(); renderMain(true); } }, name, h('span', { class: 'n' })));
   nav.append(h('h2', {}, 'Types'));
@@ -318,15 +334,16 @@ function typeLink(id) {
 function renderNavCounts() {
   const items = D.items;
   const n = { all: items.length, flagged: items.filter(i => i.flags.length).length,
+              review: items.filter(toReview).length, labelers: items.filter(labOff).length,
               unchecked: items.filter(i => !isChecked(i)).length, changed: items.filter(isChanged).length,
               notes: items.filter(hasNote).length };
   for (const a of document.querySelectorAll('nav a.f')) $('.n', a).textContent = n[a.dataset.f];
   for (const a of document.querySelectorAll('nav a.t')) {
-    const t = a.dataset.t, inT = items.filter(i => t === '*' || group(i) === t);
+    const t = a.dataset.t, inT = items.filter(i => (t === '*' || group(i) === t) && (view.filter === 'all' || matches(i)));
     const done = inT.filter(isChecked).length;
     const sp = $('.n', a); sp.textContent = done + '/' + inT.length;
     a.classList.toggle('done', inT.length > 0 && done === inT.length);
-    const flaggedOpen = inT.some(i => i.flags.length && !isChecked(i));
+    const flaggedOpen = inT.some(i => toReview(i) && !isChecked(i));
     const dot = $('.dot', a);
     if (flaggedOpen && !dot) $('.name', a).append(h('span', { class: 'dot', title: 'has questions worth a look, not checked yet' }));
     if (!flaggedOpen && dot) dot.remove();
@@ -435,6 +452,7 @@ function card(it) {
   if (!c.figures.length && !c.figuresAnyOf.length) el.append(h('div', { class: 'figcap' }, 'No figures: only the type is graded.'));
 
   for (const f of it.flags) el.append(h('div', { class: 'flag' }, FLAG[f] || f));
+  if (it.lab) el.append(labBox(it, c));
 
   // key editor (closed unless open or changed)
   const keyBox = h('div', { class: 'keyedit', style: (s.keysOpen || chg.figures || chg.figuresAnyOf) ? '' : 'display:none' },
@@ -461,6 +479,33 @@ function card(it) {
   return el;
 }
 const lines = v => v.split('\n').map(x => x.trim()).filter(Boolean);
+
+function labBox(it, c) {
+  const L = it.lab.labelers, names = Object.keys(L);
+  const ok = new Set([c.kind, ...c.kindAlso]);
+  const box = h('div', { class: 'labs' }, h('div', { class: 'cap' }, 'AI labelers: each judged the question alone, without seeing these labels'));
+  if (!labOff(it)) {
+    box.append(h('div', { class: 'agree' }, '✓ All ' + names.length + ' agree with these labels' +
+      ((it.figures || []).length || (it.figuresAnyOf || []).length ? ' and figures.' : '.')));
+  }
+  const tb = h('table', {});
+  for (const n of names) {
+    const e = L[n] || {};
+    if (e.kind === undefined && e.figuresMatch === undefined) continue;
+    const typeOff = e.kind !== undefined && !ok.has(e.kind);
+    const extra = (e.also || []).filter(a => !ok.has(a));
+    tb.append(h('tr', {},
+      h('td', { class: 'who' }, LABNAME[n] || n),
+      h('td', { class: 'pick' + (typeOff ? ' off' : '') }, e.kind === undefined ? '-' : e.kind),
+      h('td', {},
+        extra.length ? h('div', {}, 'also fair: ' + extra.join(', ')) : null,
+        e.reason ? h('div', { class: 'why' }, e.reason) : null,
+        e.figuresMatch === false ? h('div', { class: 'off' }, 'Figures: ' + (e.problem || 'don\'t match')) : null)));
+  }
+  if (labOff(it)) box.append(tb);
+  else box.append(h('details', {}, h('summary', { style: 'font-size:13px;color:var(--muted);cursor:pointer' }, 'Show their answers'), tb));
+  return box;
+}
 
 function gotoNext(it) {
   const cards = [...document.querySelectorAll('.card')];
@@ -536,6 +581,9 @@ const TOUR = [
     '"none" means no type gives what\'s asked, so the right answer is the app saying it can\'t answer that yet. These questions have no figures.',
     'None of the 36 types gives a credit score, so none is right. If one of them would answer it, change none to that type.'] },
   { title: 'That\'s all there is to it', say: [
+    ...(D.labelerModels ? ['Start with "To review" on the left: the questions where an AI labeler (' +
+      Object.keys(D.labelerModels).map(n => LABNAME[n] || n).join(', ') + ') picked a different type or doubted a figure, plus the amber ones. ' +
+      'Each card shows what each labeler said and why. They can be wrong too: you decide.'] : []),
     'Go type by type: the button at the bottom of each list takes you to the next type. Your progress is saved in this browser as you go, so you can stop and come back.',
     'Amber notes on some cards are reminders of things worth a second look, not errors. "Worth a look" on the left lists just those.',
     'When you\'re done, press Download corrections and tell me where the file is. This walkthrough is always under "Walkthrough" at the top.'] },
@@ -628,6 +676,8 @@ $('#refBtn').onclick = () => { const r = $('#ref'); if (!r.childElementCount) re
 
 $('#title').textContent = D.title + ' label review';
 document.title = D.title + ' label review';
+const setHH = () => document.documentElement.style.setProperty('--hh', $('header').offsetHeight + 'px');
+addEventListener('resize', setHH); setHH();
 renderNav(); renderMain(true);
 if (!localStorage.getItem(STORE + ':seenTour')) openTour(0);
 </script>

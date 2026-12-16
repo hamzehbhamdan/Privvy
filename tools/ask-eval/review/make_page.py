@@ -64,6 +64,8 @@ def main():
     ap.add_argument('--template', default=os.path.join(HERE, 'page.html'))
     ap.add_argument('--title', default='guided3')
     ap.add_argument('--out', default=os.path.join(HERE, 'guided3-review.html'))
+    ap.add_argument('--labelers', default=os.path.join(HERE, 'labels', 'labelers.json'),
+                    help="labelers.py compare's output; skipped if the file isn't there")
     a = ap.parse_args()
 
     types = kinds(a.kinds)
@@ -82,18 +84,30 @@ def main():
                 counts[fl] = counts.get(fl, 0) + 1
             items.append(item)
 
+    lab = json.load(open(a.labelers, encoding='utf-8')) if a.labelers and os.path.exists(a.labelers) else None
+    if lab:
+        for it in items:
+            r = lab['items'].get(f"{it['file']}/{it['id']}")
+            if r:
+                it['lab'] = r
+                for k in ('typeDisagree', 'figuresDisagree'):
+                    if r[k]:
+                        counts[k] = counts.get(k, 0) + 1
     data = {'title': a.title, 'files': files, 'types': types, 'facts': open(a.facts, encoding='utf-8').read(),
-            'items': items}
+            'items': items, 'labelerModels': lab['models'] if lab else None}
     blob = json.dumps(data, ensure_ascii=False).replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
     page = open(a.template, encoding='utf-8').read()
     assert '/*DATA*/null' in page
     open(a.out, 'w', encoding='utf-8').write(page.replace('/*DATA*/null', blob, 1))
 
     print(f'wrote {a.out}')
-    print(f'{len(items)} questions from {len(files)} files; {len(types)} types')
+    print(f'{len(items)} questions from {len(files)} files; {len(types)} types; labelers: '
+          + (', '.join(lab['models']) if lab else 'none'))
+    review = sum(1 for i in items if i['flags'] or (i.get('lab') and (i['lab']['typeDisagree'] or i['lab']['figuresDisagree'])))
+    print(f'to review (flagged or a labeler disagrees): {review}')
     dup = len(items) - len({(i["file"], i["id"]) for i in items})
     print('duplicate ids:', dup)
-    for k in ('noFigures', 'zero', 'lowestMonth', 'rentAsSub', 'balanceAlso', 'unknownType'):
+    for k in ('noFigures', 'zero', 'lowestMonth', 'rentAsSub', 'balanceAlso', 'unknownType', 'typeDisagree', 'figuresDisagree'):
         print(f'  flag {k}: {counts.get(k, 0)}')
 
 
