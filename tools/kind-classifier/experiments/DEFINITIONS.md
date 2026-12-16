@@ -128,4 +128,5 @@ answers: 5 for the worse, 1 for the better (under the cutoff). On d4, 3 of the 5
 **Suggest** (a code change for the owner to decide; not applied): `experiments/classifier-type-stands.patch`. In the
 classifier modes, use the classifier's type as is; keep `fitted` for Apple's picks and for version 4's comparison. A
 detail code can't read still ends in "did you mean", so this can't add a figure for a missing detail. Measured on
-d1-d3 it equals finding 3's fix; it was noticed on d4, so only the blind set can test it cleanly.
+d1-d3 it equals finding 3's fix; it was noticed on d4, so d4 doesn't count. On d5, a fresh writer added afterwards
+as a clean check, it equals finding 3's fix at the cutoff too (2 wrong either way); it helps only below the cutoff.
