@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 @testable import MoneyCore
 
@@ -51,7 +52,7 @@ struct Delex {
             if let re = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) { rules.append((re, tag)) }
         }
         // Amounts, then any other number.
-        let amounts = [#"\$\s?\d[\d,]*(\.\d+)?(?:\s?k)?\b"#, #"\b\d[\d,]*(\.\d+)?\s?k?\s?(bucks|dollars|grand)\b"#]
+        let amounts = [#"\$\s?\d[\d,]*(\.\d+)?(?:\s?k)?\b"#, #"\b\d[\d,]*(\.\d+)?\s?k?\s?(bucks|dollars?|grand)\b"#]
         for a in amounts { rules.append((try! NSRegularExpression(pattern: a, options: [.caseInsensitive]), "xamount")) }
         rules.append((try! NSRegularExpression(pattern: #"(?<![\w])\d[\d,]*(\.\d+)?(?![\w])"#), "xnum"))
     }
@@ -62,5 +63,26 @@ struct Delex {
             t = re.stringByReplacingMatches(in: t, range: NSRange(t.startIndex..., in: t), withTemplate: tag)
         }
         return t
+    }
+}
+
+/// The app's typo reading (`TypoFixer`, what code reads) in front of the classifier (`--typofix`), for trying the
+/// classifier on the normalized question instead of the one as typed.
+enum Typofix {
+    @MainActor static func make(_ ins: Insights) async -> (String) -> String {
+        // The word lists need no merchant matcher.
+        let qs = Questions(data: AskData(insights: ins))
+        let vocabulary = TypoFixer.vocabulary(qs), names = TypoFixer.names(qs)
+        var memo: [String: Bool] = [:]
+        return { q in
+            MainActor.assumeIsolated {
+                TypoFixer.normalized(q, vocabulary: vocabulary, names: names) { w in
+                    if let hit = memo[w] { return hit }
+                    let ok = NSSpellChecker.shared.checkSpelling(of: w, startingAt: 0).location == NSNotFound
+                    memo[w] = ok
+                    return ok
+                }
+            }
+        }
     }
 }

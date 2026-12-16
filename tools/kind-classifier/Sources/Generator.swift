@@ -42,6 +42,11 @@ struct Generator {
     nonisolated(unsafe) static var richPools = true
     /// Placeholders for named things (`--delex names|all`), applied after the noise.
     nonisolated(unsafe) static var delex: Delex?
+    /// The app's typo reading first (`--typofix`).
+    nonisolated(unsafe) static var typofix: ((String) -> String)?
+    /// Types trained as another (`--merge budgetCategory=budgetLeft,...`): for types the app's code tells apart
+    /// afterwards (`Questions.fitted`), so the classifier needn't.
+    nonisolated(unsafe) static var merge: [String: String] = [:]
 
     static func pools(_ ins: Insights, phrases: [String: [String]]) -> [String: [String]] {
         var p: [String: [String]] = [:]
@@ -124,9 +129,12 @@ struct Generator {
         var out: [Example] = []
         for _ in 0..<(per * 3) where out.count < per {
             guard let filled = fill(t.text, depth: 0) else { return [] }
-            let plain = noisy(filled)
-            let text = Self.delex?.apply(plain) ?? plain
-            if seen.insert(text.lowercased()).inserted { out.append(Example(text: text, kind: t.kind, family: t.family)) }
+            var text = noisy(filled)
+            if let fix = Self.typofix { text = fix(text) }
+            if let d = Self.delex { text = d.apply(text) }
+            if seen.insert(text.lowercased()).inserted {
+                out.append(Example(text: text, kind: Self.merge[t.kind] ?? t.kind, family: t.family))
+            }
         }
         return out
     }

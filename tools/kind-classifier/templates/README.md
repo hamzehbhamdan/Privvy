@@ -1,6 +1,6 @@
 # Templates for the type classifier
 
-Ten authors (`t1` to `t7`, `h1`, `h2`, `n1`): fresh Claude helpers, which the owner cleared on Dec 15. Each was told to read only its
+Fourteen authors (`t1` to `t10`, `h1`, `h2`, `n1`, `n2`): fresh Claude helpers, which the owner cleared on Dec 15. Each was told to read only its
 brief and a list of the 36 types (each type's description and one example sentence, the app's own), and never any
 other file: no question set, result, report or another author's files. They were separate from the helpers who wrote
 the blind set.
@@ -17,9 +17,13 @@ the blind set.
   terms, t6 to the shortest fragments, t7 to a reason or situation around the question.
 - `n1.tsv` (overnight run): 150 "none" templates close to the supported types (another unit or slice, a forecast
   past this month, why, advice, an action, data the app doesn't have, a figure no type gives).
-- `phrases-t1.tsv` to `phrases-t7.tsv`: each author's period, span, window, opener and sign-off wording (h1, h2 and
-  n1 use the others').
-- `briefs/`: exactly what each author was given (`BRIEF-t1.md` to `BRIEF-t7.md`, `BRIEF-h1.md`, `BRIEF-h2.md`, `BRIEF-n1.md`, and `kinds.txt`).
+- `t8.tsv` to `t10.tsv` (overnight run): 15 per type and 30 "none" each. t8 leans to shorthand (acct, bal, txns),
+  t9 to requests ("show me", "pull up"), t10 to formal or second-language phrasing.
+- `n2.tsv` (overnight run): 150 "none" templates: general money knowledge, the app itself, times the data can't
+  cover, other people's money, two asks in one, one transaction's details, feelings about money.
+- `phrases-t1.tsv` to `phrases-t10.tsv`: each author's period, span, window, opener and sign-off wording (h1, h2, n1
+  and n2 use the others').
+- `briefs/`: exactly what each author was given (`BRIEF-t1.md` to `BRIEF-t10.md`, `BRIEF-h1.md`, `BRIEF-h2.md`, `BRIEF-n1.md`, `BRIEF-n2.md`, and `kinds.txt`).
 
 - One `.tsv` file per author. Each line is `kind<TAB>sentence`, where kind is a `QuestionKind.id` or `none`.
   `#` starts a comment.
