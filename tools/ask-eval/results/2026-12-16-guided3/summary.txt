@@ -1,0 +1,67 @@
+Supported (inside the suggestions): 325 questions
+  v1 Apple alone: shown 262 of 325 (80.6%)
+      right of shown 244/262 = 93.1% (range 89.4-95.6%); figures only 249/262 = 95.0%; wrong shown 18
+      did you mean 43, can't answer 20, fixed reply 0; held back 23 right and 20 wrong answers
+  v2 classifier alone: shown 300 of 325 (92.3%)
+      right of shown 288/300 = 96.0% (range 93.1-97.7%); figures only 292/300 = 97.3%; wrong shown 12
+      did you mean 16, can't answer 9, fixed reply 0; held back 0 right and 0 wrong answers
+  v3 classifier + cutoff: shown 264 of 325 (81.2%)
+      right of shown 258/264 = 97.7% (range 95.1-99.0%); figures only 259/264 = 98.1%; wrong shown 6
+      did you mean 52, can't answer 9, fixed reply 0; held back 30 right and 6 wrong answers
+  v4 both agree: shown 242 of 325 (74.5%)
+      right of shown 237/242 = 97.9% (range 95.3-99.1%); figures only 238/242 = 98.3%; wrong shown 5
+      did you mean 63, can't answer 20, fixed reply 0; held back 30 right and 33 wrong answers
+Outside the suggestions: 59 questions
+  v1 Apple alone: shown 4 of 59 (6.8%)
+      right of shown 0/4 = 0.0% (range 0.0-49.0%); figures only 0/4 = 0.0%; wrong shown 4
+      did you mean 19, can't answer 27, fixed reply 9; held back 0 right and 19 wrong answers
+  v2 classifier alone: shown 3 of 59 (5.1%)
+      right of shown 0/3 = 0.0% (range 0.0-56.2%); figures only 0/3 = 0.0%; wrong shown 3
+      did you mean 0, can't answer 47, fixed reply 9; held back 0 right and 0 wrong answers
+  v3 classifier + cutoff: shown 1 of 59 (1.7%)
+      right of shown 0/1 = 0.0% (range 0.0-79.3%); figures only 0/1 = 0.0%; wrong shown 1
+      did you mean 2, can't answer 47, fixed reply 9; held back 0 right and 2 wrong answers
+  v4 both agree: shown 2 of 59 (3.4%)
+      right of shown 0/2 = 0.0% (range 0.0-65.8%); figures only 0/2 = 0.0%; wrong shown 2
+      did you mean 21, can't answer 27, fixed reply 9; held back 0 right and 21 wrong answers
+All: 384 questions
+  v1 Apple alone: shown 266 of 384 (69.3%)
+      right of shown 244/266 = 91.7% (range 87.8-94.5%); figures only 249/266 = 93.6%; wrong shown 22
+      did you mean 62, can't answer 47, fixed reply 9; held back 23 right and 39 wrong answers
+  v2 classifier alone: shown 303 of 384 (78.9%)
+      right of shown 288/303 = 95.0% (range 92.0-97.0%); figures only 292/303 = 96.4%; wrong shown 15
+      did you mean 16, can't answer 56, fixed reply 9; held back 0 right and 0 wrong answers
+  v3 classifier + cutoff: shown 265 of 384 (69.0%)
+      right of shown 258/265 = 97.4% (range 94.6-98.7%); figures only 259/265 = 97.7%; wrong shown 7
+      did you mean 54, can't answer 56, fixed reply 9; held back 30 right and 8 wrong answers
+  v4 both agree: shown 244 of 384 (63.5%)
+      right of shown 237/244 = 97.1% (range 94.2-98.6%); figures only 238/244 = 97.5%; wrong shown 7
+      did you mean 84, can't answer 47, fixed reply 9; held back 30 right and 54 wrong answers
+
+Classifier top type right on supported: 308/325 (94.8%)
+Apple's raw type pick right on supported: 262/325 (80.6%)
+Same raw pick from both: 256/325 (78.8%)
+Classifier said 'none' on outside questions: 47/50 (94.0%)
+Classifier's most common wrong types (labelled -> picked):
+    2  monthRank -> none
+    2  cardDebt -> balanceCompare
+    2  budgetLeft -> budgetCategory
+    1  spendTotal -> monthCompare
+    1  spendOn -> none
+    1  cashFlow -> spendAverage
+    1  netWorthChange -> monthCompare
+    1  budgetProjection -> none
+    1  payFrom -> afford
+    1  spendTotal -> spendOn
+
+Other cutoffs for version 3, all questions (information only; the cutoff used was fixed on dev):
+  >= 0.00: shown 303, right of shown 95.0%
+  >= 0.50: shown 296, right of shown 96.3%
+  >= 0.60: shown 286, right of shown 97.2%
+  >= 0.70: shown 274, right of shown 97.4%
+  >= 0.80: shown 251, right of shown 97.2%
+  >= 0.85: shown 245, right of shown 97.6%
+  >= 0.90: shown 228, right of shown 97.8%
+  >= 0.95: shown 200, right of shown 98.0%
+  >= 0.98: shown 144, right of shown 97.9%
+  >= 0.99: shown 110, right of shown 99.1%

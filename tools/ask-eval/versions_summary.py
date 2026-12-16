@@ -40,7 +40,7 @@ def allowed(l):
 
 
 def version_block(v, name, lines):
-    rs = [(l, l[v]) for l in lines if l.get(v) is not None or l.get("pre")]
+    rs = [(l, l.get(v)) for l in lines if l.get(v) is not None or l.get("pre")]
     if not rs:
         return
     n = len(rs)
