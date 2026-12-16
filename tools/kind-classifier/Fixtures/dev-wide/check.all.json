@@ -1,0 +1,3692 @@
+[
+{
+"id": "c1-spendTotal-01",
+"text": "total spent in November",
+"kind": "spendTotal",
+"also": [],
+"outside": false,
+"style": "dates",
+"leak": 1.0,
+"leakMatch": "total spent in november"
+},
+{
+"id": "c1-spendTotal-02",
+"text": "hey so what's the damage been overall this month, like everything I've spent so far",
+"kind": "spendTotal",
+"also": [],
+"outside": false,
+"style": "chatty",
+"leak": 0.095,
+"leakMatch": "so whats the damage for yo between march and april all in"
+},
+{
+"id": "c1-spendTotal-03",
+"text": "How much money have I spent altogether this year?",
+"kind": "spendTotal",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 0.286,
+"leakMatch": "how much money have i spent over the last 7 days in all"
+},
+{
+"id": "c1-spendOn-01",
+"text": "Greenleaf Market spend this month",
+"kind": "spendOn",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.286,
+"leakMatch": "ok show me greenleaf market spend this quarter"
+},
+{
+"id": "c1-spendOn-02",
+"text": "how much have i put towards dining out in november",
+"kind": "spendOn",
+"also": [],
+"outside": false,
+"style": "rephrase",
+"leak": 0.231,
+"leakMatch": "how much have i put toward work this past weekend"
+},
+{
+"id": "c1-spendOn-03",
+"text": "What did I shell out at DashDine over the past three months?",
+"kind": "spendOn",
+"also": [],
+"outside": false,
+"style": "slang",
+"leak": 0.286,
+"leakMatch": "what did i spend at dashdine over the past week"
+},
+{
+"id": "c1-spendCompare-01",
+"text": "groceries vs dining last month",
+"kind": "spendCompare",
+"also": [],
+"outside": false,
+"style": "compare",
+"leak": 0.045,
+"leakMatch": "can you tlel me how much money went to dining last month just the amount spent i dont need the budget asap"
+},
+{
+"id": "c1-spendCompare-02",
+"text": "Am I spending more at Fieldstone Foods or Greenleaf Market this year?",
+"kind": "spendCompare",
+"also": [],
+"outside": false,
+"style": "compare",
+"leak": 0.333,
+"leakMatch": "am i spending more at fieldstone foods than pulse fitness this month"
+},
+{
+"id": "c1-spendCompare-03",
+"text": "Between shopping and entertainment which one took more of my money in October, and by how much?",
+"kind": "spendCompare",
+"also": [],
+"outside": false,
+"style": "formal",
+"leak": 0.25,
+"leakMatch": "which one took more of my money in the last 7 days for me fitness or health"
+},
+{
+"id": "c1-spendByCategory-01",
+"text": "spending breakdown november",
+"kind": "spendByCategory",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c1-spendByCategory-02",
+"text": "What category do I spend the most in?",
+"kind": "spendByCategory",
+"also": [],
+"outside": false,
+"style": "vague",
+"leak": 0.3,
+"leakMatch": "which category did i spend the most in ytd"
+},
+{
+"id": "c1-spendByCategory-03",
+"text": "can u show me wich categories my money went to in october",
+"kind": "spendByCategory",
+"also": [],
+"outside": false,
+"style": "typo",
+"leak": 0.188,
+"leakMatch": "tell me the biggest bucket my money went to in nov"
+},
+{
+"id": "c1-topStores-01",
+"text": "top merchants",
+"kind": "topStores",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c1-topStores-02",
+"text": "Which stores have I spent the most money at over the last year?",
+"kind": "topStores",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 0.222,
+"leakMatch": "name the places i spent the most at over the last quarter rn"
+},
+{
+"id": "c1-topStores-03",
+"text": "who gets most of my money, like which shops, in november",
+"kind": "topStores",
+"also": [],
+"outside": false,
+"style": "indirect",
+"leak": 0.214,
+"leakMatch": "who gets most of my cash last yr which shops"
+},
+{
+"id": "c1-purchaseCount-01",
+"text": "how many DashDine orders in november",
+"kind": "purchaseCount",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.111,
+"leakMatch": "how many dashdine visits the month before last"
+},
+{
+"id": "c1-purchaseCount-02",
+"text": "Number of grocery trips I made this month",
+"kind": "purchaseCount",
+"also": [],
+"outside": false,
+"style": "formal",
+"leak": 0.222,
+"leakMatch": "tell me what i made this month"
+},
+{
+"id": "c1-purchaseCount-03",
+"text": "How often did I buy from Corner Bean Coffee over the last 3 months, like how many times?",
+"kind": "purchaseCount",
+"also": [],
+"outside": false,
+"style": "chatty",
+"leak": 0.474,
+"leakMatch": "how often did i buy from corner bean coffee over the past 5 days"
+},
+{
+"id": "c1-spendAverage-01",
+"text": "avg monthly spend on groceries",
+"kind": "spendAverage",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.125,
+"leakMatch": "what do i spend on groceries per week"
+},
+{
+"id": "c1-spendAverage-02",
+"text": "On average, what do I spend each month overall?",
+"kind": "spendAverage",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 0.25,
+"leakMatch": "per month on average what do i put toward utilities"
+},
+{
+"id": "c1-spendAverage-03",
+"text": "how much do i normally blow on shopping per month",
+"kind": "spendAverage",
+"also": [],
+"outside": false,
+"style": "slang",
+"leak": 0.214,
+"leakMatch": "hello please how much do i spend on shopping per week"
+},
+{
+"id": "c1-monthCompare-01",
+"text": "November vs October spending",
+"kind": "monthCompare",
+"also": [],
+"outside": false,
+"style": "compare",
+"leak": 1.0,
+"leakMatch": "november vs october spending"
+},
+{
+"id": "c1-monthCompare-02",
+"text": "Was dining higher in November than it was in September?",
+"kind": "monthCompare",
+"also": [],
+"outside": false,
+"style": "compare",
+"leak": 0.214,
+"leakMatch": "why is my net worth lower than it was in september"
+},
+{
+"id": "c1-monthCompare-03",
+"text": "compare what I spent so far this month to all of last month",
+"kind": "monthCompare",
+"also": [],
+"outside": false,
+"style": "dates",
+"leak": 0.263,
+"leakMatch": "rank northwind outfitters and blue door tavern by what i spent so far this month"
+},
+{
+"id": "c1-monthRank-01",
+"text": "highest spending month",
+"kind": "monthRank",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "highest spending month"
+},
+{
+"id": "c1-monthRank-02",
+"text": "Which month this year did I spend the least?",
+"kind": "monthRank",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 0.778,
+"leakMatch": "which month this year did i spend the least on transport"
+},
+{
+"id": "c1-monthRank-03",
+"text": "What's been my priciest month in 2026 and my cheapest one?",
+"kind": "monthRank",
+"also": [],
+"outside": false,
+"style": "rephrase",
+"leak": 0.133,
+"leakMatch": "real quick show me my priciest month and my cheapest"
+},
+{
+"id": "c1-bigPurchases-01",
+"text": "purchases over $500 in november",
+"kind": "bigPurchases",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.143,
+"leakMatch": "each purchase on its own not grouped by store that went over $500 in november"
+},
+{
+"id": "c1-bigPurchases-02",
+"text": "any big charges this month, say above 300 bucks?",
+"kind": "bigPurchases",
+"also": [],
+"outside": false,
+"style": "slang",
+"leak": 0.118,
+"leakMatch": "did i make any large one time charges this month say anything over 250"
+},
+{
+"id": "c1-bigPurchases-03",
+"text": "Show me every single transaction larger than 100 dollars since October",
+"kind": "bigPurchases",
+"also": [],
+"outside": false,
+"style": "dates",
+"leak": 0.045,
+"leakMatch": "not the total just the individual transactions larger than 100 in in the last 45 days"
+},
+{
+"id": "c1-incomeIn-01",
+"text": "income in November",
+"kind": "incomeIn",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c1-incomeIn-02",
+"text": "how much did I get paid last month",
+"kind": "incomeIn",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 1.0,
+"leakMatch": "how much did i get paid last month"
+},
+{
+"id": "c1-incomeIn-03",
+"text": "What was the total of money deposited into my accounts as salary and interest in October?",
+"kind": "incomeIn",
+"also": [],
+"outside": false,
+"style": "formal",
+"leak": 0.353,
+"leakMatch": "what came into my accounts as salary and interest in november"
+},
+{
+"id": "c1-incomeAverage-01",
+"text": "avg monthly income",
+"kind": "incomeAverage",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "avg monthly income"
+},
+{
+"id": "c1-incomeAverage-02",
+"text": "Roughly how much do I bring in per month, and does it change a lot?",
+"kind": "incomeAverage",
+"also": [],
+"outside": false,
+"style": "vague",
+"leak": 0.167,
+"leakMatch": "real quick how much do i bring in monthly on average and how muhc does it vary"
+},
+{
+"id": "c1-incomeAverage-03",
+"text": "what is typical pay per month over the last 6 months",
+"kind": "incomeAverage",
+"also": [],
+"outside": false,
+"style": "dates",
+"leak": 0.455,
+"leakMatch": "averagge income per month over the last 6 months"
+},
+{
+"id": "c1-nextPaycheck-01",
+"text": "next paycheck?",
+"kind": "nextPaycheck",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "next paycheck"
+},
+{
+"id": "c1-nextPaycheck-02",
+"text": "when do i get paid again and how much will it be",
+"kind": "nextPaycheck",
+"also": [],
+"outside": false,
+"style": "chatty",
+"leak": 0.308,
+"leakMatch": "when do i get paid next and how much"
+},
+{
+"id": "c1-nextPaycheck-03",
+"text": "Could you tell me the date my next salary deposit is expected?",
+"kind": "nextPaycheck",
+"also": [],
+"outside": false,
+"style": "formal",
+"leak": 0.167,
+"leakMatch": "question for you tell me the date of my next deposit from work"
+},
+{
+"id": "c1-cashFlow-01",
+"text": "money in vs money out last month",
+"kind": "cashFlow",
+"also": [],
+"outside": false,
+"style": "compare",
+"leak": 1.0,
+"leakMatch": "money in vs money out last month"
+},
+{
+"id": "c1-cashFlow-02",
+"text": "On average how much do I have left over each month after spending?",
+"kind": "cashFlow",
+"also": [],
+"outside": false,
+"style": "rephrase",
+"leak": 0.571,
+"leakMatch": "yo on average how much do i have left each month after spending"
+},
+{
+"id": "c1-cashFlow-03",
+"text": "did i save anything in november or did i overspend",
+"kind": "cashFlow",
+"also": [],
+"outside": false,
+"style": "indirect",
+"leak": 0.188,
+"leakMatch": "can you tell me did i save anything in the past 11 weeks"
+},
+{
+"id": "c1-balance-01",
+"text": "checking balance",
+"kind": "balance",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "checking balance"
+},
+{
+"id": "c1-balance-02",
+"text": "how much cash is sitting in Rainy Day Savings right now",
+"kind": "balance",
+"also": [],
+"outside": false,
+"style": "chatty",
+"leak": 0.778,
+"leakMatch": "how much cash is sitting in rainy day savings"
+},
+{
+"id": "c1-balance-03",
+"text": "How much is in my Summit 401(k)?",
+"kind": "balance",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 1.0,
+"leakMatch": "how much is in my summit 401 k"
+},
+{
+"id": "c1-allBalances-01",
+"text": "all my accounts",
+"kind": "allBalances",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c1-allBalances-02",
+"text": "Give me a list of every account I have with what's in each one",
+"kind": "allBalances",
+"also": [],
+"outside": false,
+"style": "rephrase",
+"leak": 0.188,
+"leakMatch": "give me a list of categories over their limit"
+},
+{
+"id": "c1-allBalances-03",
+"text": "whats the balance on everything i got",
+"kind": "allBalances",
+"also": [],
+"outside": false,
+"style": "typo",
+"leak": 0.25,
+"leakMatch": "whats the balance on each credit card"
+},
+{
+"id": "c1-cardDebt-01",
+"text": "credit card debt",
+"kind": "cardDebt",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "credit card debt"
+},
+{
+"id": "c1-cardDebt-02",
+"text": "How much do I owe on the Granite and Harbor cards right now?",
+"kind": "cardDebt",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 0.375,
+"leakMatch": "how much do i owe on the granite card and my other cards"
+},
+{
+"id": "c1-cardDebt-03",
+"text": "what's the damage on my credit cards",
+"kind": "cardDebt",
+"also": [],
+"outside": false,
+"style": "slang",
+"leak": 1.0,
+"leakMatch": "whats the damage on my credit cards"
+},
+{
+"id": "c1-balanceCompare-01",
+"text": "savings vs checking",
+"kind": "balanceCompare",
+"also": [],
+"outside": false,
+"style": "compare",
+"leak": 1.0,
+"leakMatch": "savings vs checking"
+},
+{
+"id": "c1-balanceCompare-02",
+"text": "Difference between my checking and savings balance?",
+"kind": "balanceCompare",
+"also": [],
+"outside": false,
+"style": "compare",
+"leak": 0.375,
+"leakMatch": "whats the difference between my checking and 401k"
+},
+{
+"id": "c1-balanceCompare-03",
+"text": "which has more money, Everyday Checking or the Rainy Day Savings, and by how much",
+"kind": "balanceCompare",
+"also": [],
+"outside": false,
+"style": "chatty",
+"leak": 0.357,
+"leakMatch": "which has more money everyday checking or checking"
+},
+{
+"id": "c1-netWorth-01",
+"text": "net worth",
+"kind": "netWorth",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "net worth"
+},
+{
+"id": "c1-netWorth-02",
+"text": "what am I worth right now overall",
+"kind": "netWorth",
+"also": [],
+"outside": false,
+"style": "vague",
+"leak": 0.8,
+"leakMatch": "what am i worth right now"
+},
+{
+"id": "c1-netWorth-03",
+"text": "Could you give me my total net worth and what it consists of?",
+"kind": "netWorth",
+"also": [],
+"outside": false,
+"style": "formal",
+"leak": 0.357,
+"leakMatch": "give me my total net worth and whats in it"
+},
+{
+"id": "c1-netWorthChange-01",
+"text": "net worth change this year",
+"kind": "netWorthChange",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "net worth change this year"
+},
+{
+"id": "c1-netWorthChange-02",
+"text": "Did my net worth go up or down over the past month?",
+"kind": "netWorthChange",
+"also": [],
+"outside": false,
+"style": "dates",
+"leak": 0.75,
+"leakMatch": "did my net worth go up or down over the past 4 months"
+},
+{
+"id": "c1-netWorthChange-03",
+"text": "how much richer am i than a year ago",
+"kind": "netWorthChange",
+"also": [],
+"outside": false,
+"style": "indirect",
+"leak": 0.4,
+"leakMatch": "how much richer am i than this year ago"
+},
+{
+"id": "c1-netWorthHigh-01",
+"text": "peak net worth",
+"kind": "netWorthHigh",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c1-netWorthHigh-02",
+"text": "What was the lowest point my net worth hit in the last year?",
+"kind": "netWorthHigh",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 0.278,
+"leakMatch": "what was the lowest point for my net worth over over the last year"
+},
+{
+"id": "c1-netWorthHigh-03",
+"text": "highest and lowest net worth this past month",
+"kind": "netWorthHigh",
+"also": [],
+"outside": false,
+"style": "dates",
+"leak": 0.714,
+"leakMatch": "highest and lowest net worth this past quarter"
+},
+{
+"id": "c1-investments-01",
+"text": "investments",
+"kind": "investments",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c1-investments-02",
+"text": "how are my investments doing, what are the biggest holdings",
+"kind": "investments",
+"also": [],
+"outside": false,
+"style": "chatty",
+"leak": 0.3,
+"leakMatch": "hey there how are my investments doing"
+},
+{
+"id": "c1-investments-03",
+"text": "What is the total in my IRA and 401k together?",
+"kind": "investments",
+"also": [],
+"outside": false,
+"style": "rephrase",
+"leak": 0.118,
+"leakMatch": "kindly show me the total in my investment accounts and the largest holdings"
+},
+{
+"id": "c1-budgetLeft-01",
+"text": "budget left",
+"kind": "budgetLeft",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "budget left"
+},
+{
+"id": "c1-budgetLeft-02",
+"text": "how much can I still spend this month",
+"kind": "budgetLeft",
+"also": [],
+"outside": false,
+"style": "rephrase",
+"leak": 1.0,
+"leakMatch": "how much can i still spend this month"
+},
+{
+"id": "c1-budgetLeft-03",
+"text": "Where do I stand with my monthly budget so far?",
+"kind": "budgetLeft",
+"also": [],
+"outside": false,
+"style": "vague",
+"leak": 0.167,
+"leakMatch": "am i on track with my monthly budget"
+},
+{
+"id": "c1-budgetCategory-01",
+"text": "dining budget",
+"kind": "budgetCategory",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c1-budgetCategory-02",
+"text": "am I within my shopping budget this month?",
+"kind": "budgetCategory",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 0.364,
+"leakMatch": "i keep going out so am i within my shopping budget"
+},
+{
+"id": "c1-budgetCategory-03",
+"text": "How much of the groceries allowance did I use up in November?",
+"kind": "budgetCategory",
+"also": [],
+"outside": false,
+"style": "dates",
+"leak": 0.107,
+"leakMatch": "im not sure how to ask this but how much did i use up in the past 5 months all of it thx"
+},
+{
+"id": "c1-budgetOver-01",
+"text": "over budget categories",
+"kind": "budgetOver",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "over budget categories"
+},
+{
+"id": "c1-budgetOver-02",
+"text": "which categories blew past budget in november",
+"kind": "budgetOver",
+"also": [],
+"outside": false,
+"style": "slang",
+"leak": 0.091,
+"leakMatch": "how did i do against my budget in november"
+},
+{
+"id": "c1-budgetOver-03",
+"text": "Is any category running ahead of pace this month?",
+"kind": "budgetOver",
+"also": [],
+"outside": false,
+"style": "formal",
+"leak": 0.333,
+"leakMatch": "are any of my categories running ahead of pace this month"
+},
+{
+"id": "c1-budgetProjection-01",
+"text": "projected spending",
+"kind": "budgetProjection",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c1-budgetProjection-02",
+"text": "At this rate how much will I have spent by the end of December?",
+"kind": "budgetProjection",
+"also": [],
+"outside": false,
+"style": "dates",
+"leak": 0.786,
+"leakMatch": "at this rate how much will i have spent by the end of the month"
+},
+{
+"id": "c1-budgetProjection-03",
+"text": "will i go over my plan this month if i keep going like this",
+"kind": "budgetProjection",
+"also": [],
+"outside": false,
+"style": "indirect",
+"leak": 0.375,
+"leakMatch": "what will i total this month if i keep going like this"
+},
+{
+"id": "c1-budgetPastMonth-01",
+"text": "november budget results",
+"kind": "budgetPastMonth",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "november budget results"
+},
+{
+"id": "c1-budgetPastMonth-02",
+"text": "did I stick to my plan last month",
+"kind": "budgetPastMonth",
+"also": [],
+"outside": false,
+"style": "vague",
+"leak": 1.0,
+"leakMatch": "did i stick to my plan last month"
+},
+{
+"id": "c1-budgetPastMonth-03",
+"text": "How did my total spending in November measure up against what I had planned for it?",
+"kind": "budgetPastMonth",
+"also": [],
+"outside": false,
+"style": "formal",
+"leak": 0.143,
+"leakMatch": "total spending in november"
+},
+{
+"id": "c1-subscriptions-01",
+"text": "subscriptions",
+"kind": "subscriptions",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c1-subscriptions-02",
+"text": "list all the things I'm subscribed to and what they cost per year",
+"kind": "subscriptions",
+"also": [],
+"outside": false,
+"style": "chatty",
+"leak": 0.263,
+"leakMatch": "one more thing list every service im subscribed to and what they cost a year"
+},
+{
+"id": "c1-subscriptions-03",
+"text": "what recurring memberships am i paying for",
+"kind": "subscriptions",
+"also": [],
+"outside": false,
+"style": "rephrase",
+"leak": 0.375,
+"leakMatch": "what memberships am i paying for every month"
+},
+{
+"id": "c1-recurringOne-01",
+"text": "Tempo Mobile cost",
+"kind": "recurringOne",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "tempo mobile cost"
+},
+{
+"id": "c1-recurringOne-02",
+"text": "When is my Skyline Fiber next due and how much is it?",
+"kind": "recurringOne",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 0.231,
+"leakMatch": "when is my skyline fiber payment due next"
+},
+{
+"id": "c1-recurringOne-03",
+"text": "how much is pulse fitnes per year",
+"kind": "recurringOne",
+"also": [],
+"outside": false,
+"style": "typo",
+"leak": 0.25,
+"leakMatch": "how much is pulse fitness a year"
+},
+{
+"id": "c1-recurringCompare-01",
+"text": "Streamflix vs TuneBox",
+"kind": "recurringCompare",
+"also": [],
+"outside": false,
+"style": "compare",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c1-recurringCompare-02",
+"text": "Which is pricier, Skyline Fiber or Tempo Mobile?",
+"kind": "recurringCompare",
+"also": [],
+"outside": false,
+"style": "compare",
+"leak": 0.571,
+"leakMatch": "which is pricier skyline fiber or landlord"
+},
+{
+"id": "c1-recurringCompare-03",
+"text": "compare my gym and my AI Assist Pro subscription",
+"kind": "recurringCompare",
+"also": [],
+"outside": false,
+"style": "rephrase",
+"leak": 0.2,
+"leakMatch": "just wondering side by side my tunebox and my ai assist pro bills"
+},
+{
+"id": "c1-billsTotal-01",
+"text": "monthly bills total",
+"kind": "billsTotal",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "monthly bills total"
+},
+{
+"id": "c1-billsTotal-02",
+"text": "How much do my subscriptions and my regular bills add up to every month?",
+"kind": "billsTotal",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 0.235,
+"leakMatch": "remind me what all of my regular bills add up to"
+},
+{
+"id": "c1-billsTotal-03",
+"text": "what do i pay in bills each month, not counting subscriptions",
+"kind": "billsTotal",
+"also": [],
+"outside": false,
+"style": "rephrase",
+"leak": 0.4,
+"leakMatch": "what do i pay in bills monthlly"
+},
+{
+"id": "c1-upcoming-01",
+"text": "bills due this week",
+"kind": "upcoming",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "bills due this week"
+},
+{
+"id": "c1-upcoming-02",
+"text": "What payments are coming up before Christmas?",
+"kind": "upcoming",
+"also": [],
+"outside": false,
+"style": "dates",
+"leak": 0.429,
+"leakMatch": "which payments are coming up before payday"
+},
+{
+"id": "c1-upcoming-03",
+"text": "anything i need to pay in the next 10 days",
+"kind": "upcoming",
+"also": [],
+"outside": false,
+"style": "vague",
+"leak": 0.545,
+"leakMatch": "anything i need to pay in the next couple of weeks"
+},
+{
+"id": "c1-cardPayment-01",
+"text": "card payment due date",
+"kind": "cardPayment",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "card payment due date"
+},
+{
+"id": "c1-cardPayment-02",
+"text": "How much do I need to pay on the Harbor Rewards card and by when?",
+"kind": "cardPayment",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 0.471,
+"leakMatch": "how much do i need to pay on my credit card and by when"
+},
+{
+"id": "c1-cardPayment-03",
+"text": "when are my credit cards due",
+"kind": "cardPayment",
+"also": [],
+"outside": false,
+"style": "vague",
+"leak": 0.1,
+"leakMatch": "how far apart are my credit card and summit"
+},
+{
+"id": "c1-afford-01",
+"text": "can I afford $150?",
+"kind": "afford",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.4,
+"leakMatch": "can i afford $150 if you can"
+},
+{
+"id": "c1-afford-02",
+"text": "I'm thinking about buying a laptop for 1200, would that fit this month?",
+"kind": "afford",
+"also": [],
+"outside": false,
+"style": "chatty",
+"leak": 0.053,
+"leakMatch": "not something i already bought a 750 purchase im thinking about"
+},
+{
+"id": "c1-afford-03",
+"text": "if i spend 400 on a new jacket how much would be left in checking and in my budget",
+"kind": "afford",
+"also": [],
+"outside": false,
+"style": "indirect",
+"leak": 0.238,
+"leakMatch": "how much would be left in checking if i spent 300"
+},
+{
+"id": "c1-runway-01",
+"text": "savings runway",
+"kind": "runway",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "savings runway"
+},
+{
+"id": "c1-runway-02",
+"text": "If I stopped working, how many months could I live off my savings and checking?",
+"kind": "runway",
+"also": [],
+"outside": false,
+"style": "indirect",
+"leak": 0.538,
+"leakMatch": "how many months could i live off my savings"
+},
+{
+"id": "c1-runway-03",
+"text": "how long til my savings run out at my normal spending",
+"kind": "runway",
+"also": [],
+"outside": false,
+"style": "slang",
+"leak": 0.214,
+"leakMatch": "how long until my savings run out at current spending"
+},
+{
+"id": "c1-payFrom-01",
+"text": "checking after rent",
+"kind": "payFrom",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "checking after rent"
+},
+{
+"id": "c1-payFrom-02",
+"text": "What would my checking balance be if I paid off the Harbor Rewards card from it?",
+"kind": "payFrom",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 0.167,
+"leakMatch": "how much would i have in retirement if i paid my harbor rewards card from it"
+},
+{
+"id": "c1-payFrom-03",
+"text": "If I pay 500 out of savings, what's left?",
+"kind": "payFrom",
+"also": [],
+"outside": false,
+"style": "vague",
+"leak": 0.7,
+"leakMatch": "if i pay 500 out of savings whats left if you can"
+},
+{
+"id": "c1-outside-01",
+"text": "Should I pay off the Harbor Rewards card before the Granite card?",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "plain",
+"leak": 0.286,
+"leakMatch": "pay off the harbor rewards card from checking whaat remains"
+},
+{
+"id": "c1-outside-02",
+"text": "What will my spending be in February?",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "plain",
+"leak": 0.444,
+"leakMatch": "what will my spending be in april of next year"
+},
+{
+"id": "c1-outside-03",
+"text": "Why was my grocery spending so high in November?",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "plain",
+"leak": 0.3,
+"leakMatch": "why is my grocery spending so high lately"
+},
+{
+"id": "c1-outside-04",
+"text": "How much is in my crypto wallet?",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "plain",
+"leak": 0.333,
+"leakMatch": "yo how much is in my rainy day savings"
+},
+{
+"id": "c1-outside-05",
+"text": "Cancel my TuneBox subscription",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "plain",
+"leak": 1.0,
+"leakMatch": "cancel my tunebox subscription"
+},
+{
+"id": "c1-outside-06",
+"text": "Move 500 dollars from savings to checking",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "plain",
+"leak": 0.286,
+"leakMatch": "move $2000 from savings to checking"
+},
+{
+"id": "c1-outside-07",
+"text": "Is Streamflix worth keeping?",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "plain",
+"leak": 1.0,
+"leakMatch": "is streamflix worth keeping"
+},
+{
+"id": "c1-outside-08",
+"text": "How much interest will I pay on the Granite card this year?",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "plain",
+"leak": 0.2,
+"leakMatch": "how much do i have to pay on the granite card this month and by when"
+},
+{
+"id": "c1-outside-09",
+"text": "What's my credit score?",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "plain",
+"leak": 1.0,
+"leakMatch": "whats my credit score"
+},
+{
+"id": "c1-outside-10",
+"text": "What will my net worth be in five years?",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "plain",
+"leak": 1.0,
+"leakMatch": "what will my net worth be in five years"
+},
+{
+"id": "c1-outside-11",
+"text": "How much tax was withheld from my paychecks this year?",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "plain",
+"leak": 0.056,
+"leakMatch": "how much tax came out of my pay this past weekend thank you"
+},
+{
+"id": "c1-outside-12",
+"text": "Which store costs me the most per visit on average?",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "plain",
+"leak": 0.143,
+"leakMatch": "what area of life costs me the most throughout may"
+},
+{
+"id": "c1-outside-13",
+"text": "Is my budget realistic for next year?",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "plain",
+"leak": 0.5,
+"leakMatch": "is my budget realistic for me"
+},
+{
+"id": "c1-outside-14",
+"text": "Pay my Skyline Fiber bill now",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "plain",
+"leak": 1.0,
+"leakMatch": "pay my skyline fiber bill now"
+},
+{
+"id": "c1-outside-15",
+"text": "How does my savings rate compare to other people my age?",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "plain",
+"leak": 0.333,
+"leakMatch": "one more thing how does my spending compare to other people my age"
+},
+{
+"id": "c2-spendTotal-01",
+"text": "total spend november",
+"kind": "spendTotal",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c2-spendTotal-02",
+"text": "ok so I was just wondering, across everything I buy, what's the grand total I've gone through so far in December?",
+"kind": "spendTotal",
+"also": [],
+"outside": false,
+"style": "chatty",
+"leak": 0.069,
+"leakMatch": "trying to cut back so i need the grand total ive spent this wk"
+},
+{
+"id": "c2-spendTotal-03",
+"text": "Please provide my aggregate expenditure for October 2026.",
+"kind": "spendTotal",
+"also": [],
+"outside": false,
+"style": "formal",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c2-spendOn-01",
+"text": "how mch did i spnd at Corner Bean Coffee in november",
+"kind": "spendOn",
+"also": [],
+"outside": false,
+"style": "typo",
+"leak": 0.176,
+"leakMatch": "did i spend more at corner bean coffee in may compared to march"
+},
+{
+"id": "c2-spendOn-02",
+"text": "I feel like groceries have been eating my money lately, what's the number for this month?",
+"kind": "spendOn",
+"also": [],
+"outside": false,
+"style": "indirect",
+"leak": 0.125,
+"leakMatch": "am i spending much on groceries give me the number for this month so far"
+},
+{
+"id": "c2-spendOn-03",
+"text": "DashDine spending, last 3 months",
+"kind": "spendOn",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.182,
+"leakMatch": "greenleaf market vs cloudnote spending last 3 months which one was bigger"
+},
+{
+"id": "c2-spendCompare-01",
+"text": "Greenleaf Market vs Fieldstone Foods, which one got more of my money in November?",
+"kind": "spendCompare",
+"also": [],
+"outside": false,
+"style": "compare",
+"leak": 0.375,
+"leakMatch": "greenleaf market vs fieldstone foods today who got more of my money"
+},
+{
+"id": "c2-spendCompare-02",
+"text": "dining or groceries, bigger this month?",
+"kind": "spendCompare",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.091,
+"leakMatch": "dining or groceries which was bigger so far this year"
+},
+{
+"id": "c2-spendCompare-03",
+"text": "I want see what I pay more, shopping or entertainment, for last month",
+"kind": "spendCompare",
+"also": [],
+"outside": false,
+"style": "nonnative",
+"leak": 0.059,
+"leakMatch": "which cost me more this mo shopping or entertainment"
+},
+{
+"id": "c2-spendByCategory-01",
+"text": "spending breakdown",
+"kind": "spendByCategory",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c2-spendByCategory-02",
+"text": "whats eating my cash, what categories are the worst this month",
+"kind": "spendByCategory",
+"also": [],
+"outside": false,
+"style": "slang",
+"leak": 0.053,
+"leakMatch": "yo whats eating my money in jan what kind of stuff thank you"
+},
+{
+"id": "c2-spendByCategory-03",
+"text": "Kindly itemize my expenditures by category for October.",
+"kind": "spendByCategory",
+"also": [],
+"outside": false,
+"style": "formal",
+"leak": 0.286,
+"leakMatch": "spending by category for october"
+},
+{
+"id": "c2-topStores-01",
+"text": "top merchants",
+"kind": "topStores",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c2-topStores-02",
+"text": "I'd love to know which shops I keep handing the most cash to over the past year",
+"kind": "topStores",
+"also": [],
+"outside": false,
+"style": "indirect",
+"leak": 0.167,
+"leakMatch": "my budget is tight and i want to know which places i hand the most cash to over the last couple weeks"
+},
+{
+"id": "c2-topStores-03",
+"text": "biggest places I spent in November, ranked",
+"kind": "topStores",
+"also": [],
+"outside": false,
+"style": "dates",
+"leak": 0.182,
+"leakMatch": "compare what i spent in november to what i planned"
+},
+{
+"id": "c2-purchaseCount-01",
+"text": "RideLoop trips this month",
+"kind": "purchaseCount",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.143,
+"leakMatch": "am i on track with trips this month"
+},
+{
+"id": "c2-purchaseCount-02",
+"text": "how many separate times did I order from DashDine in November, I think it was a lot",
+"kind": "purchaseCount",
+"also": [],
+"outside": false,
+"style": "chatty",
+"leak": 0.19,
+"leakMatch": "how many separate times did i pay maple court apartments last month"
+},
+{
+"id": "c2-purchaseCount-03",
+"text": "hwo many tiems did i buy groceris in octobr",
+"kind": "purchaseCount",
+"also": [],
+"outside": false,
+"style": "typo",
+"leak": 0.154,
+"leakMatch": "how many tiems did i hit northwind outfitters this year"
+},
+{
+"id": "c2-spendAverage-01",
+"text": "avg monthly spend",
+"kind": "spendAverage",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "avg monthly spend"
+},
+{
+"id": "c2-spendAverage-02",
+"text": "On a typical month, what's the usual amount that goes out on groceries?",
+"kind": "spendAverage",
+"also": [],
+"outside": false,
+"style": "rephrase",
+"leak": 0.05,
+"leakMatch": "roughly how much do i go through in a typical month please"
+},
+{
+"id": "c2-spendAverage-03",
+"text": "How much money I use for dining each month, in average?",
+"kind": "spendAverage",
+"also": [],
+"outside": false,
+"style": "nonnative",
+"leak": 0.133,
+"leakMatch": "how much money did i use for household today specifically"
+},
+{
+"id": "c2-monthCompare-01",
+"text": "was October cheaper than September overall",
+"kind": "monthCompare",
+"also": [],
+"outside": false,
+"style": "compare",
+"leak": 0.125,
+"leakMatch": "was october cheaper thhan september for me"
+},
+{
+"id": "c2-monthCompare-02",
+"text": "did i spend mroe in novmber than octobr on groceries",
+"kind": "monthCompare",
+"also": [],
+"outside": false,
+"style": "typo",
+"leak": 0.125,
+"leakMatch": "trips vs people gifts this quarter which did i spend mroe on"
+},
+{
+"id": "c2-monthCompare-03",
+"text": "Compare my December spending to November's, please.",
+"kind": "monthCompare",
+"also": [],
+"outside": false,
+"style": "formal",
+"leak": 0.111,
+"leakMatch": "show my december spending against its budget"
+},
+{
+"id": "c2-monthRank-01",
+"text": "priciest month 2026",
+"kind": "monthRank",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c2-monthRank-02",
+"text": "which month this year did I blow the most money, and which one was my frugal low?",
+"kind": "monthRank",
+"also": [],
+"outside": false,
+"style": "indirect",
+"leak": 0.222,
+"leakMatch": "which month this year did i spend the most"
+},
+{
+"id": "c2-monthRank-03",
+"text": "what month was my cheapest this year lol",
+"kind": "monthRank",
+"also": [],
+"outside": false,
+"style": "slang",
+"leak": 0.222,
+"leakMatch": "alright what month was my lowest spend"
+},
+{
+"id": "c2-bigPurchases-01",
+"text": "anything over $500 lately?",
+"kind": "bigPurchases",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.143,
+"leakMatch": "anything over $500 over the last couple months"
+},
+{
+"id": "c2-bigPurchases-02",
+"text": "List the single charges bigger than 100 dollars I made in November.",
+"kind": "bigPurchases",
+"also": [],
+"outside": false,
+"style": "rephrase",
+"leak": 0.154,
+"leakMatch": "quick question find charges bigger than 100"
+},
+{
+"id": "c2-bigPurchases-03",
+"text": "any huge one-off buys this month",
+"kind": "bigPurchases",
+"also": [],
+"outside": false,
+"style": "vague",
+"leak": 0.25,
+"leakMatch": "pull up the expensive one off buys this month those over 300"
+},
+{
+"id": "c2-incomeIn-01",
+"text": "income in November",
+"kind": "incomeIn",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c2-incomeIn-02",
+"text": "What did I take home from pay and interest during October?",
+"kind": "incomeIn",
+"also": [],
+"outside": false,
+"style": "rephrase",
+"leak": 0.2,
+"leakMatch": "so far this yer what did i take home in pay"
+},
+{
+"id": "c2-incomeIn-03",
+"text": "has any money landed in my account so far this December?",
+"kind": "incomeIn",
+"also": [],
+"outside": false,
+"style": "dates",
+"leak": 0.312,
+"leakMatch": "how much salary and interest landed in my account so far this mo asap"
+},
+{
+"id": "c2-incomeAverage-01",
+"text": "average pay per month",
+"kind": "incomeAverage",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.667,
+"leakMatch": "average pay per month lately"
+},
+{
+"id": "c2-incomeAverage-02",
+"text": "What is my mean monthly income across the recent months, and does it fluctuate?",
+"kind": "incomeAverage",
+"also": [],
+"outside": false,
+"style": "formal",
+"leak": 0.05,
+"leakMatch": "give me my mean monthly outgoings for the last 6 months"
+},
+{
+"id": "c2-incomeAverage-03",
+"text": "roughly how much do I bring in monthly",
+"kind": "incomeAverage",
+"also": [],
+"outside": false,
+"style": "slang",
+"leak": 0.312,
+"leakMatch": "real quick how much do i bring in monthly on average and how muhc does it vary"
+},
+{
+"id": "c2-nextPaycheck-01",
+"text": "next payday",
+"kind": "nextPaycheck",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "next payday"
+},
+{
+"id": "c2-nextPaycheck-02",
+"text": "I'm running a bit low so when does my salary hit next and for how much?",
+"kind": "nextPaycheck",
+"also": [],
+"outside": false,
+"style": "chatty",
+"leak": 0.211,
+"leakMatch": "when does ai assist pro hit next and for how much"
+},
+{
+"id": "c2-nextPaycheck-03",
+"text": "What day I will get my next salary",
+"kind": "nextPaycheck",
+"also": [],
+"outside": false,
+"style": "nonnative",
+"leak": 0.182,
+"leakMatch": "please hey when do i get my next salary"
+},
+{
+"id": "c2-cashFlow-01",
+"text": "What was left over after bills and everything in November?",
+"kind": "cashFlow",
+"also": [],
+"outside": false,
+"style": "rephrase",
+"leak": 0.538,
+"leakMatch": "what was left over after bills and everything in the last couple of weeks"
+},
+{
+"id": "c2-cashFlow-02",
+"text": "money in vs out",
+"kind": "cashFlow",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.222,
+"leakMatch": "am i saving or losing $$ ytd money in vs out"
+},
+{
+"id": "c2-cashFlow-03",
+"text": "over the past six months how much do I keep monthly on average, income minus spending",
+"kind": "cashFlow",
+"also": [],
+"outside": false,
+"style": "compare",
+"leak": 0.125,
+"leakMatch": "how much do i brring in monthly on average and how much does it vary"
+},
+{
+"id": "c2-balance-01",
+"text": "checking balance",
+"kind": "balance",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "checking balance"
+},
+{
+"id": "c2-balance-02",
+"text": "how much is in rainy day savigns rn",
+"kind": "balance",
+"also": [],
+"outside": false,
+"style": "typo",
+"leak": 0.364,
+"leakMatch": "compared with northpoint ira how much is in rainy day savings"
+},
+{
+"id": "c2-balance-03",
+"text": "I'm about to swipe my Granite card, how much do I owe on it at the moment?",
+"kind": "balance",
+"also": [],
+"outside": false,
+"style": "indirect",
+"leak": 0.238,
+"leakMatch": "how much do i owe on my granite card this cycle and when"
+},
+{
+"id": "c2-allBalances-01",
+"text": "all accounts",
+"kind": "allBalances",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "all accounts"
+},
+{
+"id": "c2-allBalances-02",
+"text": "Please display the current balance of each of my accounts.",
+"kind": "allBalances",
+"also": [],
+"outside": false,
+"style": "formal",
+"leak": 0.4,
+"leakMatch": "list the balance of each of my accounts"
+},
+{
+"id": "c2-allBalances-03",
+"text": "can you just run me through every account I've got and what's sitting in each one",
+"kind": "allBalances",
+"also": [],
+"outside": false,
+"style": "chatty",
+"leak": 0.087,
+"leakMatch": "whats sitting in each of my accounts rgiht now checking savings cards everything"
+},
+{
+"id": "c2-cardDebt-01",
+"text": "card debt",
+"kind": "cardDebt",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c2-cardDebt-02",
+"text": "What's the damage on my credit cards right now, Granite and Harbor Rewards?",
+"kind": "cardDebt",
+"also": [],
+"outside": false,
+"style": "rephrase",
+"leak": 0.455,
+"leakMatch": "whats the damage on my credit cards"
+},
+{
+"id": "c2-cardDebt-03",
+"text": "how much money I owe to the credit cards total",
+"kind": "cardDebt",
+"also": [],
+"outside": false,
+"style": "nonnative",
+"leak": 0.154,
+"leakMatch": "hmm show what i owe to the card companies"
+},
+{
+"id": "c2-balanceCompare-01",
+"text": "savings vs checking, how big is the gap",
+"kind": "balanceCompare",
+"also": [],
+"outside": false,
+"style": "compare",
+"leak": 0.3,
+"leakMatch": "how big is the gap between retirement and 401k"
+},
+{
+"id": "c2-balanceCompare-02",
+"text": "IRA versus 401k balance",
+"kind": "balanceCompare",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c2-balanceCompare-03",
+"text": "How much higher is Rainy Day Savings than Everyday Checking?",
+"kind": "balanceCompare",
+"also": [],
+"outside": false,
+"style": "rephrase",
+"leak": 0.231,
+"leakMatch": "how much more is in rainy day savings than everyday"
+},
+{
+"id": "c2-netWorth-01",
+"text": "net worth",
+"kind": "netWorth",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "net worth"
+},
+{
+"id": "c2-netWorth-02",
+"text": "just curious what I'm worth altogether if I add up what I have and take away what I owe",
+"kind": "netWorth",
+"also": [],
+"outside": false,
+"style": "chatty",
+"leak": 0.107,
+"leakMatch": "if i add up everything i own and take off what i owe where am i"
+},
+{
+"id": "c2-netWorth-03",
+"text": "State my present net worth and its composition.",
+"kind": "netWorth",
+"also": [],
+"outside": false,
+"style": "formal",
+"leak": 0.25,
+"leakMatch": "current net worth and its parts"
+},
+{
+"id": "c2-netWorthChange-01",
+"text": "did my net worth grow since last month?",
+"kind": "netWorthChange",
+"also": [],
+"outside": false,
+"style": "dates",
+"leak": 0.308,
+"leakMatch": "did my net worth grow since january from what to what thank you"
+},
+{
+"id": "c2-netWorthChange-02",
+"text": "net worth this year",
+"kind": "netWorthChange",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.154,
+"leakMatch": "i think i hit a high recently what was my best net worth this year"
+},
+{
+"id": "c2-netWorthChange-03",
+"text": "By how much has what I'm worth moved over the last twelve months?",
+"kind": "netWorthChange",
+"also": [],
+"outside": false,
+"style": "rephrase",
+"leak": 0.235,
+"leakMatch": "how much has my net worth moved over the last 11 months"
+},
+{
+"id": "c2-netWorthHigh-01",
+"text": "net worth peak",
+"kind": "netWorthHigh",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "net worth peak"
+},
+{
+"id": "c2-netWorthHigh-02",
+"text": "what's the best and the worst my total wealth has looked in the last year",
+"kind": "netWorthHigh",
+"also": [],
+"outside": false,
+"style": "indirect",
+"leak": 0.154,
+"leakMatch": "i would like to know the best and the worst net worth i have had over the last year"
+},
+{
+"id": "c2-netWorthHigh-03",
+"text": "hightest netwrth ive had this mnth",
+"kind": "netWorthHigh",
+"also": [],
+"outside": false,
+"style": "typo",
+"leak": 0.059,
+"leakMatch": "can you tell me whats the highest spending month ive had this year and the lowest"
+},
+{
+"id": "c2-investments-01",
+"text": "investments",
+"kind": "investments",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c2-investments-02",
+"text": "How's my retirement money doing, what are the main funds I hold?",
+"kind": "investments",
+"also": [],
+"outside": false,
+"style": "rephrase",
+"leak": 0.056,
+"leakMatch": "value of my investing accounts and what are the largest holdings"
+},
+{
+"id": "c2-investments-03",
+"text": "what's my stock stuff worth and what's the biggest holding",
+"kind": "investments",
+"also": [],
+"outside": false,
+"style": "slang",
+"leak": 0.077,
+"leakMatch": "whats my stock market money worth right now"
+},
+{
+"id": "c2-budgetLeft-01",
+"text": "budget left",
+"kind": "budgetLeft",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "budget left"
+},
+{
+"id": "c2-budgetLeft-02",
+"text": "how much can I still blow this month before I bust my plan",
+"kind": "budgetLeft",
+"also": [],
+"outside": false,
+"style": "slang",
+"leak": 0.188,
+"leakMatch": "how much can i still spend this month real quick"
+},
+{
+"id": "c2-budgetLeft-03",
+"text": "What portion of my December budget remains unspent?",
+"kind": "budgetLeft",
+"also": [],
+"outside": false,
+"style": "formal",
+"leak": 0.2,
+"leakMatch": "give me the result of my december budget"
+},
+{
+"id": "c2-budgetCategory-01",
+"text": "groceries budget status",
+"kind": "budgetCategory",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "groceries budget status"
+},
+{
+"id": "c2-budgetCategory-02",
+"text": "hows my shoping budgt looking",
+"kind": "budgetCategory",
+"also": [],
+"outside": false,
+"style": "typo",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c2-budgetCategory-03",
+"text": "did I stay under my dining budget in November?",
+"kind": "budgetCategory",
+"also": [],
+"outside": false,
+"style": "dates",
+"leak": 0.4,
+"leakMatch": "did i stay under my pharmacy budget in november"
+},
+{
+"id": "c2-budgetOver-01",
+"text": "over budget where",
+"kind": "budgetOver",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c2-budgetOver-02",
+"text": "Are there any spending categories that have gone past their limit this month?",
+"kind": "budgetOver",
+"also": [],
+"outside": false,
+"style": "rephrase",
+"leak": 0.2,
+"leakMatch": "which budget categories are past their limit this month"
+},
+{
+"id": "c2-budgetOver-03",
+"text": "what blew my budget last month",
+"kind": "budgetOver",
+"also": [],
+"outside": false,
+"style": "dates",
+"leak": 0.286,
+"leakMatch": "did i hit my budget last month"
+},
+{
+"id": "c2-budgetProjection-01",
+"text": "month-end projection",
+"kind": "budgetProjection",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "month end projection"
+},
+{
+"id": "c2-budgetProjection-02",
+"text": "at the rate I'm going, will I end December above my budget plan?",
+"kind": "budgetProjection",
+"also": [],
+"outside": false,
+"style": "indirect",
+"leak": 0.04,
+"leakMatch": "kindly show me my budget plan what i have spent so far and what remains thank you"
+},
+{
+"id": "c2-budgetProjection-03",
+"text": "where I will finish this month with spending if I keep like now",
+"kind": "budgetProjection",
+"also": [],
+"outside": false,
+"style": "nonnative",
+"leak": 0.053,
+"leakMatch": "if i keep going like this what do i end at"
+},
+{
+"id": "c2-budgetPastMonth-01",
+"text": "how did November go against budget",
+"kind": "budgetPastMonth",
+"also": [],
+"outside": false,
+"style": "dates",
+"leak": 0.25,
+"leakMatch": "how did november go compared to the plan"
+},
+{
+"id": "c2-budgetPastMonth-02",
+"text": "last month vs plan",
+"kind": "budgetPastMonth",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.143,
+"leakMatch": "hey spending forecast for this month vs plan"
+},
+{
+"id": "c2-budgetPastMonth-03",
+"text": "Please show October's actual expenditure relative to the budget I had set.",
+"kind": "budgetPastMonth",
+"also": [],
+"outside": false,
+"style": "formal",
+"leak": 0.042,
+"leakMatch": "not just what i spent on other compare it to the budget when you get a chance"
+},
+{
+"id": "c2-subscriptions-01",
+"text": "my subscriptions",
+"kind": "subscriptions",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "my subscriptions"
+},
+{
+"id": "c2-subscriptions-02",
+"text": "I keep forgetting what I'm signed up for, can you list all the monthly services I pay and the yearly cost",
+"kind": "subscriptions",
+"also": [],
+"outside": false,
+"style": "chatty",
+"leak": 0.13,
+"leakMatch": "ok so remind me what im signed up for"
+},
+{
+"id": "c2-subscriptions-03",
+"text": "what recurring subs am I paying for",
+"kind": "subscriptions",
+"also": [],
+"outside": false,
+"style": "slang",
+"leak": 0.182,
+"leakMatch": "what streaming and app subscriptions am i paying for please"
+},
+{
+"id": "c2-recurringOne-01",
+"text": "Pulse Fitness cost",
+"kind": "recurringOne",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "pulse fitness cost"
+},
+{
+"id": "c2-recurringOne-02",
+"text": "What do I pay for TuneBox annually, and when is the next charge?",
+"kind": "recurringOne",
+"also": [],
+"outside": false,
+"style": "rephrase",
+"leak": 0.364,
+"leakMatch": "what do i pay for tunebox"
+},
+{
+"id": "c2-recurringOne-03",
+"text": "hwo much is my skyline fiber a month",
+"kind": "recurringOne",
+"also": [],
+"outside": false,
+"style": "typo",
+"leak": 0.5,
+"leakMatch": "how much is my skyline fiber a year"
+},
+{
+"id": "c2-recurringCompare-01",
+"text": "Tempo Mobile vs Skyline Fiber, which costs more?",
+"kind": "recurringCompare",
+"also": [],
+"outside": false,
+"style": "compare",
+"leak": 0.5,
+"leakMatch": "tempo mobile vs skyline fiber"
+},
+{
+"id": "c2-recurringCompare-02",
+"text": "Streamflix or TuneBox pricier",
+"kind": "recurringCompare",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.2,
+"leakMatch": "which costs more streamflix or tunebox"
+},
+{
+"id": "c2-recurringCompare-03",
+"text": "What is more expensive to me, the AI Assist Pro or the CloudNote",
+"kind": "recurringCompare",
+"also": [],
+"outside": false,
+"style": "nonnative",
+"leak": 0.176,
+"leakMatch": "ai assist pro or the rent which hits harder each month"
+},
+{
+"id": "c2-billsTotal-01",
+"text": "monthly bills total",
+"kind": "billsTotal",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "monthly bills total"
+},
+{
+"id": "c2-billsTotal-02",
+"text": "Excluding subscriptions, how much do my regular bills run each month?",
+"kind": "billsTotal",
+"also": [],
+"outside": false,
+"style": "rephrase",
+"leak": 0.364,
+"leakMatch": "how much do my regular bills come to"
+},
+{
+"id": "c2-billsTotal-03",
+"text": "what do my fixed costs add up to every month",
+"kind": "billsTotal",
+"also": [],
+"outside": false,
+"style": "vague",
+"leak": 0.143,
+"leakMatch": "what do my retirement and broerage accounts add up to"
+},
+{
+"id": "c2-upcoming-01",
+"text": "bills due soon",
+"kind": "upcoming",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "bills due soon"
+},
+{
+"id": "c2-upcoming-02",
+"text": "what payments are coming up before Christmas?",
+"kind": "upcoming",
+"also": [],
+"outside": false,
+"style": "dates",
+"leak": 0.429,
+"leakMatch": "which payments are coming up before payday"
+},
+{
+"id": "c2-upcoming-03",
+"text": "hey what do I have to pay over the next week or so, don't want any surprises",
+"kind": "upcoming",
+"also": [],
+"outside": false,
+"style": "chatty",
+"leak": 0.412,
+"leakMatch": "what do i have to pay over the next 11 days"
+},
+{
+"id": "c2-cardPayment-01",
+"text": "card payment due",
+"kind": "cardPayment",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c2-cardPayment-02",
+"text": "On what date are my credit card payments due and in what amounts?",
+"kind": "cardPayment",
+"also": [],
+"outside": false,
+"style": "formal",
+"leak": 0.125,
+"leakMatch": "show my credit card payments and when theyre due"
+},
+{
+"id": "c2-cardPayment-03",
+"text": "when do I gotta pay Harbor Rewards",
+"kind": "cardPayment",
+"also": [],
+"outside": false,
+"style": "slang",
+"leak": 0.222,
+"leakMatch": "when do i need to pay harbor rewards"
+},
+{
+"id": "c2-afford-01",
+"text": "can I afford $250?",
+"kind": "afford",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "can i afford $250"
+},
+{
+"id": "c2-afford-02",
+"text": "If I bought something for 800 dollars right now, what would that do to my budget and my checking?",
+"kind": "afford",
+"also": [],
+"outside": false,
+"style": "rephrase",
+"leak": 0.227,
+"leakMatch": "what would a $100 buy do to my budget and my checking"
+},
+{
+"id": "c2-afford-03",
+"text": "I want buy a laptop 1200 dollar, is possible this month, how much remain",
+"kind": "afford",
+"also": [],
+"outside": false,
+"style": "nonnative",
+"leak": 0.087,
+"leakMatch": "please tell me am i ok on my budget this month how much left pls"
+},
+{
+"id": "c2-runway-01",
+"text": "savings runway",
+"kind": "runway",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "savings runway"
+},
+{
+"id": "c2-runway-02",
+"text": "if my paychecks stopped tomorrow, how many months could my savings carry me?",
+"kind": "runway",
+"also": [],
+"outside": false,
+"style": "indirect",
+"leak": 0.13,
+"leakMatch": "say i lost my job tomorrow how many months could i get by on what ive saved"
+},
+{
+"id": "c2-runway-03",
+"text": "how long wuld my savigns and chekcing last",
+"kind": "runway",
+"also": [],
+"outside": false,
+"style": "typo",
+"leak": 0.222,
+"leakMatch": "um how long wuld my savings last"
+},
+{
+"id": "c2-payFrom-01",
+"text": "checking after rent",
+"kind": "payFrom",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "checking after rent"
+},
+{
+"id": "c2-payFrom-02",
+"text": "What would my Everyday Checking look like if I paid the Granite card from it?",
+"kind": "payFrom",
+"also": [],
+"outside": false,
+"style": "rephrase",
+"leak": 0.278,
+"leakMatch": "what would my everyday checking look like after the phone bill payment"
+},
+{
+"id": "c2-payFrom-03",
+"text": "say I settle the Lakeview Electric bill out of checking, how much would still be there?",
+"kind": "payFrom",
+"also": [],
+"outside": false,
+"style": "chatty",
+"leak": 0.15,
+"leakMatch": "after the card bill comes out of checking how much remains"
+},
+{
+"id": "c2-outside-01",
+"text": "Should I pay off my Harbor Rewards card before saving more?",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "indirect",
+"leak": 0.353,
+"leakMatch": "should i pay off my harbor rewards card or put more into savings if you can"
+},
+{
+"id": "c2-outside-02",
+"text": "how much will I spend in total in March 2027",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "dates",
+"leak": 0.214,
+"leakMatch": "at this pace how much will i spend by month end"
+},
+{
+"id": "c2-outside-03",
+"text": "Why was November so much more expensive than October?",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "compare",
+"leak": 0.167,
+"leakMatch": "was aug more expensive than october at homestead goods"
+},
+{
+"id": "c2-outside-04",
+"text": "move $500 from savings to checking",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "short",
+"leak": 0.333,
+"leakMatch": "move $2000 from savings to checking"
+},
+{
+"id": "c2-outside-05",
+"text": "cancel my Streamflix",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "cancel my streamflix"
+},
+{
+"id": "c2-outside-06",
+"text": "What's my credit score?",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "whats my credit score"
+},
+{
+"id": "c2-outside-07",
+"text": "Am I spending too much on dining?",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "vague",
+"leak": 0.667,
+"leakMatch": "am i spending too much on health"
+},
+{
+"id": "c2-outside-08",
+"text": "How much did I spend on dining in 2025?",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "dates",
+"leak": 0.385,
+"leakMatch": "how much did i spend on dining pls tell me in aug please"
+},
+{
+"id": "c2-outside-09",
+"text": "what will my net worth be in five years",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "chatty",
+"leak": 1.0,
+"leakMatch": "what will my net worth be in five years"
+},
+{
+"id": "c2-outside-10",
+"text": "What's my interest rate on the Granite card and how much interest did I pay last year?",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "formal",
+"leak": 0.4,
+"leakMatch": "whats my interest rate on the granite card"
+},
+{
+"id": "c2-outside-11",
+"text": "How much have I spent on groceries each week this month?",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "rephrase",
+"leak": 0.158,
+"leakMatch": "compared to what i set aside for rent how much have i spent this moth"
+},
+{
+"id": "c2-outside-12",
+"text": "Which of my subscriptions should I cut?",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "indirect",
+"leak": 0.071,
+"leakMatch": "which of my credit cards has a payment coming up and when"
+},
+{
+"id": "c2-outside-13",
+"text": "What's the median size of my purchases at Fieldstone Foods?",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "nonnative",
+"leak": 0.182,
+"leakMatch": "whats the median purchase at fieldstone foods"
+},
+{
+"id": "c2-outside-14",
+"text": "how much tax will I owe on my salary this year",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "slang",
+"leak": 0.364,
+"leakMatch": "how much tax will i owe this year"
+},
+{
+"id": "c2-outside-15",
+"text": "Pay the Skyline Fiber bill from checking now",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "formal",
+"leak": 0.222,
+"leakMatch": "hey whats the skyline fiber bill again"
+},
+{
+"id": "c3-spendTotal-01",
+"text": "total spending last month",
+"kind": "spendTotal",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "total spending last month"
+},
+{
+"id": "c3-spendTotal-02",
+"text": "hey how much money did i blow through in november altogether, like everything combined",
+"kind": "spendTotal",
+"also": [],
+"outside": false,
+"style": "chatty",
+"leak": 0.235,
+"leakMatch": "hey how much money did i use for clothing lately specifically"
+},
+{
+"id": "c3-spendTotal-03",
+"text": "What is the aggregate amount I have spent so far in December?",
+"kind": "spendTotal",
+"also": [],
+"outside": false,
+"style": "formal",
+"leak": 0.222,
+"leakMatch": "what is the total amount that i have spent so far this year asap"
+},
+{
+"id": "c3-spendOn-01",
+"text": "groceries this month",
+"kind": "spendOn",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c3-spendOn-02",
+"text": "how much have i given to Corner Bean Coffee since the start of october",
+"kind": "spendOn",
+"also": [],
+"outside": false,
+"style": "dates",
+"leak": 0.294,
+"leakMatch": "how much money have i given to corner bean coffee this month"
+},
+{
+"id": "c3-spendOn-03",
+"text": "Wat did i spend at DashDine in novmber",
+"kind": "spendOn",
+"also": [],
+"outside": false,
+"style": "typo",
+"leak": 0.5,
+"leakMatch": "what did i spend at dashdine in july"
+},
+{
+"id": "c3-spendCompare-01",
+"text": "Greenleaf Market vs Fieldstone Foods in November, which got more of my cash?",
+"kind": "spendCompare",
+"also": [],
+"outside": false,
+"style": "compare",
+"leak": 0.312,
+"leakMatch": "greenleaf market vs fieldstone foods today who got more of my money"
+},
+{
+"id": "c3-spendCompare-02",
+"text": "dining or groceries - where did more go last month",
+"kind": "spendCompare",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.214,
+"leakMatch": "car or groceries where did more $$ go in jan so far"
+},
+{
+"id": "c3-spendCompare-03",
+"text": "I'm curious whether shopping took a bigger bite than entertainment this December, can you tell me both numbers",
+"kind": "spendCompare",
+"also": [],
+"outside": false,
+"style": "chatty",
+"leak": 0.125,
+"leakMatch": "im curious whether medical beat household stuff this yr can you tell me"
+},
+{
+"id": "c3-spendByCategory-01",
+"text": "break down my spending by category for november",
+"kind": "spendByCategory",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 0.556,
+"leakMatch": "hey siri break down my spending by category for september"
+},
+{
+"id": "c3-spendByCategory-02",
+"text": "biggest category last month?",
+"kind": "spendByCategory",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.5,
+"leakMatch": "whats my biggest category last month"
+},
+{
+"id": "c3-spendByCategory-03",
+"text": "i dont know where all my money goes every month, can u show me which categories eat it",
+"kind": "spendByCategory",
+"also": [],
+"outside": false,
+"style": "slang",
+"leak": 0.043,
+"leakMatch": "yo how much of my money goes to recurring bills"
+},
+{
+"id": "c3-topStores-01",
+"text": "top stores last month",
+"kind": "topStores",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "top stores last month"
+},
+{
+"id": "c3-topStores-02",
+"text": "Which merchants have I paid the most in the past year?",
+"kind": "topStores",
+"also": [],
+"outside": false,
+"style": "formal",
+"leak": 0.357,
+"leakMatch": "who have i paid the most in the last 3 days thanks"
+},
+{
+"id": "c3-topStores-03",
+"text": "what places take most of my money",
+"kind": "topStores",
+"also": [],
+"outside": false,
+"style": "nonnative",
+"leak": 1.0,
+"leakMatch": "what places take most of my money"
+},
+{
+"id": "c3-purchaseCount-01",
+"text": "how many times did I buy from Fieldstone Foods in November",
+"kind": "purchaseCount",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 0.333,
+"leakMatch": "how often did i buy from fieldstone foods in the past 6 weeks"
+},
+{
+"id": "c3-purchaseCount-02",
+"text": "number of DashDine orders this month",
+"kind": "purchaseCount",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.125,
+"leakMatch": "show the numbre of dashdine orders yesterday"
+},
+{
+"id": "c3-purchaseCount-03",
+"text": "I feel like I order delivery constantly, how many transactions at dining places did I have last month?",
+"kind": "purchaseCount",
+"also": [],
+"outside": false,
+"style": "indirect",
+"leak": 0.143,
+"leakMatch": "how many gadgets transactions did i have last month asap"
+},
+{
+"id": "c3-spendAverage-01",
+"text": "avg monthly groceries",
+"kind": "spendAverage",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c3-spendAverage-02",
+"text": "On average, what does a month of spending look like for me?",
+"kind": "spendAverage",
+"also": [],
+"outside": false,
+"style": "rephrase",
+"leak": 0.4,
+"leakMatch": "what does a month of spending normally look like for me in dollars"
+},
+{
+"id": "c3-spendAverage-03",
+"text": "typical month for shopping, how much do I usually drop",
+"kind": "spendAverage",
+"also": [],
+"outside": false,
+"style": "slang",
+"leak": 0.176,
+"leakMatch": "how much do i usually spend in a month all in if you can"
+},
+{
+"id": "c3-monthCompare-01",
+"text": "November vs October spending",
+"kind": "monthCompare",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "november vs october spending"
+},
+{
+"id": "c3-monthCompare-02",
+"text": "was i spending more in september or august on groceries",
+"kind": "monthCompare",
+"also": [],
+"outside": false,
+"style": "compare",
+"leak": 0.214,
+"leakMatch": "was i spending more at greenleaf market in september or july"
+},
+{
+"id": "c3-monthCompare-03",
+"text": "Compare my total outlay for this December against last December... I mean November, so far",
+"kind": "monthCompare",
+"also": [],
+"outside": false,
+"style": "dates",
+"leak": 0.167,
+"leakMatch": "i want to know my total outlay for this week"
+},
+{
+"id": "c3-monthRank-01",
+"text": "which month this year cost me the most",
+"kind": "monthRank",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 1.0,
+"leakMatch": "which month this year cost me the most"
+},
+{
+"id": "c3-monthRank-02",
+"text": "cheapest month of 2026?",
+"kind": "monthRank",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c3-monthRank-03",
+"text": "Rank my months by how much I spent, highest to lowest, for this year please",
+"kind": "monthRank",
+"also": [],
+"outside": false,
+"style": "formal",
+"leak": 0.2,
+"leakMatch": "hey there rank my categories by how much i spent this year please"
+},
+{
+"id": "c3-bigPurchases-01",
+"text": "any single charge over 500 bucks this year",
+"kind": "bigPurchases",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 0.111,
+"leakMatch": "did anything big hit my account so far this mo like a single charge over 500"
+},
+{
+"id": "c3-bigPurchases-02",
+"text": "big purchases above $100 last month",
+"kind": "bigPurchases",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.25,
+"leakMatch": "shoow me big purchases above $100 this week"
+},
+{
+"id": "c3-bigPurchases-03",
+"text": "did i buy anything pricey, like over 300 dollars, in november",
+"kind": "bigPurchases",
+"also": [],
+"outside": false,
+"style": "indirect",
+"leak": 0.2,
+"leakMatch": "anything pricey like over 300 that i bought the previous month"
+},
+{
+"id": "c3-incomeIn-01",
+"text": "what came in last month",
+"kind": "incomeIn",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 1.0,
+"leakMatch": "what came in last month"
+},
+{
+"id": "c3-incomeIn-02",
+"text": "income november",
+"kind": "incomeIn",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c3-incomeIn-03",
+"text": "How much did I earn in pay and interest between July and September?",
+"kind": "incomeIn",
+"also": [],
+"outside": false,
+"style": "dates",
+"leak": 0.25,
+"leakMatch": "how much did i earn in the last 9 weeks pls"
+},
+{
+"id": "c3-incomeAverage-01",
+"text": "avg income per month",
+"kind": "incomeAverage",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "avg income per month"
+},
+{
+"id": "c3-incomeAverage-02",
+"text": "About how much do I make each month, and does it change much?",
+"kind": "incomeAverage",
+"also": [],
+"outside": false,
+"style": "chatty",
+"leak": 0.214,
+"leakMatch": "how much do i make per hour thanks"
+},
+{
+"id": "c3-incomeAverage-03",
+"text": "Please state my mean monthly earnings across the recent months and the fluctuation",
+"kind": "incomeAverage",
+"also": [],
+"outside": false,
+"style": "formal",
+"leak": 0.133,
+"leakMatch": "just curious tell me my mean monthly earnings"
+},
+{
+"id": "c3-nextPaycheck-01",
+"text": "next paycheck",
+"kind": "nextPaycheck",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "next paycheck"
+},
+{
+"id": "c3-nextPaycheck-02",
+"text": "when do i get paid again and how much",
+"kind": "nextPaycheck",
+"also": [],
+"outside": false,
+"style": "slang",
+"leak": 0.4,
+"leakMatch": "when do i get paid next and how much"
+},
+{
+"id": "c3-nextPaycheck-03",
+"text": "Could you tell me the day my next salary deposit is expected?",
+"kind": "nextPaycheck",
+"also": [],
+"outside": false,
+"style": "indirect",
+"leak": 0.1,
+"leakMatch": "could you tell me how much ive paid to ai assist pro this month"
+},
+{
+"id": "c3-cashFlow-01",
+"text": "what was left over after bills and everything in october",
+"kind": "cashFlow",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 0.538,
+"leakMatch": "what was left over after bills and everything in the last couple of weeks"
+},
+{
+"id": "c3-cashFlow-02",
+"text": "income minus spending last month",
+"kind": "cashFlow",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "income minus spending last month"
+},
+{
+"id": "c3-cashFlow-03",
+"text": "on average how much do i save each month, like what comes in versus what goes out over the last 6 months",
+"kind": "cashFlow",
+"also": [],
+"outside": false,
+"style": "chatty",
+"leak": 0.269,
+"leakMatch": "on average how much do i have left each month over the last 6 months"
+},
+{
+"id": "c3-balance-01",
+"text": "checking balance",
+"kind": "balance",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "checking balance"
+},
+{
+"id": "c3-balance-02",
+"text": "how much is on the Granite card right now",
+"kind": "balance",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 0.364,
+"leakMatch": "how much is sitting in the granite card right now"
+},
+{
+"id": "c3-balance-03",
+"text": "whats in my savings acount",
+"kind": "balance",
+"also": [],
+"outside": false,
+"style": "typo",
+"leak": 0.4,
+"leakMatch": "remind me whats in my savings"
+},
+{
+"id": "c3-allBalances-01",
+"text": "all my accounts",
+"kind": "allBalances",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c3-allBalances-02",
+"text": "Can you list the current balance of every account I have?",
+"kind": "allBalances",
+"also": [],
+"outside": false,
+"style": "formal",
+"leak": 0.111,
+"leakMatch": "not just northpoint ira i want the balance of every account ive got"
+},
+{
+"id": "c3-allBalances-03",
+"text": "show me everything i got, checking savings cards 401k, the whole lot",
+"kind": "allBalances",
+"also": [],
+"outside": false,
+"style": "chatty",
+"leak": 0.143,
+"leakMatch": "hi show me everything i have across accounts"
+},
+{
+"id": "c3-cardDebt-01",
+"text": "credit card debt",
+"kind": "cardDebt",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "credit card debt"
+},
+{
+"id": "c3-cardDebt-02",
+"text": "How much do I still owe on Granite and Harbor?",
+"kind": "cardDebt",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 0.385,
+"leakMatch": "what do i still owe on granite and on my other cards"
+},
+{
+"id": "c3-cardDebt-03",
+"text": "what is the total i need to pay back on my credit cards",
+"kind": "cardDebt",
+"also": [],
+"outside": false,
+"style": "nonnative",
+"leak": 0.211,
+"leakMatch": "quick question what is the total amount that i owe on my credit cards"
+},
+{
+"id": "c3-balanceCompare-01",
+"text": "savings vs checking",
+"kind": "balanceCompare",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "savings vs checking"
+},
+{
+"id": "c3-balanceCompare-02",
+"text": "how much more do I have in Rainy Day Savings than in Everyday Checking?",
+"kind": "balanceCompare",
+"also": [],
+"outside": false,
+"style": "compare",
+"leak": 0.312,
+"leakMatch": "do i have more in rainy day savings than in granite"
+},
+{
+"id": "c3-balanceCompare-03",
+"text": "Which holds more, my IRA or my 401k, and by what gap",
+"kind": "balanceCompare",
+"also": [],
+"outside": false,
+"style": "rephrase",
+"leak": 0.05,
+"leakMatch": "can you tell me is checking bigger than 401k and by how much"
+},
+{
+"id": "c3-netWorth-01",
+"text": "net worth",
+"kind": "netWorth",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "net worth"
+},
+{
+"id": "c3-netWorth-02",
+"text": "What am I worth right now overall?",
+"kind": "netWorth",
+"also": [],
+"outside": false,
+"style": "indirect",
+"leak": 0.8,
+"leakMatch": "what am i worth right now"
+},
+{
+"id": "c3-netWorth-03",
+"text": "tell me my total net worth, assets minus debts, whatever it is today",
+"kind": "netWorth",
+"also": [],
+"outside": false,
+"style": "chatty",
+"leak": 0.364,
+"leakMatch": "total net worth assets minus debts"
+},
+{
+"id": "c3-netWorthChange-01",
+"text": "net worth change this year",
+"kind": "netWorthChange",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "net worth change this year"
+},
+{
+"id": "c3-netWorthChange-02",
+"text": "have i gotten richer or poorer over the last month",
+"kind": "netWorthChange",
+"also": [],
+"outside": false,
+"style": "indirect",
+"leak": 0.636,
+"leakMatch": "have i gotten richer or poorer over the last 5 months thanks"
+},
+{
+"id": "c3-netWorthChange-03",
+"text": "How much did my net worth grow from last December to now?",
+"kind": "netWorthChange",
+"also": [],
+"outside": false,
+"style": "dates",
+"leak": 0.312,
+"leakMatch": "how much did my net worth grow per week between march and jul"
+},
+{
+"id": "c3-netWorthHigh-01",
+"text": "peak net worth",
+"kind": "netWorthHigh",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c3-netWorthHigh-02",
+"text": "what was my lowest net worth in the past year",
+"kind": "netWorthHigh",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 0.5,
+"leakMatch": "what was my lowest net worth the past year"
+},
+{
+"id": "c3-netWorthHigh-03",
+"text": "Tell me the highest and the lowest total worth I reached over the last month.",
+"kind": "netWorthHigh",
+"also": [],
+"outside": false,
+"style": "formal",
+"leak": 0.15,
+"leakMatch": "kindly tell me the highest and lowest spending months of this year"
+},
+{
+"id": "c3-investments-01",
+"text": "how are my investments doing",
+"kind": "investments",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 1.0,
+"leakMatch": "how are my investments doing"
+},
+{
+"id": "c3-investments-02",
+"text": "portfolio value",
+"kind": "investments",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "portfolio value"
+},
+{
+"id": "c3-investments-03",
+"text": "what are my biggest holdings in the retirement accounts and how much have they moved since last month",
+"kind": "investments",
+"also": [],
+"outside": false,
+"style": "chatty",
+"leak": 0.176,
+"leakMatch": "what are my biggest holdings thanks"
+},
+{
+"id": "c3-budgetLeft-01",
+"text": "budget left",
+"kind": "budgetLeft",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "budget left"
+},
+{
+"id": "c3-budgetLeft-02",
+"text": "how much can i still spend this month",
+"kind": "budgetLeft",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 1.0,
+"leakMatch": "how much can i still spend this month"
+},
+{
+"id": "c3-budgetLeft-03",
+"text": "What remains of my December plan after what I've spent so far?",
+"kind": "budgetLeft",
+"also": [],
+"outside": false,
+"style": "formal",
+"leak": 0.176,
+"leakMatch": "show my budget plan what ive spent so far and what remains"
+},
+{
+"id": "c3-budgetCategory-01",
+"text": "dining budget",
+"kind": "budgetCategory",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c3-budgetCategory-02",
+"text": "am i on track with my shopping budget this month",
+"kind": "budgetCategory",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 0.455,
+"leakMatch": "um am i on track with my budget this month"
+},
+{
+"id": "c3-budgetCategory-03",
+"text": "how did my groceries budget do in november, did I stay within it",
+"kind": "budgetCategory",
+"also": [],
+"outside": false,
+"style": "dates",
+"leak": 0.118,
+"leakMatch": "in november did i go over what i budgeted overall"
+},
+{
+"id": "c3-budgetOver-01",
+"text": "which categories are over",
+"kind": "budgetOver",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.667,
+"leakMatch": "which categories are over pace"
+},
+{
+"id": "c3-budgetOver-02",
+"text": "Where am I blowing past my budget right now?",
+"kind": "budgetOver",
+"also": [],
+"outside": false,
+"style": "slang",
+"leak": 0.143,
+"leakMatch": "how much room do i have in my budget right now"
+},
+{
+"id": "c3-budgetOver-03",
+"text": "tell me every category that has gone over plan in november",
+"kind": "budgetOver",
+"also": [],
+"outside": false,
+"style": "dates",
+"leak": 0.067,
+"leakMatch": "please tell me every recurring subscription and the total"
+},
+{
+"id": "c3-budgetProjection-01",
+"text": "projected spending this month",
+"kind": "budgetProjection",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "projected spending this month"
+},
+{
+"id": "c3-budgetProjection-02",
+"text": "if i keep going like this, where will december end up",
+"kind": "budgetProjection",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 0.267,
+"leakMatch": "what will i total this month if i keep going like this"
+},
+{
+"id": "c3-budgetProjection-03",
+"text": "Will I land above or below my plan by the end of the month at this speed?",
+"kind": "budgetProjection",
+"also": [],
+"outside": false,
+"style": "formal",
+"leak": 0.286,
+"leakMatch": "will i go over budget by the end of the month at this rate"
+},
+{
+"id": "c3-budgetPastMonth-01",
+"text": "november vs budget",
+"kind": "budgetPastMonth",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c3-budgetPastMonth-02",
+"text": "did i stick to my plan last month",
+"kind": "budgetPastMonth",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 1.0,
+"leakMatch": "did i stick to my plan last month"
+},
+{
+"id": "c3-budgetPastMonth-03",
+"text": "How did the whole of November go compared with what I had planned to spend?",
+"kind": "budgetPastMonth",
+"also": [],
+"outside": false,
+"style": "rephrase",
+"leak": 0.105,
+"leakMatch": "how will this month end compared with what i planned"
+},
+{
+"id": "c3-subscriptions-01",
+"text": "my subscriptions",
+"kind": "subscriptions",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "my subscriptions"
+},
+{
+"id": "c3-subscriptions-02",
+"text": "list everything I pay a monthly sub for plus what it adds up to per year",
+"kind": "subscriptions",
+"also": [],
+"outside": false,
+"style": "chatty",
+"leak": 0.04,
+"leakMatch": "if you average my recent months whats the figuer for everything i pay out"
+},
+{
+"id": "c3-subscriptions-03",
+"text": "wich subscribtions am i paying",
+"kind": "subscriptions",
+"also": [],
+"outside": false,
+"style": "typo",
+"leak": 0.1,
+"leakMatch": "what shops am i paying the most last 12 months"
+},
+{
+"id": "c3-recurringOne-01",
+"text": "Streamflix cost",
+"kind": "recurringOne",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "streamflix cost"
+},
+{
+"id": "c3-recurringOne-02",
+"text": "how much do I pay Tempo Mobile per month and when is it due next",
+"kind": "recurringOne",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 0.333,
+"leakMatch": "how much do i pay tempo mobile each month"
+},
+{
+"id": "c3-recurringOne-03",
+"text": "What does Pulse Fitness add up to over a year?",
+"kind": "recurringOne",
+"also": [],
+"outside": false,
+"style": "formal",
+"leak": 0.7,
+"leakMatch": "how much does pulse fitness add up to over a year"
+},
+{
+"id": "c3-recurringCompare-01",
+"text": "rent vs electric",
+"kind": "recurringCompare",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c3-recurringCompare-02",
+"text": "which is more expensive, Skyline Fiber or Tempo Mobile every month",
+"kind": "recurringCompare",
+"also": [],
+"outside": false,
+"style": "compare",
+"leak": 0.333,
+"leakMatch": "i want to know which is more expensive skyline fiber or pulse fitness"
+},
+{
+"id": "c3-recurringCompare-03",
+"text": "compare TuneBox and Streamflix for me",
+"kind": "recurringCompare",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 0.222,
+"leakMatch": "quick question compare internet bill and streamflix for me"
+},
+{
+"id": "c3-billsTotal-01",
+"text": "monthly bills total",
+"kind": "billsTotal",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "monthly bills total"
+},
+{
+"id": "c3-billsTotal-02",
+"text": "how much do all my recurring things cost me a month, with bills and subscriptions separate",
+"kind": "billsTotal",
+"also": [],
+"outside": false,
+"style": "chatty",
+"leak": 0.143,
+"leakMatch": "how much do the bills pls streaming stuff cost me a month"
+},
+{
+"id": "c3-billsTotal-03",
+"text": "What is the sum of my fixed monthly obligations?",
+"kind": "billsTotal",
+"also": [],
+"outside": false,
+"style": "formal",
+"leak": 0.75,
+"leakMatch": "what is the sum of my fixed monthly bills"
+},
+{
+"id": "c3-upcoming-01",
+"text": "what bills are coming up",
+"kind": "upcoming",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 1.0,
+"leakMatch": "what bills are coming up"
+},
+{
+"id": "c3-upcoming-02",
+"text": "due this week?",
+"kind": "upcoming",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c3-upcoming-03",
+"text": "is there anything I need to pay before the end of the year",
+"kind": "upcoming",
+"also": [],
+"outside": false,
+"style": "dates",
+"leak": 0.667,
+"leakMatch": "anything i need to pay before the end of the month"
+},
+{
+"id": "c3-cardPayment-01",
+"text": "credit card due date",
+"kind": "cardPayment",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "credit card due date"
+},
+{
+"id": "c3-cardPayment-02",
+"text": "how much do i have to pay on Harbor Rewards and by when",
+"kind": "cardPayment",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 0.6,
+"leakMatch": "how much do i have to pay on harbor rewards this month and by when"
+},
+{
+"id": "c3-cardPayment-03",
+"text": "What are the next payments owed on my cards?",
+"kind": "cardPayment",
+"also": [],
+"outside": false,
+"style": "formal",
+"leak": 0.067,
+"leakMatch": "value of my investing accounts and what are the largest holdings"
+},
+{
+"id": "c3-afford-01",
+"text": "can i afford a 250 dollar jacket",
+"kind": "afford",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 0.222,
+"leakMatch": "could i afford a 250 purchase this month"
+},
+{
+"id": "c3-afford-02",
+"text": "afford $1000?",
+"kind": "afford",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 0.0,
+"leakMatch": null
+},
+{
+"id": "c3-afford-03",
+"text": "im thinking of buying a 600 dollar tv, would that wreck my december budget and checking",
+"kind": "afford",
+"also": [],
+"outside": false,
+"style": "chatty",
+"leak": 0.053,
+"leakMatch": "give me the result of my december budget"
+},
+{
+"id": "c3-runway-01",
+"text": "how many months could my savings cover me",
+"kind": "runway",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 0.3,
+"leakMatch": "how long could my savings cover me thank you"
+},
+{
+"id": "c3-runway-02",
+"text": "runway",
+"kind": "runway",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "runway"
+},
+{
+"id": "c3-runway-03",
+"text": "If I lost my job, how long could savings plus checking carry me at my usual spending?",
+"kind": "runway",
+"also": [],
+"outside": false,
+"style": "indirect",
+"leak": 0.263,
+"leakMatch": "if i lost my job how long would my money last"
+},
+{
+"id": "c3-payFrom-01",
+"text": "checking after rent",
+"kind": "payFrom",
+"also": [],
+"outside": false,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "checking after rent"
+},
+{
+"id": "c3-payFrom-02",
+"text": "what will I have left in checking if I pay the Granite card",
+"kind": "payFrom",
+"also": [],
+"outside": false,
+"style": "plain",
+"leak": 0.167,
+"leakMatch": "after i pay the granite card card from harbor card whats left"
+},
+{
+"id": "c3-payFrom-03",
+"text": "if i take 400 out of savings what is it down to",
+"kind": "payFrom",
+"also": [],
+"outside": false,
+"style": "slang",
+"leak": 0.2,
+"leakMatch": "after the rent comes out of savings what is left"
+},
+{
+"id": "c3-outside-01",
+"text": "Should I pay off the Harbor Rewards card first or the Granite card?",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "formal",
+"leak": 0.267,
+"leakMatch": "pay off the harbor rewards card from checking whaat remains"
+},
+{
+"id": "c3-outside-02",
+"text": "why was november so expensive",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "plain",
+"leak": 1.0,
+"leakMatch": "why was november so expensive"
+},
+{
+"id": "c3-outside-03",
+"text": "what will my net worth be in 5 years",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "plain",
+"leak": 1.0,
+"leakMatch": "what will my net worth be in 5 years"
+},
+{
+"id": "c3-outside-04",
+"text": "move 500 from savings to checking",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "short",
+"leak": 0.429,
+"leakMatch": "um move 500 from savings to credit card"
+},
+{
+"id": "c3-outside-05",
+"text": "cancel my Streamflix",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "cancel my streamflix"
+},
+{
+"id": "c3-outside-06",
+"text": "how much did I spend on gas last month",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "plain",
+"leak": 0.75,
+"leakMatch": "how much did i spend on gas last week"
+},
+{
+"id": "c3-outside-07",
+"text": "What's my credit score?",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "whats my credit score"
+},
+{
+"id": "c3-outside-08",
+"text": "is my spending too high compared to other people my age",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "indirect",
+"leak": 0.357,
+"leakMatch": "quick question is my spending healthy compared to other people my age"
+},
+{
+"id": "c3-outside-09",
+"text": "how much will I spend next month on groceries",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "plain",
+"leak": 0.714,
+"leakMatch": "how much will i spend next month"
+},
+{
+"id": "c3-outside-10",
+"text": "which subscription should I cut to save money",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "chatty",
+"leak": 0.2,
+"leakMatch": "one more thing which subscription should i drop"
+},
+{
+"id": "c3-outside-11",
+"text": "what is my interest rate on the Granite card and how much interest did I pay this year",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "plain",
+"leak": 0.217,
+"leakMatch": "how much interest did i pay on my the granite card card ytd please"
+},
+{
+"id": "c3-outside-12",
+"text": "how much did I spend on Streamflix each month over the last year, month by month",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "dates",
+"leak": 0.238,
+"leakMatch": "how much did i spend on personal care fitness over the last couple months"
+},
+{
+"id": "c3-outside-13",
+"text": "how much have I paid in taxes this year",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "plain",
+"leak": 0.333,
+"leakMatch": "hi how much have i paid in overdraft fees since january"
+},
+{
+"id": "c3-outside-14",
+"text": "pay my rent now",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "short",
+"leak": 1.0,
+"leakMatch": "pay my rent now"
+},
+{
+"id": "c3-outside-15",
+"text": "what was my spending on weekends vs weekdays last month",
+"kind": "none",
+"also": [],
+"outside": true,
+"style": "compare",
+"leak": 0.133,
+"leakMatch": "what was my spending compared with my budget plan for october"
+}
+]

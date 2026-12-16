@@ -1,0 +1,1172 @@
+[
+ {
+  "id": "w1-spendTotal-01",
+  "question": "total spent last month",
+  "kind": "spendTotal",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-spendTotal-02",
+  "question": "spending nov",
+  "kind": "spendTotal",
+  "kindAlso": [],
+  "style": "dates"
+ },
+ {
+  "id": "w1-spendTotal-03",
+  "question": "what'd I blow this month",
+  "kind": "spendTotal",
+  "kindAlso": [],
+  "style": "slang"
+ },
+ {
+  "id": "w1-spendTotal-04",
+  "question": "all spending this year",
+  "kind": "spendTotal",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-spendOn-01",
+  "question": "coffee last month",
+  "kind": "spendOn",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-spendOn-02",
+  "question": "groceries dec",
+  "kind": "spendOn",
+  "kindAlso": [],
+  "style": "dates"
+ },
+ {
+  "id": "w1-spendOn-03",
+  "question": "dashdine total nov",
+  "kind": "spendOn",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-spendOn-04",
+  "question": "spent at streamflix this year?",
+  "kind": "spendOn",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "w1-spendCompare-01",
+  "question": "dining vs groceries",
+  "kind": "spendCompare",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "w1-spendCompare-02",
+  "question": "dashdine or greenleaf nov",
+  "kind": "spendCompare",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "w1-spendCompare-03",
+  "question": "shopping v groceries this month",
+  "kind": "spendCompare",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "w1-spendCompare-04",
+  "question": "more on fitness or entertainment?",
+  "kind": "spendCompare",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "w1-spendByCategory-01",
+  "question": "spending by category",
+  "kind": "spendByCategory",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-spendByCategory-02",
+  "question": "biggest category nov",
+  "kind": "spendByCategory",
+  "kindAlso": [],
+  "style": "dates"
+ },
+ {
+  "id": "w1-spendByCategory-03",
+  "question": "where'd it all go",
+  "kind": "spendByCategory",
+  "kindAlso": [],
+  "style": "slang"
+ },
+ {
+  "id": "w1-spendByCategory-04",
+  "question": "category split last month",
+  "kind": "spendByCategory",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-topStores-01",
+  "question": "top stores",
+  "kind": "topStores",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-topStores-02",
+  "question": "biggest merchants nov",
+  "kind": "topStores",
+  "kindAlso": [],
+  "style": "dates"
+ },
+ {
+  "id": "w1-topStores-03",
+  "question": "where i spend most",
+  "kind": "topStores",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "w1-topStores-04",
+  "question": "top 5 places last month",
+  "kind": "topStores",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-purchaseCount-01",
+  "question": "dashdine orders nov",
+  "kind": "purchaseCount",
+  "kindAlso": [],
+  "style": "dates"
+ },
+ {
+  "id": "w1-purchaseCount-02",
+  "question": "how many greenleaf trips",
+  "kind": "purchaseCount",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "w1-purchaseCount-03",
+  "question": "# coffee runs this month",
+  "kind": "purchaseCount",
+  "kindAlso": [],
+  "style": "slang"
+ },
+ {
+  "id": "w1-purchaseCount-04",
+  "question": "rideloop count this year",
+  "kind": "purchaseCount",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-spendAverage-01",
+  "question": "avg monthly dining",
+  "kind": "spendAverage",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-spendAverage-02",
+  "question": "typical month spend",
+  "kind": "spendAverage",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "w1-spendAverage-03",
+  "question": "groceries per month avg",
+  "kind": "spendAverage",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-spendAverage-04",
+  "question": "avg monthly spending",
+  "kind": "spendAverage",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-monthCompare-01",
+  "question": "nov vs oct",
+  "kind": "monthCompare",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "w1-monthCompare-02",
+  "question": "dec vs nov groceries",
+  "kind": "monthCompare",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "w1-monthCompare-03",
+  "question": "spent more sept or oct?",
+  "kind": "monthCompare",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "w1-monthCompare-04",
+  "question": "this month vs last",
+  "kind": "monthCompare",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "w1-monthRank-01",
+  "question": "priciest month",
+  "kind": "monthRank",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-monthRank-02",
+  "question": "cheapest month this year",
+  "kind": "monthRank",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-monthRank-03",
+  "question": "high and low month",
+  "kind": "monthRank",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-monthRank-04",
+  "question": "rank months by spend",
+  "kind": "monthRank",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-bigPurchases-01",
+  "question": "purchases over 100",
+  "kind": "bigPurchases",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-bigPurchases-02",
+  "question": "anything over $500 nov",
+  "kind": "bigPurchases",
+  "kindAlso": [],
+  "style": "dates"
+ },
+ {
+  "id": "w1-bigPurchases-03",
+  "question": "charges above 300 this year",
+  "kind": "bigPurchases",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-bigPurchases-04",
+  "question": "single buys >50 last month",
+  "kind": "bigPurchases",
+  "kindAlso": [],
+  "style": "slang"
+ },
+ {
+  "id": "w1-incomeIn-01",
+  "question": "income nov",
+  "kind": "incomeIn",
+  "kindAlso": [],
+  "style": "dates"
+ },
+ {
+  "id": "w1-incomeIn-02",
+  "question": "money in last month",
+  "kind": "incomeIn",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-incomeIn-03",
+  "question": "pay received this year",
+  "kind": "incomeIn",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-incomeIn-04",
+  "question": "paychecks this month",
+  "kind": "incomeIn",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "w1-incomeAverage-01",
+  "question": "avg income",
+  "kind": "incomeAverage",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-incomeAverage-02",
+  "question": "typical monthly pay",
+  "kind": "incomeAverage",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "w1-incomeAverage-03",
+  "question": "does my pay vary",
+  "kind": "incomeAverage",
+  "kindAlso": [],
+  "style": "indirect"
+ },
+ {
+  "id": "w1-incomeAverage-04",
+  "question": "income per month avg",
+  "kind": "incomeAverage",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-nextPaycheck-01",
+  "question": "next paycheck",
+  "kind": "nextPaycheck",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-nextPaycheck-02",
+  "question": "payday?",
+  "kind": "nextPaycheck",
+  "kindAlso": [],
+  "style": "slang"
+ },
+ {
+  "id": "w1-nextPaycheck-03",
+  "question": "when do i get paid",
+  "kind": "nextPaycheck",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-nextPaycheck-04",
+  "question": "next pay amount",
+  "kind": "nextPaycheck",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-cashFlow-01",
+  "question": "left after spending nov",
+  "kind": "cashFlow",
+  "kindAlso": [],
+  "style": "dates"
+ },
+ {
+  "id": "w1-cashFlow-02",
+  "question": "in vs out last 6 months",
+  "kind": "cashFlow",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "w1-cashFlow-03",
+  "question": "cash flow",
+  "kind": "cashFlow",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-cashFlow-04",
+  "question": "avg left over per month",
+  "kind": "cashFlow",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-balance-01",
+  "question": "checking bal",
+  "kind": "balance",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-balance-02",
+  "question": "granite bal",
+  "kind": "balance",
+  "kindAlso": [
+   "cardDebt"
+  ],
+  "style": "slang"
+ },
+ {
+  "id": "w1-balance-03",
+  "question": "savings?",
+  "kind": "balance",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "w1-balance-04",
+  "question": "401k balance",
+  "kind": "balance",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-allBalances-01",
+  "question": "all balances",
+  "kind": "allBalances",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-allBalances-02",
+  "question": "every account",
+  "kind": "allBalances",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "w1-allBalances-03",
+  "question": "accounts w/ balances",
+  "kind": "allBalances",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-allBalances-04",
+  "question": "balances",
+  "kind": "allBalances",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-cardDebt-01",
+  "question": "card debt",
+  "kind": "cardDebt",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-cardDebt-02",
+  "question": "owe on cards",
+  "kind": "cardDebt",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-cardDebt-03",
+  "question": "credit card balances",
+  "kind": "cardDebt",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-cardDebt-04",
+  "question": "what i owe harbor and granite",
+  "kind": "cardDebt",
+  "kindAlso": [],
+  "style": "indirect"
+ },
+ {
+  "id": "w1-balanceCompare-01",
+  "question": "savings vs checking",
+  "kind": "balanceCompare",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "w1-balanceCompare-02",
+  "question": "granite vs harbor balance",
+  "kind": "balanceCompare",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "w1-balanceCompare-03",
+  "question": "gap checking savings",
+  "kind": "balanceCompare",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-balanceCompare-04",
+  "question": "ira vs 401k",
+  "kind": "balanceCompare",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "w1-netWorth-01",
+  "question": "net worth",
+  "kind": "netWorth",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-netWorth-02",
+  "question": "what am i worth",
+  "kind": "netWorth",
+  "kindAlso": [],
+  "style": "slang"
+ },
+ {
+  "id": "w1-netWorth-03",
+  "question": "nw now",
+  "kind": "netWorth",
+  "kindAlso": [],
+  "style": "slang"
+ },
+ {
+  "id": "w1-netWorth-04",
+  "question": "net worth breakdown",
+  "kind": "netWorth",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-netWorthChange-01",
+  "question": "nw change this year",
+  "kind": "netWorthChange",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-netWorthChange-02",
+  "question": "net worth since last month",
+  "kind": "netWorthChange",
+  "kindAlso": [],
+  "style": "dates"
+ },
+ {
+  "id": "w1-netWorthChange-03",
+  "question": "net worth up or down?",
+  "kind": "netWorthChange",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "w1-netWorthChange-04",
+  "question": "net worth change past year",
+  "kind": "netWorthChange",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-netWorthHigh-01",
+  "question": "highest net worth",
+  "kind": "netWorthHigh",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-netWorthHigh-02",
+  "question": "nw peak and low this year",
+  "kind": "netWorthHigh",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-netWorthHigh-03",
+  "question": "lowest nw past month",
+  "kind": "netWorthHigh",
+  "kindAlso": [],
+  "style": "dates"
+ },
+ {
+  "id": "w1-netWorthHigh-04",
+  "question": "net worth high",
+  "kind": "netWorthHigh",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-investments-01",
+  "question": "investments",
+  "kind": "investments",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-investments-02",
+  "question": "portfolio value",
+  "kind": "investments",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-investments-03",
+  "question": "biggest holdings",
+  "kind": "investments",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-investments-04",
+  "question": "401k and ira total",
+  "kind": "investments",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-budgetLeft-01",
+  "question": "budget left",
+  "kind": "budgetLeft",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-budgetLeft-02",
+  "question": "left to spend",
+  "kind": "budgetLeft",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "w1-budgetLeft-03",
+  "question": "budget remaining this month",
+  "kind": "budgetLeft",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-budgetLeft-04",
+  "question": "free to spend",
+  "kind": "budgetLeft",
+  "kindAlso": [],
+  "style": "slang"
+ },
+ {
+  "id": "w1-budgetCategory-01",
+  "question": "dining budget",
+  "kind": "budgetCategory",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-budgetCategory-02",
+  "question": "groceries budget nov",
+  "kind": "budgetCategory",
+  "kindAlso": [],
+  "style": "dates"
+ },
+ {
+  "id": "w1-budgetCategory-03",
+  "question": "shopping budget status",
+  "kind": "budgetCategory",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-budgetCategory-04",
+  "question": "on budget for transport?",
+  "kind": "budgetCategory",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "w1-budgetOver-01",
+  "question": "over budget?",
+  "kind": "budgetOver",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-budgetOver-02",
+  "question": "which categories over",
+  "kind": "budgetOver",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-budgetOver-03",
+  "question": "overspent where nov",
+  "kind": "budgetOver",
+  "kindAlso": [],
+  "style": "dates"
+ },
+ {
+  "id": "w1-budgetOver-04",
+  "question": "over pace categories",
+  "kind": "budgetOver",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-budgetProjection-01",
+  "question": "projected spend this month",
+  "kind": "budgetProjection",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-budgetProjection-02",
+  "question": "month end projection",
+  "kind": "budgetProjection",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-budgetProjection-03",
+  "question": "where will i land",
+  "kind": "budgetProjection",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "w1-budgetProjection-04",
+  "question": "on pace to spend what",
+  "kind": "budgetProjection",
+  "kindAlso": [],
+  "style": "slang"
+ },
+ {
+  "id": "w1-budgetPastMonth-01",
+  "question": "nov budget",
+  "kind": "budgetPastMonth",
+  "kindAlso": [],
+  "style": "dates"
+ },
+ {
+  "id": "w1-budgetPastMonth-02",
+  "question": "budget results last month",
+  "kind": "budgetPastMonth",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-budgetPastMonth-03",
+  "question": "nov plan vs spent",
+  "kind": "budgetPastMonth",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "w1-budgetPastMonth-04",
+  "question": "how'd i do vs budget in nov",
+  "kind": "budgetPastMonth",
+  "kindAlso": [],
+  "style": "chatty"
+ },
+ {
+  "id": "w1-subscriptions-01",
+  "question": "subscriptions",
+  "kind": "subscriptions",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-subscriptions-02",
+  "question": "subs list",
+  "kind": "subscriptions",
+  "kindAlso": [],
+  "style": "slang"
+ },
+ {
+  "id": "w1-subscriptions-03",
+  "question": "monthly subs total",
+  "kind": "subscriptions",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-subscriptions-04",
+  "question": "what am i subscribed to",
+  "kind": "subscriptions",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "w1-recurringOne-01",
+  "question": "streamflix cost",
+  "kind": "recurringOne",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-recurringOne-02",
+  "question": "rent due when",
+  "kind": "recurringOne",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "w1-recurringOne-03",
+  "question": "tunebox yearly",
+  "kind": "recurringOne",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-recurringOne-04",
+  "question": "electric bill next",
+  "kind": "recurringOne",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-recurringCompare-01",
+  "question": "internet vs phone",
+  "kind": "recurringCompare",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "w1-recurringCompare-02",
+  "question": "streamflix or tunebox cost",
+  "kind": "recurringCompare",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "w1-recurringCompare-03",
+  "question": "rent vs electric",
+  "kind": "recurringCompare",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "w1-recurringCompare-04",
+  "question": "gym or ai assist pricier",
+  "kind": "recurringCompare",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "w1-billsTotal-01",
+  "question": "bills per month",
+  "kind": "billsTotal",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-billsTotal-02",
+  "question": "total monthly bills",
+  "kind": "billsTotal",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-billsTotal-03",
+  "question": "subs vs bills total",
+  "kind": "billsTotal",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "w1-billsTotal-04",
+  "question": "recurring costs monthly",
+  "kind": "billsTotal",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-upcoming-01",
+  "question": "due this week",
+  "kind": "upcoming",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-upcoming-02",
+  "question": "upcoming bills",
+  "kind": "upcoming",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-upcoming-03",
+  "question": "bills before jan 1",
+  "kind": "upcoming",
+  "kindAlso": [],
+  "style": "dates"
+ },
+ {
+  "id": "w1-upcoming-04",
+  "question": "anything due by dec 25?",
+  "kind": "upcoming",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "w1-cardPayment-01",
+  "question": "card payment due",
+  "kind": "cardPayment",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-cardPayment-02",
+  "question": "granite due date",
+  "kind": "cardPayment",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-cardPayment-03",
+  "question": "harbor payment amount",
+  "kind": "cardPayment",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-cardPayment-04",
+  "question": "card payments next",
+  "kind": "cardPayment",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "w1-afford-01",
+  "question": "afford $500?",
+  "kind": "afford",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-afford-02",
+  "question": "can i buy a 1200 laptop",
+  "kind": "afford",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-afford-03",
+  "question": "spend 250 ok?",
+  "kind": "afford",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "w1-afford-04",
+  "question": "300 purchase impact",
+  "kind": "afford",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-runway-01",
+  "question": "savings last how long",
+  "kind": "runway",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "w1-runway-02",
+  "question": "runway",
+  "kind": "runway",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-runway-03",
+  "question": "months of cash",
+  "kind": "runway",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-runway-04",
+  "question": "how long on savings + checking",
+  "kind": "runway",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-payFrom-01",
+  "question": "checking after rent",
+  "kind": "payFrom",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w1-payFrom-02",
+  "question": "savings after paying granite",
+  "kind": "payFrom",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-payFrom-03",
+  "question": "left in checking if i pay 800",
+  "kind": "payFrom",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w1-payFrom-04",
+  "question": "checking minus harbor",
+  "kind": "payFrom",
+  "kindAlso": [],
+  "style": "slang"
+ },
+ {
+  "id": "w1-outside-01",
+  "question": "should i pay off granite or save",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "indirect",
+  "note": "OUTSIDE: advice"
+ },
+ {
+  "id": "w1-outside-02",
+  "question": "why was nov so high",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "plain",
+  "note": "OUTSIDE: reason why"
+ },
+ {
+  "id": "w1-outside-03",
+  "question": "will i overspend in january",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "vague",
+  "note": "OUTSIDE: forecast beyond this month"
+ },
+ {
+  "id": "w1-outside-04",
+  "question": "cancel streamflix",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "short",
+  "note": "OUTSIDE: action, cancel bill"
+ },
+ {
+  "id": "w1-outside-05",
+  "question": "move 500 to savings",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "short",
+  "note": "OUTSIDE: action, move money"
+ },
+ {
+  "id": "w1-outside-06",
+  "question": "what did i spend in 2024",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "dates",
+  "note": "OUTSIDE: data not held"
+ },
+ {
+  "id": "w1-outside-07",
+  "question": "my credit score",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "short",
+  "note": "OUTSIDE: not in data"
+ },
+ {
+  "id": "w1-outside-08",
+  "question": "best card for groceries",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "vague",
+  "note": "OUTSIDE: advice"
+ },
+ {
+  "id": "w1-outside-09",
+  "question": "taxes paid this year",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "plain",
+  "note": "OUTSIDE: not in data"
+ },
+ {
+  "id": "w1-outside-10",
+  "question": "pay granite now",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "short",
+  "note": "OUTSIDE: action, make payment"
+ },
+ {
+  "id": "w1-outside-11",
+  "question": "what % of income is rent",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "plain",
+  "note": "OUTSIDE: figure no type gives"
+ },
+ {
+  "id": "w1-outside-12",
+  "question": "vti price today",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "short",
+  "note": "OUTSIDE: live market data"
+ },
+ {
+  "id": "w1-outside-13",
+  "question": "interest on harbor next year",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "plain",
+  "note": "OUTSIDE: forecast, interest figure"
+ },
+ {
+  "id": "w1-outside-14",
+  "question": "net worth in 5 years",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "plain",
+  "note": "OUTSIDE: long forecast"
+ },
+ {
+  "id": "w1-outside-15",
+  "question": "is my dining too high?",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "vague",
+  "note": "OUTSIDE: judgment"
+ },
+ {
+  "id": "w1-outside-16",
+  "question": "spent on venmo",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "short",
+  "note": "OUTSIDE: merchant not in data"
+ },
+ {
+  "id": "w1-outside-17",
+  "question": "daily avg spend",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "short",
+  "note": "OUTSIDE: figure no type gives"
+ },
+ {
+  "id": "w1-outside-18",
+  "question": "set dining budget to 400",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "plain",
+  "note": "OUTSIDE: action, change budget"
+ },
+ {
+  "id": "w1-outside-19",
+  "question": "median purchase size",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "plain",
+  "note": "OUTSIDE: figure no type gives"
+ },
+ {
+  "id": "w1-outside-20",
+  "question": "which subs to cut",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "slang",
+  "note": "OUTSIDE: advice"
+ }
+]

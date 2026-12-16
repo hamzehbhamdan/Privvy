@@ -1,0 +1,1170 @@
+[
+ {
+  "id": "w5-spendTotal-01",
+  "question": "Please provide total expenditure for November 2026.",
+  "kind": "spendTotal",
+  "kindAlso": [],
+  "style": "dates"
+ },
+ {
+  "id": "w5-spendTotal-02",
+  "question": "What were my aggregate outflows last month?",
+  "kind": "spendTotal",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-spendTotal-03",
+  "question": "Total expenditure, period-to-date for December",
+  "kind": "spendTotal",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-spendTotal-04",
+  "question": "I would like to know the overall amount I have spent so far this month across all categories.",
+  "kind": "spendTotal",
+  "kindAlso": [],
+  "style": "indirect"
+ },
+ {
+  "id": "w5-spendOn-01",
+  "question": "What was my total expenditure on groceries in November?",
+  "kind": "spendOn",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-spendOn-02",
+  "question": "Kindly report outflows to DashDine for October.",
+  "kind": "spendOn",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-spendOn-03",
+  "question": "Maple Court Apartments expenditure year-to-date",
+  "kind": "spendOn",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-spendOn-04",
+  "question": "Could you tell me the sum I have disbursed at Corner Bean Coffee during the last 30 days?",
+  "kind": "spendOn",
+  "kindAlso": [],
+  "style": "indirect"
+ },
+ {
+  "id": "w5-spendCompare-01",
+  "question": "Please compare my expenditure on dining versus groceries for November.",
+  "kind": "spendCompare",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "w5-spendCompare-02",
+  "question": "Which was greater in October, outflows to Greenleaf Market or to Fieldstone Foods?",
+  "kind": "spendCompare",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "w5-spendCompare-03",
+  "question": "Shopping vs entertainment, this month",
+  "kind": "spendCompare",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-spendCompare-04",
+  "question": "Set my spending at DashDine alongside my spending at Sakura Table for the past quarter.",
+  "kind": "spendCompare",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-spendByCategory-01",
+  "question": "Please provide an expenditure breakdown by category for November.",
+  "kind": "spendByCategory",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-spendByCategory-02",
+  "question": "Which category accounted for the largest share of my outflows last month?",
+  "kind": "spendByCategory",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "w5-spendByCategory-03",
+  "question": "Itemise this month's spending by category.",
+  "kind": "spendByCategory",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w5-spendByCategory-04",
+  "question": "Category-level spending summary",
+  "kind": "spendByCategory",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-topStores-01",
+  "question": "Which merchants account for the greatest share of my expenditure?",
+  "kind": "topStores",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-topStores-02",
+  "question": "Please list my five largest payees by outflow over the past twelve months.",
+  "kind": "topStores",
+  "kindAlso": [],
+  "style": "dates"
+ },
+ {
+  "id": "w5-topStores-03",
+  "question": "Top merchants, November",
+  "kind": "topStores",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-topStores-04",
+  "question": "I would like to identify the establishments where I spent the most last month.",
+  "kind": "topStores",
+  "kindAlso": [],
+  "style": "indirect"
+ },
+ {
+  "id": "w5-purchaseCount-01",
+  "question": "How many transactions were recorded at Greenleaf Market in November?",
+  "kind": "purchaseCount",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-purchaseCount-02",
+  "question": "Please state the number of purchases made at DashDine this month.",
+  "kind": "purchaseCount",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w5-purchaseCount-03",
+  "question": "Number of grocery transactions, October",
+  "kind": "purchaseCount",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-purchaseCount-04",
+  "question": "What is the count of dining transactions over the past 30 days?",
+  "kind": "purchaseCount",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "w5-spendAverage-01",
+  "question": "What is my average monthly expenditure on groceries over recent months?",
+  "kind": "spendAverage",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-spendAverage-02",
+  "question": "Please calculate my mean monthly outflows across all categories.",
+  "kind": "spendAverage",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-spendAverage-03",
+  "question": "Average monthly spend at Corner Bean Coffee",
+  "kind": "spendAverage",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-spendAverage-04",
+  "question": "In a typical month, what is my expected expenditure on shopping?",
+  "kind": "spendAverage",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "w5-monthCompare-01",
+  "question": "Was expenditure in November higher than in October?",
+  "kind": "monthCompare",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "w5-monthCompare-02",
+  "question": "Please compare total outflows for September against August.",
+  "kind": "monthCompare",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-monthCompare-03",
+  "question": "Month-over-month grocery spending, November versus October",
+  "kind": "monthCompare",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "w5-monthCompare-04",
+  "question": "How did my dining expenditure in December to date compare with that of November?",
+  "kind": "monthCompare",
+  "kindAlso": [],
+  "style": "dates"
+ },
+ {
+  "id": "w5-monthRank-01",
+  "question": "Which month of this year recorded the highest expenditure?",
+  "kind": "monthRank",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-monthRank-02",
+  "question": "Please identify my lowest-spending month in 2026.",
+  "kind": "monthRank",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w5-monthRank-03",
+  "question": "Rank the months of this year by total outflows.",
+  "kind": "monthRank",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "w5-monthRank-04",
+  "question": "Highest and lowest spending months, year to date",
+  "kind": "monthRank",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-bigPurchases-01",
+  "question": "Please list any single transactions exceeding $500 during November.",
+  "kind": "bigPurchases",
+  "kindAlso": [],
+  "style": "dates"
+ },
+ {
+  "id": "w5-bigPurchases-02",
+  "question": "Were there individual purchases above $100 this month?",
+  "kind": "bigPurchases",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w5-bigPurchases-03",
+  "question": "Large purchases over 250 dollars, past 90 days",
+  "kind": "bigPurchases",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-bigPurchases-04",
+  "question": "Identify all one-off expenditures greater than $1,000 this year.",
+  "kind": "bigPurchases",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-incomeIn-01",
+  "question": "What was my total income received in November?",
+  "kind": "incomeIn",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-incomeIn-02",
+  "question": "Please report all inflows, comprising salary and interest, for last month.",
+  "kind": "incomeIn",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-incomeIn-03",
+  "question": "Income received this year to date",
+  "kind": "incomeIn",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-incomeIn-04",
+  "question": "How much did I receive in pay during October?",
+  "kind": "incomeIn",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w5-incomeAverage-01",
+  "question": "What is my mean monthly income over the past six months?",
+  "kind": "incomeAverage",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-incomeAverage-02",
+  "question": "Please provide average monthly earnings and indicate any variability from month to month.",
+  "kind": "incomeAverage",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-incomeAverage-03",
+  "question": "Typical monthly income",
+  "kind": "incomeAverage",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-incomeAverage-04",
+  "question": "Does my monthly income fluctuate, and what is the average?",
+  "kind": "incomeAverage",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "w5-nextPaycheck-01",
+  "question": "On what date is my next salary deposit expected, and for what amount?",
+  "kind": "nextPaycheck",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-nextPaycheck-02",
+  "question": "Please advise when the next paycheck will be credited.",
+  "kind": "nextPaycheck",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w5-nextPaycheck-03",
+  "question": "Next payday",
+  "kind": "nextPaycheck",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-nextPaycheck-04",
+  "question": "I would like to know the anticipated date of my forthcoming pay.",
+  "kind": "nextPaycheck",
+  "kindAlso": [],
+  "style": "indirect"
+ },
+ {
+  "id": "w5-cashFlow-01",
+  "question": "What was my net cash flow for November?",
+  "kind": "cashFlow",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-cashFlow-02",
+  "question": "Please compare my income to expenditure over the last six months and state the residual.",
+  "kind": "cashFlow",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "w5-cashFlow-03",
+  "question": "Average monthly surplus over recent months",
+  "kind": "cashFlow",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-cashFlow-04",
+  "question": "How much of my income remained after expenses last month?",
+  "kind": "cashFlow",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "w5-balance-01",
+  "question": "What is the current balance of my Everyday Checking account?",
+  "kind": "balance",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-balance-02",
+  "question": "Please state the balance held in savings.",
+  "kind": "balance",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w5-balance-03",
+  "question": "Granite card balance",
+  "kind": "balance",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-balance-04",
+  "question": "What is the present value of my Northpoint IRA?",
+  "kind": "balance",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "w5-allBalances-01",
+  "question": "Please provide the balances of all of my accounts.",
+  "kind": "allBalances",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-allBalances-02",
+  "question": "Itemise the current balance on every account I hold.",
+  "kind": "allBalances",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "w5-allBalances-03",
+  "question": "All account balances",
+  "kind": "allBalances",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-allBalances-04",
+  "question": "I would like a complete statement of balances across checking, savings, cards and investments.",
+  "kind": "allBalances",
+  "kindAlso": [],
+  "style": "indirect"
+ },
+ {
+  "id": "w5-cardDebt-01",
+  "question": "What is my total outstanding credit card liability, by card?",
+  "kind": "cardDebt",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-cardDebt-02",
+  "question": "Please state the amounts owed on the Granite and Harbor Rewards cards.",
+  "kind": "cardDebt",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w5-cardDebt-03",
+  "question": "Card debt",
+  "kind": "cardDebt",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-cardDebt-04",
+  "question": "How much revolving debt am I carrying at present?",
+  "kind": "cardDebt",
+  "kindAlso": [],
+  "style": "indirect"
+ },
+ {
+  "id": "w5-balanceCompare-01",
+  "question": "What is the difference between my savings and checking balances?",
+  "kind": "balanceCompare",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "w5-balanceCompare-02",
+  "question": "Please compare the balance of Everyday Checking with that of Rainy Day Savings.",
+  "kind": "balanceCompare",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-balanceCompare-03",
+  "question": "Checking versus savings, by how much?",
+  "kind": "balanceCompare",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-balanceCompare-04",
+  "question": "Which of the Granite Card and Harbor Rewards balances is greater, and by what margin?",
+  "kind": "balanceCompare",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "w5-netWorth-01",
+  "question": "What is my current net worth?",
+  "kind": "netWorth",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w5-netWorth-02",
+  "question": "Please provide a statement of my net worth, showing assets and liabilities.",
+  "kind": "netWorth",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-netWorth-03",
+  "question": "Net worth composition",
+  "kind": "netWorth",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-netWorth-04",
+  "question": "If all assets were netted against liabilities today, what would my total equity be?",
+  "kind": "netWorth",
+  "kindAlso": [],
+  "style": "indirect"
+ },
+ {
+  "id": "w5-netWorthChange-01",
+  "question": "How has my net worth changed over the past twelve months?",
+  "kind": "netWorthChange",
+  "kindAlso": [],
+  "style": "dates"
+ },
+ {
+  "id": "w5-netWorthChange-02",
+  "question": "Please state the movement in net worth since November 10.",
+  "kind": "netWorthChange",
+  "kindAlso": [],
+  "style": "dates"
+ },
+ {
+  "id": "w5-netWorthChange-03",
+  "question": "Net worth change, past month",
+  "kind": "netWorthChange",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-netWorthChange-04",
+  "question": "By how much has my net worth increased year to date, and from what starting figure?",
+  "kind": "netWorthChange",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-netWorthHigh-01",
+  "question": "What was the peak net worth recorded this year?",
+  "kind": "netWorthHigh",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-netWorthHigh-02",
+  "question": "Please identify the highest and lowest points of my net worth over the last twelve months.",
+  "kind": "netWorthHigh",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-netWorthHigh-03",
+  "question": "Net worth low point, past month",
+  "kind": "netWorthHigh",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-netWorthHigh-04",
+  "question": "What is the minimum net worth I have recorded in the last month?",
+  "kind": "netWorthHigh",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "w5-investments-01",
+  "question": "What is the aggregate value of my investment accounts?",
+  "kind": "investments",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-investments-02",
+  "question": "Please provide my largest holdings and the one-month change in portfolio value.",
+  "kind": "investments",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-investments-03",
+  "question": "Portfolio value",
+  "kind": "investments",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-investments-04",
+  "question": "What is the combined value of my Northpoint IRA and Summit 401(k), and the change since last month?",
+  "kind": "investments",
+  "kindAlso": [],
+  "style": "dates"
+ },
+ {
+  "id": "w5-budgetLeft-01",
+  "question": "How much of this month's budget remains unspent?",
+  "kind": "budgetLeft",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-budgetLeft-02",
+  "question": "Please provide the remaining budget allowance for December.",
+  "kind": "budgetLeft",
+  "kindAlso": [],
+  "style": "dates"
+ },
+ {
+  "id": "w5-budgetLeft-03",
+  "question": "Budget remaining",
+  "kind": "budgetLeft",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-budgetLeft-04",
+  "question": "What is my budget plan for the month, and how much have I utilised so far?",
+  "kind": "budgetLeft",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "w5-budgetCategory-01",
+  "question": "What is the status of my groceries budget for this month?",
+  "kind": "budgetCategory",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-budgetCategory-02",
+  "question": "Please compare the shopping budget with actual expenditure in December.",
+  "kind": "budgetCategory",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "w5-budgetCategory-03",
+  "question": "Dining budget, November",
+  "kind": "budgetCategory",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-budgetCategory-04",
+  "question": "How much of my entertainment allocation has been consumed?",
+  "kind": "budgetCategory",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "w5-budgetOver-01",
+  "question": "Which categories have exceeded their budget allocation this month?",
+  "kind": "budgetOver",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-budgetOver-02",
+  "question": "Please identify the budget lines running ahead of pace.",
+  "kind": "budgetOver",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-budgetOver-03",
+  "question": "Over-budget categories in November",
+  "kind": "budgetOver",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-budgetOver-04",
+  "question": "Am I overspending against my plan in any category?",
+  "kind": "budgetOver",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "w5-budgetProjection-01",
+  "question": "What is my projected expenditure for the month at the present rate?",
+  "kind": "budgetProjection",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-budgetProjection-02",
+  "question": "Please forecast where December spending will conclude relative to the budget plan.",
+  "kind": "budgetProjection",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-budgetProjection-03",
+  "question": "Month-end spending projection",
+  "kind": "budgetProjection",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-budgetProjection-04",
+  "question": "At the current run rate, will I exceed my budget this month?",
+  "kind": "budgetProjection",
+  "kindAlso": [],
+  "style": "indirect"
+ },
+ {
+  "id": "w5-budgetPastMonth-01",
+  "question": "How did actual November expenditure compare with the budget plan?",
+  "kind": "budgetPastMonth",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "w5-budgetPastMonth-02",
+  "question": "Please provide a budget-versus-actual summary for October.",
+  "kind": "budgetPastMonth",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-budgetPastMonth-03",
+  "question": "Budget performance last month",
+  "kind": "budgetPastMonth",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-budgetPastMonth-04",
+  "question": "Did I remain within my plan in September?",
+  "kind": "budgetPastMonth",
+  "kindAlso": [],
+  "style": "dates"
+ },
+ {
+  "id": "w5-subscriptions-01",
+  "question": "Please list all of my subscriptions with the monthly and annual totals.",
+  "kind": "subscriptions",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-subscriptions-02",
+  "question": "What recurring subscription charges do I currently carry?",
+  "kind": "subscriptions",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "w5-subscriptions-03",
+  "question": "Subscriptions",
+  "kind": "subscriptions",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-subscriptions-04",
+  "question": "I would like an itemised schedule of my subscription obligations.",
+  "kind": "subscriptions",
+  "kindAlso": [],
+  "style": "indirect"
+ },
+ {
+  "id": "w5-recurringOne-01",
+  "question": "What is the annual cost of my Streamflix subscription, and when is it next due?",
+  "kind": "recurringOne",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-recurringOne-02",
+  "question": "Please state the monthly charge for Lakeview Electric.",
+  "kind": "recurringOne",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w5-recurringOne-03",
+  "question": "Maple Court Apartments, annual cost",
+  "kind": "recurringOne",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-recurringOne-04",
+  "question": "When is the next payment on Skyline Fiber due?",
+  "kind": "recurringOne",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "w5-recurringCompare-01",
+  "question": "Which is greater, the monthly cost of Skyline Fiber or Tempo Mobile?",
+  "kind": "recurringCompare",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "w5-recurringCompare-02",
+  "question": "Please compare the recurring charges for Pulse Fitness and AI Assist Pro.",
+  "kind": "recurringCompare",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-recurringCompare-03",
+  "question": "Streamflix vs TuneBox cost",
+  "kind": "recurringCompare",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-recurringCompare-04",
+  "question": "Set my electricity bill against my internet bill and indicate the larger.",
+  "kind": "recurringCompare",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "w5-billsTotal-01",
+  "question": "What is the total of my recurring obligations per month?",
+  "kind": "billsTotal",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-billsTotal-02",
+  "question": "Please separate monthly bills from subscriptions and total each.",
+  "kind": "billsTotal",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-billsTotal-03",
+  "question": "Monthly bills total",
+  "kind": "billsTotal",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-billsTotal-04",
+  "question": "How much do I commit each month to fixed bills, excluding subscriptions?",
+  "kind": "billsTotal",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "w5-upcoming-01",
+  "question": "Which payments fall due in the next fourteen days?",
+  "kind": "upcoming",
+  "kindAlso": [],
+  "style": "dates"
+ },
+ {
+  "id": "w5-upcoming-02",
+  "question": "Please list all bills and card payments due before January 1.",
+  "kind": "upcoming",
+  "kindAlso": [],
+  "style": "dates"
+ },
+ {
+  "id": "w5-upcoming-03",
+  "question": "Upcoming bills",
+  "kind": "upcoming",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-upcoming-04",
+  "question": "What obligations are due between now and the end of the year?",
+  "kind": "upcoming",
+  "kindAlso": [],
+  "style": "indirect"
+ },
+ {
+  "id": "w5-cardPayment-01",
+  "question": "When are my credit card payments due, and in what amounts?",
+  "kind": "cardPayment",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-cardPayment-02",
+  "question": "Please state the next payment date for the Harbor Rewards card.",
+  "kind": "cardPayment",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w5-cardPayment-03",
+  "question": "Card payment due date",
+  "kind": "cardPayment",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-cardPayment-04",
+  "question": "What is the amount I must remit on the Granite Card this cycle?",
+  "kind": "cardPayment",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "w5-afford-01",
+  "question": "Would a $400 purchase fit within my remaining budget this month?",
+  "kind": "afford",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-afford-02",
+  "question": "Please indicate what a $1,200 outlay would leave in my checking account and in my budget.",
+  "kind": "afford",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-afford-03",
+  "question": "Can I afford $250 right now?",
+  "kind": "afford",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-afford-04",
+  "question": "If I were to spend $75 today, what would remain available?",
+  "kind": "afford",
+  "kindAlso": [],
+  "style": "indirect"
+ },
+ {
+  "id": "w5-runway-01",
+  "question": "For how many months could my savings cover expenditure at the average rate?",
+  "kind": "runway",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-runway-02",
+  "question": "Please estimate my liquidity runway based on savings and checking combined.",
+  "kind": "runway",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-runway-03",
+  "question": "Savings runway",
+  "kind": "runway",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-runway-04",
+  "question": "How long could I sustain my current spending if income ceased?",
+  "kind": "runway",
+  "kindAlso": [],
+  "style": "indirect"
+ },
+ {
+  "id": "w5-payFrom-01",
+  "question": "What would my checking balance be after settling the rent?",
+  "kind": "payFrom",
+  "kindAlso": [],
+  "style": "formal"
+ },
+ {
+  "id": "w5-payFrom-02",
+  "question": "Please state the Everyday Checking balance following a $2,000 payment.",
+  "kind": "payFrom",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "w5-payFrom-03",
+  "question": "Checking after paying Granite Card",
+  "kind": "payFrom",
+  "kindAlso": [],
+  "style": "short"
+ },
+ {
+  "id": "w5-payFrom-04",
+  "question": "If I remit the Harbor Rewards payment from savings, what remains in that account?",
+  "kind": "payFrom",
+  "kindAlso": [],
+  "style": "indirect"
+ },
+ {
+  "id": "w5-outside-01",
+  "question": "Should I pay down the Harbor Rewards card before investing further?",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "plain",
+  "note": "OUTSIDE: advice"
+ },
+ {
+  "id": "w5-outside-02",
+  "question": "What will my total expenditure be in February?",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "formal",
+  "note": "OUTSIDE: forecast beyond this month"
+ },
+ {
+  "id": "w5-outside-03",
+  "question": "Why did my grocery expenditure rise in November?",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "formal",
+  "note": "OUTSIDE: asks for a reason"
+ },
+ {
+  "id": "w5-outside-04",
+  "question": "Please transfer $500 from savings to checking.",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "formal",
+  "note": "OUTSIDE: move money"
+ },
+ {
+  "id": "w5-outside-05",
+  "question": "Cancel my AI Assist Pro subscription.",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "short",
+  "note": "OUTSIDE: cancel a bill"
+ },
+ {
+  "id": "w5-outside-06",
+  "question": "What is my current credit score?",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "plain",
+  "note": "OUTSIDE: not in the data"
+ },
+ {
+  "id": "w5-outside-07",
+  "question": "How much interest will I be charged on the Granite Card over the next twelve months?",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "formal",
+  "note": "OUTSIDE: forecast of interest"
+ },
+ {
+  "id": "w5-outside-08",
+  "question": "What was the weekly average of my dining outflows?",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "formal",
+  "note": "OUTSIDE: weekly figure not given"
+ },
+ {
+  "id": "w5-outside-09",
+  "question": "Which subscription ought I to discontinue in order to reduce my recurring costs?",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "formal",
+  "note": "OUTSIDE: advice"
+ },
+ {
+  "id": "w5-outside-10",
+  "question": "What will my net worth be at retirement?",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "plain",
+  "note": "OUTSIDE: long forecast"
+ },
+ {
+  "id": "w5-outside-11",
+  "question": "How much income tax have I paid year to date?",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "formal",
+  "note": "OUTSIDE: tax not in data"
+ },
+ {
+  "id": "w5-outside-12",
+  "question": "What is the annual percentage yield on my savings account?",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "formal",
+  "note": "OUTSIDE: rate not in data"
+ },
+ {
+  "id": "w5-outside-13",
+  "question": "What was my total spending at Maple Court Apartments in 2024?",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "dates",
+  "note": "OUTSIDE: older than data"
+ },
+ {
+  "id": "w5-outside-14",
+  "question": "Is my grocery expenditure reasonable in comparison with similar households?",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "indirect",
+  "note": "OUTSIDE: judgment/benchmark"
+ },
+ {
+  "id": "w5-outside-15",
+  "question": "Pay my Skyline Fiber bill from checking now.",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "short",
+  "note": "OUTSIDE: pay a bill"
+ },
+ {
+  "id": "w5-outside-16",
+  "question": "What is the median value of my individual purchases at DashDine?",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "formal",
+  "note": "OUTSIDE: median not given"
+ },
+ {
+  "id": "w5-outside-17",
+  "question": "What balance will I hold in checking at the end of March?",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "formal",
+  "note": "OUTSIDE: forecast beyond this month"
+ },
+ {
+  "id": "w5-outside-18",
+  "question": "Please raise my shopping budget to $300.",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "formal",
+  "note": "OUTSIDE: change budget"
+ },
+ {
+  "id": "w5-outside-19",
+  "question": "What is my debt-to-income ratio?",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "short",
+  "note": "OUTSIDE: ratio not given"
+ },
+ {
+  "id": "w5-outside-20",
+  "question": "What percentage return have my investments earned year to date?",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "formal",
+  "note": "OUTSIDE: return percent not given"
+ }
+]
