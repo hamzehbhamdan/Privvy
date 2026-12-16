@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Typed Ask: every path, with examples</title>
+<style>
+  :root {
+    --bg: #faf9f6; --card: #ffffff; --ink: #1f1e1c; --muted: #6b6963; --line: #e4e1da;
+    --pass: #1d7a55; --pass-bg: #e3f4ec; --exit: #9a5b0b; --exit-bg: #fbefd9;
+    --miss: #a83232; --miss-bg: #fbe6e6; --model: #534ab7; --model-bg: #eeedfe; --code-bg: #e8f4ef;
+    --idle: #f1efe8; --idle-ink: #5f5e5a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1b1a18; --card: #242320; --ink: #ecebe6; --muted: #a3a199; --line: #3a3833;
+      --pass: #6fd3a6; --pass-bg: #173a2c; --exit: #f0b45a; --exit-bg: #3d2c12;
+      --miss: #f08a8a; --miss-bg: #3f1d1d; --model: #b6b0f5; --model-bg: #2c2858; --code-bg: #173329;
+      --idle: #2e2d29; --idle-ink: #c9c7bf;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 32px 24px 64px; }
+  h1 { font-size: 26px; font-weight: 600; margin: 0 0 6px; }
+  h2 { font-size: 19px; font-weight: 600; margin: 40px 0 6px; }
+  .lede { color: var(--muted); max-width: 820px; margin: 0 0 8px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); margin: 14px 0 0; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; border: 1.5px solid; }
+  .layout { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 28px; margin-top: 22px; align-items: start; }
+  @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
+  .flow { position: sticky; top: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  svg text { font-family: inherit; }
+  .node rect { fill: var(--idle); stroke: var(--line); stroke-width: 1.5; transition: fill .2s, stroke .2s; }
+  .node .t1 { fill: var(--ink); font-size: 14px; font-weight: 600; }
+  .node .t2 { fill: var(--muted); font-size: 12px; }
+  .node.model rect { fill: var(--model-bg); }
+  .node { cursor: pointer; }
+  .node.pass rect { fill: var(--pass-bg); stroke: var(--pass); stroke-width: 2.5; }
+  .node.exit rect { fill: var(--exit-bg); stroke: var(--exit); stroke-width: 2.5; }
+  .node.miss rect { fill: var(--miss-bg); stroke: var(--miss); stroke-width: 2.5; }
+  .node.dim { opacity: .35; }
+  .edge { stroke: var(--muted); stroke-width: 1.4; fill: none; opacity: .55; transition: opacity .2s, stroke .2s; }
+  .edge.on { stroke: var(--pass); opacity: 1; stroke-width: 2.4; }
+  .edge.off { stroke: var(--exit); opacity: 1; stroke-width: 2.4; }
+  .edge.dim { opacity: .15; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+  .groups { display: grid; gap: 14px; }
+  .group h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; text-transform: none; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13.5px; cursor: pointer; text-align: left; }
+  .chip:hover { border-color: var(--muted); }
+  .chip.sel { border-color: var(--ink); background: var(--card); box-shadow: 0 0 0 1px var(--ink) inset; }
+  .chip .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
+  .trace { margin-top: 18px; }
+  .q { font-size: 18px; font-weight: 600; margin: 0 0 12px; }
+  .step { display: grid; grid-template-columns: 26px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .step:first-of-type { border-top: 0; }
+  .mark { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; margin-top: 1px; }
+  .mark.pass { background: var(--pass-bg); color: var(--pass); }
+  .mark.exit { background: var(--exit-bg); color: var(--exit); }
+  .mark.miss { background: var(--miss-bg); color: var(--miss); }
+  .step b { font-weight: 600; }
+  .step .what { color: var(--muted); font-size: 14px; }
+  .reply { margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); font-size: 14.5px; white-space: pre-wrap; }
+  .tap { display: inline-block; margin: 8px 8px 0 0; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--model); color: var(--model); font-size: 13px; }
+  .note { margin-top: 8px; font-size: 13.5px; color: var(--miss); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; margin-top: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .card h3 { margin: 0 0 2px; font-size: 16px; font-weight: 600; }
+  .card .sub { color: var(--muted); font-size: 13px; margin-bottom: 10px; }
+  .ex { border-left: 3px solid; padding: 6px 0 6px 12px; margin: 10px 0 0; border-radius: 0; }
+  .ex.pass { border-color: var(--pass); }
+  .ex.exit { border-color: var(--exit); }
+  .ex.miss { border-color: var(--miss); }
+  .ex .lab { font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+  .ex.pass .lab { color: var(--pass); } .ex.exit .lab { color: var(--exit); } .ex.miss .lab { color: var(--miss); }
+  .ex .qq { font-weight: 600; font-size: 14px; }
+  .ex .rr { color: var(--muted); font-size: 13.5px; }
+  .ex a { color: inherit; cursor: pointer; text-decoration: underline dotted; }
+  footer { margin-top: 40px; color: var(--muted); font-size: 13px; }
+  code { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>What happens when you type a question</h1>
+  <p class="lede">Every question goes down the same six steps. At each one it either carries on or leaves with a different reply.
+    Pick an example to light up its path. All of the examples are real: they were run through the app's own code
+    (the combined build, with the v7 classifier) on the made-up demo data, where today is December 10.
+    Apple Intelligence isn't asked at any step.</p>
+  <div class="legend">
+    <span><i class="sw" style="background:var(--pass-bg);border-color:var(--pass)"></i>Passed this step</span>
+    <span><i class="sw" style="background:var(--exit-bg);border-color:var(--exit)"></i>Left here, on purpose</span>
+    <span><i class="sw" style="background:var(--miss-bg);border-color:var(--miss)"></i>A real mistake</span>
+    <span><i class="sw" style="background:var(--model-bg);border-color:var(--model)"></i>The only trained model; every other step is plain code</span>
+  </div>
+
+  <div class="layout">
+    <div class="flow">
+      <svg id="flow" viewBox="0 0 540 610" width="100%" role="img" aria-label="The six steps of typed Ask with the exits at each step">
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </marker>
+        </defs>
+        <g id="edges"></g>
+        <g id="nodes"></g>
+      </svg>
+    </div>
+
+    <div>
+      <div class="panel">
+        <div class="groups" id="groups"></div>
+        <div class="trace" id="trace"></div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Each step, pass and fail</h2>
+  <p class="lede">The same examples, sorted by step. Click a question to trace it above.</p>
+  <div class="grid" id="cards"></div>
+
+  <footer>
+    Made from <code>tools/ask-eval/explain/examples.json</code>, run with
+    <code>ask-eval versions --questions examples.json --model-dir Money/AI/TypedAskModel --no-apple</code>
+    on branch <code>claude/ask-final-run</code>. Results are in <code>examples-out.jsonl</code>.
+    The "did you mean" sentences are described, not quoted: the app fills them in on screen.
+  </footer>
+</main>
+
+<script>
+const N = {
+  clean:   { x: 20,  y: 20,  w: 260, t: 'Clean up the words',   s: 'Fix typos, spot small talk' },
+  classify:{ x: 20,  y: 118, w: 260, t: 'Type classifier',      s: 'Picks 1 of 36 types + a score', model: true },
+  sure:    { x: 20,  y: 216, w: 260, t: 'Sure enough?',          s: 'Score at least 0.80' },
+  details: { x: 20,  y: 314, w: 260, t: 'Read the details',      s: 'Dates, stores, accounts, amounts' },
+  answer:  { x: 20,  y: 412, w: 260, t: 'Work out the answer',   s: 'Plain code over your data' },
+  show:    { x: 20,  y: 510, w: 260, t: 'Show the answer',       s: 'With the exact figures' },
+  xreply:  { x: 330, y: 20,  w: 190, t: 'Fixed reply',           s: 'Small talk, out of scope' },
+  xnone:   { x: 330, y: 118, w: 190, t: 'None of the 36',        s: 'Says so, offers others' },
+  xdym:    { x: 330, y: 216, w: 190, t: 'Did you mean...?',      s: 'One tap, no figure yet' },
+  xblank:  { x: 330, y: 314, w: 190, t: 'Detail missing',        s: 'A blank to fill by tap' },
+  xback:   { x: 330, y: 412, w: 190, t: 'Asks back',             s: 'Choices to tap' },
+};
+const H = 62;
+const MAIN = ['clean', 'classify', 'sure', 'details', 'answer', 'show'];
+const SIDE = { clean: 'xreply', classify: 'xnone', sure: 'xdym', details: 'xblank', answer: 'xback' };
+
+const STEPNAME = { clean: 'Clean up the words', classify: 'Type classifier', sure: 'Sure enough?', details: 'Read the details',
+  answer: 'Work out the answer', show: 'Show the answer' };
+
+// Each example: the question, where it ends, and what happened at each step it reached (real outputs).
+const NONE_REPLY = 'I can’t answer that yet. You can ask things like … (a few questions to tap)';
+const EX = [
+  { q: 'how much is in my chekcing acount', end: 'show', steps: [
+    ['clean', 'pass', 'Typos read as “checking account”.'],
+    ['classify', 'pass', 'Balance, score 0.99.'],
+    ['sure', 'pass', '0.99 is over 0.80.'],
+    ['details', 'pass', 'Account: Checking.'],
+    ['answer', 'pass', 'Looked up the checking balance.'],
+    ['show', 'pass', 'Shown.', 'Checking: $14,148.96.']] },
+  { q: 'hey, how are you?', end: 'xreply', steps: [
+    ['clean', 'exit', 'Small talk, caught before any model runs.', 'Doing well, thanks for asking. What would you like to know about your money?']] },
+  { q: 'is the stock market going up tomorrow?', end: 'xreply', steps: [
+    ['clean', 'exit', 'Out of scope: market news.', 'I don’t have market prices or news. I can tell you what your own investment accounts hold.']] },
+  { q: 'what’s my credit score?', end: 'xreply', steps: [
+    ['clean', 'exit', 'Out of scope: the app has no credit report.', 'I don’t have your credit score. Finances sees your accounts’ balances and transactions, not your credit report.']] },
+  { q: 'how much did I spend at Fieldstone Foods last month?', end: 'show', steps: [
+    ['clean', 'pass', 'Nothing to fix.'],
+    ['classify', 'pass', 'Spending on one thing, score 0.98.'],
+    ['sure', 'pass', '0.98 is over 0.80.'],
+    ['details', 'pass', 'Period: November. Store: Fieldstone Foods.'],
+    ['answer', 'pass', 'Added up the November purchases there.'],
+    ['show', 'pass', 'Shown.', 'You spent $535.93 at Fieldstone Foods in November, across 7 purchases.']] },
+  { q: 'should I pay off my card or invest the money?', end: 'xnone', steps: [
+    ['clean', 'pass', 'Not small talk.'],
+    ['classify', 'exit', 'None of the 36, score 1.00. It’s asking for advice.', NONE_REPLY]] },
+  { q: 'how much would I save if I cancelled Streamflix for a year?', end: 'xnone', steps: [
+    ['clean', 'pass', 'Not small talk.'],
+    ['classify', 'exit', 'None of the 36, score 0.95. A what-if: no type works those out yet (it’s on the list of new types).', NONE_REPLY]] },
+  { q: 'why did I spend so much in November?', end: 'xnone', miss: true, steps: [
+    ['clean', 'pass', 'Not small talk.'],
+    ['classify', 'miss', 'None of the 36, score 1.00.', NONE_REPLY,
+     'A real gap: the app can now answer “why” questions with the category breakdown and a note that it can’t tell why, but this wording never reaches that answer.']] },
+  { q: 'how much did I spend on dining since June?', end: 'show', steps: [
+    ['clean', 'pass', 'Nothing to fix.'],
+    ['classify', 'pass', 'Spending on one thing, score 0.85.'],
+    ['sure', 'pass', '0.85 is just over 0.80.'],
+    ['details', 'pass', 'Period: since June 1. Category: Drinks & dining.'],
+    ['answer', 'pass', 'Added up dining from June 1 to today.'],
+    ['show', 'pass', 'Shown.', 'You spent $3,721.68 on Drinks & dining since Jun 1, across 203 purchases.']] },
+  { q: 'money stuff lately?', end: 'xdym', steps: [
+    ['clean', 'pass', 'Nothing to fix.'],
+    ['classify', 'pass', 'Best guess: spending on one thing, score 0.70.'],
+    ['sure', 'exit', '0.70 is under 0.80, so no figure is shown.', 'Offers “How much did I spend on ___?” as a sentence to tap, with the blanks to fill.']] },
+  { q: 'the coffee place, how much', end: 'xdym', steps: [
+    ['clean', 'pass', 'Nothing to fix.'],
+    ['classify', 'pass', 'Best guess: spending on one thing, score 0.49.'],
+    ['sure', 'exit', '0.49 is well under 0.80.', 'Offers the spending question as a sentence to tap; no figure until you confirm.']] },
+  { q: 'how much did I spend at the hardware place in march', end: 'xblank', steps: [
+    ['clean', 'pass', 'Nothing to fix.'],
+    ['classify', 'pass', 'Spending on one thing, score 0.94.'],
+    ['sure', 'pass', '0.94 is over 0.80.'],
+    ['details', 'exit', 'Period: March. But “the hardware place” isn’t a store in your data.', 'Offers the sentence with a blank for the store, to pick from your own list.']] },
+  { q: 'groceries vs before', end: 'xblank', steps: [
+    ['clean', 'pass', 'Nothing to fix.'],
+    ['classify', 'pass', 'A spending comparison, score 0.97.'],
+    ['sure', 'pass', '0.97 is over 0.80.'],
+    ['details', 'exit', 'Groceries read; “before” gives no period to compare with.', 'Offers the comparison with a blank for what to compare against.']] },
+  { q: 'was december my most expensive month?', end: 'xback', steps: [
+    ['clean', 'pass', 'Nothing to fix.'],
+    ['classify', 'pass', 'Rank my months, score 0.85.'],
+    ['sure', 'pass', '0.85 is over 0.80.'],
+    ['details', 'pass', 'December named.'],
+    ['answer', 'exit', 'December has only 10 days so far, which changes the ranking. So it asks.',
+     'December has only 10 days of spending so far. Rank it with the full months?', null, ['Leave December out', 'Include December so far']]] },
+  { q: 'can I afford a $400 purchase this month?', end: 'show', steps: [
+    ['clean', 'pass', 'Nothing to fix.'],
+    ['classify', 'pass', 'Afford, score 1.00.'],
+    ['sure', 'pass', '1.00 is over 0.80.'],
+    ['details', 'pass', 'Amount: $400.'],
+    ['answer', 'pass', 'Budget left this month, and checking, each less $400.'],
+    ['show', 'pass', 'Shown.', 'This month you have $787.72 left to spend in your budget. A $400.00 purchase would leave $387.72. Checking has $14,148.96; it would leave $13,748.96 there.']] },
+  { q: 'what bills are due before christmas?', end: 'show', steps: [
+    ['clean', 'pass', 'Nothing to fix.'],
+    ['classify', 'pass', 'Upcoming bills, score 1.00.'],
+    ['sure', 'pass', '1.00 is over 0.80.'],
+    ['details', 'pass', '“Before christmas” read as through Dec 24.'],
+    ['answer', 'pass', 'Listed what’s due by then.'],
+    ['show', 'pass', 'Shown.', '$140.99 is due before Christmas (through Dec 24): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22.']] },
+  { q: 'top 3 places I spent at in november', end: 'show', steps: [
+    ['clean', 'pass', 'Nothing to fix.'],
+    ['classify', 'pass', 'Top places, score 1.00.'],
+    ['sure', 'pass', '1.00 is over 0.80.'],
+    ['details', 'pass', 'Count: 3. Period: November.'],
+    ['answer', 'pass', 'Ranked November’s stores.'],
+    ['show', 'pass', 'Shown.', 'Your top 3 places in November: Maple Court Apartments $1,850.00 (1 purchase), Fieldstone Foods $535.93 (7 purchases), Greenleaf Market $383.75 (5 purchases).']] },
+  { q: 'how has my net worth changed over the last 6 months?', end: 'show', steps: [
+    ['clean', 'pass', 'Nothing to fix.'],
+    ['classify', 'pass', 'Net worth change, score 1.00.'],
+    ['sure', 'pass', '1.00 is over 0.80.'],
+    ['details', 'pass', 'Span: 6 months.'],
+    ['answer', 'pass', 'Net worth 6 months ago and now.'],
+    ['show', 'pass', 'Shown.', 'Over the last 6 months your net worth went up $21,266.24, from $86,154.77 to $107,421.01. Investment values through Dec 9 are estimates.']] },
+  { q: 'how much did i blow on food n stuff this wk', end: 'show', miss: true, steps: [
+    ['clean', 'pass', 'Slang read (“wk”, “n”).'],
+    ['classify', 'pass', 'Spending on one thing, score 0.88. The right type.'],
+    ['sure', 'pass', '0.88 is over 0.80.'],
+    ['details', 'miss', 'Read groceries and dining, but missed “this wk”.'],
+    ['answer', 'miss', 'Answered groceries only, for this month and this year.'],
+    ['show', 'miss', 'Shown, but not what was asked.', 'You spent $145.83 on Groceries this month and $8,042.44 this year (103 purchases).',
+     'A real mistake: the type was right but the details weren’t. This is the kind of miss the final run measures, by checking every figure.']] },
+];
+
+const svg = document.getElementById('flow');
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; }
+const edges = {};
+const eg = document.getElementById('edges'), ng = document.getElementById('nodes');
+for (let i = 0; i < MAIN.length - 1; i++) {
+  const a = N[MAIN[i]], b = N[MAIN[i + 1]], x = a.x + a.w / 2;
+  edges[MAIN[i] + '>' + MAIN[i + 1]] = el('line', { x1: x, y1: a.y + H, x2: x, y2: b.y - 4, class: 'edge', 'marker-end': 'url(#ah)' }, eg);
+}
+for (const [m, s] of Object.entries(SIDE)) {
+  const a = N[m], b = N[s], y = a.y + H / 2;
+  edges[m + '>' + s] = el('line', { x1: a.x + a.w, y1: y, x2: b.x - 4, y2: y, class: 'edge', 'marker-end': 'url(#ah)' }, eg);
+}
+const nodes = {};
+for (const [id, n] of Object.entries(N)) {
+  const g = el('g', { class: 'node' + (n.model ? ' model' : ''), 'data-id': id, tabindex: 0 }, ng);
+  el('rect', { x: n.x, y: n.y, width: n.w, height: H, rx: 10 }, g);
+  const t1 = el('text', { x: n.x + n.w / 2, y: n.y + 25, 'text-anchor': 'middle', class: 't1' }, g); t1.textContent = n.t;
+  const t2 = el('text', { x: n.x + n.w / 2, y: n.y + 45, 'text-anchor': 'middle', class: 't2' }, g); t2.textContent = n.s;
+  g.addEventListener('click', () => { const c = document.getElementById('card-' + (MAIN.includes(id) ? id : Object.keys(SIDE).find(k => SIDE[k] === id))); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  nodes[id] = g;
+}
+
+function light(ex) {
+  for (const g of Object.values(nodes)) g.setAttribute('class', g.getAttribute('class').replace(/ (pass|exit|miss|dim)/g, '') + ' dim');
+  for (const e of Object.values(edges)) e.setAttribute('class', 'edge dim');
+  const set = (id, st) => { const g = nodes[id]; g.setAttribute('class', g.getAttribute('class').replace(/ (pass|exit|miss|dim)/g, '') + ' ' + st); };
+  ex.steps.forEach(([node, st], i) => {
+    if (st === 'exit') { set(node, 'exit'); set(SIDE[node], 'exit'); edges[node + '>' + SIDE[node]].setAttribute('class', 'edge off'); }
+    else {
+      set(node, st);
+      if (st === 'miss' && SIDE[node] === ex.end) { set(SIDE[node], 'miss'); edges[node + '>' + SIDE[node]].setAttribute('class', 'edge off'); }
+    }
+    const next = ex.steps[i + 1];
+    if (next) edges[node + '>' + next[0]].setAttribute('class', 'edge on');
+  });
+}
+
+const MARK = { pass: '✓', exit: '→', miss: '✕' };
+function trace(ex) {
+  const t = document.getElementById('trace');
+  t.innerHTML = '';
+  const q = document.createElement('div'); q.className = 'q'; q.textContent = '“' + ex.q + '”'; t.appendChild(q);
+  for (const [node, st, what, reply, note, taps] of ex.steps) {
+    const s = document.createElement('div'); s.className = 'step';
+    const m = document.createElement('div'); m.className = 'mark ' + st; m.textContent = MARK[st]; s.appendChild(m);
+    const body = document.createElement('div');
+    const head = document.createElement('div');
+    const b = document.createElement('b'); b.textContent = STEPNAME[node];
+    head.appendChild(b);
+    if (st === 'exit' || (st === 'miss' && SIDE[node] === ex.end)) head.appendChild(document.createTextNode(' → ' + N[SIDE[node]].t));
+    body.appendChild(head);
+    const w = document.createElement('div'); w.className = 'what'; w.textContent = what; body.appendChild(w);
+    if (reply) { const r = document.createElement('div'); r.className = 'reply'; r.textContent = reply; body.appendChild(r); }
+    if (taps) for (const x of taps) { const p = document.createElement('span'); p.className = 'tap'; p.textContent = x; body.appendChild(p); }
+    if (note) { const n = document.createElement('div'); n.className = 'note'; n.textContent = note; body.appendChild(n); }
+    s.appendChild(body); t.appendChild(s);
+  }
+}
+
+const GROUPS = [
+  ['Answered', e => e.end === 'show' && !e.miss, 'pass'],
+  ['Left on purpose', e => e.end !== 'show' && !e.miss, 'exit'],
+  ['Real mistakes', e => e.miss, 'miss'],
+];
+const chips = [];
+function pick(i) {
+  chips.forEach((c, j) => c.classList.toggle('sel', j === i));
+  light(EX[i]); trace(EX[i]);
+}
+const gr = document.getElementById('groups');
+for (const [name, f, col] of GROUPS) {
+  const d = document.createElement('div'); d.className = 'group';
+  const h = document.createElement('h3'); h.textContent = name; d.appendChild(h);
+  const c = document.createElement('div'); c.className = 'chips';
+  EX.forEach((e, i) => { if (!f(e)) return;
+    const b = document.createElement('button'); b.className = 'chip';
+    const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = 'var(--' + col + ')';
+    b.appendChild(dot); b.appendChild(document.createTextNode(e.q));
+    b.addEventListener('click', () => pick(i)); chips[i] = b; c.appendChild(b); });
+  d.appendChild(c); gr.appendChild(d);
+}
+
+// Cards: per step, examples that passed it and examples that left or went wrong there.
+const cards = document.getElementById('cards');
+const ABOUT = {
+  clean: 'Typos and slang are read as the words the app knows. Hellos, thanks, and questions about things the app can’t see (credit score, markets, taxes, the weather) get a short fixed reply here, before any model runs.',
+  classify: 'Three small on-device models each score the 36 question types, and their scores are combined. “None” is one of the choices: advice, opinions, what-ifs and reasons why land there.',
+  sure: 'Only a combined score of 0.80 or more gets a straight answer. Below that, the app offers the question as a sentence to tap instead of guessing.',
+  details: 'Plain code reads dates (“since June”, “before christmas”, “sept”), stores, categories, accounts and amounts. Anything it can’t find in your data becomes a blank you fill from your own list.',
+  answer: 'Plain code works out the figures from your transactions and balances, so they’re exact. If the words left something open that would change the answer, it asks back with choices.',
+  show: 'The answer with its figures. A wrong answer at this point means a step above misread the question; the final test checks every figure to catch these.',
+};
+for (const id of MAIN) {
+  const card = document.createElement('div'); card.className = 'card'; card.id = 'card-' + id;
+  const h = document.createElement('h3'); h.textContent = (MAIN.indexOf(id) + 1) + '. ' + STEPNAME[id]; card.appendChild(h);
+  const sub = document.createElement('div'); sub.className = 'sub'; sub.textContent = ABOUT[id]; card.appendChild(sub);
+  const rows = [];
+  EX.forEach((e, i) => { const s = e.steps.find(x => x[0] === id); if (s) rows.push([s, e, i]); });
+  const order = { exit: 1, miss: 2, pass: 0 };
+  const passes = rows.filter(r => r[0][1] === 'pass').slice(0, 2);
+  const fails = rows.filter(r => r[0][1] !== 'pass');
+  for (const [s, e, i] of [...passes, ...fails].sort((a, b) => order[a[0][1]] - order[b[0][1]])) {
+    const st = s[1];
+    const ex = document.createElement('div'); ex.className = 'ex ' + st;
+    const lab = document.createElement('div'); lab.className = 'lab';
+    lab.textContent = st === 'pass' ? 'PASSES' : st === 'exit' ? 'LEAVES: ' + N[SIDE[id]].t.toUpperCase() : 'GOES WRONG';
+    const qq = document.createElement('div'); qq.className = 'qq';
+    const a = document.createElement('a'); a.textContent = '“' + e.q + '”';
+    a.addEventListener('click', () => { pick(i); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    qq.appendChild(a);
+    const rr = document.createElement('div'); rr.className = 'rr'; rr.textContent = s[2] + (s[3] && st !== 'pass' ? ' “' + s[3] + '”' : '');
+    ex.append(lab, qq, rr); card.appendChild(ex);
+  }
+  cards.appendChild(card);
+}
+pick(0);
+</script>
+</body>
+</html>
