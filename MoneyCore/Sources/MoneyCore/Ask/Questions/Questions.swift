@@ -97,6 +97,8 @@ public struct Questions: Sendable {
             }
         }
         if need.contains(.amount) || kind.id == "payFrom" { r.amount = k.amount(q) }
+        // An amount paid out of an account, said without "$" ("if I pay 2000 from savings", "after a 3k payment").
+        if kind.id == "payFrom", r.amount == nil { r.amount = k.paidAmount(q) }
         if need.contains(.monthPair) {
             let m = k.monthsNamed(q)
             if m.count >= 2 { r.months = [m[0], m[1]] } else if let one = m.first { r.months = [one, one.previous] }
@@ -127,7 +129,22 @@ public struct Questions: Sendable {
             r.cards = k.accountsNamed(q).filter { $0.kind == .credit }.map(\.name)
             r.together = k.has(q, "together", "combined", "both", "total")
             let cardsNamed = r.accounts.contains { $0.kind == "card" || $0.kind == "cards" }
-            r.cardPaymentsOnly = cardsNamed && k.has(q, "payment", "card bill")
+            // Paying a card is paying what's due on it (the statement), unless the words say its whole balance.
+            r.cardPaymentsOnly = cardsNamed && !Self.wholeBalance(q, k)
+        case "topStores":
+            r.count = placesCount(q)
+            // A category named: the places in it ("where do I spend the most on groceries"). Not one said beside places
+            // of every kind ("the shops and restaurants I go to"): that's all of them.
+            let n = Self.everyKindOfPlace(q, k) ? (things: [Thing](), loose: [CategoryID]()) : k.thingsNamed(q)
+            r.things = n.things.filter { if case .category = $0 { return true } else { return false } }
+            r.loose = n.loose.filter { id in r.things.contains(.category(id)) }
+        case "monthRank":
+            r.overMonths = k.monthsSpan(q).map { $0 } ?? (k.has(q, "past year", "past 12 months", "last 12 months", "twelve months") ? 12 : nil)
+            if r.overMonths == nil { r.period = rankPeriod(q) }
+            r.withThisMonth = includesThisMonth(q) ?? false
+        case "budgetLeft":
+            // A purchase to take off what's left ("if I spend $85 on a basket").
+            if let a = k.amount(q), k.has(q, "if i", "after", "spend", "buy", "purchase", "pay for", "get a", "cost") { r.amount = a }
         case "spendByCategory":
             // No period: where the money goes, so this year rather than ten days of this month; "a month" is this month.
             if r.period == nil {
@@ -149,6 +166,78 @@ public struct Questions: Sendable {
            let w = ["essentials", "essential", "needs", "wants", "necessities", "discretionary", "fixed costs", "fun money"].first(where: { k.has(q, $0) }) {
             r.notes.append("I can't tell which spending counts as \(w); here it is by category.")
         }
+        // "Why was my spending so high in September": no reason, but where it went.
+        if Self.spendingWhy.contains(kind.id), k.spendingWhyAsked(q) {
+            r.notes.append("I can't tell why; here's where the money went.")
+        }
+    }
+
+    /// The spending kinds that answer "why was my spending so high" with where the money went.
+    static let spendingWhy: Set<String> = ["spendTotal", "spendByCategory", "spendOn", "monthCompare", "topStores"]
+
+    /// The words say a card's whole balance, not the payment due on it.
+    static func wholeBalance(_ q: String, _ k: QuestionWords) -> Bool {
+        k.has(q, "pay off", "payoff", "paid off", "pay it off", "pay them off", "in full", "whole balance", "full balance",
+              "entire balance", "total balance", "everything i owe", "all i owe", "what i owe", "the balance", "balances")
+    }
+
+    /// How many places a question asks for ("top 3", "my ten biggest merchants"), from 1 to 20. Nil: none named (5).
+    /// "shops and restaurants", "stores or restaurants": a kind of place said beside places of every kind.
+    static func everyKindOfPlace(_ q: String, _ k: QuestionWords) -> Bool {
+        let places = #"(?:shops|stores|places|merchants|businesses|vendors|spots)"#
+        let kind = #"(?:restaurants|bars|cafes|coffee shops|grocery stores|supermarkets)"#
+        let l = k.lower(q)
+        return l.range(of: #"\b"# + places + #"\s+(?:and|or|&)\s+(?:\w+\s+)?"# + kind + #"\b"#, options: .regularExpression) != nil
+            || l.range(of: #"\b"# + kind + #"\s+(?:and|or|&)\s+(?:\w+\s+)?"# + places + #"\b"#, options: .regularExpression) != nil
+    }
+
+    func placesCount(_ q: String) -> Int? {
+        let l = k.lower(q)
+        let words = ["one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
+                     "ten": 10, "twelve": 12, "fifteen": 15, "twenty": 20]
+        let n = #"(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty)"#
+        let patterns = [#"\btop\s+"# + n + #"\b"#,
+                        #"\b"# + n + #"\s+(?:biggest|largest|top|highest|most|main|favou?rite)\b"#,
+                        #"\b"# + n + #"\s+(?:places|stores|shops|merchants|payees|restaurants|businesses|vendors|spots)\b"#]
+        for p in patterns {
+            guard let re = try? NSRegularExpression(pattern: p), let m = re.firstMatch(in: l, range: NSRange(l.startIndex..., in: l)),
+                  let r = Range(m.range(at: 1), in: l) else { continue }
+            let w = String(l[r])
+            if let v = Int(w) ?? words[w], (1...20).contains(v) { return v == 5 ? nil : v }
+        }
+        return nil
+    }
+
+    /// The months a ranking names, when not this year's: another year ("in 2025", "last year"), the months since one
+    /// ("since June") or between two ("between January and June"). Nil: this year's full months.
+    func rankPeriod(_ q: String) -> Period? {
+        let named = k.monthsNamed(q)
+        if named.count >= 2, k.has(q, "between", "from", " to ", "through", " thru ", " till ", " until ") {
+            let a = min(named[0], named[1]), b = max(named[0], named[1])
+            guard a < b, a.firstDay <= today else { return nil }
+            func name(_ m: MonthKey) -> String { m.year == today.year ? k.monthName(m) : "\(k.monthName(m)) \(m.year)" }
+            return Period(range: DayRange(a.firstDay, min(b.lastDay, today)), words: "from \(name(a)) to \(name(b))")
+        }
+        guard let p = k.periodNamed(q) else { return nil }
+        let start = p.range.start, y = start.year
+        if y < today.year, start == DayKey(y, 1, 1), p.range.end == DayKey(y, 12, 31) { return p }
+        // Since a month: from its first day up to today.
+        if p.range.end == today, start.day == 1, start < today.monthKey.firstDay, start != DayKey(today.year, 1, 1) {
+            return Period(range: p.range, words: "since \(k.monthName(start.monthKey))" + (y == today.year ? "" : " \(y)"))
+        }
+        return nil
+    }
+
+    /// Whether a ranking of months takes this month so far too: true when the words say so ("including this month"),
+    /// false when they leave it out ("full months only"), nil when they don't say.
+    func includesThisMonth(_ q: String) -> Bool? {
+        let name = k.monthName(today.monthKey).lowercased()
+        let it = ["this month", name, "the current month", "this one"]
+        if k.has(q, "full months", "complete months", "finished months", "leave out", "leaving out", "excluding", "exclude",
+                 "without", "not counting", "except", "before this month", "before \(name)") { return false }
+        for w in it where k.has(q, "including \(w)", "include \(w)", "with \(w)", "counting \(w)", "and \(w)", "plus \(w)",
+                                 "\(w) too", "\(w) included", "\(w) so far") { return true }
+        return nil
     }
 
     // MARK: Fitting and declining
@@ -379,17 +468,30 @@ public struct Questions: Sendable {
         return out
     }
 
+    /// Days ahead, today first: `ins.upcoming(days: n)` runs from today through `today + n - 1`.
     func window(_ q: String) -> Int? {
         let l = " " + k.lower(q) + " "
         let has = { (w: String...) in w.contains { l.contains($0) } }
         if has("tomorrow", "tmrw", "tmr ") { return 1 }
+        // A named day: "before christmas" runs through the day before it, "by friday" or "until the 15th" through it.
+        if let re = try? NSRegularExpression(pattern: #"\b(before|by|until|till|til|thru|through|up to|ahead of|prior to)\s+("#
+                                             + NamedDays.pattern + #")(?=[\s.?!,]|$)"#),
+           let m = re.firstMatch(in: l, range: NSRange(l.startIndex..., in: l)),
+           let w = Range(m.range(at: 1), in: l), let d = Range(m.range(at: 2), in: l),
+           let day = NamedDays.day(String(l[d]), today: today, ahead: true) {
+            // The end of a month or year is said as a day the window takes in, whatever the word before it.
+            let through = !["before", "ahead of", "prior to"].contains(String(l[w])) || l[d].contains("end of")
+            let n = day.days(since: today) + (through ? 1 : 0)
+            if n >= 1 { return n }
+        }
         if has("before payday", "before my paycheck", "before i get paid"), let pay = k.nextPaycheck { return max(1, pay.day.days(since: today)) }
         if has("2 weeks", "two weeks", "14 days", "fortnight") { return 14 }
         if has("3 weeks", "three weeks", "21 days") { return 21 }
         if has("week", "7 days", "seven days") { return 7 }
         if has("60 days", "2 months", "two months") { return 60 }
-        if has("end of the year", "end of year", "rest of the year", "new year", "year end", "year-end") { return DayKey(today.year, 12, 31).days(since: today) }
-        if has("end of the month", "end of month", "rest of the month", "this month") { return today.monthKey.lastDay.days(since: today) }
+        // Through the last day: `upcoming(days:)` counts today as the first of the days.
+        if has("end of the year", "end of year", "rest of the year", "new year", "year end", "year-end") { return DayKey(today.year, 12, 31).days(since: today) + 1 }
+        if has("end of the month", "end of month", "rest of the month", "this month") { return restOfMonth() }
         if has("30 days", "month") { return 30 }
         return nil
     }

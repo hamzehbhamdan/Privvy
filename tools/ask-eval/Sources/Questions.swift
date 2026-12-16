@@ -107,7 +107,10 @@ enum QuestionFile {
 /// `subs.yearly`; `sub:<merchant>` (its usual amount); `upcoming:<days>` (payments due); `invest.total`, `invest.top`,
 /// `invest.change30`; `cashflow.avgLeft:<months>`, `cashflow.in:<months>`, `cashflow.spent:<months>`,
 /// `cashflow.avgSpent:<months>` (average over the last N full months); `nw.low:<1M|6M|1Y>` beside `nw.start` and `nw.high`; `x12:<key>`
-/// `diff:<key>|<key>` and `sum:<key>+<key>` for the arithmetic Ollama's calculate does.
+/// `diff:<key>|<key>` and `sum:<key>+<key>` for the arithmetic Ollama's calculate does; `amt:<dollars>`, an amount the
+/// question names ("if I spend $85": `diff:budget.free:this_month|amt:85`); `storeCat:<merchant>:<category id>:P`, a
+/// place's spending in one category (the top places for groceries); `avgIncomeType:<income category id>:<months>`, one
+/// kind of income averaged over the last N full months (interest apart from pay).
 struct Expected {
     let ins: Insights
     var today: DayKey { ins.today }
@@ -164,6 +167,21 @@ struct Expected {
             let k = MerchantMatch.key(parts[1])
             return s.spending(on: .phrase(k), in: try period(parts[2]),
                               merchants: Set(s.merchantCandidates(in: nil).filter { MerchantMatch.key($0.name) == k }.map(\.key))).cents
+        case "amt":
+            guard let d = Decimal(string: parts[1]) else { throw Failure.unknown(key) }
+            return NSDecimalNumber(decimal: d * 100).int64Value
+        case "storeCat":
+            // The place's purchases in the category alone, grouped as the top places answer groups them.
+            let k = MerchantMatch.key(parts[1])
+            let keys = Set(s.merchantCandidates(in: nil).filter { MerchantMatch.key($0.name) == k }.map(\.key))
+            return s.spendingRows(on: .category(CategoryID(rawValue: parts[2])), in: try period(parts[3]))
+                .filter { keys.contains(MerchantNormalizer.normalize($0.txn)) }.reduce(Cents(0)) { $0 + $1.txn.amountCents }
+        case "avgIncomeType":
+            guard let n = Int(parts[2]) else { throw Failure.unknown(key) }
+            let months = (1...n).map { today.monthKey.adding(months: -$0) }
+            return months.reduce(Cents(0)) { sum, m in
+                sum + (s.income(range: DayRange(m.firstDay, m.lastDay)).first { $0.categoryID.rawValue == parts[1] }?.cents ?? 0)
+            } / Cents(n)
         case "income": return s.cashFlow(range: try period(parts[1])).income
         case "incomeType":
             return s.income(range: try period(parts[2])).first { $0.categoryID.rawValue == parts[1] }?.cents ?? 0

@@ -144,8 +144,16 @@ extension Questions {
 
         case "budgetLeft":
             let sm = ins.budget(month: today.monthKey).summary
-            let t = "This month's plan is \(money(sm.planTotalCents)). You've spent \(money(sm.spentCents)), and \(money(sm.freeToSpendCents)) is left to spend after \(money(sm.billsDueCents)) of bills still due."
-            return done("This month's budget: plan, spent so far and left to spend", t, [sm.planTotalCents, sm.spentCents, sm.freeToSpendCents, sm.billsDueCents])
+            var t = "This month's plan is \(money(sm.planTotalCents)). You've spent \(money(sm.spentCents)), and \(money(sm.freeToSpendCents)) is left to spend after \(money(sm.billsDueCents)) of bills still due."
+            var figs = [sm.planTotalCents, sm.spentCents, sm.freeToSpendCents, sm.billsDueCents]
+            // A purchase to take off what's left ("if I spend $85 on a basket").
+            if let amt = d.amount {
+                let after = sm.freeToSpendCents - amt
+                t += after >= 0 ? " Spending \(money(amt)) would leave \(money(after))." : " Spending \(money(amt)) would be \(money(-after)) more than that."
+                figs += [amt, abs(after)]
+                return done("This month's budget left to spend, after spending \(money(amt))", t, figs)
+            }
+            return done("This month's budget: plan, spent so far and left to spend", t, figs)
 
         case "budgetCategory":
             guard case .category(let id) = d.things.first else { return nil }
@@ -180,20 +188,38 @@ extension Questions {
 
         case "budgetPastMonth":
             guard let m = d.month, m < today.monthKey else { return nil }
-            let sm = ins.budget(month: m).summary
+            let b = ins.budget(month: m)
+            let sm = b.summary
             let d0 = sm.spentCents - sm.planTotalCents
-            let t = "In \(k.monthName(m)) you spent \(money(sm.spentCents)) against a \(money(sm.planTotalCents)) plan: \(money(abs(d0))) \(d0 > 0 ? "over" : "under")."
-            return done("\(k.monthName(m))'s spending against its budget", t, [sm.spentCents, sm.planTotalCents, abs(d0)])
+            var t = "In \(k.monthName(m)) you spent \(money(sm.spentCents)) against a \(money(sm.planTotalCents)) plan: \(money(abs(d0))) \(d0 > 0 ? "over" : "under")."
+            // Every category that went over, with what it spent and its budget.
+            let over = b.lines.filter { $0.spentCents > $0.targetCents }
+            t += over.isEmpty ? " No category went over its budget."
+                : " Over budget: " + over.map { "\(ins.category($0.category).name) (\(money($0.spentCents)) spent of \(money($0.targetCents)))" }.joined(separator: ", ") + "."
+            return done("\(k.monthName(m))'s spending against its budget", t, [sm.spentCents, sm.planTotalCents, abs(d0)] + over.flatMap { [$0.spentCents, $0.targetCents] })
 
         case "subscriptions":
             let subs = k.activeOut.filter(\.isSubscription)
-            // Each at its monthly amount, so the list adds up to the monthly total; a yearly one says it's billed yearly.
-            let list = subs.map { b in
+            // Monthly ones at their monthly amount, so the list adds up to the monthly total. One billed yearly (or each
+            // quarter) is said at its own price, apart: it isn't paid each month.
+            let often = subs.filter { !k.longCycle($0) }, rare = subs.filter(k.longCycle)
+            func next(_ b: RecurringStream) -> String { b.nextDay.map { " (next \(k.day($0)))" } ?? "" }
+            let list = often.map { b in
                 let notes = [k.billed(b), b.nextDay.map { "next \(k.day($0))" }].compactMap { $0 }
                 return "\(b.merchant) \(money(k.monthly(b)))" + (notes.isEmpty ? "" : " (\(notes.joined(separator: ", ")))")
             }.joined(separator: ", ")
-            let t = "You have \(subs.count) subscriptions, \(money(k.subsMonthly)) a month (\(money(k.subsMonthly * 12)) a year): " + list + "."
-            return done("Your subscriptions and what they cost", t, [k.subsMonthly, k.subsMonthly * 12] + subs.map(k.monthly))
+            guard !rare.isEmpty else {
+                let t = "You have \(subs.count) subscriptions, \(money(k.subsMonthly)) a month (\(money(k.subsMonthly * 12)) a year): " + list + "."
+                return done("Your subscriptions and what they cost", t, [k.subsMonthly, k.subsMonthly * 12] + subs.map(k.monthly))
+            }
+            let monthly = often.reduce(Cents(0)) { $0 + k.monthly($1) }
+            let yearly = monthly * 12 + rare.reduce(Cents(0)) { $0 + k.yearly($1) }
+            var t = "You have \(subs.count) subscriptions."
+            if !often.isEmpty { t += " Paid monthly, \(money(monthly)) a month: " + list + "." }
+            t += " Paid less often: " + rare.map { "\($0.merchant) \(money($0.typicalCents)) \(k.perCycle($0))" + next($0) }.joined(separator: ", ") + "."
+            t += " In all \(money(yearly)) a year."
+            return done("Your subscriptions and what they cost", t,
+                        [monthly, yearly] + often.map(k.monthly) + rare.map(\.typicalCents))
 
         case "recurringOne":
             let b = d.streams[0]
@@ -215,22 +241,38 @@ extension Questions {
             return done("\(two[0].merchant) and \(two[1].merchant) side by side", t, figs)
 
         case "billsTotal":
-            let bills = k.activeOut.filter { !$0.isSubscription }
-            let t = "Your bills come to \(money(k.billsMonthly)) a month (\(k.subscriptionList(bills))), and subscriptions \(money(k.subsMonthly)): \(money(k.billsMonthly + k.subsMonthly)) a month in all."
+            // Bills and subscriptions paid each month, each listed. One paid yearly (or each quarter) is said apart at
+            // its own price, not folded into the monthly total.
+            let rare = k.activeOut.filter(k.longCycle)
+            let bills = k.activeOut.filter { !$0.isSubscription && !k.longCycle($0) }
+            let subs = k.activeOut.filter { $0.isSubscription && !k.longCycle($0) }
+            let billsMonthly = bills.reduce(Cents(0)) { $0 + k.monthly($1) }, subsMonthly = subs.reduce(Cents(0)) { $0 + k.monthly($1) }
+            var t = "Your bills come to \(money(billsMonthly)) a month (\(k.subscriptionList(bills)))"
+            t += subs.isEmpty ? ": \(money(billsMonthly)) a month in all."
+                : ", and subscriptions \(money(subsMonthly)) (\(k.subscriptionList(subs))): \(money(billsMonthly + subsMonthly)) a month in all."
+            if !rare.isEmpty {
+                t += " Not in that total, paid less often: "
+                    + rare.map { b in "\(b.merchant) \(money(b.typicalCents)) \(k.perCycle(b))" + (b.nextDay.map { " (next \(k.day($0)))" } ?? "") }
+                        .joined(separator: ", ") + "."
+            }
             return done("What your recurring bills and subscriptions cost a month", t,
-                        [k.billsMonthly, k.subsMonthly, k.billsMonthly + k.subsMonthly] + bills.map(k.monthly))
+                        [billsMonthly, subsMonthly, billsMonthly + subsMonthly] + bills.map(k.monthly) + subs.map(k.monthly) + rare.map(\.typicalCents))
 
         case "upcoming":
             let days = d.days ?? 30
             let due = ins.upcoming(days: days).filter { $0.kind != .income }
             let total = due.reduce(Cents(0)) { $0 + $1.cents }
-            let window = days == 1 ? "tomorrow" : "in the next \(days) days (through \(k.day(today.adding(days: days))))"
+            let window = dueWindow(days)
             let t = due.isEmpty ? "Nothing is due \(window)."
                 : "\(money(total)) is due \(window): " + due.map { "\($0.title) \(money($0.cents)) on \(k.day($0.day))" }.joined(separator: ", ") + "."
             return done("Bills and card payments due \(window)", t, [total] + due.map(\.cents))
 
         case "cardPayment":
             let due = cardPayments(d)
+            // A card named with nothing due on it: say so, rather than another card's payment.
+            if due.isEmpty, !d.cards.isEmpty {
+                return done("Your upcoming \(d.cards[0]) payment", "Nothing is due on \(k.andList(d.cards)) in the next 45 days.", [])
+            }
             guard !due.isEmpty else { return nil }
             let t = due.map { "\($0.title): \(money($0.cents)) due \(k.day($0.day))" }.joined(separator: "; ") + ". Together \(money(due.reduce(0) { $0 + $1.cents }))."
             return done(due.count == 1 ? "Your upcoming \(due[0].title)" : "Your upcoming credit card payments", t, due.map(\.cents) + [due.reduce(0) { $0 + $1.cents }])
@@ -260,11 +302,23 @@ extension Questions {
                 from = AccountPick(label: banks.map(\.label).joined(separator: " and "), cents: banks.reduce(Cents(0)) { $0 + $1.cents }, kind: "cash")
             }
             var items: [(String, Cents)] = d.streams.map { ($0.merchant, $0.typicalCents) }
+            var said = ""
+            let cards = d.accounts.filter { $0.kind == "card" || $0.kind == "cards" }
             if d.cardPaymentsOnly {
-                // The card payments coming due, not the whole balances.
-                items += cardPayments(d).map { ($0.title, $0.cents) }
+                // What's due on the cards (their statements), not their whole balances. A card with nothing due is paid
+                // by its balance, and the answer says so.
+                let due = ins.upcoming(days: 45).filter { $0.kind == .cardPayment }
+                for a in cards {
+                    let mine = a.kind == "cards" ? due : due.filter { $0.title.hasPrefix(a.label) }
+                    if mine.isEmpty {
+                        items.append((a.label, a.cents))
+                        said += " Nothing is due on \(a.kind == "cards" ? "your cards" : a.label) in the next 45 days, so that's \(a.kind == "cards" ? "what you owe on them" : "its balance")."
+                    } else {
+                        for item in mine where !items.contains(where: { $0.0 == item.title }) { items.append((item.title, item.cents)) }
+                    }
+                }
             } else {
-                items += d.accounts.filter { $0.kind == "card" || $0.kind == "cards" }.map { ($0.label, $0.cents) }
+                items += cards.map { ($0.label, $0.cents) }
             }
             if items.isEmpty, let amt = d.amount { items = [(money(amt), amt)] }
             guard !items.isEmpty else { return nil }
@@ -272,7 +326,7 @@ extension Questions {
             let list = items.map { $0.0 == money($0.1) ? $0.0 : "\($0.0) (\(money($0.1)))" }.joined(separator: " and ")
             let has = from.label.contains(" and ") ? "together have" : "has"
             let together = items.count >= 2 ? ", \(money(sum)) together," : ""
-            let t = "\(from.label) \(has) \(money(from.cents)). Paying \(list)\(together) from it would leave \(money(from.cents - sum))."
+            let t = "\(from.label) \(has) \(money(from.cents)). Paying \(list)\(together) from it would leave \(money(from.cents - sum))." + said
             return done("\(from.label) after paying \(items.map(\.0).joined(separator: " and "))", t, items.map(\.1) + [sum, from.cents, from.cents - sum])
 
         default:
@@ -280,10 +334,27 @@ extension Questions {
         }
     }
 
-    /// Credit card payments coming due, only the named cards' when any are named.
+    /// Credit card payments coming due: the named cards' when any are named (none, when nothing is due on them).
     func cardPayments(_ d: Reading) -> [UpcomingItem] {
         let due = ins.upcoming(days: 45).filter { $0.kind == .cardPayment }
-        let picked = due.filter { item in d.cards.contains { item.title.hasPrefix($0) } }
-        return picked.isEmpty ? due : picked
+        return d.cards.isEmpty ? due : due.filter { item in d.cards.contains { item.title.hasPrefix($0) } }
+    }
+
+    /// The days `upcoming(days:)` covers, in words: "in the next 30 days (through Jan 8)", "before Christmas
+    /// (through Dec 24)". Today is the first of the days.
+    func dueWindow(_ days: Int) -> String {
+        if days == 1 { return "tomorrow" }
+        let last = "through \(k.day(today.adding(days: days - 1)))"
+        if days == restOfMonth() { return "for the rest of the month (\(last))" }
+        return namedEnd(days).map { "\($0) (\(last))" } ?? "in the next \(days) days (\(last))"
+    }
+
+    /// A window that ends at a holiday, named by it: "before Christmas" when it ends the day before, "by Thanksgiving"
+    /// when it takes the day in. The usual windows (a week, two, 30 days, the rest of the month) keep their names.
+    func namedEnd(_ days: Int) -> String? {
+        guard days >= 2, ![7, 14, 21, 30, restOfMonth()].contains(days) else { return nil }
+        if let h = NamedDays.holiday(on: today.adding(days: days)) { return "before \(h)" }
+        if let h = NamedDays.holiday(on: today.adding(days: days - 1)) { return "by \(h)" }
+        return nil
     }
 }

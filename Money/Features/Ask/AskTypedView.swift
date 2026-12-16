@@ -11,6 +11,14 @@ enum AskTypedResult: Equatable {
     case cantAnswer(String, [AskView.Shown])
     /// The question was answered while the person was looking at something else: it waits here to be opened.
     case answered(AskView.Shown)
+    /// The words left one thing open that changes the figures: a short question, and its answers to tap.
+    case askBack(String, [AskBackChoice])
+}
+
+/// One answer to a question asked back: its words, and the question (already answered) it opens.
+struct AskBackChoice: Hashable {
+    var label: String
+    var shown: AskView.Shown
 }
 
 /// The typed way in, over Topics: a field, and under it what came of the last question. Apple Intelligence picks
@@ -102,6 +110,24 @@ struct AskTypedView: View {
                         .contentShape(.rect(cornerRadius: 12))
                 }
                 .buttonStyle(.plain)
+            case .askBack(let question, let choices):
+                sayWords(question)
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(choices, id: \.label) { choice in
+                        Button { open(choice.shown, true) } label: {
+                            Text(choice.label)
+                                .askFont(14, mac: 12.5, weight: .semibold)
+                                .foregroundStyle(Theme.accent)
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(.horizontal, 12).padding(.vertical, 8)
+                                .frame(maxWidth: .infinity, minHeight: Device.isMac ? 28 : 44, alignment: .leading)
+                                .background(Theme.accentSoft, in: .rect(cornerRadius: 12))
+                                .contentShape(.rect(cornerRadius: 12))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
             case .cantAnswer(let why, let suggestions):
                 sayWords(why)
                 VStack(alignment: .leading, spacing: 8) {

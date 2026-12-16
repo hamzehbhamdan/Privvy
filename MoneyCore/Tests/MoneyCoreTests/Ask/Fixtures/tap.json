@@ -700,10 +700,10 @@
   "type": "monthCompare"
  },
  {
-  "interpretation": "This year's months ranked by spending, highest and lowest",
+  "interpretation": "This year's full months ranked by spending, highest first",
   "key": "monthRank:",
   "question": "What was my most expensive month this year?",
-  "text": "Of this year's full months, you spent the most in September ($4,387.41) and the least in February ($3,273.95). December so far: $2,671.29.",
+  "text": "Of this year's full months, you spent the most in September ($4,387.41) and the least in February ($3,273.95). Ranked, highest first:\n- September $4,387.41\n- January $4,250.95\n- November $4,095.37\n- June $4,020.30\n- August $3,840.49\n- July $3,809.57\n- March $3,720.94\n- October $3,672.67\n- May $3,560.96\n- April $3,427.04\n- February $3,273.95\nDecember so far (10 days): $2,671.29, not ranked.",
   "type": "monthRank"
  },
  {
@@ -850,14 +850,14 @@
   "interpretation": "Average monthly income over the last 6 full months",
   "key": "incomeAverage:",
   "question": "What's my average monthly income?",
-  "text": "Your income averaged $6,258.37 a month over the last 6 full months (June to November), from $6,257.37 in June to $6,259.42 in November.",
+  "text": "Your income averaged $6,258.37 a month over the last 6 full months (June to November), from $6,257.37 in June to $6,259.42 in November. That includes interest: Salary $6,250.80 a month and Interest $7.57 a month.",
   "type": "incomeAverage"
  },
  {
   "interpretation": "Your next expected paycheck",
   "key": "nextPaycheck:",
   "question": "When's my next paycheck?",
-  "text": "Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.",
+  "text": "Your next paycheck, about $3,125.40, is expected Dec 15, in 5 days. The one after, about $3,125.40, Dec 31.",
   "type": "nextPaycheck"
  },
  {
@@ -1207,28 +1207,28 @@
   "interpretation": "November's spending against its budget",
   "key": "budgetPastMonth:0",
   "question": "How did I do against my budget in November?",
-  "text": "In November you spent $4,095.37 against a $3,550.00 plan: $545.37 over.",
+  "text": "In November you spent $4,095.37 against a $3,550.00 plan: $545.37 over. Over budget: Drinks & dining ($613.86 spent of $475.00), Groceries ($919.68 spent of $575.00), Shopping ($338.53 spent of $200.00).",
   "type": "budgetPastMonth"
  },
  {
   "interpretation": "October's spending against its budget",
   "key": "budgetPastMonth:1",
   "question": "How did I do against my budget in October?",
-  "text": "In October you spent $3,672.67 against a $3,350.00 plan: $322.67 over.",
+  "text": "In October you spent $3,672.67 against a $3,350.00 plan: $322.67 over. Over budget: Household ($2,027.26 spent of $1,900.00), Drinks & dining ($541.35 spent of $475.00), Groceries ($652.61 spent of $550.00), Shopping ($240.40 spent of $200.00), Auto & transport ($102.99 spent of $100.00), Health ($17.59 spent of $0.00).",
   "type": "budgetPastMonth"
  },
  {
   "interpretation": "September's spending against its budget",
   "key": "budgetPastMonth:2",
   "question": "How did I do against my budget in September?",
-  "text": "In September you spent $4,387.41 against a $3,275.00 plan: $1,112.41 over.",
+  "text": "In September you spent $4,387.41 against a $3,275.00 plan: $1,112.41 over. Over budget: Household ($2,051.88 spent of $1,875.00), Drinks & dining ($638.14 spent of $450.00), Groceries ($910.33 spent of $525.00), Shopping ($572.30 spent of $175.00), Health ($15.52 spent of $0.00).",
   "type": "budgetPastMonth"
  },
  {
   "interpretation": "August's spending against its budget",
   "key": "budgetPastMonth:3",
   "question": "How did I do against my budget in August?",
-  "text": "In August you spent $3,840.49 against a $3,250.00 plan: $590.49 over.",
+  "text": "In August you spent $3,840.49 against a $3,250.00 plan: $590.49 over. Over budget: Household ($2,048.73 spent of $1,850.00), Drinks & dining ($620.91 spent of $450.00), Groceries ($565.46 spent of $550.00), Shopping ($345.81 spent of $175.00), Entertainment ($26.48 spent of $25.00), Auto & transport ($151.10 spent of $125.00), Health ($18.01 spent of $0.00).",
   "type": "budgetPastMonth"
  },
  {
@@ -1368,35 +1368,35 @@
   "interpretation": "What your recurring bills and subscriptions cost a month",
   "key": "billsTotal:",
   "question": "How much are my bills each month?",
-  "text": "Your bills come to $2,039.43 a month (Maple Court Apartments $1,850.00, Lakeview Electric $79.43, Skyline Fiber $65.00, Tempo Mobile $45.00), and subscriptions $90.47: $2,129.90 a month in all.",
+  "text": "Your bills come to $2,039.43 a month (Maple Court Apartments $1,850.00, Lakeview Electric $79.43, Skyline Fiber $65.00, Tempo Mobile $45.00), and subscriptions $90.47 (Pulse Fitness $39.00, AI Assist Pro $20.00, Streamflix $15.49, TuneBox $10.99, CloudNote $4.99): $2,129.90 a month in all.",
   "type": "billsTotal"
  },
  {
-  "interpretation": "Bills and card payments due in the next 7 days (through Dec 17)",
+  "interpretation": "Bills and card payments due in the next 7 days (through Dec 16)",
   "key": "upcoming:0",
   "question": "What's due in the next week?",
-  "text": "$65.00 is due in the next 7 days (through Dec 17): Skyline Fiber $65.00 on Dec 12.",
+  "text": "$65.00 is due in the next 7 days (through Dec 16): Skyline Fiber $65.00 on Dec 12.",
   "type": "upcoming"
  },
  {
-  "interpretation": "Bills and card payments due in the next 14 days (through Dec 24)",
+  "interpretation": "Bills and card payments due in the next 14 days (through Dec 23)",
   "key": "upcoming:1",
   "question": "What's due in the next two weeks?",
-  "text": "$140.99 is due in the next 14 days (through Dec 24): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22.",
+  "text": "$140.99 is due in the next 14 days (through Dec 23): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22.",
   "type": "upcoming"
  },
  {
-  "interpretation": "Bills and card payments due in the next 30 days (through Jan 9)",
+  "interpretation": "Bills and card payments due in the next 30 days (through Jan 8)",
   "key": "upcoming:2",
   "question": "What's due in the next 30 days?",
-  "text": "$4,180.54 is due in the next 30 days (through Jan 9): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704.33 on Dec 25, Harbor Rewards payment $1,351.30 on Dec 25, Maple Court Apartments $1,850.00 on Jan 1, Pulse Fitness $39.00 on Jan 3, Streamflix $15.49 on Jan 5, Lakeview Electric $79.43 on Jan 8.",
+  "text": "$4,180.54 is due in the next 30 days (through Jan 8): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704.33 on Dec 25, Harbor Rewards payment $1,351.30 on Dec 25, Maple Court Apartments $1,850.00 on Jan 1, Pulse Fitness $39.00 on Jan 3, Streamflix $15.49 on Jan 5, Lakeview Electric $79.43 on Jan 8.",
   "type": "upcoming"
  },
  {
-  "interpretation": "Bills and card payments due in the next 21 days (through Dec 31)",
+  "interpretation": "Bills and card payments due for the rest of the month (through Dec 31)",
   "key": "upcoming:3",
   "question": "What's due before the end of the month?",
-  "text": "$2,196.62 is due in the next 21 days (through Dec 31): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704.33 on Dec 25, Harbor Rewards payment $1,351.30 on Dec 25.",
+  "text": "$2,196.62 is due for the rest of the month (through Dec 31): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704.33 on Dec 25, Harbor Rewards payment $1,351.30 on Dec 25.",
   "type": "upcoming"
  },
  {
@@ -1449,10 +1449,10 @@
   "type": "payFrom"
  },
  {
-  "interpretation": "Checking after paying Owed on your cards",
+  "interpretation": "Checking after paying Granite Card payment and Harbor Rewards payment",
   "key": "payFrom:0,1",
   "question": "What would be left in checking after paying my credit cards?",
-  "text": "Checking has $14,148.96. Paying Owed on your cards ($2,797.80) from it would leave $11,351.16.",
+  "text": "Checking has $14,148.96. Paying Granite Card payment ($704.33) and Harbor Rewards payment ($1,351.30), $2,055.63 together, from it would leave $12,093.33.",
   "type": "payFrom"
  },
  {
@@ -1477,10 +1477,10 @@
   "type": "payFrom"
  },
  {
-  "interpretation": "Rainy Day Savings after paying Owed on your cards",
+  "interpretation": "Rainy Day Savings after paying Granite Card payment and Harbor Rewards payment",
   "key": "payFrom:1,1",
   "question": "What would be left in savings after paying my credit cards?",
-  "text": "Rainy Day Savings has $29,583.34. Paying Owed on your cards ($2,797.80) from it would leave $26,785.54.",
+  "text": "Rainy Day Savings has $29,583.34. Paying Granite Card payment ($704.33) and Harbor Rewards payment ($1,351.30), $2,055.63 together, from it would leave $27,527.71.",
   "type": "payFrom"
  },
  {

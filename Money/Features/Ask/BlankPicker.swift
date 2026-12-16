@@ -242,7 +242,7 @@ struct BlankPicker: View {
     static func title(_ slot: BlankSlot, _ kind: QuestionKind) -> String {
         switch slot {
         case .period: "Period"
-        case .thing, .thing2: kind.id == "budgetCategory" ? "Category" : "Category or store"
+        case .thing, .thing2: kind.id == "budgetCategory" || kind.id == "topStores" ? "Category" : "Category or store"
         case .account, .account2: "Account"
         case .stream, .stream2: "Bill or subscription"
         case .paying: "Paying"
@@ -252,6 +252,8 @@ struct BlankPicker: View {
         case .window: "When"
         case .overMonths: "Months"
         case .card: "Card"
+        case .count: "How many places"
+        case .soFar: "This month"
         }
     }
 

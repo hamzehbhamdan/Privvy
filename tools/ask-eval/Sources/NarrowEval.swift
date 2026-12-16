@@ -126,6 +126,18 @@ enum NarrowEval {
                     unconfirmed = await qs.answer(kind, reading)
                     line.interpretation = unconfirmed?.description
                     loose = !reading.loose.isEmpty
+                case .askBack(let kind, let back):
+                    // Recorded as its first choice, what shows when nobody taps.
+                    line.type = kind.id
+                    if let first = back.choices.first {
+                        line.details = qs.describe(first.reading)
+                        line.interpretation = first.answer.description
+                        line.confirm = recorder.verdicts.last
+                        line.shown = true
+                        line.text = first.answer.text
+                        unconfirmed = first.answer
+                        loose = !first.reading.loose.isEmpty
+                    }
                 case .cantAnswer(let text, _, _):
                     line.type = recorder.picked.flatMap(QuestionKind.named).map { qs.fitted($0, nq).id }
                     line.text = text
