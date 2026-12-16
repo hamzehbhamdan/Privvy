@@ -121,7 +121,9 @@ public struct TypedAsk: Sendable {
         guard let id = mode.asksApple ? appleID : guess?.id, let picked = QuestionKind.named(id) else {
             return qs.declined("I can't answer that yet.", nil)
         }
-        let kind = qs.fitted(picked, nq)
+        // The classifier was trained on the authors' types, details included, so its pick stands;
+        // `fitted` only moves Apple's picks. A detail code can't read still ends in "did you mean".
+        let kind = mode.asksApple ? qs.fitted(picked, nq) : picked
         // Something the app can't know (why, how much it's used, a judgment): say so instead of showing figures.
         if let cant = qs.k.unknowable(nq, skill: Questions.skill[kind.topic.rawValue] ?? kind.topic.rawValue),
            !qs.statusAsked(nq, kind) {
