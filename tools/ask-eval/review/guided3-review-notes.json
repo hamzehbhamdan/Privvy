@@ -1,0 +1,241 @@
+{
+  "review": "guided3",
+  "made": "2026-12-16T17:03:33.840Z",
+  "files": {
+    "guided3a": "a05683d581dedbcc5619e16829fa0067e1b0d65ac6a3e89382bc0675301d02c3",
+    "guided3b": "c3d8bb0d5c6e9dfa27972f51dc01dfe95fb50e24ecc0bf4f88673ff810fa693d"
+  },
+  "checked": 38,
+  "total": 384,
+  "changes": [],
+  "notes": [
+    {
+      "file": "guided3a",
+      "id": "c1-spendByCategory-01",
+      "figuresLookWrong": false,
+      "note": "this should be spend by category but all categories, with an optional total:2026-10 (nice to have but not required)"
+    },
+    {
+      "file": "guided3a",
+      "id": "c1-incomeIn-03",
+      "figuresLookWrong": false,
+      "note": "no its okay if it says no, doesn't require an explicit income figure"
+    },
+    {
+      "file": "guided3a",
+      "id": "c1-nextPaycheck-01",
+      "figuresLookWrong": false,
+      "note": "its okay if it shows both. if the next paycheck date isn't inputted, then it should say it doesn't know"
+    },
+    {
+      "file": "guided3a",
+      "id": "c1-nextPaycheck-02",
+      "figuresLookWrong": false,
+      "note": "it should show whatever field it has from nextPaycheck"
+    },
+    {
+      "file": "guided3a",
+      "id": "c1-nextPaycheck-04",
+      "figuresLookWrong": false,
+      "note": "it's okay if it just shows the date (if we have the functionality for it, it would be better to give the num of days). if the next paycheck date isn't inputted, then it should say it doesn't know"
+    },
+    {
+      "file": "guided3a",
+      "id": "c1-netWorthChange-04",
+      "figuresLookWrong": false,
+      "note": "this is okay if it actually does the math and shows the start and end, otherwise it should show both dates. not a big deal since they can do it themselves."
+    },
+    {
+      "file": "guided3a",
+      "id": "c1-netWorthHigh-02",
+      "figuresLookWrong": false,
+      "note": "it should show both"
+    },
+    {
+      "file": "guided3a",
+      "id": "c1-netWorthHigh-04",
+      "figuresLookWrong": false,
+      "note": "its okay if it provides both, better if it only shows one; might be worth building a low too?"
+    },
+    {
+      "file": "guided3a",
+      "id": "c1-investments-02",
+      "figuresLookWrong": false,
+      "note": "seems like this was correct"
+    },
+    {
+      "file": "guided3a",
+      "id": "c1-budgetLeft-03",
+      "figuresLookWrong": false,
+      "note": "yeah it would be great if it calculated after; i wonder if apple intelligence can be used to take this information and run a calculation at the end? or maybe we use something else to decide if thats needed? maybe a classifier that checks if its done or needs another run?"
+    },
+    {
+      "file": "guided3a",
+      "id": "c1-subscriptions-01",
+      "figuresLookWrong": false,
+      "note": "agreed this should list the items not just the dollar amount"
+    },
+    {
+      "file": "guided3a",
+      "id": "c1-subscriptions-03",
+      "figuresLookWrong": false,
+      "note": "agreed this should list the items not just the dollar amount; we might need to build this functionality"
+    },
+    {
+      "file": "guided3a",
+      "id": "c1-subscriptions-04",
+      "figuresLookWrong": false,
+      "note": "it would be better to use subscriptions, billstotal is okay if you give more information than is needed, but its not preferred"
+    },
+    {
+      "file": "guided3a",
+      "id": "c1-recurringOne-02",
+      "figuresLookWrong": false,
+      "note": "its okay if we provide dollar and date, but we need the date"
+    },
+    {
+      "file": "guided3a",
+      "id": "c1-upcoming-03",
+      "figuresLookWrong": false,
+      "note": "agreed that it would be better to go until the 14th, but this isn't too bad."
+    },
+    {
+      "file": "guided3a",
+      "id": "c1-runway-01",
+      "figuresLookWrong": false,
+      "note": "this should calculate average spend and divide to give an answer in months"
+    },
+    {
+      "file": "guided3a",
+      "id": "c1-runway-02",
+      "figuresLookWrong": false,
+      "note": "this should calculate average spend and divide to give an answer in months"
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-spendByCategory-04",
+      "figuresLookWrong": false,
+      "note": "again, this should've shown all categories not just household; it seems like if this isn't already accepted as a param to cat it should be \"maybe an all\""
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-topStores-04",
+      "figuresLookWrong": false,
+      "note": "yeah this should show the top 5 list, not just the top 1. all 5 are required in the answer. there should be a param for a number of stored (set to a default) and a param for categories; if this is implemented in another route then use that"
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-monthRank-03",
+      "figuresLookWrong": false,
+      "note": "agreed this should return all months (maybe in the past 6 months since its unclear) with their spend, ranked. maybe we need to add a \"needs more information\" where it responds with a question from apple intelligence?"
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-monthRank-05",
+      "figuresLookWrong": false,
+      "note": "agreed, this is a problem bc it doesn't show the highest and lowest, it just shows a singular month. it should also know to not include something like december bc it has only 10 days of data (if unsure, it should be able to ask)"
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-incomeIn-04",
+      "figuresLookWrong": false,
+      "note": "no its okay if it says no, doesn't require an explicit income figure"
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-incomeAverage-02",
+      "figuresLookWrong": false,
+      "note": "it would be great if there was a way to not include interest, or at least differentiate between them; if anything it should say that this included interest"
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-nextPaycheck-01",
+      "figuresLookWrong": false,
+      "note": "it isn't required to include the amount if they ask when, but its okay if it does"
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-nextPaycheck-02",
+      "figuresLookWrong": false,
+      "note": "it isn't required to include the amount if they ask when, but its okay if it does"
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-nextPaycheck-05",
+      "figuresLookWrong": false,
+      "note": "its okay if it shows both. if the next paycheck date isn't inputted, then it should say it doesn't know"
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-netWorth-04",
+      "figuresLookWrong": false,
+      "note": "agreed it should show the assets and stuff"
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-netWorthHigh-02",
+      "figuresLookWrong": false,
+      "note": "it should include the low too, do we have a nw.low:1M or something like that? if not build it out"
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-netWorthHigh-04",
+      "figuresLookWrong": false,
+      "note": "its okay if it provides both, better if it only shows one; might be worth building a low too? or write it as an optional param?"
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-netWorthHigh-05",
+      "figuresLookWrong": false,
+      "note": "no the 1y was perfect."
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-investments-03",
+      "figuresLookWrong": false,
+      "note": "seems like this was correct"
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-investments-04",
+      "figuresLookWrong": false,
+      "note": "seems like this was correct"
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-budgetOver-04",
+      "figuresLookWrong": false,
+      "note": "yeah it should go through all all budgets per category and all spend per category and give an answer; this isn't enough as it is"
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-subscriptions-04",
+      "figuresLookWrong": false,
+      "note": "no it would be great if we can categorize subscriptions and filter by them; if not this costs accuracy, showing all is okay. again it should list them not just show the total."
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-recurringOne-02",
+      "figuresLookWrong": false,
+      "note": "its okay to use recurringOne if it shows the next date. if it doesn't, make sure to show upcoming.item:Skyline Fiber:30"
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-billsTotal-03",
+      "figuresLookWrong": false,
+      "note": "bills should include subscriptions; we should be careful how we handle yearly subscriptions"
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-payFrom-02",
+      "figuresLookWrong": false,
+      "note": "yeah it should see bal.checking and upcoming.item:Harbor Rewards:30 and subtract"
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-outside-04",
+      "figuresLookWrong": false,
+      "note": "yes it should show all spending and spending by category"
+    }
+  ]
+}
