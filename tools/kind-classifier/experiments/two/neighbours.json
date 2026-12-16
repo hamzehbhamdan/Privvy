@@ -1,0 +1,318 @@
+{
+ "spendTotal": [
+  "bigPurchases",
+  "monthCompare",
+  "monthRank",
+  "purchaseCount",
+  "spendAverage",
+  "spendByCategory",
+  "spendCompare",
+  "spendOn",
+  "topStores"
+ ],
+ "spendOn": [
+  "bigPurchases",
+  "budgetCategory",
+  "monthCompare",
+  "monthRank",
+  "purchaseCount",
+  "spendAverage",
+  "spendByCategory",
+  "spendCompare",
+  "spendTotal",
+  "topStores"
+ ],
+ "spendCompare": [
+  "bigPurchases",
+  "monthCompare",
+  "monthRank",
+  "purchaseCount",
+  "spendAverage",
+  "spendByCategory",
+  "spendOn",
+  "spendTotal",
+  "topStores"
+ ],
+ "spendByCategory": [
+  "bigPurchases",
+  "budgetLeft",
+  "monthCompare",
+  "monthRank",
+  "purchaseCount",
+  "spendAverage",
+  "spendCompare",
+  "spendOn",
+  "spendTotal",
+  "subscriptions",
+  "topStores"
+ ],
+ "topStores": [
+  "allBalances",
+  "bigPurchases",
+  "investments",
+  "monthCompare",
+  "monthRank",
+  "purchaseCount",
+  "spendAverage",
+  "spendByCategory",
+  "spendCompare",
+  "spendOn",
+  "spendTotal"
+ ],
+ "purchaseCount": [
+  "bigPurchases",
+  "monthCompare",
+  "monthRank",
+  "netWorth",
+  "spendAverage",
+  "spendByCategory",
+  "spendCompare",
+  "spendOn",
+  "spendTotal",
+  "topStores"
+ ],
+ "spendAverage": [
+  "bigPurchases",
+  "budgetProjection",
+  "incomeAverage",
+  "monthCompare",
+  "monthRank",
+  "purchaseCount",
+  "recurringOne",
+  "spendByCategory",
+  "spendCompare",
+  "spendOn",
+  "spendTotal",
+  "topStores"
+ ],
+ "monthCompare": [
+  "bigPurchases",
+  "budgetPastMonth",
+  "monthRank",
+  "purchaseCount",
+  "spendAverage",
+  "spendByCategory",
+  "spendCompare",
+  "spendOn",
+  "spendTotal",
+  "topStores"
+ ],
+ "monthRank": [
+  "bigPurchases",
+  "budgetProjection",
+  "monthCompare",
+  "netWorthHigh",
+  "purchaseCount",
+  "runway",
+  "spendAverage",
+  "spendByCategory",
+  "spendCompare",
+  "spendOn",
+  "spendTotal",
+  "topStores"
+ ],
+ "bigPurchases": [
+  "afford",
+  "budgetOver",
+  "monthCompare",
+  "monthRank",
+  "purchaseCount",
+  "spendAverage",
+  "spendByCategory",
+  "spendCompare",
+  "spendOn",
+  "spendTotal",
+  "topStores",
+  "upcoming"
+ ],
+ "incomeIn": [
+  "cashFlow",
+  "incomeAverage",
+  "netWorthChange",
+  "nextPaycheck",
+  "spendTotal"
+ ],
+ "incomeAverage": [
+  "cashFlow",
+  "incomeIn",
+  "nextPaycheck",
+  "spendAverage"
+ ],
+ "nextPaycheck": [
+  "cashFlow",
+  "incomeAverage",
+  "incomeIn",
+  "runway",
+  "upcoming"
+ ],
+ "cashFlow": [
+  "budgetCategory",
+  "budgetPastMonth",
+  "incomeAverage",
+  "incomeIn",
+  "nextPaycheck",
+  "spendAverage"
+ ],
+ "balance": [
+  "allBalances",
+  "balanceCompare",
+  "cardDebt",
+  "investments",
+  "payFrom"
+ ],
+ "allBalances": [
+  "balance",
+  "balanceCompare",
+  "cardDebt",
+  "investments",
+  "netWorth",
+  "subscriptions",
+  "topStores"
+ ],
+ "cardDebt": [
+  "allBalances",
+  "balance",
+  "balanceCompare",
+  "budgetLeft",
+  "cardPayment"
+ ],
+ "balanceCompare": [
+  "allBalances",
+  "balance",
+  "cardDebt",
+  "investments",
+  "payFrom"
+ ],
+ "netWorth": [
+  "allBalances",
+  "investments",
+  "netWorthChange",
+  "netWorthHigh"
+ ],
+ "netWorthChange": [
+  "incomeIn",
+  "investments",
+  "netWorth",
+  "netWorthHigh",
+  "spendOn"
+ ],
+ "netWorthHigh": [
+  "investments",
+  "monthRank",
+  "netWorth",
+  "netWorthChange"
+ ],
+ "investments": [
+  "allBalances",
+  "balance",
+  "netWorth",
+  "netWorthChange",
+  "netWorthHigh",
+  "topStores"
+ ],
+ "budgetLeft": [
+  "budgetCategory",
+  "budgetOver",
+  "budgetPastMonth",
+  "budgetProjection",
+  "spendByCategory"
+ ],
+ "budgetCategory": [
+  "budgetLeft",
+  "budgetOver",
+  "budgetPastMonth",
+  "budgetProjection",
+  "spendOn",
+  "subscriptions"
+ ],
+ "budgetOver": [
+  "budgetCategory",
+  "budgetLeft",
+  "budgetPastMonth",
+  "budgetProjection"
+ ],
+ "budgetProjection": [
+  "balance",
+  "budgetCategory",
+  "budgetLeft",
+  "budgetOver",
+  "budgetPastMonth",
+  "spendAverage"
+ ],
+ "budgetPastMonth": [
+  "budgetCategory",
+  "budgetLeft",
+  "budgetOver",
+  "budgetProjection",
+  "monthCompare"
+ ],
+ "subscriptions": [
+  "billsTotal",
+  "budgetCategory",
+  "cardPayment",
+  "recurringCompare",
+  "recurringOne",
+  "upcoming"
+ ],
+ "recurringOne": [
+  "billsTotal",
+  "cardPayment",
+  "recurringCompare",
+  "spendOn",
+  "subscriptions",
+  "upcoming"
+ ],
+ "recurringCompare": [
+  "billsTotal",
+  "cardPayment",
+  "recurringOne",
+  "spendCompare",
+  "subscriptions",
+  "upcoming"
+ ],
+ "billsTotal": [
+  "cardPayment",
+  "recurringCompare",
+  "recurringOne",
+  "spendOn",
+  "subscriptions",
+  "upcoming"
+ ],
+ "upcoming": [
+  "billsTotal",
+  "cardPayment",
+  "nextPaycheck",
+  "recurringCompare",
+  "recurringOne",
+  "subscriptions"
+ ],
+ "cardPayment": [
+  "billsTotal",
+  "budgetCategory",
+  "cardDebt",
+  "recurringCompare",
+  "recurringOne",
+  "subscriptions",
+  "upcoming"
+ ],
+ "afford": [
+  "bigPurchases",
+  "budgetLeft",
+  "payFrom",
+  "runway"
+ ],
+ "runway": [
+  "afford",
+  "balance",
+  "monthRank",
+  "nextPaycheck",
+  "payFrom"
+ ],
+ "payFrom": [
+  "afford",
+  "balance",
+  "budgetCategory",
+  "netWorth",
+  "runway"
+ ]
+}
