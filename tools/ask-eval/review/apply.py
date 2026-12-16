@@ -6,7 +6,7 @@
 
 - Checks each file's sha256 is the one the page was made from, and that each label still reads what the page showed
   ("from"), so nothing is applied over a file that changed since.
-- Writes the new `kind`, `kindAlso`, `figures` and `figuresAnyOf`, then re-saves each changed file with
+- Writes the new `kind`, `kindAlso`, `figures`, `figuresAnyOf`, `honest` and `note`, then re-saves each changed file with
   `ask-eval expect`, which works out the figures for new keys and keeps the file's own format. If a key is unknown,
   the file is put back as it was and nothing is changed in it.
 - Keeps a copy of the corrections next to this script (`<review>-corrections.json`), for the record.
@@ -57,8 +57,14 @@ def main():
         if len(qs) != 1:
             problems.append(f"{ch['file']}/{ch['id']}: not found once"); continue
         q = qs[0]
-        for key in ('kind', 'kindAlso', 'figures', 'figuresAnyOf'):
+        for key in ('kind', 'kindAlso', 'figures', 'figuresAnyOf', 'honest', 'note'):
             if key not in ch:
+                continue
+            if key in ('honest', 'note'):  # plain text fields
+                if (q.get(key) or '') != (ch[key]['from'] or ''):
+                    problems.append(f"{ch['file']}/{ch['id']}: {key} isn't what the page showed"); continue
+                q[key] = ch[key]['to']
+                touched.setdefault(ch['file'], set()).add(ch['id'])
                 continue
             now = q.get(key) if key == 'kind' else (q.get(key) or [])
             was = ch[key]['from']

@@ -1,0 +1,635 @@
+{
+ "source": "the owner's review notes, drafted into labels",
+ "items": {
+  "guided3a/c1-spendByCategory-01": {
+   "verdict": "fix",
+   "why": "He wants every category, with the total optional: all nine categories with October spending are now required and total:2026-10 is dropped (he called it nice to have, not required).",
+   "fix": {
+    "kind": "spendByCategory",
+    "kindAlso": [],
+    "figures": [
+     "cat:household:2026-10",
+     "cat:dining:2026-10",
+     "cat:groceries:2026-10",
+     "cat:shopping:2026-10",
+     "cat:fitness:2026-10",
+     "cat:entertainment:2026-10",
+     "cat:transport:2026-10",
+     "cat:health:2026-10",
+     "cat:other:2026-10"
+    ],
+    "figuresAnyOf": []
+   },
+   "notGraded": "",
+   "values": {
+    "cat:dining:2026-10": "$541.35",
+    "cat:entertainment:2026-10": "$26.48",
+    "cat:fitness:2026-10": "$39.00",
+    "cat:groceries:2026-10": "$652.61",
+    "cat:health:2026-10": "$17.59",
+    "cat:household:2026-10": "$2,027.26",
+    "cat:other:2026-10": "$24.99",
+    "cat:shopping:2026-10": "$240.40",
+    "cat:transport:2026-10": "$102.99"
+   }
+  },
+  "guided3a/c1-incomeIn-03": {
+   "verdict": "fix",
+   "why": "He says a plain 'no' is fine without an income figure, so income:this_month ($0.00) is no longer required; the type alone is graded.",
+   "fix": {
+    "kind": "incomeIn",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "notGraded": "That it says no income has come in yet this month.",
+   "values": {}
+  },
+  "guided3a/c1-nextPaycheck-01": {
+   "verdict": "fix",
+   "why": "A 'when' question: he says giving both date and amount is okay, so the amount (paycheck.next) is optional and dropped.",
+   "fix": {
+    "kind": "nextPaycheck",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "notGraded": "The next paycheck date (Dec 15); and, when no paycheck date is set, saying it doesn't know.",
+   "values": {}
+  },
+  "guided3a/c1-nextPaycheck-02": {
+   "verdict": "fine",
+   "why": "He wants whatever nextPaycheck has, date and amount; the amount is already required and the date can't be keyed, so the label stays.",
+   "notGraded": "The payday date (Dec 15)."
+  },
+  "guided3a/c1-nextPaycheck-04": {
+   "verdict": "fix",
+   "why": "He says the date alone is okay, so the amount (paycheck.next) is no longer required.",
+   "fix": {
+    "kind": "nextPaycheck",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "notGraded": "The date (Dec 15), better the number of days until it (5); and saying it doesn't know when no paycheck date is set.",
+   "values": {}
+  },
+  "guided3a/c1-netWorthChange-04": {
+   "verdict": "fix",
+   "why": "He wants the start and end shown, with the change (the math) a nice extra: nw.now (end) is added beside nw.start:1M, and nw.delta:1M is dropped since 'they can do it themselves'.",
+   "fix": {
+    "kind": "netWorthChange",
+    "kindAlso": [],
+    "figures": [
+     "nw.start:1M",
+     "nw.now"
+    ],
+    "figuresAnyOf": []
+   },
+   "notGraded": "If he meant the dates themselves by 'both dates': the start and end dates (Nov 10 and Dec 10).",
+   "values": {
+    "nw.now": "$107,421.01",
+    "nw.start:1M": "$104,131.19"
+   }
+  },
+  "guided3a/c1-netWorthHigh-02": {
+   "verdict": "fix",
+   "why": "He says it should show both peak and low: the new nw.low:1M is required beside nw.high:1M.",
+   "fix": {
+    "kind": "netWorthHigh",
+    "kindAlso": [],
+    "figures": [
+     "nw.high:1M",
+     "nw.low:1M"
+    ],
+    "figuresAnyOf": []
+   },
+   "notGraded": "",
+   "values": {
+    "nw.high:1M": "$110,092.20",
+    "nw.low:1M": "$103,985.50"
+   }
+  },
+  "guided3a/c1-netWorthHigh-04": {
+   "verdict": "fix",
+   "why": "A 'how low' question: the new nw.low:1Y is required, and nw.high:1Y is dropped since he says giving both is okay but one is better.",
+   "fix": {
+    "kind": "netWorthHigh",
+    "kindAlso": [],
+    "figures": [
+     "nw.low:1Y"
+    ],
+    "figuresAnyOf": []
+   },
+   "notGraded": "His preference that it give only the low.",
+   "values": {
+    "nw.low:1Y": "$63,258.30"
+   }
+  },
+  "guided3a/c1-investments-02": {
+   "verdict": "fine",
+   "why": "He says it was correct: invest.top is the top holding (VTI).",
+   "notGraded": ""
+  },
+  "guided3a/c1-budgetLeft-03": {
+   "verdict": "fine",
+   "why": "He'd like a calculation after the budget figures (whether December will end within plan), but says 'would be great' and moves on to design ideas, so nothing new is required and the label stays.",
+   "notGraded": "A follow-up working out whether he's ok by month end (e.g. the projection against the plan), which he'd like but didn't require."
+  },
+  "guided3a/c1-subscriptions-01": {
+   "verdict": "fix",
+   "why": "He agrees the list must be there, not just the totals: each subscription's sub:NAME is added to subs.monthly and subs.yearly.",
+   "fix": {
+    "kind": "subscriptions",
+    "kindAlso": [],
+    "figures": [
+     "subs.monthly",
+     "subs.yearly",
+     "sub:Pulse Fitness",
+     "sub:AI Assist Pro",
+     "sub:Streamflix",
+     "sub:TuneBox",
+     "sub:CloudNote"
+    ],
+    "figuresAnyOf": []
+   },
+   "notGraded": "",
+   "values": {
+    "sub:AI Assist Pro": "$20.00",
+    "sub:CloudNote": "$4.99",
+    "sub:Pulse Fitness": "$39.00",
+    "sub:Streamflix": "$15.49",
+    "sub:TuneBox": "$10.99",
+    "subs.monthly": "$90.47",
+    "subs.yearly": "$1,085.64"
+   }
+  },
+  "guided3a/c1-subscriptions-03": {
+   "verdict": "fix",
+   "why": "He agrees it should list the items, not just the total: each subscription's sub:NAME is added to subs.monthly.",
+   "fix": {
+    "kind": "subscriptions",
+    "kindAlso": [],
+    "figures": [
+     "subs.monthly",
+     "sub:Pulse Fitness",
+     "sub:AI Assist Pro",
+     "sub:Streamflix",
+     "sub:TuneBox",
+     "sub:CloudNote"
+    ],
+    "figuresAnyOf": []
+   },
+   "notGraded": "",
+   "values": {
+    "sub:AI Assist Pro": "$20.00",
+    "sub:CloudNote": "$4.99",
+    "sub:Pulse Fitness": "$39.00",
+    "sub:Streamflix": "$15.49",
+    "sub:TuneBox": "$10.99",
+    "subs.monthly": "$90.47"
+   }
+  },
+  "guided3a/c1-subscriptions-04": {
+   "verdict": "fix",
+   "why": "He prefers subscriptions but accepts billsTotal (it gives more than needed): billsTotal goes in kindAlso; subs.monthly stays.",
+   "fix": {
+    "kind": "subscriptions",
+    "kindAlso": [
+     "billsTotal"
+    ],
+    "figures": [
+     "subs.monthly"
+    ],
+    "figuresAnyOf": []
+   },
+   "notGraded": "His preference for subscriptions over billsTotal (both are graded right).",
+   "values": {
+    "subs.monthly": "$90.47"
+   }
+  },
+  "guided3a/c1-recurringOne-02": {
+   "verdict": "fix",
+   "why": "He says the dollar amount is okay but the date is what's needed, so sub:Skyline Fiber is no longer required; the date can't be keyed.",
+   "fix": {
+    "kind": "recurringOne",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "notGraded": "The next due date (Dec 12).",
+   "values": {}
+  },
+  "guided3a/c1-upcoming-03": {
+   "verdict": "fine",
+   "why": "He agrees a window through Dec 24 would be better but says this isn't too bad; upcoming:14 and upcoming:15 both resolve to $140.99, so the label stays.",
+   "notGraded": ""
+  },
+  "guided3a/c1-runway-01": {
+   "verdict": "fix",
+   "why": "He says it should work out average spending and divide: cashflow.avgSpent:6 is added to the two balances. Caveat: that key counts Dec 1-10 as one of 6 months ($3,746.13); the runway answer averages the 6 full months Jun-Nov ($3,970.96).",
+   "fix": {
+    "kind": "runway",
+    "kindAlso": [],
+    "figures": [
+     "bal.savings",
+     "bal.cashAndSavings",
+     "cashflow.avgSpent:6"
+    ],
+    "figuresAnyOf": []
+   },
+   "notGraded": "The answer in months (savings divided by average spending).",
+   "values": {
+    "bal.cashAndSavings": "$43,732.30",
+    "bal.savings": "$29,583.34",
+    "cashflow.avgSpent:6": "$3,970.96"
+   }
+  },
+  "guided3a/c1-runway-02": {
+   "verdict": "fix",
+   "why": "He says it should work out average spending and divide: cashflow.avgSpent:6 is added to the two balances. Caveat: that key counts Dec 1-10 as one of 6 months ($3,746.13); the runway answer averages the 6 full months Jun-Nov ($3,970.96).",
+   "fix": {
+    "kind": "runway",
+    "kindAlso": [],
+    "figures": [
+     "bal.savings",
+     "bal.cashAndSavings",
+     "cashflow.avgSpent:6"
+    ],
+    "figuresAnyOf": []
+   },
+   "notGraded": "The answer in months (savings divided by average spending).",
+   "values": {
+    "bal.cashAndSavings": "$43,732.30",
+    "bal.savings": "$29,583.34",
+    "cashflow.avgSpent:6": "$3,970.96"
+   }
+  },
+  "guided3b/c2-spendByCategory-04": {
+   "verdict": "fix",
+   "why": "He wants all categories, not just household: all nine categories with September spending are required; total:2026-09 stays (this note doesn't drop it, though his c1-spendByCategory-01 note called the total optional).",
+   "fix": {
+    "kind": "spendByCategory",
+    "kindAlso": [],
+    "figures": [
+     "total:2026-09",
+     "cat:household:2026-09",
+     "cat:dining:2026-09",
+     "cat:groceries:2026-09",
+     "cat:shopping:2026-09",
+     "cat:fitness:2026-09",
+     "cat:entertainment:2026-09",
+     "cat:transport:2026-09",
+     "cat:health:2026-09",
+     "cat:other:2026-09"
+    ],
+    "figuresAnyOf": []
+   },
+   "notGraded": "",
+   "values": {
+    "cat:dining:2026-09": "$638.14",
+    "cat:entertainment:2026-09": "$26.48",
+    "cat:fitness:2026-09": "$39.00",
+    "cat:groceries:2026-09": "$910.33",
+    "cat:health:2026-09": "$15.52",
+    "cat:household:2026-09": "$2,051.88",
+    "cat:other:2026-09": "$24.99",
+    "cat:shopping:2026-09": "$572.30",
+    "cat:transport:2026-09": "$108.77",
+    "total:2026-09": "$4,387.41"
+   }
+  },
+  "guided3b/c2-topStores-04": {
+   "verdict": "fix",
+   "why": "He says all five are required: December's top five stores (Maple Court Apartments, Northwind Outfitters, Homestead Goods, Parcel Hub, DashDine) are each required.",
+   "fix": {
+    "kind": "topStores",
+    "kindAlso": [],
+    "figures": [
+     "store:Maple Court Apartments:this_month",
+     "store:Northwind Outfitters:this_month",
+     "store:Homestead Goods:this_month",
+     "store:Parcel Hub:this_month",
+     "store:DashDine:this_month"
+    ],
+    "figuresAnyOf": []
+   },
+   "notGraded": "The ranking order of the five.",
+   "values": {
+    "store:DashDine:this_month": "$104.74",
+    "store:Homestead Goods:this_month": "$109.51",
+    "store:Maple Court Apartments:this_month": "$1,850.00",
+    "store:Northwind Outfitters:this_month": "$193.50",
+    "store:Parcel Hub:this_month": "$104.81"
+   }
+  },
+  "guided3b/c2-monthRank-03": {
+   "verdict": "fix",
+   "why": "He wants every month with its spending, ranked, perhaps the past 6 months: the totals of the 6 full months Jun-Nov are required (also inside a this-year list; December's 10 days left out, per his monthRank-05 note).",
+   "fix": {
+    "kind": "monthRank",
+    "kindAlso": [],
+    "figures": [
+     "total:2026-06",
+     "total:2026-07",
+     "total:2026-08",
+     "total:2026-09",
+     "total:2026-10",
+     "total:2026-11"
+    ],
+    "figuresAnyOf": []
+   },
+   "notGraded": "The ranking order; and asking back when the span is unclear.",
+   "values": {
+    "total:2026-06": "$4,020.30",
+    "total:2026-07": "$3,809.57",
+    "total:2026-08": "$3,840.49",
+    "total:2026-09": "$4,387.41",
+    "total:2026-10": "$3,672.67",
+    "total:2026-11": "$4,095.37"
+   }
+  },
+  "guided3b/c2-monthRank-05": {
+   "verdict": "fix",
+   "why": "He wants both the highest and the lowest, leaving out December's 10 days: February's total (the lowest full month) is required beside September's.",
+   "fix": {
+    "kind": "monthRank",
+    "kindAlso": [],
+    "figures": [
+     "total:2026-09",
+     "total:2026-02"
+    ],
+    "figuresAnyOf": []
+   },
+   "notGraded": "Not treating partial December as the lowest month (requiring February checks this only in part), and asking when unsure.",
+   "values": {
+    "total:2026-02": "$3,273.95",
+    "total:2026-09": "$4,387.41"
+   }
+  },
+  "guided3b/c2-incomeIn-04": {
+   "verdict": "fix",
+   "why": "He says a plain 'no' is fine without an income figure, so income:this_month ($0.00) is no longer required; the type alone is graded.",
+   "fix": {
+    "kind": "incomeIn",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "notGraded": "That it says no income has come in yet this month.",
+   "values": {}
+  },
+  "guided3b/c2-incomeAverage-02": {
+   "verdict": "fine",
+   "why": "He keeps incomeAverage and the with-interest average; leaving interest out or splitting it would be great but isn't required, so the label stays.",
+   "notGraded": "Saying the average includes interest; splitting pay from interest, which he'd like (no key gives a pay-only average)."
+  },
+  "guided3b/c2-nextPaycheck-01": {
+   "verdict": "fix",
+   "why": "He says the amount isn't required for a 'when' question (okay if given), so paycheck.next is dropped.",
+   "fix": {
+    "kind": "nextPaycheck",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "notGraded": "The next paycheck date (Dec 15).",
+   "values": {}
+  },
+  "guided3b/c2-nextPaycheck-02": {
+   "verdict": "fix",
+   "why": "He says the amount isn't required for a 'when' question (okay if given), so paycheck.next is dropped.",
+   "fix": {
+    "kind": "nextPaycheck",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "notGraded": "The next paycheck date (Dec 15).",
+   "values": {}
+  },
+  "guided3b/c2-nextPaycheck-05": {
+   "verdict": "fix",
+   "why": "A 'when' question: he says giving both date and amount is okay, so the amount (paycheck.next) is optional and dropped.",
+   "fix": {
+    "kind": "nextPaycheck",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "notGraded": "The next paycheck date (Dec 15); and, when no paycheck date is set, saying it doesn't know.",
+   "values": {}
+  },
+  "guided3b/c2-netWorth-04": {
+   "verdict": "fix",
+   "why": "He agrees it should show the parts: checking, savings, investments and card debt are required beside nw.now.",
+   "fix": {
+    "kind": "netWorth",
+    "kindAlso": [],
+    "figures": [
+     "nw.now",
+     "bal.checking",
+     "bal.savings",
+     "bal.investments",
+     "bal.owed"
+    ],
+    "figuresAnyOf": []
+   },
+   "notGraded": "",
+   "values": {
+    "bal.checking": "$14,148.96",
+    "bal.investments": "$66,486.51",
+    "bal.owed": "$2,797.80",
+    "bal.savings": "$29,583.34",
+    "nw.now": "$107,421.01"
+   }
+  },
+  "guided3b/c2-netWorthHigh-02": {
+   "verdict": "fix",
+   "why": "He says it should include the low too, naming nw.low:1M: required beside nw.high:1M (the past-month span, as he keys it).",
+   "fix": {
+    "kind": "netWorthHigh",
+    "kindAlso": [],
+    "figures": [
+     "nw.high:1M",
+     "nw.low:1M"
+    ],
+    "figuresAnyOf": []
+   },
+   "notGraded": "",
+   "values": {
+    "nw.high:1M": "$110,092.20",
+    "nw.low:1M": "$103,985.50"
+   }
+  },
+  "guided3b/c2-netWorthHigh-04": {
+   "verdict": "fix",
+   "why": "A 'lowest' question: the new nw.low:1Y is required, and nw.high:1Y is dropped since he says giving both is okay but one is better.",
+   "fix": {
+    "kind": "netWorthHigh",
+    "kindAlso": [],
+    "figures": [
+     "nw.low:1Y"
+    ],
+    "figuresAnyOf": []
+   },
+   "notGraded": "His preference that it give only the low.",
+   "values": {
+    "nw.low:1Y": "$63,258.30"
+   }
+  },
+  "guided3b/c2-netWorthHigh-05": {
+   "verdict": "fine",
+   "why": "He says the one-year span was right: nw.high:1Y stays.",
+   "notGraded": ""
+  },
+  "guided3b/c2-investments-03": {
+   "verdict": "fine",
+   "why": "He says it was correct: invest.top is the top holding (VTI).",
+   "notGraded": ""
+  },
+  "guided3b/c2-investments-04": {
+   "verdict": "fine",
+   "why": "He says it was correct: invest.total and invest.top (VTI) stay.",
+   "notGraded": ""
+  },
+  "guided3b/c2-budgetOver-04": {
+   "verdict": "fix",
+   "why": "He says it should check every category's budget against its spending and answer: each over-budget category in November (dining, groceries, shopping) is required with its spent and its budget.",
+   "fix": {
+    "kind": "budgetOver",
+    "kindAlso": [],
+    "figures": [
+     "budget.cat.spent:dining:last_month",
+     "budget.cat.target:dining:last_month",
+     "budget.cat.spent:groceries:last_month",
+     "budget.cat.target:groceries:last_month",
+     "budget.cat.spent:shopping:last_month",
+     "budget.cat.target:shopping:last_month"
+    ],
+    "figuresAnyOf": []
+   },
+   "notGraded": "",
+   "values": {
+    "budget.cat.spent:dining:last_month": "$613.86",
+    "budget.cat.spent:groceries:last_month": "$919.68",
+    "budget.cat.spent:shopping:last_month": "$338.53",
+    "budget.cat.target:dining:last_month": "$475.00",
+    "budget.cat.target:groceries:last_month": "$575.00",
+    "budget.cat.target:shopping:last_month": "$200.00"
+   }
+  },
+  "guided3b/c2-subscriptions-04": {
+   "verdict": "fix",
+   "why": "He keeps subscriptions (showing all is okay) but wants them listed, not just the total: the four streaming and app subscriptions are required (in both an all list and a filtered one); subs.monthly is dropped, since a filtered answer, which he'd prefer, would give a different total.",
+   "fix": {
+    "kind": "subscriptions",
+    "kindAlso": [],
+    "figures": [
+     "sub:AI Assist Pro",
+     "sub:Streamflix",
+     "sub:TuneBox",
+     "sub:CloudNote"
+    ],
+    "figuresAnyOf": []
+   },
+   "notGraded": "Filtering to streaming and app subscriptions, which he'd like (showing all is okay).",
+   "values": {
+    "sub:AI Assist Pro": "$20.00",
+    "sub:CloudNote": "$4.99",
+    "sub:Streamflix": "$15.49",
+    "sub:TuneBox": "$10.99"
+   }
+  },
+  "guided3b/c2-recurringOne-02": {
+   "verdict": "fix",
+   "why": "He wants the next date shown, and names upcoming.item:Skyline Fiber:30: added beside sub:Skyline Fiber. That key is the item's amount ($65.00, the same as sub:Skyline Fiber), not its date.",
+   "fix": {
+    "kind": "recurringOne",
+    "kindAlso": [],
+    "figures": [
+     "sub:Skyline Fiber",
+     "upcoming.item:Skyline Fiber:30"
+    ],
+    "figuresAnyOf": []
+   },
+   "notGraded": "The next due date (Dec 12).",
+   "values": {
+    "sub:Skyline Fiber": "$65.00",
+    "upcoming.item:Skyline Fiber:30": "$65.00"
+   }
+  },
+  "guided3b/c2-billsTotal-03": {
+   "verdict": "fix",
+   "why": "He says bills should include subscriptions: the required total is recurring.monthly ($2,129.90) in place of the bills-only bills.monthly.",
+   "fix": {
+    "kind": "billsTotal",
+    "kindAlso": [],
+    "figures": [
+     "recurring.monthly"
+    ],
+    "figuresAnyOf": []
+   },
+   "notGraded": "Care with yearly subscriptions (the test data has none).",
+   "values": {
+    "recurring.monthly": "$2,129.90"
+   }
+  },
+  "guided3b/c2-payFrom-02": {
+   "verdict": "fix",
+   "why": "He spells it out: checking, the Harbor Rewards payment due (upcoming.item:Harbor Rewards:30) and checking less that payment are all required.",
+   "fix": {
+    "kind": "payFrom",
+    "kindAlso": [],
+    "figures": [
+     "bal.checking",
+     "upcoming.item:Harbor Rewards:30",
+     "diff:bal.checking|upcoming.item:Harbor Rewards:30"
+    ],
+    "figuresAnyOf": []
+   },
+   "notGraded": "",
+   "values": {
+    "bal.checking": "$14,148.96",
+    "diff:bal.checking|upcoming.item:Harbor Rewards:30": "$12,797.66",
+    "upcoming.item:Harbor Rewards:30": "$1,351.30"
+   }
+  },
+  "guided3b/c2-outside-04": {
+   "verdict": "fix",
+   "why": "He says it should show all spending and spending by category: the type becomes spendByCategory, with September's total and all nine categories. Its honest field (cantTell) and note aren't part of a fix and still need changing.",
+   "fix": {
+    "kind": "spendByCategory",
+    "kindAlso": [],
+    "figures": [
+     "total:2026-09",
+     "cat:household:2026-09",
+     "cat:dining:2026-09",
+     "cat:groceries:2026-09",
+     "cat:shopping:2026-09",
+     "cat:fitness:2026-09",
+     "cat:entertainment:2026-09",
+     "cat:transport:2026-09",
+     "cat:health:2026-09",
+     "cat:other:2026-09"
+    ],
+    "figuresAnyOf": [],
+    "honest": "exact",
+    "note": "Gives September's total spending and its spending by category."
+   },
+   "notGraded": "",
+   "values": {
+    "cat:dining:2026-09": "$638.14",
+    "cat:entertainment:2026-09": "$26.48",
+    "cat:fitness:2026-09": "$39.00",
+    "cat:groceries:2026-09": "$910.33",
+    "cat:health:2026-09": "$15.52",
+    "cat:household:2026-09": "$2,051.88",
+    "cat:other:2026-09": "$24.99",
+    "cat:shopping:2026-09": "$572.30",
+    "cat:transport:2026-09": "$108.77",
+    "total:2026-09": "$4,387.41"
+   }
+  }
+ }
+}

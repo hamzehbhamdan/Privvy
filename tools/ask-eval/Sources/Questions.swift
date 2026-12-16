@@ -106,7 +106,7 @@ enum QuestionFile {
 /// `bal.checking|savings|investments|owed|cash|cashAndSavings`; `subs.monthly`, `bills.monthly`, `recurring.monthly`,
 /// `subs.yearly`; `sub:<merchant>` (its usual amount); `upcoming:<days>` (payments due); `invest.total`, `invest.top`,
 /// `invest.change30`; `cashflow.avgLeft:<months>`, `cashflow.in:<months>`, `cashflow.spent:<months>`,
-/// `cashflow.avgSpent:<months>` (spent / months); `nw.low:<1M|6M|1Y>` beside `nw.start` and `nw.high`; `x12:<key>`
+/// `cashflow.avgSpent:<months>` (average over the last N full months); `nw.low:<1M|6M|1Y>` beside `nw.start` and `nw.high`; `x12:<key>`
 /// `diff:<key>|<key>` and `sum:<key>+<key>` for the arithmetic Ollama's calculate does.
 struct Expected {
     let ins: Insights
@@ -251,7 +251,13 @@ struct Expected {
             let data = AskData(insights: ins)
             let figs = data.investments().source?.figures ?? []
             return figs.count > 1 ? figs[1] : 0
-        case "cashflow.avgLeft", "cashflow.in", "cashflow.spent", "cashflow.avgSpent":
+        // Average spending over the last N full months (this month left out, as avgIncome does): a partial month
+        // would pull a runway estimate down.
+        case "cashflow.avgSpent":
+            guard let n = Int(parts[1]) else { throw Failure.unknown(key) }
+            let months = (1...n).map { today.monthKey.adding(months: -$0) }
+            return months.reduce(Cents(0)) { $0 + s.cashFlow(range: DayRange($1.firstDay, $1.lastDay)).spending } / Cents(n)
+        case "cashflow.avgLeft", "cashflow.in", "cashflow.spent":
             guard let n = Int(parts[1]) else { throw Failure.unknown(key) }
             let m = today.monthKey
             let keys = (0..<n).reversed().map { m.adding(months: -$0) }
@@ -260,7 +266,6 @@ struct Expected {
             switch parts[0] {
             case "cashflow.in": return income
             case "cashflow.spent": return spent
-            case "cashflow.avgSpent": return Cents((Double(spent) / Double(n)).rounded())
             default: return Cents((Double(income - spent) / Double(n)).rounded())
             }
         default: throw Failure.unknown(key)

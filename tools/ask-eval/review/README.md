@@ -79,3 +79,11 @@ toward keeping them), with "Use this fix" on each suggestion; nothing changes un
 guided3, Dec 16: 125 questions, $2.04; fix 14, call 12 (9 rules), fine 99, of which 12 had all three labelers
 against the label, so 38 to review.
 
+## Notes drafted into labels
+
+When the reviewer writes notes instead of editing (guided3, Dec 16: 38 notes), an agent drafts each note into a
+whole label in `labels/from-notes.json` (verdict, why, the label, and what the note asks that can't be graded), and
+`adjudicate.py --values labels/from-notes.json` fills in the figure values. The page then opens on "From your notes":
+each card shows the note and the draft, with "Use this change" (and "Use all" at the top). A draft may also change
+the `honest` rule and the `note`, which apply.py now writes too.
+

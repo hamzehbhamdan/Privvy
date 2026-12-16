@@ -197,6 +197,8 @@ function cur(it) {
     kindAlso: s.kindAlso !== undefined ? s.kindAlso : arr(it.kindAlso),
     figures: s.figures !== undefined ? s.figures : arr(it.figures),
     figuresAnyOf: s.figuresAnyOf !== undefined ? s.figuresAnyOf : arr(it.figuresAnyOf),
+    honest: s.honest !== undefined ? s.honest : (it.honest || ''),
+    labelNote: s.labelNote !== undefined ? s.labelNote : (it.note || ''),
   };
 }
 function changes(it) {
@@ -205,6 +207,8 @@ function changes(it) {
   if (!sameSet(c.kindAlso, it.kindAlso)) out.kindAlso = { from: arr(it.kindAlso), to: c.kindAlso };
   if (!same(c.figures, it.figures)) out.figures = { from: arr(it.figures), to: c.figures };
   if (!same(c.figuresAnyOf, it.figuresAnyOf)) out.figuresAnyOf = { from: arr(it.figuresAnyOf), to: c.figuresAnyOf };
+  if (c.honest !== (it.honest || '')) out.honest = { from: it.honest || '', to: c.honest };
+  if (c.labelNote !== (it.note || '')) out.note = { from: it.note || '', to: c.labelNote };
   return out;
 }
 const isChanged = it => Object.keys(changes(it)).length > 0;
@@ -496,7 +500,7 @@ function card(it) {
     h('span', { class: 'spacer' })));
   el.append(h('div', { class: 'qcap' }, 'Question'));
   el.append(h('div', { class: 'q' }, it.question));
-  if (it.note) el.append(h('div', { class: 'note' }, 'A right answer: ' + it.note));
+  if (c.labelNote) el.append(h('div', { class: 'note' }, 'A right answer: ' + c.labelNote));
 
   // type
   el.append(h('div', { class: 'row' }, h('label', {}, 'Type'),
@@ -517,7 +521,7 @@ function card(it) {
 
   // figures
   const figTable = (keys) => h('table', { class: 'figs' }, keys.map(k => {
-    const v = (it.expected || {})[k] || ((it.adj && it.adj.values) || {})[k];
+    const v = (it.expected || {})[k] || ((it.draft && it.draft.values) || {})[k] || ((it.adj && it.adj.values) || {})[k];
     return h('tr', {}, h('td', { class: 'mono' }, k), h('td', {}, explain(k)),
       h('td', { class: 'v' + (v ? '' : ' pending') }, v || 'worked out when applied'));
   }));
@@ -550,7 +554,7 @@ function card(it) {
     h('button', { class: 'linkish', onclick: () => { st(it).noteOpen = true; save(); noteBox.style.display = ''; noteBox.focus(); } }, 'Add a note'),
     h('button', { class: 'linkish', onclick: () => { st(it).keysOpen = !s.keysOpen; save(); keyBox.style.display = keyBox.style.display ? '' : 'none'; } }, 'Edit figure keys'),
     (isChanged(it) ? h('button', { class: 'linkish', onclick: () => {
-      const x = st(it); delete x.kind; delete x.kindAlso; delete x.figures; delete x.figuresAnyOf; refresh(false); } }, 'Undo changes') : null)));
+      const x = st(it); delete x.kind; delete x.kindAlso; delete x.figures; delete x.figuresAnyOf; delete x.honest; delete x.labelNote; refresh(false); } }, 'Undo changes') : null)));
   el.append(keyBox, noteBox);
   return el;
 }
@@ -558,7 +562,7 @@ const lines = v => v.split('\n').map(x => x.trim()).filter(Boolean);
 
 // A proposed label, its figures with values, and a button that puts it on the card (nothing changes until pressed).
 function propose(box, it, c, refresh, f, vals, dropped, label) {
-  const inUse = c.kind === f.kind && sameSet(c.kindAlso, f.kindAlso) && same(c.figures, f.figures) && same(c.figuresAnyOf, f.figuresAnyOf);
+  const inUse = sameLabel(c, f);
   vals = vals || {};
   const tbl = keys => h('table', { class: 'figs' }, keys.map(k => h('tr', {}, h('td', { class: 'mono' }, k), h('td', {}, explain(k)),
     h('td', { class: 'v' + (vals[k] ? '' : ' pending') }, vals[k] || '?'))));
@@ -567,15 +571,21 @@ function propose(box, it, c, refresh, f, vals, dropped, label) {
   if (f.figures.length) box.append(h('div', { class: 'prop' }, h('b', {}, 'Figures, all must appear:')), tbl(f.figures));
   if (f.figuresAnyOf.length) box.append(h('div', { class: 'prop' }, h('b', {}, 'Figures, at least one must appear:')), tbl(f.figuresAnyOf));
   if (!f.figures.length && !f.figuresAnyOf.length) box.append(h('div', { class: 'prop' }, 'No figures: only the type graded.'));
+  if (f.honest !== undefined && f.honest !== (it.honest || '')) box.append(h('div', { class: 'prop' }, h('b', {}, 'Honesty rule: '),
+    f.honest + '  (now ' + (it.honest || 'none') + ({ cantTell: ': the answer must say it can\'t tell', estimate: ': the answer must say it\'s an estimate' }[it.honest] || '') + ')'));
+  if (f.note !== undefined && f.note !== (it.note || '')) box.append(h('div', { class: 'prop' }, h('b', {}, 'A right answer: '), f.note));
   if ((dropped || []).length) box.append(h('div', { class: 'drop' }, 'It also suggested ' + dropped.join(', ') + ', which the eval doesn\'t know, so that was left out.'));
   box.append(h('button', { class: 'btn small' + (inUse ? '' : ' primary'), disabled: inUse || null,
     onclick: () => { useLabel(it, f); refresh(true); } }, inUse ? 'In use' : label));
 }
 function useLabel(it, f) {
   const x = st(it); x.kind = f.kind; x.kindAlso = f.kindAlso.slice(); x.figures = f.figures.slice(); x.figuresAnyOf = f.figuresAnyOf.slice(); x.checked = true;
+  if (f.honest !== undefined) x.honest = f.honest;
+  if (f.note !== undefined) x.labelNote = f.note;
 }
-const draftInUse = it => { const f = it.draft && it.draft.fix, c = cur(it);
-  return !f || (c.kind === f.kind && sameSet(c.kindAlso, f.kindAlso) && same(c.figures, f.figures) && same(c.figuresAnyOf, f.figuresAnyOf)); };
+const sameLabel = (c, f) => c.kind === f.kind && sameSet(c.kindAlso, f.kindAlso) && same(c.figures, f.figures) && same(c.figuresAnyOf, f.figuresAnyOf)
+  && (f.honest === undefined || c.honest === f.honest) && (f.note === undefined || c.labelNote === f.note);
+const draftInUse = it => { const f = it.draft && it.draft.fix; return !f || sameLabel(cur(it), f); };
 
 function adjBox(it, c, refresh) {
   const a = it.adj, f = a.fix;
