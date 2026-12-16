@@ -1,0 +1,19 @@
+# How to label (the reviewer's rules)
+
+- figures: every dollar figure a right answer must contain, and no more. If the question asks for a list, every item
+  is required: each subscription (sub:<name>), each category (cat:...), each of the top stores asked for, every month
+  asked for (total:yyyy-mm). If it asks for both a high and a low, both are required.
+- Don't require figures the question doesn't ask for. "When is X" wants a date: no amount is required (figures may be
+  empty). A yes/no question that "no" fully answers needs no figure. Put what can't be graded in the note.
+- figuresAnyOf: use only when any one of several figures is a fair answer (e.g. savings alone or savings plus
+  checking); otherwise leave it empty.
+- Ranking months or "this year's months": full months only; December 2026 has only 10 days of data.
+- "All my bills" includes subscriptions (recurring.monthly) unless the question says bills apart from subscriptions.
+- Paying a card from an account: the payment due (upcoming.item:<card>:30), and what's left
+  (diff:bal.checking|upcoming.item:<card>:30) when asked.
+- How long savings would last: bal.savings, bal.cashAndSavings and cashflow.avgSpent:6.
+- honest: "exact" for figures from the data; "estimate" for projections and "how long would it last"; "cantTell" for
+  unsupported questions (kind "none").
+- kind: the one type whose answer gives what's asked. kindAlso: any other type whose answer would ALSO fully give it,
+  usually none. If two types each give part, pick the one that gives the main thing.
+- note: one sentence, "Gives ..." saying what a right answer contains, plus anything ungraded (a date, a count).

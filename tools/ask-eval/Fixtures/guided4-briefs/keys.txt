@@ -1,0 +1,45 @@
+# Figure keys: how a label names the dollar figures a right answer must contain
+
+A label lists figure keys. A program works each one out from the person's data (world-facts.txt), and a shown answer
+is graded right only if it contains every listed figure. Only dollar amounts can be keys; dates, counts of purchases,
+counts of months and wording can't be graded (say them in the note instead). Use only the forms below.
+
+Periods P: this_month, last_month, last_30 (last 30 days), this_week, this_year, or a month as yyyy-mm (2026-09).
+Budget months M: this_month, last_month, or yyyy-mm.
+Category ids: household, dining, groceries, shopping, fitness, entertainment, transport, health, other.
+Store and bill names: exactly as in world-facts.txt (Merchants, Bills / recurring), e.g. "Corner Bean Coffee".
+Account names: exactly as in world-facts.txt (Accounts), e.g. "Everyday Checking", "Granite Card".
+
+Spending
+  total:P                         total spending in P (all categories)
+  cat:<category id>:P             spending in one category in P
+  store:<store name>:P            spending at one store in P
+  find:<dollars>:P                total of purchases over <dollars> in P (for "purchases over $X")
+  cashflow.spent:<N>              spending over the last N months, this month included
+  cashflow.avgSpent:<N>           average monthly spending over the last N full months (this month left out)
+Income
+  income:P                        all income in P (pay and interest)
+  incomeType:salary:P             pay only;  incomeType:interest:P  interest only
+  avgIncome:<N>                   average monthly income over the last N full months
+  paycheck.next                   the amount of the next expected paycheck
+  cashflow.in:<N>                 income over the last N months;  cashflow.avgLeft:<N>  average left after spending per month
+  net:P                           income minus spending in P
+Accounts and net worth
+  bal.checking, bal.savings, bal.investments, bal.owed (owed on credit cards), bal.cashAndSavings (checking + savings)
+  acct:<account name>             one account's balance
+  nw.now                          net worth now
+  nw.delta:<1W|1M|3M|6M|1Y|all>   change in net worth over that span
+  nw.start:<1M|6M|1Y>, nw.high:<1M|6M|1Y>, nw.low:<1M|6M|1Y>   start, highest and lowest net worth over that span
+  invest.total, invest.change30 (change over the last month), invest.top (the biggest holding)
+Budget
+  budget.plan:M, budget.spent:M, budget.free:M (left to spend), budget.projected:M (projected spending this month)
+  budget.cat.target:<category id>:M, budget.cat.spent:<category id>:M
+Bills and subscriptions
+  subs.monthly (all subscriptions per month), subs.yearly (per year), bills.monthly (bills that aren't subscriptions),
+  recurring.monthly (bills and subscriptions together)
+  sub:<bill name>                 one bill's or subscription's usual amount;  x12:sub:<bill name>  its yearly cost
+  upcoming:<days>                 total of payments due in the next <days> days
+  upcoming.item:<name>:<days>     one payment due in the next <days> days; for cards use the card name ("Granite Card")
+                                  and you get the statement payment due, not the card's balance
+Arithmetic
+  diff:<key>|<key>                the first minus the second;  sum:<key>+<key>  the two added

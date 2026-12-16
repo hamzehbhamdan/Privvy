@@ -1,0 +1,1652 @@
+[
+ {
+  "id": "h4a-001",
+  "question": "how much did i spend on dining in november",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-002",
+  "question": "am i over budget this month",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-003",
+  "question": "whats my net worth",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-004",
+  "question": "dashdine total",
+  "style": "terse"
+ },
+ {
+  "id": "h4a-005",
+  "question": "how much have I spent at Corner Bean Coffee this year",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-006",
+  "question": "why is my shopping so high this month",
+  "style": "vague"
+ },
+ {
+  "id": "h4a-007",
+  "question": "what's my biggest expense",
+  "style": "vague"
+ },
+ {
+  "id": "h4a-008",
+  "question": "how much is left in my december budget",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-009",
+  "question": "subscriptions",
+  "style": "terse"
+ },
+ {
+  "id": "h4a-010",
+  "question": "can i afford a $600 flight right now without touching savings",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-011",
+  "question": "how much did groceries cost me in october vs november",
+  "style": "compare"
+ },
+ {
+  "id": "h4a-012",
+  "question": "when is my rent due",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-013",
+  "question": "how much do I pay for rent a year",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-014",
+  "question": "did my paycheck come in yet",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-015",
+  "question": "whens my next paycheck",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-016",
+  "question": "am i spending more on food than i was in the summer",
+  "style": "dates"
+ },
+ {
+  "id": "h4a-017",
+  "question": "how much have i spent on takeout and delivery lately",
+  "style": "vague"
+ },
+ {
+  "id": "h4a-018",
+  "question": "what is my credit card balance",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-019",
+  "question": "how much do I owe on the Harbor Rewards card",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-020",
+  "question": "whats the apr on my granite card",
+  "style": "slang"
+ },
+ {
+  "id": "h4a-021",
+  "question": "when do i have to pay my cards",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-022",
+  "question": "how much is the minimum payment on harbor",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-023",
+  "question": "how much are all my subscriptions per month",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-024",
+  "question": "which subscription costs the most",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-025",
+  "question": "do i still pay for cloudnote",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-026",
+  "question": "cancel streamflix? how much would i save a year",
+  "style": "indirect"
+ },
+ {
+  "id": "h4a-027",
+  "question": "shopping spending by month",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-028",
+  "question": "how much did I spend at Northwind Outfitters",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-029",
+  "question": "whats my phone bill",
+  "style": "slang"
+ },
+ {
+  "id": "h4a-030",
+  "question": "how much is skyline fiber",
+  "style": "terse"
+ },
+ {
+  "id": "h4a-031",
+  "question": "how much was my electric bill last time",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-032",
+  "question": "elec bill avg",
+  "style": "terse"
+ },
+ {
+  "id": "h4a-033",
+  "question": "how much did I save last month",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-034",
+  "question": "how much do i have left over each month on average",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-035",
+  "question": "how long would my savings last if I lost my job",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-036",
+  "question": "how many months of expenses do i have in my emergency fund",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-037",
+  "question": "how much cash do i have total",
+  "style": "vague"
+ },
+ {
+  "id": "h4a-038",
+  "question": "am i on track with groceries",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-039",
+  "question": "how come i went so over on groceries in november, was it one big trip or a bunch of small ones",
+  "style": "chatty"
+ },
+ {
+  "id": "h4a-040",
+  "question": "top merchants this month",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-041",
+  "question": "where does most of my money go",
+  "style": "vague"
+ },
+ {
+  "id": "h4a-042",
+  "question": "what did I spend at Fieldstone Foods in november",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-043",
+  "question": "fieldstone vs greenleaf, which is more expensive",
+  "style": "compare"
+ },
+ {
+  "id": "h4a-044",
+  "question": "how much is my 401k worth",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-045",
+  "question": "how are my investments doing",
+  "style": "vague"
+ },
+ {
+  "id": "h4a-046",
+  "question": "how much is in my IRA",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-047",
+  "question": "what percent of my portfolio is stocks",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-048",
+  "question": "how much did my investments go up this month",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-049",
+  "question": "did my net worth go up or down since last year",
+  "style": "compare"
+ },
+ {
+  "id": "h4a-050",
+  "question": "how much has my net worth changed in the past month",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-051",
+  "question": "whats the lowest my net worth has been this year",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-052",
+  "question": "how much did I spend on dining out in total over the past 12 months",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-053",
+  "question": "avg monthly spend",
+  "style": "terse"
+ },
+ {
+  "id": "h4a-054",
+  "question": "how much do I spend per month on average",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-055",
+  "question": "whats my spending this month so far",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-056",
+  "question": "which month did I spend the most",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-057",
+  "question": "how much did i spend on rideloop",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-058",
+  "question": "uber-type rides how much this year",
+  "style": "vague"
+ },
+ {
+  "id": "h4a-059",
+  "question": "how much on rides vs. last month",
+  "style": "compare"
+ },
+ {
+  "id": "h4a-060",
+  "question": "what is parcel hub, why am I paying 231 bucks",
+  "style": "indirect"
+ },
+ {
+  "id": "h4a-061",
+  "question": "how much did I spend at Homestead Goods",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-062",
+  "question": "howmuch did i spend on coffe this year",
+  "style": "typo"
+ },
+ {
+  "id": "h4a-063",
+  "question": "whats my grocerie budget",
+  "style": "typo"
+ },
+ {
+  "id": "h4a-064",
+  "question": "am i overspendng on shoping",
+  "style": "typo"
+ },
+ {
+  "id": "h4a-065",
+  "question": "how much have i spent in dec so far",
+  "style": "slang"
+ },
+ {
+  "id": "h4a-066",
+  "question": "do i have enough to cover everything coming up before the end of the month",
+  "style": "vague"
+ },
+ {
+  "id": "h4a-067",
+  "question": "what bills are coming up this week",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-068",
+  "question": "what bills are due before the 25th",
+  "style": "dates"
+ },
+ {
+  "id": "h4a-069",
+  "question": "how much will i pay in bills in january",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-070",
+  "question": "if i cut dining in half how much would I save per year",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-071",
+  "question": "if I stick to the budget how much will i have saved by june",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-072",
+  "question": "how long until i have 40k in savings at this rate",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-073",
+  "question": "how much would i have if I put 500 more a month into my IRA for 5 years",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-074",
+  "question": "should i pay off my credit cards or put the money in savings",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-075",
+  "question": "which card should i pay off first",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-076",
+  "question": "is it a good idea to pay off granite in full this month",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-077",
+  "question": "how much interest am i paying on my credit cards",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-078",
+  "question": "am i spending too much on food",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-079",
+  "question": "am i doing ok financially for 28",
+  "style": "chatty"
+ },
+ {
+  "id": "h4a-080",
+  "question": "give me tips to stop overspending on shopping",
+  "style": "indirect"
+ },
+ {
+  "id": "h4a-081",
+  "question": "what should i cut to save more",
+  "style": "vague"
+ },
+ {
+  "id": "h4a-082",
+  "question": "is my rent too high for my income",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-083",
+  "question": "what percent of my income goes to rent",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-084",
+  "question": "how much do i make a year",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-085",
+  "question": "what's my take home per paycheck",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-086",
+  "question": "how much interest did my savings earn this year",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-087",
+  "question": "how much did i spend since the summer on groceries",
+  "style": "dates"
+ },
+ {
+  "id": "h4a-088",
+  "question": "how much did i spend on shopping in the last 3 months",
+  "style": "dates"
+ },
+ {
+  "id": "h4a-089",
+  "question": "compare my spending this month to the same time last month",
+  "style": "compare"
+ },
+ {
+  "id": "h4a-090",
+  "question": "what did i spend before my trip",
+  "style": "dates"
+ },
+ {
+  "id": "h4a-091",
+  "question": "shopping over time",
+  "style": "vague"
+ },
+ {
+  "id": "h4a-092",
+  "question": "did I spend more on dining in nov or oct",
+  "style": "compare"
+ },
+ {
+  "id": "h4a-093",
+  "question": "how many times did I order from DashDine in November",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-094",
+  "question": "avg dashdine order",
+  "style": "terse"
+ },
+ {
+  "id": "h4a-095",
+  "question": "What is the total amount I have spent at Blue Door Tavern over the past year",
+  "style": "formal"
+ },
+ {
+  "id": "h4a-096",
+  "question": "Please provide a breakdown of my spending by category for last month.",
+  "style": "formal"
+ },
+ {
+  "id": "h4a-097",
+  "question": "me spend how much on food this month",
+  "style": "nonnative"
+ },
+ {
+  "id": "h4a-098",
+  "question": "how much money I have in bank now",
+  "style": "nonnative"
+ },
+ {
+  "id": "h4a-099",
+  "question": "i want know my subscription total please",
+  "style": "nonnative"
+ },
+ {
+  "id": "h4a-100",
+  "question": "wheres all my money going lol",
+  "style": "slang"
+ },
+ {
+  "id": "h4a-101",
+  "question": "ok so i keep telling myself ill stop ordering food but idk if im actually getting better at it, am i??",
+  "style": "chatty"
+ },
+ {
+  "id": "h4a-102",
+  "question": "is the gym worth it? how much am i paying for pulse fitness",
+  "style": "indirect"
+ },
+ {
+  "id": "h4a-103",
+  "question": "i think i got charged twice by someone this month, can you check",
+  "style": "indirect"
+ },
+ {
+  "id": "h4a-104",
+  "question": "any weird charges lately",
+  "style": "vague"
+ },
+ {
+  "id": "h4a-105",
+  "question": "whats the biggest purchase i made in december",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-106",
+  "question": "how much is left to spend on shopping this month",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-107",
+  "question": "how much can i still spend on dining in december",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-108",
+  "question": "what will my total spending be by the end of december",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-109",
+  "question": "how much did I spend at Sakura Table and Juniper Kitchen combined",
+  "style": "plain"
+ },
+ {
+  "id": "h4a-110",
+  "question": "savings rate",
+  "style": "terse"
+ },
+ {
+  "id": "h4b-001",
+  "question": "How much have I saved in Rainy Day Savings so far?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-002",
+  "question": "What's my net worth right now?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-003",
+  "question": "How has my net worth changed over the past year?",
+  "style": "compare"
+ },
+ {
+  "id": "h4b-004",
+  "question": "Am I on track to save a down payment for a house in the next three years if I keep saving what I've been saving lately?",
+  "style": "chatty"
+ },
+ {
+  "id": "h4b-005",
+  "question": "how much do i have left over each month on average",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-006",
+  "question": "Over the last six months, what's my average monthly savings rate as a percent of income?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-007",
+  "question": "If I put an extra $500 a month into Rainy Day Savings, how long until I hit $60,000?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-008",
+  "question": "net worth",
+  "style": "terse"
+ },
+ {
+  "id": "h4b-009",
+  "question": "What did I spend on groceries in November compared to October?",
+  "style": "compare"
+ },
+ {
+  "id": "h4b-010",
+  "question": "Why was November so much more expensive than October?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-011",
+  "question": "Show me my spending trend for dining out since the summer.",
+  "style": "dates"
+ },
+ {
+  "id": "h4b-012",
+  "question": "how much is my 401k worth",
+  "style": "slang"
+ },
+ {
+  "id": "h4b-013",
+  "question": "What's the balance in my Northpoint IRA?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-014",
+  "question": "Is my Summit 401(k) growing? How much has it gone up since last month?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-015",
+  "question": "How much of my investments is in VTI versus bonds?",
+  "style": "compare"
+ },
+ {
+  "id": "h4b-016",
+  "question": "Am I too heavily invested in stocks for someone my age?",
+  "style": "indirect"
+ },
+ {
+  "id": "h4b-017",
+  "question": "What's my total debt on credit cards?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-018",
+  "question": "When is my Granite Card payment due?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-019",
+  "question": "How much interest am I paying on the Harbor Rewards card?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-020",
+  "question": "If I pay off Harbor Rewards in full this month, how much interest would I save?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-021",
+  "question": "Which of my credit cards has the higher APR?",
+  "style": "compare"
+ },
+ {
+  "id": "h4b-022",
+  "question": "what's my minimum payment on both cards",
+  "style": "vague"
+ },
+ {
+  "id": "h4b-023",
+  "question": "How much did I spend at Fieldstone Foods this year?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-024",
+  "question": "Fieldstone vs Greenleaf, where do I spend more on groceries?",
+  "style": "compare"
+ },
+ {
+  "id": "h4b-025",
+  "question": "How many times did I order from DashDine in November?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-026",
+  "question": "Is DashDine costing me too much?",
+  "style": "indirect"
+ },
+ {
+  "id": "h4b-027",
+  "question": "What's my biggest expense besides rent?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-028",
+  "question": "how much do I pay in rent per year",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-029",
+  "question": "List all my subscriptions and what they cost per month.",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-030",
+  "question": "Which subscription should I cancel to save the most?",
+  "style": "indirect"
+ },
+ {
+  "id": "h4b-031",
+  "question": "Do I really need both Streamflix and TuneBox?",
+  "style": "indirect"
+ },
+ {
+  "id": "h4b-032",
+  "question": "How much am I spending on AI Assist Pro over a year?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-033",
+  "question": "What bills are coming up before the end of the year?",
+  "style": "dates"
+ },
+ {
+  "id": "h4b-034",
+  "question": "What's due this week?",
+  "style": "terse"
+ },
+ {
+  "id": "h4b-035",
+  "question": "When does my paycheck land next?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-036",
+  "question": "How much will I have in checking after the Dec 25 card payments go out?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-037",
+  "question": "Can I afford to spend $800 on a new laptop this month without going over budget?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-038",
+  "question": "How much do I have free to spend this month?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-039",
+  "question": "Am I over budget in any category in December?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-040",
+  "question": "Why is shopping so far over target this month?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-041",
+  "question": "What have I bought from Northwind Outfitters recently?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-042",
+  "question": "how much did Northwind Outfitters cost me in total",
+  "style": "terse"
+ },
+ {
+  "id": "h4b-043",
+  "question": "Compare my December spending so far with the same point in November.",
+  "style": "compare"
+ },
+ {
+  "id": "h4b-044",
+  "question": "What was my total spending in each of the last 3 months?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-045",
+  "question": "Which month this year did I spend the most?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-046",
+  "question": "Which month did I spend the least, and what was different about it?",
+  "style": "chatty"
+ },
+ {
+  "id": "h4b-047",
+  "question": "How much have I spent at Corner Bean Coffee over the last year? Honestly it feels like a lot.",
+  "style": "chatty"
+ },
+ {
+  "id": "h4b-048",
+  "question": "What's my yearly income after everything?",
+  "style": "vague"
+ },
+ {
+  "id": "h4b-049",
+  "question": "How much interest did my savings earn this year?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-050",
+  "question": "What's my salary per paycheck?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-051",
+  "question": "how much do I make in a year",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-052",
+  "question": "If I stopped eating out for a month, how much would I save?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-053",
+  "question": "What if I cut my dining budget in half starting January, how much more would I save by next December?",
+  "style": "chatty"
+ },
+ {
+  "id": "h4b-054",
+  "question": "how long to save 80k for a down payment at my current pace",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-055",
+  "question": "I want to buy a house in about 3 years with 20% down on a $450k place. Am I saving enough?",
+  "style": "chatty"
+ },
+ {
+  "id": "h4b-056",
+  "question": "How much would I need for a 10% down payment on a $400,000 home?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-057",
+  "question": "How much of my net worth is liquid cash?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-058",
+  "question": "If I put my full December free-to-spend into the IRA, how much would that be?",
+  "style": "indirect"
+ },
+ {
+  "id": "h4b-059",
+  "question": "Am I contributing enough to my 401k to get the full match?",
+  "style": "indirect"
+ },
+ {
+  "id": "h4b-060",
+  "question": "whats my utility bill been like",
+  "style": "vague"
+ },
+ {
+  "id": "h4b-061",
+  "question": "Has my Lakeview Electric bill gone up or down compared with last year?",
+  "style": "compare"
+ },
+ {
+  "id": "h4b-062",
+  "question": "How much did I spend on the electric bill over the past 12 months?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-063",
+  "question": "How much do I pay for internet and phone together each month?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-064",
+  "question": "When does Skyline Fiber get charged next?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-065",
+  "question": "how much did I spend on transport in total this year",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-066",
+  "question": "Why was my transport spending so high in July and August?",
+  "style": "dates"
+ },
+ {
+  "id": "h4b-067",
+  "question": "How much did I spend on RideLoop?",
+  "style": "terse"
+ },
+ {
+  "id": "h4b-068",
+  "question": "What was my biggest single purchase this year?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-069",
+  "question": "Show my largest transactions from last month.",
+  "style": "dates"
+ },
+ {
+  "id": "h4b-070",
+  "question": "How many purchases did I make at Parcel Hub in November?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-071",
+  "question": "Parcel Hub total",
+  "style": "terse"
+ },
+ {
+  "id": "h4b-072",
+  "question": "What's my average grocery bill per month?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-073",
+  "question": "Are my groceries going up over the past year?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-074",
+  "question": "Did I spend more on groceries or dining out in the last six months?",
+  "style": "compare"
+ },
+ {
+  "id": "h4b-075",
+  "question": "How much have I spent on health stuff this year? Pharmacy and so on.",
+  "style": "chatty"
+ },
+ {
+  "id": "h4b-076",
+  "question": "how much at Bluebird Pharmacy",
+  "style": "terse"
+ },
+ {
+  "id": "h4b-077",
+  "question": "What are my gym costs per year?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-078",
+  "question": "Am I getting my money's worth from Pulse Fitness?",
+  "style": "indirect"
+ },
+ {
+  "id": "h4b-079",
+  "question": "whats my cash flow look like this year",
+  "style": "vague"
+ },
+ {
+  "id": "h4b-080",
+  "question": "How much did I spend on household this December vs last December?",
+  "style": "compare"
+ },
+ {
+  "id": "h4b-081",
+  "question": "What does household include? It's half of everything I spend.",
+  "style": "chatty"
+ },
+ {
+  "id": "h4b-082",
+  "question": "Break down my spending by category for the last 30 days.",
+  "style": "dates"
+ },
+ {
+  "id": "h4b-083",
+  "question": "What percentage of my income goes to rent?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-084",
+  "question": "Is my rent too high for what I make?",
+  "style": "indirect"
+ },
+ {
+  "id": "h4b-085",
+  "question": "how do i get my spending under 3500 a month",
+  "style": "vague"
+ },
+ {
+  "id": "h4b-086",
+  "question": "Am I spending more than I earn?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-087",
+  "question": "how much cash do i have across checking and savings",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-088",
+  "question": "What would my net worth be if I paid off both credit cards with savings?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-089",
+  "question": "Should I pay down my credit cards or put the money toward my down payment?",
+  "style": "indirect"
+ },
+ {
+  "id": "h4b-090",
+  "question": "Is it a good idea to keep $29k in savings or should I invest some of it?",
+  "style": "indirect"
+ },
+ {
+  "id": "h4b-091",
+  "question": "What was my net worth a year ago?",
+  "style": "dates"
+ },
+ {
+  "id": "h4b-092",
+  "question": "What was the highest my net worth has ever been?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-093",
+  "question": "Why did my net worth drop from its high of about $110k?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-094",
+  "question": "How much did my investments go up in the last month, excluding contributions?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-095",
+  "question": "how much did I put into retirement accounts this year",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-096",
+  "question": "When am I on track to reach $100k in my 401k?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-097",
+  "question": "give me a summary of my finances",
+  "style": "vague"
+ },
+ {
+  "id": "h4b-098",
+  "question": "How am I doing this month overall?",
+  "style": "vague"
+ },
+ {
+  "id": "h4b-099",
+  "question": "What subscriptions renew in January?",
+  "style": "dates"
+ },
+ {
+  "id": "h4b-100",
+  "question": "how much will I pay in bills the first week of January",
+  "style": "dates"
+ },
+ {
+  "id": "h4b-101",
+  "question": "Whats Streamflix cost me for the year",
+  "style": "typo"
+ },
+ {
+  "id": "h4b-102",
+  "question": "how much did i spnd on dinning last month",
+  "style": "typo"
+ },
+ {
+  "id": "h4b-103",
+  "question": "wheres most of my money going",
+  "style": "slang"
+ },
+ {
+  "id": "h4b-104",
+  "question": "did i overspend in november?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-105",
+  "question": "Tell me how much I spent at Blue Door Tavern and Sakura Table combined.",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-106",
+  "question": "Which restaurants do I go to the most?",
+  "style": "plain"
+ },
+ {
+  "id": "h4b-107",
+  "question": "how mch is left in my budget for groceries this month",
+  "style": "typo"
+ },
+ {
+  "id": "h4b-108",
+  "question": "Could I take a $2,500 vacation in March without hurting my down payment goal?",
+  "style": "chatty"
+ },
+ {
+  "id": "h4b-109",
+  "question": "Compare what I spent on entertainment this month versus the 12-month average.",
+  "style": "compare"
+ },
+ {
+  "id": "h4b-110",
+  "question": "What's the total of everything I owe on both cards after the December statement?",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-001",
+  "question": "How much did I spend in November?",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-002",
+  "question": "what is my net worth",
+  "style": "terse"
+ },
+ {
+  "id": "h4c-003",
+  "question": "How much money I have in checking now?",
+  "style": "nonnative"
+ },
+ {
+  "id": "h4c-004",
+  "question": "When is my next bill due?",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-005",
+  "question": "how much do i pay for subscriptions every month",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-006",
+  "question": "Show me my subscriptions",
+  "style": "terse"
+ },
+ {
+  "id": "h4c-007",
+  "question": "Am I over budget this month?",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-008",
+  "question": "How much I can still spend in December?",
+  "style": "nonnative"
+ },
+ {
+  "id": "h4c-009",
+  "question": "groceries this month",
+  "style": "terse"
+ },
+ {
+  "id": "h4c-010",
+  "question": "how much did i spend at Fieldstone Foods",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-011",
+  "question": "What was my biggest expense last month?",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-012",
+  "question": "When does my credit card payment is due?",
+  "style": "nonnative"
+ },
+ {
+  "id": "h4c-013",
+  "question": "What is the interest rate on my Granite Card",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-014",
+  "question": "how much is left on harbor rewards",
+  "style": "slang"
+ },
+ {
+  "id": "h4c-015",
+  "question": "did I pay my rent already this month?",
+  "style": "indirect"
+ },
+ {
+  "id": "h4c-016",
+  "question": "Why my spending in November was so high?",
+  "style": "nonnative"
+ },
+ {
+  "id": "h4c-017",
+  "question": "compare november and october spending",
+  "style": "compare"
+ },
+ {
+  "id": "h4c-018",
+  "question": "Am I spending more on dining than before?",
+  "style": "compare"
+ },
+ {
+  "id": "h4c-019",
+  "question": "how much did I earn this year",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-020",
+  "question": "What is my salary per paycheck?",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-021",
+  "question": "When is my next paycheck coming?",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-022",
+  "question": "How much money will leave my account before the end of the year?",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-023",
+  "question": "Can I afford a $1,500 trip in January?",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-024",
+  "question": "how long until I have $40,000 in savings",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-025",
+  "question": "What if I cut dining by half, how much do I save in a year?",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-026",
+  "question": "is it ok that i have 24.99% apr on granite card, should I pay it off first",
+  "style": "chatty"
+ },
+ {
+  "id": "h4c-027",
+  "question": "shopping dec",
+  "style": "terse"
+ },
+ {
+  "id": "h4c-028",
+  "question": "why is shopping over pace",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-029",
+  "question": "How much did I spend on coffee at Corner Bean?",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-030",
+  "question": "how much DashDine this year",
+  "style": "terse"
+ },
+ {
+  "id": "h4c-031",
+  "question": "How many times I ordered DashDine in November?",
+  "style": "nonnative"
+ },
+ {
+  "id": "h4c-032",
+  "question": "How much is the electric bill usually?",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-033",
+  "question": "Lakeview Electric last 6 months",
+  "style": "terse"
+ },
+ {
+  "id": "h4c-034",
+  "question": "tell me what is coming up this week",
+  "style": "vague"
+ },
+ {
+  "id": "h4c-035",
+  "question": "what bills are due before Christmas",
+  "style": "dates"
+ },
+ {
+  "id": "h4c-036",
+  "question": "How much did I spend since the summer on groceries?",
+  "style": "dates"
+ },
+ {
+  "id": "h4c-037",
+  "question": "how much I saved since July",
+  "style": "dates"
+ },
+ {
+  "id": "h4c-038",
+  "question": "What is my average monthly spending?",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-039",
+  "question": "Average spending on groceries per month",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-040",
+  "question": "how much is left over each month on average",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-041",
+  "question": "Is my net worth going up?",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-042",
+  "question": "how much did my net worth change this year",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-043",
+  "question": "How is my 401k doing",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-044",
+  "question": "what is in my IRA",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-045",
+  "question": "how much do I have in VTI",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-046",
+  "question": "Are my investments up or down since last month?",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-047",
+  "question": "total debt",
+  "style": "terse"
+ },
+ {
+  "id": "h4c-048",
+  "question": "How much do I owe on credit cards in total?",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-049",
+  "question": "what is minimum payment on harbor card",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-050",
+  "question": "if I pay only the minimum, how long to pay off Harbor Rewards?",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-051",
+  "question": "how much interest do I pay on my cards",
+  "style": "vague"
+ },
+ {
+  "id": "h4c-052",
+  "question": "Can you tell me where my money goes?",
+  "style": "vague"
+ },
+ {
+  "id": "h4c-053",
+  "question": "where did all my money go in november",
+  "style": "chatty"
+ },
+ {
+  "id": "h4c-054",
+  "question": "I feel like I spend too much on food. Is it true?",
+  "style": "indirect"
+ },
+ {
+  "id": "h4c-055",
+  "question": "Do I spend too much?",
+  "style": "vague"
+ },
+ {
+  "id": "h4c-056",
+  "question": "Is my spending normal this month?",
+  "style": "vague"
+ },
+ {
+  "id": "h4c-057",
+  "question": "what is the cheapest month I had this year",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-058",
+  "question": "which month I spent the most",
+  "style": "nonnative"
+ },
+ {
+  "id": "h4c-059",
+  "question": "What is my most expensive subscription?",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-060",
+  "question": "Should I cancel Streamflix?",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-061",
+  "question": "how much does Streamflix cost me per year",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-062",
+  "question": "When was the last time I paid Tempo Mobile?",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-063",
+  "question": "how much do I spend on phone and internet",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-064",
+  "question": "show all transactions at Greenleaf Market",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-065",
+  "question": "last purchase at Northwind Outfitters",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-066",
+  "question": "how much did I spend on Northwind Outfitters this year?",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-067",
+  "question": "What is Parcel Hub, I see many charges",
+  "style": "indirect"
+ },
+ {
+  "id": "h4c-068",
+  "question": "how much for gym this year",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-069",
+  "question": "What I paid to Pulse Fitness in total",
+  "style": "nonnative"
+ },
+ {
+  "id": "h4c-070",
+  "question": "hw much did i spend on resturants last month",
+  "style": "typo"
+ },
+ {
+  "id": "h4c-071",
+  "question": "whats my balence in savings",
+  "style": "typo"
+ },
+ {
+  "id": "h4c-072",
+  "question": "how mutch is my rent",
+  "style": "typo"
+ },
+ {
+  "id": "h4c-073",
+  "question": "wat bills do I have next week",
+  "style": "typo"
+ },
+ {
+  "id": "h4c-074",
+  "question": "groceris vs dining, which is more",
+  "style": "typo"
+ },
+ {
+  "id": "h4c-075",
+  "question": "how much i spent on shoping in decmber",
+  "style": "typo"
+ },
+ {
+  "id": "h4c-076",
+  "question": "Do I have enough in checking to pay both credit cards on Dec 25?",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-077",
+  "question": "how much will I pay on the 25th",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-078",
+  "question": "Will I be okay till next paycheck?",
+  "style": "indirect"
+ },
+ {
+  "id": "h4c-079",
+  "question": "how much money do I have left after bills this month",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-080",
+  "question": "what is the total of upcoming bills until January 8",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-081",
+  "question": "How much I need to keep in checking for next month?",
+  "style": "nonnative"
+ },
+ {
+  "id": "h4c-082",
+  "question": "can i move 5000 from checking to savings and still be fine",
+  "style": "chatty"
+ },
+ {
+  "id": "h4c-083",
+  "question": "how much is emergency fund in months of spending",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-084",
+  "question": "Is $29,583 in savings enough for emergency?",
+  "style": "indirect"
+ },
+ {
+  "id": "h4c-085",
+  "question": "How many months of rent can savings cover",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-086",
+  "question": "how much interest I earned this year",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-087",
+  "question": "Compare my spending this December with last December",
+  "style": "compare"
+ },
+ {
+  "id": "h4c-088",
+  "question": "this month vs last month",
+  "style": "compare"
+ },
+ {
+  "id": "h4c-089",
+  "question": "Which category grew the most in the last 3 months?",
+  "style": "compare"
+ },
+ {
+  "id": "h4c-090",
+  "question": "How much more did I spend on groceries in November than in October?",
+  "style": "compare"
+ },
+ {
+  "id": "h4c-091",
+  "question": "What did I spend before my trip in September?",
+  "style": "dates"
+ },
+ {
+  "id": "h4c-092",
+  "question": "how much did I spend in the last 30 days",
+  "style": "dates"
+ },
+ {
+  "id": "h4c-093",
+  "question": "spending last week",
+  "style": "dates"
+ },
+ {
+  "id": "h4c-094",
+  "question": "What did I buy yesterday",
+  "style": "dates"
+ },
+ {
+  "id": "h4c-095",
+  "question": "how much have I spent so far in december",
+  "style": "dates"
+ },
+ {
+  "id": "h4c-096",
+  "question": "Give me a summary of my money",
+  "style": "vague"
+ },
+ {
+  "id": "h4c-097",
+  "question": "how am I doing financially",
+  "style": "vague"
+ },
+ {
+  "id": "h4c-098",
+  "question": "Any unusual charges lately?",
+  "style": "vague"
+ },
+ {
+  "id": "h4c-099",
+  "question": "did anything double charge me",
+  "style": "indirect"
+ },
+ {
+  "id": "h4c-100",
+  "question": "Which store I go to the most?",
+  "style": "nonnative"
+ },
+ {
+  "id": "h4c-101",
+  "question": "top 5 stores",
+  "style": "terse"
+ },
+ {
+  "id": "h4c-102",
+  "question": "what is my budget for shopping",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-103",
+  "question": "Could you list my bills for next month please",
+  "style": "formal"
+ },
+ {
+  "id": "h4c-104",
+  "question": "I would like to know the total amount I paid in rent over the past twelve months.",
+  "style": "formal"
+ },
+ {
+  "id": "h4c-105",
+  "question": "Please show my net worth over the last year",
+  "style": "formal"
+ },
+ {
+  "id": "h4c-106",
+  "question": "how much did I make vs spend this year, am I saving enough?",
+  "style": "chatty"
+ },
+ {
+  "id": "h4c-107",
+  "question": "what percent of my income do I save",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-108",
+  "question": "If I put $500 more every month in my 401k, what happens?",
+  "style": "plain"
+ },
+ {
+  "id": "h4c-109",
+  "question": "is my allocation ok, all ETFs?",
+  "style": "indirect"
+ },
+ {
+  "id": "h4c-110",
+  "question": "how much for transport in december, I think zero",
+  "style": "chatty"
+ }
+]
