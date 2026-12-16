@@ -26,11 +26,14 @@ enum AskTyping {
         TypoFixer.normalized(question, vocabulary: TypoFixer.vocabulary(qs), names: TypoFixer.names(qs), isWord: isWord)
     }
 
-    /// Typed words asked over `qs`: code reads them (`normalized`), Apple Intelligence picks which of the questions
-    /// they ask, and code answers (`TypedAsk`). The words aren't kept or logged.
+    /// Typed words asked over `qs`: code reads them (`normalized`), the bundled type classifier (`KindModels`) picks
+    /// which of the questions they ask and how sure it is, and code answers (`TypedAsk`). Below the manifest's cutoff
+    /// Ask offers the type as "did you mean" (Apple Intelligence may confirm it, when the manifest says so). Without a
+    /// classifier, Apple Intelligence picks. The words aren't kept or logged.
     @MainActor static func ask(_ text: String, _ qs: Questions) async -> TypedOutcome {
         let nq = normalized(text, qs)
-        return await TypedAsk(questions: qs, model: AppleQuestionModel()).ask(text, normalized: nq)
+        let setup = await KindModels.shared.current()
+        return await KindModels.typedAsk(setup, qs, model: AppleQuestionModel()).ask(text, normalized: nq)
     }
 
     /// Siri and `finances ask` ask typed words only when Ask would show its field (`typingAvailable`). Otherwise this

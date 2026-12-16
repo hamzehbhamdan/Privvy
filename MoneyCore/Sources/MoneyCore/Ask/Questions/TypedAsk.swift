@@ -47,6 +47,10 @@ public enum TypedMode: Sendable, Equatable {
     /// Apple and the classifier must pick the same kind (as code fits each); then Apple fills and checks as in `apple`.
     /// When they differ, Apple's sentence is offered with no figure.
     case agree
+    /// As `classifierCutoff(cutoff)`, but below the cutoff (and at or above `floor`) Apple is asked which kind the words
+    /// ask, and the answer is shown when Apple's own pick is the classifier's. Apple never fills a detail or checks an
+    /// answer, and isn't asked at all when the classifier is sure, so most questions cost no Apple call.
+    case classifierRescue(cutoff: Double, floor: Double)
 
     /// Apple picks the kind, fills and checks.
     var asksApple: Bool { self == .apple || self == .agree }
@@ -154,6 +158,13 @@ public struct TypedAsk: Sendable {
             return .answered(kind, reading, answer)
         case .classifierCutoff(let cutoff):
             return (guess?.confidence ?? 0) >= cutoff ? .answered(kind, reading, answer) : .didYouMean(kind, reading)
+        case .classifierRescue(let cutoff, let floor):
+            let sure = guess?.confidence ?? 0
+            if sure >= cutoff { return .answered(kind, reading, answer) }
+            guard sure >= floor, await model.kind(of: text, instructions: Self.kindInstructions, ids: ids) == kind.id else {
+                return .didYouMean(kind, reading)
+            }
+            return .answered(kind, reading, answer)
         case .agree:
             // The same kind as code fits each, or no figure.
             guard let g = guess, let theirs = QuestionKind.named(g.id), qs.fitted(theirs, nq).id == kind.id else {

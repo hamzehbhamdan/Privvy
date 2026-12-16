@@ -1,9 +1,42 @@
-# The type classifiers for the guided3 run
+# The type classifiers
 
-Nothing here may change after seeing guided3: a new model needs a new blind set (see
-`docs/superpowers/specs/2026-12-15-ask-kind-classifier-design.md`).
+A model fixed for a blind run never changes after it: a new model needs a new blind set.
 
-## Current: v6 (fixed Dec 16, 04:30, before the wide check set c1-c3 and before any blind run)
+## Current: v7, the app's bundled setup (fixed Dec 16, afternoon; for guided4, not yet run)
+
+Three models read together, each giving its confidence in every type; their logs are averaged (geometric mean, equal
+weights) and renormalized. An answer is shown at **0.80** or more; below it, Ask offers the type as "did you mean".
+Apple Intelligence is never asked. Picked on the dev sets only; see `experiments/OVERNIGHT-LEDGER.md` (B0-B6).
+
+| File | What | Recipe | sha256 |
+|---|---|---|---|
+| `kind-maxent-v7.mlmodel` | Create ML maxent over words, about 420 KB | all 12,590 templates (27 authors: v6's 21 plus t16-t20 and n5), 24 questions each (296,214), `--delex names` | `e1419438ecf82de2a816c083bfa530e13680e4f94e0138f51149cede8e289788` |
+| `kind-head-v7.json` | softmax head on `NLContextualEmbedding`, about 240 KB | the same templates, 24 each, plain text (296,723) | `97cb1242269ea1236d4c24de081474d6df95a0eff1fffaf2f6f3fe4fa342cc46` |
+| `kind-chars-v7.mlmodel` | Create ML maxent over letter pieces (MoneyCore `KindCharGrams`), about 1.4 MB | the same questions as the word model, placeholders first, then pieces (`--chars`) | `3e2d25aaeb9087e24e74cfa7622880971063acfdbd8de513d7a6d46ffbac21bd` |
+| `manifest-v7.json` | how the three are read and combined, and the cutoffs (MoneyCore `KindModelManifest`) | written with the models; its file names are the app folder's | `34de211da3475bfcc8bf6163dee98fb180982d22987bcdbfaf59ca2b6ca60453` |
+
+The app bundles the same four files as `Money/AI/TypedAskModel/` (`manifest.json`, `kind-words.mlmodel`,
+`kind-head.json`, `kind-chars.mlmodel`), loaded by `Money/AI/KindModels.swift`; `ask-eval pipeline|versions --model-dir`
+loads a folder the same way. When the head can't load (no embedding assets), the other two run at the manifest's
+`cutoffWithMissingPart`, 0.92.
+
+```
+tools/kind-classifier/build.sh
+K=tools/kind-classifier/.build/kind-classifier
+T=tools/kind-classifier/templates
+$K generate --templates $T --out DX --per 24 --dev-share 0 --delex names
+$K train --data DX --out kind-maxent-v7.mlmodel --algorithm maxent --delex names
+$K train --data DX --out kind-chars-v7.mlmodel --algorithm maxent --chars
+$K generate --templates $T --out PLAIN --per 24 --dev-share 0
+$K head --cache CACHE --train PLAIN/train.json --items ITEMS --out-dir PREDS --name v7h \
+    --embedding contextual --method lr --save kind-head-v7.json --top 40
+```
+
+Embedding the 296,723 head questions took 40 minutes on this Mac (most of them new: adding n5 shifts the fills of every
+later template). Regenerating from the templates in this repo gives byte-identical training files; training again gives
+the same predictions (within 2e-7) but not byte-identical model files, which is why the files are kept.
+
+## Earlier: v6 (fixed Dec 16, 04:30, before the wide check set c1-c3 and before any blind run; used for guided3)
 
 The same recipe as v5 below, on all 9,590 templates (21 authors: v5's 16 plus t12-t15 and n4, written after the wide
 dev set). Read together: the maxent with placeholders and the contextual head, averaged half and half; version 3's
