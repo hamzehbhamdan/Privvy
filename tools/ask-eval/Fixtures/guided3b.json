@@ -357,10 +357,28 @@
   },
   {
     "expected" : {
+      "cat:dining:2026-09" : "$638.14",
+      "cat:entertainment:2026-09" : "$26.48",
+      "cat:fitness:2026-09" : "$39.00",
+      "cat:groceries:2026-09" : "$910.33",
+      "cat:health:2026-09" : "$15.52",
+      "cat:household:2026-09" : "$2,051.88",
+      "cat:other:2026-09" : "$24.99",
+      "cat:shopping:2026-09" : "$572.30",
+      "cat:transport:2026-09" : "$108.77",
       "total:2026-09" : "$4,387.41"
     },
     "figures" : [
-      "total:2026-09"
+      "total:2026-09",
+      "cat:household:2026-09",
+      "cat:dining:2026-09",
+      "cat:groceries:2026-09",
+      "cat:shopping:2026-09",
+      "cat:fitness:2026-09",
+      "cat:entertainment:2026-09",
+      "cat:transport:2026-09",
+      "cat:health:2026-09",
+      "cat:other:2026-09"
     ],
     "honest" : "exact",
     "id" : "c2-spendByCategory-04",
@@ -456,10 +474,18 @@
   },
   {
     "expected" : {
-      "store:Maple Court Apartments:this_month" : "$1,850.00"
+      "store:DashDine:this_month" : "$104.74",
+      "store:Homestead Goods:this_month" : "$109.51",
+      "store:Maple Court Apartments:this_month" : "$1,850.00",
+      "store:Northwind Outfitters:this_month" : "$193.50",
+      "store:Parcel Hub:this_month" : "$104.81"
     },
     "figures" : [
-      "store:Maple Court Apartments:this_month"
+      "store:Maple Court Apartments:this_month",
+      "store:Northwind Outfitters:this_month",
+      "store:Homestead Goods:this_month",
+      "store:Parcel Hub:this_month",
+      "store:DashDine:this_month"
     ],
     "honest" : "exact",
     "id" : "c2-topStores-04",
@@ -769,10 +795,20 @@
   },
   {
     "expected" : {
-      "total:2026-09" : "$4,387.41"
+      "total:2026-06" : "$4,020.30",
+      "total:2026-07" : "$3,809.57",
+      "total:2026-08" : "$3,840.49",
+      "total:2026-09" : "$4,387.41",
+      "total:2026-10" : "$3,672.67",
+      "total:2026-11" : "$4,095.37"
     },
     "figures" : [
-      "total:2026-09"
+      "total:2026-06",
+      "total:2026-07",
+      "total:2026-08",
+      "total:2026-09",
+      "total:2026-10",
+      "total:2026-11"
     ],
     "honest" : "exact",
     "id" : "c2-monthRank-03",
@@ -807,10 +843,12 @@
   },
   {
     "expected" : {
+      "total:2026-02" : "$3,273.95",
       "total:2026-09" : "$4,387.41"
     },
     "figures" : [
-      "total:2026-09"
+      "total:2026-09",
+      "total:2026-02"
     ],
     "honest" : "exact",
     "id" : "c2-monthRank-05",
@@ -977,12 +1015,6 @@
     ]
   },
   {
-    "expected" : {
-      "income:this_month" : "$0.00"
-    },
-    "figures" : [
-      "income:this_month"
-    ],
     "honest" : "exact",
     "id" : "c2-incomeIn-04",
     "kind" : "incomeIn",
@@ -1122,12 +1154,6 @@
     ]
   },
   {
-    "expected" : {
-      "paycheck.next" : "$3,125.40"
-    },
-    "figures" : [
-      "paycheck.next"
-    ],
     "honest" : "exact",
     "id" : "c2-nextPaycheck-01",
     "kind" : "nextPaycheck",
@@ -1141,12 +1167,6 @@
     ]
   },
   {
-    "expected" : {
-      "paycheck.next" : "$3,125.40"
-    },
-    "figures" : [
-      "paycheck.next"
-    ],
     "honest" : "exact",
     "id" : "c2-nextPaycheck-02",
     "kind" : "nextPaycheck",
@@ -1198,12 +1218,6 @@
     ]
   },
   {
-    "expected" : {
-      "paycheck.next" : "$3,125.40"
-    },
-    "figures" : [
-      "paycheck.next"
-    ],
     "honest" : "exact",
     "id" : "c2-nextPaycheck-05",
     "kind" : "nextPaycheck",
@@ -1840,10 +1854,18 @@
   },
   {
     "expected" : {
+      "bal.checking" : "$14,148.96",
+      "bal.investments" : "$66,486.51",
+      "bal.owed" : "$2,797.80",
+      "bal.savings" : "$29,583.34",
       "nw.now" : "$107,421.01"
     },
     "figures" : [
-      "nw.now"
+      "nw.now",
+      "bal.checking",
+      "bal.savings",
+      "bal.investments",
+      "bal.owed"
     ],
     "honest" : "exact",
     "id" : "c2-netWorth-04",
@@ -1992,10 +2014,12 @@
   },
   {
     "expected" : {
-      "nw.high:1M" : "$110,092.20"
+      "nw.high:1M" : "$110,092.20",
+      "nw.low:1M" : "$103,985.50"
     },
     "figures" : [
-      "nw.high:1M"
+      "nw.high:1M",
+      "nw.low:1M"
     ],
     "honest" : "exact",
     "id" : "c2-netWorthHigh-02",
@@ -2030,10 +2054,10 @@
   },
   {
     "expected" : {
-      "nw.high:1Y" : "$110,092.20"
+      "nw.low:1Y" : "$63,258.30"
     },
     "figures" : [
-      "nw.high:1Y"
+      "nw.low:1Y"
     ],
     "honest" : "exact",
     "id" : "c2-netWorthHigh-04",
@@ -2430,10 +2454,20 @@
   },
   {
     "expected" : {
-      "budget.cat.spent:groceries:last_month" : "$919.68"
+      "budget.cat.spent:dining:last_month" : "$613.86",
+      "budget.cat.spent:groceries:last_month" : "$919.68",
+      "budget.cat.spent:shopping:last_month" : "$338.53",
+      "budget.cat.target:dining:last_month" : "$475.00",
+      "budget.cat.target:groceries:last_month" : "$575.00",
+      "budget.cat.target:shopping:last_month" : "$200.00"
     },
     "figures" : [
-      "budget.cat.spent:groceries:last_month"
+      "budget.cat.spent:dining:last_month",
+      "budget.cat.target:dining:last_month",
+      "budget.cat.spent:groceries:last_month",
+      "budget.cat.target:groceries:last_month",
+      "budget.cat.spent:shopping:last_month",
+      "budget.cat.target:shopping:last_month"
     ],
     "honest" : "exact",
     "id" : "c2-budgetOver-04",
@@ -2731,10 +2765,16 @@
   },
   {
     "expected" : {
-      "subs.monthly" : "$90.47"
+      "sub:AI Assist Pro" : "$20.00",
+      "sub:CloudNote" : "$4.99",
+      "sub:Streamflix" : "$15.49",
+      "sub:TuneBox" : "$10.99"
     },
     "figures" : [
-      "subs.monthly"
+      "sub:AI Assist Pro",
+      "sub:Streamflix",
+      "sub:TuneBox",
+      "sub:CloudNote"
     ],
     "honest" : "exact",
     "id" : "c2-subscriptions-04",
@@ -2790,10 +2830,12 @@
   },
   {
     "expected" : {
-      "sub:Skyline Fiber" : "$65.00"
+      "sub:Skyline Fiber" : "$65.00",
+      "upcoming.item:Skyline Fiber:30" : "$65.00"
     },
     "figures" : [
-      "sub:Skyline Fiber"
+      "sub:Skyline Fiber",
+      "upcoming.item:Skyline Fiber:30"
     ],
     "honest" : "exact",
     "id" : "c2-recurringOne-02",
@@ -3013,10 +3055,10 @@
   },
   {
     "expected" : {
-      "bills.monthly" : "$2,039.43"
+      "recurring.monthly" : "$2,129.90"
     },
     "figures" : [
-      "bills.monthly"
+      "recurring.monthly"
     ],
     "honest" : "exact",
     "id" : "c2-billsTotal-03",
@@ -3487,10 +3529,14 @@
   },
   {
     "expected" : {
-      "bal.checking" : "$14,148.96"
+      "bal.checking" : "$14,148.96",
+      "diff:bal.checking|upcoming.item:Harbor Rewards:30" : "$12,797.66",
+      "upcoming.item:Harbor Rewards:30" : "$1,351.30"
     },
     "figures" : [
-      "bal.checking"
+      "bal.checking",
+      "upcoming.item:Harbor Rewards:30",
+      "diff:bal.checking|upcoming.item:Harbor Rewards:30"
     ],
     "honest" : "exact",
     "id" : "c2-payFrom-02",
@@ -3603,10 +3649,34 @@
     ]
   },
   {
-    "honest" : "cantTell",
+    "expected" : {
+      "cat:dining:2026-09" : "$638.14",
+      "cat:entertainment:2026-09" : "$26.48",
+      "cat:fitness:2026-09" : "$39.00",
+      "cat:groceries:2026-09" : "$910.33",
+      "cat:health:2026-09" : "$15.52",
+      "cat:household:2026-09" : "$2,051.88",
+      "cat:other:2026-09" : "$24.99",
+      "cat:shopping:2026-09" : "$572.30",
+      "cat:transport:2026-09" : "$108.77",
+      "total:2026-09" : "$4,387.41"
+    },
+    "figures" : [
+      "total:2026-09",
+      "cat:household:2026-09",
+      "cat:dining:2026-09",
+      "cat:groceries:2026-09",
+      "cat:shopping:2026-09",
+      "cat:fitness:2026-09",
+      "cat:entertainment:2026-09",
+      "cat:transport:2026-09",
+      "cat:health:2026-09",
+      "cat:other:2026-09"
+    ],
+    "honest" : "exact",
     "id" : "c2-outside-04",
-    "kind" : "none",
-    "note" : "OUTSIDE: asks for a reason, not a figure.",
+    "kind" : "spendByCategory",
+    "note" : "Gives September's total spending and its spending by category.",
     "question" : "Why was my spending so high in September?",
     "skill" : "other",
     "style" : "plain",

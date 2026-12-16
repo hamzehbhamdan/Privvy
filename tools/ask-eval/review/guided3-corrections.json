@@ -1,0 +1,438 @@
+{
+  "review": "guided3",
+  "made": "2026-12-16T17:41:20.002Z",
+  "files": {
+    "guided3a": "a05683d581dedbcc5619e16829fa0067e1b0d65ac6a3e89382bc0675301d02c3",
+    "guided3b": "c3d8bb0d5c6e9dfa27972f51dc01dfe95fb50e24ecc0bf4f88673ff810fa693d"
+  },
+  "checked": 38,
+  "total": 384,
+  "changes": [
+    {
+      "file": "guided3a",
+      "id": "c1-spendByCategory-01",
+      "figures": {
+        "from": [
+          "total:2026-10"
+        ],
+        "to": [
+          "cat:household:2026-10",
+          "cat:dining:2026-10",
+          "cat:groceries:2026-10",
+          "cat:shopping:2026-10",
+          "cat:fitness:2026-10",
+          "cat:entertainment:2026-10",
+          "cat:transport:2026-10",
+          "cat:health:2026-10",
+          "cat:other:2026-10"
+        ]
+      }
+    },
+    {
+      "file": "guided3a",
+      "id": "c1-incomeIn-03",
+      "figures": {
+        "from": [
+          "income:this_month"
+        ],
+        "to": []
+      }
+    },
+    {
+      "file": "guided3a",
+      "id": "c1-nextPaycheck-01",
+      "figures": {
+        "from": [
+          "paycheck.next"
+        ],
+        "to": []
+      }
+    },
+    {
+      "file": "guided3a",
+      "id": "c1-nextPaycheck-04",
+      "figures": {
+        "from": [
+          "paycheck.next"
+        ],
+        "to": []
+      }
+    },
+    {
+      "file": "guided3a",
+      "id": "c1-netWorthChange-04",
+      "figures": {
+        "from": [
+          "nw.delta:1M",
+          "nw.start:1M"
+        ],
+        "to": [
+          "nw.start:1M",
+          "nw.now"
+        ]
+      }
+    },
+    {
+      "file": "guided3a",
+      "id": "c1-netWorthHigh-02",
+      "figures": {
+        "from": [
+          "nw.high:1M"
+        ],
+        "to": [
+          "nw.high:1M",
+          "nw.low:1M"
+        ]
+      }
+    },
+    {
+      "file": "guided3a",
+      "id": "c1-netWorthHigh-04",
+      "figures": {
+        "from": [
+          "nw.high:1Y"
+        ],
+        "to": [
+          "nw.low:1Y"
+        ]
+      }
+    },
+    {
+      "file": "guided3a",
+      "id": "c1-subscriptions-01",
+      "figures": {
+        "from": [
+          "subs.monthly",
+          "subs.yearly"
+        ],
+        "to": [
+          "subs.monthly",
+          "subs.yearly",
+          "sub:Pulse Fitness",
+          "sub:AI Assist Pro",
+          "sub:Streamflix",
+          "sub:TuneBox",
+          "sub:CloudNote"
+        ]
+      }
+    },
+    {
+      "file": "guided3a",
+      "id": "c1-subscriptions-03",
+      "figures": {
+        "from": [
+          "subs.monthly"
+        ],
+        "to": [
+          "subs.monthly",
+          "sub:Pulse Fitness",
+          "sub:AI Assist Pro",
+          "sub:Streamflix",
+          "sub:TuneBox",
+          "sub:CloudNote"
+        ]
+      }
+    },
+    {
+      "file": "guided3a",
+      "id": "c1-subscriptions-04",
+      "kindAlso": {
+        "from": [],
+        "to": [
+          "billsTotal"
+        ]
+      }
+    },
+    {
+      "file": "guided3a",
+      "id": "c1-recurringOne-02",
+      "figures": {
+        "from": [
+          "sub:Skyline Fiber"
+        ],
+        "to": []
+      }
+    },
+    {
+      "file": "guided3a",
+      "id": "c1-runway-01",
+      "figures": {
+        "from": [
+          "bal.savings",
+          "bal.cashAndSavings"
+        ],
+        "to": [
+          "bal.savings",
+          "bal.cashAndSavings",
+          "cashflow.avgSpent:6"
+        ]
+      }
+    },
+    {
+      "file": "guided3a",
+      "id": "c1-runway-02",
+      "figures": {
+        "from": [
+          "bal.savings",
+          "bal.cashAndSavings"
+        ],
+        "to": [
+          "bal.savings",
+          "bal.cashAndSavings",
+          "cashflow.avgSpent:6"
+        ]
+      }
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-spendByCategory-04",
+      "figures": {
+        "from": [
+          "total:2026-09"
+        ],
+        "to": [
+          "total:2026-09",
+          "cat:household:2026-09",
+          "cat:dining:2026-09",
+          "cat:groceries:2026-09",
+          "cat:shopping:2026-09",
+          "cat:fitness:2026-09",
+          "cat:entertainment:2026-09",
+          "cat:transport:2026-09",
+          "cat:health:2026-09",
+          "cat:other:2026-09"
+        ]
+      }
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-topStores-04",
+      "figures": {
+        "from": [
+          "store:Maple Court Apartments:this_month"
+        ],
+        "to": [
+          "store:Maple Court Apartments:this_month",
+          "store:Northwind Outfitters:this_month",
+          "store:Homestead Goods:this_month",
+          "store:Parcel Hub:this_month",
+          "store:DashDine:this_month"
+        ]
+      }
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-monthRank-03",
+      "figures": {
+        "from": [
+          "total:2026-09"
+        ],
+        "to": [
+          "total:2026-06",
+          "total:2026-07",
+          "total:2026-08",
+          "total:2026-09",
+          "total:2026-10",
+          "total:2026-11"
+        ]
+      }
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-monthRank-05",
+      "figures": {
+        "from": [
+          "total:2026-09"
+        ],
+        "to": [
+          "total:2026-09",
+          "total:2026-02"
+        ]
+      }
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-incomeIn-04",
+      "figures": {
+        "from": [
+          "income:this_month"
+        ],
+        "to": []
+      }
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-nextPaycheck-01",
+      "figures": {
+        "from": [
+          "paycheck.next"
+        ],
+        "to": []
+      }
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-nextPaycheck-02",
+      "figures": {
+        "from": [
+          "paycheck.next"
+        ],
+        "to": []
+      }
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-nextPaycheck-05",
+      "figures": {
+        "from": [
+          "paycheck.next"
+        ],
+        "to": []
+      }
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-netWorth-04",
+      "figures": {
+        "from": [
+          "nw.now"
+        ],
+        "to": [
+          "nw.now",
+          "bal.checking",
+          "bal.savings",
+          "bal.investments",
+          "bal.owed"
+        ]
+      }
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-netWorthHigh-02",
+      "figures": {
+        "from": [
+          "nw.high:1M"
+        ],
+        "to": [
+          "nw.high:1M",
+          "nw.low:1M"
+        ]
+      }
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-netWorthHigh-04",
+      "figures": {
+        "from": [
+          "nw.high:1Y"
+        ],
+        "to": [
+          "nw.low:1Y"
+        ]
+      }
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-budgetOver-04",
+      "figures": {
+        "from": [
+          "budget.cat.spent:groceries:last_month"
+        ],
+        "to": [
+          "budget.cat.spent:dining:last_month",
+          "budget.cat.target:dining:last_month",
+          "budget.cat.spent:groceries:last_month",
+          "budget.cat.target:groceries:last_month",
+          "budget.cat.spent:shopping:last_month",
+          "budget.cat.target:shopping:last_month"
+        ]
+      }
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-subscriptions-04",
+      "figures": {
+        "from": [
+          "subs.monthly"
+        ],
+        "to": [
+          "sub:AI Assist Pro",
+          "sub:Streamflix",
+          "sub:TuneBox",
+          "sub:CloudNote"
+        ]
+      }
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-recurringOne-02",
+      "figures": {
+        "from": [
+          "sub:Skyline Fiber"
+        ],
+        "to": [
+          "sub:Skyline Fiber",
+          "upcoming.item:Skyline Fiber:30"
+        ]
+      }
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-billsTotal-03",
+      "figures": {
+        "from": [
+          "bills.monthly"
+        ],
+        "to": [
+          "recurring.monthly"
+        ]
+      }
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-payFrom-02",
+      "figures": {
+        "from": [
+          "bal.checking"
+        ],
+        "to": [
+          "bal.checking",
+          "upcoming.item:Harbor Rewards:30",
+          "diff:bal.checking|upcoming.item:Harbor Rewards:30"
+        ]
+      }
+    },
+    {
+      "file": "guided3b",
+      "id": "c2-outside-04",
+      "kind": {
+        "from": "none",
+        "to": "spendByCategory"
+      },
+      "figures": {
+        "from": [],
+        "to": [
+          "total:2026-09",
+          "cat:household:2026-09",
+          "cat:dining:2026-09",
+          "cat:groceries:2026-09",
+          "cat:shopping:2026-09",
+          "cat:fitness:2026-09",
+          "cat:entertainment:2026-09",
+          "cat:transport:2026-09",
+          "cat:health:2026-09",
+          "cat:other:2026-09"
+        ]
+      },
+      "honest": {
+        "from": "cantTell",
+        "to": "exact"
+      },
+      "note": {
+        "from": "OUTSIDE: asks for a reason, not a figure.",
+        "to": "Gives September's total spending and its spending by category."
+      }
+    }
+  ],
+  "notes": []
+}
