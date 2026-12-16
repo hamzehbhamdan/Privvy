@@ -1,0 +1,278 @@
+{
+ "verdicts": [
+  {
+   "id": "q114",
+   "verdict": "fine",
+   "why": "The question asks for average total monthly spending over a recent six-month span, which is exactly spendAverage. There is no average-spending figure key, so grading only the type is acceptable.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q053",
+   "verdict": "fine",
+   "why": "The label needs the resulting highest month, not every monthly total used to determine it. September 2026 is the highest-spending month in 2026 so far.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q016",
+   "verdict": "fine",
+   "why": "monthRank is the right type for the lowest-spending month. The AnyOf handles the reasonable ambiguity between counting December-to-date and only completed months.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q008",
+   "verdict": "fix",
+   "why": "The type is right, but a months-by-spending/ranking answer should include the low month as well as the high month. The current label only requires the high month.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "monthRank",
+    "also": [],
+    "figures": [
+     "total:2026-09"
+    ],
+    "figuresAnyOf": [
+     "total:2026-12",
+     "total:2026-02"
+    ]
+   }
+  },
+  {
+   "id": "q176",
+   "verdict": "fix",
+   "why": "The question explicitly asks for both highest and lowest months, but the label only requires the highest month. The low month should be accepted as December-to-date or February if excluding the partial current month.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "monthRank",
+    "also": [],
+    "figures": [
+     "total:2026-09"
+    ],
+    "figuresAnyOf": [
+     "total:2026-12",
+     "total:2026-02"
+    ]
+   }
+  },
+  {
+   "id": "q240",
+   "verdict": "fine",
+   "why": "bigPurchases is the right type. The find key is the available figure for the total value of purchases over the threshold; the type answer can still list the individual purchases.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q319",
+   "verdict": "call",
+   "why": "The type and amount are right, but a natural correct answer could say “no income” without a literal $0.00. Whether that should satisfy the expected figure is a grading rule.",
+   "rule": "Should zero-dollar answers be required to include an explicit numeric $0.00 rather than wording like “no income” or “nothing yet”?",
+   "fixWhen": "no",
+   "fix": {
+    "kind": "incomeIn",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q202",
+   "verdict": "call",
+   "why": "incomeAverage is right if “pay” is treated as total money coming in. If “pay” means only salary/paychecks, the current figure includes interest and no listed type gives average salary-only pay.",
+   "rule": "Should “pay” mean total income, including interest, when asking for average monthly pay?",
+   "fixWhen": "no",
+   "fix": {
+    "kind": "none",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q054",
+   "verdict": "fine",
+   "why": "incomeAverage is the defined type for average income and how it varies by month. The labelers wanted monthly detail, but the type supplies that variation and avgIncome is the available numeric anchor.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q269",
+   "verdict": "fine",
+   "why": "For average monthly income, using the last 6 full months is consistent with the avgIncome:6 figure key. Including the incomplete current month would distort the monthly average.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q048",
+   "verdict": "call",
+   "why": "The type is right, but the user asks only when. The label requires the amount because that is the available next-paycheck figure, even though a date-only answer could be considered sufficient.",
+   "rule": "For a next-paycheck question asking only when/payday, should the answer still be required to include the paycheck amount?",
+   "fixWhen": "no",
+   "fix": {
+    "kind": "nextPaycheck",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q047",
+   "verdict": "call",
+   "why": "The type is right, but “next payday” asks for the date. Requiring the amount turns on whether the standard nextPaycheck answer must include amount even for date-only wording.",
+   "rule": "For a next-paycheck question asking only when/payday, should the answer still be required to include the paycheck amount?",
+   "fixWhen": "no",
+   "fix": {
+    "kind": "nextPaycheck",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q172",
+   "verdict": "fine",
+   "why": "The user asks for both when and how much, so nextPaycheck and the paycheck.next amount are appropriate. The date is part of the type’s answer but has no separate figure key.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q342",
+   "verdict": "call",
+   "why": "The type is right, but the user asks only when they get paid. Whether the amount must appear is a rule about standard nextPaycheck answers versus date-only answers.",
+   "rule": "For a next-paycheck question asking only when/payday, should the answer still be required to include the paycheck amount?",
+   "fixWhen": "no",
+   "fix": {
+    "kind": "nextPaycheck",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q218",
+   "verdict": "fine",
+   "why": "The primary type and checking-balance figure are right. allBalances is a fair additional type because it would include the requested checking balance.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q194",
+   "verdict": "fine",
+   "why": "The primary type and savings-balance figure are right. allBalances is a fair additional type because it would include the requested savings balance.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q238",
+   "verdict": "fine",
+   "why": "The question asks for one card’s balance, so balance is correct. cardDebt and allBalances are also fair because they would show the Harbor Rewards owed/balance as part of their broader answers.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q137",
+   "verdict": "fine",
+   "why": "The question asks for the balance of one investment account, Summit 401(k). allBalances is a fair broader answer because it includes that account balance.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q350",
+   "verdict": "fine",
+   "why": "The question asks for the balance of one investment account, Northpoint IRA. allBalances is a fair broader answer because it includes that account balance.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q170",
+   "verdict": "fix",
+   "why": "The type is right, but the question asks what net worth is made up of. The label should require the main asset and card-debt components, not just the total.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "netWorth",
+    "also": [],
+    "figures": [
+     "nw.now",
+     "bal.checking",
+     "bal.savings",
+     "bal.investments",
+     "bal.owed"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q045",
+   "verdict": "fix",
+   "why": "The question says last month, which means November, but nw.high:1M is the past-month range. There is no allowed calendar-November net-worth high/low figure key, so only the type can be required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "netWorthHigh",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q018",
+   "verdict": "call",
+   "why": "The type is right for a net-worth low over a span, but the required figure is the high because there is no low figure key. Whether that is okay depends on whether the standard answer must include both high and low even for a low-only question.",
+   "rule": "For a netWorthHigh question asking only for the lowest value, should the answer still be required to include the highest value because the type reports both?",
+   "fixWhen": "no",
+   "fix": {
+    "kind": "netWorthHigh",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q028",
+   "verdict": "call",
+   "why": "“all time high lately” can mean a recent high colloquially, or it can mean the literal all-history high. The current label chooses the recent one-year interpretation.",
+   "rule": "Should “all-time high” be interpreted literally as the all-history high even when the question adds “lately”?",
+   "fixWhen": "yes",
+   "fix": {
+    "kind": "netWorthHigh",
+    "also": [],
+    "figures": [
+     "nw.high:all"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q013",
+   "verdict": "fine",
+   "why": "investments is the right type for the biggest portfolio holding. The labelers were misled by the parenthetical: invest.top is the top holding here, VTI at $43,862.62.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q381",
+   "verdict": "fine",
+   "why": "The question asks for total investments and the top holding, both covered by investments. invest.top refers to the largest holding in the investments answer, not the largest account.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  }
+ ],
+ "model": "gpt-5.5 (reasoning: high)"
+}

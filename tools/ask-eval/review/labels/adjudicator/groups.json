@@ -1,0 +1,62 @@
+{
+ "groups": [
+  {
+   "rule": "If income is zero, must the answer say $0.00 instead of just saying no income?",
+   "ids": [
+    "q130",
+    "q319"
+   ]
+  },
+  {
+   "rule": "For a vague budget check, must the answer include the end-of-month projection versus the plan?",
+   "ids": [
+    "q318"
+   ]
+  },
+  {
+   "rule": "Should average monthly pay include all income, including interest?",
+   "ids": [
+    "q202"
+   ]
+  },
+  {
+   "rule": "If asked only when the next payday is, must the answer also include the paycheck amount?",
+   "ids": [
+    "q048",
+    "q047",
+    "q342"
+   ]
+  },
+  {
+   "rule": "If asked only for the lowest net worth, must the answer also include the highest value?",
+   "ids": [
+    "q018"
+   ]
+  },
+  {
+   "rule": "Should “all-time high” mean the full-history high even if the question says “lately”?",
+   "ids": [
+    "q028"
+   ]
+  },
+  {
+   "rule": "Should a request for streaming or app subscriptions count as a request for all subscriptions?",
+   "ids": [
+    "q329"
+   ]
+  },
+  {
+   "rule": "Should monthly bills include both subscriptions and other recurring bills?",
+   "ids": [
+    "q061"
+   ]
+  },
+  {
+   "rule": "When asked why spending was high, should the answer give a category breakdown?",
+   "ids": [
+    "q221"
+   ]
+  }
+ ],
+ "model": "gpt-5.5 (reasoning: high)"
+}

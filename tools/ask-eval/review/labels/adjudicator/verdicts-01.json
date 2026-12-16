@@ -1,0 +1,263 @@
+{
+ "verdicts": [
+  {
+   "id": "q065",
+   "verdict": "fine",
+   "why": "The type is right: this is a next-paycheck/payday question. The date is covered by the nextPaycheck answer note; there is no separate date figure key beyond paycheck.next.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q035",
+   "verdict": "fine",
+   "why": "The question asks for the next paycheck date and amount, which is exactly nextPaycheck. paycheck.next is the keyed paycheck figure; the date is not a separate figure key.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q206",
+   "verdict": "fine",
+   "why": "A work deposit is a paycheck, so nextPaycheck is the right type. The timing is supplied by the answer for paycheck.next even though the keyed figure records the paycheck amount.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q244",
+   "verdict": "fine",
+   "why": "cardDebt is defined as total owed on credit cards, card by card. The individual card balances are part of that standard answer, not an error.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q209",
+   "verdict": "fix",
+   "why": "The question explicitly asks “from what to what,” so the ending/current net worth must be required too. The current label has the start and change but misses nw.now.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "netWorthChange",
+    "also": [],
+    "figures": [
+     "nw.delta:1M",
+     "nw.start:1M",
+     "nw.now"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q204",
+   "verdict": "fine",
+   "why": "The requested figure is the peak net worth, and nw.high:1Y is the available keyed peak figure for a year span. There is no separate calendar-year net-worth high key to substitute.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q375",
+   "verdict": "fine",
+   "why": "netWorthHigh is the right type for peak and low over a range. The low point has no separate figure key; the answer note covers it while nw.high:1M keys the peak amount.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q322",
+   "verdict": "fine",
+   "why": "netWorthHigh is the only endpoint type and by definition returns both lowest and highest net worth. The low has no separate figure key, so the keyed high does not mean the answer may omit the low.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q090",
+   "verdict": "fine",
+   "why": "invest.top is the top investment holding figure here, matching VTI at $43,862.62. The labelers were thrown off by the wording of the parenthetical, not the actual key/value.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q318",
+   "verdict": "call",
+   "why": "A broad “am I ok on my budget” can be read as either current budget-left status or whether the month is projected to end over plan. The definitions do not force one reading.",
+   "rule": "For vague current-budget status questions asking if the user is OK or on track, should the answer have to include the end-of-month projection against plan?",
+   "fixWhen": "yes",
+   "fix": {
+    "kind": "budgetProjection",
+    "also": [],
+    "figures": [
+     "budget.projected:this_month",
+     "budget.plan:this_month"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q057",
+   "verdict": "fine",
+   "why": "budgetOver is the right type for asking whether any category is over budget. The Shopping spent figure keys the over-budget category; the status itself is in the answer note.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q167",
+   "verdict": "fine",
+   "why": "The question asks which November categories blew the budget, and budgetOver is correct. The three keyed spent figures identify the over-budget categories; the targets need not all be separate required figures.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q349",
+   "verdict": "fine",
+   "why": "This is a budgetOver question about categories overspending this month. Shopping is the only over-pace category, and its spent figure is an appropriate required figure.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q077",
+   "verdict": "fine",
+   "why": "The question asks for categories running over pace now, which is budgetOver. The Shopping spent figure keys the relevant over-pace category; projection/pace status is in the answer text.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q259",
+   "verdict": "fine",
+   "why": "budgetProjection is right because the question asks for projected end-of-month spend. The plan is part of the defined budgetProjection answer, which gives projection against plan.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q109",
+   "verdict": "fix",
+   "why": "A request to list subscriptions should require the individual subscription items, not just the aggregate totals. The totals were right but incomplete.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "subscriptions",
+    "also": [],
+    "figures": [
+     "subs.monthly",
+     "subs.yearly",
+     "sub:Pulse Fitness",
+     "sub:AI Assist Pro",
+     "sub:Streamflix",
+     "sub:TuneBox",
+     "sub:CloudNote"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q339",
+   "verdict": "fix",
+   "why": "“What am I subscribed to?” asks for the subscription list. The monthly total is useful, but the individual subscription charges should be keyed too.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "subscriptions",
+    "also": [],
+    "figures": [
+     "subs.monthly",
+     "sub:Pulse Fitness",
+     "sub:AI Assist Pro",
+     "sub:Streamflix",
+     "sub:TuneBox",
+     "sub:CloudNote"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q145",
+   "verdict": "fix",
+   "why": "The subscription monthly total is correctly keyed, but billsTotal is also fair because it gives bills and subscriptions apart per month. The current label is missing that also-fair type.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "subscriptions",
+    "also": [
+     "billsTotal"
+    ],
+    "figures": [
+     "subs.monthly"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q138",
+   "verdict": "fine",
+   "why": "recurringOne is correct for the next due date of a named recurring bill. The due date is part of that answer; sub:Skyline Fiber is the available keyed charge figure.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q288",
+   "verdict": "fine",
+   "why": "Rent maps to the Maple Court Apartments recurring bill. recurringOne and sub:Maple Court Apartments are the right label and figure.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q123",
+   "verdict": "fine",
+   "why": "This asks for one subscription’s monthly cost and renewal date, which is recurringOne. The renewal date is not a separate figure key, while sub:CloudNote keys the monthly charge.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q168",
+   "verdict": "fix",
+   "why": "“Before Christmas” should stop before Dec 25, so the Christmas-day card payments should not be included. The 15-day key would reach Dec 25; the before-Christmas window is 14 days from Dec 10.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "upcoming",
+    "also": [],
+    "figures": [
+     "upcoming:14"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q121",
+   "verdict": "fine",
+   "why": "cardPayment is right for a named credit card payment due date. The date is supplied by the answer; upcoming.item:Harbor Rewards payment:30 is the keyed payment figure.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q199",
+   "verdict": "fine",
+   "why": "afford is defined to show what a purchase would leave in both this month’s budget and checking. The checking balance is therefore part of the standard answer even though the wording emphasizes budget.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q134",
+   "verdict": "fine",
+   "why": "runway is the right type for how long savings would last. The type’s standard answer includes both savings alone and savings plus checking; the average-spending calculation has no separate required figure key here.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  }
+ ],
+ "model": "gpt-5.5 (reasoning: high)"
+}

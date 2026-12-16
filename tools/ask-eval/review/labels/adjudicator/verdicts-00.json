@@ -1,0 +1,218 @@
+{
+ "verdicts": [
+  {
+   "id": "q150",
+   "verdict": "fix",
+   "why": "The type is right, but a category-breakdown question should require at least one category amount, not only the total.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "spendByCategory",
+    "also": [],
+    "figures": [
+     "total:2026-10",
+     "cat:household:2026-10"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q276",
+   "verdict": "fine",
+   "why": "The label has the right type and checks the total plus the biggest category. The figures do not need to list every category to be a useful required-figure check.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q104",
+   "verdict": "fine",
+   "why": "It asks for the biggest spending category, which is spendByCategory. With no period stated, leaving figures empty is reasonable.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q362",
+   "verdict": "fine",
+   "why": "Top stores last month is topStores, and Maple Court Apartments is the leading November merchant. The fact that rent is recurring does not stop it from being a merchant/place in top spending.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q249",
+   "verdict": "fine",
+   "why": "It asks for the places/merchants with the most spending, which is topStores. No period is stated, so no required figure is reasonable.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q124",
+   "verdict": "fine",
+   "why": "The question asks for top merchants in November, and the listed figures check the top two. A required-figures list need not include every merchant in the ranking.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q148",
+   "verdict": "fine",
+   "why": "Top merchants this year is topStores, and Maple Court Apartments is the leading year-to-date merchant. Requiring the top merchant is enough; the figures need not include the whole ranking.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q118",
+   "verdict": "fine",
+   "why": "It asks for a count of purchases at one merchant in a month, which is purchaseCount. There is no purchase-count figure key, so leaving figures empty is appropriate.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q334",
+   "verdict": "fine",
+   "why": "It asks for the number of trips to one store last month, so purchaseCount is correct. No count figure key is available.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q333",
+   "verdict": "fine",
+   "why": "It asks how many Greenleaf Market purchases were made in November, which is purchaseCount. The empty figures are reasonable because counts are not keyed.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q112",
+   "verdict": "fine",
+   "why": "It asks for the number of Corner Bean Coffee visits this month, which is purchaseCount. There is no required count figure key to add.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q122",
+   "verdict": "fine",
+   "why": "Average monthly dining spending is spendAverage. The figure keys do not include average spending, so type-only grading is reasonable.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q369",
+   "verdict": "fine",
+   "why": "The question asks for typical monthly grocery spending, which is spendAverage. No matching average-spend figure key exists.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q331",
+   "verdict": "fine",
+   "why": "It asks for average overall monthly spending, which is spendAverage. Leaving figures empty is reasonable because average spending is not keyed.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q345",
+   "verdict": "fine",
+   "why": "Typical monthly spend at one merchant is spendAverage. No average merchant-spend figure key is available.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q173",
+   "verdict": "fine",
+   "why": "It asks for the lowest-spending month this year, which is monthRank. Under the stated date rules, this year includes December to date.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q285",
+   "verdict": "fine",
+   "why": "Ranking months by spending is exactly monthRank. There is no month-rank figure key to require.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q235",
+   "verdict": "fine",
+   "why": "It asks for purchases over a threshold, so bigPurchases is correct. The find figure is the keyed total of the matching purchases, not a replacement for listing them.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q264",
+   "verdict": "fine",
+   "why": "Purchases above $500 this year is bigPurchases. The find figure is the available required check for the set of matching purchases.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q187",
+   "verdict": "fine",
+   "why": "Charges over $50 in the last 30 days is bigPurchases. The keyed figure is the total of those matching charges, which can be checked even though the answer should list them.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q384",
+   "verdict": "fine",
+   "why": "Purchases over $300 in October is bigPurchases. The find figure correctly checks the total of the matching October purchases.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q130",
+   "verdict": "call",
+   "why": "The type and period are right, but the question is phrased as yes/no. Whether a right answer must explicitly show $0.00 or may just say nothing came in is a grading-policy choice.",
+   "rule": "Should a yes/no question about whether any money came in require the explicit $0.00 income figure?",
+   "fixWhen": "no",
+   "fix": {
+    "kind": "incomeIn",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q159",
+   "verdict": "fine",
+   "why": "A normal month of earnings means average monthly income, so incomeAverage is correct. No required figure key is needed here.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q265",
+   "verdict": "fine",
+   "why": "It asks about month-to-month income variation, which is part of incomeAverage. Type-only grading is reasonable because no specific figure is requested.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q055",
+   "verdict": "fine",
+   "why": "nextPaycheck is defined to give both the date and amount, even for a 'when' question. The date is not keyed, so paycheck.next is the available checkable figure.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  }
+ ],
+ "model": "gpt-5.5 (reasoning: high)"
+}

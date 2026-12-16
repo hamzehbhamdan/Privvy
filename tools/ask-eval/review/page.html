@@ -29,6 +29,7 @@
   .btn:hover { border-color: #c9c6be; }
   .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   .btn.small { padding: 3px 9px; font-size: 13px; }
+  .btn:disabled { opacity: .55; cursor: default; }
 
   .layout { display: grid; grid-template-columns: 250px 1fr; min-height: calc(100vh - var(--hh, 57px)); }
   nav { border-right: 1px solid var(--line); padding: 14px 10px 40px; position: sticky; top: var(--hh, 57px);
@@ -125,6 +126,19 @@
   .tour .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
   .tour .dots { display: flex; gap: 5px; } .tour .dots i { width: 7px; height: 7px; border-radius: 4px; background: var(--line); }
   .tour .dots i.on { background: var(--accent); }
+  nav a.sub { padding-left: 22px; font-size: 13px; color: var(--muted); }
+  nav a.sub.on { color: var(--accent); }
+  .adj { margin-top: 10px; border: 1px solid #c9d6ea; border-radius: 8px; padding: 9px 11px; background: #f5f8fd; }
+  .adj .cap { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--soft); margin-bottom: 4px; }
+  .adj .verdict { font-weight: 600; font-size: 14.5px; }
+  .adj .verdict.fix { color: #9a3d00; } .adj .verdict.fine { color: var(--ok); } .adj .verdict.call { color: var(--accent); }
+  .adj .why { font-size: 14px; margin: 3px 0 6px; }
+  .adj .prop { font-size: 13.5px; margin: 4px 0; }
+  .adj .prop b { font-weight: 600; }
+  .adj table.figs { margin: 4px 0 6px; }
+  .adj .drop { font-size: 13px; color: #9a3d00; }
+  .rulebox { background: var(--accent-soft); border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; }
+  .rulebox .q { font-size: 18px; font-weight: 600; margin: 4px 0 6px; }
   .labs { margin-top: 10px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fbfaf7; }
   .labs .cap { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--soft); margin-bottom: 4px; }
   .labs .agree { font-size: 13.5px; color: var(--ok); }
@@ -195,7 +209,13 @@ const isChanged = it => Object.keys(changes(it)).length > 0;
 const hasNote = it => { const s = S.items[uid(it)] || {}; return !!(s.figuresWrong || (s.note || '').trim()); };
 const isChecked = it => !!(S.items[uid(it)] || {}).checked;
 const labOff = it => !!(it.lab && (it.lab.typeDisagree || it.lab.figuresDisagree));
-const toReview = it => it.flags.length > 0 || labOff(it);
+const ADJ = !!D.adjModel;
+const ADJNAME = ADJ ? D.adjModel.replace(/^gpt/i, 'GPT').replace(/\s*\(reasoning: (\w+)\)/, ', $1 reasoning') : '';
+// With an adjudicator: what it calls a fix or your call. Without: anything flagged or disputed.
+// A "fine" stays in when every labeler disagreed: the adjudicator sees the labels, so it leans toward keeping them.
+const allLabelersOff = it => !!(it.lab && labCount(it) === Object.keys(it.lab.labelers).length);
+const toReview = it => ADJ && it.adj ? (it.adj.verdict !== 'fine' || allLabelersOff(it)) : (it.flags.length > 0 || labOff(it));
+const adjIs = (it, v) => !!(it.adj && it.adj.verdict === v);
 // How many labelers disagree with the set's own labels (a type outside them, or a figure doubted).
 const labCount = it => {
   if (!it.lab) return 0;
@@ -301,10 +321,14 @@ function matches(it) {
     const q = view.q.toLowerCase();
     if (!(it.question || '').toLowerCase().includes(q) && !it.id.toLowerCase().includes(q)) return false;
   }
+  if (view.filter.startsWith('rule:')) return !!(it.adj && it.adj.group === +view.filter.slice(5));
   switch (view.filter) {
     case 'review': return toReview(it);
     case 'labelers': return labOff(it);
     case 'strong': return labCount(it) >= 2;
+    case 'fixes': return adjIs(it, 'fix');
+    case 'calls': return adjIs(it, 'call');
+    case 'fine': return adjIs(it, 'fine');
     case 'flagged': return it.flags.length > 0;
     case 'unchecked': return !isChecked(it);
     case 'changed': return isChanged(it);
@@ -322,8 +346,14 @@ function renderNav() {
   nav.append(h('h2', {}, 'Show'));
   const F = [...(D.labelerModels ? [['review', 'To review'], ['strong', '2+ labelers disagree'], ['labelers', 'Any labeler disagrees']] : []),
     ['flagged', 'Worth a look'], ['all', 'Everything'], ['unchecked', 'Not checked yet'], ['changed', 'Changed'], ['notes', 'With notes']];
-  for (const [id, name] of F) nav.append(h('a', { class: 'f' + (view.filter === id ? ' on' : ''), 'data-f': id,
-    onclick: () => { view.filter = id; firstTypeWithItems(); renderNav(); renderMain(true); } }, name, h('span', { class: 'n' })));
+  if (ADJ) {
+    const groups = (D.adjGroups || []).map((g, i) => ['rule:' + i, g.rule, 'sub']);
+    F.splice(1, 0, ['fixes', 'Suggested fixes'], ['calls', 'Your calls'], ...groups, ['fine', 'Probably fine']);
+  }
+  for (const [id, name, cls] of F) nav.append(h('a', { class: 'f' + (cls ? ' ' + cls : '') + (view.filter === id ? ' on' : ''), 'data-f': id,
+    title: cls ? name : '',
+    onclick: () => { view.filter = id; if (id.startsWith('rule:')) view.type = '*'; else firstTypeWithItems(); renderNav(); renderMain(true); } },
+    h('span', {}, name), h('span', { class: 'n' })));
   nav.append(h('h2', {}, 'Types'));
   nav.append(h('a', { class: 't' + (view.type === '*' ? ' on' : ''), 'data-t': '*',
     onclick: () => { view.type = '*'; renderNav(); renderMain(true); } }, h('span', { class: 'name' }, 'All types'), h('span', { class: 'n' })));
@@ -344,8 +374,11 @@ function renderNavCounts() {
   const n = { all: items.length, flagged: items.filter(i => i.flags.length).length,
               review: items.filter(toReview).length, labelers: items.filter(labOff).length,
               strong: items.filter(i => labCount(i) >= 2).length,
+              fixes: items.filter(i => adjIs(i, 'fix')).length, calls: items.filter(i => adjIs(i, 'call')).length,
+              fine: items.filter(i => adjIs(i, 'fine')).length,
               unchecked: items.filter(i => !isChecked(i)).length, changed: items.filter(isChanged).length,
               notes: items.filter(hasNote).length };
+  (D.adjGroups || []).forEach((g, i) => { n['rule:' + i] = items.filter(it => it.adj && it.adj.group === i).length; });
   for (const a of document.querySelectorAll('nav a.f')) $('.n', a).textContent = n[a.dataset.f];
   for (const a of document.querySelectorAll('nav a.t')) {
     const t = a.dataset.t, inT = items.filter(i => (t === '*' || group(i) === t) && (view.filter === 'all' || matches(i)));
@@ -374,6 +407,12 @@ function firstTypeWithItems() {
 function renderMain(top) {
   const main = $('#main'); main.innerHTML = '';
   if (!localStorage.getItem(STORE + ':seenHelp')) main.append(helpBox());
+  if (view.filter.startsWith('rule:')) {
+    const g = D.adjGroups[+view.filter.slice(5)];
+    main.append(h('div', { class: 'rulebox' }, h('div', { class: 'qcap' }, 'Your call, for ' + g.n + (g.n === 1 ? ' question' : ' questions')),
+      h('div', { class: 'q' }, g.rule),
+      h('div', {}, 'Decide it once, then go through the cards below. Where a card has a fix for your answer, press it; otherwise "Looks right".')));
+  }
   const types = view.type === '*' ? [...TYPES.map(t => t.id), 'none'] : [view.type];
   let shown = 0;
   for (const t of types) {
@@ -464,7 +503,7 @@ function card(it) {
 
   // figures
   const figTable = (keys) => h('table', { class: 'figs' }, keys.map(k => {
-    const v = (it.expected || {})[k];
+    const v = (it.expected || {})[k] || ((it.adj && it.adj.values) || {})[k];
     return h('tr', {}, h('td', { class: 'mono' }, k), h('td', {}, explain(k)),
       h('td', { class: 'v' + (v ? '' : ' pending') }, v || 'worked out when applied'));
   }));
@@ -473,6 +512,7 @@ function card(it) {
   if (!c.figures.length && !c.figuresAnyOf.length) el.append(h('div', { class: 'figcap' }, 'No figures: only the type is graded.'));
 
   for (const f of it.flags) el.append(h('div', { class: 'flag' }, FLAG[f] || f));
+  if (it.adj) el.append(adjBox(it, c, refresh));
   if (it.lab) el.append(labBox(it, c));
 
   // key editor (closed unless open or changed)
@@ -500,6 +540,32 @@ function card(it) {
   return el;
 }
 const lines = v => v.split('\n').map(x => x.trim()).filter(Boolean);
+
+function adjBox(it, c, refresh) {
+  const a = it.adj, f = a.fix;
+  const word = { fix: 'Suggests a fix', fine: 'Probably fine as it is', call: 'Your call' }[a.verdict];
+  const box = h('div', { class: 'adj' }, h('div', { class: 'cap' }, 'Adjudicator (' + ADJNAME + '), which saw these labels and the labelers\' reasons'),
+    h('div', { class: 'verdict ' + a.verdict }, word + (a.verdict === 'call' && a.rule ? ': ' + a.rule : '')),
+    a.why ? h('div', { class: 'why' }, a.why) : null,
+    a.verdict === 'fine' && allLabelersOff(it) ? h('div', { class: 'drop' }, 'All the labelers disagreed with this label, though, so it\'s in "To review" for your own look.') : null);
+  if (f) {
+    const inUse = c.kind === f.kind && sameSet(c.kindAlso, f.kindAlso) && same(c.figures, f.figures) && same(c.figuresAnyOf, f.figuresAnyOf);
+    const vals = a.values || {};
+    const tbl = keys => h('table', { class: 'figs' }, keys.map(k => h('tr', {}, h('td', { class: 'mono' }, k), h('td', {}, explain(k)),
+      h('td', { class: 'v' + (vals[k] ? '' : ' pending') }, vals[k] || '?'))));
+    box.append(h('div', { class: 'prop' }, h('b', {}, 'Type: '), f.kind + (f.kind !== it.kind ? '  (now ' + it.kind + ')' : '')));
+    if (f.kindAlso.length || arr(it.kindAlso).length) box.append(h('div', { class: 'prop' }, h('b', {}, 'Also fair: '), f.kindAlso.join(', ') || 'none'));
+    if (f.figures.length) box.append(h('div', { class: 'prop' }, h('b', {}, 'Figures, all must appear:')), tbl(f.figures));
+    if (f.figuresAnyOf.length) box.append(h('div', { class: 'prop' }, h('b', {}, 'Figures, at least one must appear:')), tbl(f.figuresAnyOf));
+    if (!f.figures.length && !f.figuresAnyOf.length) box.append(h('div', { class: 'prop' }, 'No figures: only the type graded.'));
+    if ((a.droppedKeys || []).length) box.append(h('div', { class: 'drop' }, 'It also suggested ' + a.droppedKeys.join(', ') + ', which the eval doesn\'t know, so that was left out.'));
+    const label = a.verdict === 'call' ? 'If your answer is ' + (a.fixWhen || 'the other one') + ': use this' : 'Use this fix';
+    box.append(h('button', { class: 'btn small' + (inUse ? '' : ' primary'), disabled: inUse || null,
+      onclick: () => { const x = st(it); x.kind = f.kind; x.kindAlso = f.kindAlso.slice(); x.figures = f.figures.slice(); x.figuresAnyOf = f.figuresAnyOf.slice(); refresh(true); } },
+      inUse ? 'In use' : label));
+  }
+  return box;
+}
 
 function labBox(it, c) {
   const L = it.lab.labelers, names = Object.keys(L);
@@ -602,7 +668,11 @@ const TOUR = [
     '"none" means no type gives what\'s asked, so the right answer is the app saying it can\'t answer that yet. These questions have no figures.',
     'None of the 36 types gives a credit score, so none is right. If one of them would answer it, change none to that type.'] },
   { title: 'That\'s all there is to it', say: [
-    ...(D.labelerModels ? ['Start with "To review" on the left: the questions where an AI labeler (' +
+    ...(ADJ ? ['Start with "To review" on the left. An adjudicator (' + ADJNAME + ') went through every disputed question first: ' +
+      '"Suggested fixes" are ones it thinks are clearly wrong (press "Use this fix" if you agree), "Your calls" are grouped by the rule ' +
+      'they turn on so you can decide each rule once, and "Probably fine" are the ones it thinks the labelers misread. "To review" also keeps ' +
+      'the "fine" ones every labeler disagreed with. It can be wrong too.'] :
+      D.labelerModels ? ['Start with "To review" on the left: the questions where an AI labeler (' +
       Object.keys(D.labelerModels).map(n => LABNAME[n] || n).join(', ') + ') picked a different type or doubted a figure, plus the amber ones. ' +
       'Each card shows what each labeler said and why. They can be wrong too: you decide.'] : []),
     'Go type by type: the button at the bottom of each list takes you to the next type. Your progress is saved in this browser as you go, so you can stop and come back.',

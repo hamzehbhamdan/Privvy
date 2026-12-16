@@ -62,3 +62,20 @@ are never labelers: reviewing only where they disagree would pull the labels tow
 The set is sent to the labelers' providers (made-up test data, no real finances); every command prints ids and
 counts only.
 
+## An adjudicator last (optional)
+
+```
+python3 tools/ask-eval/review/adjudicate.py      # OPENAI_API_KEY; GPT-5.5 at high reasoning; resumable
+python3 tools/ask-eval/review/make_page.py
+```
+
+For each question the labelers or the rules put up for review, GPT-5.5 sees the current label (with figure values)
+and the three labelers' answers and reasons, and says: fix (the label is clearly wrong; a corrected label comes
+with it), fine (the doubts were misreadings), or your call (it turns on a rule for what counts as right; the rule
+is a yes/no question, grouped across questions so each is decided once). Suggested keys are checked with
+`ask-eval expect` on scratch copies, which gives their values; unknown ones are dropped. The page then opens on
+fixes and calls, plus the "fine" ones every labeler disagreed with (the adjudicator sees the labels, so it leans
+toward keeping them), with "Use this fix" on each suggestion; nothing changes until the reviewer presses it.
+guided3, Dec 16: 125 questions, $2.04; fix 14, call 12 (9 rules), fine 99, of which 12 had all three labelers
+against the label, so 38 to review.
+

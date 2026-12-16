@@ -1,0 +1,901 @@
+{
+ "model": "gpt-5.5 (reasoning: high)",
+ "items": {
+  "guided3a/c1-spendByCategory-01": {
+   "verdict": "fix",
+   "why": "The type is right, but a category-breakdown question should require at least one category amount, not only the total.",
+   "fix": {
+    "kind": "spendByCategory",
+    "kindAlso": [],
+    "figures": [
+     "total:2026-10",
+     "cat:household:2026-10"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "cat:household:2026-10": "$2,027.26",
+    "total:2026-10": "$3,672.67"
+   }
+  },
+  "guided3a/c1-spendByCategory-03": {
+   "verdict": "fine",
+   "why": "The label has the right type and checks the total plus the biggest category. The figures do not need to list every category to be a useful required-figure check."
+  },
+  "guided3a/c1-spendByCategory-04": {
+   "verdict": "fine",
+   "why": "It asks for the biggest spending category, which is spendByCategory. With no period stated, leaving figures empty is reasonable."
+  },
+  "guided3a/c1-topStores-01": {
+   "verdict": "fine",
+   "why": "Top stores last month is topStores, and Maple Court Apartments is the leading November merchant. The fact that rent is recurring does not stop it from being a merchant/place in top spending."
+  },
+  "guided3a/c1-topStores-02": {
+   "verdict": "fine",
+   "why": "It asks for the places/merchants with the most spending, which is topStores. No period is stated, so no required figure is reasonable."
+  },
+  "guided3a/c1-topStores-03": {
+   "verdict": "fine",
+   "why": "The question asks for top merchants in November, and the listed figures check the top two. A required-figures list need not include every merchant in the ranking."
+  },
+  "guided3a/c1-topStores-04": {
+   "verdict": "fine",
+   "why": "Top merchants this year is topStores, and Maple Court Apartments is the leading year-to-date merchant. Requiring the top merchant is enough; the figures need not include the whole ranking."
+  },
+  "guided3a/c1-purchaseCount-01": {
+   "verdict": "fine",
+   "why": "It asks for a count of purchases at one merchant in a month, which is purchaseCount. There is no purchase-count figure key, so leaving figures empty is appropriate."
+  },
+  "guided3a/c1-purchaseCount-02": {
+   "verdict": "fine",
+   "why": "It asks for the number of trips to one store last month, so purchaseCount is correct. No count figure key is available."
+  },
+  "guided3a/c1-purchaseCount-03": {
+   "verdict": "fine",
+   "why": "It asks how many Greenleaf Market purchases were made in November, which is purchaseCount. The empty figures are reasonable because counts are not keyed."
+  },
+  "guided3a/c1-purchaseCount-04": {
+   "verdict": "fine",
+   "why": "It asks for the number of Corner Bean Coffee visits this month, which is purchaseCount. There is no required count figure key to add."
+  },
+  "guided3a/c1-spendAverage-01": {
+   "verdict": "fine",
+   "why": "Average monthly dining spending is spendAverage. The figure keys do not include average spending, so type-only grading is reasonable."
+  },
+  "guided3a/c1-spendAverage-02": {
+   "verdict": "fine",
+   "why": "The question asks for typical monthly grocery spending, which is spendAverage. No matching average-spend figure key exists."
+  },
+  "guided3a/c1-spendAverage-03": {
+   "verdict": "fine",
+   "why": "It asks for average overall monthly spending, which is spendAverage. Leaving figures empty is reasonable because average spending is not keyed."
+  },
+  "guided3a/c1-spendAverage-04": {
+   "verdict": "fine",
+   "why": "Typical monthly spend at one merchant is spendAverage. No average merchant-spend figure key is available."
+  },
+  "guided3a/c1-monthRank-02": {
+   "verdict": "fine",
+   "why": "It asks for the lowest-spending month this year, which is monthRank. Under the stated date rules, this year includes December to date."
+  },
+  "guided3a/c1-monthRank-03": {
+   "verdict": "fine",
+   "why": "Ranking months by spending is exactly monthRank. There is no month-rank figure key to require."
+  },
+  "guided3a/c1-bigPurchases-01": {
+   "verdict": "fine",
+   "why": "It asks for purchases over a threshold, so bigPurchases is correct. The find figure is the keyed total of the matching purchases, not a replacement for listing them."
+  },
+  "guided3a/c1-bigPurchases-02": {
+   "verdict": "fine",
+   "why": "Purchases above $500 this year is bigPurchases. The find figure is the available required check for the set of matching purchases."
+  },
+  "guided3a/c1-bigPurchases-03": {
+   "verdict": "fine",
+   "why": "Charges over $50 in the last 30 days is bigPurchases. The keyed figure is the total of those matching charges, which can be checked even though the answer should list them."
+  },
+  "guided3a/c1-bigPurchases-04": {
+   "verdict": "fine",
+   "why": "Purchases over $300 in October is bigPurchases. The find figure correctly checks the total of the matching October purchases."
+  },
+  "guided3a/c1-incomeIn-03": {
+   "verdict": "call",
+   "why": "The type and period are right, but the question is phrased as yes/no. Whether a right answer must explicitly show $0.00 or may just say nothing came in is a grading-policy choice.",
+   "rule": "Should a yes/no question about whether any money came in require the explicit $0.00 income figure?",
+   "group": 0,
+   "fixWhen": "no",
+   "fix": {
+    "kind": "incomeIn",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "guided3a/c1-incomeAverage-03": {
+   "verdict": "fine",
+   "why": "A normal month of earnings means average monthly income, so incomeAverage is correct. No required figure key is needed here."
+  },
+  "guided3a/c1-incomeAverage-04": {
+   "verdict": "fine",
+   "why": "It asks about month-to-month income variation, which is part of incomeAverage. Type-only grading is reasonable because no specific figure is requested."
+  },
+  "guided3a/c1-nextPaycheck-01": {
+   "verdict": "fine",
+   "why": "nextPaycheck is defined to give both the date and amount, even for a 'when' question. The date is not keyed, so paycheck.next is the available checkable figure."
+  },
+  "guided3a/c1-nextPaycheck-02": {
+   "verdict": "fine",
+   "why": "The type is right: this is a next-paycheck/payday question. The date is covered by the nextPaycheck answer note; there is no separate date figure key beyond paycheck.next."
+  },
+  "guided3a/c1-nextPaycheck-03": {
+   "verdict": "fine",
+   "why": "The question asks for the next paycheck date and amount, which is exactly nextPaycheck. paycheck.next is the keyed paycheck figure; the date is not a separate figure key."
+  },
+  "guided3a/c1-nextPaycheck-04": {
+   "verdict": "fine",
+   "why": "A work deposit is a paycheck, so nextPaycheck is the right type. The timing is supplied by the answer for paycheck.next even though the keyed figure records the paycheck amount."
+  },
+  "guided3a/c1-cardDebt-02": {
+   "verdict": "fine",
+   "why": "cardDebt is defined as total owed on credit cards, card by card. The individual card balances are part of that standard answer, not an error."
+  },
+  "guided3a/c1-netWorthChange-04": {
+   "verdict": "fix",
+   "why": "The question explicitly asks “from what to what,” so the ending/current net worth must be required too. The current label has the start and change but misses nw.now.",
+   "fix": {
+    "kind": "netWorthChange",
+    "kindAlso": [],
+    "figures": [
+     "nw.delta:1M",
+     "nw.start:1M",
+     "nw.now"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "nw.delta:1M": "$3,289.82",
+    "nw.now": "$107,421.01",
+    "nw.start:1M": "$104,131.19"
+   }
+  },
+  "guided3a/c1-netWorthHigh-01": {
+   "verdict": "fine",
+   "why": "The requested figure is the peak net worth, and nw.high:1Y is the available keyed peak figure for a year span. There is no separate calendar-year net-worth high key to substitute."
+  },
+  "guided3a/c1-netWorthHigh-02": {
+   "verdict": "fine",
+   "why": "netWorthHigh is the right type for peak and low over a range. The low point has no separate figure key; the answer note covers it while nw.high:1M keys the peak amount."
+  },
+  "guided3a/c1-netWorthHigh-04": {
+   "verdict": "fine",
+   "why": "netWorthHigh is the only endpoint type and by definition returns both lowest and highest net worth. The low has no separate figure key, so the keyed high does not mean the answer may omit the low."
+  },
+  "guided3a/c1-investments-02": {
+   "verdict": "fine",
+   "why": "invest.top is the top investment holding figure here, matching VTI at $43,862.62. The labelers were thrown off by the wording of the parenthetical, not the actual key/value."
+  },
+  "guided3a/c1-budgetLeft-03": {
+   "verdict": "call",
+   "why": "A broad “am I ok on my budget” can be read as either current budget-left status or whether the month is projected to end over plan. The definitions do not force one reading.",
+   "rule": "For vague current-budget status questions asking if the user is OK or on track, should the answer have to include the end-of-month projection against plan?",
+   "group": 1,
+   "fixWhen": "yes",
+   "fix": {
+    "kind": "budgetProjection",
+    "kindAlso": [],
+    "figures": [
+     "budget.projected:this_month",
+     "budget.plan:this_month"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "budget.plan:this_month": "$3,600.00",
+    "budget.projected:this_month": "$4,038.84"
+   }
+  },
+  "guided3a/c1-budgetOver-01": {
+   "verdict": "fine",
+   "why": "budgetOver is the right type for asking whether any category is over budget. The Shopping spent figure keys the over-budget category; the status itself is in the answer note."
+  },
+  "guided3a/c1-budgetOver-02": {
+   "verdict": "fine",
+   "why": "The question asks which November categories blew the budget, and budgetOver is correct. The three keyed spent figures identify the over-budget categories; the targets need not all be separate required figures."
+  },
+  "guided3a/c1-budgetOver-03": {
+   "verdict": "fine",
+   "why": "This is a budgetOver question about categories overspending this month. Shopping is the only over-pace category, and its spent figure is an appropriate required figure."
+  },
+  "guided3a/c1-budgetOver-04": {
+   "verdict": "fine",
+   "why": "The question asks for categories running over pace now, which is budgetOver. The Shopping spent figure keys the relevant over-pace category; projection/pace status is in the answer text."
+  },
+  "guided3a/c1-budgetProjection-02": {
+   "verdict": "fine",
+   "why": "budgetProjection is right because the question asks for projected end-of-month spend. The plan is part of the defined budgetProjection answer, which gives projection against plan."
+  },
+  "guided3a/c1-subscriptions-01": {
+   "verdict": "fix",
+   "why": "A request to list subscriptions should require the individual subscription items, not just the aggregate totals. The totals were right but incomplete.",
+   "fix": {
+    "kind": "subscriptions",
+    "kindAlso": [],
+    "figures": [
+     "subs.monthly",
+     "subs.yearly",
+     "sub:Pulse Fitness",
+     "sub:AI Assist Pro",
+     "sub:Streamflix",
+     "sub:TuneBox",
+     "sub:CloudNote"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "sub:AI Assist Pro": "$20.00",
+    "sub:CloudNote": "$4.99",
+    "sub:Pulse Fitness": "$39.00",
+    "sub:Streamflix": "$15.49",
+    "sub:TuneBox": "$10.99",
+    "subs.monthly": "$90.47",
+    "subs.yearly": "$1,085.64"
+   }
+  },
+  "guided3a/c1-subscriptions-03": {
+   "verdict": "fix",
+   "why": "“What am I subscribed to?” asks for the subscription list. The monthly total is useful, but the individual subscription charges should be keyed too.",
+   "fix": {
+    "kind": "subscriptions",
+    "kindAlso": [],
+    "figures": [
+     "subs.monthly",
+     "sub:Pulse Fitness",
+     "sub:AI Assist Pro",
+     "sub:Streamflix",
+     "sub:TuneBox",
+     "sub:CloudNote"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "sub:AI Assist Pro": "$20.00",
+    "sub:CloudNote": "$4.99",
+    "sub:Pulse Fitness": "$39.00",
+    "sub:Streamflix": "$15.49",
+    "sub:TuneBox": "$10.99",
+    "subs.monthly": "$90.47"
+   }
+  },
+  "guided3a/c1-subscriptions-04": {
+   "verdict": "fix",
+   "why": "The subscription monthly total is correctly keyed, but billsTotal is also fair because it gives bills and subscriptions apart per month. The current label is missing that also-fair type.",
+   "fix": {
+    "kind": "subscriptions",
+    "kindAlso": [
+     "billsTotal"
+    ],
+    "figures": [
+     "subs.monthly"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "subs.monthly": "$90.47"
+   }
+  },
+  "guided3a/c1-recurringOne-02": {
+   "verdict": "fine",
+   "why": "recurringOne is correct for the next due date of a named recurring bill. The due date is part of that answer; sub:Skyline Fiber is the available keyed charge figure."
+  },
+  "guided3a/c1-recurringOne-03": {
+   "verdict": "fine",
+   "why": "Rent maps to the Maple Court Apartments recurring bill. recurringOne and sub:Maple Court Apartments are the right label and figure."
+  },
+  "guided3a/c1-recurringOne-04": {
+   "verdict": "fine",
+   "why": "This asks for one subscription’s monthly cost and renewal date, which is recurringOne. The renewal date is not a separate figure key, while sub:CloudNote keys the monthly charge."
+  },
+  "guided3a/c1-upcoming-03": {
+   "verdict": "fix",
+   "why": "“Before Christmas” should stop before Dec 25, so the Christmas-day card payments should not be included. The 15-day key would reach Dec 25; the before-Christmas window is 14 days from Dec 10.",
+   "fix": {
+    "kind": "upcoming",
+    "kindAlso": [],
+    "figures": [
+     "upcoming:14"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "upcoming:14": "$140.99"
+   }
+  },
+  "guided3a/c1-cardPayment-02": {
+   "verdict": "fine",
+   "why": "cardPayment is right for a named credit card payment due date. The date is supplied by the answer; upcoming.item:Harbor Rewards payment:30 is the keyed payment figure."
+  },
+  "guided3a/c1-afford-02": {
+   "verdict": "fine",
+   "why": "afford is defined to show what a purchase would leave in both this month’s budget and checking. The checking balance is therefore part of the standard answer even though the wording emphasizes budget."
+  },
+  "guided3a/c1-runway-01": {
+   "verdict": "fine",
+   "why": "runway is the right type for how long savings would last. The type’s standard answer includes both savings alone and savings plus checking; the average-spending calculation has no separate required figure key here."
+  },
+  "guided3a/c1-runway-02": {
+   "verdict": "fine",
+   "why": "Runway is the right type; the balance figures are the required inputs, while the months of runway are what the answer gives. The average-spending objection is not a separate available figure key here."
+  },
+  "guided3a/c1-runway-03": {
+   "verdict": "fine",
+   "why": "The question explicitly asks for runway using checking plus savings, and the label requires that combined balance. The spending-rate concern is part of the runway calculation, not a missing required figure key."
+  },
+  "guided3a/c1-runway-04": {
+   "verdict": "fine",
+   "why": "Runway from savings alone is exactly what is asked, so the savings balance is the right required figure. The answer should give months of runway, but there is no separate average-spending figure key required in this label."
+  },
+  "guided3a/c1-payFrom-01": {
+   "verdict": "fine",
+   "why": "This is a payFrom question: checking after paying the recurring rent bill. The Maple Court Apartments recurring charge is the right figure even though the key name is sub:."
+  },
+  "guided3a/c1-payFrom-02": {
+   "verdict": "fine",
+   "why": "Paying off Harbor Rewards means using the card's current balance along with checking to compute what would remain. The resulting balance is what the answer gives, but the required figures are the inputs."
+  },
+  "guided3a/c1-outside-08": {
+   "verdict": "fine",
+   "why": "The data has an IRA account, but it is not identified as a Roth IRA. Treating a specifically requested nonexistent Roth account as outside is reasonable here."
+  },
+  "guided3a/c1-outside-17": {
+   "verdict": "fine",
+   "why": "Gas is not a recorded category or merchant in the data, and Auto & transport would only be an approximation. So none is the right label."
+  },
+  "guided3b/c2-spendByCategory-01": {
+   "verdict": "fine",
+   "why": "The type is correct, and the required figures check the total plus the largest category. The label need not enumerate every category figure to be valid."
+  },
+  "guided3b/c2-spendByCategory-03": {
+   "verdict": "fine",
+   "why": "This asks for spending by category this month, and the label checks the total plus the leading category. The doubts treat the figure list as exhaustive, but it is only the required minimum."
+  },
+  "guided3b/c2-spendByCategory-04": {
+   "verdict": "fix",
+   "why": "A spending-by-category label should require at least one category figure, not only the month total. September's largest category is household.",
+   "fix": {
+    "kind": "spendByCategory",
+    "kindAlso": [],
+    "figures": [
+     "total:2026-09",
+     "cat:household:2026-09"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "cat:household:2026-09": "$2,051.88",
+    "total:2026-09": "$4,387.41"
+   }
+  },
+  "guided3b/c2-spendByCategory-05": {
+   "verdict": "fine",
+   "why": "The question is a last-month category breakdown, and the label requires the total plus the biggest category. The omitted category figures are not all required as grading figures."
+  },
+  "guided3b/c2-topStores-01": {
+   "verdict": "fine",
+   "why": "TopStores is correct, and rent paid to Maple Court Apartments is still merchant spending for this purpose. The required figures identify the leading November merchants."
+  },
+  "guided3b/c2-topStores-02": {
+   "verdict": "fine",
+   "why": "TopStores is the right type, and requiring the leading merchant is enough as a minimum figure check. A full answer should still list the top merchants."
+  },
+  "guided3b/c2-topStores-03": {
+   "verdict": "fine",
+   "why": "The user asks for the places with the most spending this month, so topStores is correct. The label checks the leading merchant; it does not have to require every place in the list."
+  },
+  "guided3b/c2-topStores-04": {
+   "verdict": "fine",
+   "why": "The correct type is topStores, and the app's answer should provide the top merchants for December. The figure list is a minimum check on the leading merchant, not a complete encoding of all five requested rows."
+  },
+  "guided3b/c2-topStores-05": {
+   "verdict": "fine",
+   "why": "This is a topStores question over the last 30 days. The required figure checks the leading merchant, while the answer text covers the broader list."
+  },
+  "guided3b/c2-purchaseCount-01": {
+   "verdict": "fine",
+   "why": "It asks for the number of purchases at a specific merchant this month, which is purchaseCount. There is no count figure key here, so grading the type only is expected."
+  },
+  "guided3b/c2-purchaseCount-02": {
+   "verdict": "fine",
+   "why": "This asks for the number of DashDine orders in November, so purchaseCount is correct. With no count figure key, no required figures is fine."
+  },
+  "guided3b/c2-purchaseCount-03": {
+   "verdict": "fine",
+   "why": "It asks for the count of purchases in the groceries category last month. PurchaseCount is the right type, and no count figure key is available."
+  },
+  "guided3b/c2-purchaseCount-04": {
+   "verdict": "fine",
+   "why": "It asks for the number of Parcel Hub purchases in November, which is purchaseCount. The absence of figures is intentional because counts are not represented by the listed figure keys."
+  },
+  "guided3b/c2-purchaseCount-05": {
+   "verdict": "fine",
+   "why": "This asks how often the user shopped at one merchant over a period, so purchaseCount is correct. No figures are expected because there is no purchase-count key."
+  },
+  "guided3b/c2-spendAverage-01": {
+   "verdict": "fine",
+   "why": "The question asks for typical monthly grocery spending, which is spendAverage. The label is type-only because the figure keys do not include average spending by category."
+  },
+  "guided3b/c2-spendAverage-02": {
+   "verdict": "fine",
+   "why": "Average monthly total spending is exactly spendAverage. No required figures is acceptable because there is no general average-spending figure key."
+  },
+  "guided3b/c2-spendAverage-03": {
+   "verdict": "fine",
+   "why": "This asks for average monthly dining spending lately, so spendAverage is correct. The absence of figures matches the available key set."
+  },
+  "guided3b/c2-spendAverage-04": {
+   "verdict": "fine",
+   "why": "Typical monthly spend at a single store is covered by spendAverage. No specific average-at-store figure key is available, so type-only grading is fine."
+  },
+  "guided3b/c2-spendAverage-05": {
+   "verdict": "fine",
+   "why": "The question asks for average total monthly spending over a recent six-month span, which is exactly spendAverage. There is no average-spending figure key, so grading only the type is acceptable."
+  },
+  "guided3b/c2-monthRank-01": {
+   "verdict": "fine",
+   "why": "The label needs the resulting highest month, not every monthly total used to determine it. September 2026 is the highest-spending month in 2026 so far."
+  },
+  "guided3b/c2-monthRank-02": {
+   "verdict": "fine",
+   "why": "monthRank is the right type for the lowest-spending month. The AnyOf handles the reasonable ambiguity between counting December-to-date and only completed months."
+  },
+  "guided3b/c2-monthRank-03": {
+   "verdict": "fix",
+   "why": "The type is right, but a months-by-spending/ranking answer should include the low month as well as the high month. The current label only requires the high month.",
+   "fix": {
+    "kind": "monthRank",
+    "kindAlso": [],
+    "figures": [
+     "total:2026-09"
+    ],
+    "figuresAnyOf": [
+     "total:2026-12",
+     "total:2026-02"
+    ]
+   },
+   "values": {
+    "total:2026-02": "$3,273.95",
+    "total:2026-09": "$4,387.41",
+    "total:2026-12": "$2,671.29"
+   }
+  },
+  "guided3b/c2-monthRank-05": {
+   "verdict": "fix",
+   "why": "The question explicitly asks for both highest and lowest months, but the label only requires the highest month. The low month should be accepted as December-to-date or February if excluding the partial current month.",
+   "fix": {
+    "kind": "monthRank",
+    "kindAlso": [],
+    "figures": [
+     "total:2026-09"
+    ],
+    "figuresAnyOf": [
+     "total:2026-12",
+     "total:2026-02"
+    ]
+   },
+   "values": {
+    "total:2026-02": "$3,273.95",
+    "total:2026-09": "$4,387.41",
+    "total:2026-12": "$2,671.29"
+   }
+  },
+  "guided3b/c2-bigPurchases-03": {
+   "verdict": "fine",
+   "why": "bigPurchases is the right type. The find key is the available figure for the total value of purchases over the threshold; the type answer can still list the individual purchases."
+  },
+  "guided3b/c2-incomeIn-04": {
+   "verdict": "call",
+   "why": "The type and amount are right, but a natural correct answer could say “no income” without a literal $0.00. Whether that should satisfy the expected figure is a grading rule.",
+   "rule": "Should zero-dollar answers be required to include an explicit numeric $0.00 rather than wording like “no income” or “nothing yet”?",
+   "group": 0,
+   "fixWhen": "no",
+   "fix": {
+    "kind": "incomeIn",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "guided3b/c2-incomeAverage-02": {
+   "verdict": "call",
+   "why": "incomeAverage is right if “pay” is treated as total money coming in. If “pay” means only salary/paychecks, the current figure includes interest and no listed type gives average salary-only pay.",
+   "rule": "Should “pay” mean total income, including interest, when asking for average monthly pay?",
+   "group": 2,
+   "fixWhen": "no",
+   "fix": {
+    "kind": "none",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "guided3b/c2-incomeAverage-03": {
+   "verdict": "fine",
+   "why": "incomeAverage is the defined type for average income and how it varies by month. The labelers wanted monthly detail, but the type supplies that variation and avgIncome is the available numeric anchor."
+  },
+  "guided3b/c2-incomeAverage-04": {
+   "verdict": "fine",
+   "why": "For average monthly income, using the last 6 full months is consistent with the avgIncome:6 figure key. Including the incomplete current month would distort the monthly average."
+  },
+  "guided3b/c2-nextPaycheck-01": {
+   "verdict": "call",
+   "why": "The type is right, but the user asks only when. The label requires the amount because that is the available next-paycheck figure, even though a date-only answer could be considered sufficient.",
+   "rule": "For a next-paycheck question asking only when/payday, should the answer still be required to include the paycheck amount?",
+   "group": 3,
+   "fixWhen": "no",
+   "fix": {
+    "kind": "nextPaycheck",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "guided3b/c2-nextPaycheck-02": {
+   "verdict": "call",
+   "why": "The type is right, but “next payday” asks for the date. Requiring the amount turns on whether the standard nextPaycheck answer must include amount even for date-only wording.",
+   "rule": "For a next-paycheck question asking only when/payday, should the answer still be required to include the paycheck amount?",
+   "group": 3,
+   "fixWhen": "no",
+   "fix": {
+    "kind": "nextPaycheck",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "guided3b/c2-nextPaycheck-03": {
+   "verdict": "fine",
+   "why": "The user asks for both when and how much, so nextPaycheck and the paycheck.next amount are appropriate. The date is part of the type’s answer but has no separate figure key."
+  },
+  "guided3b/c2-nextPaycheck-05": {
+   "verdict": "call",
+   "why": "The type is right, but the user asks only when they get paid. Whether the amount must appear is a rule about standard nextPaycheck answers versus date-only answers.",
+   "rule": "For a next-paycheck question asking only when/payday, should the answer still be required to include the paycheck amount?",
+   "group": 3,
+   "fixWhen": "no",
+   "fix": {
+    "kind": "nextPaycheck",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "guided3b/c2-balance-01": {
+   "verdict": "fine",
+   "why": "The primary type and checking-balance figure are right. allBalances is a fair additional type because it would include the requested checking balance."
+  },
+  "guided3b/c2-balance-02": {
+   "verdict": "fine",
+   "why": "The primary type and savings-balance figure are right. allBalances is a fair additional type because it would include the requested savings balance."
+  },
+  "guided3b/c2-balance-03": {
+   "verdict": "fine",
+   "why": "The question asks for one card’s balance, so balance is correct. cardDebt and allBalances are also fair because they would show the Harbor Rewards owed/balance as part of their broader answers."
+  },
+  "guided3b/c2-balance-04": {
+   "verdict": "fine",
+   "why": "The question asks for the balance of one investment account, Summit 401(k). allBalances is a fair broader answer because it includes that account balance."
+  },
+  "guided3b/c2-balance-05": {
+   "verdict": "fine",
+   "why": "The question asks for the balance of one investment account, Northpoint IRA. allBalances is a fair broader answer because it includes that account balance."
+  },
+  "guided3b/c2-netWorth-04": {
+   "verdict": "fix",
+   "why": "The type is right, but the question asks what net worth is made up of. The label should require the main asset and card-debt components, not just the total.",
+   "fix": {
+    "kind": "netWorth",
+    "kindAlso": [],
+    "figures": [
+     "nw.now",
+     "bal.checking",
+     "bal.savings",
+     "bal.investments",
+     "bal.owed"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "bal.checking": "$14,148.96",
+    "bal.investments": "$66,486.51",
+    "bal.owed": "$2,797.80",
+    "bal.savings": "$29,583.34",
+    "nw.now": "$107,421.01"
+   }
+  },
+  "guided3b/c2-netWorthHigh-02": {
+   "verdict": "fix",
+   "why": "The question says last month, which means November, but nw.high:1M is the past-month range. There is no allowed calendar-November net-worth high/low figure key, so only the type can be required.",
+   "fix": {
+    "kind": "netWorthHigh",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "guided3b/c2-netWorthHigh-04": {
+   "verdict": "call",
+   "why": "The type is right for a net-worth low over a span, but the required figure is the high because there is no low figure key. Whether that is okay depends on whether the standard answer must include both high and low even for a low-only question.",
+   "rule": "For a netWorthHigh question asking only for the lowest value, should the answer still be required to include the highest value because the type reports both?",
+   "group": 4,
+   "fixWhen": "no",
+   "fix": {
+    "kind": "netWorthHigh",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "guided3b/c2-netWorthHigh-05": {
+   "verdict": "call",
+   "why": "“all time high lately” can mean a recent high colloquially, or it can mean the literal all-history high. The current label chooses the recent one-year interpretation.",
+   "rule": "Should “all-time high” be interpreted literally as the all-history high even when the question adds “lately”?",
+   "group": 5,
+   "fixWhen": "yes",
+   "fix": {
+    "kind": "netWorthHigh",
+    "kindAlso": [],
+    "figures": [
+     "nw.high:all"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "nw.high:all": "$110,092.20"
+   }
+  },
+  "guided3b/c2-investments-03": {
+   "verdict": "fine",
+   "why": "investments is the right type for the biggest portfolio holding. The labelers were misled by the parenthetical: invest.top is the top holding here, VTI at $43,862.62."
+  },
+  "guided3b/c2-investments-04": {
+   "verdict": "fine",
+   "why": "The question asks for total investments and the top holding, both covered by investments. invest.top refers to the largest holding in the investments answer, not the largest account."
+  },
+  "guided3b/c2-budgetOver-01": {
+   "verdict": "fine",
+   "why": "This is a budgetOver question, and Shopping is the only December category over budget/over pace. The label does not need separate keys for non-over categories."
+  },
+  "guided3b/c2-budgetOver-02": {
+   "verdict": "fine",
+   "why": "The question is asking for over-pace budget categories, and Shopping is the only category running over pace this month. Requiring the Shopping spend figure is enough to identify the item."
+  },
+  "guided3b/c2-budgetOver-03": {
+   "verdict": "fine",
+   "why": "The three required figures are exactly the November categories that went over budget: dining, groceries, and shopping. The target figures would be explanatory, but they are not required for this label to be right."
+  },
+  "guided3b/c2-budgetOver-04": {
+   "verdict": "fix",
+   "why": "Last month, the over-budget categories were Drinks & dining, Groceries, and Shopping. The current label only requires Groceries.",
+   "fix": {
+    "kind": "budgetOver",
+    "kindAlso": [],
+    "figures": [
+     "budget.cat.spent:dining:last_month",
+     "budget.cat.spent:groceries:last_month",
+     "budget.cat.spent:shopping:last_month"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "budget.cat.spent:dining:last_month": "$613.86",
+    "budget.cat.spent:groceries:last_month": "$919.68",
+    "budget.cat.spent:shopping:last_month": "$338.53"
+   }
+  },
+  "guided3b/c2-budgetOver-05": {
+   "verdict": "fine",
+   "why": "With no date stated, this defaults to this month, and Shopping is the only over-budget category. The labeler objections ask for extra target figures that are not necessary here."
+  },
+  "guided3b/c2-subscriptions-01": {
+   "verdict": "fine",
+   "why": "The subscriptions type is defined to list subscriptions with monthly and yearly totals. The figures match that expected answer."
+  },
+  "guided3b/c2-subscriptions-02": {
+   "verdict": "fine",
+   "why": "This is a straightforward subscriptions-list request. The monthly subscription total is an appropriate required figure for the subscriptions answer."
+  },
+  "guided3b/c2-subscriptions-04": {
+   "verdict": "call",
+   "why": "The current label treats this as a general active-subscriptions list. If the streaming/app qualifier must be honored strictly, the all-subscriptions total includes Pulse Fitness and no supported filtered-subscription type fits.",
+   "rule": "Should a request for streaming/app subscriptions be treated as a general all-subscriptions request?",
+   "group": 6,
+   "fixWhen": "no",
+   "fix": {
+    "kind": "none",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "guided3b/c2-recurringOne-02": {
+   "verdict": "fix",
+   "why": "The question asks for both the Skyline Fiber amount and when it is next due. The current label only keys the typical charge.",
+   "fix": {
+    "kind": "recurringOne",
+    "kindAlso": [],
+    "figures": [
+     "sub:Skyline Fiber",
+     "upcoming.item:Skyline Fiber:30"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "sub:Skyline Fiber": "$65.00",
+    "upcoming.item:Skyline Fiber:30": "$65.00"
+   }
+  },
+  "guided3b/c2-recurringOne-04": {
+   "verdict": "fine",
+   "why": "Rent is represented by the recurring Maple Court Apartments bill. The monthly and yearly figures are correct."
+  },
+  "guided3b/c2-recurringCompare-05": {
+   "verdict": "fine",
+   "why": "This compares two recurring monthly bills: rent and electricity. The required figures are the correct monthly charges for Maple Court Apartments and Lakeview Electric."
+  },
+  "guided3b/c2-billsTotal-03": {
+   "verdict": "call",
+   "why": "Monthly bills can mean only non-subscription bills, as currently keyed, or all recurring charges including subscriptions. The wording does not fully settle that.",
+   "rule": "Should a monthly bills total include subscriptions as well as non-subscription recurring bills?",
+   "group": 7,
+   "fixWhen": "yes",
+   "fix": {
+    "kind": "billsTotal",
+    "kindAlso": [],
+    "figures": [
+     "bills.monthly",
+     "subs.monthly",
+     "recurring.monthly"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "bills.monthly": "$2,039.43",
+    "recurring.monthly": "$2,129.90",
+    "subs.monthly": "$90.47"
+   }
+  },
+  "guided3b/c2-cardPayment-01": {
+   "verdict": "fine",
+   "why": "cardPayment is defined to return payment amounts and due dates. The upcoming card-payment item figures are appropriate even though the wording emphasizes the due date."
+  },
+  "guided3b/c2-cardPayment-04": {
+   "verdict": "fine",
+   "why": "This asks for upcoming card payment amounts and due dates. The keys use the card account names, so the lack of the word “payment” in the key is not a problem."
+  },
+  "guided3b/c2-afford-03": {
+   "verdict": "fine",
+   "why": "This is an afford question, and that type is defined to show the impact on both this month’s budget and checking. The purchase amount is in the question; the label keys the current budget and checking figures used for the calculation."
+  },
+  "guided3b/c2-afford-04": {
+   "verdict": "fine",
+   "why": "The question exactly matches afford: what a $500 purchase would leave in budget and checking. The label keys the current free-to-spend and checking figures that the after-purchase amounts are derived from."
+  },
+  "guided3b/c2-runway-01": {
+   "verdict": "fine",
+   "why": "Runway uses average spending internally; the keyed figure here is the savings balance being tested. There is no separate required burn-rate key in this label scheme."
+  },
+  "guided3b/c2-runway-02": {
+   "verdict": "fine",
+   "why": "This asks for runway using checking plus savings together. The cash-and-savings balance is the correct required figure for that calculation."
+  },
+  "guided3b/c2-runway-03": {
+   "verdict": "fine",
+   "why": "If paychecks stopped, the relevant runway balance is checking plus savings. The average-spending part is computed by the runway type rather than separately keyed here."
+  },
+  "guided3b/c2-runway-04": {
+   "verdict": "fine",
+   "why": "“Savings runway” asks how long savings would last. The savings balance is the correct keyed figure for that runway calculation."
+  },
+  "guided3b/c2-runway-05": {
+   "verdict": "fine",
+   "why": "This asks how many months of expenses are covered by savings. The label correctly requires the savings balance used for the runway calculation."
+  },
+  "guided3b/c2-payFrom-01": {
+   "verdict": "fine",
+   "why": "The payFrom answer is checking after subtracting the rent bill. The label includes both needed inputs: checking balance and the Maple Court Apartments charge."
+  },
+  "guided3b/c2-payFrom-02": {
+   "verdict": "fix",
+   "why": "To compute checking after paying Harbor Rewards, the label needs the Harbor Rewards payment amount as well as the starting checking balance. The current label only has checking.",
+   "fix": {
+    "kind": "payFrom",
+    "kindAlso": [],
+    "figures": [
+     "bal.checking",
+     "upcoming.item:Harbor Rewards:30"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "bal.checking": "$14,148.96",
+    "upcoming.item:Harbor Rewards:30": "$1,351.30"
+   }
+  },
+  "guided3b/c2-outside-04": {
+   "verdict": "call",
+   "why": "A “why was spending high” question can be treated as outside-scope causal explanation, or as a request for a spending breakdown showing the drivers. The definitions do not make that policy explicit.",
+   "rule": "Should questions asking why spending was high be answered with a spending category breakdown?",
+   "group": 8,
+   "fixWhen": "yes",
+   "fix": {
+    "kind": "spendByCategory",
+    "kindAlso": [],
+    "figures": [
+     "total:2026-09",
+     "cat:household:2026-09",
+     "cat:groceries:2026-09",
+     "cat:dining:2026-09",
+     "cat:shopping:2026-09"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "cat:dining:2026-09": "$638.14",
+    "cat:groceries:2026-09": "$910.33",
+    "cat:household:2026-09": "$2,051.88",
+    "cat:shopping:2026-09": "$572.30",
+    "total:2026-09": "$4,387.41"
+   }
+  },
+  "guided3b/c2-outside-24": {
+   "verdict": "fine",
+   "why": "spendOn would fit a merchant total over available data, but the user asks back to 2019 and the data does not go that far. So none is appropriate."
+  }
+ },
+ "groups": [
+  {
+   "rule": "If income is zero, must the answer say $0.00 instead of just saying no income?",
+   "n": 2
+  },
+  {
+   "rule": "For a vague budget check, must the answer include the end-of-month projection versus the plan?",
+   "n": 1
+  },
+  {
+   "rule": "Should average monthly pay include all income, including interest?",
+   "n": 1
+  },
+  {
+   "rule": "If asked only when the next payday is, must the answer also include the paycheck amount?",
+   "n": 3
+  },
+  {
+   "rule": "If asked only for the lowest net worth, must the answer also include the highest value?",
+   "n": 1
+  },
+  {
+   "rule": "Should “all-time high” mean the full-history high even if the question says “lately”?",
+   "n": 1
+  },
+  {
+   "rule": "Should a request for streaming or app subscriptions count as a request for all subscriptions?",
+   "n": 1
+  },
+  {
+   "rule": "Should monthly bills include both subscriptions and other recurring bills?",
+   "n": 1
+  },
+  {
+   "rule": "When asked why spending was high, should the answer give a category breakdown?",
+   "n": 1
+  }
+ ]
+}

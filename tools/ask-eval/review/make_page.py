@@ -66,6 +66,8 @@ def main():
     ap.add_argument('--out', default=os.path.join(HERE, 'guided3-review.html'))
     ap.add_argument('--labelers', default=os.path.join(HERE, 'labels', 'labelers.json'),
                     help="labelers.py compare's output; skipped if the file isn't there")
+    ap.add_argument('--adjudication', default=os.path.join(HERE, 'labels', 'adjudication.json'),
+                    help="adjudicate.py's output; skipped if the file isn't there")
     a = ap.parse_args()
 
     types = kinds(a.kinds)
@@ -93,8 +95,16 @@ def main():
                 for k in ('typeDisagree', 'figuresDisagree'):
                     if r[k]:
                         counts[k] = counts.get(k, 0) + 1
+    adj = json.load(open(a.adjudication, encoding='utf-8')) if a.adjudication and os.path.exists(a.adjudication) else None
+    if adj:
+        for it in items:
+            r = adj['items'].get(f"{it['file']}/{it['id']}")
+            if r:
+                it['adj'] = r
+                counts['adj ' + r['verdict']] = counts.get('adj ' + r['verdict'], 0) + 1
     data = {'title': a.title, 'files': files, 'types': types, 'facts': open(a.facts, encoding='utf-8').read(),
-            'items': items, 'labelerModels': lab['models'] if lab else None}
+            'items': items, 'labelerModels': lab['models'] if lab else None,
+            'adjModel': adj['model'] if adj else None, 'adjGroups': adj['groups'] if adj else None}
     blob = json.dumps(data, ensure_ascii=False).replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
     page = open(a.template, encoding='utf-8').read()
     assert '/*DATA*/null' in page
@@ -104,7 +114,10 @@ def main():
     print(f'{len(items)} questions from {len(files)} files; {len(types)} types; labelers: '
           + (', '.join(lab['models']) if lab else 'none'))
     review = sum(1 for i in items if i['flags'] or (i.get('lab') and (i['lab']['typeDisagree'] or i['lab']['figuresDisagree'])))
-    print(f'to review (flagged or a labeler disagrees): {review}')
+    print(f'flagged or a labeler disagrees: {review}')
+    if adj:
+        print(f"adjudicator: fix {counts.get('adj fix', 0)}, your call {counts.get('adj call', 0)} "
+              f"in {len(adj['groups'])} rules, probably fine {counts.get('adj fine', 0)}")
     dup = len(items) - len({(i["file"], i["id"]) for i in items})
     print('duplicate ids:', dup)
     for k in ('noFigures', 'zero', 'lowestMonth', 'rentAsSub', 'balanceAlso', 'unknownType', 'typeDisagree', 'figuresDisagree'):

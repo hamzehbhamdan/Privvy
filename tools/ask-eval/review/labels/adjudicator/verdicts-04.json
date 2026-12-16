@@ -1,0 +1,255 @@
+{
+ "verdicts": [
+  {
+   "id": "q365",
+   "verdict": "fine",
+   "why": "This is a budgetOver question, and Shopping is the only December category over budget/over pace. The label does not need separate keys for non-over categories.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q358",
+   "verdict": "fine",
+   "why": "The question is asking for over-pace budget categories, and Shopping is the only category running over pace this month. Requiring the Shopping spend figure is enough to identify the item.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q175",
+   "verdict": "fine",
+   "why": "The three required figures are exactly the November categories that went over budget: dining, groceries, and shopping. The target figures would be explanatory, but they are not required for this label to be right.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q107",
+   "verdict": "fix",
+   "why": "Last month, the over-budget categories were Drinks & dining, Groceries, and Shopping. The current label only requires Groceries.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "budgetOver",
+    "also": [],
+    "figures": [
+     "budget.cat.spent:dining:last_month",
+     "budget.cat.spent:groceries:last_month",
+     "budget.cat.spent:shopping:last_month"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q005",
+   "verdict": "fine",
+   "why": "With no date stated, this defaults to this month, and Shopping is the only over-budget category. The labeler objections ask for extra target figures that are not necessary here.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q371",
+   "verdict": "fine",
+   "why": "The subscriptions type is defined to list subscriptions with monthly and yearly totals. The figures match that expected answer.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q355",
+   "verdict": "fine",
+   "why": "This is a straightforward subscriptions-list request. The monthly subscription total is an appropriate required figure for the subscriptions answer.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q329",
+   "verdict": "call",
+   "why": "The current label treats this as a general active-subscriptions list. If the streaming/app qualifier must be honored strictly, the all-subscriptions total includes Pulse Fitness and no supported filtered-subscription type fits.",
+   "rule": "Should a request for streaming/app subscriptions be treated as a general all-subscriptions request?",
+   "fixWhen": "no",
+   "fix": {
+    "kind": "none",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q374",
+   "verdict": "fix",
+   "why": "The question asks for both the Skyline Fiber amount and when it is next due. The current label only keys the typical charge.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "recurringOne",
+    "also": [],
+    "figures": [
+     "sub:Skyline Fiber",
+     "upcoming.item:Skyline Fiber:30"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q291",
+   "verdict": "fine",
+   "why": "Rent is represented by the recurring Maple Court Apartments bill. The monthly and yearly figures are correct.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q086",
+   "verdict": "fine",
+   "why": "This compares two recurring monthly bills: rent and electricity. The required figures are the correct monthly charges for Maple Court Apartments and Lakeview Electric.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q061",
+   "verdict": "call",
+   "why": "Monthly bills can mean only non-subscription bills, as currently keyed, or all recurring charges including subscriptions. The wording does not fully settle that.",
+   "rule": "Should a monthly bills total include subscriptions as well as non-subscription recurring bills?",
+   "fixWhen": "yes",
+   "fix": {
+    "kind": "billsTotal",
+    "also": [],
+    "figures": [
+     "bills.monthly",
+     "subs.monthly",
+     "recurring.monthly"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q300",
+   "verdict": "fine",
+   "why": "cardPayment is defined to return payment amounts and due dates. The upcoming card-payment item figures are appropriate even though the wording emphasizes the due date.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q068",
+   "verdict": "fine",
+   "why": "This asks for upcoming card payment amounts and due dates. The keys use the card account names, so the lack of the word “payment” in the key is not a problem.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q163",
+   "verdict": "fine",
+   "why": "This is an afford question, and that type is defined to show the impact on both this month’s budget and checking. The purchase amount is in the question; the label keys the current budget and checking figures used for the calculation.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q370",
+   "verdict": "fine",
+   "why": "The question exactly matches afford: what a $500 purchase would leave in budget and checking. The label keys the current free-to-spend and checking figures that the after-purchase amounts are derived from.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q186",
+   "verdict": "fine",
+   "why": "Runway uses average spending internally; the keyed figure here is the savings balance being tested. There is no separate required burn-rate key in this label scheme.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q029",
+   "verdict": "fine",
+   "why": "This asks for runway using checking plus savings together. The cash-and-savings balance is the correct required figure for that calculation.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q066",
+   "verdict": "fine",
+   "why": "If paychecks stopped, the relevant runway balance is checking plus savings. The average-spending part is computed by the runway type rather than separately keyed here.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q256",
+   "verdict": "fine",
+   "why": "“Savings runway” asks how long savings would last. The savings balance is the correct keyed figure for that runway calculation.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q076",
+   "verdict": "fine",
+   "why": "This asks how many months of expenses are covered by savings. The label correctly requires the savings balance used for the runway calculation.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q257",
+   "verdict": "fine",
+   "why": "The payFrom answer is checking after subtracting the rent bill. The label includes both needed inputs: checking balance and the Maple Court Apartments charge.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q330",
+   "verdict": "fix",
+   "why": "To compute checking after paying Harbor Rewards, the label needs the Harbor Rewards payment amount as well as the starting checking balance. The current label only has checking.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "payFrom",
+    "also": [],
+    "figures": [
+     "bal.checking",
+     "upcoming.item:Harbor Rewards:30"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q221",
+   "verdict": "call",
+   "why": "A “why was spending high” question can be treated as outside-scope causal explanation, or as a request for a spending breakdown showing the drivers. The definitions do not make that policy explicit.",
+   "rule": "Should questions asking why spending was high be answered with a spending category breakdown?",
+   "fixWhen": "yes",
+   "fix": {
+    "kind": "spendByCategory",
+    "also": [],
+    "figures": [
+     "total:2026-09",
+     "cat:household:2026-09",
+     "cat:groceries:2026-09",
+     "cat:dining:2026-09",
+     "cat:shopping:2026-09"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q067",
+   "verdict": "fine",
+   "why": "spendOn would fit a merchant total over available data, but the user asks back to 2019 and the data does not go that far. So none is appropriate.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  }
+ ],
+ "model": "gpt-5.5 (reasoning: high)"
+}

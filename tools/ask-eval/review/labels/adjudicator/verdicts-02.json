@@ -1,0 +1,213 @@
+{
+ "verdicts": [
+  {
+   "id": "q296",
+   "verdict": "fine",
+   "why": "Runway is the right type; the balance figures are the required inputs, while the months of runway are what the answer gives. The average-spending objection is not a separate available figure key here.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q004",
+   "verdict": "fine",
+   "why": "The question explicitly asks for runway using checking plus savings, and the label requires that combined balance. The spending-rate concern is part of the runway calculation, not a missing required figure key.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q211",
+   "verdict": "fine",
+   "why": "Runway from savings alone is exactly what is asked, so the savings balance is the right required figure. The answer should give months of runway, but there is no separate average-spending figure key required in this label.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q115",
+   "verdict": "fine",
+   "why": "This is a payFrom question: checking after paying the recurring rent bill. The Maple Court Apartments recurring charge is the right figure even though the key name is sub:.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q139",
+   "verdict": "fine",
+   "why": "Paying off Harbor Rewards means using the card's current balance along with checking to compute what would remain. The resulting balance is what the answer gives, but the required figures are the inputs.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q019",
+   "verdict": "fine",
+   "why": "The data has an IRA account, but it is not identified as a Roth IRA. Treating a specifically requested nonexistent Roth account as outside is reasonable here.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q363",
+   "verdict": "fine",
+   "why": "Gas is not a recorded category or merchant in the data, and Auto & transport would only be an approximation. So none is the right label.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q031",
+   "verdict": "fine",
+   "why": "The type is correct, and the required figures check the total plus the largest category. The label need not enumerate every category figure to be valid.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q326",
+   "verdict": "fine",
+   "why": "This asks for spending by category this month, and the label checks the total plus the leading category. The doubts treat the figure list as exhaustive, but it is only the required minimum.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q161",
+   "verdict": "fix",
+   "why": "A spending-by-category label should require at least one category figure, not only the month total. September's largest category is household.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "spendByCategory",
+    "also": [],
+    "figures": [
+     "total:2026-09",
+     "cat:household:2026-09"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q032",
+   "verdict": "fine",
+   "why": "The question is a last-month category breakdown, and the label requires the total plus the biggest category. The omitted category figures are not all required as grading figures.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q182",
+   "verdict": "fine",
+   "why": "TopStores is correct, and rent paid to Maple Court Apartments is still merchant spending for this purpose. The required figures identify the leading November merchants.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q162",
+   "verdict": "fine",
+   "why": "TopStores is the right type, and requiring the leading merchant is enough as a minimum figure check. A full answer should still list the top merchants.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q337",
+   "verdict": "fine",
+   "why": "The user asks for the places with the most spending this month, so topStores is correct. The label checks the leading merchant; it does not have to require every place in the list.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q127",
+   "verdict": "fine",
+   "why": "The correct type is topStores, and the app's answer should provide the top merchants for December. The figure list is a minimum check on the leading merchant, not a complete encoding of all five requested rows.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q314",
+   "verdict": "fine",
+   "why": "This is a topStores question over the last 30 days. The required figure checks the leading merchant, while the answer text covers the broader list.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q088",
+   "verdict": "fine",
+   "why": "It asks for the number of purchases at a specific merchant this month, which is purchaseCount. There is no count figure key here, so grading the type only is expected.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q245",
+   "verdict": "fine",
+   "why": "This asks for the number of DashDine orders in November, so purchaseCount is correct. With no count figure key, no required figures is fine.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q103",
+   "verdict": "fine",
+   "why": "It asks for the count of purchases in the groceries category last month. PurchaseCount is the right type, and no count figure key is available.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q307",
+   "verdict": "fine",
+   "why": "It asks for the number of Parcel Hub purchases in November, which is purchaseCount. The absence of figures is intentional because counts are not represented by the listed figure keys.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q297",
+   "verdict": "fine",
+   "why": "This asks how often the user shopped at one merchant over a period, so purchaseCount is correct. No figures are expected because there is no purchase-count key.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q059",
+   "verdict": "fine",
+   "why": "The question asks for typical monthly grocery spending, which is spendAverage. The label is type-only because the figure keys do not include average spending by category.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q166",
+   "verdict": "fine",
+   "why": "Average monthly total spending is exactly spendAverage. No required figures is acceptable because there is no general average-spending figure key.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q120",
+   "verdict": "fine",
+   "why": "This asks for average monthly dining spending lately, so spendAverage is correct. The absence of figures matches the available key set.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q022",
+   "verdict": "fine",
+   "why": "Typical monthly spend at a single store is covered by spendAverage. No specific average-at-store figure key is available, so type-only grading is fine.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  }
+ ],
+ "model": "gpt-5.5 (reasoning: high)"
+}
