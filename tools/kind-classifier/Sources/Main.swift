@@ -12,6 +12,10 @@ import NaturalLanguage
 ///   kind-classifier dev --model MODEL.mlmodel --data DIR [--target 0.98]   (writes DIR/cutoff.txt and DIR/dev-misses.tsv)
 ///   kind-classifier cv --templates DIR [--folds 5] [--per 12] [--algorithm maxent|bert] [--target 0.98] [--out DIR]
 ///                                       k-fold over templates; pooled top-1, cutoff table and chosen cutoff
+///   kind-classifier score --model M --items A.json[,B.json] --out-dir D [--name N]   predictions per set
+///   kind-classifier head --cache DIR (--train T.json | --templates DIR [--fold i/k] [--per N]) --items A.json[,…]
+///       --out-dir D --name N [--embedding contextual|contextualMax|sentence|both] [--method lr|knn|centroid]
+///       [--l2 X --iters N --rate X --balance --save H.json] [--k N --power X] [--temp X]
 ///   kind-classifier predict --model MODEL.mlmodel TEXT...
 @main
 struct KindClassifierTool {
@@ -96,6 +100,90 @@ struct KindClassifierTool {
                         .write(to: dirURL.appendingPathComponent("cutoff.txt"), atomically: true, encoding: .utf8)
                 }
                 print("cutoff for \(target) right of shown, pooled over \(k) folds: \(cut.map { String(format: "%.2f", $0) } ?? "none")")
+            case "score":
+                // Any compiled-or-not Create ML model over labelled sets, one prediction file per set.
+                let model = try NLModel(contentsOf: try await MLModel.compileModel(at: try need("--model")))
+                let outDir = try need("--out-dir"), name = value("--name") ?? "model"
+                try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
+                for path in (value("--items") ?? "").split(separator: ",").map(String.init) {
+                    let url = URL(fileURLWithPath: path)
+                    let preds = Experiments.score(model, try Experiments.items(url))
+                    try Experiments.write(preds, to: outDir.appendingPathComponent("\(name).\(url.deletingPathExtension().lastPathComponent).jsonl"))
+                }
+                print("scored \(name)")
+            case "head":
+                // A small head on OS embeddings: trains on generated questions (a file, or templates with a fold held
+                // out), then predicts the given sets. With --fold, also predicts the held-out templates as `tdev`.
+                let emb = Experiments.Embedding(rawValue: value("--embedding") ?? "contextual") ?? .contextual
+                let embedder = try Experiments.Embedder(emb, cacheDir: try need("--cache"))
+                var train: [Example], tdev: [Example] = []
+                if let dir = value("--templates") {
+                    let templates = try Generator.templates(in: URL(fileURLWithPath: dir))
+                    let pools = Generator.pools(try await World.insights(), phrases: try Generator.phrases(in: URL(fileURLWithPath: dir)))
+                    var g = Generator(pools: pools, rng: SplitMix64(seed: UInt64(value("--seed") ?? "1") ?? 1))
+                    let fold = value("--fold").flatMap { f -> (i: Int, k: Int)? in
+                        let p = f.split(separator: "/").compactMap { Int($0) }
+                        return p.count == 2 ? (i: p[0] - 1, k: p[1]) : nil
+                    }
+                    let (trainT, devT) = g.split(templates, devShare: fold == nil ? 0 : 0.2, fold: fold)
+                    let per = Int(value("--per") ?? "12") ?? 12
+                    train = trainT.flatMap { g.expand($0, per: per) }
+                    tdev = devT.flatMap { g.expand($0, per: per) }
+                } else {
+                    train = try JSONDecoder().decode([Example].self, from: Data(contentsOf: try need("--train")))
+                }
+                let classes = Array(Set(train.map(\.kind))).sorted()
+                let index = Dictionary(uniqueKeysWithValues: classes.enumerated().map { ($1, $0) })
+                let labels = train.map { index[$0.kind]! }
+                let clock = ContinuousClock(), t0 = clock.now
+                let (x, dim) = try embedder.matrix(train.map(\.text))
+                print("embedded \(train.count) training questions (\(dim) dims) in \(clock.now - t0)")
+                let method = value("--method") ?? "lr"
+                var head: Experiments.Head?
+                if method == "lr" {
+                    var weights: [Float]?
+                    if args.contains("--balance") {
+                        var counts = [Float](repeating: 0, count: classes.count)
+                        for l in labels { counts[l] += 1 }
+                        let avg = Float(labels.count) / Float(classes.count)
+                        weights = counts.map { avg / max($0, 1) }
+                    }
+                    head = Experiments.trainHead(x: x, rows: train.count, dim: dim, labels: labels, classes: classes,
+                                                 l2: Float(value("--l2") ?? "0.001") ?? 0.001,
+                                                 iterations: Int(value("--iters") ?? "300") ?? 300,
+                                                 rate: Float(value("--rate") ?? "0.05") ?? 0.05, weights: weights)
+                    print("trained in \(clock.now - t0)")
+                    if let save = value("--save") {
+                        try JSONEncoder().encode(head!).write(to: URL(fileURLWithPath: save))
+                    }
+                }
+                let outDir = try need("--out-dir"), name = value("--name") ?? "head"
+                try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
+                var sets: [(String, [Experiments.Item])] = (value("--items") ?? "").split(separator: ",").map { p in
+                    let url = URL(fileURLWithPath: String(p))
+                    return (url.deletingPathExtension().lastPathComponent, (try? Experiments.items(url)) ?? [])
+                }
+                if !tdev.isEmpty {
+                    sets.append(("tdev", tdev.enumerated().map { Experiments.Item(id: "\($0.element.family)#\($0.offset)", text: $0.element.text, kind: $0.element.kind) }))
+                }
+                for (setName, items) in sets where !items.isEmpty {
+                    let (q, _) = try embedder.matrix(items.map(\.text))
+                    let probs: [[Float]]
+                    switch method {
+                    case "knn":
+                        probs = Experiments.knn(train: x, rows: train.count, labels: labels, query: q, rows: items.count, dim: dim,
+                                                k: Int(value("--k") ?? "15") ?? 15, classes: classes.count,
+                                                power: Float(value("--power") ?? "4") ?? 4)
+                    case "centroid":
+                        probs = Experiments.centroid(train: x, rows: train.count, labels: labels, query: q, rows: items.count, dim: dim,
+                                                     classes: classes.count, temperature: Float(value("--temp") ?? "0.05") ?? 0.05)
+                    default:
+                        probs = head!.probabilities(q, rows: items.count)
+                    }
+                    try Experiments.write(Experiments.preds(items, probs, classes: classes),
+                                          to: outDir.appendingPathComponent("\(name).\(setName).jsonl"))
+                }
+                print("done \(name) in \(clock.now - t0)")
             case "predict":
                 let model = try NLModel(contentsOf: try await MLModel.compileModel(at: try need("--model")))
                 let skip = Set([value("--model")].compactMap { $0 } + ["predict", "--model"])

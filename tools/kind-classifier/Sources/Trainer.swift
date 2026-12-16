@@ -10,6 +10,9 @@ enum Trainer {
         for e in examples { data[e.kind, default: []].append(e.text) }
         let algo: MLTextClassifier.ModelAlgorithmType = switch algorithm {
         case "maxent": .maxEnt(revision: 1)
+        case "static": .transferLearning(.staticEmbedding, revision: 1)
+        case "dynamic": .transferLearning(.dynamicEmbedding, revision: 1)
+        case "elmo": .transferLearning(.elmoEmbedding, revision: 1)
         default: .transferLearning(.bertEmbedding, revision: 1)
         }
         let params = MLTextClassifier.ModelParameters(validation: MLTextClassifier.ModelParameters.ValidationData.none, algorithm: algo, language: .english)
