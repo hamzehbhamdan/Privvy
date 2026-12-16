@@ -3,7 +3,7 @@
 Nothing here may change after seeing guided3: a new model needs a new blind set (see
 `docs/superpowers/specs/2026-12-15-ask-kind-classifier-design.md`).
 
-## Current: v6 (fixed Dec 16, 04:31, before the wide check set c1-c3 and before any blind run)
+## Current: v6 (fixed Dec 16, 04:30, before the wide check set c1-c3 and before any blind run)
 
 The same recipe as v5 below, on all 9,590 templates (21 authors: v5's 16 plus t12-t15 and n4, written after the wide
 dev set). Read together: the maxent with placeholders and the contextual head, averaged half and half; version 3's
@@ -18,7 +18,7 @@ cutoff stays **0.75**. On the wide tuning set (w1-w7) it beats v5 a little at th
 Made exactly as below, with `v6` in the file names. The cutoff check: `--fold 1/5` on the v6 templates (45,075
 held-out questions); the average reaches 98% right of shown at 0.62 and is at 98.8% at 0.75.
 
-## Earlier: v5, the overnight setup (fixed Dec 16, 01:12, before d4; superseded at 04:31, kept)
+## Earlier: v5, the overnight setup (fixed Dec 16, 01:12, before d4; superseded at 04:30, kept)
 
 Both files are read together: the maxent with placeholders and the contextual head, averaged half and half. Version 3's
 cutoff is **0.75** on the average. See `experiments/OVERNIGHT-REPORT.md` for why, and `experiments/OVERNIGHT-LEDGER.md` (ruling 9) for the
