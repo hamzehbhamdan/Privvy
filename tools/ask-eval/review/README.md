@@ -8,7 +8,7 @@ python3 tools/ask-eval/review/make_page.py        # writes tools/ask-eval/review
 open tools/ask-eval/review/guided3-review.html    # any browser; nothing leaves the Mac
 ```
 
-On the page:
+On the page (the first visit opens a walkthrough of four made-up example questions; it's under "Walkthrough" after):
 
 - Go type by type (left). Each type shows its definition, then its questions.
 - For each question: is the type right, or "none" if no type answers it? Are the other fair types right? Do the figures

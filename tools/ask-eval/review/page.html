@@ -19,11 +19,13 @@
   header { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line);
            display: flex; align-items: center; gap: 18px; padding: 10px 20px; }
   header h1 { font-size: 16px; margin: 0; font-weight: 600; white-space: nowrap; }
-  .progress { flex: 1; min-width: 160px; }
+  .progress { flex: 1; min-width: 110px; }
+  .progress .txt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header { gap: 10px; }
   .progress .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
   .progress .bar i { display: block; height: 100%; background: var(--ok); width: 0; transition: width .2s; }
   .progress .txt { font-size: 13px; color: var(--muted); margin-top: 3px; }
-  .btn { border: 1px solid var(--line); background: var(--card); border-radius: 7px; padding: 6px 12px; cursor: pointer; }
+  .btn { border: 1px solid var(--line); background: var(--card); border-radius: 7px; padding: 6px 12px; cursor: pointer; white-space: nowrap; }
   .btn:hover { border-color: #c9c6be; }
   .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   .btn.small { padding: 3px 9px; font-size: 13px; }
@@ -102,6 +104,26 @@
   aside dd { margin: 0; color: var(--muted); }
   .help { background: var(--accent-soft); border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; font-size: 14px; }
   .help ol { margin: 6px 0 0; padding-left: 20px; }
+  .qcap { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--soft); margin-top: 8px; }
+  .fake { border: 1px solid var(--line); border-radius: 6px; padding: 3px 10px; background: var(--card); }
+  .fake.was { border-color: var(--chg); background: var(--chg-soft); }
+  .hl { box-shadow: 0 0 0 3px #f2b705; border-radius: 6px; background: #fffbea; }
+  .tour { position: fixed; inset: 0; background: rgba(30, 30, 28, .45); z-index: 20; display: none;
+          align-items: flex-start; justify-content: center; overflow-y: auto; padding: 40px 16px; }
+  .tour.open { display: flex; }
+  .tour .panel { background: var(--bg); border-radius: 14px; width: min(760px, 100%); padding: 20px 24px 18px;
+                 box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+  .tour .top { display: flex; align-items: center; gap: 10px; }
+  .tour .step { font-size: 12.5px; color: var(--soft); }
+  .tour h3 { margin: 2px 0 0; font-size: 18px; flex: 1; }
+  .tour .coach { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px;
+                 margin: 12px 0 14px; font-size: 15px; }
+  .tour .coach p { margin: 0 0 6px; } .tour .coach p:last-child { margin: 0; }
+  .tour .coach .def { color: var(--muted); font-size: 14px; }
+  .tour .card { margin: 0; pointer-events: none; }
+  .tour .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
+  .tour .dots { display: flex; gap: 5px; } .tour .dots i { width: 7px; height: 7px; border-radius: 4px; background: var(--line); }
+  .tour .dots i.on { background: var(--accent); }
   .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff;
            padding: 8px 16px; border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
   .toast.show { opacity: 1; }
@@ -111,6 +133,7 @@
 <header>
   <h1 id="title">Label review</h1>
   <div class="progress"><div class="bar"><i id="bar"></i></div><div class="txt" id="ptxt"></div></div>
+  <button class="btn" id="tourBtn">Walkthrough</button>
   <button class="btn" id="refBtn">Test data &amp; keys</button>
   <button class="btn" id="copyBtn">Copy corrections</button>
   <button class="btn primary" id="dlBtn">Download corrections</button>
@@ -120,6 +143,7 @@
   <main id="main"></main>
 </div>
 <aside id="ref"></aside>
+<div class="tour" id="tour"><div class="panel" id="tourPanel"></div></div>
 <div class="toast" id="toast"></div>
 <textarea id="clip" style="position:fixed;left:-9999px;top:0"></textarea>
 
@@ -340,6 +364,9 @@ function renderMain(top) {
 function helpBox() {
   return h('div', { class: 'help' },
     h('strong', {}, 'How this works'),
+    h('div', { style: 'margin:4px 0 2px' }, 'New to this? ',
+      h('button', { class: 'btn small primary', onclick: () => openTour(0) }, 'Walk me through an example'),
+      ' Four made-up questions, about two minutes.'),
     h('ol', {},
       h('li', {}, 'Go type by type (left). Read the type\'s definition, then each question under it.'),
       h('li', {}, 'For each one: is the type right (or "none" if no type answers it)? Are the other fair types right? Do the figures match what the question asks?'),
@@ -376,6 +403,7 @@ function card(it) {
     it.honest && it.honest !== 'exact' ? h('span', { class: 'tag' }, 'honest: ' + it.honest) : null,
     isChanged(it) ? h('span', { class: 'tag chg' }, 'changed') : null,
     h('span', { class: 'spacer' })));
+  el.append(h('div', { class: 'qcap' }, 'Question'));
   el.append(h('div', { class: 'q' }, it.question));
   if (it.note) el.append(h('div', { class: 'note' }, 'A right answer: ' + it.note));
 
@@ -467,6 +495,113 @@ $('#copyBtn').onclick = async () => {
   toast('Copied the corrections');
 };
 
+// ---------- walkthrough: four made-up questions, none from the set ----------
+const def = id => h('p', { class: 'def' }, h('strong', {}, id), ': ', (TYPE[id] || NONE).text);
+const EX1 = { q: 'how much did I make last month?', note: 'Gives the income received in November.', kind: 'incomeIn',
+              also: ['cashFlow'], figs: [['income:last_month', '$6,259.42']] };
+const EX2 = { q: 'how much have I spent so far this month?', note: 'Gives total spending this month so far.', kind: 'spendOn',
+              figs: [['total:this_month', '$2,671.29']] };
+const EX3 = { q: 'what did groceries cost me last month?', note: 'Gives last month\'s grocery spending.', kind: 'spendOn',
+              figs: [['cat:groceries:this_month', '$145.83']] };
+const EX4 = { q: 'what\'s my credit score?', note: 'Says the app can\'t answer that yet.', kind: 'none', figs: [] };
+const TOUR = [
+  { title: 'Example 1 of 4: labels that are right', card: EX1, hl: ['q'], say: [
+    'Every card starts with the question. Read it the way the app would: what number or list is the person after?',
+    'Here it\'s one figure: the money that came in last month.'] },
+  { title: 'Example 1 of 4: labels that are right', card: EX1, hl: ['type'], say: [
+    'Next, the type: the kind of answer the app will give. Is it the one this question asks for?', def('incomeIn'),
+    'Income in one period is exactly what\'s asked, so incomeIn is right. When it\'s wrong, you pick the right one from the dropdown (example 2 shows how).'] },
+  { title: 'Example 1 of 4: labels that are right', card: EX1, hl: ['also'], say: [
+    '"Also fair" lists other types whose answer would also give what\'s asked. If the app uses one of them, its answer still counts as right.',
+    def('cashFlow'),
+    'Its answer includes last month\'s income, so cashFlow answers this too and stays. Remove a type that wouldn\'t answer the question; add one that would.'] },
+  { title: 'Example 1 of 4: labels that are right', card: EX1, hl: ['figs', 'ok'], say: [
+    'Last, the figures: the numbers an answer must contain to count as right. Each key is spelled out in words, with the amount the test data gives.',
+    'Last month\'s income, $6,259.42, is what\'s asked. Everything matches, so press Looks right and the page moves on to the next question.'] },
+  { title: 'Example 2 of 4: the wrong type', card: EX2, hl: ['type'], say: [
+    'This asks for all spending this month, but the type says spendOn:', def('spendOn'),
+    'No category or store is named, so the right type is spendTotal:', def('spendTotal')] },
+  { title: 'Example 2 of 4: the wrong type', card: { ...EX2, kind: 'spendTotal', was: 'spendOn', checked: true }, hl: ['type'], say: [
+    'Pick spendTotal from the dropdown. The card turns purple and keeps what it was, so changes are easy to find later ("Changed" on the left lists them).',
+    'A change marks the card checked by itself. The figure, total spending this month, was already right, so you\'re done with this one.'] },
+  { title: 'Example 3 of 4: a figure for the wrong period', card: EX3, hl: ['figs'], say: [
+    'The type is right: groceries is a category, so spendOn fits. Now read the figure\'s key in words.',
+    'It\'s groceries this month (Dec 1-10), $145.83. The question asks about last month, so even a right answer would be graded wrong.'] },
+  { title: 'Example 3 of 4: a figure for the wrong period',
+    card: { ...EX3, figs: [['cat:groceries:last_month', '']], keyEdit: 'cat:groceries:last_month', changed: true, checked: true },
+    hl: ['keysBtn', 'keys'], say: [
+    'Click Edit figure keys and change this_month to last_month. The amount is worked out when your corrections are applied (here it would be $919.68).',
+    'Not sure how to write a key? "Test data & keys" at the top lists them all. Or tick "Figures look wrong" and say what\'s wrong in a note instead.'] },
+  { title: 'Example 4 of 4: a question no type answers', card: EX4, hl: ['type'], say: [
+    '"none" means no type gives what\'s asked, so the right answer is the app saying it can\'t answer that yet. These questions have no figures.',
+    'None of the 36 types gives a credit score, so none is right. If one of them would answer it, change none to that type.'] },
+  { title: 'That\'s all there is to it', say: [
+    'Go type by type: the button at the bottom of each list takes you to the next type. Your progress is saved in this browser as you go, so you can stop and come back.',
+    'Amber notes on some cards are reminders of things worth a second look, not errors. "Worth a look" on the left lists just those.',
+    'When you\'re done, press Download corrections and tell me where the file is. This walkthrough is always under "Walkthrough" at the top.'] },
+];
+
+function mockCard(c, hl) {
+  const H = k => hl.includes(k) ? ' hl' : '';
+  const el = h('div', { class: 'card' + (c.checked ? ' checked' : '') + (c.was || c.changed ? ' changed' : '') });
+  el.append(h('div', { class: 'meta' }, h('span', { class: 'tag' }, 'made-up example, not from the set'),
+    c.was || c.changed ? h('span', { class: 'tag chg' }, 'changed') : null));
+  el.append(h('div', { class: 'qcap' }, 'Question'));
+  el.append(h('div', { class: 'q' + H('q') }, c.q));
+  if (c.note) el.append(h('div', { class: 'note' }, 'A right answer: ' + c.note));
+  el.append(h('div', { class: 'row' + H('type') }, h('label', {}, 'Type'),
+    h('span', { class: 'fake' + (c.was ? ' was' : '') }, c.kind + '  ▾'),
+    c.was ? h('span', { class: 'none-yet' }, 'was ' + c.was) : null));
+  const also = h('div', { class: 'row' + H('also') }, h('label', {}, 'Also fair'));
+  if (!(c.also || []).length) also.append(h('span', { class: 'none-yet' }, 'none'));
+  for (const a of c.also || []) also.append(h('span', { class: 'chip' }, a, h('button', {}, '×')));
+  also.append(h('span', { class: 'fake' }, '+ add a fair type  ▾'));
+  el.append(also);
+  const figs = h('div', { class: H('figs').trim() });
+  if (c.figs.length) {
+    figs.append(h('div', { class: 'figcap' }, 'Figures: all must appear in the answer'));
+    figs.append(h('table', { class: 'figs' }, c.figs.map(([k, v]) => h('tr', {}, h('td', { class: 'mono' }, k), h('td', {}, explain(k)),
+      h('td', { class: 'v' + (v ? '' : ' pending') }, v || 'worked out when applied')))));
+  } else figs.append(h('div', { class: 'figcap' }, 'No figures: only the type is graded.'));
+  el.append(figs);
+  el.append(h('div', { class: 'actions' },
+    h('button', { class: 'ok-btn' + (c.checked ? ' on' : '') + H('ok') }, c.checked ? '✓ Checked' : 'Looks right'),
+    h('label', { class: 'check' }, h('input', { type: 'checkbox' }), 'Figures look wrong'),
+    h('button', { class: 'linkish' }, 'Add a note'),
+    h('button', { class: 'linkish' + H('keysBtn') }, 'Edit figure keys')));
+  if (c.keyEdit) el.append(h('div', { class: 'keyedit' + H('keys') },
+    h('div', {}, h('label', {}, 'All of these (one key per line)'), h('textarea', { class: 'keys' }, c.keyEdit)),
+    h('div', {}, h('label', {}, 'At least one of these'), h('textarea', { class: 'keys' }, ''))));
+  return el;
+}
+
+let tourStep = 0;
+function renderTour() {
+  const t = TOUR[tourStep], P = $('#tourPanel'), last = tourStep === TOUR.length - 1;
+  P.innerHTML = '';
+  P.append(h('div', { class: 'top' },
+    h('div', { style: 'flex:1' }, h('div', { class: 'step' }, 'Step ' + (tourStep + 1) + ' of ' + TOUR.length), h('h3', {}, t.title)),
+    h('button', { class: 'btn small', onclick: closeTour }, 'Close')));
+  P.append(h('div', { class: 'coach' }, t.say.map(x => typeof x === 'string' ? h('p', {}, x) : x)));
+  if (t.card) P.append(mockCard(t.card, t.hl || []));
+  P.append(h('div', { class: 'foot' },
+    h('button', { class: 'btn', disabled: tourStep === 0, onclick: () => { tourStep--; renderTour(); } }, '← Back'),
+    h('div', { class: 'dots' }, TOUR.map((_, i) => h('i', { class: i === tourStep ? 'on' : '' }))),
+    h('button', { class: 'btn primary', id: 'tourNext', onclick: () => { if (last) closeTour(); else { tourStep++; renderTour(); } } },
+      last ? 'Start reviewing' : 'Next →')));
+  $('#tour').scrollTop = 0;
+}
+function openTour(i) { tourStep = i || 0; renderTour(); $('#tour').classList.add('open'); }
+function closeTour() { $('#tour').classList.remove('open'); localStorage.setItem(STORE + ':seenTour', '1'); }
+$('#tourBtn').onclick = () => openTour(0);
+$('#tour').addEventListener('click', e => { if (e.target.id === 'tour') closeTour(); });
+document.addEventListener('keydown', e => {
+  if (!$('#tour').classList.contains('open')) return;
+  if (e.key === 'Escape') closeTour();
+  else if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); $('#tourNext').click(); }
+  else if (e.key === 'ArrowLeft' && tourStep > 0) { tourStep--; renderTour(); }
+});
+
 // ---------- reference drawer ----------
 function renderRef() {
   const r = $('#ref'); r.innerHTML = '';
@@ -494,6 +629,7 @@ $('#refBtn').onclick = () => { const r = $('#ref'); if (!r.childElementCount) re
 $('#title').textContent = D.title + ' label review';
 document.title = D.title + ' label review';
 renderNav(); renderMain(true);
+if (!localStorage.getItem(STORE + ':seenTour')) openTour(0);
 </script>
 </body>
 </html>
