@@ -1,0 +1,200 @@
+t19.tsv:508	do i have room for 1000 this[O->PERIOD] month[O->PERIOD]
+t19.tsv:508	do i have room for 500 this[O->PERIOD] month[O->PERIOD]
+t17.tsv:505	i would like to see how 25 spent today[O->PERIOD] would affect my buudget and my[O->ACCOUNT] checking[O->ACCOUNT]
+t17.tsv:505	i would like to see how 40 spent today[O->PERIOD] would affect my budget and my[O->ACCOUNT] checking[O->ACCOUNT]
+t17.tsv:505	i would like to see how 200 spent today[O->PERIOD] would affect my budget and my[O->ACCOUNT] checking[O->ACCOUNT]
+t16.tsv:506	real quick say i buy something for 300 how do things look afterwards in my budget and my[O->ACCOUNT] checking[O->ACCOUNT]
+t16.tsv:506	Say I buy something for 40 how do things look afterwards in my budget and my[O->ACCOUNT] checking[O->ACCOUNT]
+t16.tsv:506	Say I buy something for 200 how do things loko afterwards in my budget and my[O->ACCOUNT] checking[O->ACCOUNT]
+t11.tsv:234	checking[O->ACCOUNT] savings[O->ACCOUNT] cards the works what does each have
+t11.tsv:234	checking[O->ACCOUNT] savings[O->ACCOUNT] cards the works whaat does each have thank you
+t11.tsv:234	checking[O->ACCOUNT] savings[O->ACCOUNT] cards the woks what does each have lol
+t2.tsv:190	not just harbor everything[O->ACCOUNT] i have with the amounts pls
+t2.tsv:190	morning Not just my[ACCOUNT->O] savings[ACCOUNT->O] everything I have with the amounts
+t11.tsv:232	not just eveyday[ACCOUNT->O] all of them please
+t19.tsv:221	brokerage[ACCOUNT->O] total
+t19.tsv:221	hi checking[ACCOUNT->O] total when you get a chance
+t19.tsv:211	how much is in my credit[ACCOUNT->O] card[ACCOUNT->O]
+t10.tsv:223	i would like to know the fuunds in my savings[ACCOUNT->O] only
+t14.tsv:220	current my[ACCOUNT->O] card[ACCOUNT->O] balance
+t14.tsv:217	tell me what my credit[ACCOUNT->O] card[ACCOUNT->O] has
+t9.tsv:215	what's Sumimt[ACCOUNT->O] at
+t20.tsv:216	okay check savings[ACCOUNT->O] for me how much
+t15.tsv:218	what is the current amount in my[O->ACCOUNT] harbor account just that one
+t15.tsv:218	what is the current amount in my everyday checking[ACCOUNT->O] account just that one
+t17.tsv:220	i would like to see just my savings[ACCOUNT->O] balance with no other accounts
+t19.tsv:214	how much do i havve in my[ACCOUNT->O] savings[ACCOUNT->O]
+t19.tsv:214	how much do i hvae in my[ACCOUNT->O] card[ACCOUNT->O]
+h2.tsv:310	before i make a transfer i'd like to check how much is sitting in my[ACCOUNT->O] savings[ACCOUNT->O]
+t16.tsv:211	i'm about to pay for something and don't want it to bounce so how much is in my[O->ACCOUNT] checking
+t12.tsv:213	credit[ACCOUNT->O] card[ACCOUNT->O] balance
+t10.tsv:225	okay amount in my[ACCOUNT->O] card[ACCOUNT->O]
+t5.tsv:215	check my credit[ACCOUNT->O] card[ACCOUNT->O]
+t9.tsv:217	i neeed the latest number for savings[ACCOUNT->O]
+t4.tsv:222	quick how much money is in the[O->ACCOUNT] checking
+t13.tsv:218	ok so Check my[ACCOUNT->O] card[ACCOUNT->O] for me
+t13.tsv:218	ok so Check Eeryday[ACCOUNT->O] for me
+t16.tsv:223	Where dos Harbor Rewards stand today[O->PERIOD]
+t16.tsv:223	Where does checking[ACCOUNT->O] stand today
+t9.tsv:223	do I have much cash in checking[O->ACCOUNT]
+t9.tsv:223	do I have much cash in checking[O->ACCOUNT] rn
+t9.tsv:223	do I have much csh in checking[O->ACCOUNT] when you get a chance
+t13.tsv:220	what is in my crediit[ACCOUNT->O] card[ACCOUNT->O] right now just that one
+t14.tsv:225	just the one account savings[ACCOUNT->O] how much is there
+t8.tsv:222	one more thing show me just my[ACCOUNT->O] card[ACCOUNT->O] how much
+t1.tsv:170	i want to know my[ACCOUNT->O] checking[ACCOUNT->O] balance
+t11.tsv:211	how much do I have sitting in checking[ACCOUNT->O]
+t8.tsv:268	okay so like Summit minsu[O->ACCOUNT] Northpoint IRA
+t12.tsv:266	i want both figures savings[ACCOUNT->O] and checking[ACCOUNT->O] along with the spread
+t1.tsv:213	harbor minus[O->ACCOUNT] savings please
+t1.tsv:213	retirement minsu[O->ACCOUNT] 401k pls
+t12.tsv:268	do i have more in my savings or everydya[ACCOUNT->O]
+t14.tsv:260	which account is bigger my[ACCOUNT->O] card[ACCOUNT->O] or checking
+t16.tsv:265	gap between 401k and checking[ACCOUNT->O]
+t16.tsv:265	gap between Harbor Rewards and checking[ACCOUNT->O]
+t13.tsv:264	I want to know which account is more big checking[ACCOUNT->O] or Summit
+t18.tsv:259	compare northpoint ira and savings[ACCOUNT->O] balances
+t4.tsv:266	is my[ACCOUNT->O] savings[ACCOUNT->O] bigger than my card by how much
+t4.tsv:266	is my[ACCOUNT->O] checking[ACCOUNT->O] bigger than summit by how much
+t15.tsv:258	hi compare my raiy[ACCOUNT->O] day[ACCOUNT->O] savings[ACCOUNT->O] and northpoint balances
+t15.tsv:258	Compare my brokerage and my[ACCOUNT->O] card[ACCOUNT->O] balances
+t13.tsv:267	put the harbor card next to checking[ACCOUNT->O] and give me the difference
+t20.tsv:269	show me booth savings[ACCOUNT->O] and granite card and the gap between them
+t10.tsv:268	Show both checking[ACCOUNT->O] and summit and subtract one from the other
+t10.tsv:268	show both granite and checking[ACCOUNT->O] and subtract one from the other
+t7.tsv:260	I'm deciding wherre to move money later so show Everyday Checking next to my[ACCOUNT->O] savings[ACCOUNT->O]
+t13.tsv:258	Compare my checking[ACCOUNT->O] and savings[ACCOUNT->O] balances
+t13.tsv:258	compare my rainy and my[ACCOUNT->O] savings[ACCOUNT->O] balances
+t10.tsv:258	compare my savings[ACCOUNT->O] and brokerage[ACCOUNT->O] balances
+t3.tsv:258	compare my Granite card and checking[ACCOUNT->O] for me
+t17.tsv:266	Couuld you tell me the two balances for my[ACCOUNT->O] card[ACCOUNT->O] and 401k and what separates them
+t6.tsv:266	random question but how far apart are my[ACCOUNT->O] savings and Harbor
+t17.tsv:259	may i ask which holds more my[ACCOUNT->O] cadr[ACCOUNT->O] or checking and by how much
+t4.tsv:268	just those two accounts savings[ACCOUNT->O] and northpoint ira balances and the difference
+t1.tsv:214	put Harbor card and checking[ACCOUNT->O] side by side
+t2.tsv:206	just wondering Harbor Rewards vs my[ACCOUNT->O] savings[ACCOUNT->O] balances
+t8.tsv:265	um gap btwn savings[ACCOUNT->O] my[ACCOUNT->O] savings[ACCOUNT->O]
+t9.tsv:270	does checking[O->ACCOUNT] have more than savings[O->ACCOUNT] right now
+t9.tsv:270	can you tell me does checking[O->ACCOUNT] have more than savings[O->ACCOUNT] right now
+t9.tsv:270	hi does checking[O->ACCOUNT] have more than savings[O->ACCOUNT] right now appreciated
+t8.tsv:258	compare harbor rewards and savings[ACCOUNT->O] bals
+t8.tsv:258	compare summit 401 k and savings[ACCOUNT->O] bals
+t3.tsv:261	how far apart are the[ACCOUNT->O] harbor card and Harbor card
+t3.tsv:261	how far apart are the[ACCOUNT->O] granite card and credit card
+t7.tsv:144	were there any big ticket items today[PERIOD->O] say over 150
+t20.tsv:145	wait single purchases not totals over 25 the month before last if[O->PERIOD] you[O->PERIOD] can[O->PERIOD]
+t10.tsv:142	remind me of the single expenses of 500 or more for[PERIOD->O] apr[PERIOD->MONTH] right[PERIOD->O] now[PERIOD->O]
+t20.tsv:137	show me big purchases over 40 since apr pllease[PERIOD->O]
+h1.tsv:264	transactions over 500 this[O->PERIOD] month[O->PERIOD]
+h1.tsv:264	transactions over 200 this[O->PERIOD] month[O->PERIOD]
+t5.tsv:140	single purchases bigger than 500 since[O->PERIOD] jan[MONTH->PERIOD]
+t5.tsv:140	single purchases bigger than 100 since[O->PERIOD] december[MONTH->PERIOD]
+t16.tsv:141	Before I do my taxes I want to spot the large one off buys nothing small so which single purchases went past[O->PERIOD] 40[AMOUNT->PERIOD] the past week
+t16.tsv:141	Before I do my taxes I want to spot the large one off buys nothing small so which single purchases went past[O->PERIOD] 150[AMOUNT->PERIOD] last quarter
+t16.tsv:141	before i do my taxes i want to spot the large one off buys nthing small so which single purchases went past[O->PERIOD] 300[AMOUNT->PERIOD] last week
+t5.tsv:142	were there any charges over 50 this[O->PERIOD] week[O->PERIOD] thx
+t5.tsv:142	were there any charges over 500 this[O->PERIOD] week[O->PERIOD]
+t5.tsv:142	were there any charges over 25 this[O->PERIOD] week[O->PERIOD]
+t12.tsv:140	Were there any one off payments larger than 250 back in january pls[PERIOD->O]
+t12.tsv:140	I have a question Were there any one off payments larger than 25 last wk if[O->PERIOD] you[O->PERIOD] can[O->PERIOD]
+h1.tsv:259	single charrges over 50 in[O->PERIOD] august[MONTH->PERIOD]
+h1.tsv:259	One moment please single charges over 150 in[O->PERIOD] february[MONTH->PERIOD]
+t3.tsv:138	big ticket items the[PERIOD->O] month[PERIOD->O] of[PERIOD->O] jun[PERIOD->MONTH]
+t20.tsv:149	any large charges over the last 3 days rn[O->PERIOD]
+t17.tsv:146	could you list every charge of 500 or more from[O->PERIOD] month to date
+t17.tsv:146	could you list every charge of 100 or more from this[PERIOD->O] year[PERIOD->O]
+t1.tsv:113	um largest individual purchases between feb and may pls[PERIOD->O] over 50
+t1.tsv:113	one more thing largest individual purchases between sep and june pls[PERIOD->O] over 75
+t10.tsv:148	alright is there a transaction above 100 today[PERIOD->O] i should know about
+t15.tsv:146	big tickets latley[PERIOD->O] over 75
+t8.tsv:139	show single charges above 750 the month before lasst Much[O->PERIOD] appreciated[O->PERIOD]
+t6.tsv:351	show the bills[CATEGORY->O] budget this month
+t19.tsv:351	groceries budget status over[PERIOD->O] the[PERIOD->O] last[PERIOD->O] 7[PERIOD->COUNT] months[PERIOD->O]
+t18.tsv:356	budget gym[CATEGORY->BILL] yesterday
+t18.tsv:356	budget concerts[CATEGORY->O] these days
+t6.tsv:352	subscriptions[CATEGORY->O] plan against actual in feb
+t14.tsv:358	how close am I to my gym[CATEGORY->BILL] cap
+h1.tsv:56	my work[CATEGORY->O] plan against what I've spent
+h1.tsv:56	my salary[CATEGORY->O] plan against what I've spent
+t18.tsv:347	budget for bills[CATEGORY->O]
+t19.tsv:354	hows eating[CATEGORY->O] out[CATEGORY->O] looking against its budget
+t11.tsv:352	did I blow my taxis limt last[O->PERIOD] month[O->PERIOD]
+t7.tsv:484	I keep going out so am I within my hoome[CATEGORY->O] stuff[CATEGORY->O] budget
+t11.tsv:358	have I gone past what I allowed for rent[CATEGORY->BILL]
+t2.tsv:282	so What's left in the gadgest[CATEGORY->O] budget
+t8.tsv:349	bills[CATEGORY->O] spent vs budget
+t4.tsv:356	did i stay within my restaurant budget lately[PERIOD->O]
+t4.tsv:356	did i stay within my prescriptions budget for[PERIOD->O] mar[PERIOD->MONTH]
+t4.tsv:356	did i stay within my household budget between[PERIOD->O] jan[PERIOD->MONTH] and[PERIOD->O] apr[PERIOD->MONTH]
+t9.tsv:342	how much is lefft so[O->PERIOD] far[O->PERIOD] not a projection of the month end
+t7.tsv:477	total budget versus total spent this[O->PERIOD] month[O->PERIOD]
+t8.tsv:338	so basically how much room do i have left to spend this[O->PERIOD] mo[O->PERIOD]
+t8.tsv:338	how much room do i havve left to spend this[O->PERIOD] mo[O->PERIOD] pls
+t8.tsv:338	how much room do i have left to spend this[O->PERIOD] mo[O->PERIOD]
+t4.tsv:371	what did i go over on for[PERIOD->O] november[PERIOD->MONTH]
+h2.tsv:74	what did i blow my budget on in[O->PERIOD] november[MONTH->PERIOD] thank[O->PERIOD] you[O->PERIOD] very[O->PERIOD] much[O->PERIOD]
+t13.tsv:393	One moment please Did I stay within budget just[PERIOD->O] wondering[PERIOD->O] over the past 30 days
+h2.tsv:52	Looking at the budget as a whole where did I end up in[O->PERIOD] september[MONTH->PERIOD]
+h2.tsv:52	Looking at the budget as a whole where did I end up in[O->PERIOD] feb[MONTH->PERIOD]
+t14.tsv:399	did i go over my plan the past 30 days thanks[O->PERIOD]
+t14.tsv:399	did I go over my plan today[PERIOD->O] if you can
+t8.tsv:393	did i stick to my budgget last[O->PERIOD] month[O->PERIOD]
+t6.tsv:405	hey did I hit my budget this[PERIOD->O] year[PERIOD->O]
+t6.tsv:405	did I hit my budget this[PERIOD->O] month[PERIOD->O]
+t10.tsv:395	Did I stay within my budget this[PERIOD->O] month[PERIOD->O]
+t3.tsv:403	repport[O->ACCOUNT] card[O->ACCOUNT] for my july budget
+t3.tsv:394	was I under budget today[PERIOD->O]
+t17.tsv:249	hi how much do i currently owe on my[ACCOUNT->O] savings[ACCOUNT->O] and on my other cards please
+t17.tsv:249	how much do i currently owe on my[ACCOUNT->O] card[ACCOUNT->O] and on my other cards
+t7.tsv:247	what do I still owe on my savings[ACCOUNT->O] and my other cards
+t8.tsv:483	how much is my brokerage[ACCOUNT->O] payment
+t11.tsv:493	do my cards need paying before[PERIOD->O] the[PERIOD->O] end[PERIOD->O] of[PERIOD->O] the[PERIOD->O] month[PERIOD->O]
+t1.tsv:393	when is the checking[ACCOUNT->O] payment due
+t15.tsv:490	Please how much will I owe on my Northpoint caard[O->ACCOUNT] payment
+t15.tsv:490	how much will I owe on my savings[ACCOUNT->O] card payment
+t14.tsv:494	what do i have to send to my credit[O->ACCOUNT] card[O->ACCOUNT] and by when
+t14.tsv:494	what do I have to send to my credit[O->ACCOUNT] card[O->ACCOUNT] and by when
+t14.tsv:494	uh what do i have to send to my credit[O->ACCOUNT] card[O->ACCOUNT] and by when
+t19.tsv:203	how much did i save thsi[PERIOD->O] month[PERIOD->O] income minus spending thank you
+t13.tsv:198	did i earn more thaan i spent this[PERIOD->O] month[PERIOD->O] when you get a chance
+t14.tsv:196	how much did I have left after spending this[PERIOD->O] year[PERIOD->O]
+t14.tsv:196	how much did i have left after spending in[PERIOD->O] july[PERIOD->MONTH]
+t11.tsv:209	hey quick one money in versus money out over[O->PERIOD] the[O->PERIOD] last[O->PERIOD] 5[COUNT->PERIOD] months[O->PERIOD] per month thank you
+t11.tsv:209	money in versus money out over[O->PERIOD] the[O->PERIOD] last[O->PERIOD] 11[COUNT->PERIOD] months[O->PERIOD] per month
+t11.tsv:209	money in versus money out over[O->PERIOD] the[O->PERIOD] last[O->PERIOD] 10[COUNT->PERIOD] months[O->PERIOD] per month
+t9.tsv:201	tell me waht I took in versus what went out so[PERIOD->O] far[PERIOD->O]
+t13.tsv:205	net savings in[PERIOD->O] the last couple of months
+t13.tsv:205	net savings so[PERIOD->O] far[PERIOD->O] this[PERIOD->O] month[PERIOD->O]
+t13.tsv:205	net savings today[PERIOD->O]
+t10.tsv:202	Remind me how much money I kept after payying for everything this[PERIOD->O] month[PERIOD->O]
+t16.tsv:208	tell me the difference between what i earned and what i spent back in feb asap[PERIOD->O]
+t16.tsv:200	how much was left over excuse[PERIOD->O] me[PERIOD->O] over the last 2 months once i paid for everything thank you
+t17.tsv:201	please tell me my net savings yesterday[PERIOD->O] meaning income minus spending
+t17.tsv:201	please tell me my net savings in[PERIOD->O] aug[PERIOD->MONTH] thanks[PERIOD->O] meaning income minus spending
+t17.tsv:201	please tell me my net savings lately[PERIOD->O] meaning income minus spending
+t8.tsv:200	net after expenses for[PERIOD->O] the previous month
+t4.tsv:207	after everything was paid tdoay[PERIOD->O] how much was left
+t7.tsv:201	how much do i keep each month on average after spending over[O->PERIOD] the[O->PERIOD] last[O->PERIOD] 5[COUNT->PERIOD] months[O->PERIOD]
+t7.tsv:201	pls tell me how much do I keep each month on average after spending over[O->PERIOD] the[O->PERIOD] last[O->PERIOD] 8[COUNT->PERIOD] months[O->PERIOD]
+t7.tsv:201	how much do I keep each month on average after spending over[O->PERIOD] the[O->PERIOD] last[O->PERIOD] 12[COUNT->PERIOD] months[O->PERIOD]
+t10.tsv:199	Kindly show my income against my expenses over[PERIOD->O] the[PERIOD->O] weekend[PERIOD->O] and what remained real quick
+t1.tsv:163	random one am i in the black in[PERIOD->O] the[PERIOD->O] month[PERIOD->O] befre[PERIOD->O] last[PERIOD->O] income minus spending
+t7.tsv:196	how much did I have left after spending for[PERIOD->O] feb[PERIOD->MONTH] thx[PERIOD->O]
+t7.tsv:196	how much did i have left after spending in[PERIOD->O] jun[PERIOD->MONTH]
+t7.tsv:196	how much did I have left after spending in[PERIOD->O] january[PERIOD->MONTH]
+t10.tsv:206	did i spend more than i made in the past 8 weks if[O->PERIOD] you[O->PERIOD] can[O->PERIOD]
+t2.tsv:162	after all my spending what did i hvae left can you tell me the past 6 months thx[PERIOD->O]
+t19.tsv:204	net after spending over[O->PERIOD] the[O->PERIOD] last[O->PERIOD] 9[COUNT->PERIOD] months[O->PERIOD] per month
+t19.tsv:204	net after spending over[O->PERIOD] the[O->PERIOD] last[O->PERIOD] 8[COUNT->PERIOD] months[O->PERIOD] per month aap
+t19.tsv:204	net after spending over[O->PERIOD] the[O->PERIOD] last[O->PERIOD] 10[COUNT->PERIOD] moths[O->PERIOD] per[O->PERIOD] month[O->PERIOD]
+t9.tsv:197	jut wondering show me income minus spending in june of this year asap[PERIOD->O]
+t9.tsv:197	show me income minus spending this[PERIOD->O] moth[PERIOD->O]
+t7.tsv:205	am I running a surplus last[PERIOD->O] moth[PERIOD->O]
+t9.tsv:207	both sides earned and spent tis[PERIOD->O] year[PERIOD->O] and the difference
+t9.tsv:207	both sides earned and spent so[PERIOD->O] in[PERIOD->O] june[PERIOD->MONTH] and the difference
+t5.tsv:168	average income per month over the[O->PERIOD] last[O->PERIOD] 12[COUNT->PERIOD] months[O->PERIOD]
+t13.tsv:168	Average income over[O->PERIOD] the[O->PERIOD] last[O->PERIOD] 6[COUNT->PERIOD] months[O->PERIOD]
+t3.tsv:172	hey quick one my income by month over the[O->PERIOD] last[O->PERIOD] 6[COUNT->PERIOD] months[O->PERIOD] ty
+t19.tsv:177	mean monthly income lately[O->PERIOD] pls
+t19.tsv:177	mean monthly income lately[O->PERIOD]
+t19.tsv:177	hi mean monthly income lately[O->PERIOD] pls

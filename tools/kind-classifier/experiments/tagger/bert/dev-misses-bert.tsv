@@ -1,0 +1,200 @@
+t17.tsv:502	i am trying to determine if i have enough room to sppend 250 now[O->PERIOD]
+t17.tsv:502	i am trying to determine if i have enough room to spend 750 now[O->PERIOD]
+t5.tsv:498	heello could I buy something for 500 right now[O->PERIOD]
+t7.tsv:428	i have a question after a 100 buy how much do i have left in the budget and in checking[O->PERIOD]
+t14.tsv:502	ok so how would my budget look after spending 75 if[O->PERIOD] you[O->PERIOD] can[O->PERIOD]
+t12.tsv:502	After a 750 expense how muuch budget would remain this[O->PERIOD] month[O->PERIOD] thank you
+t12.tsv:502	after a 50 expense how much budget would remain this[O->PERIOD] month[O->PERIOD]
+t7.tsv:432	how would 200 change what's left this month[O->PERIOD]
+t7.tsv:432	how would 1000 change what's left this[O->PERIOD] month[O->PERIOD]
+t7.tsv:432	hey claude how would 750 change what's left this[O->PERIOD] month[O->PERIOD]
+t11.tsv:497	if I buy something for 25 what would that leave[O->PERIOD] me[O->PERIOD] ty
+t11.tsv:497	if I buy something for 1000 wat would that leave me[O->PERIOD]
+t11.tsv:497	if I buy something for 750 what would that leave me[O->PERIOD]
+t15.tsv:499	so What would a 750 purchase do to my budget this[O->PERIOD] month[O->PERIOD]
+t15.tsv:499	pls tell me what would a 50 purchase do to my budget this[O->PERIOD] month[O->PERIOD]
+t15.tsv:499	what would a 500 purchase do to my budget this[O->PERIOD] month[O->PERIOD]
+t9.tsv:510	would 500 break my budget this[O->PERIOD] month[O->PERIOD]
+t9.tsv:510	would 300 break my budget this[O->PERIOD] month[O->PERIOD]
+t9.tsv:510	would 1000 break my budget this[O->PERIOD] month[O->PERIOD]
+t20.tsv:503	uh is 25 too muuch for this[O->PERIOD] month pls
+t20.tsv:503	uh is 150 too much for this[O->PERIOD] motnh
+t20.tsv:503	uh is 500 too much for this[O->PERIOD] month[O->PERIOD]
+t15.tsv:496	quick questtion could i afford a 500 purchase this[O->PERIOD] month[O->PERIOD]
+t5.tsv:502	one more thing not from a specific bill if I buy something for 250 where does that leave[O->PERIOD] me
+t5.tsv:502	not from a specific bill if i buy something for 100 where does that leave[O->PERIOD] me
+h2.tsv:92	I'm eyeing something that costs 750 If I bought it this[O->PERIOD] month[O->PERIOD] what would that leave in my budget and in checking
+h2.tsv:92	I'm eyeing something that costs 100 If I bought it this[O->PERIOD] month[O->PERIOD] what would that leave in my budget and in checking
+h2.tsv:92	i'm eyeing something taht costs 500 if i bought it this[O->PERIOD] month[O->PERIOD] what would that leave in my budget and in checking
+t16.tsv:506	real quick say i buy something for 300 how do things look afterwards[O->PERIOD] in my budget and my checking
+t17.tsv:499	May I ask whether a 300 expense would fit into this[O->PERIOD] month's[O->PERIOD] pan
+t17.tsv:499	May I ask whether a 25 expense would fit into this month's[O->PERIOD] plan
+t8.tsv:510	remind me what i'd have after spending 2000 ASAP[O->PERIOD]
+t10.tsv:501	can you tell me is 75 ok to spend this[O->PERIOD] month
+t14.tsv:504	um what remains if I spend 200 today[O->PERIOD]
+t14.tsv:504	what remains if I sepnd 100 today[O->PERIOD]
+t14.tsv:504	what remains if i spend 250 today[O->PERIOD]
+t15.tsv:234	what do I have in each account rght[O->PERIOD] now
+t11.tsv:235	where does my money sit right now[O->PERIOD] every place
+t11.tsv:235	okay so where does my money sit right now[O->PERIOD] every place
+t11.tsv:235	were does my money sit right now[O->PERIOD] every[O->PERIOD] place
+t7.tsv:234	hey[O->PERIOD] balanecs for all accounts please
+t8.tsv:238	alright tell me the balance on all[O->PERIOD] of[O->PERIOD] them thhank you
+t11.tsv:234	checking savings[O->ACCOUNT] cards the works what does each have
+t14.tsv:239	every account every balance please whenever you get[O->PERIOD] a[O->PERIOD] sec[O->PERIOD]
+t2.tsv:190	not just harbor[ACCOUNT->O] everything i have with the amounts pls
+t2.tsv:190	morning Not just my[ACCOUNT->O] savings[ACCOUNT->O] everything I have with the amounts
+t11.tsv:232	hello not just granite all[O->PERIOD] of[O->PERIOD] them please thx
+t11.tsv:232	not just eveyday[ACCOUNT->CATEGORY] all[O->PERIOD] of them please
+t15.tsv:240	all balances evrey[O->PERIOD] account pls
+t18.tsv:232	sup list of balnaces[O->CATEGORY] asap
+t20.tsv:237	pull up my balances across the[O->PERIOD] board thank you
+h1.tsv:39	give me each account's balnace[O->PERIOD] not[O->PERIOD] just the total thank you
+t19.tsv:221	brokerage[ACCOUNT->O] total
+t19.tsv:221	hi checking[ACCOUNT->O] total when you get a chance
+t9.tsv:219	please savings[O->ACCOUNT] balance right now appreciated
+t10.tsv:223	i would like to know the fuunds in my savings[ACCOUNT->O] only
+t14.tsv:220	current my card[ACCOUNT->O] balance
+t20.tsv:224	please how much do i have in savings[O->ACCOUNT]
+t4.tsv:212	granite balnace[O->ACCOUNT]
+t4.tsv:212	retirement[ACCOUNT->O] balance
+t14.tsv:217	tell me what my credit[ACCOUNT->O] card[ACCOUNT->O] has
+t9.tsv:215	what's Sumimt[ACCOUNT->O] at
+t20.tsv:216	okay check northpoint[ACCOUNT->O] ira for me how much
+t20.tsv:216	okay check savings[ACCOUNT->O] for me how much
+t17.tsv:220	i would like to see just my savings[ACCOUNT->O] balance with no other accounts
+t20.tsv:218	sorry one more uh what does Northpoint[ACCOUNT->STORE] say
+t19.tsv:214	how much do i havve in my[ACCOUNT->O] savings[ACCOUNT->O]
+t19.tsv:214	how much do i hvae in my[ACCOUNT->O] card[ACCOUNT->O]
+h2.tsv:310	before i make a transfer i'd like to check how much is sitting in my[ACCOUNT->O] savings[ACCOUNT->O]
+t16.tsv:222	Remind me what my my[ACCOUNT->O] card[ACCOUNT->O] balnace is I keep forgetting
+t6.tsv:211	harbor rewards[ACCOUNT->O] balance asap
+t16.tsv:211	I'm abut to pay for something and don't want it to bounce so how much is in my summit 401[ACCOUNT->PERIOD] k[ACCOUNT->PERIOD] thank you
+t12.tsv:213	harbor balance[O->ACCOUNT]
+t12.tsv:213	credit[ACCOUNT->O] card[ACCOUNT->O] balance
+t14.tsv:214	am I good in[O->PERIOD] Northpoint[ACCOUNT->PERIOD] IRA[ACCOUNT->PERIOD] how muuch is there
+t10.tsv:225	okay amount in my[ACCOUNT->O] card[ACCOUNT->O]
+t13.tsv:225	what's my everyday[ACCOUNT->O] worrth today[O->PERIOD]
+t13.tsv:225	What's my harbor worth today[O->PERIOD]
+t13.tsv:225	What's my Summit[ACCOUNT->O] worth today[O->PERIOD]
+t9.tsv:217	i neeed the latest number for savings[ACCOUNT->O]
+t9.tsv:217	I need the latest number for Rainy Day Savings Many[O->PERIOD] thanks[O->PERIOD] in advance
+t2.tsv:180	remind me what's in my my[ACCOUNT->O] savings[ACCOUNT->O]
+t4.tsv:222	quick question quick how much money is in[O->PERIOD] the[O->PERIOD] northpoint[ACCOUNT->PERIOD] ira[ACCOUNT->PERIOD] if[O->PERIOD] you[O->PERIOD] can[O->PERIOD]
+t4.tsv:222	quick how much money is in the[O->ACCOUNT] checking
+t13.tsv:218	ok so Check my[ACCOUNT->O] card[ACCOUNT->O] for me
+t16.tsv:223	Where dos[O->STORE] Harbor[ACCOUNT->STORE] Rewards[ACCOUNT->STORE] stand today[O->PERIOD]
+t16.tsv:223	Where does checking stand today[O->PERIOD]
+t16.tsv:223	ok so where does northpoint ira[ACCOUNT->STORE] stand today[O->PERIOD]
+t9.tsv:223	do I have much cash in checking[O->ACCOUNT]
+t9.tsv:223	do I have much cash in checking[O->ACCOUNT] rn
+t9.tsv:223	do I have much csh in checking when you get a[O->PERIOD] chance
+t8.tsv:221	so remind me what's in the my[ACCOUNT->O] savings[ACCOUNT->O]
+t8.tsv:221	remind me what's in[O->PERIOD] the[O->PERIOD] summit 401 k
+t5.tsv:219	hey what's on my my[ACCOUNT->O] card
+t13.tsv:220	what is in my crediit[ACCOUNT->O] card[ACCOUNT->O] right now just that one
+t13.tsv:220	what is in my Northpoint[ACCOUNT->O] right now[O->PERIOD] just that one
+t13.tsv:220	hello what is in my my[ACCOUNT->O] checking[ACCOUNT->O] right now just that one
+h2.tsv:300	How much does my[ACCOUNT->O] savings hold right now[O->PERIOD]
+h2.tsv:300	how much does northpoint hold rgiht[O->PERIOD] now thx
+t14.tsv:225	just the one account grantie[ACCOUNT->STORE] card how much is there
+t8.tsv:222	one more thing show me just my[ACCOUNT->O] card[ACCOUNT->O] how much
+t8.tsv:222	show me just Northpoint[ACCOUNT->PERIOD] IRA[ACCOUNT->PERIOD] how much
+t1.tsv:170	i want to know my[ACCOUNT->O] checking[ACCOUNT->O] balance
+t11.tsv:211	how much do I have sitting in everyday cehcking[ACCOUNT->O]
+t19.tsv:270	hw far apart are credit card and Granite card[ACCOUNT->O]
+t8.tsv:268	okay so like Summit minsu Northpoint IRA[ACCOUNT->PERIOD]
+t8.tsv:268	Summit minus Summit 401[ACCOUNT->PERIOD] k[ACCOUNT->PERIOD] real quick[O->PERIOD]
+t12.tsv:266	i want both figures the[ACCOUNT->STORE] granite[ACCOUNT->STORE] card and everyday[ACCOUNT->O] along with the spread
+t12.tsv:266	i want both figures savings[ACCOUNT->O] and checking[ACCOUNT->O] along with the spread
+t12.tsv:266	i want both figures the[ACCOUNT->STORE] granite[ACCOUNT->STORE] card and northpoint ira along with the spread
+t1.tsv:213	harbor minus savings[ACCOUNT->O] please
+t1.tsv:213	hey[O->PERIOD] Summit 401 k minus harbor
+t1.tsv:213	retirement[ACCOUNT->O] minsu 401k pls[O->PERIOD]
+t12.tsv:268	do i have more in my[ACCOUNT->O] savings or everydya[ACCOUNT->O]
+t16.tsv:259	my[ACCOUNT->O] savings[ACCOUNT->O] vs credit card which has more
+t16.tsv:259	savings[ACCOUNT->O] vs my savings which has more
+t14.tsv:260	which account is bigger my[ACCOUNT->O] card[ACCOUNT->O] or checking
+t14.tsv:260	which account is bigger everyday[ACCOUNT->PERIOD] checking or ira[ACCOUNT->O] thanks
+t17.tsv:264	is there more money in notrhpoint[ACCOUNT->PERIOD] ira[ACCOUNT->PERIOD] or in summit
+h1.tsv:276	which has more northpoint[ACCOUNT->O] ira or summit
+t12.tsv:261	Which has the larger balance summit 401[ACCOUNT->PERIOD] k or rainy when you get a chance
+t8.tsv:263	put grainte[ACCOUNT->O] next to harbor what's the gap asap
+t4.tsv:256	how much more is in savings[ACCOUNT->O] than my[ACCOUNT->O] card[ACCOUNT->O]
+t13.tsv:264	I want to know which account is more big northpoint or my savings[ACCOUNT->O]
+t18.tsv:259	compare northpoint ira[ACCOUNT->O] and savings[ACCOUNT->O] balances
+t18.tsv:259	compare credit[ACCOUNT->O] card[ACCOUNT->O] and my checking balances
+t4.tsv:266	is my[ACCOUNT->O] savings[ACCOUNT->O] bigger than my[ACCOUNT->O] card[ACCOUNT->O] by how much
+t4.tsv:266	is my[ACCOUNT->O] checking[ACCOUNT->O] bigger than summit[ACCOUNT->PERIOD] by how much
+t4.tsv:266	is checking[ACCOUNT->O] bigger than summit 401[ACCOUNT->PERIOD] k[ACCOUNT->PERIOD] by how much
+t15.tsv:258	hi compare my raiy[ACCOUNT->O] day[ACCOUNT->O] savings and northpoint balances
+t15.tsv:258	Compare my brokerage[ACCOUNT->O] and my[ACCOUNT->O] card[ACCOUNT->O] balances
+t3.tsv:256	how much more is in savings[ACCOUNT->O] than everyday
+t13.tsv:267	put the[ACCOUNT->O] harbor card next to checking and give me the difference
+t20.tsv:269	show me booth[O->ACCOUNT] savings[ACCOUNT->O] and granite card and the gap between them
+t20.tsv:269	show me both my[ACCOUNT->O] checking[ACCOUNT->O] and rainy day savings and the gap between them
+t10.tsv:268	Show both checking[ACCOUNT->O] and summit and subtract one from the other
+t10.tsv:268	show both granite[ACCOUNT->STORE] and checking and subtract one from the other
+t7.tsv:260	I'm deciding wherre to move money later so show Everyday Checking[ACCOUNT->O] next to my[ACCOUNT->O] savings[ACCOUNT->O]
+t7.tsv:260	just wondering i'm deciding where to move money later[O->PERIOD] so show[O->PERIOD] granite[ACCOUNT->PERIOD] card next to everyday checking
+t7.tsv:260	i'm deciding where to move money later[O->PERIOD] so[O->PERIOD] show[O->PERIOD] summit[ACCOUNT->PERIOD] next[O->PERIOD] to[O->PERIOD] summit[ACCOUNT->PERIOD] 401[ACCOUNT->O] k[ACCOUNT->O]
+t13.tsv:258	Compare my my[ACCOUNT->O] savings[ACCOUNT->O] and Everyday balances thx
+t13.tsv:258	Compare my checking[ACCOUNT->O] and savings[ACCOUNT->O] balances
+t13.tsv:258	compare my rainy and my[ACCOUNT->O] savings[ACCOUNT->O] balances
+t3.tsv:270	which account is fatter harbor rewards or credit card[ACCOUNT->O] and by how much
+t10.tsv:258	compare my savings[ACCOUNT->O] and brokerage[ACCOUNT->O] balances
+t10.tsv:258	sorry compare my Everyday Checking[ACCOUNT->O] and rainy day savings balances
+t7.tsv:263	put the balances of my[ACCOUNT->O] savings[ACCOUNT->O] and Rainy[ACCOUNT->PERIOD] Day[ACCOUNT->PERIOD] Savings[ACCOUNT->O] side by side pls
+t7.tsv:263	put the balances of my[ACCOUNT->O] checking[ACCOUNT->O] and Northpoint[ACCOUNT->PERIOD] IRA[ACCOUNT->O] side by side thx
+t19.tsv:266	how much less in Everyday than brokerage[ACCOUNT->CATEGORY] thanks
+t3.tsv:258	compare my Granite card[ACCOUNT->O] and checking for me
+h2.tsv:313	Side by sie what do Northpoint[ACCOUNT->PERIOD] and the[ACCOUNT->PERIOD] granite card[ACCOUNT->STORE] hold and what's the difference
+h2.tsv:313	side by side what do[O->PERIOD] granite[ACCOUNT->STORE] card[ACCOUNT->STORE] and summit hold and what's the difference
+h2.tsv:313	i was wondering side by side what do checking[ACCOUNT->O] and granite[ACCOUNT->STORE] card[ACCOUNT->STORE] hold and what's the difference
+t17.tsv:266	Couuld you tell me the two balances for my[ACCOUNT->O] card[ACCOUNT->O] and 401k and what separates them
+t17.tsv:266	could you tell me the two balances for the[ACCOUNT->PERIOD] harbor card and harbor card and what separates them aasp
+t11.tsv:256	by how much does Granite Card[ACCOUNT->STORE] beat Everyday
+t6.tsv:266	random question but how far apart are my[ACCOUNT->O] savings[ACCOUNT->O] and Harbor
+t6.tsv:266	how far apart are checking[ACCOUNT->O] and everyday checking
+t15.tsv:259	which has more everyday checking or my card[ACCOUNT->O] and by how much
+t15.tsv:259	which has more summit[ACCOUNT->PERIOD] 401[ACCOUNT->PERIOD] k or northpoint and by how much
+t17.tsv:259	May I ask which holds more Northpoint[ACCOUNT->STORE] IRA or credit card[ACCOUNT->O] and by how much
+t17.tsv:259	may i ask which holds more my[ACCOUNT->PERIOD] cadr[ACCOUNT->PERIOD] or checking[ACCOUNT->O] and by how much
+t17.tsv:259	may i ask which holds more rainy[ACCOUNT->STORE] or 401k[ACCOUNT->PERIOD] and by how much
+t20.tsv:270	how do my Harbor Rewards[ACCOUNT->O] and brokerage[ACCOUNT->O] stack up
+t4.tsv:268	just those two accounts savings[ACCOUNT->O] and northpoint[ACCOUNT->STORE] ira[ACCOUNT->O] balances and the difference
+t4.tsv:268	just those two accounts ira[ACCOUNT->PERIOD] and my[ACCOUNT->O] checking[ACCOUNT->O] balances and the difference
+t1.tsv:214	put Northpoint[ACCOUNT->STORE] IRA and Harbor Rewards side by side
+h1.tsv:278	harbor rewards[ACCOUNT->O] against checking[ACCOUNT->O] how far apart
+h1.tsv:278	everyday[ACCOUNT->O] against harbor rewards how far apart
+t2.tsv:206	just wondering Harbor Rewards vs my[ACCOUNT->O] savings[ACCOUNT->O] balances
+t8.tsv:265	um gap btwn savings[ACCOUNT->O] my[ACCOUNT->O] savings[ACCOUNT->O]
+t14.tsv:270	my[ACCOUNT->O] savings[ACCOUNT->O] minus everyday checking what's the difference if you can
+t14.tsv:270	Granite[ACCOUNT->STORE] Card minus rainy day savings what's the difference
+t19.tsv:256	how much more is in 401k[ACCOUNT->O] than checking
+t11.tsv:259	um what's the gap between northpoint ira and savings[ACCOUNT->O]
+t9.tsv:270	does checking[O->ACCOUNT] have more than savings right now
+t9.tsv:270	can you tell me does checking[O->ACCOUNT] have more than savings right[O->PERIOD] now[O->PERIOD]
+t9.tsv:270	hi does checking have more than savings right[O->PERIOD] now[O->PERIOD] appreciated[O->PERIOD]
+t8.tsv:258	compare summit 401 k and savings[ACCOUNT->O] bals
+t1.tsv:215	how much bigger is the harbor card[ACCOUNT->O] than savings[ACCOUNT->O]
+t1.tsv:215	how much bigger is harbor rewards than my[ACCOUNT->O] card
+t1.tsv:215	how much bigger is checking[ACCOUNT->O] than granite
+t15.tsv:264	difference in balance between granite and harbor rewards[ACCOUNT->O] real quick
+t18.tsv:257	how much more in habror[ACCOUNT->O] rewards[ACCOUNT->O] than the granite card
+t7.tsv:144	were there any big ticket items over the last 8 months say[O->PERIOD] over 750
+t7.tsv:144	were there any big ticket items today say[O->PERIOD] over 150
+t20.tsv:145	wait single purchases not totals over 25 the month before last if[O->PERIOD] you can
+t10.tsv:142	remind me of the single expenses of 500 or[O->PERIOD] more[O->PERIOD] for apr right now
+t10.tsv:142	Remind me of the single expenses of 50 or[O->PERIOD] more[O->PERIOD] between apr and january
+t10.tsv:149	pull up the expensive one off buys in the past 7 months tose[O->PERIOD] over 150
+h1.tsv:264	transactions over 500 this[O->PERIOD] month[O->PERIOD]
+h1.tsv:264	hey transactions over 75 this[O->PERIOD] month[O->PERIOD] pls
+h1.tsv:264	transactions over 200 this[O->PERIOD] month[O->PERIOD]
+t1.tsv:120	what were my large purchases last wk over[O->PERIOD] 50
+t5.tsv:140	single purchases bigger than 500 since[O->PERIOD] jan[MONTH->PERIOD]
+t5.tsv:140	Hey single purchases bigger than 1000 snice[O->PERIOD] feb[MONTH->PERIOD]
+t5.tsv:140	single purchases bigger than 100 since[O->PERIOD] december[MONTH->PERIOD]
+t13.tsv:141	did i buy something expensive ovr[O->PERIOD] 500 last week
+t16.tsv:141	Before I do my taxes I want to spot the large one off buys nothing small so which single purchases went past[O->PERIOD] 150 last quarter
+t16.tsv:141	before i do my taxes i want to spot the large one off buys nthing small so which single purchases went past[O->PERIOD] 300 last week

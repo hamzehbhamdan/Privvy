@@ -1,0 +1,13 @@
+dev: 7446 sentences, 70825 tokens
+token accuracy 97.2%
+label        precision  recall  F1     support
+ACCOUNT      0.927      0.899   0.913  1461
+AMOUNT       0.998      0.994   0.996  507
+BILL         0.916      0.962   0.938  1274
+CATEGORY     0.971      0.915   0.942  911
+COUNT        0.783      0.667   0.720  108
+DAYS         0.875      1.000   0.933  21
+MONTH        0.879      0.919   0.898  567
+PERIOD       0.895      0.885   0.890  6645
+STORE        0.970      0.907   0.937  963
+sentences with every span exactly right: 6531/7446 (87.7%)

@@ -18,6 +18,8 @@ import NaturalLanguage
 ///   kind-classifier head --cache DIR (--train T.json | --templates DIR [--fold i/k] [--per N]) --items A.json[,…]
 ///       --out-dir D --name N [--embedding contextual|contextualMax|sentence|both] [--method lr|knn|centroid]
 ///       [--l2 X --iters N --rate X --balance --save H.json] [--k N --power X] [--temp X]
+///   kind-classifier tagger --templates DIR --out DIR [--per 3] [--seed S] [--dev-share 0.2] [--algorithm crf|bert]
+///                                       word tagger (STORE, MONTH, ... labels) trained and scored on dev
 ///   kind-classifier predict --model MODEL.mlmodel TEXT...
 @main
 struct KindClassifierTool {
@@ -66,6 +68,34 @@ struct KindClassifierTool {
                 try e.encode(train).write(to: out.appendingPathComponent("train.json"))
                 try e.encode(dev).write(to: out.appendingPathComponent("dev.json"))
                 print("\(templates.count) templates (\(trainT.count) train, \(devT.count) dev) -> \(train.count) train, \(dev.count) dev questions")
+            case "tagger":
+                let dir = try need("--templates"), out = try need("--out")
+                let algorithm = value("--algorithm") ?? "crf"
+                let phrases = try Generator.phrases(in: dir)
+                let templates = try Generator.templates(in: dir)
+                guard !templates.isEmpty else { throw ToolError("no templates in \(dir.path)") }
+                var g = Generator(pools: Generator.pools(try await World.insights(), phrases: phrases),
+                                  rng: SplitMix64(seed: UInt64(value("--seed") ?? "1") ?? 1))
+                let (trainT, devT) = g.split(templates, devShare: Double(value("--dev-share") ?? "0.2") ?? 0.2)
+                let per = Int(value("--per") ?? "3") ?? 3
+                let train = trainT.flatMap { g.expandTagged($0, per: per) }, dev = devT.flatMap { g.expandTagged($0, per: per) }
+                try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+                let e = JSONEncoder()
+                e.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+                try e.encode(train).write(to: out.appendingPathComponent("train.json"))
+                try e.encode(dev).write(to: out.appendingPathComponent("dev.json"))
+                print("\(templates.count) templates (\(trainT.count) train, \(devT.count) dev) -> \(train.count) train, \(dev.count) dev sentences")
+                let clock = ContinuousClock(), t0 = clock.now
+                let tagger = try TaggerTool.train(train, algorithm: algorithm)
+                let modelURL = out.appendingPathComponent("tagger-\(algorithm).mlmodel")
+                try tagger.write(to: modelURL)
+                print("trained \(algorithm) in \(clock.now - t0) -> \(modelURL.path)")
+                let model = try NLModel(contentsOf: try await MLModel.compileModel(at: modelURL))
+                let report = TaggerTool.score(model, dev)
+                print(report)
+                try report.write(to: out.appendingPathComponent("dev-report-\(algorithm).txt"), atomically: true, encoding: .utf8)
+                try (TaggerTool.lastMisses.joined(separator: "\n") + "\n")
+                    .write(to: out.appendingPathComponent("dev-misses-\(algorithm).tsv"), atomically: true, encoding: .utf8)
             case "train":
                 let data = try need("--data"), out = try need("--out")
                 var train = try JSONDecoder().decode([Example].self, from: Data(contentsOf: data.appendingPathComponent("train.json")))
