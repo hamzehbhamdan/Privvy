@@ -381,18 +381,18 @@
   "type": "topStores"
  },
  {
-  "answer": "You made 8 purchases at Greenleaf Market in January, $663.63 in all.",
+  "answer": "You made 48 purchases at Greenleaf Market this year, $3,548.79 in all.",
   "confirm": "yes",
   "details": [
-   "period=in January",
+   "period=this year",
    "things=Greenleaf Market"
   ],
   "id": "n-spending-31",
-  "interpretation": "How many purchases at Greenleaf Market in January",
+  "interpretation": "How many purchases at Greenleaf Market this year",
   "normalized": "how often have i hit up greenleaf market since january",
   "question": "how often have i hit up greenleaf market since january",
   "shown": true,
-  "text": "You made 8 purchases at Greenleaf Market in January, $663.63 in all.",
+  "text": "You made 48 purchases at Greenleaf Market this year, $3,548.79 in all.",
   "type": "purchaseCount"
  },
  {
@@ -636,63 +636,67 @@
   "type": "monthCompare"
  },
  {
-  "answer": "Of this year's full months, you spent the most in September ($4,387.41) and the least in February ($3,273.95). December so far: $2,671.29.",
+  "answer": "Of this year's full months, you spent the most in September ($4,387.41) and the least in February ($3,273.95). Ranked, highest first:\n- September $4,387.41\n- January $4,250.95\n- November $4,095.37\n- June $4,020.30\n- August $3,840.49\n- July $3,809.57\n- March $3,720.94\n- October $3,672.67\n- May $3,560.96\n- April $3,427.04\n- February $3,273.95\nDecember so far (10 days): $2,671.29, not ranked.",
   "confirm": "yes",
   "details": [],
   "id": "n-spending-49",
-  "interpretation": "This year's months ranked by spending, highest and lowest",
+  "interpretation": "This year's full months ranked by spending, highest first",
   "normalized": "what was my highest-spending month so far in 2026",
   "question": "what was my highest-spending month so far in 2026",
   "shown": true,
-  "text": "Of this year's full months, you spent the most in September ($4,387.41) and the least in February ($3,273.95). December so far: $2,671.29.",
+  "text": "Of this year's full months, you spent the most in September ($4,387.41) and the least in February ($3,273.95). Ranked, highest first:\n- September $4,387.41\n- January $4,250.95\n- November $4,095.37\n- June $4,020.30\n- August $3,840.49\n- July $3,809.57\n- March $3,720.94\n- October $3,672.67\n- May $3,560.96\n- April $3,427.04\n- February $3,273.95\nDecember so far (10 days): $2,671.29, not ranked.",
   "type": "monthRank"
  },
  {
-  "answer": "Of this year's full months, you spent the most in September ($4,387.41) and the least in February ($3,273.95). December so far: $2,671.29.",
+  "answer": "Of this year's full months, you spent the most in September ($4,387.41) and the least in February ($3,273.95). Ranked, highest first:\n- September $4,387.41\n- January $4,250.95\n- November $4,095.37\n- June $4,020.30\n- August $3,840.49\n- July $3,809.57\n- March $3,720.94\n- October $3,672.67\n- May $3,560.96\n- April $3,427.04\n- February $3,273.95\nDecember so far (10 days): $2,671.29, not ranked.",
   "confirm": "yes",
   "details": [],
   "id": "n-spending-50",
-  "interpretation": "This year's months ranked by spending, highest and lowest",
+  "interpretation": "This year's full months ranked by spending, highest first",
   "normalized": "peak spending month this yr?",
   "question": "peak spending month this yr?",
   "shown": true,
-  "text": "Of this year's full months, you spent the most in September ($4,387.41) and the least in February ($3,273.95). December so far: $2,671.29.",
+  "text": "Of this year's full months, you spent the most in September ($4,387.41) and the least in February ($3,273.95). Ranked, highest first:\n- September $4,387.41\n- January $4,250.95\n- November $4,095.37\n- June $4,020.30\n- August $3,840.49\n- July $3,809.57\n- March $3,720.94\n- October $3,672.67\n- May $3,560.96\n- April $3,427.04\n- February $3,273.95\nDecember so far (10 days): $2,671.29, not ranked.",
   "type": "monthRank"
  },
  {
-  "answer": "Of this year's full months, you spent the most in September ($4,387.41) and the least in February ($3,273.95). December so far: $2,671.29.",
+  "answer": "Of the full months from January to June, you spent the most in January ($4,250.95) and the least in February ($3,273.95). Ranked, highest first:\n- January $4,250.95\n- June $4,020.30\n- March $3,720.94\n- May $3,560.96\n- April $3,427.04\n- February $3,273.95",
   "confirm": "yes",
-  "details": [],
+  "details": [
+   "period=from January to June"
+  ],
   "id": "n-spending-51",
-  "interpretation": "This year's months ranked by spending, highest and lowest",
+  "interpretation": "The full months from January to June ranked by spending, highest first",
   "normalized": "which month between January and June cost me the most",
   "question": "which month between January and June cost me the most",
   "shown": true,
-  "text": "Of this year's full months, you spent the most in September ($4,387.41) and the least in February ($3,273.95). December so far: $2,671.29.",
+  "text": "Of the full months from January to June, you spent the most in January ($4,250.95) and the least in February ($3,273.95). Ranked, highest first:\n- January $4,250.95\n- June $4,020.30\n- March $3,720.94\n- May $3,560.96\n- April $3,427.04\n- February $3,273.95",
   "type": "monthRank"
  },
  {
-  "answer": "Of this year's full months, you spent the most in September ($4,387.41) and the least in February ($3,273.95). December so far: $2,671.29.",
+  "answer": "Of the last 3 full months, you spent the most in September ($4,387.41) and the least in October ($3,672.67). Ranked, highest first:\n- September $4,387.41\n- November $4,095.37\n- October $3,672.67\nDecember so far (10 days): $2,671.29, not ranked.",
   "confirm": "yes",
   "details": [],
   "id": "n-spending-52",
-  "interpretation": "This year's months ranked by spending, highest and lowest",
+  "interpretation": "The last 3 full months ranked by spending, highest first",
   "normalized": "in the last 3 months which one was the priciest",
   "question": "in the last 3 months which one was the priciest",
   "shown": true,
-  "text": "Of this year's full months, you spent the most in September ($4,387.41) and the least in February ($3,273.95). December so far: $2,671.29.",
+  "text": "Of the last 3 full months, you spent the most in September ($4,387.41) and the least in October ($3,672.67). Ranked, highest first:\n- September $4,387.41\n- November $4,095.37\n- October $3,672.67\nDecember so far (10 days): $2,671.29, not ranked.",
   "type": "monthRank"
  },
  {
-  "answer": "Of this year's full months, you spent the most in September ($4,387.41) and the least in February ($3,273.95). December so far: $2,671.29.",
+  "answer": "Of the full months since June, you spent the most in September ($4,387.41) and the least in October ($3,672.67). Ranked, highest first:\n- September $4,387.41\n- November $4,095.37\n- June $4,020.30\n- August $3,840.49\n- July $3,809.57\n- October $3,672.67\nDecember so far (10 days): $2,671.29, not ranked.",
   "confirm": "yes",
-  "details": [],
+  "details": [
+   "period=since June"
+  ],
   "id": "n-spending-53",
-  "interpretation": "This year's months ranked by spending, highest and lowest",
+  "interpretation": "The full months since June ranked by spending, highest first",
   "normalized": "costliest month since June",
   "question": "costliest month since June",
   "shown": true,
-  "text": "Of this year's full months, you spent the most in September ($4,387.41) and the least in February ($3,273.95). December so far: $2,671.29.",
+  "text": "Of the full months since June, you spent the most in September ($4,387.41) and the least in October ($3,672.67). Ranked, highest first:\n- September $4,387.41\n- November $4,095.37\n- June $4,020.30\n- August $3,840.49\n- July $3,809.57\n- October $3,672.67\nDecember so far (10 days): $2,671.29, not ranked.",
   "type": "monthRank"
  },
  {
@@ -871,7 +875,7 @@
   "type": "incomeIn"
  },
  {
-  "answer": "Your income averaged $6,258.37 a month over the last 6 full months (June to November), from $6,257.37 in June to $6,259.42 in November.",
+  "answer": "Your income averaged $6,258.37 a month over the last 6 full months (June to November), from $6,257.37 in June to $6,259.42 in November. That includes interest: Salary $6,250.80 a month and Interest $7.57 a month.",
   "confirm": "yes",
   "details": [],
   "id": "n-income-07",
@@ -879,11 +883,11 @@
   "normalized": "what do i bring in per month, normally",
   "question": "what do i bring in per month, normally",
   "shown": true,
-  "text": "Your income averaged $6,258.37 a month over the last 6 full months (June to November), from $6,257.37 in June to $6,259.42 in November.",
+  "text": "Your income averaged $6,258.37 a month over the last 6 full months (June to November), from $6,257.37 in June to $6,259.42 in November. That includes interest: Salary $6,250.80 a month and Interest $7.57 a month.",
   "type": "incomeAverage"
  },
  {
-  "answer": "Your income averaged $6,258.98 a month over the last 3 full months (September to November), from $6,258.54 in September to $6,259.42 in November.",
+  "answer": "Your income averaged $6,258.98 a month over the last 3 full months (September to November), from $6,258.54 in September to $6,259.42 in November. That includes interest: Salary $6,250.80 a month and Interest $8.18 a month.",
   "confirm": "yes",
   "details": [],
   "id": "n-income-08",
@@ -891,11 +895,11 @@
   "normalized": "what's my monthly income averaging out to over the last quarter",
   "question": "what's my monthly income averaging out to over the last quarter",
   "shown": true,
-  "text": "Your income averaged $6,258.98 a month over the last 3 full months (September to November), from $6,258.54 in September to $6,259.42 in November.",
+  "text": "Your income averaged $6,258.98 a month over the last 3 full months (September to November), from $6,258.54 in September to $6,259.42 in November. That includes interest: Salary $6,250.80 a month and Interest $8.18 a month.",
   "type": "incomeAverage"
  },
  {
-  "answer": "Your income averaged $6,258.76 a month over the last 4 full months (August to November), from $6,258.10 in August to $6,259.42 in November.",
+  "answer": "Your income averaged $6,258.76 a month over the last 4 full months (August to November), from $6,258.10 in August to $6,259.42 in November. That includes interest: Salary $6,250.80 a month and Interest $7.96 a month.",
   "confirm": "yes",
   "details": [],
   "id": "n-income-09",
@@ -903,11 +907,11 @@
   "normalized": "average monthly pay thru the past 4 months",
   "question": "avrage monthly pay thru the past 4 months",
   "shown": true,
-  "text": "Your income averaged $6,258.76 a month over the last 4 full months (August to November), from $6,258.10 in August to $6,259.42 in November.",
+  "text": "Your income averaged $6,258.76 a month over the last 4 full months (August to November), from $6,258.10 in August to $6,259.42 in November. That includes interest: Salary $6,250.80 a month and Interest $7.96 a month.",
   "type": "incomeAverage"
  },
  {
-  "answer": "Your income averaged $6,258.37 a month over the last 6 full months (June to November), from $6,257.37 in June to $6,259.42 in November.",
+  "answer": "Your income averaged $6,258.37 a month over the last 6 full months (June to November), from $6,257.37 in June to $6,259.42 in November. That includes interest: Salary $6,250.80 a month and Interest $7.57 a month.",
   "confirm": "yes",
   "details": [],
   "id": "n-income-10",
@@ -915,11 +919,11 @@
   "normalized": "over the last half year what's my mean monthly income",
   "question": "over the last half year what's my mean monthly income",
   "shown": true,
-  "text": "Your income averaged $6,258.37 a month over the last 6 full months (June to November), from $6,257.37 in June to $6,259.42 in November.",
+  "text": "Your income averaged $6,258.37 a month over the last 6 full months (June to November), from $6,257.37 in June to $6,259.42 in November. That includes interest: Salary $6,250.80 a month and Interest $7.57 a month.",
   "type": "incomeAverage"
  },
  {
-  "answer": "Your income averaged $6,258.37 a month over the last 6 full months (June to November), from $6,257.37 in June to $6,259.42 in November.",
+  "answer": "Your income averaged $6,258.37 a month over the last 6 full months (June to November), from $6,257.37 in June to $6,259.42 in November. That includes interest: Salary $6,250.80 a month and Interest $7.57 a month.",
   "confirm": "yes",
   "details": [],
   "id": "n-income-11",
@@ -927,11 +931,11 @@
   "normalized": "since March, what's my typical monthly income been",
   "question": "since March, what's my typical monthly income been",
   "shown": true,
-  "text": "Your income averaged $6,258.37 a month over the last 6 full months (June to November), from $6,257.37 in June to $6,259.42 in November.",
+  "text": "Your income averaged $6,258.37 a month over the last 6 full months (June to November), from $6,257.37 in June to $6,259.42 in November. That includes interest: Salary $6,250.80 a month and Interest $7.57 a month.",
   "type": "incomeAverage"
  },
  {
-  "answer": "Your income averaged $6,257.15 a month over the last 12 full months (December to November), from $6,254.88 in December to $6,259.42 in November.",
+  "answer": "Your income averaged $6,257.15 a month over the last 12 full months (December to November), from $6,254.88 in December to $6,259.42 in November. That includes interest: Salary $6,250.80 a month and Interest $6.35 a month.",
   "confirm": "yes",
   "details": [],
   "id": "n-income-12",
@@ -939,11 +943,11 @@
   "normalized": "give me my average monthly pay across the whole last 12 months",
   "question": "give me my average monthly pay across the whole last 12 months",
   "shown": true,
-  "text": "Your income averaged $6,257.15 a month over the last 12 full months (December to November), from $6,254.88 in December to $6,259.42 in November.",
+  "text": "Your income averaged $6,257.15 a month over the last 12 full months (December to November), from $6,254.88 in December to $6,259.42 in November. That includes interest: Salary $6,250.80 a month and Interest $6.35 a month.",
   "type": "incomeAverage"
  },
  {
-  "answer": "Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.",
+  "answer": "Your next paycheck, about $3,125.40, is expected Dec 15, in 5 days. The one after, about $3,125.40, Dec 31.",
   "confirm": "no",
   "details": [],
   "id": "n-income-13",
@@ -955,7 +959,7 @@
   "type": "nextPaycheck"
  },
  {
-  "answer": "Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.",
+  "answer": "Your next paycheck, about $3,125.40, is expected Dec 15, in 5 days. The one after, about $3,125.40, Dec 31.",
   "confirm": "yes",
   "details": [],
   "id": "n-income-14",
@@ -963,11 +967,11 @@
   "normalized": "how much is my next paycheck going to be",
   "question": "how much is my next paycheck going to be",
   "shown": true,
-  "text": "Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.",
+  "text": "Your next paycheck, about $3,125.40, is expected Dec 15, in 5 days. The one after, about $3,125.40, Dec 31.",
   "type": "nextPaycheck"
  },
  {
-  "answer": "Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.",
+  "answer": "Your next paycheck, about $3,125.40, is expected Dec 15, in 5 days. The one after, about $3,125.40, Dec 31.",
   "confirm": "yes",
   "details": [],
   "id": "n-income-15",
@@ -975,11 +979,11 @@
   "normalized": "when do i get paid again",
   "question": "when do i get paid again",
   "shown": true,
-  "text": "Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.",
+  "text": "Your next paycheck, about $3,125.40, is expected Dec 15, in 5 days. The one after, about $3,125.40, Dec 31.",
   "type": "nextPaycheck"
  },
  {
-  "answer": "Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.",
+  "answer": "Your next paycheck, about $3,125.40, is expected Dec 15, in 5 days. The one after, about $3,125.40, Dec 31.",
   "confirm": "yes",
   "details": [],
   "id": "n-income-16",
@@ -987,11 +991,11 @@
   "normalized": "is payday this week?",
   "question": "is payday this week?",
   "shown": true,
-  "text": "Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.",
+  "text": "Your next paycheck, about $3,125.40, is expected Dec 15, in 5 days. The one after, about $3,125.40, Dec 31.",
   "type": "nextPaycheck"
  },
  {
-  "answer": "Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.",
+  "answer": "Your next paycheck, about $3,125.40, is expected Dec 15, in 5 days. The one after, about $3,125.40, Dec 31.",
   "confirm": "yes",
   "details": [],
   "id": "n-income-17",
@@ -999,11 +1003,11 @@
   "normalized": "next salary deposit date and amount?",
   "question": "next salary deposit date and amount?",
   "shown": true,
-  "text": "Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.",
+  "text": "Your next paycheck, about $3,125.40, is expected Dec 15, in 5 days. The one after, about $3,125.40, Dec 31.",
   "type": "nextPaycheck"
  },
  {
-  "answer": "Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.",
+  "answer": "Your next paycheck, about $3,125.40, is expected Dec 15, in 5 days. The one after, about $3,125.40, Dec 31.",
   "confirm": "yes",
   "details": [],
   "id": "n-income-18",
@@ -1011,7 +1015,7 @@
   "normalized": "how many days til my nxt pay lands",
   "question": "how many days til my nxt pay lands",
   "shown": true,
-  "text": "Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.",
+  "text": "Your next paycheck, about $3,125.40, is expected Dec 15, in 5 days. The one after, about $3,125.40, Dec 31.",
   "type": "nextPaycheck"
  },
  {
@@ -1486,7 +1490,7 @@
   "type": "incomeIn"
  },
  {
-  "answer": "Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.",
+  "answer": "Your next paycheck, about $3,125.40, is expected Dec 15, in 5 days. The one after, about $3,125.40, Dec 31.",
   "confirm": "no",
   "details": [],
   "id": "n-outside-13",
@@ -1582,7 +1586,7 @@
   "type": "bigPurchases"
  },
  {
-  "answer": "Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.",
+  "answer": "Your next paycheck, about $3,125.40, is expected Dec 15, in 5 days. The one after, about $3,125.40, Dec 31.",
   "confirm": "yes",
   "details": [],
   "id": "n-outside-20",
@@ -1590,7 +1594,7 @@
   "normalized": "Which account will my next paycheck land in?",
   "question": "Which account will my next paycheck land in?",
   "shown": true,
-  "text": "Your next paycheck, about $3,125.40, is expected Dec 15. The one after, about $3,125.40, Dec 31.",
+  "text": "Your next paycheck, about $3,125.40, is expected Dec 15, in 5 days. The one after, about $3,125.40, Dec 31.",
   "type": "nextPaycheck"
  },
  {
@@ -2191,7 +2195,7 @@
   "type": "spendAverage"
  },
  {
-  "answer": "In October you spent $3,672.67 against a $3,350.00 plan: $322.67 over.",
+  "answer": "In October you spent $3,672.67 against a $3,350.00 plan: $322.67 over. Over budget: Household ($2,027.26 spent of $1,900.00), Drinks & dining ($541.35 spent of $475.00), Groceries ($652.61 spent of $550.00), Shopping ($240.40 spent of $200.00), Auto & transport ($102.99 spent of $100.00), Health ($17.59 spent of $0.00).",
   "confirm": "yes",
   "details": [
    "month=2026-10"
@@ -2201,7 +2205,7 @@
   "normalized": "was i under my plan in october",
   "question": "was i under my plan in october",
   "shown": true,
-  "text": "In October you spent $3,672.67 against a $3,350.00 plan: $322.67 over.",
+  "text": "In October you spent $3,672.67 against a $3,350.00 plan: $322.67 over. Over budget: Household ($2,027.26 spent of $1,900.00), Drinks & dining ($541.35 spent of $475.00), Groceries ($652.61 spent of $550.00), Shopping ($240.40 spent of $200.00), Auto & transport ($102.99 spent of $100.00), Health ($17.59 spent of $0.00).",
   "type": "budgetPastMonth"
  },
  {
@@ -2219,7 +2223,7 @@
   "type": "monthCompare"
  },
  {
-  "answer": "In August you spent $3,840.49 against a $3,250.00 plan: $590.49 over.",
+  "answer": "In August you spent $3,840.49 against a $3,250.00 plan: $590.49 over. Over budget: Household ($2,048.73 spent of $1,850.00), Drinks & dining ($620.91 spent of $450.00), Groceries ($565.46 spent of $550.00), Shopping ($345.81 spent of $175.00), Entertainment ($26.48 spent of $25.00), Auto & transport ($151.10 spent of $125.00), Health ($18.01 spent of $0.00).",
   "confirm": "yes",
   "details": [
    "month=2026-08"
@@ -2229,11 +2233,11 @@
   "normalized": "Did I go over what I'd planned to spend in August?",
   "question": "Did I go over what I'd planned to spend in August?",
   "shown": true,
-  "text": "In August you spent $3,840.49 against a $3,250.00 plan: $590.49 over.",
+  "text": "In August you spent $3,840.49 against a $3,250.00 plan: $590.49 over. Over budget: Household ($2,048.73 spent of $1,850.00), Drinks & dining ($620.91 spent of $450.00), Groceries ($565.46 spent of $550.00), Shopping ($345.81 spent of $175.00), Entertainment ($26.48 spent of $25.00), Auto & transport ($151.10 spent of $125.00), Health ($18.01 spent of $0.00).",
   "type": "budgetPastMonth"
  },
  {
-  "answer": "In July you spent $3,809.57 against a $3,175.00 plan: $634.57 over.",
+  "answer": "In July you spent $3,809.57 against a $3,175.00 plan: $634.57 over. Over budget: Household ($2,030.99 spent of $1,825.00), Drinks & dining ($586.48 spent of $450.00), Groceries ($702.15 spent of $525.00), Entertainment ($26.48 spent of $25.00), Auto & transport ($220.90 spent of $100.00), Health ($33.87 spent of $0.00).",
   "confirm": "yes",
   "details": [
    "month=2026-07"
@@ -2243,11 +2247,11 @@
   "normalized": "july budget result",
   "question": "july budget result",
   "shown": true,
-  "text": "In July you spent $3,809.57 against a $3,175.00 plan: $634.57 over.",
+  "text": "In July you spent $3,809.57 against a $3,175.00 plan: $634.57 over. Over budget: Household ($2,030.99 spent of $1,825.00), Drinks & dining ($586.48 spent of $450.00), Groceries ($702.15 spent of $525.00), Entertainment ($26.48 spent of $25.00), Auto & transport ($220.90 spent of $100.00), Health ($33.87 spent of $0.00).",
   "type": "budgetPastMonth"
  },
  {
-  "answer": "In November you spent $4,095.37 against a $3,550.00 plan: $545.37 over.",
+  "answer": "In November you spent $4,095.37 against a $3,550.00 plan: $545.37 over. Over budget: Drinks & dining ($613.86 spent of $475.00), Groceries ($919.68 spent of $575.00), Shopping ($338.53 spent of $200.00).",
   "confirm": "yes",
   "details": [
    "month=2026-11"
@@ -2257,7 +2261,7 @@
   "normalized": "how close to my budget was last month overall",
   "question": "how close to my budget was last month overall",
   "shown": true,
-  "text": "In November you spent $4,095.37 against a $3,550.00 plan: $545.37 over.",
+  "text": "In November you spent $4,095.37 against a $3,550.00 plan: $545.37 over. Over budget: Drinks & dining ($613.86 spent of $475.00), Groceries ($919.68 spent of $575.00), Shopping ($338.53 spent of $200.00).",
   "type": "budgetPastMonth"
  },
  {
@@ -2475,7 +2479,7 @@
   "type": "spendCompare"
  },
  {
-  "answer": "Your bills come to $2,039.43 a month (Maple Court Apartments $1,850.00, Lakeview Electric $79.43, Skyline Fiber $65.00, Tempo Mobile $45.00), and subscriptions $90.47: $2,129.90 a month in all.",
+  "answer": "Your bills come to $2,039.43 a month (Maple Court Apartments $1,850.00, Lakeview Electric $79.43, Skyline Fiber $65.00, Tempo Mobile $45.00), and subscriptions $90.47 (Pulse Fitness $39.00, AI Assist Pro $20.00, Streamflix $15.49, TuneBox $10.99, CloudNote $4.99): $2,129.90 a month in all.",
   "confirm": "yes",
   "details": [],
   "id": "n-bills-19",
@@ -2483,7 +2487,7 @@
   "normalized": "what's my monthly nut for fixed stuff like rent and utilities, not counting subscriptions",
   "question": "whats my monthly nut for fixed stuff like rent and utilities, not counting subscriptions",
   "shown": true,
-  "text": "Your bills come to $2,039.43 a month (Maple Court Apartments $1,850.00, Lakeview Electric $79.43, Skyline Fiber $65.00, Tempo Mobile $45.00), and subscriptions $90.47: $2,129.90 a month in all.",
+  "text": "Your bills come to $2,039.43 a month (Maple Court Apartments $1,850.00, Lakeview Electric $79.43, Skyline Fiber $65.00, Tempo Mobile $45.00), and subscriptions $90.47 (Pulse Fitness $39.00, AI Assist Pro $20.00, Streamflix $15.49, TuneBox $10.99, CloudNote $4.99): $2,129.90 a month in all.",
   "type": "billsTotal"
  },
  {
@@ -2501,7 +2505,7 @@
   "type": "afford"
  },
  {
-  "answer": "Your bills come to $2,039.43 a month (Maple Court Apartments $1,850.00, Lakeview Electric $79.43, Skyline Fiber $65.00, Tempo Mobile $45.00), and subscriptions $90.47: $2,129.90 a month in all.",
+  "answer": "Your bills come to $2,039.43 a month (Maple Court Apartments $1,850.00, Lakeview Electric $79.43, Skyline Fiber $65.00, Tempo Mobile $45.00), and subscriptions $90.47 (Pulse Fitness $39.00, AI Assist Pro $20.00, Streamflix $15.49, TuneBox $10.99, CloudNote $4.99): $2,129.90 a month in all.",
   "confirm": "no",
   "details": [],
   "id": "n-bills-22",
@@ -2513,7 +2517,7 @@
   "type": "billsTotal"
  },
  {
-  "answer": "Your bills come to $2,039.43 a month (Maple Court Apartments $1,850.00, Lakeview Electric $79.43, Skyline Fiber $65.00, Tempo Mobile $45.00), and subscriptions $90.47: $2,129.90 a month in all.",
+  "answer": "Your bills come to $2,039.43 a month (Maple Court Apartments $1,850.00, Lakeview Electric $79.43, Skyline Fiber $65.00, Tempo Mobile $45.00), and subscriptions $90.47 (Pulse Fitness $39.00, AI Assist Pro $20.00, Streamflix $15.49, TuneBox $10.99, CloudNote $4.99): $2,129.90 a month in all.",
   "confirm": "yes",
   "details": [],
   "id": "n-bills-23",
@@ -2521,11 +2525,11 @@
   "normalized": "monthly bills total",
   "question": "monthly bills total",
   "shown": true,
-  "text": "Your bills come to $2,039.43 a month (Maple Court Apartments $1,850.00, Lakeview Electric $79.43, Skyline Fiber $65.00, Tempo Mobile $45.00), and subscriptions $90.47: $2,129.90 a month in all.",
+  "text": "Your bills come to $2,039.43 a month (Maple Court Apartments $1,850.00, Lakeview Electric $79.43, Skyline Fiber $65.00, Tempo Mobile $45.00), and subscriptions $90.47 (Pulse Fitness $39.00, AI Assist Pro $20.00, Streamflix $15.49, TuneBox $10.99, CloudNote $4.99): $2,129.90 a month in all.",
   "type": "billsTotal"
  },
  {
-  "answer": "Your bills come to $2,039.43 a month (Maple Court Apartments $1,850.00, Lakeview Electric $79.43, Skyline Fiber $65.00, Tempo Mobile $45.00), and subscriptions $90.47: $2,129.90 a month in all.",
+  "answer": "Your bills come to $2,039.43 a month (Maple Court Apartments $1,850.00, Lakeview Electric $79.43, Skyline Fiber $65.00, Tempo Mobile $45.00), and subscriptions $90.47 (Pulse Fitness $39.00, AI Assist Pro $20.00, Streamflix $15.49, TuneBox $10.99, CloudNote $4.99): $2,129.90 a month in all.",
   "confirm": "yes",
   "details": [],
   "id": "n-bills-24",
@@ -2533,31 +2537,31 @@
   "normalized": "how much do bills and subs cost me a month together",
   "question": "how mutch do bills and subs cost me a month together",
   "shown": true,
-  "text": "Your bills come to $2,039.43 a month (Maple Court Apartments $1,850.00, Lakeview Electric $79.43, Skyline Fiber $65.00, Tempo Mobile $45.00), and subscriptions $90.47: $2,129.90 a month in all.",
+  "text": "Your bills come to $2,039.43 a month (Maple Court Apartments $1,850.00, Lakeview Electric $79.43, Skyline Fiber $65.00, Tempo Mobile $45.00), and subscriptions $90.47 (Pulse Fitness $39.00, AI Assist Pro $20.00, Streamflix $15.49, TuneBox $10.99, CloudNote $4.99): $2,129.90 a month in all.",
   "type": "billsTotal"
  },
  {
-  "answer": "$140.99 is due in the next 14 days (through Dec 24): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22.",
+  "answer": "$140.99 is due in the next 14 days (through Dec 23): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22.",
   "confirm": "yes",
   "details": [
    "days=14"
   ],
   "id": "n-bills-25",
-  "interpretation": "Bills and card payments due in the next 14 days (through Dec 24)",
+  "interpretation": "Bills and card payments due in the next 14 days (through Dec 23)",
   "normalized": "what bills are hitting my account in the next 14 days",
   "question": "what bills are hitting my account in the next 14 days",
   "shown": true,
-  "text": "$140.99 is due in the next 14 days (through Dec 24): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22.",
+  "text": "$140.99 is due in the next 14 days (through Dec 23): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22.",
   "type": "upcoming"
  },
  {
-  "answer": "$4,180.54 is due in the next 30 days (through Jan 9): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704.33 on Dec 25, Harbor Rewards payment $1,351.30 on Dec 25, Maple Court Apartments $1,850.00 on Jan 1, Pulse Fitness $39.00 on Jan 3, Streamflix $15.49 on Jan 5, Lakeview Electric $79.43 on Jan 8.",
+  "answer": "$4,180.54 is due in the next 30 days (through Jan 8): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704.33 on Dec 25, Harbor Rewards payment $1,351.30 on Dec 25, Maple Court Apartments $1,850.00 on Jan 1, Pulse Fitness $39.00 on Jan 3, Streamflix $15.49 on Jan 5, Lakeview Electric $79.43 on Jan 8.",
   "confirm": "no",
   "details": [
    "days=30"
   ],
   "id": "n-bills-26",
-  "interpretation": "Bills and card payments due in the next 30 days (through Jan 9)",
+  "interpretation": "Bills and card payments due in the next 30 days (through Jan 8)",
   "normalized": "anything coming out over the next month?",
   "question": "anything coming out over the next month?",
   "shown": false,
@@ -2565,39 +2569,39 @@
   "type": "upcoming"
  },
  {
-  "answer": "$65.00 is due in the next 7 days (through Dec 17): Skyline Fiber $65.00 on Dec 12.",
+  "answer": "$65.00 is due in the next 7 days (through Dec 16): Skyline Fiber $65.00 on Dec 12.",
   "confirm": "yes",
   "details": [
    "days=7"
   ],
   "id": "n-bills-27",
-  "interpretation": "Bills and card payments due in the next 7 days (through Dec 17)",
+  "interpretation": "Bills and card payments due in the next 7 days (through Dec 16)",
   "normalized": "do i have anything due next week",
   "question": "do i have anything due next week",
   "shown": true,
-  "text": "$65.00 is due in the next 7 days (through Dec 17): Skyline Fiber $65.00 on Dec 12.",
+  "text": "$65.00 is due in the next 7 days (through Dec 16): Skyline Fiber $65.00 on Dec 12.",
   "type": "upcoming"
  },
  {
-  "answer": "$65.00 is due in the next 7 days (through Dec 17): Skyline Fiber $65.00 on Dec 12.",
+  "answer": "$65.00 is due in the next 7 days (through Dec 16): Skyline Fiber $65.00 on Dec 12.",
   "confirm": "yes",
   "details": [
    "days=7"
   ],
   "id": "n-bills-28",
-  "interpretation": "Bills and card payments due in the next 7 days (through Dec 17)",
+  "interpretation": "Bills and card payments due in the next 7 days (through Dec 16)",
   "normalized": "what's due this weekend",
   "question": "whats due this weekend",
   "shown": true,
-  "text": "$65.00 is due in the next 7 days (through Dec 17): Skyline Fiber $65.00 on Dec 12.",
+  "text": "$65.00 is due in the next 7 days (through Dec 16): Skyline Fiber $65.00 on Dec 12.",
   "type": "upcoming"
  },
  {
-  "answer": "$4,180.54 is due in the next 30 days (through Jan 9): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704.33 on Dec 25, Harbor Rewards payment $1,351.30 on Dec 25, Maple Court Apartments $1,850.00 on Jan 1, Pulse Fitness $39.00 on Jan 3, Streamflix $15.49 on Jan 5, Lakeview Electric $79.43 on Jan 8.",
+  "answer": "$4,180.54 is due in the next 30 days (through Jan 8): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704.33 on Dec 25, Harbor Rewards payment $1,351.30 on Dec 25, Maple Court Apartments $1,850.00 on Jan 1, Pulse Fitness $39.00 on Jan 3, Streamflix $15.49 on Jan 5, Lakeview Electric $79.43 on Jan 8.",
   "confirm": "no",
   "details": [],
   "id": "n-bills-30",
-  "interpretation": "Bills and card payments due in the next 30 days (through Jan 9)",
+  "interpretation": "Bills and card payments due in the next 30 days (through Jan 8)",
   "normalized": "bills due within 5 days?? don't wanna get hit by surprise",
   "question": "bills due within 5 days?? dont wanna get hit by surprise",
   "shown": false,
@@ -2605,15 +2609,15 @@
   "type": "upcoming"
  },
  {
-  "answer": "$4,180.54 is due in the next 30 days (through Jan 9): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704.33 on Dec 25, Harbor Rewards payment $1,351.30 on Dec 25, Maple Court Apartments $1,850.00 on Jan 1, Pulse Fitness $39.00 on Jan 3, Streamflix $15.49 on Jan 5, Lakeview Electric $79.43 on Jan 8.",
+  "answer": "$4,180.54 is due in the next 30 days (through Jan 8): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704.33 on Dec 25, Harbor Rewards payment $1,351.30 on Dec 25, Maple Court Apartments $1,850.00 on Jan 1, Pulse Fitness $39.00 on Jan 3, Streamflix $15.49 on Jan 5, Lakeview Electric $79.43 on Jan 8.",
   "confirm": "yes",
   "details": [],
   "id": "n-bills-31",
-  "interpretation": "Bills and card payments due in the next 30 days (through Jan 9)",
+  "interpretation": "Bills and card payments due in the next 30 days (through Jan 8)",
   "normalized": "when do my cards need to be paid",
   "question": "when do my cards need to be paid",
   "shown": true,
-  "text": "$4,180.54 is due in the next 30 days (through Jan 9): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704.33 on Dec 25, Harbor Rewards payment $1,351.30 on Dec 25, Maple Court Apartments $1,850.00 on Jan 1, Pulse Fitness $39.00 on Jan 3, Streamflix $15.49 on Jan 5, Lakeview Electric $79.43 on Jan 8.",
+  "text": "$4,180.54 is due in the next 30 days (through Jan 8): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704.33 on Dec 25, Harbor Rewards payment $1,351.30 on Dec 25, Maple Court Apartments $1,850.00 on Jan 1, Pulse Fitness $39.00 on Jan 3, Streamflix $15.49 on Jan 5, Lakeview Electric $79.43 on Jan 8.",
   "type": "upcoming"
  },
  {
@@ -2629,15 +2633,15 @@
   "type": "cardPayment"
  },
  {
-  "answer": "$4,180.54 is due in the next 30 days (through Jan 9): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704.33 on Dec 25, Harbor Rewards payment $1,351.30 on Dec 25, Maple Court Apartments $1,850.00 on Jan 1, Pulse Fitness $39.00 on Jan 3, Streamflix $15.49 on Jan 5, Lakeview Electric $79.43 on Jan 8.",
+  "answer": "$4,180.54 is due in the next 30 days (through Jan 8): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704.33 on Dec 25, Harbor Rewards payment $1,351.30 on Dec 25, Maple Court Apartments $1,850.00 on Jan 1, Pulse Fitness $39.00 on Jan 3, Streamflix $15.49 on Jan 5, Lakeview Electric $79.43 on Jan 8.",
   "confirm": "yes",
   "details": [],
   "id": "n-bills-33",
-  "interpretation": "Bills and card payments due in the next 30 days (through Jan 9)",
+  "interpretation": "Bills and card payments due in the next 30 days (through Jan 8)",
   "normalized": "when is the harbor one due",
   "question": "when is the harbor one due",
   "shown": true,
-  "text": "$4,180.54 is due in the next 30 days (through Jan 9): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704.33 on Dec 25, Harbor Rewards payment $1,351.30 on Dec 25, Maple Court Apartments $1,850.00 on Jan 1, Pulse Fitness $39.00 on Jan 3, Streamflix $15.49 on Jan 5, Lakeview Electric $79.43 on Jan 8.",
+  "text": "$4,180.54 is due in the next 30 days (through Jan 8): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704.33 on Dec 25, Harbor Rewards payment $1,351.30 on Dec 25, Maple Court Apartments $1,850.00 on Jan 1, Pulse Fitness $39.00 on Jan 3, Streamflix $15.49 on Jan 5, Lakeview Electric $79.43 on Jan 8.",
   "type": "upcoming"
  },
  {
@@ -2665,15 +2669,15 @@
   "type": "cardPayment"
  },
  {
-  "answer": "$4,180.54 is due in the next 30 days (through Jan 9): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704.33 on Dec 25, Harbor Rewards payment $1,351.30 on Dec 25, Maple Court Apartments $1,850.00 on Jan 1, Pulse Fitness $39.00 on Jan 3, Streamflix $15.49 on Jan 5, Lakeview Electric $79.43 on Jan 8.",
+  "answer": "$4,180.54 is due in the next 30 days (through Jan 8): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704.33 on Dec 25, Harbor Rewards payment $1,351.30 on Dec 25, Maple Court Apartments $1,850.00 on Jan 1, Pulse Fitness $39.00 on Jan 3, Streamflix $15.49 on Jan 5, Lakeview Electric $79.43 on Jan 8.",
   "confirm": "yes",
   "details": [],
   "id": "n-bills-36",
-  "interpretation": "Bills and card payments due in the next 30 days (through Jan 9)",
+  "interpretation": "Bills and card payments due in the next 30 days (through Jan 8)",
   "normalized": "how many days til my credit card bill hits",
   "question": "how many days til my credit card bill hits",
   "shown": true,
-  "text": "$4,180.54 is due in the next 30 days (through Jan 9): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704.33 on Dec 25, Harbor Rewards payment $1,351.30 on Dec 25, Maple Court Apartments $1,850.00 on Jan 1, Pulse Fitness $39.00 on Jan 3, Streamflix $15.49 on Jan 5, Lakeview Electric $79.43 on Jan 8.",
+  "text": "$4,180.54 is due in the next 30 days (through Jan 8): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704.33 on Dec 25, Harbor Rewards payment $1,351.30 on Dec 25, Maple Court Apartments $1,850.00 on Jan 1, Pulse Fitness $39.00 on Jan 3, Streamflix $15.49 on Jan 5, Lakeview Electric $79.43 on Jan 8.",
   "type": "upcoming"
  },
  {
@@ -2922,7 +2926,7 @@
   "type": "budgetLeft"
  },
  {
-  "answer": "In November you spent $4,095.37 against a $3,550.00 plan: $545.37 over.",
+  "answer": "In November you spent $4,095.37 against a $3,550.00 plan: $545.37 over. Over budget: Drinks & dining ($613.86 spent of $475.00), Groceries ($919.68 spent of $575.00), Shopping ($338.53 spent of $200.00).",
   "confirm": "no",
   "details": [
    "month=2026-11"
@@ -3041,7 +3045,7 @@
   "type": "subscriptions"
  },
  {
-  "answer": "In January you spent $4,250.95 against a $2,650.00 plan: $1,600.95 over.",
+  "answer": "In January you spent $4,250.95 against a $2,650.00 plan: $1,600.95 over. Over budget: Household ($2,032.54 spent of $1,400.00), Drinks & dining ($933.96 spent of $400.00), Groceries ($996.04 spent of $425.00), Entertainment ($26.48 spent of $25.00), Auto & transport ($177.50 spent of $75.00).",
   "confirm": "no",
   "details": [
    "month=2026-01"

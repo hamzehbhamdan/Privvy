@@ -67,6 +67,9 @@ public enum TypedOutcome: Sendable, Equatable {
     /// No kind, can't know, past, before the data, missing details: say so, with questions to try. `text` is the whole
     /// message: `lead` (what's wrong), then the list of `suggested` questions (`Questions.declineText`).
     case cantAnswer(String, lead: String, suggested: [QuestionKind])
+    /// Answered, but the words left one thing open that changes the figures: a short question with answers to tap,
+    /// each already worked out (`Questions.askBack`). Where nobody can tap, the first answer stands.
+    case askBack(QuestionKind, AskBack)
 }
 
 /// The typed path: small talk and out of scope first, then Apple (or the classifier, by `mode`) picks a kind, code
@@ -150,21 +153,29 @@ public struct TypedAsk: Sendable {
         let missing = kind.slots.filter { !kind.optional.contains($0) && !qs.has(reading, $0) }
         // Without Apple, a detail code can't read is a blank in the offered sentence, to tap from the person's list.
         if !missing.isEmpty, !mode.asksApple { return .didYouMean(kind, reading) }
-        guard missing.isEmpty, let answer = await qs.answer(kind, reading) else {
-            return qs.declined("I can't answer that yet.", kind)
+        guard missing.isEmpty else { return qs.declined("I can't answer that yet.", kind) }
+        // No answer for a reason the person can fix (no paycheck found yet): say that reason.
+        guard let answer = await qs.answer(kind, reading) else {
+            return qs.declined(qs.unansweredLine(kind) ?? "I can't answer that yet.", kind)
+        }
+        // An answer to show: first, a question back when the words left open something that changes it.
+        func shown() async -> TypedOutcome {
+            if let back = await qs.askBack(kind, reading, nq) { return .askBack(kind, back) }
+            return .answered(kind, reading, answer)
         }
         switch mode {
         case .classifier:
-            return .answered(kind, reading, answer)
+            return await shown()
         case .classifierCutoff(let cutoff):
-            return (guess?.confidence ?? 0) >= cutoff ? .answered(kind, reading, answer) : .didYouMean(kind, reading)
+            if (guess?.confidence ?? 0) >= cutoff { return await shown() }
+            return .didYouMean(kind, reading)
         case .classifierRescue(let cutoff, let floor):
             let sure = guess?.confidence ?? 0
-            if sure >= cutoff { return .answered(kind, reading, answer) }
+            if sure >= cutoff { return await shown() }
             guard sure >= floor, await model.kind(of: text, instructions: Self.kindInstructions, ids: ids) == kind.id else {
                 return .didYouMean(kind, reading)
             }
-            return .answered(kind, reading, answer)
+            return await shown()
         case .agree:
             // The same kind as code fits each, or no figure.
             guard let g = guess, let theirs = QuestionKind.named(g.id), qs.fitted(theirs, nq).id == kind.id else {
@@ -177,7 +188,8 @@ public struct TypedAsk: Sendable {
         // Apple's safety filter sometimes stops the verdict ("may contain sensitive content" for a card debt or a
         // 401k): ask once more in plain text, under the filter Apple offers for working over text the person gave.
         if verdict == "failed" { verdict = await model.checkPlain(text, shows: answer.description) }
-        return verdict == "yes" ? .answered(kind, reading, answer) : .didYouMean(kind, reading)
+        if verdict == "yes" { return await shown() }
+        return .didYouMean(kind, reading)
     }
 }
 

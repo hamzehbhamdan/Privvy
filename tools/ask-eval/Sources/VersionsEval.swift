@@ -165,6 +165,16 @@ enum VersionsEval {
                         r.answer = held.text
                         (r.heldRightFigures, r.heldRight) = grade(kind, reading, held, name)
                     }
+                case .askBack(let kind, let back):
+                    // A question back with answers to tap: graded as the first, what shows when nobody taps.
+                    r.outcome = "askBack"
+                    r.type = kind.id
+                    if let first = back.choices.first {
+                        r.details = qs.describe(first.reading)
+                        r.shown = true
+                        r.answer = first.answer.text
+                        (r.rightFigures, r.right) = grade(kind, first.reading, first.answer, name)
+                    }
                 case .cantAnswer:
                     r.outcome = "cantAnswer"
                     r.type = mode.asksApple ? cache.picked : name == "v3" ? (cutoffTop ?? top)?.id : top?.id

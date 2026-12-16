@@ -3,7 +3,7 @@ import Foundation
 /// A blank in a question's sentence: the part of the question the person can change.
 public enum BlankSlot: String, Sendable, Hashable {
     case period, thing, thing2, account, account2, stream, stream2, paying, amount, month, month2, span, span2,
-         window, overMonths, card
+         window, overMonths, card, count, soFar
 }
 
 /// What a blank holds.
@@ -22,6 +22,10 @@ public enum BlankValue: Sendable, Hashable {
     case accounts([AccountPick])
     /// "New list…": the view asks for a word, then sets `.thing(.list(phrase:title:))`. Never a reading's own value.
     case newList
+    /// How many places a list of the top places holds.
+    case count(Int)
+    /// Whether a ranking of months takes this month so far too.
+    case soFar(Bool)
 }
 
 public struct Blank: Sendable, Hashable {
@@ -98,12 +102,24 @@ extension Questions {
         pieces(templates[kind.id] ?? "").compactMap { if case .slot(let s) = $0 { return s } else { return nil } }
     }
 
+    /// The kind's sentence for this reading: its own, or the longer one a reading needs for what it holds beyond
+    /// the kind's usual blanks (two spans, a number of places, months to rank, a purchase to take off).
+    func template(_ kind: QuestionKind, _ r: Reading) -> String {
+        switch kind.id {
+        case "netWorthChange" where r.spans.count >= 2: return "How has my net worth changed {span} and {span2}?"
+        case "topStores" where r.count != nil || !r.things.isEmpty: return "What are my {count} {thing} {period}?"
+        case "monthRank" where r.overMonths != nil || r.period != nil || r.withThisMonth:
+            // Months that don't run up to this one: this month so far isn't a choice.
+            return rankedMonths(r).current ? "Rank my months by spending {period}, {soFar}" : "Rank my months by spending {period}"
+        case "budgetLeft" where r.amount != nil: return "How much is left in my budget this month after spending {amount}?"
+        default: return Self.templates[kind.id] ?? kind.suggestion
+        }
+    }
+
     /// The question as a sentence whose blanks are the reading's values. The answer worked out from the blanks
     /// alone is the answer to the reading (only typed lead lines, `notes` and `loose`, are left out).
     public func sentence(_ kind: QuestionKind, _ r: Reading) -> [SentencePart] {
-        let template = kind.id == "netWorthChange" && r.spans.count >= 2
-            ? "How has my net worth changed {span} and {span2}?" : (Self.templates[kind.id] ?? kind.suggestion)
-        return Self.pieces(template).map { piece in
+        return Self.pieces(template(kind, r)).map { piece in
             switch piece {
             case .words(let w): return .words(w)
             case .slot(let slot):
@@ -122,6 +138,7 @@ extension Questions {
         case .thing(let t):
             guard let t else { return "overall" }
             if kind.id == "budgetCategory" || slot == .thing2 { return k.name(t) }
+            if kind.id == "topStores" { return "for \(k.name(t))" }
             return k.onThing(t)
         case .newList: return "New list…"
         case .account(let a): return accountText(a)
@@ -140,6 +157,10 @@ extension Questions {
             if n >= 2, n == today.month - 1, ![3, 6, 12].contains(n) { return "over this year's full months" }
             return "over " + months
         case .card(let name): return name ?? "credit card"
+        case .count(let n): return n == 1 ? "top place" : "top \(n) places"
+        case .soFar(let with):
+            let month = k.monthName(today.monthKey)
+            return with ? "with \(month) so far" : "leaving \(month) out"
         case .paying(let names, let only):
             return names.map { n in
                 if n == Self.allCards { return only ? "my card payments" : "my credit cards" }
@@ -168,7 +189,7 @@ extension Questions {
         case 14: return "in the next two weeks"
         case 30: return "in the next 30 days"
         case restOfMonth(): return "for the rest of the month"
-        default: return "in the next \(n) days"
+        default: return namedEnd(n) ?? "in the next \(n) days"
         }
     }
 
@@ -190,10 +211,11 @@ extension Questions {
             case "cashFlow": return r.overMonths.map { .overMonths($0) } ?? r.period.map { .period($0) } ?? fb(.overMonths(min(6, max(1, fullMonthsOfData()))))
             case "spendOn": return .period(r.period)
             case "spendByCategory", "topStores": return r.period.map { .period($0) } ?? fb(.period(named("this year")))
+            case "monthRank": return r.overMonths.map { .overMonths($0) } ?? r.period.map { .period($0) } ?? fb(.period(named("this year")))
             case "incomeIn": return r.period.map { .period($0) } ?? fb(.period(named("last month")))
             default: return r.period.map { .period($0) } ?? fb(.period(named("this month")))
             }
-        case .thing: return ["spendAverage", "monthCompare"].contains(kind.id) ? .thing(r.things.first) : r.things.first.map { .thing($0) }
+        case .thing: return ["spendAverage", "monthCompare", "topStores"].contains(kind.id) ? .thing(r.things.first) : r.things.first.map { .thing($0) }
         case .thing2: return r.things.count >= 2 ? .thing(r.things[1]) : nil
         case .account:
             if kind.id == "payFrom" {
@@ -225,6 +247,8 @@ extension Questions {
             let have = fullMonthsOfData()
             return have >= 1 ? (r.overMonths == nil ? fb(.overMonths(min(6, have))) : .overMonths(min(r.overMonths!, have))) : nil
         case .card: return .card(r.cards.first)
+        case .count: return .count(r.count ?? 5)
+        case .soFar: return .soFar(r.withThisMonth)
         }
     }
 
@@ -410,6 +434,8 @@ extension Reading {
             r.span = r.spans[0]
         case (.window, .window(let n)): r.days = n
         case (.card, .card(let name)): r.cards = name.map { [$0] } ?? []
+        case (.count, .count(let n)): r.count = n == 5 ? nil : n
+        case (.soFar, .soFar(let with)): r.withThisMonth = with
         default: break
         }
         return r

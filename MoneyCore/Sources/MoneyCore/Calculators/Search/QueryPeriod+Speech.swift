@@ -26,7 +26,10 @@ extension QueryPeriod {
         case .lastDays(let n): return n == 1 ? "today" : "in the last \(n) days"
         case .month(let m): return "in " + Self.monthNames[m.month - 1] + (m.year == today.year ? "" : " \(m.year)")
         case .year(let y): return "in \(y)"
-        case .between(let r): return "from \(r.start.shortLabel(today: today)) to \(r.end.shortLabel(today: today))"
+        case .between(let r):
+            // "since Nov 26": a range up to today, as "since X" reads.
+            if r.end == today, r.start < today { return "since \(r.start.shortLabel(today: today))" }
+            return "from \(r.start.shortLabel(today: today)) to \(r.end.shortLabel(today: today))"
         }
     }
 }

@@ -155,7 +155,8 @@ struct AskAnswerView: View {
             case .working:
                 LoadingRow(text: "Looking at your numbers")
             case .unanswered:
-                Text("This question can't be answered with your data.")
+                // Why, when it's something the person can see to (no paycheck found yet).
+                Text(questions.unansweredLine(kind) ?? "This question can't be answered with your data.")
                     .font(.system(size: (Device.isMac ? 14 : 17) * scale))
                     .foregroundStyle(Theme.ink)
                     .fixedSize(horizontal: false, vertical: true)

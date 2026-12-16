@@ -52,8 +52,13 @@ public struct Reading: Sendable, Hashable {
     public var cards: [String] = []
     /// payFrom: "together", "combined", "both", "total".
     public var together = false
-    /// payFrom: "payment" or "card bill" with a card named.
+    /// payFrom: a card's payment due rather than its whole balance. A card named is paid by its payment due unless the
+    /// words say its balance ("pay off", "in full", "the whole balance").
     public var cardPaymentsOnly = false
+    /// topStores: how many places to list (nil: 5).
+    public var count: Int?
+    /// monthRank: this month so far is ranked with the full months (it's left out unless the question says otherwise).
+    public var withThisMonth = false
     /// Typed only: lines to say before the answer (freelance and essentials).
     public var notes: [String] = []
     public var appleFilled: [String] = []

@@ -20,7 +20,7 @@ extension TypedOutcome {
     public var words: String? {
         switch self {
         case .reply(let text), .cantAnswer(let text, _, _): text
-        case .answered, .didYouMean: nil
+        case .answered, .didYouMean, .askBack: nil
         }
     }
 
@@ -36,6 +36,12 @@ extension TypedOutcome {
             return "Answering: " + Self.ended(SentencePart.plain(qs.sentence(kind, r))) + "\n" + said
         case .didYouMean(let kind, let r):
             return "I can't answer that yet. The closest question is: " + Self.ended(SentencePart.plain(qs.sentence(kind, r)))
+        case .askBack(let kind, let back):
+            // Nothing here can be tapped: the first answer, then the others as questions to ask instead.
+            guard let first = back.choices.first else { return "I can't answer that yet." }
+            let others = back.choices.dropFirst().map { "\u{201C}" + Self.ended(SentencePart.plain(qs.sentence(kind, $0.reading))) + "\u{201D}" }
+            return TypedOutcome.answered(kind, first.reading, first.answer).printed(qs)
+                + (others.isEmpty ? "" : "\nOr ask: " + others.joined(separator: " or "))
         }
     }
 
@@ -72,7 +78,7 @@ extension CLIResponse {
         switch outcome {
         case .cantAnswer:
             return CLIResponse(v: CLICodec.version, op: .ask, data: nil, error: CLIError(kind: .other, message: text))
-        case .answered:
+        case .answered, .askBack:
             return answer(text, by: "computed", question: question, demo: demo)
         case .didYouMean, .reply:
             return answer(text, by: "help", question: question, demo: demo)

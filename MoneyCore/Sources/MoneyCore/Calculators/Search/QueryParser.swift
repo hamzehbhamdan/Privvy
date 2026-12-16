@@ -64,6 +64,7 @@ public enum QueryParser {
     // MARK: Periods
 
     static func parsePeriod(_ s: inout String, today: DayKey) -> QueryPeriod? {
+        if let since = parseSince(&s, today: today) { return since }
         if let m = take(#"\b(?:last|past|previous)\s+(\d{1,3})\s+(days?|weeks?|months?)\b"#, in: &s), let n = Int(m[1]) {
             let unit = m[2].hasPrefix("day") ? 1 : m[2].hasPrefix("week") ? 7 : 30
             return .lastDays(n * unit)
@@ -84,6 +85,48 @@ public enum QueryParser {
             return .month(QueryPeriod.recentMonth(month, today: today))
         }
         if let m = take(#"\b(20\d{2})\b"#, in: &s), let y = Int(m[1]) { return .year(y) }
+        return nil
+    }
+
+    /// "since X": from the day X names up to today. A month ("since october", "since early november", "since sept 2026")
+    /// starts on its 1st; "since last month" (or week, year) on that one's first day; a year on January 1; a named day
+    /// ("since thanksgiving", "since friday", "since the 15th", "since nov 10") on that day, the latest one on or before
+    /// today. Read the same as the period it equals when there is one ("since the start of the year" is this year).
+    static func parseSince(_ s: inout String, today: DayKey) -> QueryPeriod? {
+        guard s.contains("since") else { return nil }
+        func from(_ start: DayKey) -> QueryPeriod? {
+            guard start <= today else { return nil }
+            if start == DayKey(today.year, 1, 1) { return .thisYear }
+            if start == today.monthKey.firstDay { return .thisMonth }
+            if start == today.adding(days: -today.weekday) { return .thisWeek }
+            if start == today { return .today }
+            return .between(DayRange(start, today))
+        }
+        let names = "january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec"
+        if let m = take(#"\bsince\s+(?:the\s+)?(?:start|beginning)\s+of\s+(?:the\s+|this\s+)?(year|month|week)\b"#, in: &s) {
+            return m[1] == "year" ? .thisYear : m[1] == "month" ? .thisMonth : .thisWeek
+        }
+        if let m = take(#"\bsince\s+(?:last|the\s+last|previous)\s+(year|month|week)\b"#, in: &s) {
+            switch m[1] {
+            case "year": return from(DayKey(today.year - 1, 1, 1))
+            case "month": return from(today.monthKey.previous.firstDay)
+            default: return from(today.adding(days: -today.weekday - 7))
+            }
+        }
+        // A named day ("since thanksgiving", "since nov 10", "since the 15th", "since friday"), before a month alone.
+        if let m = take(#"\bsince\s+("# + NamedDays.pattern + #")(?=[\s.?!,]|$)"#, in: &s),
+           let day = NamedDays.day(m[1], today: today, ahead: false) {
+            return from(day)
+        }
+        if let m = take(#"\bsince\s+(?:the\s+(?:start|beginning)\s+of\s+|early\s+|the\s+first\s+of\s+)?(last\s+)?("# + names + #")\b\.?(?:\s+(20\d{2}))?"#, in: &s),
+           let month = monthNumber(m[2]) {
+            var key = Int(m[3]).map { MonthKey(year: $0, month: month) } ?? QueryPeriod.recentMonth(month, today: today)
+            // "since last december", asked in December: the one a year ago.
+            if !m[1].isEmpty, m[3].isEmpty, key == today.monthKey { key = key.adding(months: -12) }
+            return from(key.firstDay)
+        }
+        if let m = take(#"\bsince\s+(20\d{2})\b"#, in: &s), let y = Int(m[1]) { return from(DayKey(y, 1, 1)) }
+        if take(#"\bsince\s+yesterday\b"#, in: &s) != nil { return from(today.adding(days: -1)) }
         return nil
     }
 

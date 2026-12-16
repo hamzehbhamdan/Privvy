@@ -239,10 +239,19 @@ extension Questions {
 
         case "topStores":
             let p = d.period ?? Period(range: k.thisYear, words: "this year")
-            let top = s.merchantCandidates(in: p.range).filter { $0.cents > 0 }.sorted { $0.cents > $1.cents }.prefix(5)
-            guard !top.isEmpty else { return done("The places you spent the most \(p.words)", "You didn't spend anything \(p.words).", []) }
-            let t = "Where you spent the most \(p.words): " + top.map { "\($0.name) \(money($0.cents)) (\(purchases($0.count)))" }.joined(separator: ", ") + "."
-            return done("The places you spent the most \(p.words)", t, top.map(\.cents))
+            // How many places (5 unless the question says), and only a category's places when it names one.
+            let n = d.count ?? 5
+            let cats = topStoresCategories(d)
+            let on = cats.isEmpty ? "" : " on " + k.andList(cats.map { ins.category($0).name })
+            let top = topPlaces(in: p.range, categories: cats).prefix(n)
+            let what = n == 5 ? "The places you spent the most\(on) \(p.words)" : n == 1 ? "The place you spent the most\(on) \(p.words)"
+                : "Your top \(n) places\(on) \(p.words)"
+            guard !top.isEmpty else { return done(what, "You didn't spend anything\(on) \(p.words).", []) }
+            let list = top.map { "\($0.name) \(money($0.cents)) (\(purchases($0.count)))" }.joined(separator: ", ")
+            var t = (n == 5 ? "Where you spent the most\(on) \(p.words): " : n == 1 ? "Where you spent the most\(on) \(p.words): "
+                     : "Your top \(n) places\(on) \(p.words): ") + list + "."
+            if top.count < n { t += " Only \(top.count) \(top.count == 1 ? "place" : "places") had spending." }
+            return done(what, t, top.map(\.cents))
 
         case "purchaseCount":
             let p = d.period ?? thisMonth
@@ -294,19 +303,39 @@ extension Questions {
             return done("Spending\(on) in \(monthLabel(a)) against \(monthLabel(b))", t, figs)
 
         case "monthRank":
-            // Only this year's months the data has in full: a month before the data started, or the one it started
-            // partway through, is not a month of zero spending.
-            guard let first = k.firstFullMonth else { return nil }
-            let months = (1..<today.month).map { MonthKey(year: today.year, month: $0) }.filter { $0 >= first }
-            guard !months.isEmpty else { return nil }
-            let per = months.map { ($0, s.totalSpending(range: k.monthRange($0))) }
-            let lo = per.min { $0.1 < $1.1 }!, hi = per.max { $0.1 < $1.1 }!
+            // Every full month in the span, ranked, highest first. Only months the data has in full: a month before
+            // the data started, or the one it started partway through, is not a month of zero spending. This month so
+            // far is said apart (it has only some of its days) unless the question ranks it too.
+            let scope = rankedMonths(d)
+            guard !scope.months.isEmpty else { return nil }
+            // This month so far is ranked too only when the months run up to it.
+            let withNow = d.withThisMonth && scope.current
+            let multiYear = Set(scope.months.map(\.year)).count > 1
+            func name(_ m: MonthKey) -> String {
+                let n = multiYear ? "\(k.monthName(m)) \(m.year)" : k.monthName(m)
+                return m == today.monthKey ? n + " so far" : n
+            }
+            var per = scope.months.map { ($0, s.totalSpending(range: k.monthRange($0))) }
             let now = s.totalSpending(range: thisMonth.range)
-            let head = per.count == 1
-                ? "This year's only full month so far is \(k.monthName(hi.0)), when you spent \(money(hi.1))."
-                : "Of this year's full months, you spent the most in \(k.monthName(hi.0)) (\(money(hi.1))) and the least in \(k.monthName(lo.0)) (\(money(lo.1)))."
-            let t = head + " \(k.monthName(today.monthKey)) so far: \(money(now))."
-            return done("This year's months ranked by spending, highest and lowest", t, per.map(\.1) + [now])
+            if withNow { per.append((today.monthKey, now)) }
+            let ranked = per.sorted { $0.1 != $1.1 ? $0.1 > $1.1 : $0.0 < $1.0 }
+            let hi = ranked.first!, lo = ranked.last!
+            let these = withNow ? "\(scope.words) and \(k.monthName(today.monthKey)) so far" : scope.words
+            var t: String
+            if ranked.count == 1 {
+                t = "The only full month \(scope.span) is \(name(hi.0)), when you spent \(money(hi.1))."
+            } else {
+                t = "Of \(these), you spent the most in \(name(hi.0)) (\(money(hi.1))) and the least in \(name(lo.0)) (\(money(lo.1))). Ranked, highest first:\n"
+                    + ranked.map { "- \(name($0.0)) \(money($0.1))" }.joined(separator: "\n")
+            }
+            var figs = per.map(\.1)
+            if scope.current, !withNow {
+                // Said apart: it has only some of its days.
+                let days = today.day == 1 ? "1 day" : "\(today.day) days"
+                t += (ranked.count == 1 ? " " : "\n") + "\(k.monthName(today.monthKey)) so far (\(days)): \(money(now)), not ranked."
+                figs.append(now)
+            }
+            return done("\(k.capitalized(these)) ranked by spending, highest first", t, figs)
 
         case "bigPurchases":
             guard let amt = d.amount else { return nil }
@@ -341,14 +370,22 @@ extension Questions {
             let per = months.map { ($0, s.cashFlow(range: k.monthRange($0)).income) }
             let avg = k.averageIncome(over: months) ?? 0
             let lo = per.min { $0.1 < $1.1 }!, hi = per.max { $0.1 < $1.1 }!
-            let t = "Your income averaged \(money(avg)) a month over the last \(months.count) full months (\(k.monthName(months[0])) to \(k.monthName(months.last!))),"
+            var t = "Your income averaged \(money(avg)) a month over the last \(months.count) full months (\(k.monthName(months[0])) to \(k.monthName(months.last!))),"
                 + " from \(money(lo.1)) in \(k.monthName(lo.0)) to \(money(hi.1)) in \(k.monthName(hi.0))."
-            return done("Average monthly income over the last \(months.count) full months", t, [avg] + per.map(\.1))
+            // More than one kind (pay and interest): each kind's own average, so interest isn't taken for pay.
+            let kinds = incomeKinds(months)
+            if kinds.count > 1 {
+                t += " That includes " + k.andList(kinds.dropFirst().map { $0.name.lowercased() }) + ": "
+                    + k.andList(kinds.map { "\($0.name) \(money($0.cents)) a month" }) + "."
+            }
+            return done("Average monthly income over the last \(months.count) full months", t, [avg] + per.map(\.1) + (kinds.count > 1 ? kinds.map(\.cents) : []))
 
         case "nextPaycheck":
             let pays = ins.upcoming(days: 45).filter { $0.kind == .income }
             guard let pay = pays.first else { return nil }
-            var t = "Your next paycheck, about \(money(pay.cents)), is expected \(k.day(pay.day))."
+            let n = pay.day.days(since: today)
+            let when = n == 0 ? "today" : n == 1 ? "tomorrow" : "in \(n) days"
+            var t = "Your next paycheck, about \(money(pay.cents)), is expected \(k.day(pay.day)), \(when)."
             if pays.count > 1 { t += " The one after, about \(money(pays[1].cents)), \(k.day(pays[1].day))." }
             return done("Your next expected paycheck", t, pays.map(\.cents))
 
@@ -369,6 +406,78 @@ extension Questions {
 
         default:
             return nil
+        }
+    }
+
+    /// topStores: the categories whose places are ranked (none: every place).
+    func topStoresCategories(_ d: Reading) -> [CategoryID] {
+        d.things.compactMap { if case .category(let id) = $0 { return id } else { return nil } }
+    }
+
+    /// The places with spending in the range, biggest first: every one, or only their purchases in these categories
+    /// (a store that sells groceries and gas counts only its grocery purchases for groceries).
+    func topPlaces(in range: DayRange, categories: [CategoryID]) -> [MerchantCandidate] {
+        guard !categories.isEmpty else { return s.merchantCandidates(in: range).filter { $0.cents > 0 } }
+        var byKey: [String: (names: [String: Int], count: Int, cents: Cents)] = [:]
+        for id in categories {
+            for r in s.spendingRows(on: .category(id), in: range) {
+                let key = MerchantNormalizer.normalize(r.txn)
+                guard !key.isEmpty else { continue }
+                var a = byKey[key] ?? ([:], 0, 0)
+                a.names[r.txn.displayMerchant, default: 0] += 1
+                if r.txn.amountCents > 0 { a.count += 1 }
+                a.cents += r.txn.amountCents
+                byKey[key] = a
+            }
+        }
+        return byKey.map { key, a in
+            MerchantCandidate(key: key, name: a.names.max { ($0.value, $1.key) < ($1.value, $0.key) }?.key ?? key, count: a.count, cents: a.cents)
+        }.filter { $0.cents > 0 }.sorted { ($0.cents, $1.key) > ($1.cents, $0.key) }
+    }
+
+    /// The full months a ranking covers, oldest first, and the words for them: the last `overMonths` full months,
+    /// another year's months, or this year's full months (the last 12 when this year has none yet). Only months the
+    /// data has in full. `current`: the months run up to this one, so this month so far is said (or ranked) too.
+    func rankedMonths(_ d: Reading) -> (months: [MonthKey], words: String, span: String, current: Bool) {
+        func held(_ ms: [MonthKey]) -> [MonthKey] {
+            guard let first = k.firstFullMonth else { return [] }
+            return ms.filter { $0 >= first && $0 < today.monthKey }
+        }
+        if let n = d.overMonths {
+            return (held(k.fullMonths(n)), n == 1 ? "the last full month" : "the last \(n) full months", "in the last \(n) months", true)
+        }
+        if let p = d.period, p.range.start != DayKey(today.year, 1, 1) || p.range.end < today {
+            // The full months inside the period.
+            var months: [MonthKey] = []
+            var m = p.range.start.day == 1 ? p.range.start.monthKey : p.range.start.monthKey.next
+            while m.lastDay <= p.range.end, m < today.monthKey { months.append(m); m = m.next }
+            let y = p.range.start.year
+            if y < today.year, p.range.start == DayKey(y, 1, 1), p.range.end == DayKey(y, 12, 31) {
+                return (held(months), "\(y)'s months", "in \(y)", false)
+            }
+            return (held(months), "the full months \(p.words)", p.words, p.range.end >= today)
+        }
+        let year = held((1..<max(1, today.month)).map { MonthKey(year: today.year, month: $0) })
+        if !year.isEmpty { return (year, "this year's full months", "this year", true) }
+        return (held(k.fullMonths(12)), "the last 12 full months", "in the last 12 months", true)
+    }
+
+    /// Each kind of income over the months, as a monthly average, biggest first ("Salary", "Interest").
+    func incomeKinds(_ months: [MonthKey]) -> [(name: String, cents: Cents)] {
+        guard !months.isEmpty else { return [] }
+        var sums: [CategoryID: Cents] = [:]
+        for m in months { for line in s.income(range: k.monthRange(m)) { sums[line.categoryID, default: 0] += line.cents } }
+        return sums.filter { $0.value > 0 }.sorted { ($1.value, $0.key) < ($0.value, $1.key) }
+            .map { (ins.category($0.key).name, $0.value / Cents(months.count)) }
+    }
+
+    /// What to say when a kind has no answer for a reason the person can fix: no paycheck found yet. Nil otherwise.
+    public func unansweredLine(_ kind: QuestionKind) -> String? {
+        switch kind.id {
+        case "nextPaycheck":
+            guard k.nextPaycheck == nil else { return nil }
+            return "I don't know when your next paycheck is: I haven't found a regular paycheck in your accounts yet."
+        default: return nil
         }
     }
 }

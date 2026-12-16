@@ -44,6 +44,9 @@ struct QuestionWords: Sendable {
             let short = Self.monthShort[i]
             if short != name { add(" \(short) ", latest(i + 1)); add(" \(short).", latest(i + 1)) }
         }
+        // "sept", as people shorten September too.
+        add(" sept ", latest(9))
+        add(" sept.", latest(9))
         add("this month", today.monthKey)
         add("last month", today.monthKey.previous)
         var seen = Set<MonthKey>()
@@ -58,6 +61,30 @@ struct QuestionWords: Sendable {
               let m = re.firstMatch(in: l, range: NSRange(l.startIndex..., in: l)),
               let r = Range(m.range(at: 1), in: l), let d = Double(l[r]) else { return nil }
         return Cents((d * 100).rounded())
+    }
+
+    /// An amount paid or taken out, said without "$": "pay 2000", "took 2,000 out", "500 dollars", "a 3k payment".
+    /// Not a count of time ("pay 3 months"), a share ("50%") or a day ("the 15th").
+    func paidAmount(_ q: String) -> Cents? {
+        // Thousands keep their commas here ("2,000"); `lower` makes commas spaces.
+        let l = " " + q.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
+            .replacingOccurrences(of: #"[?!;:()]|,(?!\d{3}\b)"#, with: " ", options: .regularExpression) + " "
+        let n = #"(\d{1,3}(?:,\d{3})+|\d{1,7})(?:\.(\d{1,2}))?\s*(k\b)?"#
+        let notTime = #"(?!\s*(?:%|percent|months?|weeks?|days?|years?|st\b|nd\b|rd\b|th\b))"#
+        let patterns = [#"\b(?:pay|paying|paid|take|taking|took|withdraw|withdrawing|pull|pulling|move|moving|transfer|transferring|send|sending|spend|spending)\s+(?:out\s+)?"# + n + notTime,
+                        #"\b"# + n + #"\s*(?:dollars|bucks|usd)\b"#,
+                        #"\ba\s+"# + n + #"\s+(?:payment|bill|charge|withdrawal|transfer)\b"#]
+        for p in patterns {
+            guard let re = try? NSRegularExpression(pattern: p), let m = re.firstMatch(in: l, range: NSRange(l.startIndex..., in: l)),
+                  let whole = Range(m.range(at: 1), in: l), let dollars = Double(l[whole].replacingOccurrences(of: ",", with: "")) else { continue }
+            let cents = Range(m.range(at: 2), in: l).flatMap { Double("0." + l[$0]) } ?? 0
+            let k = Range(m.range(at: 3), in: l) != nil ? 1000.0 : 1
+            let value = (dollars + cents) * k
+            // One digit alone is a count ("pay 3 bills"), not dollars; "3k" is.
+            guard value >= 10, value <= 10_000_000 else { continue }
+            return Cents((value * 100).rounded())
+        }
+        return nil
     }
 
     /// Accounts the question names by name ("Granite", "harbor rewards", "401k", "IRA").
@@ -115,7 +142,9 @@ struct QuestionWords: Sendable {
     func unknowable(_ q: String, skill: String) -> String? {
         if has(q, " sync", "synced", "last updated", "refreshed", "last refresh") { return "I can't see when your accounts last synced." }
         if has(q, "client", "customer", "invoice") { return "I can't tell who paid you or when a payment was due." }
-        if has(q, " why ", "reason", "what caused", "a party", "because of", "what happened") {
+        // "Why was my spending so high": where the money went is what the figures can say (the answer says it can't
+        // tell why). Any other why can't be answered.
+        if has(q, " why ", "reason", "what caused", "a party", "because of", "what happened"), !(skill == "spending" && spendingWhyAsked(q)) {
             return "I can't tell why; I can only show the amounts."
         }
         if ["subscriptions", "bills"].contains(skill) || !streamsNamed(q).isEmpty,
@@ -134,6 +163,13 @@ struct QuestionWords: Sendable {
             return "I can't judge that for you; I can only show the figures."
         }
         return nil
+    }
+
+    /// "Why was my spending so high", "why did I spend so much in October": a why about how much was spent, which
+    /// where the money went answers as far as figures can.
+    func spendingWhyAsked(_ q: String) -> Bool {
+        has(q, " why ", "reason", "what caused", "what happened") && has(q, "spend", "spent", "expenses")
+            && !has(q, "a party", "because of")
     }
 
     // MARK: Things named

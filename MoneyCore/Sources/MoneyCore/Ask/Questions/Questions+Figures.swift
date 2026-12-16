@@ -91,6 +91,19 @@ extension QuestionWords {
         }
     }
 
+    /// Billed yearly or each quarter: said at its own price, apart from what's paid each month.
+    func longCycle(_ b: RecurringStream) -> Bool { b.cadence == .yearly || b.cadence == .quarterly }
+    /// "a year", "a quarter": how often a bill that isn't monthly is paid.
+    func perCycle(_ b: RecurringStream) -> String { b.cadence == .quarterly ? "a quarter" : b.cadence == .yearly ? "a year" : "each time" }
+    /// What a bill costs over a year.
+    func yearly(_ b: RecurringStream) -> Cents {
+        switch b.cadence {
+        case .yearly: b.typicalCents
+        case .quarterly: b.typicalCents * 4
+        default: monthly(b) * 12
+        }
+    }
+
     /// Each bill at its monthly amount, so the list adds up to the monthly total.
     func subscriptionList(_ list: [RecurringStream]) -> String {
         list.sorted { monthly($0) > monthly($1) }.map { b in

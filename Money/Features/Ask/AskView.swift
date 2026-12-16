@@ -156,6 +156,11 @@ struct AskView: View {
                 result = .reply(words)
             case .didYouMean(let kind, let r):
                 result = .didYouMean(Shown(kind: kind, reading: r, sentence: questions.sentence(kind, r)))
+            case .askBack(let kind, let back):
+                // Asked back: the answers to tap wait here; nothing opens until one is picked.
+                result = .askBack(back.question, back.choices.map { c in
+                    AskBackChoice(label: c.label, shown: Shown(kind: kind, reading: c.reading, sentence: questions.sentence(kind, c.reading)))
+                })
             case .cantAnswer(_, let lead, let suggested):
                 var suggestions: [Shown] = []
                 for kind in suggested {

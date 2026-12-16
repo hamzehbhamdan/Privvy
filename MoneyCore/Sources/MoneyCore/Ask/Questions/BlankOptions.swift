@@ -24,6 +24,8 @@ extension Questions {
         case .window: return windowChoices().map { .window($0) }
         case .overMonths: return averageChoices().map { .overMonths($0) }
         case .card: return [.card(nil)] + k.cards.map { .card($0.name) }
+        case .count: return [1, 3, 5, 10].map { .count($0) }
+        case .soFar: return [.soFar(false), .soFar(true)]
         }
     }
 
@@ -34,6 +36,7 @@ extension Questions {
     /// This month, last month, each month back to the data's first, this year, then the last 3, 6 and 12 months
     /// (only where the data covers them). Cash flow counts months, so its spans are `overMonths` values.
     private func periodChoices(_ kind: QuestionKind) -> [BlankValue] {
+        if kind.id == "monthRank" { return rankChoices() }
         let start = dataStart
         func reaches(_ range: DayRange) -> Bool { start.map { range.end >= $0 } ?? true }
         var out: [BlankValue] = []
@@ -49,6 +52,17 @@ extension Questions {
             if kind.id == "cashFlow" { if covers(months: n) { out.append(.overMonths(n)) } }
             else if let p = lastMonths(n), start.map({ p.range.start >= $0 }) ?? false { out.append(.period(p)) }
         }
+        return out
+    }
+
+    /// The months a ranking can cover: this year's full months, last year's, and the last 3, 6 and 12 full months,
+    /// where the data has them in full.
+    private func rankChoices() -> [BlankValue] {
+        var out: [BlankValue] = []
+        guard let first = k.firstFullMonth else { return out }
+        if let year = k.periodNamed("this year"), today.month > 1, first < today.monthKey { out.append(.period(year)) }
+        if let last = k.periodNamed("last year"), first <= MonthKey(year: today.year - 1, month: 12) { out.append(.period(last)) }
+        for n in [3, 6, 12] where first <= today.monthKey.adding(months: -n) { out.append(.overMonths(n)) }
         return out
     }
 
@@ -119,7 +133,9 @@ extension Questions {
             .sorted { ($1.value, $0.key.rawValue) < ($0.value, $1.key.rawValue) }.map { BlankValue.thing(.category($0.key)) }
         let stores = s.merchantCandidates(in: year).filter { $0.cents > 0 }
             .sorted { ($1.cents, $0.name) < ($0.cents, $1.name) }.prefix(20).map { BlankValue.thing(.store($0.name)) }
-        let all = ["spendAverage", "monthCompare"].contains(kind.id) && slot == .thing ? [BlankValue.thing(nil)] : []
+        let all = ["spendAverage", "monthCompare", "topStores"].contains(kind.id) && slot == .thing ? [BlankValue.thing(nil)] : []
+        // The top places are ranked across every place, or within a category; a store has no places to rank.
+        if kind.id == "topStores" { return all + categories }
         // Lists of places take the same kinds that take stores; a budget line is a category.
         let lists: [BlankValue] = Self.listKinds.contains(kind.id)
             ? savedLists.sorted { ($0.title, $0.phrase) < ($1.title, $1.phrase) }.map { .thing(.list(phrase: $0.phrase, title: $0.title)) } + [.newList]
@@ -164,7 +180,8 @@ extension Questions {
 
     // MARK: Windows
 
-    func restOfMonth() -> Int { today.monthKey.lastDay.days(since: today) }
+    /// Today through the month's last day: the days `upcoming(days:)` looks at, as it counts today the first.
+    func restOfMonth() -> Int { today.monthKey.lastDay.days(since: today) + 1 }
 
     /// A week, two weeks, 30 days, and the rest of the month.
     private func windowChoices() -> [Int] {

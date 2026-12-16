@@ -136,7 +136,7 @@ import Foundation
         // Data from Oct 15: October isn't full, so November is the only full month, and not called more than that.
         let mid = try await Self.questions(AskWorld.mixed(start: DayKey(2026, 10, 15), investmentsFrom: nil))
         let one = try await Self.answer(mid, "monthRank")
-        #expect(one.text.hasPrefix("This year's only full month so far is November"), "\(one.text)")
+        #expect(one.text.hasPrefix("The only full month this year is November"), "\(one.text)")
         #expect(!one.text.contains("October") && !one.text.contains("least"))
         // No full month this year: hidden.
         let none = try await Self.questions(AskWorld.mixed(start: DayKey(2026, 12, 1), investmentsFrom: nil))
@@ -603,23 +603,29 @@ import Foundation
         let ins = try await AskWorld.mixed()
         let qs = try await Self.questions(ins)
         let subs = try await Self.answer(qs, "subscriptions")
-        // Each subscription at its monthly amount; the yearly one says so.
-        #expect(subs.text.contains("Stonebridge Cloud $10.00 (billed yearly, next Jun 20)"), "\(subs.text)")
-        #expect(!subs.text.contains("$120.00"))
-        let total = qs.k.subsMonthly
-        #expect(subs.text.contains("\(Self.money(total)) a month"))
-        #expect(Self.sum(subs.text.components(separatedBy: " a year): ")[1]) == total, "\(subs.text)")
+        // The monthly ones add up to the monthly total; the yearly one is said at its own price, apart, and isn't
+        // folded into the month.
+        let yearly = try #require(qs.k.activeOut.first { $0.merchant == "Stonebridge Cloud" })
+        let monthly = qs.k.subsMonthly - qs.k.monthly(yearly)
+        #expect(subs.text.contains("Paid monthly, \(Self.money(monthly)) a month: "), "\(subs.text)")
+        #expect(Self.sum(Self.between(subs.text, "a month: ", ". Paid less often")) == monthly, "\(subs.text)")
+        #expect(subs.text.contains("Paid less often: Stonebridge Cloud $120.00 a year (next Jun 20)."), "\(subs.text)")
+        #expect(subs.text.hasSuffix("In all \(Self.money(monthly * 12 + 12_000)) a year."), "\(subs.text)")
+        #expect(!subs.text.contains("$10.00"), "\(subs.text)")
+        // Bills take the subscriptions too, each list adding up to its monthly figure; the yearly one is apart.
         let bills = try await Self.answer(qs, "billsTotal")
-        let listed = Self.between(bills.text, "a month (", "), and subscriptions")
-        #expect(Self.sum(listed) == qs.k.billsMonthly, "\(bills.text)")
-        // A yearly bill among the bills is listed by its month too.
+        #expect(Self.sum(Self.between(bills.text, "a month (", "), and subscriptions")) == qs.k.billsMonthly, "\(bills.text)")
+        #expect(Self.sum(Self.between(bills.text, "and subscriptions \(Self.money(monthly)) (", "):")) == monthly, "\(bills.text)")
+        #expect(bills.text.contains(": \(Self.money(qs.k.billsMonthly + monthly)) a month in all."), "\(bills.text)")
+        #expect(bills.text.hasSuffix("Not in that total, paid less often: Stonebridge Cloud $120.00 a year (next Jun 20)."), "\(bills.text)")
+        // A yearly bill among the bills is apart in the same way.
         var ledger = ins.ledger
         let vault = try #require(ledger.recurring.firstIndex { $0.id == "strm_vault" })
         ledger.recurring[vault].isSubscription = false
         let b2 = Questions(data: AskData(insights: Insights(ledger: ledger, netWorthDays: ins.netWorthDays, today: ins.today)))
         let again = try await Self.answer(b2, "billsTotal")
-        #expect(again.text.contains("Stonebridge Cloud $10.00 (billed yearly)"), "\(again.text)")
-        #expect(Self.sum(Self.between(again.text, "a month (", "), and subscriptions")) == b2.k.billsMonthly)
+        #expect(Self.sum(Self.between(again.text, "a month (", "), and subscriptions")) == b2.k.billsMonthly - b2.k.monthly(yearly), "\(again.text)")
+        #expect(again.text.hasSuffix("Not in that total, paid less often: Stonebridge Cloud $120.00 a year (next Jun 20)."), "\(again.text)")
     }
 
     @Test func recurringCompareComparesLikeWithLike() async throws {
@@ -764,9 +770,10 @@ import Foundation
         #expect(net == ins.netWorthCents, "allBalances: \(balances.text)")
         checked += ["netWorth", "allBalances"]
 
-        // subscriptions and billsTotal: each item at its monthly amount adds up to the monthly total.
+        // subscriptions and billsTotal: each list at monthly amounts adds up to its monthly total (a yearly one is apart).
         let subs = try await Self.answer(qs, "subscriptions")
-        #expect(Self.sum(subs.text.components(separatedBy: " a year): ")[1]) == qs.k.subsMonthly, "subscriptions: \(subs.text)")
+        let monthlySubs = try #require(AnswerCheck.amounts(in: Self.between(subs.text, "Paid monthly, ", " a month:")).first, "subscriptions: \(subs.text)")
+        #expect(Self.sum(Self.between(subs.text, "a month: ", ". Paid less often")) == monthlySubs, "subscriptions: \(subs.text)")
         let bills = try await Self.answer(qs, "billsTotal")
         #expect(Self.sum(Self.between(bills.text, "a month (", "), and subscriptions")) == qs.k.billsMonthly, "billsTotal: \(bills.text)")
         checked += ["subscriptions", "billsTotal"]
