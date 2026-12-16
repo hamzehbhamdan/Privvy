@@ -29,6 +29,7 @@ struct KindClassifierTool {
             guard let v = value(flag) else { throw ToolError("missing \(flag)") }
             return URL(fileURLWithPath: v)
         }
+        if args.contains("--plain-pools") { Generator.richPools = false }
         do {
             switch args.first ?? "help" {
             case "generate":

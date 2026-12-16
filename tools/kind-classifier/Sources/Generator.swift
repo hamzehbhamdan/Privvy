@@ -38,6 +38,9 @@ struct Generator {
 
     /// The world's names and the app's own words. `phrases` (slot<TAB>phrase lines) adds the wording-only slots:
     /// period, span, window, prefix, suffix, and any extra forms of the others.
+    /// The app's own bill words and account short names in the pools (off with `--plain-pools`, to compare).
+    nonisolated(unsafe) static var richPools = true
+
     static func pools(_ ins: Insights, phrases: [String: [String]]) -> [String: [String]] {
         var p: [String: [String]] = [:]
         let year = DayRange(ins.today.adding(days: -364), ins.today)
@@ -48,9 +51,25 @@ struct Generator {
             + QueryParser.aliases.keys.sorted() + QuestionWords.categoryWords.map(\.word)
         let bills = ins.bills.filter { $0.isActive && $0.direction == .outflow }.map(\.merchant)
         p["bill"] = bills + bills.map { $0.lowercased() }
+        if richPools {
+            // The kinds of bill the app reads by name (QuestionWords.streamsNamed).
+            p["bill"]! += ["rent", "the rent", "landlord", "phone", "phone bill", "cell", "cell phone", "internet", "wifi",
+                           "internet bill", "electric", "electric bill", "electricity", "power bill", "gym", "gym membership",
+                           "water bill", "insurance"]
+        }
         let accounts = ins.ledger.accounts
         p["account"] = accounts.map(\.name) + accounts.map { $0.name.lowercased() }
             + Array(Set(accounts.compactMap(\.subtype))).sorted()
+        if richPools {
+            // Short names: the first word, and "<first word> card" for credit cards.
+            for a in accounts {
+                let first = a.name.split(separator: " ").first.map(String.init) ?? a.name
+                p["account"]! += [first, first.lowercased()]
+                if a.kind == .credit { p["account"]! += ["\(first) card", "the \(first.lowercased()) card"] }
+            }
+            p["account"]! += ["checking", "my checking", "savings", "my savings", "credit card", "my card", "retirement",
+                              "brokerage"]
+        }
         p["month"] = QuestionWords.monthNames + QuestionWords.monthShort
         p["amount"] = [25, 40, 50, 75, 100, 150, 200, 250, 300, 500, 750, 1000, 2000].flatMap { ["$\($0)", "\($0)"] }
         p["days"] = ["3", "5", "7", "10", "14", "21", "30", "45", "60", "90"]
