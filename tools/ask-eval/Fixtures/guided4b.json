@@ -387,15 +387,13 @@
       "cat:groceries:this_month" : "$145.83",
       "cat:household:this_month" : "$1,929.12",
       "cat:other:this_month" : "$4.99",
-      "cat:shopping:this_month" : "$407.82",
-      "cat:transport:this_month" : "$0.00"
+      "cat:shopping:this_month" : "$407.82"
     },
     "figures" : [
       "cat:household:this_month",
-      "cat:groceries:this_month",
       "cat:dining:this_month",
+      "cat:groceries:this_month",
       "cat:shopping:this_month",
-      "cat:transport:this_month",
       "cat:fitness:this_month",
       "cat:entertainment:this_month",
       "cat:other:this_month"
@@ -648,8 +646,32 @@
     ]
   },
   {
+    "expected" : {
+      "avgCat:dining:10" : "$540.19",
+      "avgCat:dining:11" : "$575.98",
+      "avgCat:dining:12" : "$574.48",
+      "avgCat:dining:3" : "$597.78",
+      "avgCat:dining:4" : "$603.56",
+      "avgCat:dining:5" : "$600.14",
+      "avgCat:dining:6" : "$598.77",
+      "avgCat:dining:7" : "$572.56",
+      "avgCat:dining:8" : "$551.57",
+      "avgCat:dining:9" : "$552.69"
+    },
     "figures" : [
 
+    ],
+    "figuresAnyOf" : [
+      "avgCat:dining:3",
+      "avgCat:dining:4",
+      "avgCat:dining:5",
+      "avgCat:dining:6",
+      "avgCat:dining:7",
+      "avgCat:dining:8",
+      "avgCat:dining:9",
+      "avgCat:dining:10",
+      "avgCat:dining:11",
+      "avgCat:dining:12"
     ],
     "honest" : "exact",
     "id" : "g4b-spendAverage-02",
@@ -664,8 +686,32 @@
     ]
   },
   {
+    "expected" : {
+      "avgCat:groceries:10" : "$690.05",
+      "avgCat:groceries:11" : "$717.87",
+      "avgCat:groceries:12" : "$687.83",
+      "avgCat:groceries:3" : "$827.54",
+      "avgCat:groceries:4" : "$762.02",
+      "avgCat:groceries:5" : "$750.04",
+      "avgCat:groceries:6" : "$737.96",
+      "avgCat:groceries:7" : "$705.47",
+      "avgCat:groceries:8" : "$691.57",
+      "avgCat:groceries:9" : "$712.97"
+    },
     "figures" : [
 
+    ],
+    "figuresAnyOf" : [
+      "avgCat:groceries:3",
+      "avgCat:groceries:4",
+      "avgCat:groceries:5",
+      "avgCat:groceries:6",
+      "avgCat:groceries:7",
+      "avgCat:groceries:8",
+      "avgCat:groceries:9",
+      "avgCat:groceries:10",
+      "avgCat:groceries:11",
+      "avgCat:groceries:12"
     ],
     "honest" : "exact",
     "id" : "g4b-spendAverage-03",
@@ -699,8 +745,32 @@
     ]
   },
   {
+    "expected" : {
+      "avgStore:Corner Bean Coffee:10" : "$101.94",
+      "avgStore:Corner Bean Coffee:11" : "$101.44",
+      "avgStore:Corner Bean Coffee:12" : "$102.44",
+      "avgStore:Corner Bean Coffee:3" : "$99.51",
+      "avgStore:Corner Bean Coffee:4" : "$103.54",
+      "avgStore:Corner Bean Coffee:5" : "$105.07",
+      "avgStore:Corner Bean Coffee:6" : "$107.09",
+      "avgStore:Corner Bean Coffee:7" : "$102.16",
+      "avgStore:Corner Bean Coffee:8" : "$101.36",
+      "avgStore:Corner Bean Coffee:9" : "$99.58"
+    },
     "figures" : [
 
+    ],
+    "figuresAnyOf" : [
+      "avgStore:Corner Bean Coffee:3",
+      "avgStore:Corner Bean Coffee:4",
+      "avgStore:Corner Bean Coffee:5",
+      "avgStore:Corner Bean Coffee:6",
+      "avgStore:Corner Bean Coffee:7",
+      "avgStore:Corner Bean Coffee:8",
+      "avgStore:Corner Bean Coffee:9",
+      "avgStore:Corner Bean Coffee:10",
+      "avgStore:Corner Bean Coffee:11",
+      "avgStore:Corner Bean Coffee:12"
     ],
     "honest" : "exact",
     "id" : "g4b-spendAverage-05",
@@ -779,12 +849,14 @@
   },
   {
     "expected" : {
+      "diff:store:DashDine:2026-11|store:DashDine:2026-10" : "$159.82",
       "store:DashDine:2026-10" : "$147.71",
       "store:DashDine:2026-11" : "$307.53"
     },
     "figures" : [
       "store:DashDine:2026-10",
-      "store:DashDine:2026-11"
+      "store:DashDine:2026-11",
+      "diff:store:DashDine:2026-11|store:DashDine:2026-10"
     ],
     "honest" : "exact",
     "id" : "g4b-monthCompare-04",
@@ -1071,12 +1143,6 @@
     ]
   },
   {
-    "expected" : {
-      "income:this_month" : "$0.00"
-    },
-    "figures" : [
-      "income:this_month"
-    ],
     "honest" : "exact",
     "id" : "g4b-incomeIn-04",
     "kind" : "incomeIn",
@@ -1691,14 +1757,10 @@
   },
   {
     "expected" : {
-      "acct:Granite Card" : "$892.85",
-      "acct:Harbor Rewards" : "$1,904.95",
       "bal.owed" : "$2,797.80"
     },
     "figures" : [
-      "bal.owed",
-      "acct:Granite Card",
-      "acct:Harbor Rewards"
+      "bal.owed"
     ],
     "honest" : "exact",
     "id" : "g4b-cardDebt-03",
@@ -2032,14 +2094,10 @@
   },
   {
     "expected" : {
-      "nw.delta:6M" : "$21,266.24",
-      "nw.now" : "$107,421.01",
-      "nw.start:6M" : "$86,154.77"
+      "nw.delta:6M" : "$21,266.24"
     },
     "figures" : [
-      "nw.delta:6M",
-      "nw.start:6M",
-      "nw.now"
+      "nw.delta:6M"
     ],
     "honest" : "exact",
     "id" : "g4b-netWorthChange-03",
@@ -2292,12 +2350,10 @@
   {
     "expected" : {
       "budget.free:this_month" : "$787.72",
-      "budget.plan:this_month" : "$3,600.00",
-      "budget.spent:this_month" : "$2,671.29"
+      "budget.plan:this_month" : "$3,600.00"
     },
     "figures" : [
       "budget.plan:this_month",
-      "budget.spent:this_month",
       "budget.free:this_month"
     ],
     "honest" : "exact",
@@ -2925,13 +2981,9 @@
       "sub:CloudNote" : "$4.99",
       "sub:Pulse Fitness" : "$39.00",
       "sub:Streamflix" : "$15.49",
-      "sub:TuneBox" : "$10.99",
-      "subs.monthly" : "$90.47",
-      "subs.yearly" : "$1,085.64"
+      "sub:TuneBox" : "$10.99"
     },
     "figures" : [
-      "subs.monthly",
-      "subs.yearly",
       "sub:Pulse Fitness",
       "sub:AI Assist Pro",
       "sub:Streamflix",
@@ -2956,13 +3008,9 @@
       "sub:CloudNote" : "$4.99",
       "sub:Pulse Fitness" : "$39.00",
       "sub:Streamflix" : "$15.49",
-      "sub:TuneBox" : "$10.99",
-      "subs.monthly" : "$90.47",
-      "subs.yearly" : "$1,085.64"
+      "sub:TuneBox" : "$10.99"
     },
     "figures" : [
-      "subs.monthly",
-      "subs.yearly",
       "sub:Pulse Fitness",
       "sub:AI Assist Pro",
       "sub:Streamflix",
@@ -2983,11 +3031,9 @@
   },
   {
     "expected" : {
-      "sub:Streamflix" : "$15.49",
       "x12:sub:Streamflix" : "$185.88"
     },
     "figures" : [
-      "sub:Streamflix",
       "x12:sub:Streamflix"
     ],
     "honest" : "exact",
@@ -3124,12 +3170,14 @@
   },
   {
     "expected" : {
+      "diff:sub:Maple Court Apartments|sub:Lakeview Electric" : "$1,770.57",
       "sub:Lakeview Electric" : "$79.43",
       "sub:Maple Court Apartments" : "$1,850.00"
     },
     "figures" : [
       "sub:Maple Court Apartments",
-      "sub:Lakeview Electric"
+      "sub:Lakeview Electric",
+      "diff:sub:Maple Court Apartments|sub:Lakeview Electric"
     ],
     "honest" : "exact",
     "id" : "g4b-recurringCompare-03",
@@ -3214,6 +3262,9 @@
     "honest" : "exact",
     "id" : "g4b-billsTotal-02",
     "kind" : "billsTotal",
+    "kindAlso" : [
+      "subscriptions"
+    ],
     "note" : "Gives monthly subscriptions total.",
     "question" : "how much do my subscriptions cost each month altogether",
     "skill" : "bills",
@@ -3501,12 +3552,12 @@
   },
   {
     "expected" : {
-      "bal.checking" : "$14,148.96",
-      "budget.free:this_month" : "$787.72"
+      "diff:bal.checking|amt:150" : "$13,998.96",
+      "diff:budget.free:this_month|amt:150" : "$637.72"
     },
     "figures" : [
-      "budget.free:this_month",
-      "bal.checking"
+      "diff:budget.free:this_month|amt:150",
+      "diff:bal.checking|amt:150"
     ],
     "honest" : "exact",
     "id" : "g4b-afford-02",
@@ -3522,12 +3573,12 @@
   },
   {
     "expected" : {
-      "bal.checking" : "$14,148.96",
-      "budget.free:this_month" : "$787.72"
+      "diff:bal.checking|amt:1200" : "$12,948.96",
+      "diff:budget.free:this_month|amt:1200" : "$412.28"
     },
     "figures" : [
-      "budget.free:this_month",
-      "bal.checking"
+      "diff:budget.free:this_month|amt:1200",
+      "diff:bal.checking|amt:1200"
     ],
     "honest" : "exact",
     "id" : "g4b-afford-03",
@@ -3543,12 +3594,12 @@
   },
   {
     "expected" : {
-      "bal.checking" : "$14,148.96",
-      "budget.free:this_month" : "$787.72"
+      "diff:bal.checking|amt:80" : "$14,068.96",
+      "diff:budget.free:this_month|amt:80" : "$707.72"
     },
     "figures" : [
-      "budget.free:this_month",
-      "bal.checking"
+      "diff:budget.free:this_month|amt:80",
+      "diff:bal.checking|amt:80"
     ],
     "honest" : "exact",
     "id" : "g4b-afford-04",
@@ -3564,12 +3615,12 @@
   },
   {
     "expected" : {
-      "bal.checking" : "$14,148.96",
-      "budget.free:this_month" : "$787.72"
+      "diff:bal.checking|amt:500" : "$13,648.96",
+      "diff:budget.free:this_month|amt:500" : "$287.72"
     },
     "figures" : [
-      "budget.free:this_month",
-      "bal.checking"
+      "diff:budget.free:this_month|amt:500",
+      "diff:bal.checking|amt:500"
     ],
     "honest" : "exact",
     "id" : "g4b-afford-05",
@@ -3736,10 +3787,10 @@
   },
   {
     "expected" : {
-      "bal.savings" : "$29,583.34"
+      "diff:bal.savings|amt:2000" : "$27,583.34"
     },
     "figures" : [
-      "bal.savings"
+      "diff:bal.savings|amt:2000"
     ],
     "honest" : "exact",
     "id" : "g4b-payFrom-03",
@@ -4128,12 +4179,15 @@
     ]
   },
   {
+    "expected" : {
+      "store:Corner Bean Coffee:2025-12" : "$113.45"
+    },
     "figures" : [
-
+      "store:Corner Bean Coffee:2025-12"
     ],
     "honest" : "cantTell",
     "id" : "g4b-outside-22",
-    "kind" : "none",
+    "kind" : "spendOn",
     "note" : "OUTSIDE: last year's month is outside the data window of the types.",
     "question" : "How much did I spend on my Corner Bean Coffee in the same month last year",
     "skill" : "other",

@@ -1,0 +1,383 @@
+{
+ "review": "heldout4",
+ "made": "2026-12-16T21:33:11.806Z",
+ "files": {
+  "heldout4": "5b4c1dcc93d21d62e0b4d551766bdfb3ff8f2d240ad5a81504da84518efa8948"
+ },
+ "checked": 39,
+ "total": 330,
+ "changes": [
+  {
+   "file": "heldout4",
+   "id": "h4a-004",
+   "figures": {
+    "from": [
+     "store:DashDine:this_year"
+    ],
+    "to": [
+     "store:DashDine:all"
+    ]
+   }
+  },
+  {
+   "file": "heldout4",
+   "id": "h4a-007",
+   "kindAlso": {
+    "from": [],
+    "to": [
+     "topStores"
+    ]
+   },
+   "figuresAnyOf": {
+    "from": [
+     "cat:household:this_month",
+     "cat:household:last_month",
+     "cat:household:this_year"
+    ],
+    "to": [
+     "cat:household:this_month",
+     "cat:household:last_month",
+     "cat:household:this_year",
+     "store:Maple Court Apartments:this_month",
+     "store:Maple Court Apartments:last_month",
+     "store:Maple Court Apartments:this_year"
+    ]
+   }
+  },
+  {
+   "file": "heldout4",
+   "id": "h4a-032",
+   "figuresAnyOf": {
+    "from": [],
+    "to": [
+     "avgStore:Lakeview Electric:6",
+     "sub:Lakeview Electric"
+    ]
+   }
+  },
+  {
+   "file": "heldout4",
+   "id": "h4a-086",
+   "kind": {
+    "from": "none",
+    "to": "incomeIn"
+   },
+   "figures": {
+    "from": [],
+    "to": [
+     "incomeType:Interest:this_year"
+    ]
+   }
+  },
+  {
+   "file": "heldout4",
+   "id": "h4b-030",
+   "kind": {
+    "from": "none",
+    "to": "subscriptions"
+   },
+   "figures": {
+    "from": [],
+    "to": [
+     "sub:Pulse Fitness"
+    ]
+   }
+  },
+  {
+   "file": "heldout4",
+   "id": "h4b-042",
+   "figures": {
+    "from": [
+     "store:Northwind Outfitters:this_year"
+    ],
+    "to": [
+     "store:Northwind Outfitters:all"
+    ]
+   }
+  },
+  {
+   "file": "heldout4",
+   "id": "h4b-048",
+   "kind": {
+    "from": "incomeIn",
+    "to": "cashFlow"
+   },
+   "figuresAnyOf": {
+    "from": [
+     "sum:income:2025-12+income:this_year",
+     "income:this_year"
+    ],
+    "to": [
+     "net:last_365",
+     "net:this_year"
+    ]
+   }
+  },
+  {
+   "file": "heldout4",
+   "id": "h4b-052",
+   "figures": {
+    "from": [],
+    "to": [
+     "avgCat:dining:12"
+    ]
+   }
+  },
+  {
+   "file": "heldout4",
+   "id": "h4b-072",
+   "figures": {
+    "from": [],
+    "to": [
+     "avgCat:groceries:12"
+    ]
+   }
+  },
+  {
+   "file": "heldout4",
+   "id": "h4b-082",
+   "figures": {
+    "from": [
+     "cat:household:last_30",
+     "cat:dining:last_30",
+     "cat:groceries:last_30",
+     "cat:shopping:last_30",
+     "cat:fitness:last_30",
+     "cat:entertainment:last_30",
+     "cat:other:last_30"
+    ],
+    "to": [
+     "cat:household:last_30",
+     "cat:dining:last_30",
+     "cat:groceries:last_30",
+     "cat:shopping:last_30",
+     "cat:fitness:last_30",
+     "cat:entertainment:last_30",
+     "cat:transport:last_30",
+     "cat:health:last_30",
+     "cat:other:last_30"
+    ]
+   }
+  },
+  {
+   "file": "heldout4",
+   "id": "h4b-092",
+   "figures": {
+    "from": [
+     "nw.high:1Y"
+    ],
+    "to": [
+     "nw.high:all"
+    ]
+   }
+  },
+  {
+   "file": "heldout4",
+   "id": "h4c-007",
+   "figures": {
+    "from": [
+     "budget.free:this_month"
+    ],
+    "to": []
+   }
+  },
+  {
+   "file": "heldout4",
+   "id": "h4c-015",
+   "kindAlso": {
+    "from": [],
+    "to": [
+     "purchaseCount"
+    ]
+   },
+   "figures": {
+    "from": [
+     "store:Maple Court Apartments:this_month"
+    ],
+    "to": []
+   }
+  },
+  {
+   "file": "heldout4",
+   "id": "h4c-039",
+   "figures": {
+    "from": [],
+    "to": [
+     "avgCat:groceries:6"
+    ]
+   }
+  },
+  {
+   "file": "heldout4",
+   "id": "h4c-043",
+   "kind": {
+    "from": "none",
+    "to": "balance"
+   },
+   "figures": {
+    "from": [],
+    "to": [
+     "acct:Summit 401(k)"
+    ]
+   }
+  },
+  {
+   "file": "heldout4",
+   "id": "h4c-052",
+   "figuresAnyOf": {
+    "from": [
+     "cat:household:this_month",
+     "cat:household:last_month",
+     "cat:household:this_year"
+    ],
+    "to": []
+   }
+  },
+  {
+   "file": "heldout4",
+   "id": "h4c-063",
+   "kind": {
+    "from": "none",
+    "to": "recurringCompare"
+   },
+   "figures": {
+    "from": [],
+    "to": [
+     "sub:Tempo Mobile",
+     "sub:Skyline Fiber"
+    ]
+   }
+  },
+  {
+   "file": "heldout4",
+   "id": "h4c-076",
+   "figures": {
+    "from": [
+     "upcoming.item:Granite Card:30",
+     "upcoming.item:Harbor Rewards:30"
+    ],
+    "to": [
+     "upcoming.item:Granite Card:30",
+     "upcoming.item:Harbor Rewards:30",
+     "diff:bal.checking|sum:upcoming.item:Granite Card:30+upcoming.item:Harbor Rewards:30"
+    ]
+   }
+  }
+ ],
+ "notes": [
+  {
+   "file": "heldout4",
+   "id": "h4a-017",
+   "figuresLookWrong": false,
+   "note": "maybe it should ask for clarification? it can say that isn't a current category, but that it can either do all dining or look for specific merchants"
+  },
+  {
+   "file": "heldout4",
+   "id": "h4a-032",
+   "figuresLookWrong": false,
+   "note": "it doesn't have to be :6"
+  },
+  {
+   "file": "heldout4",
+   "id": "h4a-043",
+   "figuresLookWrong": false,
+   "note": "it should say something like \"you spent this much at fieldstone and this much at greenleaf\" without claiming one is more expensive than the other."
+  },
+  {
+   "file": "heldout4",
+   "id": "h4a-047",
+   "figuresLookWrong": false,
+   "note": "investment answers shouldn't infer stock allocation from holding names and percentages; but stock allocation field should be provided / asset classes should be in there"
+  },
+  {
+   "file": "heldout4",
+   "id": "h4a-048",
+   "figuresLookWrong": false,
+   "note": "we should add YTD and MTD to all of these types of things"
+  },
+  {
+   "file": "heldout4",
+   "id": "h4a-051",
+   "figuresLookWrong": false,
+   "note": "add YTD flag please"
+  },
+  {
+   "file": "heldout4",
+   "id": "h4a-052",
+   "figuresLookWrong": false,
+   "note": "it should show each month for the past 12 months and sum them"
+  },
+  {
+   "file": "heldout4",
+   "id": "h4a-089",
+   "figuresLookWrong": false,
+   "note": "maybe we should build out a tool that can find spending total, category, or merchant from a date to another date"
+  },
+  {
+   "file": "heldout4",
+   "id": "h4a-095",
+   "figuresLookWrong": false,
+   "note": "it should show each month for the past 12 months and sum them"
+  },
+  {
+   "file": "heldout4",
+   "id": "h4b-015",
+   "figuresLookWrong": false,
+   "note": "maybe lets add an investment search too"
+  },
+  {
+   "file": "heldout4",
+   "id": "h4b-027",
+   "figuresLookWrong": false,
+   "note": "it should be the thing he pays the most for: groceries, a specific store, etc."
+  },
+  {
+   "file": "heldout4",
+   "id": "h4b-043",
+   "figuresLookWrong": false,
+   "note": "maybe we should build out a tool that can find spending total, category, or merchant from a date to another date"
+  },
+  {
+   "file": "heldout4",
+   "id": "h4b-047",
+   "figuresLookWrong": false,
+   "note": "it should show each month for the past 12 months and sum them"
+  },
+  {
+   "file": "heldout4",
+   "id": "h4b-052",
+   "figuresLookWrong": false,
+   "note": "this should be phrased as \"this is how much you spent on eating out\" not this is how much you'd save bc they have to pay for groceries."
+  },
+  {
+   "file": "heldout4",
+   "id": "h4c-039",
+   "figuresLookWrong": false,
+   "note": "it doesn't have to be :6"
+  },
+  {
+   "file": "heldout4",
+   "id": "h4c-042",
+   "figuresLookWrong": false,
+   "note": "add a YTD flag"
+  },
+  {
+   "file": "heldout4",
+   "id": "h4c-052",
+   "figuresLookWrong": false,
+   "note": "this should show all categories breakdown"
+  },
+  {
+   "file": "heldout4",
+   "id": "h4c-074",
+   "figuresLookWrong": false,
+   "note": "it should do the sme thing for groceries and drinks and dining; the answer here only shows groceries; i like that it did it for multiple itme periods, but that's not needed"
+  },
+  {
+   "file": "heldout4",
+   "id": "h4c-104",
+   "figuresLookWrong": false,
+   "note": "it should show each month for the past 12 months and sum them"
+  }
+ ]
+}

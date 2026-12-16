@@ -1,0 +1,898 @@
+{
+ "review": "guided4",
+ "made": "2026-12-16T21:56:19.161Z",
+ "files": {
+  "guided4a": "a42a09cb30882d7ee205b3b91ac1170b3f2a8d097790ef9a992d4b87d488baab",
+  "guided4b": "8de581bd03006aa2025e8edb924b9f932a8d5f89abfe4e5552c3adf36a31a16c",
+  "guided4c": "a4e84f3272a86ad75af93247a01a68071fa9f883b3784d088a24c8cdfd1b4b80"
+ },
+ "checked": 60,
+ "total": 630,
+ "changes": [
+  {
+   "file": "guided4a",
+   "id": "g4a-monthRank-04",
+   "figures": {
+    "from": [
+     "total:2026-09",
+     "total:2026-02"
+    ],
+    "to": [
+     "total:2026-09",
+     "total:2026-01",
+     "total:2026-11",
+     "total:2026-06",
+     "total:2026-08",
+     "total:2026-07",
+     "total:2026-03",
+     "total:2026-10",
+     "total:2026-05",
+     "total:2026-04",
+     "total:2026-02"
+    ]
+   }
+  },
+  {
+   "file": "guided4a",
+   "id": "g4a-incomeAverage-03",
+   "figuresAnyOf": {
+    "from": [
+     "avgIncome:3",
+     "avgIncome:6",
+     "avgIncome:12"
+    ],
+    "to": []
+   }
+  },
+  {
+   "file": "guided4a",
+   "id": "g4a-cardDebt-04",
+   "figures": {
+    "from": [
+     "bal.owed",
+     "acct:Granite Card",
+     "acct:Harbor Rewards"
+    ],
+    "to": [
+     "bal.owed"
+    ]
+   }
+  },
+  {
+   "file": "guided4a",
+   "id": "g4a-balanceCompare-05",
+   "figures": {
+    "from": [
+     "acct:Everyday Checking",
+     "acct:Rainy Day Savings"
+    ],
+    "to": [
+     "diff:bal.savings|bal.checking"
+    ]
+   }
+  },
+  {
+   "file": "guided4a",
+   "id": "g4a-netWorthChange-02",
+   "figures": {
+    "from": [
+     "nw.delta:1M"
+    ],
+    "to": []
+   }
+  },
+  {
+   "file": "guided4a",
+   "id": "g4a-netWorthChange-03",
+   "figures": {
+    "from": [
+     "nw.delta:6M",
+     "nw.start:6M"
+    ],
+    "to": [
+     "nw.start:6M",
+     "nw.now",
+     "nw.delta:6M"
+    ]
+   }
+  },
+  {
+   "file": "guided4a",
+   "id": "g4a-budgetCategory-04",
+   "figures": {
+    "from": [
+     "budget.cat.target:entertainment:this_month",
+     "budget.cat.spent:entertainment:this_month"
+    ],
+    "to": [
+     "diff:budget.cat.target:entertainment:this_month|budget.cat.spent:entertainment:this_month"
+    ]
+   }
+  },
+  {
+   "file": "guided4a",
+   "id": "g4a-upcoming-04",
+   "figures": {
+    "from": [
+     "upcoming:15"
+    ],
+    "to": [
+     "upcoming.item:Skyline Fiber:15",
+     "upcoming.item:AI Assist Pro:15",
+     "upcoming.item:Tempo Mobile:15",
+     "upcoming.item:TuneBox:15"
+    ]
+   }
+  },
+  {
+   "file": "guided4a",
+   "id": "g4a-afford-05",
+   "figures": {
+    "from": [
+     "budget.free:this_month",
+     "bal.checking"
+    ],
+    "to": [
+     "diff:budget.free:this_month|amt:800"
+    ]
+   }
+  },
+  {
+   "file": "guided4a",
+   "id": "g4a-runway-01",
+   "figures": {
+    "from": [],
+    "to": [
+     "bal.savings",
+     "bal.cashAndSavings",
+     "cashflow.avgSpent:6"
+    ]
+   },
+   "figuresAnyOf": {
+    "from": [
+     "bal.savings",
+     "bal.cashAndSavings"
+    ],
+    "to": []
+   }
+  },
+  {
+   "file": "guided4a",
+   "id": "g4a-payFrom-03",
+   "figures": {
+    "from": [
+     "diff:acct:Rainy Day Savings|upcoming.item:Harbor Rewards:30"
+    ],
+    "to": [
+     "upcoming.item:Harbor Rewards:30",
+     "diff:acct:Rainy Day Savings|upcoming.item:Harbor Rewards:30"
+    ]
+   }
+  },
+  {
+   "file": "guided4a",
+   "id": "g4a-outside-25",
+   "kind": {
+    "from": "none",
+    "to": "runway"
+   },
+   "figures": {
+    "from": [],
+    "to": [
+     "bal.savings",
+     "bal.cashAndSavings",
+     "cashflow.avgSpent:6"
+    ]
+   }
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-spendByCategory-04",
+   "figures": {
+    "from": [
+     "cat:household:this_month",
+     "cat:groceries:this_month",
+     "cat:dining:this_month",
+     "cat:shopping:this_month",
+     "cat:transport:this_month",
+     "cat:fitness:this_month",
+     "cat:entertainment:this_month",
+     "cat:other:this_month"
+    ],
+    "to": [
+     "cat:household:this_month",
+     "cat:dining:this_month",
+     "cat:groceries:this_month",
+     "cat:shopping:this_month",
+     "cat:fitness:this_month",
+     "cat:entertainment:this_month",
+     "cat:transport:this_month",
+     "cat:health:this_month",
+     "cat:other:this_month"
+    ]
+   }
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-spendAverage-02",
+   "figuresAnyOf": {
+    "from": [],
+    "to": [
+     "avgCat:dining:3",
+     "avgCat:dining:6",
+     "avgCat:dining:12"
+    ]
+   }
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-spendAverage-03",
+   "figuresAnyOf": {
+    "from": [],
+    "to": [
+     "avgCat:groceries:3",
+     "avgCat:groceries:6",
+     "avgCat:groceries:12"
+    ]
+   }
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-spendAverage-05",
+   "figuresAnyOf": {
+    "from": [],
+    "to": [
+     "avgStore:Corner Bean Coffee:3",
+     "avgStore:Corner Bean Coffee:6",
+     "avgStore:Corner Bean Coffee:12"
+    ]
+   }
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-monthCompare-04",
+   "figures": {
+    "from": [
+     "store:DashDine:2026-10",
+     "store:DashDine:2026-11"
+    ],
+    "to": [
+     "store:DashDine:2026-10",
+     "store:DashDine:2026-11",
+     "diff:store:DashDine:2026-11|store:DashDine:2026-10"
+    ]
+   }
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-incomeIn-04",
+   "figures": {
+    "from": [
+     "income:this_month"
+    ],
+    "to": []
+   }
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-cardDebt-03",
+   "figures": {
+    "from": [
+     "bal.owed",
+     "acct:Granite Card",
+     "acct:Harbor Rewards"
+    ],
+    "to": [
+     "bal.owed"
+    ]
+   }
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-netWorthChange-03",
+   "figures": {
+    "from": [
+     "nw.delta:6M",
+     "nw.start:6M",
+     "nw.now"
+    ],
+    "to": [
+     "nw.delta:6M"
+    ]
+   }
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-budgetLeft-01",
+   "figures": {
+    "from": [
+     "budget.plan:this_month",
+     "budget.spent:this_month",
+     "budget.free:this_month"
+    ],
+    "to": [
+     "budget.plan:this_month",
+     "budget.free:this_month"
+    ]
+   }
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-subscriptions-01",
+   "figures": {
+    "from": [
+     "subs.monthly",
+     "subs.yearly",
+     "sub:Pulse Fitness",
+     "sub:AI Assist Pro",
+     "sub:Streamflix",
+     "sub:TuneBox",
+     "sub:CloudNote"
+    ],
+    "to": [
+     "subs.monthly",
+     "sub:Pulse Fitness",
+     "sub:AI Assist Pro",
+     "sub:Streamflix",
+     "sub:TuneBox",
+     "sub:CloudNote"
+    ]
+   }
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-subscriptions-04",
+   "figures": {
+    "from": [
+     "subs.monthly",
+     "subs.yearly",
+     "sub:Pulse Fitness",
+     "sub:AI Assist Pro",
+     "sub:Streamflix",
+     "sub:TuneBox",
+     "sub:CloudNote"
+    ],
+    "to": [
+     "sub:Pulse Fitness",
+     "sub:AI Assist Pro",
+     "sub:Streamflix",
+     "sub:TuneBox",
+     "sub:CloudNote"
+    ]
+   }
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-subscriptions-05",
+   "figures": {
+    "from": [
+     "subs.monthly",
+     "subs.yearly",
+     "sub:Pulse Fitness",
+     "sub:AI Assist Pro",
+     "sub:Streamflix",
+     "sub:TuneBox",
+     "sub:CloudNote"
+    ],
+    "to": [
+     "sub:Pulse Fitness",
+     "sub:AI Assist Pro",
+     "sub:Streamflix",
+     "sub:TuneBox",
+     "sub:CloudNote"
+    ]
+   }
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-recurringOne-01",
+   "figures": {
+    "from": [
+     "sub:Streamflix",
+     "x12:sub:Streamflix"
+    ],
+    "to": [
+     "x12:sub:Streamflix"
+    ]
+   }
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-recurringCompare-03",
+   "figures": {
+    "from": [
+     "sub:Maple Court Apartments",
+     "sub:Lakeview Electric"
+    ],
+    "to": [
+     "sub:Maple Court Apartments",
+     "sub:Lakeview Electric",
+     "diff:sub:Maple Court Apartments|sub:Lakeview Electric"
+    ]
+   }
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-billsTotal-02",
+   "kindAlso": {
+    "from": [],
+    "to": [
+     "subscriptions"
+    ]
+   }
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-afford-02",
+   "figures": {
+    "from": [
+     "budget.free:this_month",
+     "bal.checking"
+    ],
+    "to": [
+     "diff:budget.free:this_month|amt:150",
+     "diff:bal.checking|amt:150"
+    ]
+   }
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-afford-03",
+   "figures": {
+    "from": [
+     "budget.free:this_month",
+     "bal.checking"
+    ],
+    "to": [
+     "diff:budget.free:this_month|amt:1200",
+     "diff:bal.checking|amt:1200"
+    ]
+   }
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-afford-04",
+   "figures": {
+    "from": [
+     "budget.free:this_month",
+     "bal.checking"
+    ],
+    "to": [
+     "diff:budget.free:this_month|amt:80",
+     "diff:bal.checking|amt:80"
+    ]
+   }
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-afford-05",
+   "figures": {
+    "from": [
+     "budget.free:this_month",
+     "bal.checking"
+    ],
+    "to": [
+     "diff:budget.free:this_month|amt:500",
+     "diff:bal.checking|amt:500"
+    ]
+   }
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-payFrom-03",
+   "figures": {
+    "from": [
+     "bal.savings"
+    ],
+    "to": [
+     "diff:bal.savings|amt:2000"
+    ]
+   }
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-outside-22",
+   "kind": {
+    "from": "none",
+    "to": "spendOn"
+   },
+   "figures": {
+    "from": [],
+    "to": [
+     "store:Corner Bean Coffee:2025-12"
+    ]
+   }
+  },
+  {
+   "file": "guided4c",
+   "id": "g4c-spendCompare-02",
+   "figures": {
+    "from": [
+     "store:Greenleaf Market:last_month",
+     "store:Fieldstone Foods:last_month"
+    ],
+    "to": [
+     "store:Greenleaf Market:last_month",
+     "store:Fieldstone Foods:last_month",
+     "diff:store:Fieldstone Foods:last_month|store:Greenleaf Market:last_month"
+    ]
+   }
+  },
+  {
+   "file": "guided4c",
+   "id": "g4c-spendAverage-03",
+   "figures": {
+    "from": [],
+    "to": [
+     "avgCat:groceries:6"
+    ]
+   }
+  },
+  {
+   "file": "guided4c",
+   "id": "g4c-spendAverage-05",
+   "figures": {
+    "from": [],
+    "to": [
+     "avgStore:Corner Bean Coffee:6"
+    ]
+   }
+  },
+  {
+   "file": "guided4c",
+   "id": "g4c-incomeIn-05",
+   "figures": {
+    "from": [
+     "income:this_month"
+    ],
+    "to": []
+   }
+  },
+  {
+   "file": "guided4c",
+   "id": "g4c-incomeAverage-01",
+   "figures": {
+    "from": [
+     "avgIncome:6"
+    ],
+    "to": [
+     "avgIncome:6",
+     "income:2026-06",
+     "income:2026-07",
+     "income:2026-08",
+     "income:2026-09",
+     "income:2026-10",
+     "income:2026-11"
+    ]
+   }
+  },
+  {
+   "file": "guided4c",
+   "id": "g4c-incomeAverage-03",
+   "figures": {
+    "from": [
+     "avgIncome:3"
+    ],
+    "to": [
+     "avgIncome:3",
+     "income:2026-09",
+     "income:2026-10",
+     "income:2026-11"
+    ]
+   }
+  },
+  {
+   "file": "guided4c",
+   "id": "g4c-cardDebt-02",
+   "figures": {
+    "from": [
+     "bal.owed",
+     "acct:Granite Card",
+     "acct:Harbor Rewards"
+    ],
+    "to": [
+     "acct:Granite Card",
+     "acct:Harbor Rewards"
+    ]
+   }
+  },
+  {
+   "file": "guided4c",
+   "id": "g4c-netWorth-04",
+   "figures": {
+    "from": [
+     "nw.now",
+     "bal.checking",
+     "bal.savings",
+     "bal.investments",
+     "bal.owed"
+    ],
+    "to": [
+     "nw.now"
+    ]
+   }
+  },
+  {
+   "file": "guided4c",
+   "id": "g4c-netWorthChange-01",
+   "figures": {
+    "from": [
+     "nw.delta:1Y",
+     "nw.start:1Y",
+     "nw.now"
+    ],
+    "to": [
+     "nw.delta:1Y"
+    ]
+   }
+  },
+  {
+   "file": "guided4c",
+   "id": "g4c-netWorthChange-04",
+   "figures": {
+    "from": [
+     "nw.delta:3M",
+     "nw.now"
+    ],
+    "to": [
+     "nw.delta:3M"
+    ]
+   }
+  },
+  {
+   "file": "guided4c",
+   "id": "g4c-netWorthChange-05",
+   "figures": {
+    "from": [
+     "nw.delta:1W",
+     "nw.now"
+    ],
+    "to": [
+     "nw.delta:1W"
+    ]
+   }
+  },
+  {
+   "file": "guided4c",
+   "id": "g4c-budgetProjection-04",
+   "figures": {
+    "from": [
+     "budget.projected:this_month"
+    ],
+    "to": [
+     "diff:budget.projected:this_month|budget.spent:this_month"
+    ]
+   }
+  },
+  {
+   "file": "guided4c",
+   "id": "g4c-subscriptions-02",
+   "figures": {
+    "from": [
+     "sub:Pulse Fitness",
+     "sub:AI Assist Pro",
+     "sub:Streamflix",
+     "sub:TuneBox",
+     "sub:CloudNote",
+     "subs.monthly"
+    ],
+    "to": [
+     "sub:Pulse Fitness",
+     "sub:AI Assist Pro",
+     "sub:Streamflix",
+     "sub:TuneBox",
+     "sub:CloudNote"
+    ]
+   }
+  },
+  {
+   "file": "guided4c",
+   "id": "g4c-subscriptions-05",
+   "figures": {
+    "from": [
+     "sub:Pulse Fitness",
+     "sub:AI Assist Pro",
+     "sub:Streamflix",
+     "sub:TuneBox",
+     "sub:CloudNote",
+     "subs.monthly",
+     "subs.yearly"
+    ],
+    "to": [
+     "subs.monthly",
+     "subs.yearly"
+    ]
+   }
+  },
+  {
+   "file": "guided4c",
+   "id": "g4c-afford-02",
+   "figures": {
+    "from": [
+     "budget.free:this_month",
+     "bal.checking"
+    ],
+    "to": [
+     "diff:budget.free:this_month|amt:1200",
+     "diff:bal.checking|amt:1200"
+    ]
+   }
+  },
+  {
+   "file": "guided4c",
+   "id": "g4c-payFrom-03",
+   "figures": {
+    "from": [],
+    "to": [
+     "diff:acct:Rainy Day Savings|amt:500"
+    ]
+   }
+  },
+  {
+   "file": "guided4c",
+   "id": "g4c-outside-11",
+   "kind": {
+    "from": "none",
+    "to": "subscriptions"
+   },
+   "figures": {
+    "from": [],
+    "to": [
+     "sub:Pulse Fitness"
+    ]
+   }
+  }
+ ],
+ "notes": [
+  {
+   "file": "guided4a",
+   "id": "g4a-spendAverage-05",
+   "figuresLookWrong": false,
+   "note": "if anything this should be net monthly average past year, not spending"
+  },
+  {
+   "file": "guided4a",
+   "id": "g4a-monthCompare-04",
+   "figuresLookWrong": false,
+   "note": "should be diff of net this month vs last month or networth"
+  },
+  {
+   "file": "guided4a",
+   "id": "g4a-incomeAverage-03",
+   "figuresLookWrong": false,
+   "note": "well if the only way to see this is to see if the three averages differ then that should be done; a better way to do it is to show the income over the past several months."
+  },
+  {
+   "file": "guided4a",
+   "id": "g4a-netWorthChange-01",
+   "figuresLookWrong": false,
+   "note": "add mtd and ytd as options and it should use that"
+  },
+  {
+   "file": "guided4a",
+   "id": "g4a-netWorthChange-02",
+   "figuresLookWrong": false,
+   "note": "we should add mtd and ytd as an option"
+  },
+  {
+   "file": "guided4a",
+   "id": "g4a-netWorthHigh-03",
+   "figuresLookWrong": false,
+   "note": "add dates support and use those"
+  },
+  {
+   "file": "guided4a",
+   "id": "g4a-netWorthHigh-05",
+   "figuresLookWrong": false,
+   "note": "we should add ytd and use that"
+  },
+  {
+   "file": "guided4a",
+   "id": "g4a-investments-02",
+   "figuresLookWrong": false,
+   "note": "add mtd and ytd, use mtd; also showing change30 isn't too bad bc investments tend to want the most recent x view, but adding mtd helps as an option"
+  },
+  {
+   "file": "guided4a",
+   "id": "g4a-investments-05",
+   "figuresLookWrong": false,
+   "note": "add mtd and ytd, use mtd; also showing change30 isn't too bad bc investments tend to want the most recent x view, but adding mtd helps as an option"
+  },
+  {
+   "file": "guided4a",
+   "id": "g4a-outside-25",
+   "figuresLookWrong": false,
+   "note": "this should be phrased / clear that this assumes no income"
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-spendAverage-02",
+   "figuresLookWrong": false,
+   "note": "yes but any average from 3-12 months should work, not just 3, 6, or 12"
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-spendAverage-03",
+   "figuresLookWrong": false,
+   "note": "yes but any average from 3-12 months should work, not just 3, 6, or 12; if these are all thats available then just keep those options"
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-spendAverage-05",
+   "figuresLookWrong": false,
+   "note": "yes but any average from 3-12 months should work, not just 3, 6, or 12"
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-bigPurchases-02",
+   "figuresLookWrong": false,
+   "note": "as long as it shows all of the purchases thats okay, either option would work"
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-bigPurchases-04",
+   "figuresLookWrong": false,
+   "note": "as long as it shows all of the purchases thats okay, either option would work"
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-netWorthChange-03",
+   "figuresLookWrong": false,
+   "note": "better to show both start and end, not required"
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-subscriptions-01",
+   "figuresLookWrong": false,
+   "note": "we need to handle yearly ones too, so include subs.yearly too"
+  },
+  {
+   "file": "guided4c",
+   "id": "g4c-spendAverage-03",
+   "figuresLookWrong": false,
+   "note": "yes but any average from 3-12 months should work, not just 3, 6, or 12"
+  },
+  {
+   "file": "guided4c",
+   "id": "g4c-spendAverage-05",
+   "figuresLookWrong": false,
+   "note": "yes but any average from 3-12 months should work, not just 3, 6, or 12"
+  },
+  {
+   "file": "guided4c",
+   "id": "g4c-incomeAverage-01",
+   "figuresLookWrong": false,
+   "note": "it would be okay if every month wasn't given, but it would be better that it does"
+  },
+  {
+   "file": "guided4c",
+   "id": "g4c-netWorth-04",
+   "figuresLookWrong": false,
+   "note": "a breakdown would be better, but only nw.now is required."
+  },
+  {
+   "file": "guided4c",
+   "id": "g4c-netWorthChange-01",
+   "figuresLookWrong": false,
+   "note": "better to show both start and end, not required"
+  },
+  {
+   "file": "guided4c",
+   "id": "g4c-netWorthChange-04",
+   "figuresLookWrong": false,
+   "note": "better to show both start and end, not required"
+  },
+  {
+   "file": "guided4c",
+   "id": "g4c-netWorthChange-05",
+   "figuresLookWrong": false,
+   "note": "better to show both start and end, not required"
+  },
+  {
+   "file": "guided4c",
+   "id": "g4c-subscriptions-05",
+   "figuresLookWrong": false,
+   "note": "the breakdown into all would be better but not needed"
+  }
+ ]
+}

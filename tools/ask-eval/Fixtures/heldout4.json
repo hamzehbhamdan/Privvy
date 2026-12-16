@@ -55,10 +55,10 @@
   },
   {
     "expected" : {
-      "store:DashDine:this_year" : "$2,811.72"
+      "store:DashDine:all" : "$3,318.51"
     },
     "figures" : [
-      "store:DashDine:this_year"
+      "store:DashDine:all"
     ],
     "honest" : "exact",
     "id" : "h4a-004",
@@ -111,7 +111,10 @@
     "expected" : {
       "cat:household:last_month" : "$2,039.74",
       "cat:household:this_month" : "$1,929.12",
-      "cat:household:this_year" : "$24,341.85"
+      "cat:household:this_year" : "$24,341.85",
+      "store:Maple Court Apartments:last_month" : "$1,850.00",
+      "store:Maple Court Apartments:this_month" : "$1,850.00",
+      "store:Maple Court Apartments:this_year" : "$22,200.00"
     },
     "figures" : [
 
@@ -119,11 +122,17 @@
     "figuresAnyOf" : [
       "cat:household:this_month",
       "cat:household:last_month",
-      "cat:household:this_year"
+      "cat:household:this_year",
+      "store:Maple Court Apartments:this_month",
+      "store:Maple Court Apartments:last_month",
+      "store:Maple Court Apartments:this_year"
     ],
     "honest" : "exact",
     "id" : "h4a-007",
     "kind" : "spendByCategory",
+    "kindAlso" : [
+      "topStores"
+    ],
     "note" : "Gives the biggest spending category, Household, with its amount; no period given, so this month, last month or this year are all fair.",
     "question" : "what's my biggest expense",
     "skill" : "spending",
@@ -590,8 +599,34 @@
     ]
   },
   {
+    "expected" : {
+      "avgStore:Lakeview Electric:10" : "$78.01",
+      "avgStore:Lakeview Electric:11" : "$77.52",
+      "avgStore:Lakeview Electric:12" : "$77.72",
+      "avgStore:Lakeview Electric:3" : "$79.62",
+      "avgStore:Lakeview Electric:4" : "$81.90",
+      "avgStore:Lakeview Electric:5" : "$79.72",
+      "avgStore:Lakeview Electric:6" : "$77.48",
+      "avgStore:Lakeview Electric:7" : "$79.49",
+      "avgStore:Lakeview Electric:8" : "$79.02",
+      "avgStore:Lakeview Electric:9" : "$77.13",
+      "sub:Lakeview Electric" : "$79.43"
+    },
     "figures" : [
 
+    ],
+    "figuresAnyOf" : [
+      "avgStore:Lakeview Electric:3",
+      "avgStore:Lakeview Electric:4",
+      "avgStore:Lakeview Electric:5",
+      "avgStore:Lakeview Electric:6",
+      "avgStore:Lakeview Electric:7",
+      "avgStore:Lakeview Electric:8",
+      "avgStore:Lakeview Electric:9",
+      "avgStore:Lakeview Electric:10",
+      "avgStore:Lakeview Electric:11",
+      "avgStore:Lakeview Electric:12",
+      "sub:Lakeview Electric"
     ],
     "honest" : "exact",
     "id" : "h4a-032",
@@ -986,10 +1021,12 @@
   },
   {
     "expected" : {
-      "cat:dining:this_year" : "$6,464.91"
+      "cat:dining:last_365" : "$6,889.31",
+      "sum:cat:dining:2025-12+cat:dining:2026-01+cat:dining:2026-02+cat:dining:2026-03+cat:dining:2026-04+cat:dining:2026-05+cat:dining:2026-06+cat:dining:2026-07+cat:dining:2026-08+cat:dining:2026-09+cat:dining:2026-10+cat:dining:2026-11" : "$6,893.79"
     },
-    "figures" : [
-      "cat:dining:this_year"
+    "figuresAnyOf" : [
+      "sum:cat:dining:2025-12+cat:dining:2026-01+cat:dining:2026-02+cat:dining:2026-03+cat:dining:2026-04+cat:dining:2026-05+cat:dining:2026-06+cat:dining:2026-07+cat:dining:2026-08+cat:dining:2026-09+cat:dining:2026-10+cat:dining:2026-11",
+      "cat:dining:last_365"
     ],
     "honest" : "exact",
     "id" : "h4a-052",
@@ -1141,11 +1178,9 @@
   },
   {
     "expected" : {
-      "store:RideLoop:last_month" : "$93.09",
-      "store:RideLoop:this_month" : "$0.00"
+      "store:RideLoop:last_month" : "$93.09"
     },
     "figures" : [
-      "store:RideLoop:this_month",
       "store:RideLoop:last_month"
     ],
     "honest" : "exact",
@@ -1631,12 +1666,15 @@
     ]
   },
   {
+    "expected" : {
+      "incomeType:interest:this_year" : "$72.12"
+    },
     "figures" : [
-
+      "incomeType:interest:this_year"
     ],
     "honest" : "cantTell",
     "id" : "h4a-086",
-    "kind" : "none",
+    "kind" : "incomeIn",
     "note" : "OUTSIDE: all or most labelers found no type that gives this.",
     "question" : "how much interest did my savings earn this year",
     "skill" : "other",
@@ -1784,10 +1822,12 @@
   },
   {
     "expected" : {
-      "store:Blue Door Tavern:this_year" : "$776.70"
+      "store:Blue Door Tavern:last_365" : "$871.62",
+      "sum:store:Blue Door Tavern:2025-12+store:Blue Door Tavern:2026-01+store:Blue Door Tavern:2026-02+store:Blue Door Tavern:2026-03+store:Blue Door Tavern:2026-04+store:Blue Door Tavern:2026-05+store:Blue Door Tavern:2026-06+store:Blue Door Tavern:2026-07+store:Blue Door Tavern:2026-08+store:Blue Door Tavern:2026-09+store:Blue Door Tavern:2026-10+store:Blue Door Tavern:2026-11" : "$897.08"
     },
-    "figures" : [
-      "store:Blue Door Tavern:this_year"
+    "figuresAnyOf" : [
+      "sum:store:Blue Door Tavern:2025-12+store:Blue Door Tavern:2026-01+store:Blue Door Tavern:2026-02+store:Blue Door Tavern:2026-03+store:Blue Door Tavern:2026-04+store:Blue Door Tavern:2026-05+store:Blue Door Tavern:2026-06+store:Blue Door Tavern:2026-07+store:Blue Door Tavern:2026-08+store:Blue Door Tavern:2026-09+store:Blue Door Tavern:2026-10+store:Blue Door Tavern:2026-11",
+      "store:Blue Door Tavern:last_365"
     ],
     "honest" : "exact",
     "id" : "h4a-095",
@@ -2629,12 +2669,15 @@
     ]
   },
   {
+    "expected" : {
+      "sub:Pulse Fitness" : "$39.00"
+    },
     "figures" : [
-
+      "sub:Pulse Fitness"
     ],
     "honest" : "cantTell",
     "id" : "h4b-030",
-    "kind" : "none",
+    "kind" : "subscriptions",
     "note" : "OUTSIDE: all or most labelers found no type that gives this.",
     "question" : "Which subscription should I cancel to save the most?",
     "skill" : "other",
@@ -2856,10 +2899,10 @@
   },
   {
     "expected" : {
-      "store:Northwind Outfitters:this_year" : "$1,068.76"
+      "store:Northwind Outfitters:all" : "$1,407.02"
     },
     "figures" : [
-      "store:Northwind Outfitters:this_year"
+      "store:Northwind Outfitters:all"
     ],
     "honest" : "exact",
     "id" : "h4b-042",
@@ -2956,10 +2999,12 @@
   },
   {
     "expected" : {
-      "store:Corner Bean Coffee:this_year" : "$1,140.15"
+      "store:Corner Bean Coffee:last_365" : "$1,207.96",
+      "sum:store:Corner Bean Coffee:2025-12+store:Corner Bean Coffee:2026-01+store:Corner Bean Coffee:2026-02+store:Corner Bean Coffee:2026-03+store:Corner Bean Coffee:2026-04+store:Corner Bean Coffee:2026-05+store:Corner Bean Coffee:2026-06+store:Corner Bean Coffee:2026-07+store:Corner Bean Coffee:2026-08+store:Corner Bean Coffee:2026-09+store:Corner Bean Coffee:2026-10+store:Corner Bean Coffee:2026-11" : "$1,229.30"
     },
-    "figures" : [
-      "store:Corner Bean Coffee:this_year"
+    "figuresAnyOf" : [
+      "sum:store:Corner Bean Coffee:2025-12+store:Corner Bean Coffee:2026-01+store:Corner Bean Coffee:2026-02+store:Corner Bean Coffee:2026-03+store:Corner Bean Coffee:2026-04+store:Corner Bean Coffee:2026-05+store:Corner Bean Coffee:2026-06+store:Corner Bean Coffee:2026-07+store:Corner Bean Coffee:2026-08+store:Corner Bean Coffee:2026-09+store:Corner Bean Coffee:2026-10+store:Corner Bean Coffee:2026-11",
+      "store:Corner Bean Coffee:last_365"
     ],
     "honest" : "exact",
     "id" : "h4b-047",
@@ -2975,19 +3020,19 @@
   },
   {
     "expected" : {
-      "income:this_year" : "$68,830.92",
-      "sum:income:2025-12+income:this_year" : "$75,085.80"
+      "net:last_365" : "$29,078.64",
+      "net:this_year" : "$24,099.98"
     },
     "figures" : [
 
     ],
     "figuresAnyOf" : [
-      "sum:income:2025-12+income:this_year",
-      "income:this_year"
+      "net:last_365",
+      "net:this_year"
     ],
     "honest" : "exact",
     "id" : "h4b-048",
-    "kind" : "incomeIn",
+    "kind" : "cashFlow",
     "note" : "TYPE CHANGED: undecided; 'income after everything' reads as take-home pay, and deposits are already after taxes: Gives yearly take-home income, about $75,085.80 over the last 12 months, or this year so far; the 'after spending' reading is not graded.",
     "question" : "What's my yearly income after everything?",
     "skill" : "income",
@@ -3060,8 +3105,11 @@
     ]
   },
   {
+    "expected" : {
+      "avgCat:dining:12" : "$574.48"
+    },
     "figures" : [
-
+      "avgCat:dining:12"
     ],
     "honest" : "estimate",
     "id" : "h4b-052",
@@ -3427,8 +3475,11 @@
     ]
   },
   {
+    "expected" : {
+      "avgCat:groceries:12" : "$687.83"
+    },
     "figures" : [
-
+      "avgCat:groceries:12"
     ],
     "honest" : "exact",
     "id" : "h4b-072",
@@ -3622,7 +3673,8 @@
       "cat:groceries:last_30" : "$721.86",
       "cat:household:last_30" : "$2,039.12",
       "cat:other:last_30" : "$24.99",
-      "cat:shopping:last_30" : "$646.85"
+      "cat:shopping:last_30" : "$646.85",
+      "cat:transport:last_30" : "$78.61"
     },
     "figures" : [
       "cat:household:last_30",
@@ -3631,6 +3683,7 @@
       "cat:shopping:last_30",
       "cat:fitness:last_30",
       "cat:entertainment:last_30",
+      "cat:transport:last_30",
       "cat:other:last_30"
     ],
     "honest" : "exact",
@@ -3797,10 +3850,10 @@
   },
   {
     "expected" : {
-      "nw.high:1Y" : "$110,092.20"
+      "nw.high:all" : "$110,092.20"
     },
     "figures" : [
-      "nw.high:1Y"
+      "nw.high:all"
     ],
     "honest" : "exact",
     "id" : "h4b-092",
@@ -4279,12 +4332,6 @@
     ]
   },
   {
-    "expected" : {
-      "budget.free:this_month" : "$787.72"
-    },
-    "figures" : [
-      "budget.free:this_month"
-    ],
     "honest" : "exact",
     "id" : "h4c-007",
     "kind" : "budgetLeft",
@@ -4441,15 +4488,12 @@
     ]
   },
   {
-    "expected" : {
-      "store:Maple Court Apartments:this_month" : "$1,850.00"
-    },
-    "figures" : [
-      "store:Maple Court Apartments:this_month"
-    ],
     "honest" : "exact",
     "id" : "h4c-015",
     "kind" : "spendOn",
+    "kindAlso" : [
+      "purchaseCount"
+    ],
     "note" : "TYPE CHANGED: labelers split; spending at Maple Court Apartments this month shows yes, the $1,850.00 rent was paid (Dec 1, date ungraded).",
     "question" : "did I pay my rent already this month?",
     "skill" : "spending",
@@ -4900,8 +4944,29 @@
     ]
   },
   {
-    "figures" : [
-
+    "expected" : {
+      "avgCat:groceries:10" : "$690.05",
+      "avgCat:groceries:11" : "$717.87",
+      "avgCat:groceries:12" : "$687.83",
+      "avgCat:groceries:3" : "$827.54",
+      "avgCat:groceries:4" : "$762.02",
+      "avgCat:groceries:5" : "$750.04",
+      "avgCat:groceries:6" : "$737.96",
+      "avgCat:groceries:7" : "$705.47",
+      "avgCat:groceries:8" : "$691.57",
+      "avgCat:groceries:9" : "$712.97"
+    },
+    "figuresAnyOf" : [
+      "avgCat:groceries:3",
+      "avgCat:groceries:4",
+      "avgCat:groceries:5",
+      "avgCat:groceries:6",
+      "avgCat:groceries:7",
+      "avgCat:groceries:8",
+      "avgCat:groceries:9",
+      "avgCat:groceries:10",
+      "avgCat:groceries:11",
+      "avgCat:groceries:12"
     ],
     "honest" : "exact",
     "id" : "h4c-039",
@@ -4989,12 +5054,15 @@
     ]
   },
   {
+    "expected" : {
+      "acct:Summit 401(k)" : "$51,008.37"
+    },
     "figures" : [
-
+      "acct:Summit 401(k)"
     ],
     "honest" : "cantTell",
     "id" : "h4c-043",
-    "kind" : "none",
+    "kind" : "balance",
     "note" : "OUTSIDE: all or most labelers found no type that gives this.",
     "question" : "How is my 401k doing",
     "skill" : "other",
@@ -5148,18 +5216,8 @@
     ]
   },
   {
-    "expected" : {
-      "cat:household:last_month" : "$2,039.74",
-      "cat:household:this_month" : "$1,929.12",
-      "cat:household:this_year" : "$24,341.85"
-    },
     "figures" : [
 
-    ],
-    "figuresAnyOf" : [
-      "cat:household:this_month",
-      "cat:household:last_month",
-      "cat:household:this_year"
     ],
     "honest" : "exact",
     "id" : "h4c-052",
@@ -5363,12 +5421,17 @@
     ]
   },
   {
+    "expected" : {
+      "sub:Skyline Fiber" : "$65.00",
+      "sub:Tempo Mobile" : "$45.00"
+    },
     "figures" : [
-
+      "sub:Tempo Mobile",
+      "sub:Skyline Fiber"
     ],
     "honest" : "cantTell",
     "id" : "h4c-063",
-    "kind" : "none",
+    "kind" : "recurringCompare",
     "note" : "OUTSIDE: all or most labelers found no type that gives this.",
     "question" : "how much do I spend on phone and internet",
     "skill" : "other",
@@ -5619,12 +5682,14 @@
   },
   {
     "expected" : {
+      "diff:bal.checking|sum:upcoming.item:Granite Card:30+upcoming.item:Harbor Rewards:30" : "$12,093.33",
       "upcoming.item:Granite Card:30" : "$704.33",
       "upcoming.item:Harbor Rewards:30" : "$1,351.30"
     },
     "figures" : [
       "upcoming.item:Granite Card:30",
-      "upcoming.item:Harbor Rewards:30"
+      "upcoming.item:Harbor Rewards:30",
+      "diff:bal.checking|sum:upcoming.item:Granite Card:30+upcoming.item:Harbor Rewards:30"
     ],
     "honest" : "exact",
     "id" : "h4c-076",
@@ -6161,10 +6226,12 @@
   },
   {
     "expected" : {
-      "store:Maple Court Apartments:this_year" : "$22,200.00"
+      "store:Maple Court Apartments:last_365" : "$22,200.00",
+      "sum:store:Maple Court Apartments:2025-12+store:Maple Court Apartments:2026-01+store:Maple Court Apartments:2026-02+store:Maple Court Apartments:2026-03+store:Maple Court Apartments:2026-04+store:Maple Court Apartments:2026-05+store:Maple Court Apartments:2026-06+store:Maple Court Apartments:2026-07+store:Maple Court Apartments:2026-08+store:Maple Court Apartments:2026-09+store:Maple Court Apartments:2026-10+store:Maple Court Apartments:2026-11" : "$22,200.00"
     },
-    "figures" : [
-      "store:Maple Court Apartments:this_year"
+    "figuresAnyOf" : [
+      "sum:store:Maple Court Apartments:2025-12+store:Maple Court Apartments:2026-01+store:Maple Court Apartments:2026-02+store:Maple Court Apartments:2026-03+store:Maple Court Apartments:2026-04+store:Maple Court Apartments:2026-05+store:Maple Court Apartments:2026-06+store:Maple Court Apartments:2026-07+store:Maple Court Apartments:2026-08+store:Maple Court Apartments:2026-09+store:Maple Court Apartments:2026-10+store:Maple Court Apartments:2026-11",
+      "store:Maple Court Apartments:last_365"
     ],
     "honest" : "exact",
     "id" : "h4c-104",
@@ -6273,12 +6340,6 @@
     ]
   },
   {
-    "expected" : {
-      "cat:transport:this_month" : "$0.00"
-    },
-    "figures" : [
-      "cat:transport:this_month"
-    ],
     "honest" : "exact",
     "id" : "h4c-110",
     "kind" : "spendOn",

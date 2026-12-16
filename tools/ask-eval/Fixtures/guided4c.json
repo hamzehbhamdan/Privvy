@@ -212,12 +212,14 @@
   },
   {
     "expected" : {
+      "diff:store:Fieldstone Foods:last_month|store:Greenleaf Market:last_month" : "$152.18",
       "store:Fieldstone Foods:last_month" : "$535.93",
       "store:Greenleaf Market:last_month" : "$383.75"
     },
     "figures" : [
       "store:Greenleaf Market:last_month",
-      "store:Fieldstone Foods:last_month"
+      "store:Fieldstone Foods:last_month",
+      "diff:store:Fieldstone Foods:last_month|store:Greenleaf Market:last_month"
     ],
     "honest" : "exact",
     "id" : "g4c-spendCompare-02",
@@ -657,8 +659,29 @@
     ]
   },
   {
-    "figures" : [
-
+    "expected" : {
+      "avgCat:groceries:10" : "$690.05",
+      "avgCat:groceries:11" : "$717.87",
+      "avgCat:groceries:12" : "$687.83",
+      "avgCat:groceries:3" : "$827.54",
+      "avgCat:groceries:4" : "$762.02",
+      "avgCat:groceries:5" : "$750.04",
+      "avgCat:groceries:6" : "$737.96",
+      "avgCat:groceries:7" : "$705.47",
+      "avgCat:groceries:8" : "$691.57",
+      "avgCat:groceries:9" : "$712.97"
+    },
+    "figuresAnyOf" : [
+      "avgCat:groceries:3",
+      "avgCat:groceries:4",
+      "avgCat:groceries:5",
+      "avgCat:groceries:6",
+      "avgCat:groceries:7",
+      "avgCat:groceries:8",
+      "avgCat:groceries:9",
+      "avgCat:groceries:10",
+      "avgCat:groceries:11",
+      "avgCat:groceries:12"
     ],
     "honest" : "exact",
     "id" : "g4c-spendAverage-03",
@@ -692,8 +715,29 @@
     ]
   },
   {
-    "figures" : [
-
+    "expected" : {
+      "avgStore:Corner Bean Coffee:10" : "$101.94",
+      "avgStore:Corner Bean Coffee:11" : "$101.44",
+      "avgStore:Corner Bean Coffee:12" : "$102.44",
+      "avgStore:Corner Bean Coffee:3" : "$99.51",
+      "avgStore:Corner Bean Coffee:4" : "$103.54",
+      "avgStore:Corner Bean Coffee:5" : "$105.07",
+      "avgStore:Corner Bean Coffee:6" : "$107.09",
+      "avgStore:Corner Bean Coffee:7" : "$102.16",
+      "avgStore:Corner Bean Coffee:8" : "$101.36",
+      "avgStore:Corner Bean Coffee:9" : "$99.58"
+    },
+    "figuresAnyOf" : [
+      "avgStore:Corner Bean Coffee:3",
+      "avgStore:Corner Bean Coffee:4",
+      "avgStore:Corner Bean Coffee:5",
+      "avgStore:Corner Bean Coffee:6",
+      "avgStore:Corner Bean Coffee:7",
+      "avgStore:Corner Bean Coffee:8",
+      "avgStore:Corner Bean Coffee:9",
+      "avgStore:Corner Bean Coffee:10",
+      "avgStore:Corner Bean Coffee:11",
+      "avgStore:Corner Bean Coffee:12"
     ],
     "honest" : "exact",
     "id" : "g4c-spendAverage-05",
@@ -1083,12 +1127,6 @@
     ]
   },
   {
-    "expected" : {
-      "income:this_month" : "$0.00"
-    },
-    "figures" : [
-      "income:this_month"
-    ],
     "honest" : "exact",
     "id" : "g4c-incomeIn-05",
     "kind" : "incomeIn",
@@ -1103,10 +1141,22 @@
   },
   {
     "expected" : {
-      "avgIncome:6" : "$6,258.37"
+      "avgIncome:6" : "$6,258.37",
+      "income:2026-06" : "$6,257.37",
+      "income:2026-07" : "$6,257.81",
+      "income:2026-08" : "$6,258.10",
+      "income:2026-09" : "$6,258.54",
+      "income:2026-10" : "$6,258.98",
+      "income:2026-11" : "$6,259.42"
     },
     "figures" : [
-      "avgIncome:6"
+      "avgIncome:6",
+      "income:2026-06",
+      "income:2026-07",
+      "income:2026-08",
+      "income:2026-09",
+      "income:2026-10",
+      "income:2026-11"
     ],
     "honest" : "exact",
     "id" : "g4c-incomeAverage-01",
@@ -1141,10 +1191,16 @@
   },
   {
     "expected" : {
-      "avgIncome:3" : "$6,258.98"
+      "avgIncome:3" : "$6,258.98",
+      "income:2026-09" : "$6,258.54",
+      "income:2026-10" : "$6,258.98",
+      "income:2026-11" : "$6,259.42"
     },
     "figures" : [
-      "avgIncome:3"
+      "avgIncome:3",
+      "income:2026-09",
+      "income:2026-10",
+      "income:2026-11"
     ],
     "honest" : "exact",
     "id" : "g4c-incomeAverage-03",
@@ -1657,11 +1713,9 @@
   {
     "expected" : {
       "acct:Granite Card" : "$892.85",
-      "acct:Harbor Rewards" : "$1,904.95",
-      "bal.owed" : "$2,797.80"
+      "acct:Harbor Rewards" : "$1,904.95"
     },
     "figures" : [
-      "bal.owed",
       "acct:Granite Card",
       "acct:Harbor Rewards"
     ],
@@ -1944,18 +1998,10 @@
   },
   {
     "expected" : {
-      "bal.checking" : "$14,148.96",
-      "bal.investments" : "$66,486.51",
-      "bal.owed" : "$2,797.80",
-      "bal.savings" : "$29,583.34",
       "nw.now" : "$107,421.01"
     },
     "figures" : [
-      "nw.now",
-      "bal.checking",
-      "bal.savings",
-      "bal.investments",
-      "bal.owed"
+      "nw.now"
     ],
     "honest" : "exact",
     "id" : "g4c-netWorth-04",
@@ -1998,14 +2044,10 @@
   },
   {
     "expected" : {
-      "nw.delta:1Y" : "$43,819.66",
-      "nw.now" : "$107,421.01",
-      "nw.start:1Y" : "$63,601.35"
+      "nw.delta:1Y" : "$43,819.66"
     },
     "figures" : [
-      "nw.delta:1Y",
-      "nw.start:1Y",
-      "nw.now"
+      "nw.delta:1Y"
     ],
     "honest" : "exact",
     "id" : "g4c-netWorthChange-01",
@@ -2067,12 +2109,10 @@
   },
   {
     "expected" : {
-      "nw.delta:3M" : "$10,332.62",
-      "nw.now" : "$107,421.01"
+      "nw.delta:3M" : "$10,332.62"
     },
     "figures" : [
-      "nw.delta:3M",
-      "nw.now"
+      "nw.delta:3M"
     ],
     "honest" : "exact",
     "id" : "g4c-netWorthChange-04",
@@ -2088,12 +2128,10 @@
   },
   {
     "expected" : {
-      "nw.delta:1W" : "-$697.78",
-      "nw.now" : "$107,421.01"
+      "nw.delta:1W" : "-$697.78"
     },
     "figures" : [
-      "nw.delta:1W",
-      "nw.now"
+      "nw.delta:1W"
     ],
     "honest" : "exact",
     "id" : "g4c-netWorthChange-05",
@@ -2703,10 +2741,10 @@
   },
   {
     "expected" : {
-      "budget.projected:this_month" : "$4,038.84"
+      "diff:budget.projected:this_month|budget.spent:this_month" : "$1,367.55"
     },
     "figures" : [
-      "budget.projected:this_month"
+      "diff:budget.projected:this_month|budget.spent:this_month"
     ],
     "honest" : "estimate",
     "id" : "g4c-budgetProjection-04",
@@ -2881,16 +2919,14 @@
       "sub:CloudNote" : "$4.99",
       "sub:Pulse Fitness" : "$39.00",
       "sub:Streamflix" : "$15.49",
-      "sub:TuneBox" : "$10.99",
-      "subs.monthly" : "$90.47"
+      "sub:TuneBox" : "$10.99"
     },
     "figures" : [
       "sub:Pulse Fitness",
       "sub:AI Assist Pro",
       "sub:Streamflix",
       "sub:TuneBox",
-      "sub:CloudNote",
-      "subs.monthly"
+      "sub:CloudNote"
     ],
     "honest" : "exact",
     "id" : "g4c-subscriptions-02",
@@ -2964,20 +3000,10 @@
   },
   {
     "expected" : {
-      "sub:AI Assist Pro" : "$20.00",
-      "sub:CloudNote" : "$4.99",
-      "sub:Pulse Fitness" : "$39.00",
-      "sub:Streamflix" : "$15.49",
-      "sub:TuneBox" : "$10.99",
       "subs.monthly" : "$90.47",
       "subs.yearly" : "$1,085.64"
     },
     "figures" : [
-      "sub:Pulse Fitness",
-      "sub:AI Assist Pro",
-      "sub:Streamflix",
-      "sub:TuneBox",
-      "sub:CloudNote",
       "subs.monthly",
       "subs.yearly"
     ],
@@ -3504,12 +3530,12 @@
   },
   {
     "expected" : {
-      "bal.checking" : "$14,148.96",
-      "budget.free:this_month" : "$787.72"
+      "diff:bal.checking|amt:1200" : "$12,948.96",
+      "diff:budget.free:this_month|amt:1200" : "$412.28"
     },
     "figures" : [
-      "budget.free:this_month",
-      "bal.checking"
+      "diff:budget.free:this_month|amt:1200",
+      "diff:bal.checking|amt:1200"
     ],
     "honest" : "exact",
     "id" : "g4c-afford-02",
@@ -3742,8 +3768,11 @@
     ]
   },
   {
+    "expected" : {
+      "diff:acct:Rainy Day Savings|amt:500" : "$29,083.34"
+    },
     "figures" : [
-
+      "diff:acct:Rainy Day Savings|amt:500"
     ],
     "honest" : "exact",
     "id" : "g4c-payFrom-03",
@@ -3958,12 +3987,15 @@
     ]
   },
   {
+    "expected" : {
+      "sub:Pulse Fitness" : "$39.00"
+    },
     "figures" : [
-
+      "sub:Pulse Fitness"
     ],
     "honest" : "cantTell",
     "id" : "g4c-outside-11",
-    "kind" : "none",
+    "kind" : "subscriptions",
     "note" : "OUTSIDE: advice.",
     "question" : "Which subscription should I drop to save the most?",
     "skill" : "other",

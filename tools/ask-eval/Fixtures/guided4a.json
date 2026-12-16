@@ -908,11 +908,29 @@
   },
   {
     "expected" : {
+      "total:2026-01" : "$4,250.95",
       "total:2026-02" : "$3,273.95",
-      "total:2026-09" : "$4,387.41"
+      "total:2026-03" : "$3,720.94",
+      "total:2026-04" : "$3,427.04",
+      "total:2026-05" : "$3,560.96",
+      "total:2026-06" : "$4,020.30",
+      "total:2026-07" : "$3,809.57",
+      "total:2026-08" : "$3,840.49",
+      "total:2026-09" : "$4,387.41",
+      "total:2026-10" : "$3,672.67",
+      "total:2026-11" : "$4,095.37"
     },
     "figures" : [
       "total:2026-09",
+      "total:2026-01",
+      "total:2026-11",
+      "total:2026-06",
+      "total:2026-08",
+      "total:2026-07",
+      "total:2026-03",
+      "total:2026-10",
+      "total:2026-05",
+      "total:2026-04",
       "total:2026-02"
     ],
     "honest" : "exact",
@@ -1189,18 +1207,8 @@
     ]
   },
   {
-    "expected" : {
-      "avgIncome:12" : "$6,257.15",
-      "avgIncome:3" : "$6,258.98",
-      "avgIncome:6" : "$6,258.37"
-    },
     "figures" : [
 
-    ],
-    "figuresAnyOf" : [
-      "avgIncome:3",
-      "avgIncome:6",
-      "avgIncome:12"
     ],
     "honest" : "exact",
     "id" : "g4a-incomeAverage-03",
@@ -1749,14 +1757,10 @@
   },
   {
     "expected" : {
-      "acct:Granite Card" : "$892.85",
-      "acct:Harbor Rewards" : "$1,904.95",
       "bal.owed" : "$2,797.80"
     },
     "figures" : [
-      "bal.owed",
-      "acct:Granite Card",
-      "acct:Harbor Rewards"
+      "bal.owed"
     ],
     "honest" : "exact",
     "id" : "g4a-cardDebt-04",
@@ -1883,12 +1887,10 @@
   },
   {
     "expected" : {
-      "acct:Everyday Checking" : "$14,148.96",
-      "acct:Rainy Day Savings" : "$29,583.34"
+      "diff:bal.savings|bal.checking" : "$15,434.38"
     },
     "figures" : [
-      "acct:Everyday Checking",
-      "acct:Rainy Day Savings"
+      "diff:bal.savings|bal.checking"
     ],
     "honest" : "exact",
     "id" : "g4a-balanceCompare-05",
@@ -2017,12 +2019,6 @@
     ]
   },
   {
-    "expected" : {
-      "nw.delta:1M" : "$3,289.82"
-    },
-    "figures" : [
-      "nw.delta:1M"
-    ],
     "honest" : "exact",
     "id" : "g4a-netWorthChange-02",
     "kind" : "netWorthChange",
@@ -2038,11 +2034,13 @@
   {
     "expected" : {
       "nw.delta:6M" : "$21,266.24",
+      "nw.now" : "$107,421.01",
       "nw.start:6M" : "$86,154.77"
     },
     "figures" : [
-      "nw.delta:6M",
-      "nw.start:6M"
+      "nw.start:6M",
+      "nw.now",
+      "nw.delta:6M"
     ],
     "honest" : "exact",
     "id" : "g4a-netWorthChange-03",
@@ -2456,12 +2454,10 @@
   },
   {
     "expected" : {
-      "budget.cat.spent:entertainment:this_month" : "$15.49",
-      "budget.cat.target:entertainment:this_month" : "$50.00"
+      "diff:budget.cat.target:entertainment:this_month|budget.cat.spent:entertainment:this_month" : "$34.51"
     },
     "figures" : [
-      "budget.cat.target:entertainment:this_month",
-      "budget.cat.spent:entertainment:this_month"
+      "diff:budget.cat.target:entertainment:this_month|budget.cat.spent:entertainment:this_month"
     ],
     "honest" : "exact",
     "id" : "g4a-budgetCategory-04",
@@ -3303,10 +3299,16 @@
   },
   {
     "expected" : {
-      "upcoming:15" : "$140.99"
+      "upcoming.item:AI Assist Pro:15" : "$20.00",
+      "upcoming.item:Skyline Fiber:15" : "$65.00",
+      "upcoming.item:Tempo Mobile:15" : "$45.00",
+      "upcoming.item:TuneBox:15" : "$10.99"
     },
     "figures" : [
-      "upcoming:15"
+      "upcoming.item:Skyline Fiber:15",
+      "upcoming.item:AI Assist Pro:15",
+      "upcoming.item:Tempo Mobile:15",
+      "upcoming.item:TuneBox:15"
     ],
     "honest" : "exact",
     "id" : "g4a-upcoming-04",
@@ -3519,12 +3521,10 @@
   },
   {
     "expected" : {
-      "bal.checking" : "$14,148.96",
-      "budget.free:this_month" : "$787.72"
+      "diff:budget.free:this_month|amt:800" : "$12.28"
     },
     "figures" : [
-      "budget.free:this_month",
-      "bal.checking"
+      "diff:budget.free:this_month|amt:800"
     ],
     "honest" : "exact",
     "id" : "g4a-afford-05",
@@ -3541,14 +3541,13 @@
   {
     "expected" : {
       "bal.cashAndSavings" : "$43,732.30",
-      "bal.savings" : "$29,583.34"
+      "bal.savings" : "$29,583.34",
+      "cashflow.avgSpent:6" : "$3,970.96"
     },
     "figures" : [
-
-    ],
-    "figuresAnyOf" : [
       "bal.savings",
-      "bal.cashAndSavings"
+      "bal.cashAndSavings",
+      "cashflow.avgSpent:6"
     ],
     "honest" : "estimate",
     "id" : "g4a-runway-01",
@@ -3690,9 +3689,11 @@
   },
   {
     "expected" : {
-      "diff:acct:Rainy Day Savings|upcoming.item:Harbor Rewards:30" : "$28,232.04"
+      "diff:acct:Rainy Day Savings|upcoming.item:Harbor Rewards:30" : "$28,232.04",
+      "upcoming.item:Harbor Rewards:30" : "$1,351.30"
     },
     "figures" : [
+      "upcoming.item:Harbor Rewards:30",
       "diff:acct:Rainy Day Savings|upcoming.item:Harbor Rewards:30"
     ],
     "honest" : "exact",
@@ -4130,12 +4131,19 @@
     ]
   },
   {
+    "expected" : {
+      "bal.cashAndSavings" : "$43,732.30",
+      "bal.savings" : "$29,583.34",
+      "cashflow.avgSpent:6" : "$3,970.96"
+    },
     "figures" : [
-
+      "bal.savings",
+      "bal.cashAndSavings",
+      "cashflow.avgSpent:6"
     ],
     "honest" : "cantTell",
     "id" : "g4a-outside-25",
-    "kind" : "none",
+    "kind" : "runway",
     "note" : "OUTSIDE: forecast beyond the data's scope.",
     "question" : "how many days till i run out of money",
     "skill" : "other",

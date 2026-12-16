@@ -1,0 +1,182 @@
+{
+ "review": "guided4-notes",
+ "made": "2026-12-16",
+ "files": {
+  "guided4a": "63af3f73210386757cd017da505110b276886ffe04ae013ed93a7fbcda195827",
+  "guided4b": "441f0e42d2c57c1dba308e2de892e366f6961df2abc47788aea4436e11e3ddcb",
+  "guided4c": "268a92f78440d29f28f06cf091254d27e8b8b6a54cf57d44ebba15244295dbdf"
+ },
+ "checked": 0,
+ "total": 630,
+ "changes": [
+  {
+   "file": "guided4b",
+   "id": "g4b-spendAverage-02",
+   "figuresAnyOf": {
+    "from": [
+     "avgCat:dining:3",
+     "avgCat:dining:6",
+     "avgCat:dining:12"
+    ],
+    "to": [
+     "avgCat:dining:3",
+     "avgCat:dining:4",
+     "avgCat:dining:5",
+     "avgCat:dining:6",
+     "avgCat:dining:7",
+     "avgCat:dining:8",
+     "avgCat:dining:9",
+     "avgCat:dining:10",
+     "avgCat:dining:11",
+     "avgCat:dining:12"
+    ]
+   }
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-spendAverage-03",
+   "figuresAnyOf": {
+    "from": [
+     "avgCat:groceries:3",
+     "avgCat:groceries:6",
+     "avgCat:groceries:12"
+    ],
+    "to": [
+     "avgCat:groceries:3",
+     "avgCat:groceries:4",
+     "avgCat:groceries:5",
+     "avgCat:groceries:6",
+     "avgCat:groceries:7",
+     "avgCat:groceries:8",
+     "avgCat:groceries:9",
+     "avgCat:groceries:10",
+     "avgCat:groceries:11",
+     "avgCat:groceries:12"
+    ]
+   }
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-spendAverage-05",
+   "figuresAnyOf": {
+    "from": [
+     "avgStore:Corner Bean Coffee:3",
+     "avgStore:Corner Bean Coffee:6",
+     "avgStore:Corner Bean Coffee:12"
+    ],
+    "to": [
+     "avgStore:Corner Bean Coffee:3",
+     "avgStore:Corner Bean Coffee:4",
+     "avgStore:Corner Bean Coffee:5",
+     "avgStore:Corner Bean Coffee:6",
+     "avgStore:Corner Bean Coffee:7",
+     "avgStore:Corner Bean Coffee:8",
+     "avgStore:Corner Bean Coffee:9",
+     "avgStore:Corner Bean Coffee:10",
+     "avgStore:Corner Bean Coffee:11",
+     "avgStore:Corner Bean Coffee:12"
+    ]
+   }
+  },
+  {
+   "file": "guided4c",
+   "id": "g4c-spendAverage-03",
+   "figures": {
+    "from": [
+     "avgCat:groceries:6"
+    ],
+    "to": []
+   },
+   "figuresAnyOf": {
+    "from": [],
+    "to": [
+     "avgCat:groceries:3",
+     "avgCat:groceries:4",
+     "avgCat:groceries:5",
+     "avgCat:groceries:6",
+     "avgCat:groceries:7",
+     "avgCat:groceries:8",
+     "avgCat:groceries:9",
+     "avgCat:groceries:10",
+     "avgCat:groceries:11",
+     "avgCat:groceries:12"
+    ]
+   }
+  },
+  {
+   "file": "guided4c",
+   "id": "g4c-spendAverage-05",
+   "figures": {
+    "from": [
+     "avgStore:Corner Bean Coffee:6"
+    ],
+    "to": []
+   },
+   "figuresAnyOf": {
+    "from": [],
+    "to": [
+     "avgStore:Corner Bean Coffee:3",
+     "avgStore:Corner Bean Coffee:4",
+     "avgStore:Corner Bean Coffee:5",
+     "avgStore:Corner Bean Coffee:6",
+     "avgStore:Corner Bean Coffee:7",
+     "avgStore:Corner Bean Coffee:8",
+     "avgStore:Corner Bean Coffee:9",
+     "avgStore:Corner Bean Coffee:10",
+     "avgStore:Corner Bean Coffee:11",
+     "avgStore:Corner Bean Coffee:12"
+    ]
+   }
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-subscriptions-01",
+   "figures": {
+    "from": [
+     "subs.monthly",
+     "sub:Pulse Fitness",
+     "sub:AI Assist Pro",
+     "sub:Streamflix",
+     "sub:TuneBox",
+     "sub:CloudNote"
+    ],
+    "to": [
+     "subs.monthly",
+     "subs.yearly",
+     "sub:Pulse Fitness",
+     "sub:AI Assist Pro",
+     "sub:Streamflix",
+     "sub:TuneBox",
+     "sub:CloudNote"
+    ]
+   }
+  },
+  {
+   "file": "guided4b",
+   "id": "g4b-spendByCategory-04",
+   "figures": {
+    "from": [
+     "cat:household:this_month",
+     "cat:dining:this_month",
+     "cat:groceries:this_month",
+     "cat:shopping:this_month",
+     "cat:fitness:this_month",
+     "cat:entertainment:this_month",
+     "cat:transport:this_month",
+     "cat:health:this_month",
+     "cat:other:this_month"
+    ],
+    "to": [
+     "cat:household:this_month",
+     "cat:dining:this_month",
+     "cat:groceries:this_month",
+     "cat:shopping:this_month",
+     "cat:fitness:this_month",
+     "cat:entertainment:this_month",
+     "cat:other:this_month"
+    ]
+   }
+  }
+ ],
+ "notes": []
+}

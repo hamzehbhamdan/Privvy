@@ -1,0 +1,190 @@
+{
+ "review": "heldout4-notes",
+ "made": "2026-12-16",
+ "files": {
+  "heldout4": "4da28c723f85bef3c89056cf2f539b370385cdbefd8a8dd00533bddbac622949"
+ },
+ "checked": 0,
+ "total": 330,
+ "changes": [
+  {
+   "file": "heldout4",
+   "id": "h4a-032",
+   "figuresAnyOf": {
+    "from": [
+     "avgStore:Lakeview Electric:6",
+     "sub:Lakeview Electric"
+    ],
+    "to": [
+     "avgStore:Lakeview Electric:3",
+     "avgStore:Lakeview Electric:4",
+     "avgStore:Lakeview Electric:5",
+     "avgStore:Lakeview Electric:6",
+     "avgStore:Lakeview Electric:7",
+     "avgStore:Lakeview Electric:8",
+     "avgStore:Lakeview Electric:9",
+     "avgStore:Lakeview Electric:10",
+     "avgStore:Lakeview Electric:11",
+     "avgStore:Lakeview Electric:12",
+     "sub:Lakeview Electric"
+    ]
+   }
+  },
+  {
+   "file": "heldout4",
+   "id": "h4c-039",
+   "figures": {
+    "from": [
+     "avgCat:groceries:6"
+    ],
+    "to": []
+   },
+   "figuresAnyOf": {
+    "from": [],
+    "to": [
+     "avgCat:groceries:3",
+     "avgCat:groceries:4",
+     "avgCat:groceries:5",
+     "avgCat:groceries:6",
+     "avgCat:groceries:7",
+     "avgCat:groceries:8",
+     "avgCat:groceries:9",
+     "avgCat:groceries:10",
+     "avgCat:groceries:11",
+     "avgCat:groceries:12"
+    ]
+   }
+  },
+  {
+   "file": "heldout4",
+   "id": "h4a-086",
+   "figures": {
+    "from": [
+     "incomeType:Interest:this_year"
+    ],
+    "to": [
+     "incomeType:interest:this_year"
+    ]
+   }
+  },
+  {
+   "file": "heldout4",
+   "id": "h4b-082",
+   "figures": {
+    "from": [
+     "cat:household:last_30",
+     "cat:dining:last_30",
+     "cat:groceries:last_30",
+     "cat:shopping:last_30",
+     "cat:fitness:last_30",
+     "cat:entertainment:last_30",
+     "cat:transport:last_30",
+     "cat:health:last_30",
+     "cat:other:last_30"
+    ],
+    "to": [
+     "cat:household:last_30",
+     "cat:dining:last_30",
+     "cat:groceries:last_30",
+     "cat:shopping:last_30",
+     "cat:fitness:last_30",
+     "cat:entertainment:last_30",
+     "cat:transport:last_30",
+     "cat:other:last_30"
+    ]
+   }
+  },
+  {
+   "file": "heldout4",
+   "id": "h4a-059",
+   "figures": {
+    "from": [
+     "store:RideLoop:this_month",
+     "store:RideLoop:last_month"
+    ],
+    "to": [
+     "store:RideLoop:last_month"
+    ]
+   }
+  },
+  {
+   "file": "heldout4",
+   "id": "h4c-110",
+   "figures": {
+    "from": [
+     "cat:transport:this_month"
+    ],
+    "to": []
+   }
+  },
+  {
+   "file": "heldout4",
+   "id": "h4a-052",
+   "figures": {
+    "from": [
+     "cat:dining:this_year"
+    ],
+    "to": []
+   },
+   "figuresAnyOf": {
+    "from": [],
+    "to": [
+     "sum:cat:dining:2025-12+cat:dining:2026-01+cat:dining:2026-02+cat:dining:2026-03+cat:dining:2026-04+cat:dining:2026-05+cat:dining:2026-06+cat:dining:2026-07+cat:dining:2026-08+cat:dining:2026-09+cat:dining:2026-10+cat:dining:2026-11",
+     "cat:dining:last_365"
+    ]
+   }
+  },
+  {
+   "file": "heldout4",
+   "id": "h4a-095",
+   "figures": {
+    "from": [
+     "store:Blue Door Tavern:this_year"
+    ],
+    "to": []
+   },
+   "figuresAnyOf": {
+    "from": [],
+    "to": [
+     "sum:store:Blue Door Tavern:2025-12+store:Blue Door Tavern:2026-01+store:Blue Door Tavern:2026-02+store:Blue Door Tavern:2026-03+store:Blue Door Tavern:2026-04+store:Blue Door Tavern:2026-05+store:Blue Door Tavern:2026-06+store:Blue Door Tavern:2026-07+store:Blue Door Tavern:2026-08+store:Blue Door Tavern:2026-09+store:Blue Door Tavern:2026-10+store:Blue Door Tavern:2026-11",
+     "store:Blue Door Tavern:last_365"
+    ]
+   }
+  },
+  {
+   "file": "heldout4",
+   "id": "h4b-047",
+   "figures": {
+    "from": [
+     "store:Corner Bean Coffee:this_year"
+    ],
+    "to": []
+   },
+   "figuresAnyOf": {
+    "from": [],
+    "to": [
+     "sum:store:Corner Bean Coffee:2025-12+store:Corner Bean Coffee:2026-01+store:Corner Bean Coffee:2026-02+store:Corner Bean Coffee:2026-03+store:Corner Bean Coffee:2026-04+store:Corner Bean Coffee:2026-05+store:Corner Bean Coffee:2026-06+store:Corner Bean Coffee:2026-07+store:Corner Bean Coffee:2026-08+store:Corner Bean Coffee:2026-09+store:Corner Bean Coffee:2026-10+store:Corner Bean Coffee:2026-11",
+     "store:Corner Bean Coffee:last_365"
+    ]
+   }
+  },
+  {
+   "file": "heldout4",
+   "id": "h4c-104",
+   "figures": {
+    "from": [
+     "store:Maple Court Apartments:this_year"
+    ],
+    "to": []
+   },
+   "figuresAnyOf": {
+    "from": [],
+    "to": [
+     "sum:store:Maple Court Apartments:2025-12+store:Maple Court Apartments:2026-01+store:Maple Court Apartments:2026-02+store:Maple Court Apartments:2026-03+store:Maple Court Apartments:2026-04+store:Maple Court Apartments:2026-05+store:Maple Court Apartments:2026-06+store:Maple Court Apartments:2026-07+store:Maple Court Apartments:2026-08+store:Maple Court Apartments:2026-09+store:Maple Court Apartments:2026-10+store:Maple Court Apartments:2026-11",
+     "store:Maple Court Apartments:last_365"
+    ]
+   }
+  }
+ ],
+ "notes": []
+}
