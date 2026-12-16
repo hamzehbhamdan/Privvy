@@ -68,6 +68,10 @@ def main():
                     help="labelers.py compare's output; skipped if the file isn't there")
     ap.add_argument('--adjudication', default=os.path.join(HERE, 'labels', 'adjudication.json'),
                     help="adjudicate.py's output; skipped if the file isn't there")
+    ap.add_argument('--drafts', default=os.path.join(HERE, 'labels', 'from-notes.json'),
+                    help="labels drafted from the reviewer's notes; skipped if the file isn't there")
+    ap.add_argument('--notes', default=os.path.join(HERE, 'guided3-review-notes.json'),
+                    help="the reviewer's exported notes, shown beside the drafts")
     a = ap.parse_args()
 
     types = kinds(a.kinds)
@@ -102,6 +106,16 @@ def main():
             if r:
                 it['adj'] = r
                 counts['adj ' + r['verdict']] = counts.get('adj ' + r['verdict'], 0) + 1
+    drafts = json.load(open(a.drafts, encoding='utf-8')) if a.drafts and os.path.exists(a.drafts) else None
+    if drafts:
+        mine = {}
+        if a.notes and os.path.exists(a.notes):
+            mine = {f"{n['file']}/{n['id']}": n['note'] for n in json.load(open(a.notes, encoding='utf-8'))['notes']}
+        for it in items:
+            r = drafts['items'].get(f"{it['file']}/{it['id']}")
+            if r:
+                it['draft'] = dict(r, note=mine.get(f"{it['file']}/{it['id']}", ''))
+                counts['draft ' + r['verdict']] = counts.get('draft ' + r['verdict'], 0) + 1
     data = {'title': a.title, 'files': files, 'types': types, 'facts': open(a.facts, encoding='utf-8').read(),
             'items': items, 'labelerModels': lab['models'] if lab else None,
             'adjModel': adj['model'] if adj else None, 'adjGroups': adj['groups'] if adj else None}
@@ -115,6 +129,8 @@ def main():
           + (', '.join(lab['models']) if lab else 'none'))
     review = sum(1 for i in items if i['flags'] or (i.get('lab') and (i['lab']['typeDisagree'] or i['lab']['figuresDisagree'])))
     print(f'flagged or a labeler disagrees: {review}')
+    if drafts:
+        print(f"drafted from notes: fix {counts.get('draft fix', 0)}, fine {counts.get('draft fine', 0)}")
     if adj:
         print(f"adjudicator: fix {counts.get('adj fix', 0)}, your call {counts.get('adj call', 0)} "
               f"in {len(adj['groups'])} rules, probably fine {counts.get('adj fine', 0)}")

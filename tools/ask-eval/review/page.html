@@ -137,6 +137,8 @@
   .adj .prop b { font-weight: 600; }
   .adj table.figs { margin: 4px 0 6px; }
   .adj .drop { font-size: 13px; color: #9a3d00; }
+  .adj.draft { border-color: #d8c9a8; background: #fdfaf2; }
+  .adj .mynote { font-style: italic; font-size: 14px; margin: 2px 0 6px; color: #5a4a2a; }
   .rulebox { background: var(--accent-soft); border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; }
   .rulebox .q { font-size: 18px; font-weight: 600; margin: 4px 0 6px; }
   .labs { margin-top: 10px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fbfaf7; }
@@ -210,6 +212,7 @@ const hasNote = it => { const s = S.items[uid(it)] || {}; return !!(s.figuresWro
 const isChecked = it => !!(S.items[uid(it)] || {}).checked;
 const labOff = it => !!(it.lab && (it.lab.typeDisagree || it.lab.figuresDisagree));
 const ADJ = !!D.adjModel;
+const DRAFTS = D.items.some(i => i.draft);
 const ADJNAME = ADJ ? D.adjModel.replace(/^gpt/i, 'GPT').replace(/\s*\(reasoning: (\w+)\)/, ', $1 reasoning') : '';
 // With an adjudicator: what it calls a fix or your call. Without: anything flagged or disputed.
 // A "fine" stays in when every labeler disagreed: the adjudicator sees the labels, so it leans toward keeping them.
@@ -304,7 +307,7 @@ const FLAG = {
 };
 
 // ---------- view ----------
-let view = { filter: D.labelerModels ? 'review' : 'all', type: TYPES.length ? TYPES[0].id : 'none', q: '' };
+let view = { filter: D.items.some(i => i.draft) ? 'drafts' : D.labelerModels ? 'review' : 'all', type: TYPES.length ? TYPES[0].id : 'none', q: '' };
 const $ = (sel, el = document) => el.querySelector(sel);
 const h = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -329,6 +332,7 @@ function matches(it) {
     case 'fixes': return adjIs(it, 'fix');
     case 'calls': return adjIs(it, 'call');
     case 'fine': return adjIs(it, 'fine');
+    case 'drafts': return !!it.draft;
     case 'flagged': return it.flags.length > 0;
     case 'unchecked': return !isChecked(it);
     case 'changed': return isChanged(it);
@@ -346,13 +350,14 @@ function renderNav() {
   nav.append(h('h2', {}, 'Show'));
   const F = [...(D.labelerModels ? [['review', 'To review'], ['strong', '2+ labelers disagree'], ['labelers', 'Any labeler disagrees']] : []),
     ['flagged', 'Worth a look'], ['all', 'Everything'], ['unchecked', 'Not checked yet'], ['changed', 'Changed'], ['notes', 'With notes']];
+  if (DRAFTS) F.unshift(['drafts', 'From your notes']);
   if (ADJ) {
     const groups = (D.adjGroups || []).map((g, i) => ['rule:' + i, g.rule, 'sub']);
-    F.splice(1, 0, ['fixes', 'Suggested fixes'], ['calls', 'Your calls'], ...groups, ['fine', 'Probably fine']);
+    F.splice(DRAFTS ? 2 : 1, 0, ['fixes', 'Suggested fixes'], ['calls', 'Your calls'], ...groups, ['fine', 'Probably fine']);
   }
   for (const [id, name, cls] of F) nav.append(h('a', { class: 'f' + (cls ? ' ' + cls : '') + (view.filter === id ? ' on' : ''), 'data-f': id,
     title: cls ? name : '',
-    onclick: () => { view.filter = id; if (id.startsWith('rule:')) view.type = '*'; else firstTypeWithItems(); renderNav(); renderMain(true); } },
+    onclick: () => { view.filter = id; if (id.startsWith('rule:') || id === 'drafts') view.type = '*'; else firstTypeWithItems(); renderNav(); renderMain(true); } },
     h('span', {}, name), h('span', { class: 'n' })));
   nav.append(h('h2', {}, 'Types'));
   nav.append(h('a', { class: 't' + (view.type === '*' ? ' on' : ''), 'data-t': '*',
@@ -375,7 +380,7 @@ function renderNavCounts() {
               review: items.filter(toReview).length, labelers: items.filter(labOff).length,
               strong: items.filter(i => labCount(i) >= 2).length,
               fixes: items.filter(i => adjIs(i, 'fix')).length, calls: items.filter(i => adjIs(i, 'call')).length,
-              fine: items.filter(i => adjIs(i, 'fine')).length,
+              fine: items.filter(i => adjIs(i, 'fine')).length, drafts: items.filter(i => i.draft).length,
               unchecked: items.filter(i => !isChecked(i)).length, changed: items.filter(isChanged).length,
               notes: items.filter(hasNote).length };
   (D.adjGroups || []).forEach((g, i) => { n['rule:' + i] = items.filter(it => it.adj && it.adj.group === i).length; });
@@ -407,6 +412,15 @@ function firstTypeWithItems() {
 function renderMain(top) {
   const main = $('#main'); main.innerHTML = '';
   if (!localStorage.getItem(STORE + ':seenHelp')) main.append(helpBox());
+  if (view.filter === 'drafts') {
+    const open = D.items.filter(i => i.draft && i.draft.fix && !draftInUse(i));
+    main.append(h('div', { class: 'rulebox' }, h('div', { class: 'qcap' }, 'Your notes, drafted into labels'),
+      h('div', {}, 'Each card shows your note and the label drafted from it. Press "Use this change" where the draft says what you meant; ' +
+        'fix it on the card where it doesn\'t. Nothing changes until you press. When you\'re done, press "Download corrections".'),
+      open.length ? h('div', { style: 'margin-top:8px' }, h('button', { class: 'btn small primary',
+        onclick: () => { for (const i of open) useLabel(i, i.draft.fix); save(); renderNav(); renderMain(); } },
+        'Use all ' + open.length + ' drafted changes')) : h('div', { style: 'margin-top:8px;color:var(--ok)' }, '✓ Every drafted change is in use.')));
+  }
   if (view.filter.startsWith('rule:')) {
     const g = D.adjGroups[+view.filter.slice(5)];
     main.append(h('div', { class: 'rulebox' }, h('div', { class: 'qcap' }, 'Your call, for ' + g.n + (g.n === 1 ? ' question' : ' questions')),
@@ -512,6 +526,7 @@ function card(it) {
   if (!c.figures.length && !c.figuresAnyOf.length) el.append(h('div', { class: 'figcap' }, 'No figures: only the type is graded.'));
 
   for (const f of it.flags) el.append(h('div', { class: 'flag' }, FLAG[f] || f));
+  if (it.draft) el.append(draftBox(it, c, refresh));
   if (it.adj) el.append(adjBox(it, c, refresh));
   if (it.lab) el.append(labBox(it, c));
 
@@ -541,6 +556,27 @@ function card(it) {
 }
 const lines = v => v.split('\n').map(x => x.trim()).filter(Boolean);
 
+// A proposed label, its figures with values, and a button that puts it on the card (nothing changes until pressed).
+function propose(box, it, c, refresh, f, vals, dropped, label) {
+  const inUse = c.kind === f.kind && sameSet(c.kindAlso, f.kindAlso) && same(c.figures, f.figures) && same(c.figuresAnyOf, f.figuresAnyOf);
+  vals = vals || {};
+  const tbl = keys => h('table', { class: 'figs' }, keys.map(k => h('tr', {}, h('td', { class: 'mono' }, k), h('td', {}, explain(k)),
+    h('td', { class: 'v' + (vals[k] ? '' : ' pending') }, vals[k] || '?'))));
+  box.append(h('div', { class: 'prop' }, h('b', {}, 'Type: '), f.kind + (f.kind !== it.kind ? '  (now ' + it.kind + ')' : '')));
+  if (f.kindAlso.length || arr(it.kindAlso).length) box.append(h('div', { class: 'prop' }, h('b', {}, 'Also fair: '), f.kindAlso.join(', ') || 'none'));
+  if (f.figures.length) box.append(h('div', { class: 'prop' }, h('b', {}, 'Figures, all must appear:')), tbl(f.figures));
+  if (f.figuresAnyOf.length) box.append(h('div', { class: 'prop' }, h('b', {}, 'Figures, at least one must appear:')), tbl(f.figuresAnyOf));
+  if (!f.figures.length && !f.figuresAnyOf.length) box.append(h('div', { class: 'prop' }, 'No figures: only the type graded.'));
+  if ((dropped || []).length) box.append(h('div', { class: 'drop' }, 'It also suggested ' + dropped.join(', ') + ', which the eval doesn\'t know, so that was left out.'));
+  box.append(h('button', { class: 'btn small' + (inUse ? '' : ' primary'), disabled: inUse || null,
+    onclick: () => { useLabel(it, f); refresh(true); } }, inUse ? 'In use' : label));
+}
+function useLabel(it, f) {
+  const x = st(it); x.kind = f.kind; x.kindAlso = f.kindAlso.slice(); x.figures = f.figures.slice(); x.figuresAnyOf = f.figuresAnyOf.slice(); x.checked = true;
+}
+const draftInUse = it => { const f = it.draft && it.draft.fix, c = cur(it);
+  return !f || (c.kind === f.kind && sameSet(c.kindAlso, f.kindAlso) && same(c.figures, f.figures) && same(c.figuresAnyOf, f.figuresAnyOf)); };
+
 function adjBox(it, c, refresh) {
   const a = it.adj, f = a.fix;
   const word = { fix: 'Suggests a fix', fine: 'Probably fine as it is', call: 'Your call' }[a.verdict];
@@ -548,22 +584,19 @@ function adjBox(it, c, refresh) {
     h('div', { class: 'verdict ' + a.verdict }, word + (a.verdict === 'call' && a.rule ? ': ' + a.rule : '')),
     a.why ? h('div', { class: 'why' }, a.why) : null,
     a.verdict === 'fine' && allLabelersOff(it) ? h('div', { class: 'drop' }, 'All the labelers disagreed with this label, though, so it\'s in "To review" for your own look.') : null);
-  if (f) {
-    const inUse = c.kind === f.kind && sameSet(c.kindAlso, f.kindAlso) && same(c.figures, f.figures) && same(c.figuresAnyOf, f.figuresAnyOf);
-    const vals = a.values || {};
-    const tbl = keys => h('table', { class: 'figs' }, keys.map(k => h('tr', {}, h('td', { class: 'mono' }, k), h('td', {}, explain(k)),
-      h('td', { class: 'v' + (vals[k] ? '' : ' pending') }, vals[k] || '?'))));
-    box.append(h('div', { class: 'prop' }, h('b', {}, 'Type: '), f.kind + (f.kind !== it.kind ? '  (now ' + it.kind + ')' : '')));
-    if (f.kindAlso.length || arr(it.kindAlso).length) box.append(h('div', { class: 'prop' }, h('b', {}, 'Also fair: '), f.kindAlso.join(', ') || 'none'));
-    if (f.figures.length) box.append(h('div', { class: 'prop' }, h('b', {}, 'Figures, all must appear:')), tbl(f.figures));
-    if (f.figuresAnyOf.length) box.append(h('div', { class: 'prop' }, h('b', {}, 'Figures, at least one must appear:')), tbl(f.figuresAnyOf));
-    if (!f.figures.length && !f.figuresAnyOf.length) box.append(h('div', { class: 'prop' }, 'No figures: only the type graded.'));
-    if ((a.droppedKeys || []).length) box.append(h('div', { class: 'drop' }, 'It also suggested ' + a.droppedKeys.join(', ') + ', which the eval doesn\'t know, so that was left out.'));
-    const label = a.verdict === 'call' ? 'If your answer is ' + (a.fixWhen || 'the other one') + ': use this' : 'Use this fix';
-    box.append(h('button', { class: 'btn small' + (inUse ? '' : ' primary'), disabled: inUse || null,
-      onclick: () => { const x = st(it); x.kind = f.kind; x.kindAlso = f.kindAlso.slice(); x.figures = f.figures.slice(); x.figuresAnyOf = f.figuresAnyOf.slice(); refresh(true); } },
-      inUse ? 'In use' : label));
-  }
+  if (f) propose(box, it, c, refresh, f, a.values, a.droppedKeys,
+    a.verdict === 'call' ? 'If your answer is ' + (a.fixWhen || 'the other one') + ': use this' : 'Use this fix');
+  return box;
+}
+
+function draftBox(it, c, refresh) {
+  const d = it.draft;
+  const box = h('div', { class: 'adj draft' }, h('div', { class: 'cap' }, 'Your note, drafted into a label'),
+    d.note ? h('div', { class: 'mynote' }, '“' + d.note + '”') : null,
+    h('div', { class: 'verdict ' + (d.verdict === 'fix' ? 'fix' : 'fine') }, d.verdict === 'fix' ? 'Change the label' : 'The label stays as it is'),
+    d.why ? h('div', { class: 'why' }, d.why) : null,
+    d.notGraded ? h('div', { class: 'drop' }, 'Not graded (the eval checks dollar figures and the type only): ' + d.notGraded) : null);
+  if (d.fix) propose(box, it, c, refresh, d.fix, d.values, d.droppedKeys, 'Use this change');
   return box;
 }
 
@@ -769,7 +802,7 @@ $('#title').textContent = D.title + ' label review';
 document.title = D.title + ' label review';
 const setHH = () => document.documentElement.style.setProperty('--hh', $('header').offsetHeight + 'px');
 addEventListener('resize', setHH); setHH();
-firstTypeWithItems();
+if (view.filter === 'drafts') view.type = '*'; else firstTypeWithItems();
 renderNav(); renderMain(true);
 if (!localStorage.getItem(STORE + ':seenTour')) openTour(0);
 </script>

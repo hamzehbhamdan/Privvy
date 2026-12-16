@@ -289,5 +289,24 @@ def main():
         print(f'this run: {tally[0]} tokens in, {tally[1]} out, about ${tally[0] / 1e6 * PRICE_IN + tally[1] / 1e6 * PRICE_OUT:.2f}')
 
 
+def values(path):
+    """Fill in figure values for another file of suggested labels (e.g. labels/from-notes.json), in place."""
+    d = json.load(open(path, encoding='utf-8'))
+    fixes = {qid: e['fix'] for qid, e in d['items'].items() if e.get('fix')}
+    vals, bad = resolve(fixes)
+    for qid, e in d['items'].items():
+        if e.get('fix'):
+            e['values'] = vals.get(qid, {})
+            if bad.get(qid):
+                e['droppedKeys'] = bad[qid]
+                e['fix']['figures'] = [k for k in e['fix']['figures'] if k not in bad[qid]]
+                e['fix']['figuresAnyOf'] = [k for k in e['fix']['figuresAnyOf'] if k not in bad[qid]]
+    json.dump(d, open(path, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    print(f'{len(fixes)} suggested labels; keys ask-eval does not know, dropped: {sum(len(b) for b in bad.values())}')
+
+
 if __name__ == '__main__':
-    main()
+    if len(sys.argv) == 3 and sys.argv[1] == '--values':
+        values(sys.argv[2])
+    else:
+        main()
