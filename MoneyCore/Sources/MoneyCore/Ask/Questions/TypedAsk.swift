@@ -14,6 +14,44 @@ public protocol QuestionModel: Sendable {
     func checkPlain(_ question: String, shows: String) async -> String
 }
 
+/// A small classifier's part in typed Ask: which kind the words ask, and how sure it is. Trained on this Mac by
+/// tools/kind-classifier (Create ML); the app implements it with NaturalLanguage (`NLKindClassifier`); tests fake it.
+public protocol KindClassifier: Sendable {
+    /// Kinds (`QuestionKind.id`, or "none") with their confidence from 0 to 1, most likely first. Empty when the model
+    /// isn't there or fails.
+    func kinds(of question: String) async -> [KindGuess]
+}
+
+/// One of the classifier's kinds and how sure it is of it.
+public struct KindGuess: Sendable, Equatable {
+    public var id: String
+    public var confidence: Double
+    public init(id: String, confidence: Double) {
+        self.id = id
+        self.confidence = confidence
+    }
+}
+
+/// Who picks the kind in typed Ask, and what stands in for Apple's check. The four are measured against each other on
+/// one frozen set (tools/kind-classifier/models/README.md); the app stays on `apple` until
+/// one shows 95% right of what it shows.
+public enum TypedMode: Sendable, Equatable {
+    /// Apple picks the kind, fills one missing detail and checks the answer.
+    case apple
+    /// The classifier picks the kind. Code reads every detail (one it can't read is a blank to tap, with no figure),
+    /// and nothing checks the answer: Apple isn't asked at all.
+    case classifier
+    /// As `classifier`, but the answer is shown only when the classifier is at least this sure. Below it, the sentence
+    /// is offered with no figure.
+    case classifierCutoff(Double)
+    /// Apple and the classifier must pick the same kind (as code fits each); then Apple fills and checks as in `apple`.
+    /// When they differ, Apple's sentence is offered with no figure.
+    case agree
+
+    /// Apple picks the kind, fills and checks.
+    var asksApple: Bool { self == .apple || self == .agree }
+}
+
 /// What typed Ask does with a question.
 public enum TypedOutcome: Sendable, Equatable {
     /// Small talk or out of scope: the fixed reply.
@@ -27,15 +65,21 @@ public enum TypedOutcome: Sendable, Equatable {
     case cantAnswer(String, lead: String, suggested: [QuestionKind])
 }
 
-/// The typed path: small talk and out of scope first, then Apple picks a kind, code adjusts the pick, declines what
-/// it can't know, reads the details (Apple fills a missing one), answers, and Apple checks the description.
+/// The typed path: small talk and out of scope first, then Apple (or the classifier, by `mode`) picks a kind, code
+/// adjusts the pick, declines what it can't know, reads the details (Apple fills a missing one), answers, and Apple
+/// checks the description (or the classifier's confidence decides).
 public struct TypedAsk: Sendable {
     let questions: Questions
     let model: any QuestionModel
+    let classifier: (any KindClassifier)?
+    let mode: TypedMode
 
-    public init(questions: Questions, model: any QuestionModel) {
+    /// `classifier` is needed by every mode but `apple`; without one, those modes pick no kind.
+    public init(questions: Questions, model: any QuestionModel, classifier: (any KindClassifier)? = nil, mode: TypedMode = .apple) {
         self.questions = questions
         self.model = model
+        self.classifier = classifier
+        self.mode = mode
     }
 
     /// What Apple reads when it picks the kind.
@@ -69,8 +113,12 @@ public struct TypedAsk: Sendable {
             }
         }
         let ids = QuestionKind.all.map(\.id)
-        guard let id = await model.kind(of: text, instructions: Self.kindInstructions, ids: ids),
-              let picked = QuestionKind.named(id) else {
+        let mode = self.mode
+        var appleID: String?
+        if mode.asksApple { appleID = await model.kind(of: text, instructions: Self.kindInstructions, ids: ids) }
+        var guess: KindGuess?
+        if mode != .apple { guess = await classifier?.kinds(of: text).first }
+        guard let id = mode.asksApple ? appleID : guess?.id, let picked = QuestionKind.named(id) else {
             return qs.declined("I can't answer that yet.", nil)
         }
         let kind = qs.fitted(picked, nq)
@@ -89,12 +137,28 @@ public struct TypedAsk: Sendable {
             guard let pick = await model.pick(text, about: about, from: options), options.contains(pick) else { return nil }
             return pick
         }
-        let reading = await qs.read(nq, for: kind, fill: fill)
+        // Without Apple, code reads every detail on its own.
+        let reading = await qs.read(nq, for: kind, fill: mode.asksApple ? fill : nil)
         // A period, month or span before the data starts: say so instead of showing nothing spent.
         if let lead = qs.beforeData(kind, reading, nq) { return qs.declined(lead, kind) }
         let missing = kind.slots.filter { !kind.optional.contains($0) && !qs.has(reading, $0) }
+        // Without Apple, a detail code can't read is a blank in the offered sentence, to tap from the person's list.
+        if !missing.isEmpty, !mode.asksApple { return .didYouMean(kind, reading) }
         guard missing.isEmpty, let answer = await qs.answer(kind, reading) else {
             return qs.declined("I can't answer that yet.", kind)
+        }
+        switch mode {
+        case .classifier:
+            return .answered(kind, reading, answer)
+        case .classifierCutoff(let cutoff):
+            return (guess?.confidence ?? 0) >= cutoff ? .answered(kind, reading, answer) : .didYouMean(kind, reading)
+        case .agree:
+            // The same kind as code fits each, or no figure.
+            guard let g = guess, let theirs = QuestionKind.named(g.id), qs.fitted(theirs, nq).id == kind.id else {
+                return .didYouMean(kind, reading)
+            }
+        case .apple:
+            break
         }
         var verdict = await model.check(text, shows: answer.description)
         // Apple's safety filter sometimes stops the verdict ("may contain sensitive content" for a card debt or a

@@ -20,13 +20,15 @@ enum Trainer {
         var kind: String
         var top: String
         var confidence: Double
+        var text: String
+        var family: String
     }
 
     static func score(_ model: NLModel, _ examples: [Example]) -> [Scored] {
         examples.map { e in
             let h = model.predictedLabelHypotheses(for: e.text, maximumCount: 1)
             let best = h.max { $0.value < $1.value }
-            return Scored(kind: e.kind, top: best?.key ?? "none", confidence: best?.value ?? 0)
+            return Scored(kind: e.kind, top: best?.key ?? "none", confidence: best?.value ?? 0, text: e.text, family: e.family)
         }
     }
 
@@ -40,13 +42,22 @@ enum Trainer {
         for (p, n) in pairs.sorted(by: { $0.value > $1.value }).prefix(12) { print("  \(n)  \(p)") }
         print("cutoff  shown  right of shown")
         var chosen: Double?
-        for c in stride(from: 0.0, through: 0.95, by: 0.05) {
+        for c in (0...19).map({ Double($0) / 20 }) + [0.97, 0.98, 0.99] {
             let shown = s.filter { $0.confidence >= c && $0.top != "none" }
             let ok = shown.filter { $0.kind == $0.top }.count
             print(String(format: "  %.2f  %@  %@", c, pct(shown.count, s.count), pct(ok, shown.count)))
             if chosen == nil, !shown.isEmpty, Double(ok) / Double(shown.count) >= target { chosen = c }
         }
         return chosen
+    }
+
+    /// The misses, one per line (`family, labelled, picked, confidence, text`), worst template first.
+    static func misses(_ s: [Scored]) -> String {
+        let wrong = s.filter { $0.kind != $0.top }
+        let byFamily = Dictionary(grouping: wrong, by: \.family)
+        return byFamily.sorted { $0.value.count > $1.value.count }.flatMap { _, xs in
+            xs.map { "\($0.family)\t\($0.kind)\t\($0.top)\t\(String(format: "%.2f", $0.confidence))\t\($0.text)" }
+        }.joined(separator: "\n") + "\n"
     }
 
     static func pct(_ a: Int, _ b: Int) -> String { b == 0 ? "-" : String(format: "%.1f%%", 100 * Double(a) / Double(b)) }

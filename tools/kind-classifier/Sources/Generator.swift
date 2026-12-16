@@ -62,7 +62,7 @@ struct Generator {
     /// `kind<TAB>text` lines from every `.tsv` file in `dir`; `#` starts a comment.
     static func templates(in dir: URL) throws -> [Template] {
         let files = try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
-            .filter { $0.pathExtension == "tsv" && $0.lastPathComponent != "phrases.tsv" }
+            .filter { $0.pathExtension == "tsv" && !$0.lastPathComponent.hasPrefix("phrases") }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
         var out: [Template] = []
         for f in files {
@@ -80,15 +80,19 @@ struct Generator {
         return out
     }
 
-    /// `slot<TAB>phrase` lines.
-    static func phrases(_ file: URL?) throws -> [String: [String]] {
-        guard let file, FileManager.default.fileExists(atPath: file.path) else { return [:] }
+    /// `slot<TAB>phrase` lines from every `phrases*.tsv` file in `dir`.
+    static func phrases(in dir: URL) throws -> [String: [String]] {
+        let files = try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "tsv" && $0.lastPathComponent.hasPrefix("phrases") }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
         var out: [String: [String]] = [:]
-        for line in try String(contentsOf: file, encoding: .utf8).components(separatedBy: .newlines) {
-            let t = line.trimmingCharacters(in: .whitespaces)
-            guard !t.isEmpty, !t.hasPrefix("#") else { continue }
-            let parts = t.split(separator: "\t", maxSplits: 1).map(String.init)
-            if parts.count == 2 { out[parts[0], default: []].append(parts[1]) }
+        for f in files {
+            for line in try String(contentsOf: f, encoding: .utf8).components(separatedBy: .newlines) {
+                let t = line.trimmingCharacters(in: .whitespaces)
+                guard !t.isEmpty, !t.hasPrefix("#") else { continue }
+                let parts = t.split(separator: "\t", maxSplits: 1).map(String.init)
+                if parts.count == 2 { out[parts[0], default: []].append(parts[1]) }
+            }
         }
         return out
     }
@@ -158,12 +162,18 @@ struct Generator {
         return t.split(separator: " ", omittingEmptySubsequences: true).joined(separator: " ")
     }
 
-    /// Splits by template: about `devShare` of each kind's templates go to dev (at least one when it has three or more).
-    mutating func split(_ templates: [Template], devShare: Double) -> (train: [Template], dev: [Template]) {
+    /// Splits by template: about `devShare` of each kind's templates go to dev (at least one when it has three or more;
+    /// none when `devShare` is 0). With `fold` (i of k), every k-th template of each kind's shuffled list, starting at
+    /// the i-th, goes to dev instead, so k runs with the same seed hold out every template exactly once.
+    mutating func split(_ templates: [Template], devShare: Double, fold: (i: Int, k: Int)? = nil) -> (train: [Template], dev: [Template]) {
         var train: [Template] = [], dev: [Template] = []
         for kind in Set(templates.map(\.kind)).sorted() {
             let mine = templates.filter { $0.kind == kind }.shuffled(using: &rng)
-            let n = mine.count >= 3 ? max(1, Int((Double(mine.count) * devShare).rounded())) : 0
+            if let fold {
+                for (j, t) in mine.enumerated() { if j % fold.k == fold.i { dev.append(t) } else { train.append(t) } }
+                continue
+            }
+            let n = mine.count >= 3 && devShare > 0 ? max(1, Int((Double(mine.count) * devShare).rounded())) : 0
             dev += mine.prefix(n)
             train += mine.dropFirst(n)
         }

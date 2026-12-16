@@ -1,4 +1,5 @@
 import Foundation
+import CoreML
 @testable import MoneyCore
 
 /// The Ask eval harness. Synthetic data only (`World`), local models only (Apple Intelligence on this Mac). Model runs
@@ -9,6 +10,10 @@ import Foundation
 ///   ask-eval expect                      works out every question's expected figures and writes them into the set
 ///   ask-eval narrow [--out F] [--only a,b]  N: the typed Ask over the set with Apple Intelligence (`narrow_summary.py` reads F)
 ///   ask-eval tap-answers --in F --out F  the tap-only answers for {key, type, question} items, no model
+///   ask-eval versions --classifier M --cutoff C [--cutoff-classifier M3] [--out F] [--only a,b] [--no-apple]
+///                                        the four typed versions in one pass (Apple; classifier; classifier with cutoff C;
+///                                        both agree). M is a compiled .mlmodelc or an .mlmodel; version 3 uses M3 when
+///                                        given. `versions_summary.py` reads F. --no-apple runs the two classifier versions only.
 @main
 struct AskEval {
     static func main() async {
@@ -35,8 +40,26 @@ struct AskEval {
                 let ins = try await World.insights()
                 guard let input = value("--in"), let output = value("--out") else { throw HarnessError("usage: ask-eval tap-answers --in F --out F") }
                 try await TapAnswers.run(input: input, output: output, insights: ins)
+            case "versions":
+                guard let path = value("--classifier"), let c = value("--cutoff"), let cutoff = Double(c) else {
+                    throw HarnessError("usage: ask-eval versions --classifier M --cutoff C [--cutoff-classifier M3] [--out F] [--only a,b] [--no-apple]")
+                }
+                func open(_ path: String) async throws -> NLKindClassifier {
+                    var url = URL(fileURLWithPath: path)
+                    if url.pathExtension == "mlmodel" { url = try await MLModel.compileModel(at: url) }
+                    guard let c = NLKindClassifier(compiledAt: url) else { throw HarnessError("can't open the classifier at \(path)") }
+                    return c
+                }
+                let classifier = try await open(path)
+                var cutoffClassifier: NLKindClassifier?
+                if let p = value("--cutoff-classifier") { cutoffClassifier = try await open(p) }
+                let ins = try await World.insights()
+                let only = value("--only").map { Set($0.split(separator: ",").map(String.init)) }
+                try await VersionsEval.run(questions: try QuestionFile.load(), insights: ins, classifier: classifier, cutoff: cutoff,
+                                           cutoffClassifier: cutoffClassifier, out: value("--out"), only: only, appleToo: !args.contains("--no-apple"))
             default:
-                print("usage: ask-eval facts | expect | narrow [--out F] [--only a,b] | tap-answers --in F --out F")
+                print("usage: ask-eval facts | expect | narrow [--out F] [--only a,b] | tap-answers --in F --out F"
+                      + " | versions --classifier M --cutoff C [--cutoff-classifier M3] [--out F] [--only a,b] [--no-apple]")
             }
         } catch {
             FileHandle.standardError.write(Data("error: \(error)\n".utf8))
