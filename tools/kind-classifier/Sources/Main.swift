@@ -111,9 +111,11 @@ struct KindClassifierTool {
                 print("cutoff for \(target) right of shown, pooled over \(k) folds: \(cut.map { String(format: "%.2f", $0) } ?? "none")")
             case "delex":
                 // Prints a set's questions with placeholders, to check the rules.
+                // --app: MoneyCore's KindPlaceholders (what the app and the eval run), to check it matches --delex names.
+                let app = args.contains("--app") ? KindPlaceholders(insights: try await World.insights()) : nil
                 for it in try Experiments.items(try need("--items")) {
                     var t = Generator.typofix?(it.text) ?? it.text
-                    if let d = Generator.delex { t = d.apply(t) }
+                    if let a = app { t = a.apply(t) } else if let d = Generator.delex { t = d.apply(t) }
                     print(t)
                 }
             case "score":

@@ -110,13 +110,13 @@ enum PipelineEval {
     }
 
     @MainActor
-    static func run(items: [Item], preds: [Pred], insights: Insights, out: String, apple: URL?,
+    static func run(items: [Item], preds: [Pred], live: (any KindClassifier)? = nil, insights: Insights, out: String, apple: URL?,
                     model: any QuestionModel = AppleQuestionModel()) async throws {
         let matcher = MerchantMatcher(persistent: false)
         let day = insights.today
         await matcher.prepare(insights.summary.merchantCandidates(in: DayRange(day.adding(days: -364), day)))
         let qs = Questions(data: AskData(insights: insights, matcher: matcher))
-        let replay = Replay(items: items, preds: preds)
+        let replay: any KindClassifier = live ?? Replay(items: items, preds: preds)
         let saved = apple.map { Saved(model, file: $0) }
         var lines: [String] = []
         let enc = JSONEncoder()
