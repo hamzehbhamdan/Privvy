@@ -104,7 +104,7 @@ a:focus-visible{outline:2px solid #9DCBB6;outline-offset:3px}
 /* Hero buttons with an icon */
 .btn svg{margin-right:8px;flex:none}
 /* Home: "Look under the hood." cards, on the green band */
-.dp-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:20px}
+.dp-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}@media (max-width:1080px){.dp-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (max-width:600px){.dp-cards{grid-template-columns:minmax(0,1fr)}}
 .dp-card{text-decoration:none;color:#ECEFEA;transition:box-shadow .2s}
 .dp-card:hover{box-shadow:inset 0 0 0 1px rgba(157,203,182,.5)}
 .dp-ic{display:grid;place-items:center;width:46px;height:46px;border-radius:13px;background:rgba(157,203,182,.12);color:#9DCBB6;margin-bottom:20px}
