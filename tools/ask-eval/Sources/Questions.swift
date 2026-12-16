@@ -106,7 +106,8 @@ enum QuestionFile {
 /// `bal.checking|savings|investments|owed|cash|cashAndSavings`; `subs.monthly`, `bills.monthly`, `recurring.monthly`,
 /// `subs.yearly`; `sub:<merchant>` (its usual amount); `upcoming:<days>` (payments due); `invest.total`, `invest.top`,
 /// `invest.change30`; `cashflow.avgLeft:<months>`, `cashflow.in:<months>`, `cashflow.spent:<months>`,
-/// `cashflow.avgSpent:<months>` (average over the last N full months); `nw.low:<1M|6M|1Y>` beside `nw.start` and `nw.high`; `x12:<key>`
+/// `cashflow.avgSpent:<months>` (average over the last N full months); `avgCat:<category>:N`, `avgStore:<store>:N` (the
+/// same for one category or store); `amt:<dollars>` (a named amount, for diff/sum); `nw.low:<1M|6M|1Y>` beside `nw.start` and `nw.high`; `x12:<key>`
 /// `diff:<key>|<key>` and `sum:<key>+<key>` for the arithmetic Ollama's calculate does.
 struct Expected {
     let ins: Insights
@@ -167,6 +168,21 @@ struct Expected {
         case "income": return s.cashFlow(range: try period(parts[1])).income
         case "incomeType":
             return s.income(range: try period(parts[2])).first { $0.categoryID.rawValue == parts[1] }?.cents ?? 0
+        // A plain dollar amount the question names ("after a $450 purchase"), for diff: and sum:.
+        case "amt":
+            guard let d = Double(parts[1]) else { throw Failure.unknown(key) }
+            return Cents((d * 100).rounded())
+        // Average monthly spending in one category or at one store over the last N full months, as avgIncome.
+        case "avgCat", "avgStore":
+            guard parts.count == 3, let n = Int(parts[2]) else { throw Failure.unknown(key) }
+            let months = (1...n).map { today.monthKey.adding(months: -$0) }
+            let k = MerchantMatch.key(parts[1])
+            let merchants = Set(s.merchantCandidates(in: nil).filter { MerchantMatch.key($0.name) == k }.map(\.key))
+            return months.reduce(Cents(0)) { sum, m in
+                let r = DayRange(m.firstDay, m.lastDay)
+                return sum + (parts[0] == "avgCat" ? (s.spendingByCategory(range: r)[CategoryID(rawValue: parts[1])] ?? 0)
+                                                   : s.spending(on: .phrase(k), in: r, merchants: merchants).cents)
+            } / Cents(n)
         case "avgIncome":
             guard let n = Int(parts[1]) else { throw Failure.unknown(key) }
             let months = (1...n).map { today.monthKey.adding(months: -$0) }
