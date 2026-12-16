@@ -1,0 +1,78 @@
+period	last month
+period	this month
+period	this month so far
+period	in {month}
+period	this year
+period	last year
+period	ytd
+period	this week
+period	last week
+period	past {days} days
+period	the last {days} days
+period	yesterday
+period	today
+period	since {month}
+period	between {month} and {month2}
+period	in the past {n} months
+period	last {n} months
+period	so far this year
+period	mtd
+period	last mo
+period	prev month
+period	this past month
+period	over the last quarter
+period	in {month2}
+period	this yr
+period	the month before last
+period	for {month}
+period	these last {days} days
+span	this year
+span	the past {n} months
+span	the last {n} months
+span	the past year
+span	since {month}
+span	ytd
+span	last year
+span	the last {days} days
+span	this past quarter
+span	so far this year
+span	in the past {n} months
+span	since January
+span	over the last 12 months
+window	the next 2 weeks
+window	before the end of the month
+window	in the next {days} days
+window	this week
+window	next week
+window	over the next {n} days
+window	by the end of the month
+window	before {month}
+window	in the coming {days} days
+window	soon
+window	this month
+window	within {days} days
+window	the next {n} weeks
+prefix	hey
+prefix	quick question,
+prefix	hi,
+prefix	ok so
+prefix	um
+prefix	can you tell me
+prefix	just wondering,
+prefix	hello
+prefix	please
+prefix	yo
+prefix	i want to know
+prefix	so
+prefix	hey there,
+prefix	real quick,
+suffix	thanks
+suffix	pls
+suffix	please
+suffix	thx
+suffix	?
+suffix	asap
+suffix	if you can
+suffix	thank you
+suffix	for me
+suffix	right now

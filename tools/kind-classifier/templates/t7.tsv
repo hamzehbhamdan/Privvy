@@ -1,0 +1,570 @@
+spendTotal	what's my total spending {period}
+spendTotal	my partner asked how much we blew {period} overall, can you tell me
+spendTotal	add up everything I spent {period}
+spendTotal	trying to cut back so I need the grand total I've spent {period}
+spendTotal	total outflow {period}?
+spendTotal	how much money went out the door {period}, all of it
+spendTotal	before I make a budget I want to know what I spent altogether {period}
+spendTotal	tell me my overall spend {period}, not split up
+spendTotal	did a lot leave my accounts {period}? just give me the total
+spendTotal	I'm curious what all my purchases came to {period}
+spendTotal	remind me how much I spent in total {period}
+spendTotal	show the sum of all my spending {period}, no breakdown needed
+spendTotal	I feel like I've been spending like crazy, what's the total for {period}
+spendTotal	how much have I put out in everything combined {period}
+spendTotal	I'm filling out a form that asks for total expenses {period}, what is it
+spendOn	how much did I spend on {category} {period}
+spendOn	what did I put into {store} {period}
+spendOn	my sister says I eat out too much, so what's my {category} spending {period}
+spendOn	{store} total {period}?
+spendOn	tell me what I've paid {store} {period}
+spendOn	just the {category} part of my spending {period}, how much
+spendOn	I'm trying to cut back on {category}, what did I spend there {period}
+spendOn	how much money has gone to {store} {period}
+spendOn	show me {category} costs {period}
+spendOn	before I decide to quit {store}, what have I spent there {period}
+spendOn	what's my {category} bill come to {period}
+spendOn	did I overdo {category} {period}? give me the dollar figure
+spendOn	{category} spend for {period}
+spendOn	I want one number: spending at {store} {period}
+spendOn	how much of my money went on {category} {period}, only that category
+spendCompare	did I spend more on {category} or {category2} {period}
+spendCompare	{store} vs {store2} spending {period}, which one was bigger
+spendCompare	my roommate and I are arguing, do I spend more at {store} or {store2} {period}
+spendCompare	compare what I spent on {category} with {category2} {period}
+spendCompare	which cost me more {period}, {category} or {category2}
+spendCompare	put {category} and {category2} spending next to each other for {period}
+spendCompare	trying to decide what to cut, is {store} or {store2} hitting my wallet harder {period}
+spendCompare	how does my {category} spending stack up against {category2} {period}
+spendCompare	{category} versus {category2}, {period}
+spendCompare	side by side: {store} and {store2}, {period}
+spendCompare	am I spending heavier at {store} than at {store2} {period}
+spendCompare	who got more of my money {period}, {store} or {store2}
+spendCompare	between {category} and {category2}, which one did I spend the most on {period}
+spendCompare	I think {category2} is a bigger drain than {category}, is that true for {period}
+spendCompare	show {store} next to {store2} for {period} so I can see the gap
+spendByCategory	where did my money go {period}
+spendByCategory	break down my spending by category {period}
+spendByCategory	what was my biggest spending category {period}
+spendByCategory	I'm making a plan for next month, so how did my spending split up across categories {period}
+spendByCategory	spending by category {period}
+spendByCategory	which category eats the most of my money {period}
+spendByCategory	give me the category breakdown for {period}
+spendByCategory	what am I mostly spending on {period}
+spendByCategory	my partner wants to see the pie of where our money goes, {period}
+spendByCategory	list my categories from biggest to smallest {period}
+spendByCategory	what's the top category I spent in {period}
+spendByCategory	how was my spending divided up {period}
+spendByCategory	show me what categories my spending fell into {period}
+spendByCategory	I have no idea where it all went {period}, categories please
+spendByCategory	biggest category of spending {period}?
+topStores	where do I spend the most
+topStores	which stores get most of my money {period}
+topStores	top merchants {period}
+topStores	my budget is tight and I want to know which places I hand the most cash to {period}
+topStores	list the shops I spent the most at {period}
+topStores	what are my top {n} stores {period}
+topStores	who do I pay the most {period}, by merchant
+topStores	rank the places I've spent money {period}
+topStores	which businesses have I given the most money to {period}
+topStores	name my biggest merchants {period}
+topStores	curious which stores I go through the most dollars at {period}
+topStores	show the {n} places that took the most from me {period}
+topStores	trying to find where I leak money, which merchants lead {period}
+topStores	most spent at which store {period}
+topStores	what shops am I paying most often and most heavily {period}
+purchaseCount	how many times did I go to {store} {period}
+purchaseCount	how many purchases did I make in {category} {period}
+purchaseCount	number of {store} transactions {period}
+purchaseCount	my doctor says I eat out too much, how many times was that {period}
+purchaseCount	count my visits to {store} {period}
+purchaseCount	how often did I shop at {store} {period}, just the count
+purchaseCount	I'm wondering how many separate {category} charges I had {period}
+purchaseCount	did I buy from {store} a lot {period}? how many times
+purchaseCount	tell me the number of {category} purchases {period}
+purchaseCount	how many trips to {store} {period}
+purchaseCount	trying to cut back, so how many times did I swipe at {store} {period}
+purchaseCount	tally my {category} transactions {period}
+purchaseCount	{store} visits {period}?
+purchaseCount	how many individual charges came from {store} {period}
+purchaseCount	how many times have I bought {category} stuff {period}
+spendAverage	what do I spend on {category} in a typical month
+spendAverage	average monthly spending
+spendAverage	on average how much do I spend a month at {store}
+spendAverage	I'm setting up a budget, so what do I usually spend per month overall
+spendAverage	typical monthly {category} spend?
+spendAverage	what's my usual monthly cost for {category}, averaged over recent months
+spendAverage	mean monthly spend over the last {n} months
+spendAverage	how much do I normally go through in a month
+spendAverage	my average {store} spend per month
+spendAverage	ballpark what I burn through each month on {category}
+spendAverage	for planning, what's a regular month of spending look like for me
+spendAverage	per month on average, what do I put toward {category}
+spendAverage	across the last {n} months, what's the monthly average I spend at {store}
+spendAverage	how much do I typically spend monthly, all in
+spendAverage	is {amount} close to what I average a month on {category}? what's the actual average
+monthCompare	did I spend more in {month} than in {month2}
+monthCompare	{month} vs {month2} spending
+monthCompare	compare my spending in {month} to {month2}
+monthCompare	was {month} pricier than {month2} for me
+monthCompare	my partner thinks we spent more in {month2} than {month}, who's right
+monthCompare	how did {month} stack up against {month2} in spending
+monthCompare	did my {category} spending go up from {month2} to {month}
+monthCompare	difference in what I spent between {month} and {month2}
+monthCompare	did I overspend in {month} compared with {month2}
+monthCompare	trying to see if I improved, {month} against {month2}, how much did I spend each
+monthCompare	{store} spending in {month} versus {month2}
+monthCompare	which was the bigger spending month, {month} or {month2}
+monthCompare	spent less in {month} than {month2}?
+monthCompare	put {month} next to {month2} for spending
+monthCompare	did I spend more at {store} in {month} compared to {month2}
+monthRank	what was my most expensive month this year
+monthRank	which month did I spend the least this year
+monthRank	rank my months by spending so far this year
+monthRank	my tax person asked which month was my highest, so which month did I spend the most
+monthRank	highest spending month?
+monthRank	list this year's months from biggest spend to smallest
+monthRank	what's my cheapest month so far
+monthRank	which month hurt the most for spending this year
+monthRank	show the months this year by how much I spent
+monthRank	was there a month this year that I went way over, which was the worst one
+monthRank	lowest and highest spending months this year
+monthRank	I want to find my frugal month, which one was it
+monthRank	order the months of this year by spend
+monthRank	which month did I go the craziest on spending
+monthRank	biggest spending month of the year so far, and the smallest
+bigPurchases	any purchases over {amount} {period}
+bigPurchases	show me single charges above {amount} {period}
+bigPurchases	what big purchases did I make {period}
+bigPurchases	I'm checking for anything fraudulent, so list transactions over {amount} {period}
+bigPurchases	large purchases {period}?
+bigPurchases	did I buy anything costing more than {amount} {period}
+bigPurchases	which individual buys were larger than {amount} {period}
+bigPurchases	find my expensive one-time charges over {amount} {period}
+bigPurchases	were there any big-ticket items {period}, say over {amount}
+bigPurchases	list every transaction of {amount} or more {period}
+bigPurchases	my accountant wants the large single purchases over {amount} for {period}
+bigPurchases	did I make a single purchase over {amount} {period}
+bigPurchases	biggest individual charges {period} above {amount}
+bigPurchases	anything pricey, like over {amount}, that I bought {period}
+bigPurchases	pull up transactions bigger than {amount} {period}
+incomeIn	how much money came in {period}
+incomeIn	what was my income {period}
+incomeIn	how much did I get paid {period}
+incomeIn	I'm applying for an apartment and need to know what I earned {period}
+incomeIn	total pay and interest {period}?
+incomeIn	what did I bring in {period}
+incomeIn	tell me my earnings for {period}
+incomeIn	how much did my paychecks add up to {period}
+incomeIn	money received {period}, how much
+incomeIn	did I make more than usual {period}? what's the income number
+incomeIn	show deposits of income {period}
+incomeIn	what came into my accounts as salary and interest {period}
+incomeIn	income for {period}
+incomeIn	my partner asked what I took home {period}
+incomeIn	how much was I paid over {period}
+incomeAverage	what's my average monthly income
+incomeAverage	how much do I typically earn per month
+incomeAverage	does my income vary a lot from month to month
+incomeAverage	I'm freelancing now, so on average what comes in each month
+incomeAverage	mean monthly pay over the last {n} months
+incomeAverage	usual monthly income?
+incomeAverage	how steady is my income by month
+incomeAverage	what do I make in an average month
+incomeAverage	show my income by month and the average
+incomeAverage	before I take out a loan, what's my typical monthly earnings
+incomeAverage	which months did I earn more, and what's the average
+incomeAverage	average income across recent months
+incomeAverage	how much am I bringing in on a normal month
+incomeAverage	my pay seems uneven, what's the monthly average
+incomeAverage	monthly income, averaged
+nextPaycheck	when's my next paycheck
+nextPaycheck	how much is my next paycheck going to be
+nextPaycheck	when do I get paid next
+nextPaycheck	I'm waiting on money before rent, so when's the next pay landing
+nextPaycheck	next payday?
+nextPaycheck	date and amount of my upcoming paycheck
+nextPaycheck	remind me when my pay comes in next
+nextPaycheck	how long until I get paid
+nextPaycheck	what will my next deposit from work be
+nextPaycheck	how many days till payday
+nextPaycheck	expected paycheck, when and how much
+nextPaycheck	am I getting paid this week? when's the next one
+nextPaycheck	tell me the next time money lands from my employer
+nextPaycheck	next salary date
+nextPaycheck	what's coming in on my next payday
+cashFlow	how much did I have left after spending {period}
+cashFlow	income versus spending {period}
+cashFlow	did I earn more than I spent {period}
+cashFlow	what's my net cash flow {period}
+cashFlow	I want to know if I saved anything, so how much was left over {period}
+cashFlow	how much do I keep each month on average after spending, over the last {n} months
+cashFlow	money in minus money out {period}
+cashFlow	was I in the black or red {period}, income against spending
+cashFlow	what's left of my pay after expenses {period}
+cashFlow	am I running a surplus {period}
+cashFlow	my partner wonders what we netted {period}, income less spending
+cashFlow	average monthly leftover over recent months
+cashFlow	compare what came in and what went out {period}
+cashFlow	how much did I save {period}, based on income minus spending
+cashFlow	cash flow {period}?
+balance	how much is in my {account}
+balance	what's the balance on my {account}
+balance	{account} balance?
+balance	before I pay the landlord I want to check how much I have in {account}
+balance	how much do I have in {account} right now
+balance	tell me what's sitting in {account}
+balance	check my {account}
+balance	what does {account} show
+balance	is there much in {account}? give me the number
+balance	remind me what my {account} holds
+balance	how much cash do I have
+balance	what's the current amount in {account}
+balance	my {account} balance, just that one
+balance	how's {account} looking, dollar-wise
+balance	I need to know the balance of just {account}
+allBalances	show all my account balances
+allBalances	list every account and what's in it
+allBalances	what are the balances across all my accounts
+allBalances	I'm doing my taxes so give me each account with its balance
+allBalances	all balances?
+allBalances	how much is in each of my accounts
+allBalances	give me a rundown of every account balance
+allBalances	show me everything I have, account by account
+allBalances	balances for all accounts please
+allBalances	what do all my accounts look like right now
+allBalances	print each account with its balance
+allBalances	walk me through the amount in every account
+allBalances	my partner wants to see all the accounts we've got and what's in them
+allBalances	account balances overview
+allBalances	where does every account stand
+cardDebt	how much do I owe on my cards
+cardDebt	total credit card debt
+cardDebt	what's the balance on each credit card
+cardDebt	trying to pay off debt, so how much do I owe on cards altogether
+cardDebt	card by card, what do I owe
+cardDebt	how much credit card debt am I carrying
+cardDebt	what do I still owe on my {account}, and my other cards
+cardDebt	sum up what I owe across all credit cards
+cardDebt	credit card balances?
+cardDebt	how deep in card debt am I, in dollars
+cardDebt	list my cards and how much each one owes
+cardDebt	what's the damage on my credit cards
+cardDebt	show what I owe to the card companies
+cardDebt	remind me how much is owed on the cards
+cardDebt	total owed on cards and per card
+balanceCompare	how much more is in {account} than {account2}
+balanceCompare	compare my {account} and {account2} balances
+balanceCompare	{account} vs {account2}, which has more
+balanceCompare	what's the difference between {account} and {account2}
+balanceCompare	I'm deciding where to move money later, so show {account} next to {account2}
+balanceCompare	do I have more in {account} or {account2}
+balanceCompare	gap between my {account} and {account2}
+balanceCompare	put the balances of {account} and {account2} side by side
+balanceCompare	is {account2} bigger than {account}, and by how much
+balanceCompare	how far apart are {account} and {account2}
+balanceCompare	which of {account} or {account2} holds more, and the difference
+balanceCompare	my partner asked how {account} stacks up against {account2}
+balanceCompare	difference in dollars, {account} minus {account2}
+balanceCompare	check two balances for me, {account} and {account2}, and the spread
+balanceCompare	{account} and {account2}, how do they compare
+netWorth	what's my net worth
+netWorth	how much am I worth
+netWorth	what's my net worth made up of
+netWorth	before we talk to a mortgage lender, what's my net worth right now
+netWorth	net worth today?
+netWorth	show me my assets minus debts
+netWorth	where do I stand overall financially, the net worth number
+netWorth	give me my total net worth and what's in it
+netWorth	what am I worth after debts
+netWorth	tell me my current net worth with the pieces
+netWorth	my partner and I want to see our overall net worth
+netWorth	what's the sum of everything I own less what I owe
+netWorth	net worth breakdown please
+netWorth	how much is my net worth at the moment
+netWorth	what do I own minus what I owe
+netWorthChange	how has my net worth changed {span}
+netWorthChange	did my net worth go up or down {span}
+netWorthChange	how much richer or poorer am I {span}
+netWorthChange	I was hoping to be further along, so what's my net worth change {span}
+netWorthChange	net worth growth {span}?
+netWorthChange	what was my net worth at the start versus now {span}
+netWorthChange	am I worth more than I was {span}
+netWorthChange	how far has my net worth moved {span}
+netWorthChange	show net worth from the beginning to the end of {span}
+netWorthChange	by how much did my net worth rise {span}
+netWorthChange	did I lose ground on net worth {span}
+netWorthChange	trend in my net worth {span}, from what to what
+netWorthChange	how different is my net worth now compared with {span}
+netWorthChange	net worth then and now, covering {span}
+netWorthChange	change in net worth {span}
+netWorthHigh	what's the highest my net worth has been {span}
+netWorthHigh	what was my lowest net worth {span}
+netWorthHigh	peak net worth {span}?
+netWorthHigh	I think I hit a high recently, what was my best net worth {span}
+netWorthHigh	how low did my net worth get {span}
+netWorthHigh	show my net worth high and low {span}
+netWorthHigh	when was my net worth at its max {span}
+netWorthHigh	what's my all-time best net worth over {span}
+netWorthHigh	what was the worst my net worth got {span}
+netWorthHigh	top and bottom of my net worth {span}
+netWorthHigh	record high for my net worth {span}, and the low
+netWorthHigh	has my net worth ever been above where it is now {span}, what's the max
+netWorthHigh	range of my net worth {span}
+netWorthHigh	how high did my net worth peak {span}
+netWorthHigh	what was the dip in my net worth {span}, the lowest point
+investments	what are my investments worth
+investments	how much is in my investment accounts
+investments	how have my investments done over the last month
+investments	thinking about my retirement, how much do I have invested right now
+investments	what are my biggest holdings
+investments	total value of my portfolio?
+investments	show my investment accounts and what they hold
+investments	how much is in my {account} and my other investments
+investments	did my investments go up this past month
+investments	what do I own in stocks and funds, the largest positions
+investments	tell me the value of all my investments
+investments	my partner asked what our investment total is
+investments	top holdings in my portfolio
+investments	how's my portfolio doing, in dollars
+investments	what's my investing balance and the change recently
+subscriptions	what subscriptions do I pay for
+subscriptions	list all my subscriptions
+subscriptions	how much do I spend on subscriptions per month and per year
+subscriptions	I want to cancel stuff I don't use, so show me every subscription I have
+subscriptions	subscriptions total?
+subscriptions	which services am I subscribed to and what do they cost
+subscriptions	show me all my recurring subscriptions with a monthly and yearly total
+subscriptions	how many subscriptions do I have
+subscriptions	what am I being charged for every month by services
+subscriptions	give me the whole subscription list
+subscriptions	my partner thinks we have too many subscriptions, what are they all
+subscriptions	annual cost of all my subscriptions
+subscriptions	what streaming and app services am I paying for
+subscriptions	walk through my subscriptions and the total
+subscriptions	tell me everything I'm subscribed to
+recurringOne	how much is my {bill} a year
+recurringOne	what does {bill} cost me per month
+recurringOne	when is {bill} due next
+recurringOne	I'm thinking of dropping it, so what do I pay for {bill} each year
+recurringOne	{bill} cost?
+recurringOne	how much do I pay for {bill} and when does it hit again
+recurringOne	monthly and yearly price of {bill}
+recurringOne	when's my next {bill} charge
+recurringOne	what's the {bill} bill
+recurringOne	remind me what {bill} costs
+recurringOne	how much am I paying {bill} annually
+recurringOne	my partner asked about {bill}, so what's it run us a month
+recurringOne	tell me about my {bill} charge, amount and due date
+recurringOne	what does {bill} add up to across a year
+recurringOne	next due date for {bill} and the amount
+recurringCompare	which costs more, my {bill} or my {bill2}
+recurringCompare	{bill} vs {bill2} cost
+recurringCompare	compare {bill} and {bill2}
+recurringCompare	I want to cut one of them, so how do {bill} and {bill2} compare in price
+recurringCompare	is {bill2} more expensive than {bill}
+recurringCompare	put {bill} next to {bill2}
+recurringCompare	what's the difference in cost between {bill} and {bill2}
+recurringCompare	do I pay more for {bill} than {bill2}
+recurringCompare	side by side, my {bill} and {bill2} charges
+recurringCompare	{bill} or {bill2}, which hits my wallet harder
+recurringCompare	how much more is {bill} than {bill2} per month
+recurringCompare	my roommate and I split {bill} and {bill2}, which is bigger
+recurringCompare	monthly and yearly cost of {bill} against {bill2}
+recurringCompare	tell me which one's pricier, {bill} or {bill2}
+recurringCompare	{bill2} versus {bill}, how do they stack up
+billsTotal	how much are my bills each month
+billsTotal	what do my recurring bills cost per month
+billsTotal	total of my bills, separate from subscriptions
+billsTotal	I'm planning rent money and want to know what bills come to monthly
+billsTotal	monthly bills total?
+billsTotal	how much do bills and subscriptions cost me each month, apart
+billsTotal	what's the sum of my fixed monthly bills
+billsTotal	what do I owe in bills every month
+billsTotal	show bills in one number and subscriptions in another
+billsTotal	how much of my month goes to recurring bills
+billsTotal	what's my monthly bill load
+billsTotal	bills per month, split from subscriptions
+billsTotal	my partner wonders what our bills come to monthly
+billsTotal	what do I have to pay each month in bills
+billsTotal	give me the monthly cost of recurring bills
+upcoming	what's due in {window}
+upcoming	which bills are coming up {window}
+upcoming	any payments due {window}
+upcoming	before I go on vacation I want to see what bills hit {window}
+upcoming	upcoming bills?
+upcoming	what do I need to pay {window}
+upcoming	show me bills and card payments due {window}
+upcoming	what's coming due soon
+upcoming	remind me what's due over {window}
+upcoming	any bills hitting in the next {days} days
+upcoming	list the charges I should expect {window}
+upcoming	what payments are on the way {window}
+upcoming	which bills do I have due before the end of the week
+upcoming	my paycheck is late, so what do I have to pay {window}
+upcoming	due soon, what is it
+cardPayment	when is my credit card payment due
+cardPayment	how much is my next card payment
+cardPayment	what are my upcoming credit card payments
+cardPayment	I don't want to miss it, so when is the {account} payment due
+cardPayment	card payment due date?
+cardPayment	how much do I need to pay on my credit card and by when
+cardPayment	when's the due date on my cards
+cardPayment	what's the minimum due on my card and when
+cardPayment	remind me when the card bill is due
+cardPayment	show upcoming card payments with dates
+cardPayment	amount and date of my next credit card payment
+cardPayment	what do I owe my {account} card this cycle, and when is it due
+cardPayment	when do I have to pay the credit card
+cardPayment	my partner asked when the card bill is due this month
+cardPayment	next card due date and amount
+afford	could I afford a {amount} purchase this month
+afford	can I afford {amount}
+afford	if I buy something for {amount}, what's left in my budget
+afford	I'm eyeing a thing that costs {amount}, how would it affect my budget and checking
+afford	would {amount} fit in this month
+afford	what would a {amount} purchase leave me with
+afford	is it okay to spend {amount} right now
+afford	after a {amount} buy, how much do I have left in the budget and in checking
+afford	can my budget handle {amount}
+afford	am I ok on money if I drop {amount} this month
+afford	my partner wants to get something for {amount}, would we have room
+afford	how would {amount} change what's left this month
+afford	what's the impact of spending {amount}
+afford	will I still be fine if I spend {amount}
+afford	test a {amount} purchase against my budget
+runway	how long would my savings last
+runway	how many months could I live on my savings
+runway	if I lost my job, how long would my money last
+runway	how many months of spending do I have in savings and checking combined
+runway	savings runway?
+runway	how long can I survive on savings at my normal spending
+runway	with what I have saved, how many months till it's gone
+runway	months of cushion I have
+runway	how many months would savings cover at my average spend
+runway	I'm thinking of quitting my job, so how long would my savings carry me
+runway	how far does my emergency fund stretch
+runway	how many months could savings plus checking cover me
+runway	at my usual spending, how long until the savings run out
+runway	my partner asked how long we could go on savings alone
+runway	how many months of expenses are covered by what I've got saved
+payFrom	what would be left in {account} after paying {bill}
+payFrom	how much would I have in {account} if I pay {amount} from it
+payFrom	what's the balance of {account} after paying my {account2} card
+payFrom	I'm about to pay {bill}, what remains in {account} afterward
+payFrom	if I pay {bill} out of {account}, what's left
+payFrom	{account} balance after a {amount} payment?
+payFrom	what would {account} show after I pay off {bill}
+payFrom	after paying {amount} from {account}, how much remains
+payFrom	will {account} still have money once {bill} comes out
+payFrom	how much is left in {account} after I cover {bill}
+payFrom	remind me what {account} would drop to if I paid {account2} from it
+payFrom	before I pay rent from {account}, what's left in it afterward
+payFrom	what's {account} look like after I send {amount} to {bill}
+payFrom	my partner asked what we'd have in {account} after paying {bill}
+payFrom	pay {bill} from {account}, then what's the balance
+budgetLeft	how much is left in my budget this month
+budgetLeft	what's left to spend this month
+budgetLeft	budget remaining?
+budgetLeft	I have a dinner coming up and want to know how much room I have in this month's budget
+budgetLeft	show my budget plan, what I've spent so far, and what remains
+budgetLeft	how much of my budget have I used up so far this month
+budgetLeft	am I within my monthly budget overall, and how much is left
+budgetLeft	what's my spending money for the rest of the month
+budgetLeft	tell me how much I can still spend this month
+budgetLeft	my partner asked how much of our monthly budget is left
+budgetLeft	remind me what I have left in the plan this month
+budgetLeft	total budget versus total spent this month
+budgetLeft	how much buffer do I have until the month ends
+budgetLeft	how's my overall budget looking
+budgetLeft	where am I against this month's plan, in dollars left
+budgetCategory	how's my {category} budget doing
+budgetCategory	how much of my {category} budget have I spent
+budgetCategory	{category} budget status?
+budgetCategory	I keep going out, so am I within my {category} budget
+budgetCategory	what's left in the {category} budget this month
+budgetCategory	did I stay under my {category} budget in {month}
+budgetCategory	show my {category} plan versus actual spending
+budgetCategory	how much room is there in {category} this month
+budgetCategory	my {category} limit, how close am I
+budgetCategory	check the budget for {category}
+budgetCategory	have I blown my {category} allowance
+budgetCategory	what was my {category} budget and what did I spend in {month}
+budgetCategory	just {category}, how am I tracking against its budget
+budgetCategory	my partner asked how we're doing on the {category} budget
+budgetCategory	{category} spent versus budgeted
+budgetOver	which categories am I over budget on
+budgetOver	am I over budget anywhere
+budgetOver	what categories are running hot this month
+budgetOver	before I plan next month, which budgets did I overshoot in {month}
+budgetOver	over pace categories?
+budgetOver	list the budget lines I've gone past
+budgetOver	where have I exceeded my plan
+budgetOver	anything in my budget that's in the red
+budgetOver	which areas am I overspending in compared to my plan
+budgetOver	show me the categories that are over their limit
+budgetOver	am I on track to go over in any category
+budgetOver	my partner thinks we're over in a few categories, which ones
+budgetOver	which budget categories are past their limit this month
+budgetOver	tell me where I've busted the budget
+budgetOver	categories over their allotment in {month}
+budgetProjection	where will my spending end up this month
+budgetProjection	at this pace how much will I spend by month end
+budgetProjection	projected spending versus my plan
+budgetProjection	I'm worried about the end of the month, so where am I headed against the budget
+budgetProjection	will I end the month over budget at this rate
+budgetProjection	month-end projection?
+budgetProjection	if I keep spending like this, what's the total for the month
+budgetProjection	forecast this month's spend against what I planned
+budgetProjection	how much will I have spent by the 30th at my current pace
+budgetProjection	am I on pace to stay under budget
+budgetProjection	extrapolate my spending to the end of this month
+budgetProjection	my partner asked if we'll make it within budget this month at the current rate
+budgetProjection	current pace versus plan for this month
+budgetProjection	how will this month finish, spending-wise
+budgetProjection	what's my projected total for the month
+budgetPastMonth	how did I do against my budget in {month}
+budgetPastMonth	did I stay in budget last month
+budgetPastMonth	{month} budget versus actual
+budgetPastMonth	I'm reviewing my habits, so what did I spend against plan in {month}
+budgetPastMonth	was I over my plan {period}
+budgetPastMonth	how did {month} go compared to what I'd planned
+budgetPastMonth	show my {month} spending against its budget
+budgetPastMonth	last month's budget result?
+budgetPastMonth	did I hit my budget in {month}
+budgetPastMonth	how close was I to my plan in {month}
+budgetPastMonth	how did I fare against budget {period}
+budgetPastMonth	my partner asked if we kept within the plan in {month}
+budgetPastMonth	plan versus spending for {month}
+budgetPastMonth	was {month} under or over budget
+budgetPastMonth	give me the results of my {month} budget
+none	should I pay off my {account} card or put more into savings
+none	is it a good idea to buy a car this year
+none	what will my spending be next year
+none	why did I spend so much {period}
+none	cancel my {bill} subscription
+none	move {amount} from {account} to {account2}
+none	transfer {amount} to savings for me
+none	pay my {bill} bill now
+none	how much will I have in {account} in six months
+none	what's my credit score
+none	what's the interest rate on my {account}
+none	should I invest in stocks or bonds
+none	forecast my income for the next year
+none	why is my net worth lower than last month
+none	how much do my friends spend on {category}
+none	set up a budget for me with a limit of {amount} on {category}
+none	what stock should I buy with my extra {amount}
+none	how much will I owe in taxes this year
+none	what's my total spending per day
+none	what is my savings rate as a percentage
+none	will I be able to retire at 60
+none	why was my {store} charge so high
+none	block my card, I think it was stolen
+none	dispute the {amount} charge at {store}
+none	what's the cheapest phone plan I could switch to instead of {bill}
+none	how does my spending compare to the average person my age
+none	what will my balance be on the 30th at this pace for {account}
+none	how much cash do I have in my wallet right now
+none	is my {category} spending too high
+none	what's my spending going to look like over the next 3 months

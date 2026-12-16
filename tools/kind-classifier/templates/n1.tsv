@@ -1,0 +1,150 @@
+none	How much do I spend on {category} per week?
+none	what do i spend per day on average {period}
+none	average spent per visit at {store}
+none	How much do I usually spend per purchase at {store}?
+none	Which day of the week do I spend the most?
+none	how much do I spend on weekends compared to weekdays
+none	What time of day do I spend the most money?
+none	What percent of my income goes to {category}?
+none	how much of my paycheck goes to {bill} as a percent
+none	How much did we spend per person on {category} {period}?
+none	What's my weekly income?
+none	How much do I make per hour?
+none	How much is a typical {category} trip for me?
+none	what did I spend on {category} each week {period}
+none	What percent of my income did I spend {period}?
+none	How much does {bill} cost per day?
+none	How much do my subscriptions cost per week?
+none	What's my weekly {category} budget?
+none	How much can I spend per day for the rest of the month?
+none	how many weeks would my savings last
+none	How much did my net worth grow per week {span}?
+none	spending at {store} by day of the week
+none	Do I spend more at {store} in the morning or at night?
+none	How much will I spend next month?
+none	What will my net worth be at the end of next year?
+none	When will my {account} card be paid off?
+none	when will my {account} be paid off if I pay {amount} a month
+none	How much will I have in savings by next {month}?
+none	projected spending for next month
+none	What will I spend on {category} next year?
+none	How much will I earn next year?
+none	What will my investments be worth in {n} years?
+none	Will I go over budget next month?
+none	When will I hit {amount} in savings?
+none	When will my net worth reach {amount}?
+none	When's my paycheck after next?
+none	How much will I spend at {store} next month?
+none	Where will my spending end up next month?
+none	How much will I have left over at the end of next month?
+none	what will my checking balance be next month
+none	Will I be able to afford {amount} next month?
+none	How much will {bill} cost me over the next {n} years?
+none	What would be left in {account} after paying {bill} next month?
+none	how long till my card debt is gone
+none	Why did I spend so much {period}?
+none	Why was {month} so expensive?
+none	what made my net worth drop {span}
+none	Why is my {bill} higher this month?
+none	Why am I over budget on {category}?
+none	why did my {account} balance go down
+none	What caused the jump in my {category} spending?
+none	Why was my last paycheck smaller?
+none	why did I spend more at {store} than usual
+none	Why did my income go down in {month}?
+none	Why are my investments down {span}?
+none	What made {month} more expensive than {month2}?
+none	Why did I have less left over {period}?
+none	Why do I owe more on my {account} than last month?
+none	Why did my subscriptions go up?
+none	Why is my net worth lower than it was in {month}?
+none	why can't I afford {amount} this month
+none	why does my savings keep shrinking
+none	Why did I go to {store} so many times {period}?
+none	Why am I spending more on {category} than on {category2}?
+none	Should I cancel {bill}?
+none	Is {amount} a month too much for {category}?
+none	am I spending too much on {category}
+none	Am I doing well compared to other people my age?
+none	Is my net worth good for my age?
+none	Should I pay off my {account} or put money in savings?
+none	what should my {category} budget be
+none	Is my emergency fund big enough?
+none	Should I keep my savings in {account} or {account2}?
+none	Is {bill} worth it?
+none	Is it smart to spend {amount} on a trip right now?
+none	How do I cut back on {category}?
+none	Am I saving enough?
+none	Should I invest more?
+none	Is my rent too high for my income?
+none	Which subscription should I drop?
+none	Which card should I pay off first?
+none	how can I spend less at {store}
+none	Am I on track for retirement?
+none	Do I spend more on {category} than most people?
+none	Should I pay {bill} from {account} or {account2}?
+none	Is it bad that I'm over budget on {category}?
+none	Cancel my {bill} subscription
+none	pause {bill} for a month
+none	Move {amount} from {account} to {account2}
+none	transfer {amount} to savings
+none	Pay my {account} card
+none	Pay {bill} now
+none	Set my {category} budget to {amount}
+none	change my {category} budget to {amount} a month
+none	Remind me when {bill} is due
+none	remind me {days} days before my card payment is due
+none	Raise my {category} budget by {amount}
+none	Add a budget for {category2}
+none	Recategorize my last {store} purchase as {category}
+none	Alert me if I spend over {amount} at {store}
+none	Notify me about any purchase over {amount}
+none	Pay rent from {account}
+none	Hide {account} from my net worth
+none	Split my {store} purchase with a friend
+none	Set up a savings goal of {amount}
+none	Schedule a {amount} payment to my {account} card
+none	stop {bill} from renewing
+none	Put {amount} into my {account} every payday
+none	How much cash do I have in my wallet?
+none	how much did my roommate spend on {category} {period}
+none	How much does my friend owe me for dinner at {store}?
+none	What did my partner spend at {store} {period}?
+none	How much will I owe in taxes this year?
+none	What's my credit score?
+none	How much interest did I pay on my {account} card {period}?
+none	What fees did {account} charge me {period}?
+none	What's the APR on my {account}?
+none	How many rewards points do I have?
+none	how much cashback did I earn on {account} {period}
+none	How much did my side business make {period}?
+none	What's my car worth?
+none	How much is my house worth right now?
+none	How much does my brother still owe me?
+none	How big will my tax refund be?
+none	Did my friend pay me back for her half of {bill}?
+none	How much do my coworkers spend on lunch?
+none	What did my business spend on supplies {period}?
+none	What's the average person's {category} spending?
+none	how much did my kids spend {period}
+none	How many miles do I have on my {account} card?
+none	How much interest did my {account} earn {period}?
+none	interest earned on {account} {span}
+none	How much did I pay in fees {period}?
+none	overdraft fees this year
+none	How much did I get back in refunds {period}?
+none	total returns at {store} {period}
+none	How much did I return to {store}?
+none	What's my credit limit on {account}?
+none	How much available credit do I have on my cards?
+none	ATM fees {period}
+none	How much sales tax did I pay {period}?
+none	How much did I get in dividends {span}?
+none	When was the last time I went to {store}?
+none	What was my smallest purchase {period}?
+none	When did I start paying for {bill}?
+none	How much have I paid for {bill} since I signed up?
+none	How much did work reimburse me {period}?
+none	What was my checking balance on the 1st of {month}?
+none	How much did I pay in late fees on {bill}?
+none	How much has {bill} gone up since last year?

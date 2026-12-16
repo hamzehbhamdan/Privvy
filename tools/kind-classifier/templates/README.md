@@ -1,6 +1,6 @@
 # Templates for the type classifier
 
-Four authors, `t1` to `t4`: fresh Claude helpers, which the owner cleared on Dec 15. Each was told to read only its
+Ten authors (`t1` to `t7`, `h1`, `h2`, `n1`): fresh Claude helpers, which the owner cleared on Dec 15. Each was told to read only its
 brief and a list of the 36 types (each type's description and one example sentence, the app's own), and never any
 other file: no question set, result, report or another author's files. They were separate from the helpers who wrote
 the blind set.
@@ -9,8 +9,17 @@ the blind set.
   sentences.
 - `t3.tsv`, `t4.tsv`: 15 per type and 30 "none" each, added after the first dev score. t3 leans to varied
   vocabulary, t4 to spoken asks that start with the detail. Neither was told what dev missed.
-- `phrases-t1.tsv` to `phrases-t4.tsv`: each author's period, span, window, opener and sign-off wording.
-- `briefs/`: exactly what each author was given (`BRIEF-t1.md` to `BRIEF-t4.md`, and `kinds.txt`).
+- `h1.tsv`, `h2.tsv` (overnight run, Dec 15): 8 per type and 40 "none" each, written for the neighbour groups the
+  template dev confused (net worth change vs high, the budget types, income vs spending, recurring vs subscriptions,
+  month rank vs top stores, investments vs categories). Their brief names the groups, from the type descriptions and
+  template-dev confusions only.
+- `t5.tsv` to `t7.tsv` (overnight run): 15 per type and 30 "none" each. t5 leans to everyday words with no finance
+  terms, t6 to the shortest fragments, t7 to a reason or situation around the question.
+- `n1.tsv` (overnight run): 150 "none" templates close to the supported types (another unit or slice, a forecast
+  past this month, why, advice, an action, data the app doesn't have, a figure no type gives).
+- `phrases-t1.tsv` to `phrases-t7.tsv`: each author's period, span, window, opener and sign-off wording (h1, h2 and
+  n1 use the others').
+- `briefs/`: exactly what each author was given (`BRIEF-t1.md` to `BRIEF-t7.md`, `BRIEF-h1.md`, `BRIEF-h2.md`, `BRIEF-n1.md`, and `kinds.txt`).
 
 - One `.tsv` file per author. Each line is `kind<TAB>sentence`, where kind is a `QuestionKind.id` or `none`.
   `#` starts a comment.

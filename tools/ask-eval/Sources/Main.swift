@@ -10,6 +10,9 @@ import CoreML
 ///   ask-eval expect                      works out every question's expected figures and writes them into the set
 ///   ask-eval narrow [--out F] [--only a,b]  N: the typed Ask over the set with Apple Intelligence (`narrow_summary.py` reads F)
 ///   ask-eval tap-answers --in F --out F  the tap-only answers for {key, type, question} items, no model
+///   ask-eval pipeline --items I.json --preds P.jsonl --out O.jsonl [--apple-cache F.json]
+///                                        dev sets through TypedAsk with saved predictions replayed (versions 2, and
+///                                        with --apple-cache 1 and 4; Apple's answers kept in F). `pipeline.py` reads O.
 ///   ask-eval versions --classifier M --cutoff C [--cutoff-classifier M3] [--out F] [--only a,b] [--no-apple]
 ///                                        the four typed versions in one pass (Apple; classifier; classifier with cutoff C;
 ///                                        both agree). M is a compiled .mlmodelc or an .mlmodel; version 3 uses M3 when
@@ -40,6 +43,15 @@ struct AskEval {
                 let ins = try await World.insights()
                 guard let input = value("--in"), let output = value("--out") else { throw HarnessError("usage: ask-eval tap-answers --in F --out F") }
                 try await TapAnswers.run(input: input, output: output, insights: ins)
+            case "pipeline":
+                guard let itemsPath = value("--items"), let predsPath = value("--preds"), let out = value("--out") else {
+                    throw HarnessError("usage: ask-eval pipeline --items I.json --preds P.jsonl --out O.jsonl [--apple-cache F.json]")
+                }
+                let items = try JSONDecoder().decode([PipelineEval.Item].self, from: Data(contentsOf: URL(fileURLWithPath: itemsPath)))
+                let preds = try String(contentsOfFile: predsPath, encoding: .utf8).split(separator: "\n")
+                    .map { try JSONDecoder().decode(PipelineEval.Pred.self, from: Data($0.utf8)) }
+                try await PipelineEval.run(items: items, preds: preds, insights: try await World.insights(), out: out,
+                                           apple: value("--apple-cache").map { URL(fileURLWithPath: $0) })
             case "versions":
                 guard let path = value("--classifier"), let c = value("--cutoff"), let cutoff = Double(c) else {
                     throw HarnessError("usage: ask-eval versions --classifier M --cutoff C [--cutoff-classifier M3] [--out F] [--only a,b] [--no-apple]")
