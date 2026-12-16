@@ -1,6 +1,6 @@
 # Templates for the type classifier
 
-Fourteen authors (`t1` to `t10`, `h1`, `h2`, `n1`, `n2`): fresh Claude helpers, which the owner cleared on Dec 15. Each was told to read only its
+Sixteen authors (`t1` to `t11`, `h1`, `h2`, `n1` to `n3`): fresh Claude helpers, which the owner cleared on Dec 15. Each was told to read only its
 brief and a list of the 36 types (each type's description and one example sentence, the app's own), and never any
 other file: no question set, result, report or another author's files. They were separate from the helpers who wrote
 the blind set.
@@ -21,9 +21,13 @@ the blind set.
   t9 to requests ("show me", "pull up"), t10 to formal or second-language phrasing.
 - `n2.tsv` (overnight run): 150 "none" templates: general money knowledge, the app itself, times the data can't
   cover, other people's money, two asks in one, one transaction's details, feelings about money.
-- `phrases-t1.tsv` to `phrases-t10.tsv`: each author's period, span, window, opener and sign-off wording (h1, h2, n1
-  and n2 use the others').
-- `briefs/`: exactly what each author was given (`BRIEF-t1.md` to `BRIEF-t10.md`, `BRIEF-h1.md`, `BRIEF-h2.md`, `BRIEF-n1.md`, `BRIEF-n2.md`, and `kinds.txt`).
+- `t11.tsv` (overnight run): 15 per type and 30 "none", from a writer who never uses money terms.
+- `n3.tsv` (overnight run): 150 "none" templates for another figure only (another unit, a time no type covers,
+  another calculation, data the app doesn't hold, one transaction, "when will"), none of the advice or actions code
+  already declines.
+- `phrases-t1.tsv` to `phrases-t11.tsv`: each author's period, span, window, opener and sign-off wording (h1, h2 and
+  n1 to n3 use the others').
+- `briefs/`: exactly what each author was given (`BRIEF-t1.md` to `BRIEF-t11.md`, `BRIEF-h1.md`, `BRIEF-h2.md`, `BRIEF-n1.md` to `BRIEF-n3.md`, and `kinds.txt`).
 
 - One `.tsv` file per author. Each line is `kind<TAB>sentence`, where kind is a `QuestionKind.id` or `none`.
   `#` starts a comment.

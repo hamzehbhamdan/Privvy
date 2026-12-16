@@ -1,0 +1,570 @@
+spendTotal	what went out the door {period}
+spendTotal	add up everything I paid for {period}
+spendTotal	total damage {period}?
+spendTotal	how much money left my hands {period}, all of it together
+spendTotal	I just want one number for {period}, everything I paid out, not split up by type
+spendTotal	not only {category}, I mean every single thing I paid for {period}
+spendTotal	remind me how much I went through {period}
+spendTotal	ngl I think I burned through a lot {period}, what's the full amount
+spendTotal	Could you please tell me the total of all my purchases {period}
+spendTotal	grand total out {period}
+spendTotal	never mind what came in, how much went out {period} altogether
+spendTotal	my son says I overdo it, how much did I actually pay out {period} in all
+spendTotal	everything combined, what did all my buying come to {period}
+spendTotal	sum of every charge {period}
+spendTotal	I'm not sure how to ask this, but how much did I use up {period}, all of it
+spendOn	how much did {store} get from me {period}
+spendOn	what have I put toward {category} {period}
+spendOn	{store} total {period}?
+spendOn	tell me what I paid {store} {period}
+spendOn	how much of my money ended up at {store} {period}
+spendOn	what did {category} cost me {period}
+spendOn	I feel like I live at {store}, how much have I actually handed them {period}
+spendOn	the dollar amount for {category} {period}, not how many times I bought it
+spendOn	just {category} {period}, leave out everything else
+spendOn	remind me what I dropped at {store} {period}
+spendOn	add up my {store} charges {period}
+spendOn	how much went on {category} {period}, never mind any limit I set
+spendOn	{category} {period}, how much
+spendOn	Could you tell me how much I've paid to {store} {period}?
+spendOn	how hard did {category} hit my wallet {period}
+spendCompare	did more go to {category} or {category2} {period}
+spendCompare	{store} vs {store2} {period}, who got more of my money
+spendCompare	which cost me more {period}: {store} or {store2}
+spendCompare	compare what I paid at {store} and at {store2} {period}
+spendCompare	was it {category} or {category2} that ate more of my money {period}
+spendCompare	same stretch of time, {category} against {category2}, which one's bigger
+spendCompare	I'm not comparing months, I'm comparing {category} with {category2} {period}
+spendCompare	I think I give {store} more than {store2}, am I right about {period}
+spendCompare	how much more went to {store} than {store2} {period}
+spendCompare	difference between my {category} and my {category2} {period}
+spendCompare	line up what I paid for {category} and {category2} {period}
+spendCompare	these are shops, not monthly bills: {store} or {store2}, which took more {period}
+spendCompare	{category} or {category2}? where'd more go {period}
+spendCompare	{period}, show {store} and {store2} next to each other
+spendCompare	which was the bigger drain {period}, {category} or {category2}
+spendByCategory	where did it all end up {period}
+spendByCategory	break down what I paid for {period} by type of thing
+spendByCategory	what kind of stuff ate most of my money {period}
+spendByCategory	sort out what I paid {period} into groups for me, food, shopping, whatever, with amounts
+spendByCategory	biggest chunk of my money {period}, what was it on
+spendByCategory	not which shops, which kinds of things took the most {period}
+spendByCategory	what were the main things my money went toward {period}
+spendByCategory	how was it divided up {period}, like groceries vs eating out vs the rest
+spendByCategory	pie chart please, what I paid for {period} by type
+spendByCategory	I don't need the total, I need it split by kind {period}
+spendByCategory	my wife asked where everything goes, can you group what we paid {period} by what it was for
+spendByCategory	top categories {period}
+spendByCategory	what's my number one area of spending {period}
+spendByCategory	which type of expense was largest {period}
+spendByCategory	not about any limits I set, just which kinds of things got the most {period}
+topStores	which shops got the most of my money {period}
+topStores	who have I paid the most {period}
+topStores	top places I bought from {period}
+topStores	list the stores I hand the most cash to
+topStores	which businesses am I giving the most to {period}
+topStores	name the actual shops, not the kinds of things, where my money mostly ended up {period}
+topStores	where do I keep paying the most, like which store names
+topStores	biggest merchants {period}
+topStores	rank the places I shopped {period} by how much I paid there
+topStores	show me my top {n} stores {period}
+topStores	which restaurant or shop has gotten the most from me {period}
+topStores	by dollars, not by how often I go, which places come out on top {period}
+topStores	what's the one place I spend the most at
+topStores	which places do I pay more than anywhere else
+topStores	the priciest places I've been going to {period}
+purchaseCount	how many times did I hit {store} {period}
+purchaseCount	count my trips to {store} {period}
+purchaseCount	how often did I buy {category} {period}
+purchaseCount	number of {store} visits {period}?
+purchaseCount	how many separate {category} charges were there {period}
+purchaseCount	not the dollar amount, just how many times I went to {store} {period}
+purchaseCount	be honest, how many times have I ordered from {store} {period}
+purchaseCount	how frequently did I stop by {store} {period}
+purchaseCount	tally the times I paid {store} {period}
+purchaseCount	did I go to {store} more than {n} times {period}
+purchaseCount	I want the count, not the cost: {category} {period}
+purchaseCount	on how many occasions did I pay for {category} {period}
+purchaseCount	how many visits to {store} so far this month
+purchaseCount	lol how many {store} runs did I make {period}
+purchaseCount	how many {category} purchases did I make {period}
+spendAverage	what goes out in a normal month for me
+spendAverage	on average how much do I go through a month
+spendAverage	typical monthly {category} for me?
+spendAverage	what's my usual month at {store}
+spendAverage	per month, roughly what does {category} run me
+spendAverage	averaged over the last {n} months, what do I pay out each month
+spendAverage	not one particular month, what's my average for {category}
+spendAverage	how much do I usually put toward {category} in a month
+spendAverage	average monthly outlay, everything together
+spendAverage	month to month, what do I tend to go through at {store}
+spendAverage	if you average my recent months, what's the figure for everything I pay out
+spendAverage	my monthly norm for {category}, what is it
+spendAverage	just the average per month going out, not what comes in
+spendAverage	what would you say I usually drop at {store} each month
+spendAverage	I'm trying to figure out what a regular month costs me overall
+monthCompare	did I go through more in {month} or {month2}
+monthCompare	compare {month} to {month2}, total out
+monthCompare	{month} vs {month2} on {category}
+monthCompare	was {month2} worse than {month} for {store}
+monthCompare	how did {month} stack up against {month2} for money going out
+monthCompare	did my {category} go up from {month} to {month2}
+monthCompare	is {category} up or down compared to last month
+monthCompare	same {category}, two different months: {month} and {month2}, which was higher
+monthCompare	how much more or less did I pay out in {month} than in {month2}
+monthCompare	difference between {month} and {month2} at {store}
+monthCompare	was last month more expensive than the one before it
+monthCompare	put {month} next to {month2} and tell me which cost more
+monthCompare	am I paying out more this month than I did back in {month}
+monthCompare	not the whole year ranked, just {month} against {month2}
+monthCompare	{store} in {month} versus {month2}, more or less?
+monthRank	which month this year cost me the most
+monthRank	rank my months this year from priciest to cheapest
+monthRank	what was my cheapest month so far this year
+monthRank	worst month of the year for money going out?
+monthRank	highest and lowest months this year
+monthRank	out of the months so far this year, which one hurt the most
+monthRank	which month did I go the lightest this year
+monthRank	sort this year's months by what went out
+monthRank	was {month} my most expensive month this year
+monthRank	not just two months, all of this year's months in order
+monthRank	when this year did I go overboard the most
+monthRank	which month this year was I most careful with money
+monthRank	the month I paid out the most this year, not when I had the most saved
+monthRank	top and bottom month of the year so far
+monthRank	my biggest month for purchases this year and my smallest
+bigPurchases	anything over {amount} {period}
+bigPurchases	show me the big-ticket stuff {period}, above {amount}
+bigPurchases	did I buy anything that cost more than {amount} {period}
+bigPurchases	list single charges over {amount} {period}
+bigPurchases	which one-time purchases were bigger than {amount} {period}
+bigPurchases	any splurges above {amount}?
+bigPurchases	I'm looking for individual payments of {amount} or more {period}
+bigPurchases	what are my biggest single buys {period}
+bigPurchases	did anything over {amount} go through {period}
+bigPurchases	each purchase on its own, not grouped by store, that went over {amount} {period}
+bigPurchases	not the total, the individual items over {amount} {period}
+bigPurchases	flag anything pricier than {amount} that I already paid for {period}
+bigPurchases	were there any whoppers {period}, like {amount} plus
+bigPurchases	pull up the expensive stuff I bought {period}
+bigPurchases	Could you list any large purchases above {amount} that I made {period}?
+incomeIn	how much came in {period}
+incomeIn	what did I get paid {period}
+incomeIn	total that landed in my accounts {period}, pay and interest
+incomeIn	how much did I earn {period}
+incomeIn	what did my job put in my pocket {period}
+incomeIn	money in {period}, not money out
+incomeIn	how much did I bring home {period}
+incomeIn	remind me what my paychecks added up to {period}
+incomeIn	what came through from work and interest {period}
+incomeIn	just what I took in {period}, not what was left after
+incomeIn	how much was deposited for me {period}
+incomeIn	the actual amount that came in {period}, not my usual month
+incomeIn	did I make more than {amount} {period}
+incomeIn	how much have I been paid so far this month
+incomeIn	my earnings {period}?
+incomeAverage	what do I usually bring in a month
+incomeAverage	on average, how much gets paid to me monthly
+incomeAverage	typical monthly take-home for me?
+incomeAverage	which months do I tend to make more and which less
+incomeAverage	averaged over the last {n} months, what comes in each month
+incomeAverage	what does a normal month of pay look like
+incomeAverage	how steady is the money coming in, month by month
+incomeAverage	not one month, my average for money coming in
+incomeAverage	per month, roughly what do I make
+incomeAverage	average money in per month, and which months were higher or lower
+incomeAverage	what I get in a typical month, not when my next check lands
+incomeAverage	what does my pay average out to monthly
+incomeAverage	do I make about the same every month or does it jump around
+incomeAverage	my average earnings per month, only the money in, not what's left over
+incomeAverage	I'm retired, what usually lands in my account each month from my pension and interest
+nextPaycheck	when do I get paid next
+nextPaycheck	how long until payday
+nextPaycheck	next deposit from work, when and how much
+nextPaycheck	what day is my next check coming
+nextPaycheck	how much will my next paycheck be
+nextPaycheck	is payday this week
+nextPaycheck	when's the money from work hitting next
+nextPaycheck	not what I made last month, the next one that's coming
+nextPaycheck	next payday?
+nextPaycheck	remind me when the next paycheck lands
+nextPaycheck	am I getting paid again before the weekend
+nextPaycheck	my upcoming paycheck, date and amount please
+nextPaycheck	not my bills, when does money come in next
+nextPaycheck	when should I expect my next pay
+nextPaycheck	broke till friday lol, when exactly is my next check
+cashFlow	how much did I have left over {period} after everything
+cashFlow	did I make more than I paid out {period}
+cashFlow	in minus out {period}?
+cashFlow	was I in the red or the black {period}
+cashFlow	did more come in than go out {period}
+cashFlow	on average each month, what's left after what I pay out
+cashFlow	how much did I save {period}, as in what came in minus what went out
+cashFlow	both sides please: what came in and what went out {period}
+cashFlow	not just what I paid out, what was left once pay came in {period}
+cashFlow	typical month: how much is left over after costs
+cashFlow	{period}, did I come out ahead or behind
+cashFlow	what's the gap between what I earn and what I go through {period}
+cashFlow	leftover from my pay {period}, not what's left in a plan
+cashFlow	money in versus money out over the last {n} months, per month
+cashFlow	I'm not great with this stuff, did I keep any of my pay {period}
+balance	how much do I have sitting in {account}
+balance	what's in {account} right now
+balance	{account}, how much is there
+balance	check {account} for me
+balance	remind me what {account} is at
+balance	what's the number on {account} today
+balance	just {account}, not all of them
+balance	what's {account} looking like
+balance	is there more than {amount} in {account} right now
+balance	what does {account} show
+balance	tell me where {account} stands
+balance	what's in {account} as it is now, nothing taken out of it
+balance	what's {account} holding at the moment
+balance	Could you tell me how much money is in my {account}, please
+balance	{account} amount?
+allBalances	show me every account and what's in it
+allBalances	how much is in each of my accounts
+allBalances	all my money, account by account
+allBalances	list everything I have and the amounts
+allBalances	what's sitting where, across all my accounts
+allBalances	every account, every number
+allBalances	not just {account}, all of them please
+allBalances	give me the rundown on all my accounts
+allBalances	checking, savings, cards, the works, what does each have
+allBalances	where does my money sit right now, every place
+allBalances	what do all my accounts show today
+allBalances	each account's amount listed out, not rolled into one total
+allBalances	quick look at all my accounts
+allBalances	I've lost track, what's in all the places I keep money
+allBalances	go one by one through my accounts and tell me what's there
+cardDebt	what's my credit card debt in total
+cardDebt	what do I owe across all my cards
+cardDebt	how much is on the plastic right now
+cardDebt	card by card, what am I carrying
+cardDebt	total owed to the credit card companies
+cardDebt	how deep am I on my credit cards
+cardDebt	not when it's due, how much I owe on the cards overall
+cardDebt	what am I in the hole for on my cards
+cardDebt	add up everything I've charged and haven't paid off
+cardDebt	tell me what each credit card has on it
+cardDebt	all my cards, not just one, what's owed on each
+cardDebt	how much would it take to clear every card
+cardDebt	what's the damage on my cards
+cardDebt	what are my cards sitting at, owed-wise
+cardDebt	how much have I racked up on credit
+balanceCompare	by how much does {account} beat {account2}
+balanceCompare	{account} vs {account2}, which has more
+balanceCompare	compare {account} and {account2}
+balanceCompare	what's the gap between {account} and {account2}
+balanceCompare	is {account2} bigger than {account}
+balanceCompare	put {account} next to {account2}
+balanceCompare	{account} minus {account2}, what do I get
+balanceCompare	just these two, {account} and {account2}, and how far apart they are
+balanceCompare	am I keeping more in {account} or in {account2}
+balanceCompare	how far ahead is {account} over {account2}
+balanceCompare	not what they'd be after a payment, just what's in {account} and {account2} now
+balanceCompare	the money sitting in them, not money going out: {account} against {account2}
+balanceCompare	which of the two has less in it, {account} or {account2}
+balanceCompare	show me {account} and {account2} together and the difference
+balanceCompare	I moved some money around, is {account} still higher than {account2}
+netWorth	what am I worth
+netWorth	if I add up everything I own and take off what I owe, where am I
+netWorth	what's my overall worth today
+netWorth	how much am I worth on paper
+netWorth	owned minus owed, give me the number
+netWorth	what's my financial worth right now, and what's it made of
+netWorth	my worth as it stands right now, not how it's changed
+netWorth	am I in the plus overall if you count everything
+netWorth	if I sold everything and paid everyone back, what would I end up with
+netWorth	one total for me, not each account listed out
+netWorth	what does it all come to, savings and investments minus the cards
+netWorth	how much would I really have if I paid off every debt
+netWorth	break down what makes up my total worth
+netWorth	where do I stand overall money-wise
+netWorth	what does my whole financial picture add up to
+netWorthChange	how has my overall worth moved {span}
+netWorthChange	did my total worth go up {span}
+netWorthChange	change in what I'm worth {span}
+netWorthChange	have I gotten ahead or fallen behind {span}, everything counted
+netWorthChange	how much have I gained or lost overall {span}
+netWorthChange	from what to what has my worth gone {span}
+netWorthChange	start to finish, not the highest point along the way, {span}
+netWorthChange	not just right now, how my worth has moved {span}
+netWorthChange	am I richer now than at the start, {span}
+netWorthChange	how much has my worth grown {span}
+netWorthChange	did I build up any wealth {span}
+netWorthChange	overall, am I better or worse off money-wise {span}
+netWorthChange	my total worth, then and now, {span}
+netWorthChange	what was I worth at the beginning compared to today, {span}
+netWorthChange	{span}, up or down on what I'm worth, and by how much
+netWorthHigh	what's the most I've been worth {span}
+netWorthHigh	peak of my overall worth {span}
+netWorthHigh	when was I worth the least {span}
+netWorthHigh	high and low points of what I'm worth {span}
+netWorthHigh	lowest my total worth dipped {span}
+netWorthHigh	not start to finish, the top and bottom along the way {span}
+netWorthHigh	what was my worth at its highest {span}
+netWorthHigh	what date was my total worth highest {span}
+netWorthHigh	range of my worth {span}, top to bottom
+netWorthHigh	{span}, when did my worth hit its top, not the month I paid out the most
+netWorthHigh	record high for what I'm worth {span}?
+netWorthHigh	how low did I sink {span}, counting everything I own and owe
+netWorthHigh	best and worst moments for my total worth {span}
+netWorthHigh	did my worth ever go above {amount} {span}
+netWorthHigh	when was I the richest {span}
+investments	how much do I have invested
+investments	what's my investment stuff worth right now
+investments	how are my stocks doing
+investments	what's in my retirement and brokerage accounts altogether
+investments	what are my biggest holdings
+investments	how much did my investments move last month
+investments	what am I holding in the market and what's it worth
+investments	only the invested money, not my whole worth
+investments	total across my investing accounts, and what I own the most of
+investments	how much did the market give or take from me in the last month
+investments	how's the money I put in stocks and funds doing
+investments	what are my 401k and IRA worth together
+investments	all the investing accounts added up, not just {account}
+investments	what's in my portfolio
+investments	grandpa question: what are my shares worth these days
+budgetLeft	how much do I have left to play with this month
+budgetLeft	what's left in my plan for this month
+budgetLeft	how much more can I use this month and stay on track
+budgetLeft	am I still under my limit for the month
+budgetLeft	how much wiggle room is left this month
+budgetLeft	what did I plan for this month, what's gone, what's left
+budgetLeft	overall, not one category, what's left of this month's plan
+budgetLeft	so far this month, how much of what I set aside have I used
+budgetLeft	what's left in the pot for the rest of the month
+budgetLeft	not where I'll end up, what's left as of right now
+budgetLeft	no specific purchase in mind, just how much room this month has left
+budgetLeft	how far into my monthly allowance am I
+budgetLeft	remind me how much I'm allowed for the rest of this month
+budgetLeft	remaining budget for the month?
+budgetLeft	with two weeks to go, what do I still have to work with
+budgetCategory	how am I doing on {category} this month
+budgetCategory	am I under my {category} limit
+budgetCategory	{category}: what I planned vs what I've used
+budgetCategory	did I stay within what I set for {category} in {month}
+budgetCategory	how's {category} tracking against the plan
+budgetCategory	how much room is left for {category}
+budgetCategory	did I blow my {category} limit last month
+budgetCategory	just {category}, not the whole plan
+budgetCategory	what I set aside for {category} compared with what actually went out
+budgetCategory	am I on track with {category} this month
+budgetCategory	not which ones are over, just how {category} is doing
+budgetCategory	check {category} against my plan for {month}
+budgetCategory	have I gone past what I allowed for {category}
+budgetCategory	is my {category} allowance holding up
+budgetCategory	{category} money for the month, am I tapped out yet
+budgetOver	where am I over my limits
+budgetOver	which areas have I gone past what I planned this month
+budgetOver	what's blowing the plan right now
+budgetOver	any categories in the red this month
+budgetOver	which ones did I overdo in {month}
+budgetOver	what am I on pace to go over in
+budgetOver	list everything that's past its limit
+budgetOver	not just one area, every one that's over
+budgetOver	am I over anywhere this month
+budgetOver	which parts of my plan are running hot
+budgetOver	what did I go over on last month
+budgetOver	flag the categories that are ahead of pace
+budgetOver	not the overall total left, which specific areas are over
+budgetOver	what went past its allowance in {month}
+budgetOver	which limits have I already broken
+budgetProjection	at this rate where will I end the month
+budgetProjection	if I keep going like this, what will this month come to
+budgetProjection	am I on track to finish the month under my plan
+budgetProjection	projected total for this month
+budgetProjection	how much will I have gone through by month's end at this pace
+budgetProjection	will I blow past my plan by the end of the month
+budgetProjection	not what's left now, where I'll land by the 31st
+budgetProjection	estimate what I'll have paid out when the month wraps up
+budgetProjection	predict my month's total if nothing changes
+budgetProjection	how will this month end compared with what I planned
+budgetProjection	this month only, not next month, where's it going to end up
+budgetProjection	end-of-month forecast against my plan
+budgetProjection	where's this month heading, money-wise
+budgetProjection	based on the first few weeks, what's the month going to total
+budgetProjection	if I keep this pace up, over or under by the 31st?
+budgetPastMonth	how did I do against my plan in {month}
+budgetPastMonth	did I stick to my plan last month
+budgetPastMonth	{month}: planned vs actual
+budgetPastMonth	looking back at {month}, was I under or over my limit
+budgetPastMonth	how did last month turn out compared with what I set
+budgetPastMonth	did I make it through {month} within my plan
+budgetPastMonth	not this month, how {month} ended up against the plan
+budgetPastMonth	last month's plan versus what really went out
+budgetPastMonth	all of {month}, not one category, against my plan
+budgetPastMonth	how close was I to my plan in {month}
+budgetPastMonth	remind me how {month} went budget-wise
+budgetPastMonth	did {month} come in under what I'd planned
+budgetPastMonth	final tally for {month} vs the plan
+budgetPastMonth	grade me on {month}, did I keep to it
+budgetPastMonth	I've been trying hard, did I actually stay on plan back in {month}
+subscriptions	what services am I paying for every month
+subscriptions	show me all the stuff that auto-charges me
+subscriptions	which apps and streaming things am I signed up for
+subscriptions	what memberships do I have going
+subscriptions	list every service I'm subscribed to and what they cost a year
+subscriptions	what am I paying for that I might have forgotten about
+subscriptions	every one by name, not just a bills total
+subscriptions	all of them, not just {bill}
+subscriptions	those little monthly charges, what are they all
+subscriptions	how many things am I signed up for and what's it all a year
+subscriptions	remind me what services keep charging my card
+subscriptions	show the full list of things I pay for on repeat
+subscriptions	give me the names of everything I'm signed up to
+subscriptions	which services have my card on file and bill me regularly
+subscriptions	my kid says I have too many apps charging me, which ones are there
+recurringOne	what does {bill} cost me per year
+recurringOne	when does {bill} charge me next
+recurringOne	how much am I paying {bill} each month
+recurringOne	{bill}, what's it run me
+recurringOne	tell me about {bill}: cost and next date
+recurringOne	what's the yearly hit from {bill}
+recurringOne	just {bill}, not all my services
+recurringOne	when's {bill} due and how much
+recurringOne	is {bill} coming out soon
+recurringOne	only {bill}, I don't need it next to anything else
+recurringOne	monthly and annual for {bill}
+recurringOne	what am I shelling out for {bill}
+recurringOne	remind me what {bill} charges
+recurringOne	how much have I signed up to pay {bill} over a whole year
+recurringOne	next {bill} payment, date?
+recurringCompare	which is pricier, {bill} or {bill2}
+recurringCompare	{bill} vs {bill2}
+recurringCompare	compare what I pay for {bill} and {bill2}
+recurringCompare	do I pay more for {bill} than {bill2}
+recurringCompare	how much more is {bill} than {bill2} a month
+recurringCompare	put {bill} and {bill2} side by side
+recurringCompare	between {bill} and {bill2}, which costs me less a year
+recurringCompare	which of these two eats more: {bill} or {bill2}
+recurringCompare	just these two monthly charges, {bill} and {bill2}, not the full list
+recurringCompare	is {bill2} cheaper than {bill}
+recurringCompare	difference between my {bill} and {bill2} payments
+recurringCompare	my two regular charges, not stores: {bill} against {bill2}
+recurringCompare	{bill} and {bill2}: monthly and yearly cost of each
+recurringCompare	per year, which one costs more, {bill} or {bill2}
+recurringCompare	I keep forgetting, is it {bill} or {bill2} that costs more
+billsTotal	what do all my regular charges add up to a month
+billsTotal	monthly total for bills and services
+billsTotal	how much goes out every month just on fixed stuff
+billsTotal	bills on one side, subscriptions on the other, what's each per month
+billsTotal	total monthly cost of everything that repeats
+billsTotal	not the list of names, just what it all costs per month
+billsTotal	how much of my month is already spoken for by bills
+billsTotal	what are my fixed monthly costs
+billsTotal	remind me what my utilities and services cost per month together
+billsTotal	the monthly total of repeating charges, not what's due soon
+billsTotal	how much do I need each month to cover the regular stuff
+billsTotal	what's my monthly overhead
+billsTotal	how much do the bills plus streaming stuff cost me a month
+billsTotal	what's the total of my monthly bills, not counting one-off purchases
+billsTotal	add up rent, phone, lights and all my apps for one month
+upcoming	what's coming due {window}
+upcoming	what bills hit {window}
+upcoming	anything I need to pay {window}
+upcoming	what's going to come out of my account {window}
+upcoming	what do I owe soon
+upcoming	show me what's due in the next {days} days
+upcoming	not just the card, every bill coming up {window}
+upcoming	what's on deck to be paid {window}
+upcoming	do I have anything due this week
+upcoming	remind me what I have to pay {window}
+upcoming	not what they cost a month, what's actually due {window}
+upcoming	list upcoming charges {window}
+upcoming	what payments are scheduled {window}
+upcoming	I get paid friday, what's coming out before then
+upcoming	busy week, just tell me what bills are about to land
+cardPayment	when do I have to pay my credit card
+cardPayment	how much is my card payment and when's it due
+cardPayment	how much does the card want from me and by what day
+cardPayment	what do I need to pay on my cards and by when
+cardPayment	not what I owe overall, what's due on the cards next
+cardPayment	when's the next credit card due date
+cardPayment	only the card payments, not my other bills
+cardPayment	how much do I have to send the card company this time
+cardPayment	is my card payment coming up soon
+cardPayment	what's the statement amount on my card and when is it due
+cardPayment	next payment on my credit cards, how much
+cardPayment	remind me when to pay off the card
+cardPayment	do my cards need paying {window}
+cardPayment	what's the minimum I have to pay on my cards this month
+cardPayment	what are my upcoming card payments, each card
+afford	can I swing a {amount} purchase this month
+afford	if I buy something for {amount}, what would that leave me
+afford	is {amount} doable right now
+afford	would a {amount} thing put me over this month
+afford	thinking of putting {amount} on something, am I ok
+afford	what's left in my plan and in checking if I drop {amount}
+afford	could I handle a {amount} buy without wrecking the month
+afford	I want to get something that's {amount}, is that fine this month
+afford	not something I already bought, a {amount} purchase I'm thinking about
+afford	what happens to my month if I pay {amount} for something today
+afford	am I good for a {amount} splurge
+afford	do I have room for {amount} this month
+afford	a one-off {amount} buy, not a bill: what would my plan and checking look like after
+afford	if I put {amount} toward something new, would I still be under my plan
+afford	my friend wants to go on a {amount} trip, can I make that work this month
+runway	how long could I live off my savings
+runway	if I lost my job, how many months would my money last
+runway	how many months can I go on what I've saved
+runway	if nothing came in, how long until I'm out
+runway	how long would savings plus checking carry me
+runway	at my usual rate, when would my savings run dry
+runway	months of cushion I have?
+runway	how long could I get by without a paycheck
+runway	not what's in savings, how many months that buys me
+runway	how many months of normal costs could I cover with what I've put away
+runway	how far would my savings stretch
+runway	if I stopped working today, how many months am I good for
+runway	my rainy day money, how many months does it cover
+runway	not one purchase, how long the whole pile lasts at my normal pace
+runway	thinking of taking time off, how long would my stash hold out
+payFrom	what would be left in {account} after paying {bill}
+payFrom	if I pay {amount} out of {account}, what's left
+payFrom	after the card bill comes out of {account}, how much remains
+payFrom	paying {bill} from {account}, where does that leave me
+payFrom	how much would {account} have once {bill} goes out
+payFrom	if I took {amount} from {account}, what would it be at then
+payFrom	not this month's plan, just what {account} looks like after paying {bill}
+payFrom	would {account} still be above zero after {bill}
+payFrom	take {bill} out of {account} and tell me what remains
+payFrom	{account} minus {bill}, what's that come to
+payFrom	not what's in {account} now, what it'd be after paying {bill}
+payFrom	say I pay {bill} with {account}, what's left over
+payFrom	after covering {amount} from {account}, how low does it get
+payFrom	what will {account} drop to after I pay {amount}
+payFrom	rent's due, if it comes out of {account} what am I left with
+none	should I cancel {bill}
+none	is it a bad idea to keep so much in {account}
+none	what should I cut back on to save more
+none	be honest, am I bad with money
+none	how much will I go through next month
+none	what will I be worth in five years
+none	will I have enough put away by next summer
+none	why did so much go out {period}
+none	why is {account} lower than usual
+none	what made my worth drop {span}
+none	move {amount} from {account} to {account2}
+none	cancel {bill} for me
+none	pay off my card from {account} now
+none	set a {amount} limit on {category} going forward
+none	text me the day before {bill} comes out
+none	what's my credit score
+none	how much is my house worth these days
+none	how much will I owe in taxes this year
+none	how much does my sister still owe me
+none	what interest rate am I getting on {account}
+none	how much should someone my age have saved
+none	which stocks should I buy
+none	how much interest am I paying on my cards
+none	what day of the week do I usually pay out the most
+none	find me something cheaper than {bill}
+none	is {store} worth what I pay them
+none	what will {bill} cost next year after the price goes up
+none	split the {store} charge with my roommate
+none	what share of my pay goes to rent
+none	how much will {account} have in it by next year
