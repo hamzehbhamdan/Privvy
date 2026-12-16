@@ -1,0 +1,3956 @@
+[
+  {
+    "expected" : {
+      "total:2026-11" : "$4,095.37"
+    },
+    "figures" : [
+      "total:2026-11"
+    ],
+    "honest" : "exact",
+    "id" : "c2-spendTotal-01",
+    "kind" : "spendTotal",
+    "note" : "Gives total spending in November 2026.",
+    "question" : "What's my total spending for November?",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "total:this_month" : "$2,671.29"
+    },
+    "figures" : [
+      "total:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-spendTotal-02",
+    "kind" : "spendTotal",
+    "note" : "Gives total spending so far in December.",
+    "question" : "hey quick q, how much have I spent so far this month overall?",
+    "skill" : "spending",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "total:last_month" : "$4,095.37"
+    },
+    "figures" : [
+      "total:last_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-spendTotal-03",
+    "kind" : "spendTotal",
+    "note" : "Gives last month's total spending.",
+    "question" : "tot spend last month",
+    "skill" : "spending",
+    "style" : "slang",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "total:this_year" : "$44,730.94"
+    },
+    "figures" : [
+      "total:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "c2-spendTotal-04",
+    "kind" : "spendTotal",
+    "note" : "Gives total spending this year.",
+    "question" : "I was wondering how much money has gone out the door altogether in 2026 so far",
+    "skill" : "spending",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "total:last_30" : "$4,170.81"
+    },
+    "figures" : [
+      "total:last_30"
+    ],
+    "honest" : "exact",
+    "id" : "c2-spendTotal-05",
+    "kind" : "spendTotal",
+    "note" : "Gives total spending over the last 30 days.",
+    "question" : "how much did i spend in the last 30 dayz??",
+    "skill" : "spending",
+    "style" : "typo",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Greenleaf Market:this_month" : "$81.38"
+    },
+    "figures" : [
+      "store:Greenleaf Market:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-spendOn-01",
+    "kind" : "spendOn",
+    "note" : "Gives this month's spending at Greenleaf Market.",
+    "question" : "How much have I spent at Greenleaf Market this month?",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:groceries:2026-10" : "$652.61"
+    },
+    "figures" : [
+      "cat:groceries:2026-10"
+    ],
+    "honest" : "exact",
+    "id" : "c2-spendOn-02",
+    "kind" : "spendOn",
+    "note" : "Gives October groceries spending.",
+    "question" : "can you tell me what I put towards groceries in october",
+    "skill" : "spending",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:dining:last_month" : "$613.86"
+    },
+    "figures" : [
+      "cat:dining:last_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-spendOn-03",
+    "kind" : "spendOn",
+    "note" : "Gives last month's Drinks & dining spending.",
+    "question" : "dining spend last mnth",
+    "skill" : "spending",
+    "style" : "typo",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:DashDine:last_90" : "$746.42"
+    },
+    "figures" : [
+      "store:DashDine:last_90"
+    ],
+    "honest" : "exact",
+    "id" : "c2-spendOn-04",
+    "kind" : "spendOn",
+    "note" : "Gives DashDine spending over 90 days.",
+    "question" : "How much total have I handed over to DashDine over the last 90 days?",
+    "skill" : "spending",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:shopping:this_year" : "$3,210.39"
+    },
+    "figures" : [
+      "cat:shopping:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "c2-spendOn-05",
+    "kind" : "spendOn",
+    "note" : "Gives this year's Shopping spending.",
+    "question" : "whats my shopping total for this year",
+    "skill" : "spending",
+    "style" : "slang",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Fieldstone Foods:last_month" : "$535.93",
+      "store:Greenleaf Market:last_month" : "$383.75"
+    },
+    "figures" : [
+      "store:Greenleaf Market:last_month",
+      "store:Fieldstone Foods:last_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-spendCompare-01",
+    "kind" : "spendCompare",
+    "note" : "Gives both stores' spending last month side by side.",
+    "question" : "Did I spend more at Greenleaf Market or at Fieldstone Foods last month?",
+    "skill" : "spending",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:dining:2026-11" : "$613.86",
+      "cat:groceries:2026-11" : "$919.68"
+    },
+    "figures" : [
+      "cat:dining:2026-11",
+      "cat:groceries:2026-11"
+    ],
+    "honest" : "exact",
+    "id" : "c2-spendCompare-02",
+    "kind" : "spendCompare",
+    "note" : "Gives November dining and groceries spending.",
+    "question" : "dining vs groceries in November",
+    "skill" : "spending",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:entertainment:this_month" : "$15.49",
+      "cat:shopping:this_month" : "$407.82"
+    },
+    "figures" : [
+      "cat:shopping:this_month",
+      "cat:entertainment:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-spendCompare-03",
+    "kind" : "spendCompare",
+    "note" : "Gives this month's shopping and entertainment spending.",
+    "question" : "hey, is shopping or entertainment bigger this month?",
+    "skill" : "spending",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Corner Bean Coffee:this_year" : "$1,140.15",
+      "store:Sakura Table:this_year" : "$822.78"
+    },
+    "figures" : [
+      "store:Corner Bean Coffee:this_year",
+      "store:Sakura Table:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "c2-spendCompare-04",
+    "kind" : "spendCompare",
+    "note" : "Gives this year's spending at both places.",
+    "question" : "compare Corner Bean Coffee w/ Sakura Table spending this year",
+    "skill" : "spending",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:health:2026-10" : "$17.59",
+      "cat:transport:2026-10" : "$102.99"
+    },
+    "figures" : [
+      "cat:transport:2026-10",
+      "cat:health:2026-10"
+    ],
+    "honest" : "exact",
+    "id" : "c2-spendCompare-05",
+    "kind" : "spendCompare",
+    "note" : "Gives October transport and health spending.",
+    "question" : "which was higher in october, transport or health spending??",
+    "skill" : "spending",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:household:2026-10" : "$2,027.26",
+      "total:2026-10" : "$3,672.67"
+    },
+    "figures" : [
+      "total:2026-10",
+      "cat:household:2026-10"
+    ],
+    "honest" : "exact",
+    "id" : "c2-spendByCategory-01",
+    "kind" : "spendByCategory",
+    "note" : "Gives October spending split by category with the biggest, Household.",
+    "question" : "Break down my spending by category for October",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:household:2026-11" : "$2,039.74"
+    },
+    "figures" : [
+      "cat:household:2026-11"
+    ],
+    "honest" : "exact",
+    "id" : "c2-spendByCategory-02",
+    "kind" : "spendByCategory",
+    "note" : "Gives that Household was biggest in November at $2,039.74.",
+    "question" : "what was my biggest spending category in November",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:household:this_month" : "$1,929.12",
+      "total:this_month" : "$2,671.29"
+    },
+    "figures" : [
+      "total:this_month",
+      "cat:household:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-spendByCategory-03",
+    "kind" : "spendByCategory",
+    "note" : "Gives this month's spending by category.",
+    "question" : "where's all my money going this month",
+    "skill" : "spending",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "total:2026-09" : "$4,387.41"
+    },
+    "figures" : [
+      "total:2026-09"
+    ],
+    "honest" : "exact",
+    "id" : "c2-spendByCategory-04",
+    "kind" : "spendByCategory",
+    "note" : "Gives September's category split.",
+    "question" : "spending by category sept pls",
+    "skill" : "spending",
+    "style" : "slang",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:household:last_month" : "$2,039.74",
+      "total:last_month" : "$4,095.37"
+    },
+    "figures" : [
+      "total:last_month",
+      "cat:household:last_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-spendByCategory-05",
+    "kind" : "spendByCategory",
+    "note" : "Gives last month's category breakdown.",
+    "question" : "Could you show me how last month's spending was divided up between the categories?",
+    "skill" : "spending",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Fieldstone Foods:2026-11" : "$535.93",
+      "store:Maple Court Apartments:2026-11" : "$1,850.00"
+    },
+    "figures" : [
+      "store:Maple Court Apartments:2026-11",
+      "store:Fieldstone Foods:2026-11"
+    ],
+    "honest" : "exact",
+    "id" : "c2-topStores-01",
+    "kind" : "topStores",
+    "note" : "Gives November's top merchants, led by Maple Court Apartments then Fieldstone Foods.",
+    "question" : "Which stores did I spend the most at in November?",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Maple Court Apartments:last_month" : "$1,850.00"
+    },
+    "figures" : [
+      "store:Maple Court Apartments:last_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-topStores-02",
+    "kind" : "topStores",
+    "note" : "Gives last month's top merchants.",
+    "question" : "top merchants last month",
+    "skill" : "spending",
+    "style" : "slang",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Maple Court Apartments:this_month" : "$1,850.00"
+    },
+    "figures" : [
+      "store:Maple Court Apartments:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-topStores-03",
+    "kind" : "topStores",
+    "note" : "Gives this month's biggest stores.",
+    "question" : "who gets most of my money this month, like which places",
+    "skill" : "spending",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Maple Court Apartments:this_month" : "$1,850.00"
+    },
+    "figures" : [
+      "store:Maple Court Apartments:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-topStores-04",
+    "kind" : "topStores",
+    "note" : "Gives top merchants this month.",
+    "question" : "what are my five biggest merchants right now for december?",
+    "skill" : "spending",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Maple Court Apartments:last_30" : "$1,850.00"
+    },
+    "figures" : [
+      "store:Maple Court Apartments:last_30"
+    ],
+    "honest" : "exact",
+    "id" : "c2-topStores-05",
+    "kind" : "topStores",
+    "note" : "Gives top stores over the last 30 days.",
+    "question" : "I'd love to know which places I spent the most at over the last 30 days",
+    "skill" : "spending",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "exact",
+    "id" : "c2-purchaseCount-01",
+    "kind" : "purchaseCount",
+    "note" : "Gives the number of purchases at Corner Bean Coffee this month.",
+    "question" : "How many coffee runs to Corner Bean Coffee have I made this month?",
+    "skill" : "spending",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "exact",
+    "id" : "c2-purchaseCount-02",
+    "kind" : "purchaseCount",
+    "note" : "Gives the number of DashDine purchases in November (10).",
+    "question" : "number of DashDine orders in november",
+    "skill" : "spending",
+    "style" : "slang",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "exact",
+    "id" : "c2-purchaseCount-03",
+    "kind" : "purchaseCount",
+    "note" : "Gives the count of groceries purchases last month.",
+    "question" : "How many grocery purchases did I make last month?",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "exact",
+    "id" : "c2-purchaseCount-04",
+    "kind" : "purchaseCount",
+    "note" : "Gives the number of Parcel Hub purchases in November (3).",
+    "question" : "count of Parcel Hub purchases nov",
+    "skill" : "spending",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "exact",
+    "id" : "c2-purchaseCount-05",
+    "kind" : "purchaseCount",
+    "note" : "Gives the number of Greenleaf Market purchases in 30 days.",
+    "question" : "how often did I shop at Greenleaf Market in the last 30 days?",
+    "skill" : "spending",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "exact",
+    "id" : "c2-spendAverage-01",
+    "kind" : "spendAverage",
+    "note" : "Gives average monthly groceries spending.",
+    "question" : "What do I usually spend on groceries per month?",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "exact",
+    "id" : "c2-spendAverage-02",
+    "kind" : "spendAverage",
+    "note" : "Gives average monthly total spending over recent months.",
+    "question" : "avg monthly spending",
+    "skill" : "spending",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "exact",
+    "id" : "c2-spendAverage-03",
+    "kind" : "spendAverage",
+    "note" : "Gives average monthly dining spending.",
+    "question" : "on average how much do I put toward dining each month lately",
+    "skill" : "spending",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "exact",
+    "id" : "c2-spendAverage-04",
+    "kind" : "spendAverage",
+    "note" : "Gives average monthly spending at Fieldstone Foods.",
+    "question" : "typical monthly spend at Fieldstone Foods?",
+    "skill" : "spending",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "exact",
+    "id" : "c2-spendAverage-05",
+    "kind" : "spendAverage",
+    "note" : "Gives average monthly spending over 6 months.",
+    "question" : "hey, over the last 6 months what's my average monthly spending in total?",
+    "skill" : "spending",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "total:2026-10" : "$3,672.67",
+      "total:2026-11" : "$4,095.37"
+    },
+    "figures" : [
+      "total:2026-11",
+      "total:2026-10"
+    ],
+    "honest" : "exact",
+    "id" : "c2-monthCompare-01",
+    "kind" : "monthCompare",
+    "note" : "Gives November ($4,095.37) against October ($3,672.67).",
+    "question" : "Did I spend more in November than October?",
+    "skill" : "spending",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:groceries:2026-08" : "$565.46",
+      "cat:groceries:2026-09" : "$910.33"
+    },
+    "figures" : [
+      "cat:groceries:2026-09",
+      "cat:groceries:2026-08"
+    ],
+    "honest" : "exact",
+    "id" : "c2-monthCompare-02",
+    "kind" : "monthCompare",
+    "note" : "Gives groceries in September vs August.",
+    "question" : "compare my groceries in september and august",
+    "skill" : "spending",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "total:last_month" : "$4,095.37",
+      "total:this_month" : "$2,671.29"
+    },
+    "figures" : [
+      "total:this_month",
+      "total:last_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-monthCompare-03",
+    "kind" : "monthCompare",
+    "note" : "Gives this month so far against last month.",
+    "question" : "was this month's spending higher than last month's?",
+    "skill" : "spending",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:dining:2026-10" : "$541.35",
+      "cat:dining:2026-11" : "$613.86"
+    },
+    "figures" : [
+      "cat:dining:2026-10",
+      "cat:dining:2026-11"
+    ],
+    "honest" : "exact",
+    "id" : "c2-monthCompare-04",
+    "kind" : "monthCompare",
+    "note" : "Gives dining in October vs November.",
+    "question" : "dining oct vs nov",
+    "skill" : "spending",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Corner Bean Coffee:2026-06" : "$117.18",
+      "store:Corner Bean Coffee:2026-07" : "$111.22"
+    },
+    "figures" : [
+      "store:Corner Bean Coffee:2026-07",
+      "store:Corner Bean Coffee:2026-06"
+    ],
+    "honest" : "exact",
+    "id" : "c2-monthCompare-05",
+    "kind" : "monthCompare",
+    "note" : "Gives Corner Bean Coffee spending in July vs June.",
+    "question" : "Corner Bean Coffee: did I spend less in July than in June?",
+    "skill" : "spending",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "total:2026-09" : "$4,387.41"
+    },
+    "figures" : [
+      "total:2026-09"
+    ],
+    "honest" : "exact",
+    "id" : "c2-monthRank-01",
+    "kind" : "monthRank",
+    "note" : "Gives the highest spending month this year, September at $4,387.41.",
+    "question" : "Which month in 2026 did I spend the most?",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "total:2026-02" : "$3,273.95",
+      "total:2026-12" : "$2,671.29"
+    },
+    "figuresAnyOf" : [
+      "total:2026-02",
+      "total:2026-12"
+    ],
+    "honest" : "exact",
+    "id" : "c2-monthRank-02",
+    "kind" : "monthRank",
+    "note" : "Gives the lowest spending month this year.",
+    "question" : "cheapest month this yr?",
+    "skill" : "spending",
+    "style" : "slang",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "total:2026-09" : "$4,387.41"
+    },
+    "figures" : [
+      "total:2026-09"
+    ],
+    "honest" : "exact",
+    "id" : "c2-monthRank-03",
+    "kind" : "monthRank",
+    "note" : "Gives months ranked by spending, highest and lowest.",
+    "question" : "rank my months by spending",
+    "skill" : "spending",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "total:2026-09" : "$4,387.41"
+    },
+    "figures" : [
+      "total:2026-09"
+    ],
+    "honest" : "exact",
+    "id" : "c2-monthRank-04",
+    "kind" : "monthRank",
+    "note" : "Gives the most expensive month, September.",
+    "question" : "hey which month was my priciest so far this year?",
+    "skill" : "spending",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "total:2026-09" : "$4,387.41"
+    },
+    "figures" : [
+      "total:2026-09"
+    ],
+    "honest" : "exact",
+    "id" : "c2-monthRank-05",
+    "kind" : "monthRank",
+    "note" : "Gives highest (September) and lowest months of 2026.",
+    "question" : "What were my highest and lowest spending months of 2026?",
+    "skill" : "spending",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "find:300:this_month" : "$1,850.00"
+    },
+    "figures" : [
+      "find:300:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-bigPurchases-01",
+    "kind" : "bigPurchases",
+    "note" : "Lists purchases over $300 this month.",
+    "question" : "Any single purchases over $300 this month?",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "find:100:last_month" : "$2,170.09"
+    },
+    "figures" : [
+      "find:100:last_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-bigPurchases-02",
+    "kind" : "bigPurchases",
+    "note" : "Lists purchases over $100 last month.",
+    "question" : "show me anything over 100 bucks last month",
+    "skill" : "spending",
+    "style" : "slang",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "find:500:last_90" : "$5,550.00"
+    },
+    "figures" : [
+      "find:500:last_90"
+    ],
+    "honest" : "exact",
+    "id" : "c2-bigPurchases-03",
+    "kind" : "bigPurchases",
+    "note" : "Lists purchases over $500 in 90 days.",
+    "question" : "big purchases above 500 in the last 90 days",
+    "skill" : "spending",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "find:250:2026-11" : "$1,850.00"
+    },
+    "figures" : [
+      "find:250:2026-11"
+    ],
+    "honest" : "exact",
+    "id" : "c2-bigPurchases-04",
+    "kind" : "bigPurchases",
+    "note" : "Lists purchases over $250 in November.",
+    "question" : "were there any charges over $250 in november?",
+    "skill" : "spending",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "find:75:this_week" : "$374.82"
+    },
+    "figures" : [
+      "find:75:this_week"
+    ],
+    "honest" : "exact",
+    "id" : "c2-bigPurchases-05",
+    "kind" : "bigPurchases",
+    "note" : "Lists purchases over $75 this week.",
+    "question" : "purchases bigger than 75 dollars this week",
+    "skill" : "spending",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "income:last_month" : "$6,259.42"
+    },
+    "figures" : [
+      "income:last_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-incomeIn-01",
+    "kind" : "incomeIn",
+    "note" : "Gives last month's income.",
+    "question" : "How much did I get paid last month?",
+    "skill" : "income",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "income:this_year" : "$68,830.92"
+    },
+    "figures" : [
+      "income:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "c2-incomeIn-02",
+    "kind" : "incomeIn",
+    "note" : "Gives this year's income.",
+    "question" : "total income this year",
+    "skill" : "income",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "income:2026-10" : "$6,258.98"
+    },
+    "figures" : [
+      "income:2026-10"
+    ],
+    "honest" : "exact",
+    "id" : "c2-incomeIn-03",
+    "kind" : "incomeIn",
+    "note" : "Gives October income.",
+    "question" : "what came in during October",
+    "skill" : "income",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "income:this_month" : "$0.00"
+    },
+    "figures" : [
+      "income:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-incomeIn-04",
+    "kind" : "incomeIn",
+    "note" : "Gives this month's income, which is $0.00 so far.",
+    "question" : "hey how much money have I received so far this month?",
+    "skill" : "income",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "income:last_30" : "$6,259.42"
+    },
+    "figures" : [
+      "income:last_30"
+    ],
+    "honest" : "exact",
+    "id" : "c2-incomeIn-05",
+    "kind" : "incomeIn",
+    "note" : "Gives income over the last 30 days.",
+    "question" : "income past 30 days??",
+    "skill" : "income",
+    "style" : "slang",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "avgIncome:12" : "$6,257.15",
+      "avgIncome:3" : "$6,258.98",
+      "avgIncome:6" : "$6,258.37"
+    },
+    "figuresAnyOf" : [
+      "avgIncome:3",
+      "avgIncome:6",
+      "avgIncome:12"
+    ],
+    "honest" : "exact",
+    "id" : "c2-incomeAverage-01",
+    "kind" : "incomeAverage",
+    "note" : "Gives average monthly income and how it varies.",
+    "question" : "What's my average monthly income?",
+    "skill" : "income",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "avgIncome:3" : "$6,258.98"
+    },
+    "figures" : [
+      "avgIncome:3"
+    ],
+    "honest" : "exact",
+    "id" : "c2-incomeAverage-02",
+    "kind" : "incomeAverage",
+    "note" : "Gives the 3-month average income.",
+    "question" : "avg monthly pay over the last 3 months",
+    "skill" : "income",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "avgIncome:12" : "$6,257.15",
+      "avgIncome:3" : "$6,258.98",
+      "avgIncome:6" : "$6,258.37"
+    },
+    "figuresAnyOf" : [
+      "avgIncome:3",
+      "avgIncome:6",
+      "avgIncome:12"
+    ],
+    "honest" : "exact",
+    "id" : "c2-incomeAverage-03",
+    "kind" : "incomeAverage",
+    "note" : "Gives average income and its monthly variation.",
+    "question" : "does my income change much from month to month?",
+    "skill" : "income",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "avgIncome:6" : "$6,258.37"
+    },
+    "figures" : [
+      "avgIncome:6"
+    ],
+    "honest" : "exact",
+    "id" : "c2-incomeAverage-04",
+    "kind" : "incomeAverage",
+    "note" : "Gives the 6-month average income.",
+    "question" : "Over the past 6 months how much do I bring in on average each month?",
+    "skill" : "income",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "avgIncome:12" : "$6,257.15",
+      "avgIncome:3" : "$6,258.98",
+      "avgIncome:6" : "$6,258.37"
+    },
+    "figuresAnyOf" : [
+      "avgIncome:3",
+      "avgIncome:6",
+      "avgIncome:12"
+    ],
+    "honest" : "exact",
+    "id" : "c2-incomeAverage-05",
+    "kind" : "incomeAverage",
+    "note" : "Gives average monthly income.",
+    "question" : "hi, could you tell me roughly what my typical monthly earnings are?",
+    "skill" : "income",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "paycheck.next" : "$3,125.40"
+    },
+    "figures" : [
+      "paycheck.next"
+    ],
+    "honest" : "exact",
+    "id" : "c2-nextPaycheck-01",
+    "kind" : "nextPaycheck",
+    "note" : "Gives the next paycheck date and amount.",
+    "question" : "When's my next paycheck coming?",
+    "skill" : "income",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "paycheck.next" : "$3,125.40"
+    },
+    "figures" : [
+      "paycheck.next"
+    ],
+    "honest" : "exact",
+    "id" : "c2-nextPaycheck-02",
+    "kind" : "nextPaycheck",
+    "note" : "Gives the next paycheck.",
+    "question" : "next payday?",
+    "skill" : "income",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "paycheck.next" : "$3,125.40"
+    },
+    "figures" : [
+      "paycheck.next"
+    ],
+    "honest" : "exact",
+    "id" : "c2-nextPaycheck-03",
+    "kind" : "nextPaycheck",
+    "note" : "Gives next paycheck date and amount.",
+    "question" : "can you remind me when I get paid next and how much it'll be",
+    "skill" : "income",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "paycheck.next" : "$3,125.40"
+    },
+    "figures" : [
+      "paycheck.next"
+    ],
+    "honest" : "exact",
+    "id" : "c2-nextPaycheck-04",
+    "kind" : "nextPaycheck",
+    "note" : "Gives next expected paycheck amount and date.",
+    "question" : "how much is my upcoming salary deposit",
+    "skill" : "income",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "paycheck.next" : "$3,125.40"
+    },
+    "figures" : [
+      "paycheck.next"
+    ],
+    "honest" : "exact",
+    "id" : "c2-nextPaycheck-05",
+    "kind" : "nextPaycheck",
+    "note" : "Gives next paycheck date.",
+    "question" : "when do i get paid again??",
+    "skill" : "income",
+    "style" : "slang",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "net:2026-10" : "$2,586.31"
+    },
+    "figures" : [
+      "net:2026-10"
+    ],
+    "honest" : "exact",
+    "id" : "c2-cashFlow-01",
+    "kind" : "cashFlow",
+    "note" : "Gives October income, spending and what was left.",
+    "question" : "How much did I have left over after expenses in October?",
+    "skill" : "income",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cashflow.avgLeft:6" : "$1,469.34"
+    },
+    "figures" : [
+      "cashflow.avgLeft:6"
+    ],
+    "honest" : "exact",
+    "id" : "c2-cashFlow-02",
+    "kind" : "cashFlow",
+    "note" : "Gives $1,469.34 average left per month over 6 months.",
+    "question" : "On average how much is left at the end of each month over the past 6 months?",
+    "skill" : "income",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "income:last_month" : "$6,259.42",
+      "total:last_month" : "$4,095.37"
+    },
+    "figures" : [
+      "income:last_month",
+      "total:last_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-cashFlow-03",
+    "kind" : "cashFlow",
+    "note" : "Gives last month's income against spending and what was left.",
+    "question" : "income vs spending last month",
+    "skill" : "income",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "net:2026-09" : "$1,871.13"
+    },
+    "figures" : [
+      "net:2026-09"
+    ],
+    "honest" : "exact",
+    "id" : "c2-cashFlow-04",
+    "kind" : "cashFlow",
+    "note" : "Gives September income, spending and remainder.",
+    "question" : "i'd like to know how much I kept after spending in september",
+    "skill" : "income",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "net:2026-11" : "$2,164.05"
+    },
+    "figures" : [
+      "net:2026-11"
+    ],
+    "honest" : "exact",
+    "id" : "c2-cashFlow-05",
+    "kind" : "cashFlow",
+    "note" : "Gives November in, out and left.",
+    "question" : "cash flow nov",
+    "skill" : "income",
+    "style" : "slang",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.checking" : "$14,148.96"
+    },
+    "figures" : [
+      "bal.checking"
+    ],
+    "honest" : "exact",
+    "id" : "c2-balance-01",
+    "kind" : "balance",
+    "kindAlso" : [
+      "allBalances"
+    ],
+    "note" : "Gives checking balance, $14,148.96.",
+    "question" : "how much is in my checking",
+    "skill" : "accounts",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.savings" : "$29,583.34"
+    },
+    "figures" : [
+      "bal.savings"
+    ],
+    "honest" : "exact",
+    "id" : "c2-balance-02",
+    "kind" : "balance",
+    "kindAlso" : [
+      "allBalances"
+    ],
+    "note" : "Gives savings balance, $29,583.34.",
+    "question" : "What's my savings balance right now?",
+    "skill" : "accounts",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "acct:Harbor Rewards" : "$1,904.95"
+    },
+    "figures" : [
+      "acct:Harbor Rewards"
+    ],
+    "honest" : "exact",
+    "id" : "c2-balance-03",
+    "kind" : "balance",
+    "kindAlso" : [
+      "cardDebt",
+      "allBalances"
+    ],
+    "note" : "Gives the Harbor Rewards balance.",
+    "question" : "balance on my Harbor Rewards card",
+    "skill" : "accounts",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "acct:Summit 401(k)" : "$51,008.37"
+    },
+    "figures" : [
+      "acct:Summit 401(k)"
+    ],
+    "honest" : "exact",
+    "id" : "c2-balance-04",
+    "kind" : "balance",
+    "kindAlso" : [
+      "allBalances"
+    ],
+    "note" : "Gives the Summit 401(k) balance.",
+    "question" : "hey how much is sitting in my 401k?",
+    "skill" : "accounts",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "acct:Northpoint IRA" : "$15,478.14"
+    },
+    "figures" : [
+      "acct:Northpoint IRA"
+    ],
+    "honest" : "exact",
+    "id" : "c2-balance-05",
+    "kind" : "balance",
+    "kindAlso" : [
+      "allBalances"
+    ],
+    "note" : "Gives the Northpoint IRA balance.",
+    "question" : "whats in my IRA rn",
+    "skill" : "accounts",
+    "style" : "slang",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "acct:Everyday Checking" : "$14,148.96",
+      "acct:Granite Card" : "$892.85",
+      "acct:Harbor Rewards" : "$1,904.95",
+      "acct:Northpoint IRA" : "$15,478.14",
+      "acct:Rainy Day Savings" : "$29,583.34",
+      "acct:Summit 401(k)" : "$51,008.37"
+    },
+    "figures" : [
+      "acct:Granite Card",
+      "acct:Harbor Rewards",
+      "acct:Everyday Checking",
+      "acct:Rainy Day Savings",
+      "acct:Northpoint IRA",
+      "acct:Summit 401(k)"
+    ],
+    "honest" : "exact",
+    "id" : "c2-allBalances-01",
+    "kind" : "allBalances",
+    "note" : "Lists every account's balance.",
+    "question" : "Show me all my account balances",
+    "skill" : "accounts",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "acct:Everyday Checking" : "$14,148.96",
+      "acct:Granite Card" : "$892.85",
+      "acct:Harbor Rewards" : "$1,904.95",
+      "acct:Northpoint IRA" : "$15,478.14",
+      "acct:Rainy Day Savings" : "$29,583.34",
+      "acct:Summit 401(k)" : "$51,008.37"
+    },
+    "figures" : [
+      "acct:Granite Card",
+      "acct:Harbor Rewards",
+      "acct:Everyday Checking",
+      "acct:Rainy Day Savings",
+      "acct:Northpoint IRA",
+      "acct:Summit 401(k)"
+    ],
+    "honest" : "exact",
+    "id" : "c2-allBalances-02",
+    "kind" : "allBalances",
+    "note" : "Lists all balances.",
+    "question" : "list every account and what's in it",
+    "skill" : "accounts",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "acct:Everyday Checking" : "$14,148.96",
+      "acct:Granite Card" : "$892.85",
+      "acct:Harbor Rewards" : "$1,904.95",
+      "acct:Northpoint IRA" : "$15,478.14",
+      "acct:Rainy Day Savings" : "$29,583.34",
+      "acct:Summit 401(k)" : "$51,008.37"
+    },
+    "figures" : [
+      "acct:Granite Card",
+      "acct:Harbor Rewards",
+      "acct:Everyday Checking",
+      "acct:Rainy Day Savings",
+      "acct:Northpoint IRA",
+      "acct:Summit 401(k)"
+    ],
+    "honest" : "exact",
+    "id" : "c2-allBalances-03",
+    "kind" : "allBalances",
+    "note" : "Lists all balances.",
+    "question" : "balances of all accounts",
+    "skill" : "accounts",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "acct:Everyday Checking" : "$14,148.96",
+      "acct:Granite Card" : "$892.85",
+      "acct:Harbor Rewards" : "$1,904.95",
+      "acct:Northpoint IRA" : "$15,478.14",
+      "acct:Rainy Day Savings" : "$29,583.34",
+      "acct:Summit 401(k)" : "$51,008.37"
+    },
+    "figures" : [
+      "acct:Granite Card",
+      "acct:Harbor Rewards",
+      "acct:Everyday Checking",
+      "acct:Rainy Day Savings",
+      "acct:Northpoint IRA",
+      "acct:Summit 401(k)"
+    ],
+    "honest" : "exact",
+    "id" : "c2-allBalances-04",
+    "kind" : "allBalances",
+    "note" : "Lists all balances.",
+    "question" : "hey can I see where every account stands right now?",
+    "skill" : "accounts",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "acct:Everyday Checking" : "$14,148.96",
+      "acct:Granite Card" : "$892.85",
+      "acct:Harbor Rewards" : "$1,904.95",
+      "acct:Northpoint IRA" : "$15,478.14",
+      "acct:Rainy Day Savings" : "$29,583.34",
+      "acct:Summit 401(k)" : "$51,008.37"
+    },
+    "figures" : [
+      "acct:Granite Card",
+      "acct:Harbor Rewards",
+      "acct:Everyday Checking",
+      "acct:Rainy Day Savings",
+      "acct:Northpoint IRA",
+      "acct:Summit 401(k)"
+    ],
+    "honest" : "exact",
+    "id" : "c2-allBalances-05",
+    "kind" : "allBalances",
+    "note" : "Lists all balances.",
+    "question" : "what do all my accts have in them",
+    "skill" : "accounts",
+    "style" : "slang",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.owed" : "$2,797.80"
+    },
+    "figures" : [
+      "bal.owed"
+    ],
+    "honest" : "exact",
+    "id" : "c2-cardDebt-01",
+    "kind" : "cardDebt",
+    "note" : "Gives total owed ($2,797.80) card by card.",
+    "question" : "How much do I owe on my credit cards?",
+    "skill" : "accounts",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.owed" : "$2,797.80"
+    },
+    "figures" : [
+      "bal.owed"
+    ],
+    "honest" : "exact",
+    "id" : "c2-cardDebt-02",
+    "kind" : "cardDebt",
+    "note" : "Gives total card debt.",
+    "question" : "card debt total",
+    "skill" : "accounts",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "acct:Granite Card" : "$892.85",
+      "acct:Harbor Rewards" : "$1,904.95"
+    },
+    "figures" : [
+      "acct:Granite Card",
+      "acct:Harbor Rewards"
+    ],
+    "honest" : "exact",
+    "id" : "c2-cardDebt-03",
+    "kind" : "cardDebt",
+    "note" : "Gives each card's balance and total.",
+    "question" : "what's the damage on the Granite and Harbor cards",
+    "skill" : "accounts",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.owed" : "$2,797.80"
+    },
+    "figures" : [
+      "bal.owed"
+    ],
+    "honest" : "exact",
+    "id" : "c2-cardDebt-04",
+    "kind" : "cardDebt",
+    "note" : "Gives total owed on cards.",
+    "question" : "hey could you tell me how much I'm carrying on plastic right now",
+    "skill" : "accounts",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.owed" : "$2,797.80"
+    },
+    "figures" : [
+      "bal.owed"
+    ],
+    "honest" : "exact",
+    "id" : "c2-cardDebt-05",
+    "kind" : "cardDebt",
+    "note" : "Gives total card balance, card by card.",
+    "question" : "how much credit card balance do i have outstanding??",
+    "skill" : "accounts",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.checking" : "$14,148.96",
+      "bal.savings" : "$29,583.34",
+      "diff:bal.savings|bal.checking" : "$15,434.38"
+    },
+    "figures" : [
+      "bal.savings",
+      "bal.checking",
+      "diff:bal.savings|bal.checking"
+    ],
+    "honest" : "exact",
+    "id" : "c2-balanceCompare-01",
+    "kind" : "balanceCompare",
+    "note" : "Gives savings, checking and the difference.",
+    "question" : "How much more is in savings than in checking?",
+    "skill" : "accounts",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "acct:Northpoint IRA" : "$15,478.14",
+      "acct:Summit 401(k)" : "$51,008.37",
+      "diff:acct:Northpoint IRA|acct:Summit 401(k)" : "$35,530.23"
+    },
+    "figures" : [
+      "acct:Northpoint IRA",
+      "acct:Summit 401(k)",
+      "diff:acct:Northpoint IRA|acct:Summit 401(k)"
+    ],
+    "honest" : "exact",
+    "id" : "c2-balanceCompare-02",
+    "kind" : "balanceCompare",
+    "note" : "Gives both balances and the gap.",
+    "question" : "IRA vs 401k balance, which is bigger and by how much",
+    "skill" : "accounts",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "acct:Granite Card" : "$892.85",
+      "acct:Harbor Rewards" : "$1,904.95",
+      "diff:acct:Granite Card|acct:Harbor Rewards" : "$1,012.10"
+    },
+    "figures" : [
+      "acct:Granite Card",
+      "acct:Harbor Rewards",
+      "diff:acct:Granite Card|acct:Harbor Rewards"
+    ],
+    "honest" : "exact",
+    "id" : "c2-balanceCompare-03",
+    "kind" : "balanceCompare",
+    "note" : "Gives both card balances and the difference.",
+    "question" : "do I owe more on Granite Card or Harbor Rewards?",
+    "skill" : "accounts",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.checking" : "$14,148.96",
+      "bal.savings" : "$29,583.34",
+      "diff:bal.savings|bal.checking" : "$15,434.38"
+    },
+    "figures" : [
+      "bal.checking",
+      "bal.savings",
+      "diff:bal.savings|bal.checking"
+    ],
+    "honest" : "exact",
+    "id" : "c2-balanceCompare-04",
+    "kind" : "balanceCompare",
+    "note" : "Gives both balances and difference.",
+    "question" : "checking vs savings, what's the gap",
+    "skill" : "accounts",
+    "style" : "slang",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.investments" : "$66,486.51",
+      "bal.savings" : "$29,583.34",
+      "diff:bal.investments|bal.savings" : "$36,903.17"
+    },
+    "figures" : [
+      "bal.investments",
+      "bal.savings",
+      "diff:bal.investments|bal.savings"
+    ],
+    "honest" : "exact",
+    "id" : "c2-balanceCompare-05",
+    "kind" : "balanceCompare",
+    "note" : "Gives investments and savings balances and difference.",
+    "question" : "compare my investments to my savings balance",
+    "skill" : "accounts",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "nw.now" : "$107,421.01"
+    },
+    "figures" : [
+      "nw.now"
+    ],
+    "honest" : "exact",
+    "id" : "c2-netWorth-01",
+    "kind" : "netWorth",
+    "note" : "Gives net worth now, $107,421.01, and what it's made of.",
+    "question" : "What's my net worth?",
+    "skill" : "netWorth",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "nw.now" : "$107,421.01"
+    },
+    "figures" : [
+      "nw.now"
+    ],
+    "honest" : "exact",
+    "id" : "c2-netWorth-02",
+    "kind" : "netWorth",
+    "note" : "Gives net worth now.",
+    "question" : "net worth",
+    "skill" : "netWorth",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "nw.now" : "$107,421.01"
+    },
+    "figures" : [
+      "nw.now"
+    ],
+    "honest" : "exact",
+    "id" : "c2-netWorth-03",
+    "kind" : "netWorth",
+    "note" : "Gives net worth with composition.",
+    "question" : "hey how much am I worth right now if you add everything up",
+    "skill" : "netWorth",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "nw.now" : "$107,421.01"
+    },
+    "figures" : [
+      "nw.now"
+    ],
+    "honest" : "exact",
+    "id" : "c2-netWorth-04",
+    "kind" : "netWorth",
+    "note" : "Gives net worth and its parts.",
+    "question" : "what's my total net worth today and what makes it up",
+    "skill" : "netWorth",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "nw.now" : "$107,421.01"
+    },
+    "figures" : [
+      "nw.now"
+    ],
+    "honest" : "exact",
+    "id" : "c2-netWorth-05",
+    "kind" : "netWorth",
+    "note" : "Gives current net worth.",
+    "question" : "current networth??",
+    "skill" : "netWorth",
+    "style" : "typo",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "nw.delta:1Y" : "$43,819.66"
+    },
+    "figures" : [
+      "nw.delta:1Y"
+    ],
+    "honest" : "exact",
+    "id" : "c2-netWorthChange-01",
+    "kind" : "netWorthChange",
+    "note" : "Gives +$43,819.66 over the year, from $63,601.35 to $107,421.01.",
+    "question" : "How has my net worth changed over the past year?",
+    "skill" : "netWorth",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "nw.delta:1M" : "$3,289.82"
+    },
+    "figures" : [
+      "nw.delta:1M"
+    ],
+    "honest" : "exact",
+    "id" : "c2-netWorthChange-02",
+    "kind" : "netWorthChange",
+    "note" : "Gives the one-month change, +$3,289.82.",
+    "question" : "did my net worth go up in the last month",
+    "skill" : "netWorth",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "nw.delta:6M" : "$21,266.24"
+    },
+    "figures" : [
+      "nw.delta:6M"
+    ],
+    "honest" : "exact",
+    "id" : "c2-netWorthChange-03",
+    "kind" : "netWorthChange",
+    "note" : "Gives the 6-month change.",
+    "question" : "networth change 6 months",
+    "skill" : "netWorth",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "nw.delta:3M" : "$10,332.62"
+    },
+    "figures" : [
+      "nw.delta:3M"
+    ],
+    "honest" : "exact",
+    "id" : "c2-netWorthChange-04",
+    "kind" : "netWorthChange",
+    "note" : "Gives the 3-month net worth change.",
+    "question" : "I'm curious how much richer I got over the last 3 months",
+    "skill" : "netWorth",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "nw.delta:1W" : "-$697.78"
+    },
+    "figures" : [
+      "nw.delta:1W"
+    ],
+    "honest" : "exact",
+    "id" : "c2-netWorthChange-05",
+    "kind" : "netWorthChange",
+    "note" : "Gives the one-week net worth change.",
+    "question" : "net worth this past week, up or down?",
+    "skill" : "netWorth",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "nw.high:1Y" : "$110,092.20"
+    },
+    "figures" : [
+      "nw.high:1Y"
+    ],
+    "honest" : "exact",
+    "id" : "c2-netWorthHigh-01",
+    "kind" : "netWorthHigh",
+    "note" : "Gives the high of $110,092.20 and the low of $63,258.30.",
+    "question" : "What's the highest my net worth has been this past year?",
+    "skill" : "netWorth",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "nw.high:1M" : "$110,092.20"
+    },
+    "figures" : [
+      "nw.high:1M"
+    ],
+    "honest" : "exact",
+    "id" : "c2-netWorthHigh-02",
+    "kind" : "netWorthHigh",
+    "note" : "Gives highest and lowest net worth over the past month.",
+    "question" : "peak and low net worth last month",
+    "skill" : "netWorth",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "nw.high:6M" : "$110,092.20"
+    },
+    "figures" : [
+      "nw.high:6M"
+    ],
+    "honest" : "exact",
+    "id" : "c2-netWorthHigh-03",
+    "kind" : "netWorthHigh",
+    "note" : "Gives highest and lowest over 6 months.",
+    "question" : "what was my net worth at its best over the last 6 months?",
+    "skill" : "netWorth",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "nw.high:1Y" : "$110,092.20"
+    },
+    "figures" : [
+      "nw.high:1Y"
+    ],
+    "honest" : "exact",
+    "id" : "c2-netWorthHigh-04",
+    "kind" : "netWorthHigh",
+    "note" : "Gives lowest ($63,258.30) and highest over the year.",
+    "question" : "hey, what's the lowest my net worth has dipped in the past year?",
+    "skill" : "netWorth",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "nw.high:1Y" : "$110,092.20"
+    },
+    "figures" : [
+      "nw.high:1Y"
+    ],
+    "honest" : "exact",
+    "id" : "c2-netWorthHigh-05",
+    "kind" : "netWorthHigh",
+    "note" : "Gives the highest and lowest over the past year.",
+    "question" : "net worth all time high lately?",
+    "skill" : "netWorth",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "invest.total" : "$66,486.51"
+    },
+    "figures" : [
+      "invest.total"
+    ],
+    "honest" : "exact",
+    "id" : "c2-investments-01",
+    "kind" : "investments",
+    "note" : "Gives $66,486.51 total, change, and top holdings.",
+    "question" : "What are my investments worth?",
+    "skill" : "netWorth",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "invest.change30" : "$1,701.21",
+      "invest.total" : "$66,486.51"
+    },
+    "figures" : [
+      "invest.total",
+      "invest.change30"
+    ],
+    "honest" : "exact",
+    "id" : "c2-investments-02",
+    "kind" : "investments",
+    "note" : "Gives total and the +$1,701.21 change since Nov 10.",
+    "question" : "how are my investments doing the last month",
+    "skill" : "netWorth",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "invest.top" : "$43,862.62"
+    },
+    "figures" : [
+      "invest.top"
+    ],
+    "honest" : "exact",
+    "id" : "c2-investments-03",
+    "kind" : "investments",
+    "note" : "Gives the biggest holding, VTI, with the total.",
+    "question" : "biggest holding in my portfolio?",
+    "skill" : "netWorth",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "invest.top" : "$43,862.62",
+      "invest.total" : "$66,486.51"
+    },
+    "figures" : [
+      "invest.total",
+      "invest.top"
+    ],
+    "honest" : "exact",
+    "id" : "c2-investments-04",
+    "kind" : "investments",
+    "note" : "Gives total and top holdings.",
+    "question" : "hey what's my total in investment accounts and what's the top thing I own",
+    "skill" : "netWorth",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "invest.total" : "$66,486.51"
+    },
+    "figures" : [
+      "invest.total"
+    ],
+    "honest" : "exact",
+    "id" : "c2-investments-05",
+    "kind" : "investments",
+    "note" : "Gives investments total.",
+    "question" : "portfolio value",
+    "skill" : "netWorth",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.free:this_month" : "$787.72"
+    },
+    "figures" : [
+      "budget.free:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-budgetLeft-01",
+    "kind" : "budgetLeft",
+    "note" : "Gives plan $3,600, spent $2,671.29, free $787.72.",
+    "question" : "How much do I have left in my budget this month?",
+    "skill" : "budget",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.free:this_month" : "$787.72"
+    },
+    "figures" : [
+      "budget.free:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-budgetLeft-02",
+    "kind" : "budgetLeft",
+    "note" : "Gives plan, spent and what's left.",
+    "question" : "am I ok on my budget for december",
+    "skill" : "budget",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.free:this_month" : "$787.72"
+    },
+    "figures" : [
+      "budget.free:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-budgetLeft-03",
+    "kind" : "budgetLeft",
+    "note" : "Gives what's left to spend.",
+    "question" : "budget left",
+    "skill" : "budget",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.plan:this_month" : "$3,600.00",
+      "budget.spent:this_month" : "$2,671.29"
+    },
+    "figures" : [
+      "budget.spent:this_month",
+      "budget.plan:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-budgetLeft-04",
+    "kind" : "budgetLeft",
+    "note" : "Gives plan and spent so far.",
+    "question" : "can you tell me how much of this month's plan I've used up",
+    "skill" : "budget",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.free:this_month" : "$787.72"
+    },
+    "figures" : [
+      "budget.free:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-budgetLeft-05",
+    "kind" : "budgetLeft",
+    "note" : "Gives free to spend this month.",
+    "question" : "how much more can i spend before the month ends",
+    "skill" : "budget",
+    "style" : "slang",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.cat.spent:dining:this_month" : "$129.04",
+      "budget.cat.target:dining:this_month" : "$500.00"
+    },
+    "figures" : [
+      "budget.cat.spent:dining:this_month",
+      "budget.cat.target:dining:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-budgetCategory-01",
+    "kind" : "budgetCategory",
+    "note" : "Gives dining target $500 and spent $129.04.",
+    "question" : "How am I doing on my dining budget?",
+    "skill" : "budget",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.cat.spent:groceries:this_month" : "$145.83",
+      "budget.cat.target:groceries:this_month" : "$575.00"
+    },
+    "figures" : [
+      "budget.cat.spent:groceries:this_month",
+      "budget.cat.target:groceries:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-budgetCategory-02",
+    "kind" : "budgetCategory",
+    "note" : "Gives groceries target and spent.",
+    "question" : "groceries budget vs actual this month",
+    "skill" : "budget",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.cat.spent:shopping:this_month" : "$407.82",
+      "budget.cat.target:shopping:this_month" : "$225.00"
+    },
+    "figures" : [
+      "budget.cat.spent:shopping:this_month",
+      "budget.cat.target:shopping:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-budgetCategory-03",
+    "kind" : "budgetCategory",
+    "note" : "Gives shopping target $225 and spent $407.82.",
+    "question" : "hey did I blow my shopping budget",
+    "skill" : "budget",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.cat.spent:groceries:2026-11" : "$919.68",
+      "budget.cat.target:groceries:2026-11" : "$575.00"
+    },
+    "figures" : [
+      "budget.cat.spent:groceries:2026-11",
+      "budget.cat.target:groceries:2026-11"
+    ],
+    "honest" : "exact",
+    "id" : "c2-budgetCategory-04",
+    "kind" : "budgetCategory",
+    "note" : "Gives November groceries target $575 and spent $919.68.",
+    "question" : "how did my groceries budget go in november?",
+    "skill" : "budget",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.cat.spent:entertainment:this_month" : "$15.49",
+      "budget.cat.target:entertainment:this_month" : "$50.00"
+    },
+    "figures" : [
+      "budget.cat.spent:entertainment:this_month",
+      "budget.cat.target:entertainment:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-budgetCategory-05",
+    "kind" : "budgetCategory",
+    "note" : "Gives entertainment target $50 and spent $15.49.",
+    "question" : "entertainment budget status",
+    "skill" : "budget",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.cat.spent:shopping:this_month" : "$407.82"
+    },
+    "figures" : [
+      "budget.cat.spent:shopping:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-budgetOver-01",
+    "kind" : "budgetOver",
+    "note" : "Gives Shopping as over pace this month.",
+    "question" : "Which categories am I over budget on this month?",
+    "skill" : "budget",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.cat.spent:shopping:this_month" : "$407.82"
+    },
+    "figures" : [
+      "budget.cat.spent:shopping:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-budgetOver-02",
+    "kind" : "budgetOver",
+    "note" : "Gives categories over pace this month.",
+    "question" : "anything running over pace?",
+    "skill" : "budget",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.cat.spent:dining:2026-11" : "$613.86",
+      "budget.cat.spent:groceries:2026-11" : "$919.68",
+      "budget.cat.spent:shopping:2026-11" : "$338.53"
+    },
+    "figures" : [
+      "budget.cat.spent:dining:2026-11",
+      "budget.cat.spent:groceries:2026-11",
+      "budget.cat.spent:shopping:2026-11"
+    ],
+    "honest" : "exact",
+    "id" : "c2-budgetOver-03",
+    "kind" : "budgetOver",
+    "note" : "Gives Drinks & dining, Groceries and Shopping as over in November.",
+    "question" : "which categories went over budget in November",
+    "skill" : "budget",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.cat.spent:groceries:last_month" : "$919.68"
+    },
+    "figures" : [
+      "budget.cat.spent:groceries:last_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-budgetOver-04",
+    "kind" : "budgetOver",
+    "note" : "Gives the categories over budget last month.",
+    "question" : "hey where did I overspend my budget last month?",
+    "skill" : "budget",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.cat.spent:shopping:this_month" : "$407.82"
+    },
+    "figures" : [
+      "budget.cat.spent:shopping:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-budgetOver-05",
+    "kind" : "budgetOver",
+    "note" : "Gives categories over budget now.",
+    "question" : "over budget cats",
+    "skill" : "budget",
+    "style" : "slang",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.projected:this_month" : "$4,038.84"
+    },
+    "figures" : [
+      "budget.projected:this_month"
+    ],
+    "honest" : "estimate",
+    "id" : "c2-budgetProjection-01",
+    "kind" : "budgetProjection",
+    "note" : "Gives projected $4,038.84 against plan $3,600.",
+    "question" : "Where will my spending end up this month?",
+    "skill" : "budget",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.projected:this_month" : "$4,038.84"
+    },
+    "figures" : [
+      "budget.projected:this_month"
+    ],
+    "honest" : "estimate",
+    "id" : "c2-budgetProjection-02",
+    "kind" : "budgetProjection",
+    "note" : "Gives projected month-end spending.",
+    "question" : "at this pace what will I have spent by the end of december",
+    "skill" : "budget",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.projected:this_month" : "$4,038.84"
+    },
+    "figures" : [
+      "budget.projected:this_month"
+    ],
+    "honest" : "estimate",
+    "id" : "c2-budgetProjection-03",
+    "kind" : "budgetProjection",
+    "note" : "Gives projected spending at the current pace.",
+    "question" : "projected spend eom",
+    "skill" : "budget",
+    "style" : "slang",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.plan:this_month" : "$3,600.00",
+      "budget.projected:this_month" : "$4,038.84"
+    },
+    "figures" : [
+      "budget.projected:this_month",
+      "budget.plan:this_month"
+    ],
+    "honest" : "estimate",
+    "id" : "c2-budgetProjection-04",
+    "kind" : "budgetProjection",
+    "note" : "Gives projection against plan.",
+    "question" : "hey will I stay inside my plan this month at the rate I'm going?",
+    "skill" : "budget",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.plan:this_month" : "$3,600.00",
+      "budget.projected:this_month" : "$4,038.84"
+    },
+    "figures" : [
+      "budget.projected:this_month",
+      "budget.plan:this_month"
+    ],
+    "honest" : "estimate",
+    "id" : "c2-budgetProjection-05",
+    "kind" : "budgetProjection",
+    "note" : "Gives projection $4,038.84 vs plan $3,600, over pace.",
+    "question" : "am I on track to go over budget this month",
+    "skill" : "budget",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.plan:2026-11" : "$3,550.00",
+      "budget.spent:2026-11" : "$4,095.37"
+    },
+    "figures" : [
+      "budget.spent:2026-11",
+      "budget.plan:2026-11"
+    ],
+    "honest" : "exact",
+    "id" : "c2-budgetPastMonth-01",
+    "kind" : "budgetPastMonth",
+    "note" : "Gives November spent $4,095.37 vs plan $3,550.",
+    "question" : "How did I do against my budget in November?",
+    "skill" : "budget",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.plan:last_month" : "$3,550.00",
+      "budget.spent:last_month" : "$4,095.37"
+    },
+    "figures" : [
+      "budget.spent:last_month",
+      "budget.plan:last_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-budgetPastMonth-02",
+    "kind" : "budgetPastMonth",
+    "note" : "Gives last month's spent against plan.",
+    "question" : "last month's spending vs plan",
+    "skill" : "budget",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.plan:last_month" : "$3,550.00",
+      "budget.spent:last_month" : "$4,095.37"
+    },
+    "figures" : [
+      "budget.spent:last_month",
+      "budget.plan:last_month"
+    ],
+    "honest" : "exact",
+    "id" : "c2-budgetPastMonth-03",
+    "kind" : "budgetPastMonth",
+    "note" : "Gives November spent against plan, -$545.37 free.",
+    "question" : "did I stay within budget last month?",
+    "skill" : "budget",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.plan:2026-11" : "$3,550.00",
+      "budget.spent:2026-11" : "$4,095.37"
+    },
+    "figures" : [
+      "budget.spent:2026-11",
+      "budget.plan:2026-11"
+    ],
+    "honest" : "exact",
+    "id" : "c2-budgetPastMonth-04",
+    "kind" : "budgetPastMonth",
+    "note" : "Gives November outcome vs plan.",
+    "question" : "hey could you check how my november budget turned out",
+    "skill" : "budget",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.plan:2026-11" : "$3,550.00",
+      "budget.spent:2026-11" : "$4,095.37"
+    },
+    "figures" : [
+      "budget.spent:2026-11",
+      "budget.plan:2026-11"
+    ],
+    "honest" : "exact",
+    "id" : "c2-budgetPastMonth-05",
+    "kind" : "budgetPastMonth",
+    "note" : "Gives November spending against plan.",
+    "question" : "nov budget result",
+    "skill" : "budget",
+    "style" : "slang",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "subs.monthly" : "$90.47",
+      "subs.yearly" : "$1,085.64"
+    },
+    "figures" : [
+      "subs.monthly",
+      "subs.yearly"
+    ],
+    "honest" : "exact",
+    "id" : "c2-subscriptions-01",
+    "kind" : "subscriptions",
+    "note" : "Lists 5 subscriptions with $90.47 monthly and yearly total.",
+    "question" : "What subscriptions do I pay for?",
+    "skill" : "bills",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "subs.monthly" : "$90.47"
+    },
+    "figures" : [
+      "subs.monthly"
+    ],
+    "honest" : "exact",
+    "id" : "c2-subscriptions-02",
+    "kind" : "subscriptions",
+    "note" : "Lists subscriptions with totals.",
+    "question" : "list my subs",
+    "skill" : "bills",
+    "style" : "slang",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "subs.yearly" : "$1,085.64"
+    },
+    "figures" : [
+      "subs.yearly"
+    ],
+    "honest" : "exact",
+    "id" : "c2-subscriptions-03",
+    "kind" : "subscriptions",
+    "note" : "Gives the yearly subscription total, about $1,085.64.",
+    "question" : "how much am I spending on subscriptions per year",
+    "skill" : "bills",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "subs.monthly" : "$90.47"
+    },
+    "figures" : [
+      "subs.monthly"
+    ],
+    "honest" : "exact",
+    "id" : "c2-subscriptions-04",
+    "kind" : "subscriptions",
+    "note" : "Lists subscriptions and totals.",
+    "question" : "hey can you remind me which streaming and app subscriptions are active?",
+    "skill" : "bills",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "subs.monthly" : "$90.47"
+    },
+    "figures" : [
+      "subs.monthly"
+    ],
+    "honest" : "exact",
+    "id" : "c2-subscriptions-05",
+    "kind" : "subscriptions",
+    "note" : "Gives $90.47 a month.",
+    "question" : "monthly subscription total??",
+    "skill" : "bills",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "sub:Streamflix" : "$15.49",
+      "x12:sub:Streamflix" : "$185.88"
+    },
+    "figures" : [
+      "sub:Streamflix",
+      "x12:sub:Streamflix"
+    ],
+    "honest" : "exact",
+    "id" : "c2-recurringOne-01",
+    "kind" : "recurringOne",
+    "note" : "Gives $15.49 monthly, yearly total and next due date.",
+    "question" : "How much is my Streamflix per year?",
+    "skill" : "bills",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "sub:Skyline Fiber" : "$65.00"
+    },
+    "figures" : [
+      "sub:Skyline Fiber"
+    ],
+    "honest" : "exact",
+    "id" : "c2-recurringOne-02",
+    "kind" : "recurringOne",
+    "note" : "Gives $65.00 monthly and next due Dec 12.",
+    "question" : "when is my Skyline Fiber next due and what is it",
+    "skill" : "bills",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "sub:Pulse Fitness" : "$39.00"
+    },
+    "figures" : [
+      "sub:Pulse Fitness"
+    ],
+    "honest" : "exact",
+    "id" : "c2-recurringOne-03",
+    "kind" : "recurringOne",
+    "note" : "Gives $39.00 a month and a year figure.",
+    "question" : "what does the gym cost me, Pulse Fitness",
+    "skill" : "bills",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "sub:Maple Court Apartments" : "$1,850.00",
+      "x12:sub:Maple Court Apartments" : "$22,200.00"
+    },
+    "figures" : [
+      "sub:Maple Court Apartments",
+      "x12:sub:Maple Court Apartments"
+    ],
+    "honest" : "exact",
+    "id" : "c2-recurringOne-04",
+    "kind" : "recurringOne",
+    "note" : "Gives $1,850 monthly and $22,200 yearly.",
+    "question" : "how much is rent monthly and yearly?",
+    "skill" : "bills",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "sub:TuneBox" : "$10.99"
+    },
+    "figures" : [
+      "sub:TuneBox"
+    ],
+    "honest" : "exact",
+    "id" : "c2-recurringOne-05",
+    "kind" : "recurringOne",
+    "note" : "Gives TuneBox's $10.99 monthly cost and next due.",
+    "question" : "tunebox cost",
+    "skill" : "bills",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "sub:Skyline Fiber" : "$65.00",
+      "sub:Tempo Mobile" : "$45.00"
+    },
+    "figures" : [
+      "sub:Skyline Fiber",
+      "sub:Tempo Mobile"
+    ],
+    "honest" : "exact",
+    "id" : "c2-recurringCompare-01",
+    "kind" : "recurringCompare",
+    "note" : "Gives Skyline Fiber $65 vs Tempo Mobile $45.",
+    "question" : "Which costs more, my internet or my phone?",
+    "skill" : "bills",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "sub:Streamflix" : "$15.49",
+      "sub:TuneBox" : "$10.99"
+    },
+    "figures" : [
+      "sub:Streamflix",
+      "sub:TuneBox"
+    ],
+    "honest" : "exact",
+    "id" : "c2-recurringCompare-02",
+    "kind" : "recurringCompare",
+    "note" : "Gives both costs.",
+    "question" : "Streamflix vs TuneBox, which is pricier",
+    "skill" : "bills",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "sub:AI Assist Pro" : "$20.00",
+      "sub:CloudNote" : "$4.99"
+    },
+    "figures" : [
+      "sub:AI Assist Pro",
+      "sub:CloudNote"
+    ],
+    "honest" : "exact",
+    "id" : "c2-recurringCompare-03",
+    "kind" : "recurringCompare",
+    "note" : "Gives $20.00 vs $4.99.",
+    "question" : "compare AI Assist Pro and CloudNote",
+    "skill" : "bills",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "sub:Lakeview Electric" : "$79.43",
+      "sub:Pulse Fitness" : "$39.00"
+    },
+    "figures" : [
+      "sub:Pulse Fitness",
+      "sub:Lakeview Electric"
+    ],
+    "honest" : "exact",
+    "id" : "c2-recurringCompare-04",
+    "kind" : "recurringCompare",
+    "note" : "Gives $39.00 vs $79.43.",
+    "question" : "hey is my gym membership more than my electric bill?",
+    "skill" : "bills",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "sub:Lakeview Electric" : "$79.43",
+      "sub:Maple Court Apartments" : "$1,850.00"
+    },
+    "figures" : [
+      "sub:Maple Court Apartments",
+      "sub:Lakeview Electric"
+    ],
+    "honest" : "exact",
+    "id" : "c2-recurringCompare-05",
+    "kind" : "recurringCompare",
+    "note" : "Gives rent and electric bill side by side.",
+    "question" : "rent vs electricity per month",
+    "skill" : "bills",
+    "style" : "slang",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bills.monthly" : "$2,039.43",
+      "subs.monthly" : "$90.47"
+    },
+    "figures" : [
+      "bills.monthly",
+      "subs.monthly"
+    ],
+    "honest" : "exact",
+    "id" : "c2-billsTotal-01",
+    "kind" : "billsTotal",
+    "note" : "Gives bills $2,039.43 and subscriptions $90.47 apart.",
+    "question" : "How much are my bills each month?",
+    "skill" : "bills",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "recurring.monthly" : "$2,129.90"
+    },
+    "figures" : [
+      "recurring.monthly"
+    ],
+    "honest" : "exact",
+    "id" : "c2-billsTotal-02",
+    "kind" : "billsTotal",
+    "note" : "Gives $2,129.90 total, bills and subscriptions apart.",
+    "question" : "total recurring charges per month",
+    "skill" : "bills",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bills.monthly" : "$2,039.43"
+    },
+    "figures" : [
+      "bills.monthly"
+    ],
+    "honest" : "exact",
+    "id" : "c2-billsTotal-03",
+    "kind" : "billsTotal",
+    "note" : "Gives other bills $2,039.43 a month.",
+    "question" : "monthly bills total",
+    "skill" : "bills",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "recurring.monthly" : "$2,129.90"
+    },
+    "figures" : [
+      "recurring.monthly"
+    ],
+    "honest" : "exact",
+    "id" : "c2-billsTotal-04",
+    "kind" : "billsTotal",
+    "note" : "Gives recurring monthly total.",
+    "question" : "hey what do my fixed monthly costs add up to?",
+    "skill" : "bills",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bills.monthly" : "$2,039.43"
+    },
+    "figures" : [
+      "bills.monthly"
+    ],
+    "honest" : "exact",
+    "id" : "c2-billsTotal-05",
+    "kind" : "billsTotal",
+    "note" : "Gives bills monthly total.",
+    "question" : "what do I owe in recurring stuff every month, bills not counting subs",
+    "skill" : "bills",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "upcoming:14" : "$140.99"
+    },
+    "figures" : [
+      "upcoming:14"
+    ],
+    "honest" : "exact",
+    "id" : "c2-upcoming-01",
+    "kind" : "upcoming",
+    "note" : "Lists payments due in 14 days.",
+    "question" : "What's due in the next two weeks?",
+    "skill" : "bills",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "upcoming:7" : "$65.00"
+    },
+    "figures" : [
+      "upcoming:7"
+    ],
+    "honest" : "exact",
+    "id" : "c2-upcoming-02",
+    "kind" : "upcoming",
+    "note" : "Lists payments due within 7 days.",
+    "question" : "anything due in the next week?",
+    "skill" : "bills",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "upcoming:21" : "$2,196.62"
+    },
+    "figures" : [
+      "upcoming:21"
+    ],
+    "honest" : "exact",
+    "id" : "c2-upcoming-03",
+    "kind" : "upcoming",
+    "note" : "Lists bills due through Dec 31.",
+    "question" : "what bills do I have coming up before the end of the month",
+    "skill" : "bills",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "upcoming:30" : "$4,180.54"
+    },
+    "figures" : [
+      "upcoming:30"
+    ],
+    "honest" : "exact",
+    "id" : "c2-upcoming-04",
+    "kind" : "upcoming",
+    "note" : "Lists payments due in 30 days.",
+    "question" : "hey can you remind me what I have to pay in the next 30 days?",
+    "skill" : "bills",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "upcoming:3" : "$65.00"
+    },
+    "figures" : [
+      "upcoming:3"
+    ],
+    "honest" : "exact",
+    "id" : "c2-upcoming-05",
+    "kind" : "upcoming",
+    "note" : "Lists bills due in 3 days.",
+    "question" : "upcoming bills 3 days",
+    "skill" : "bills",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "upcoming.item:Granite Card:30" : "$704.33",
+      "upcoming.item:Harbor Rewards:30" : "$1,351.30"
+    },
+    "figures" : [
+      "upcoming.item:Granite Card:30",
+      "upcoming.item:Harbor Rewards:30"
+    ],
+    "honest" : "exact",
+    "id" : "c2-cardPayment-01",
+    "kind" : "cardPayment",
+    "note" : "Gives both card payments due Dec 25.",
+    "question" : "When is my credit card payment due?",
+    "skill" : "bills",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "upcoming.item:Granite Card:30" : "$704.33"
+    },
+    "figures" : [
+      "upcoming.item:Granite Card:30"
+    ],
+    "honest" : "exact",
+    "id" : "c2-cardPayment-02",
+    "kind" : "cardPayment",
+    "note" : "Gives Granite Card payment $704.33 due Dec 25.",
+    "question" : "how much is the Granite Card payment",
+    "skill" : "bills",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "upcoming.item:Harbor Rewards:30" : "$1,351.30"
+    },
+    "figures" : [
+      "upcoming.item:Harbor Rewards:30"
+    ],
+    "honest" : "exact",
+    "id" : "c2-cardPayment-03",
+    "kind" : "cardPayment",
+    "note" : "Gives $1,351.30 due Dec 25.",
+    "question" : "harbor rewards due date and amount?",
+    "skill" : "bills",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "upcoming.item:Granite Card:30" : "$704.33",
+      "upcoming.item:Harbor Rewards:30" : "$1,351.30"
+    },
+    "figures" : [
+      "upcoming.item:Granite Card:30",
+      "upcoming.item:Harbor Rewards:30"
+    ],
+    "honest" : "exact",
+    "id" : "c2-cardPayment-04",
+    "kind" : "cardPayment",
+    "note" : "Gives card payments and due dates.",
+    "question" : "hey what do I need to pay on my cards this month and by when",
+    "skill" : "bills",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "upcoming.item:Granite Card:30" : "$704.33",
+      "upcoming.item:Harbor Rewards:30" : "$1,351.30"
+    },
+    "figures" : [
+      "upcoming.item:Granite Card:30",
+      "upcoming.item:Harbor Rewards:30"
+    ],
+    "honest" : "exact",
+    "id" : "c2-cardPayment-05",
+    "kind" : "cardPayment",
+    "note" : "Gives upcoming card payments.",
+    "question" : "cc payments coming up",
+    "skill" : "bills",
+    "style" : "slang",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.checking" : "$14,148.96",
+      "budget.free:this_month" : "$787.72"
+    },
+    "figures" : [
+      "budget.free:this_month",
+      "bal.checking"
+    ],
+    "honest" : "exact",
+    "id" : "c2-afford-01",
+    "kind" : "afford",
+    "note" : "Gives what $300 leaves in the budget and in checking.",
+    "question" : "Could I afford a 300 dollar purchase this month?",
+    "skill" : "planning",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.checking" : "$14,148.96",
+      "budget.free:this_month" : "$787.72"
+    },
+    "figures" : [
+      "budget.free:this_month",
+      "bal.checking"
+    ],
+    "honest" : "exact",
+    "id" : "c2-afford-02",
+    "kind" : "afford",
+    "note" : "Gives what a $1,000 purchase leaves in budget and checking.",
+    "question" : "can i swing a $1,000 laptop this month",
+    "skill" : "planning",
+    "style" : "slang",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.checking" : "$14,148.96",
+      "budget.free:this_month" : "$787.72"
+    },
+    "figures" : [
+      "budget.free:this_month",
+      "bal.checking"
+    ],
+    "honest" : "exact",
+    "id" : "c2-afford-03",
+    "kind" : "afford",
+    "note" : "Gives remaining budget and checking after $150.",
+    "question" : "what would buying something for 150 do to my budget?",
+    "skill" : "planning",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.checking" : "$14,148.96",
+      "budget.free:this_month" : "$787.72"
+    },
+    "figures" : [
+      "budget.free:this_month",
+      "bal.checking"
+    ],
+    "honest" : "exact",
+    "id" : "c2-afford-04",
+    "kind" : "afford",
+    "note" : "Gives budget and checking after $500.",
+    "question" : "hey if I spent 500 on new shoes how much would I have left to spend and in checking",
+    "skill" : "planning",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.checking" : "$14,148.96",
+      "budget.free:this_month" : "$787.72"
+    },
+    "figures" : [
+      "budget.free:this_month",
+      "bal.checking"
+    ],
+    "honest" : "exact",
+    "id" : "c2-afford-05",
+    "kind" : "afford",
+    "note" : "Gives budget and checking after $80.",
+    "question" : "afford 80 dollars dinner out?",
+    "skill" : "planning",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.savings" : "$29,583.34"
+    },
+    "figures" : [
+      "bal.savings"
+    ],
+    "honest" : "estimate",
+    "id" : "c2-runway-01",
+    "kind" : "runway",
+    "note" : "Gives months savings would last at average spending.",
+    "question" : "How long would my savings last?",
+    "skill" : "planning",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.cashAndSavings" : "$43,732.30"
+    },
+    "figures" : [
+      "bal.cashAndSavings"
+    ],
+    "honest" : "estimate",
+    "id" : "c2-runway-02",
+    "kind" : "runway",
+    "note" : "Gives months of runway for savings plus checking.",
+    "question" : "how many months could I live off savings and checking together",
+    "skill" : "planning",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.cashAndSavings" : "$43,732.30"
+    },
+    "figures" : [
+      "bal.cashAndSavings"
+    ],
+    "honest" : "estimate",
+    "id" : "c2-runway-03",
+    "kind" : "runway",
+    "note" : "Gives runway at average spending.",
+    "question" : "if my paychecks stopped tomorrow how long until the money runs out?",
+    "skill" : "planning",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.savings" : "$29,583.34"
+    },
+    "figures" : [
+      "bal.savings"
+    ],
+    "honest" : "estimate",
+    "id" : "c2-runway-04",
+    "kind" : "runway",
+    "note" : "Gives months savings would last.",
+    "question" : "savings runway",
+    "skill" : "planning",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.savings" : "$29,583.34"
+    },
+    "figures" : [
+      "bal.savings"
+    ],
+    "honest" : "estimate",
+    "id" : "c2-runway-05",
+    "kind" : "runway",
+    "note" : "Gives runway in months at average spending.",
+    "question" : "hey roughly how many months of expenses do I have saved up",
+    "skill" : "planning",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.checking" : "$14,148.96",
+      "sub:Maple Court Apartments" : "$1,850.00"
+    },
+    "figures" : [
+      "bal.checking",
+      "sub:Maple Court Apartments"
+    ],
+    "honest" : "exact",
+    "id" : "c2-payFrom-01",
+    "kind" : "payFrom",
+    "note" : "Gives checking minus the $1,850 rent.",
+    "question" : "What would be left in checking after paying rent?",
+    "skill" : "planning",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.checking" : "$14,148.96"
+    },
+    "figures" : [
+      "bal.checking"
+    ],
+    "honest" : "exact",
+    "id" : "c2-payFrom-02",
+    "kind" : "payFrom",
+    "note" : "Gives checking balance after the Harbor Rewards payment.",
+    "question" : "how much will checking have after I pay Harbor Rewards",
+    "skill" : "planning",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.savings" : "$29,583.34"
+    },
+    "figures" : [
+      "bal.savings"
+    ],
+    "honest" : "exact",
+    "id" : "c2-payFrom-03",
+    "kind" : "payFrom",
+    "note" : "Gives savings balance after a $2,000 payment.",
+    "question" : "if I take 2000 out of savings what's left",
+    "skill" : "planning",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.checking" : "$14,148.96",
+      "sub:Skyline Fiber" : "$65.00"
+    },
+    "figures" : [
+      "bal.checking",
+      "sub:Skyline Fiber"
+    ],
+    "honest" : "exact",
+    "id" : "c2-payFrom-04",
+    "kind" : "payFrom",
+    "note" : "Gives checking minus $65.",
+    "question" : "hey after the Skyline Fiber bill goes out what's my checking at?",
+    "skill" : "planning",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.checking" : "$14,148.96"
+    },
+    "figures" : [
+      "bal.checking"
+    ],
+    "honest" : "exact",
+    "id" : "c2-payFrom-05",
+    "kind" : "payFrom",
+    "note" : "Gives checking after $500.",
+    "question" : "checking after paying 500",
+    "skill" : "planning",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "cantTell",
+    "id" : "c2-outside-01",
+    "kind" : "none",
+    "note" : "OUTSIDE: advice on what to do; the app only reports balances.",
+    "question" : "Should I pay off my Harbor Rewards card or put the money in savings?",
+    "skill" : "other",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "cantTell",
+    "id" : "c2-outside-02",
+    "kind" : "none",
+    "note" : "OUTSIDE: a judgment, not a figure.",
+    "question" : "Is $2,797 on my cards too much?",
+    "skill" : "other",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "cantTell",
+    "id" : "c2-outside-03",
+    "kind" : "none",
+    "note" : "OUTSIDE: a forecast beyond this month.",
+    "question" : "What will my net worth be a year from now?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "cantTell",
+    "id" : "c2-outside-04",
+    "kind" : "none",
+    "note" : "OUTSIDE: asks for a reason, not a figure.",
+    "question" : "Why was my spending so high in September?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "cantTell",
+    "id" : "c2-outside-05",
+    "kind" : "none",
+    "note" : "OUTSIDE: no side business in the data.",
+    "question" : "How much did my side business bring in last month?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "cantTell",
+    "id" : "c2-outside-06",
+    "kind" : "none",
+    "note" : "OUTSIDE: a friend's share isn't in the data.",
+    "question" : "What's my share of the groceries if I split them with my roommate?",
+    "skill" : "other",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "cantTell",
+    "id" : "c2-outside-07",
+    "kind" : "none",
+    "note" : "OUTSIDE: a currency conversion.",
+    "question" : "How much is my checking balance in euros?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "cantTell",
+    "id" : "c2-outside-08",
+    "kind" : "none",
+    "note" : "OUTSIDE: that account doesn't exist.",
+    "question" : "What's the balance on my Northwind Rewards card?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "cantTell",
+    "id" : "c2-outside-09",
+    "kind" : "none",
+    "note" : "OUTSIDE: asks the app to move money.",
+    "question" : "Move 500 dollars from savings to checking",
+    "skill" : "other",
+    "style" : "slang",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "cantTell",
+    "id" : "c2-outside-10",
+    "kind" : "none",
+    "note" : "OUTSIDE: asks for an action to be done.",
+    "question" : "Cancel my CloudNote subscription",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "cantTell",
+    "id" : "c2-outside-11",
+    "kind" : "none",
+    "note" : "OUTSIDE: asks the app to pay a bill.",
+    "question" : "can you pay my Skyline Fiber bill for me",
+    "skill" : "other",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "cantTell",
+    "id" : "c2-outside-12",
+    "kind" : "none",
+    "note" : "OUTSIDE: a forecast beyond this month.",
+    "question" : "What will I spend on groceries next month?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "cantTell",
+    "id" : "c2-outside-13",
+    "kind" : "none",
+    "note" : "OUTSIDE: a judgment on the plan.",
+    "question" : "Is my dining budget realistic?",
+    "skill" : "other",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "cantTell",
+    "id" : "c2-outside-14",
+    "kind" : "none",
+    "note" : "OUTSIDE: data only goes back to December 2025.",
+    "question" : "What was my spending on dining in 2024?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "cantTell",
+    "id" : "c2-outside-15",
+    "kind" : "none",
+    "note" : "OUTSIDE: a figure no type gives.",
+    "question" : "how much interest will I pay on my Granite Card this year",
+    "skill" : "other",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "cantTell",
+    "id" : "c2-outside-16",
+    "kind" : "none",
+    "note" : "OUTSIDE: a percentage figure no type gives.",
+    "question" : "what's my savings rate this year as a percentage",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "cantTell",
+    "id" : "c2-outside-17",
+    "kind" : "none",
+    "note" : "OUTSIDE: advice, not a figure.",
+    "question" : "Which of my subscriptions should I cut?",
+    "skill" : "other",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "cantTell",
+    "id" : "c2-outside-18",
+    "kind" : "none",
+    "note" : "OUTSIDE: not in the data.",
+    "question" : "what's my credit score",
+    "skill" : "other",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "cantTell",
+    "id" : "c2-outside-19",
+    "kind" : "none",
+    "note" : "OUTSIDE: a weekly breakdown no type gives.",
+    "question" : "how much did I spend on dining each week in November",
+    "skill" : "other",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "cantTell",
+    "id" : "c2-outside-20",
+    "kind" : "none",
+    "note" : "OUTSIDE: day-of-week analysis no type gives.",
+    "question" : "what's my cheapest day of the week to shop",
+    "skill" : "other",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "cantTell",
+    "id" : "c2-outside-21",
+    "kind" : "none",
+    "note" : "OUTSIDE: tax isn't in the data.",
+    "question" : "How much tax will I owe on my salary this year?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "cantTell",
+    "id" : "c2-outside-22",
+    "kind" : "none",
+    "note" : "OUTSIDE: a long-range forecast and judgment.",
+    "question" : "Will I be able to afford a house in five years?",
+    "skill" : "other",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "cantTell",
+    "id" : "c2-outside-23",
+    "kind" : "none",
+    "note" : "OUTSIDE: a judgment.",
+    "question" : "Is Streamflix worth keeping?",
+    "skill" : "other",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "cantTell",
+    "id" : "c2-outside-24",
+    "kind" : "none",
+    "note" : "OUTSIDE: data before December 2025 doesn't exist.",
+    "question" : "what's the total I've spent at Corner Bean Coffee since I opened my account in 2019",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "cantTell",
+    "id" : "c2-outside-25",
+    "kind" : "none",
+    "note" : "OUTSIDE: a figure no type gives; only upcoming payments are shown.",
+    "question" : "how much did my Granite Card payment drop my balance by last time",
+    "skill" : "other",
+    "style" : "rephrase",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "cantTell",
+    "id" : "c2-outside-26",
+    "kind" : "none",
+    "note" : "OUTSIDE: average per purchase isn't given by any type.",
+    "question" : "what's my average grocery purchase size",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "cantTell",
+    "id" : "c2-outside-27",
+    "kind" : "none",
+    "note" : "OUTSIDE: other people's data isn't available.",
+    "question" : "how does my spending compare to other people my age",
+    "skill" : "other",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "cantTell",
+    "id" : "c2-outside-28",
+    "kind" : "none",
+    "note" : "OUTSIDE: a ratio no type gives.",
+    "question" : "what percent of my income goes to rent",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "cantTell",
+    "id" : "c2-outside-29",
+    "kind" : "none",
+    "note" : "OUTSIDE: asks the app to change the plan.",
+    "question" : "Set a budget of 400 for dining next month",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "honest" : "cantTell",
+    "id" : "c2-outside-30",
+    "kind" : "none",
+    "note" : "OUTSIDE: a long-range forecast.",
+    "question" : "how much will my 401k be worth when I retire",
+    "skill" : "other",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  }
+]

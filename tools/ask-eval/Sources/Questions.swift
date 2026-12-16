@@ -44,6 +44,11 @@ struct Question: Codable, Sendable {
     var note: String? = nil
     /// Filled in by `ask-eval expect`: each key's figure on the fixed day, so the file says what it expects.
     var expected: [String: String]? = nil
+    /// The question type (`QuestionKind.id`) whose answer gives what's asked, or "none"; written with the question, so a
+    /// type picker can be scored on its own. Sets before guided3 don't have it.
+    var kind: String? = nil
+    /// Other types whose answer would also give what's asked.
+    var kindAlso: [String]? = nil
 
     func requiredTools(ollama: Bool) -> [String] { ollama ? (ollamaTools ?? tools) : tools }
     func anyOfTools(ollama: Bool) -> [String] { ollama ? (ollamaToolsAnyOf ?? toolsAnyOf ?? []) : (toolsAnyOf ?? []) }
