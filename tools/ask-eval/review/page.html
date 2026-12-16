@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Label review</title>
+<style>
+  :root {
+    --bg: #f5f4f1; --card: #fff; --line: #e2e0da; --ink: #1d1d1f; --muted: #6b6a66; --soft: #8e8c86;
+    --accent: #1f4f8a; --accent-soft: #e8eef7; --ok: #2d7a4b; --ok-soft: #e6f3ea;
+    --warn-ink: #6b4b00; --warn-bg: #fff6df; --warn-line: #efd38c; --chg: #6a3fb5; --chg-soft: #f0eafa;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+         color: var(--ink); background: var(--bg); }
+  button, select, input, textarea { font: inherit; color: inherit; }
+  code, .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13px; }
+
+  header { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line);
+           display: flex; align-items: center; gap: 18px; padding: 10px 20px; }
+  header h1 { font-size: 16px; margin: 0; font-weight: 600; white-space: nowrap; }
+  .progress { flex: 1; min-width: 160px; }
+  .progress .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+  .progress .bar i { display: block; height: 100%; background: var(--ok); width: 0; transition: width .2s; }
+  .progress .txt { font-size: 13px; color: var(--muted); margin-top: 3px; }
+  .btn { border: 1px solid var(--line); background: var(--card); border-radius: 7px; padding: 6px 12px; cursor: pointer; }
+  .btn:hover { border-color: #c9c6be; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.small { padding: 3px 9px; font-size: 13px; }
+
+  .layout { display: grid; grid-template-columns: 250px 1fr; min-height: calc(100vh - 57px); }
+  nav { border-right: 1px solid var(--line); padding: 14px 10px 40px; position: sticky; top: 57px;
+        height: calc(100vh - 57px); overflow-y: auto; }
+  nav h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--soft); margin: 16px 8px 6px; }
+  nav a { display: flex; justify-content: space-between; gap: 8px; padding: 4px 8px; border-radius: 6px;
+          color: var(--ink); text-decoration: none; font-size: 14px; cursor: pointer; }
+  nav a:hover { background: #ebe9e4; }
+  nav a.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  nav a .n { color: var(--soft); font-variant-numeric: tabular-nums; font-size: 13px; }
+  nav a.done .n { color: var(--ok); }
+  nav a .dot { display: inline-block; width: 6px; height: 6px; border-radius: 3px; background: #d9a400;
+               margin-left: 5px; vertical-align: middle; }
+  nav input { width: calc(100% - 16px); margin: 4px 8px 0; padding: 6px 9px; border: 1px solid var(--line);
+              border-radius: 7px; background: var(--card); }
+
+  main { padding: 18px 28px 120px; max-width: 920px; }
+  .typehead { margin: 8px 0 14px; }
+  .typehead h2 { margin: 0; font-size: 20px; }
+  .typehead h2 small { font-weight: 400; color: var(--soft); font-size: 14px; margin-left: 6px; }
+  .typehead p { margin: 4px 0 0; color: var(--muted); }
+  .typehead p em { color: var(--ink); font-style: normal; }
+  .empty { color: var(--muted); padding: 30px 0; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 12px;
+          margin-bottom: 12px; border-left: 4px solid var(--line); }
+  .card.checked { border-left-color: var(--ok); }
+  .card.changed { border-left-color: var(--chg); }
+  .meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; color: var(--soft); font-size: 12.5px; }
+  .meta .tag { background: #f1efea; border-radius: 4px; padding: 1px 6px; }
+  .meta .tag.chg { background: var(--chg-soft); color: var(--chg); font-weight: 600; }
+  .meta .spacer { flex: 1; }
+  .q { font-size: 18px; font-weight: 500; margin: 6px 0 4px; }
+  .note { color: var(--muted); font-size: 14px; margin-bottom: 8px; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+  .row > label { color: var(--muted); font-size: 13px; min-width: 64px; }
+  .row select { border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; background: var(--card); }
+  .row select.was { border-color: var(--chg); background: var(--chg-soft); }
+  .chip { display: inline-flex; align-items: center; gap: 4px; background: var(--accent-soft); color: var(--accent);
+          border-radius: 12px; padding: 1px 4px 1px 9px; font-size: 13px; }
+  .chip.new { background: var(--chg-soft); color: var(--chg); }
+  .chip button { border: 0; background: none; cursor: pointer; color: inherit; padding: 0 4px; font-size: 14px; line-height: 1; }
+  .none-yet { color: var(--soft); font-size: 13px; }
+
+  table.figs { border-collapse: collapse; width: 100%; margin: 4px 0 6px; font-size: 14px; }
+  table.figs td { border-top: 1px solid #efede8; padding: 4px 8px 4px 0; vertical-align: top; }
+  table.figs td.v { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
+  table.figs td.v.pending { font-weight: 400; color: var(--soft); font-style: italic; }
+  .figcap { font-size: 12.5px; color: var(--soft); margin-top: 8px; }
+  .flag { background: var(--warn-bg); border: 1px solid var(--warn-line); color: var(--warn-ink); border-radius: 7px;
+          padding: 6px 10px; font-size: 13.5px; margin: 8px 0 0; }
+  .actions { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+  .ok-btn { border: 1px solid var(--ok); color: var(--ok); background: var(--card); border-radius: 7px;
+            padding: 5px 14px; cursor: pointer; font-weight: 600; }
+  .ok-btn.on { background: var(--ok); color: #fff; }
+  .linkish { border: 0; background: none; color: var(--accent); cursor: pointer; padding: 4px 2px; font-size: 13.5px; }
+  .check { font-size: 13.5px; color: var(--muted); display: inline-flex; gap: 5px; align-items: center; }
+  textarea { width: 100%; border: 1px solid var(--line); border-radius: 7px; padding: 7px 9px; margin-top: 6px;
+             min-height: 54px; resize: vertical; background: #fdfdfb; }
+  textarea.keys { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13px; min-height: 60px; }
+  .keyedit { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+  .keyedit label { font-size: 12.5px; color: var(--muted); }
+
+  aside { position: fixed; top: 57px; right: 0; bottom: 0; width: min(560px, 92vw); background: var(--card);
+          border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(0,0,0,.06); padding: 16px 20px 40px;
+          overflow-y: auto; display: none; z-index: 6; }
+  aside.open { display: block; }
+  aside h3 { margin: 18px 0 6px; font-size: 14px; }
+  aside pre { white-space: pre-wrap; font-size: 12px; background: #faf9f6; border: 1px solid var(--line);
+              border-radius: 7px; padding: 10px; }
+  aside dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 12px; font-size: 13px; margin: 0; }
+  aside dt { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; }
+  aside dd { margin: 0; color: var(--muted); }
+  .help { background: var(--accent-soft); border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; font-size: 14px; }
+  .help ol { margin: 6px 0 0; padding-left: 20px; }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff;
+           padding: 8px 16px; border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Label review</h1>
+  <div class="progress"><div class="bar"><i id="bar"></i></div><div class="txt" id="ptxt"></div></div>
+  <button class="btn" id="refBtn">Test data &amp; keys</button>
+  <button class="btn" id="copyBtn">Copy corrections</button>
+  <button class="btn primary" id="dlBtn">Download corrections</button>
+</header>
+<div class="layout">
+  <nav id="nav"></nav>
+  <main id="main"></main>
+</div>
+<aside id="ref"></aside>
+<div class="toast" id="toast"></div>
+<textarea id="clip" style="position:fixed;left:-9999px;top:0"></textarea>
+
+<script>
+const D = /*DATA*/null;
+
+// ---------- state, kept in this browser between visits ----------
+const STORE = 'label-review:' + D.title + ':' + Object.values(D.files).map(s => s.slice(0, 12)).join('-');
+let S = {};
+try { S = JSON.parse(localStorage.getItem(STORE) || '{}'); } catch (e) { S = {}; }
+S.items = S.items || {};
+const save = () => localStorage.setItem(STORE, JSON.stringify(S));
+
+const uid = it => it.file + '/' + it.id;
+const st = it => (S.items[uid(it)] = S.items[uid(it)] || {});
+const arr = a => (a || []).slice();
+const same = (a, b) => JSON.stringify(arr(a)) === JSON.stringify(arr(b));
+const sameSet = (a, b) => same(arr(a).sort(), arr(b).sort());
+
+function cur(it) {
+  const s = S.items[uid(it)] || {};
+  return {
+    kind: s.kind !== undefined ? s.kind : it.kind,
+    kindAlso: s.kindAlso !== undefined ? s.kindAlso : arr(it.kindAlso),
+    figures: s.figures !== undefined ? s.figures : arr(it.figures),
+    figuresAnyOf: s.figuresAnyOf !== undefined ? s.figuresAnyOf : arr(it.figuresAnyOf),
+  };
+}
+function changes(it) {
+  const c = cur(it), out = {};
+  if (c.kind !== it.kind) out.kind = { from: it.kind, to: c.kind };
+  if (!sameSet(c.kindAlso, it.kindAlso)) out.kindAlso = { from: arr(it.kindAlso), to: c.kindAlso };
+  if (!same(c.figures, it.figures)) out.figures = { from: arr(it.figures), to: c.figures };
+  if (!same(c.figuresAnyOf, it.figuresAnyOf)) out.figuresAnyOf = { from: arr(it.figuresAnyOf), to: c.figuresAnyOf };
+  return out;
+}
+const isChanged = it => Object.keys(changes(it)).length > 0;
+const hasNote = it => { const s = S.items[uid(it)] || {}; return !!(s.figuresWrong || (s.note || '').trim()); };
+const isChecked = it => !!(S.items[uid(it)] || {}).checked;
+
+// ---------- the types ----------
+const TYPES = D.types;
+const TYPE = Object.fromEntries(TYPES.map(t => [t.id, t]));
+const TOPICS = [...new Set(TYPES.map(t => t.topic))];
+const NONE = { id: 'none', topic: '', text: 'Asks for something none of the 36 types gives: the app should say it can\'t answer that yet.', example: '' };
+
+// ---------- figure keys, in words ----------
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+function period(p) {
+  if (!p) return '?';
+  if (p === 'this_month') return 'this month (Dec 1-10)';
+  if (p === 'last_month') return 'last month (November)';
+  if (p === 'this_year') return 'this year (Jan 1 - Dec 10)';
+  if (p === 'this_week') return 'this week';
+  if (p === 'all') return 'all time';
+  let m = p.match(/^last_(\d+)$/); if (m) return 'the last ' + m[1] + ' days';
+  m = p.match(/^(\d{4})-(\d{2})$/); if (m) return MONTHS[+m[2] - 1] + ' ' + m[1];
+  return p;
+}
+const RANGE = { '1W': 'a week', '1M': 'a month', '3M': '3 months', '6M': '6 months', '1Y': 'a year', 'all': 'all time' };
+function explain(k) {
+  if (!k) return '';
+  if (k.startsWith('x12:')) return '12 × (' + explain(k.slice(4)) + ')';
+  if (k.startsWith('diff:')) { const [a, b] = k.slice(5).split('|'); return 'difference between (' + explain(a) + ') and (' + explain(b) + ')'; }
+  if (k.startsWith('sum:')) return k.slice(4).split('+').map(explain).join(' + ');
+  const p = k.split(':');
+  switch (p[0]) {
+    case 'total': return 'Total spending, ' + period(p[1]);
+    case 'cat': return 'Spending on category "' + p[1] + '", ' + period(p[2]);
+    case 'store': return 'Spending at ' + p[1] + ', ' + period(p[2]);
+    case 'income': return 'Income (pay and interest), ' + period(p[1]);
+    case 'incomeType': return 'Income of type "' + p[1] + '", ' + period(p[2]);
+    case 'avgIncome': return 'Average monthly income over the last ' + p[1] + ' full months';
+    case 'acct': return 'Balance of ' + p[1];
+    case 'upcoming.item': return p[1] + ', due in the next ' + p[2] + ' days';
+    case 'paycheck.next': return 'Next paycheck amount';
+    case 'find': return 'Total of purchases over $' + p[1] + ', ' + period(p[2]);
+    case 'net': return 'Income minus spending, ' + period(p[1]);
+    case 'budget.free': return 'Budget: free to spend, ' + period(p[1]);
+    case 'budget.spent': return 'Budget: spent so far, ' + period(p[1]);
+    case 'budget.plan': return 'Budget: planned total, ' + period(p[1]);
+    case 'budget.projected': return 'Budget: projected total, ' + period(p[1]);
+    case 'budget.cat.spent': return 'Budget: spent on "' + p[1] + '", ' + period(p[2]);
+    case 'budget.cat.target': return 'Budget: plan for "' + p[1] + '", ' + period(p[2]);
+    case 'nw.now': return 'Net worth now';
+    case 'nw.delta': return 'Net worth change over ' + (RANGE[p[1]] || p[1]);
+    case 'nw.start': return 'Net worth at the start of ' + (RANGE[p[1]] || p[1]);
+    case 'nw.high': return 'Highest net worth over ' + (RANGE[p[1]] || p[1]);
+    case 'bal.checking': return 'Checking balance';
+    case 'bal.savings': return 'Savings balance';
+    case 'bal.investments': return 'Investments, all accounts';
+    case 'bal.owed': return 'Owed on credit cards';
+    case 'bal.cash': return 'Cash and other manual assets';
+    case 'bal.cashAndSavings': return 'Checking plus savings';
+    case 'subs.monthly': return 'Subscriptions per month';
+    case 'bills.monthly': return 'Bills (not subscriptions) per month';
+    case 'recurring.monthly': return 'Bills and subscriptions per month';
+    case 'subs.yearly': return 'Subscriptions per year';
+    case 'sub': return 'Typical charge of the recurring bill "' + p[1] + '"';
+    case 'upcoming': return 'Bills due in the next ' + p[1] + ' days';
+    case 'invest.total': return 'Investments total';
+    case 'invest.top': return 'Largest investment account';
+    case 'invest.change30': return 'Investment change over 30 days';
+    case 'cashflow.in': return 'Income over the last ' + p[1] + ' months';
+    case 'cashflow.spent': return 'Spending over the last ' + p[1] + ' months';
+    case 'cashflow.avgLeft': return 'Average left over per month, last ' + p[1] + ' months';
+  }
+  return 'Unknown key';
+}
+
+const FLAG = {
+  noFigures: 'No expected figures: only the type is graded for this question. If the answer has a number worth checking, add its key with "Edit figure keys".',
+  zero: 'Expects $0.00. An answer that says "nothing yet" or "no income so far" would be graded wrong.',
+  lowestMonth: 'A lowest-month question. December has only 10 days of data, so it\'s the lowest month so far. Check the label and figures mean what the question means.',
+  rentAsSub: 'Rent is keyed as a recurring bill (sub:Maple Court Apartments). Check that\'s the figure the question wants.',
+  balanceAlso: 'A balance question with other fair types. Check each one would really answer it, and none is missing.',
+  unknownType: 'A type here isn\'t one of the 36.',
+};
+
+// ---------- view ----------
+let view = { filter: 'all', type: TYPES.length ? TYPES[0].id : 'none', q: '' };
+const $ = (sel, el = document) => el.querySelector(sel);
+const h = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'html') e.innerHTML = v; else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c));
+  return e;
+};
+
+function matches(it) {
+  if (view.q) {
+    const q = view.q.toLowerCase();
+    if (!(it.question || '').toLowerCase().includes(q) && !it.id.toLowerCase().includes(q)) return false;
+  }
+  switch (view.filter) {
+    case 'flagged': return it.flags.length > 0;
+    case 'unchecked': return !isChecked(it);
+    case 'changed': return isChanged(it);
+    case 'notes': return hasNote(it);
+  }
+  return true;
+}
+// Items are grouped by their original type, so a changed label doesn't move a card while you work.
+const group = it => it.kind || 'none';
+
+function renderNav() {
+  const nav = $('#nav'); nav.innerHTML = '';
+  nav.append(h('input', { type: 'search', placeholder: 'Search questions', value: view.q,
+    oninput: e => { view.q = e.target.value; renderMain(); renderNavCounts(); } }));
+  nav.append(h('h2', {}, 'Show'));
+  const F = [['all', 'Everything'], ['flagged', 'Worth a look'], ['unchecked', 'Not checked yet'], ['changed', 'Changed'], ['notes', 'With notes']];
+  for (const [id, name] of F) nav.append(h('a', { class: 'f' + (view.filter === id ? ' on' : ''), 'data-f': id,
+    onclick: () => { view.filter = id; renderNav(); renderMain(true); } }, name, h('span', { class: 'n' })));
+  nav.append(h('h2', {}, 'Types'));
+  nav.append(h('a', { class: 't' + (view.type === '*' ? ' on' : ''), 'data-t': '*',
+    onclick: () => { view.type = '*'; renderNav(); renderMain(true); } }, h('span', { class: 'name' }, 'All types'), h('span', { class: 'n' })));
+  for (const topic of TOPICS) {
+    nav.append(h('h2', {}, topic));
+    for (const t of TYPES.filter(t => t.topic === topic)) nav.append(typeLink(t.id));
+  }
+  nav.append(h('h2', {}, 'Unsupported'));
+  nav.append(typeLink('none'));
+  renderNavCounts();
+}
+function typeLink(id) {
+  return h('a', { class: 't' + (view.type === id ? ' on' : ''), 'data-t': id,
+    onclick: () => { view.type = id; renderNav(); renderMain(true); } }, h('span', { class: 'name' }, id), h('span', { class: 'n' }));
+}
+function renderNavCounts() {
+  const items = D.items;
+  const n = { all: items.length, flagged: items.filter(i => i.flags.length).length,
+              unchecked: items.filter(i => !isChecked(i)).length, changed: items.filter(isChanged).length,
+              notes: items.filter(hasNote).length };
+  for (const a of document.querySelectorAll('nav a.f')) $('.n', a).textContent = n[a.dataset.f];
+  for (const a of document.querySelectorAll('nav a.t')) {
+    const t = a.dataset.t, inT = items.filter(i => t === '*' || group(i) === t);
+    const done = inT.filter(isChecked).length;
+    const sp = $('.n', a); sp.textContent = done + '/' + inT.length;
+    a.classList.toggle('done', inT.length > 0 && done === inT.length);
+    const flaggedOpen = inT.some(i => i.flags.length && !isChecked(i));
+    const dot = $('.dot', a);
+    if (flaggedOpen && !dot) $('.name', a).append(h('span', { class: 'dot', title: 'has questions worth a look, not checked yet' }));
+    if (!flaggedOpen && dot) dot.remove();
+  }
+  const checked = items.filter(isChecked).length;
+  $('#bar').style.width = (100 * checked / items.length) + '%';
+  $('#ptxt').textContent = checked + ' of ' + items.length + ' checked · ' + n.changed + ' changed · ' + n.notes + ' with notes';
+}
+
+function renderMain(top) {
+  const main = $('#main'); main.innerHTML = '';
+  if (!localStorage.getItem(STORE + ':seenHelp')) main.append(helpBox());
+  const types = view.type === '*' ? [...TYPES.map(t => t.id), 'none'] : [view.type];
+  let shown = 0;
+  for (const t of types) {
+    const its = D.items.filter(i => group(i) === t && matches(i));
+    if (!its.length && view.type === '*') continue;
+    const T = t === 'none' ? NONE : TYPE[t];
+    main.append(h('div', { class: 'typehead' },
+      h('h2', {}, t, h('small', {}, t === 'none' ? 'unsupported' : T.topic)),
+      h('p', {}, T.text, T.example ? h('span', {}, ' Example: ', h('em', {}, '"' + T.example + '"')) : '')));
+    if (!its.length) main.append(h('div', { class: 'empty' }, 'Nothing here for this filter.'));
+    for (const it of its) { main.append(card(it)); shown++; }
+  }
+  if (view.type === '*' && !shown) main.append(h('div', { class: 'empty' }, 'Nothing matches.'));
+  if (view.type !== '*') {
+    const order = [...TYPES.map(t => t.id), 'none'], i = order.indexOf(view.type);
+    if (i >= 0 && i < order.length - 1) main.append(h('div', { style: 'margin-top:18px' },
+      h('button', { class: 'btn', onclick: () => { view.type = order[i + 1]; renderNav(); renderMain(true); } },
+        'Next type: ' + order[i + 1] + ' →')));
+  }
+  if (top) window.scrollTo(0, 0);
+}
+
+function helpBox() {
+  return h('div', { class: 'help' },
+    h('strong', {}, 'How this works'),
+    h('ol', {},
+      h('li', {}, 'Go type by type (left). Read the type\'s definition, then each question under it.'),
+      h('li', {}, 'For each one: is the type right (or "none" if no type answers it)? Are the other fair types right? Do the figures match what the question asks?'),
+      h('li', {}, 'Fix what\'s wrong right on the card, or tick "Figures look wrong" and say why. Then press "Looks right" (a change marks it checked by itself).'),
+      h('li', {}, 'Your work is kept in this browser as you go. When you\'re done, press "Download corrections".')),
+    h('div', { style: 'margin-top:8px' }, h('button', { class: 'btn small', onclick: () => {
+      localStorage.setItem(STORE + ':seenHelp', '1'); renderMain(); } }, 'Got it')));
+}
+
+function typeSelect(value, onchange, cls, placeholder) {
+  const s = h('select', { class: cls || '', onchange });
+  if (placeholder) s.append(h('option', { value: '' }, placeholder));
+  for (const topic of TOPICS) {
+    const g = h('optgroup', { label: topic });
+    for (const t of TYPES.filter(t => t.topic === topic)) g.append(h('option', { value: t.id, selected: t.id === value }, t.id));
+    s.append(g);
+  }
+  s.append(h('optgroup', { label: 'unsupported' }, h('option', { value: 'none', selected: value === 'none' }, 'none')));
+  if (!placeholder && value && !TYPE[value] && value !== 'none') s.prepend(h('option', { value, selected: true }, value + ' (unknown)'));
+  return s;
+}
+
+function card(it) {
+  const c = cur(it), s = S.items[uid(it)] || {}, chg = changes(it);
+  const el = h('div', { class: 'card' + (isChecked(it) ? ' checked' : '') + (isChanged(it) ? ' changed' : ''), id: 'c-' + uid(it) });
+  const refresh = (markChecked) => {
+    if (markChecked) st(it).checked = true;
+    save(); el.replaceWith(card(it)); renderNavCounts();
+  };
+
+  el.append(h('div', { class: 'meta' },
+    h('span', { class: 'mono' }, it.id), h('span', { class: 'tag' }, it.file),
+    it.style ? h('span', { class: 'tag' }, it.style) : null,
+    it.honest && it.honest !== 'exact' ? h('span', { class: 'tag' }, 'honest: ' + it.honest) : null,
+    isChanged(it) ? h('span', { class: 'tag chg' }, 'changed') : null,
+    h('span', { class: 'spacer' })));
+  el.append(h('div', { class: 'q' }, it.question));
+  if (it.note) el.append(h('div', { class: 'note' }, 'A right answer: ' + it.note));
+
+  // type
+  el.append(h('div', { class: 'row' }, h('label', {}, 'Type'),
+    typeSelect(c.kind, e => { st(it).kind = e.target.value; refresh(true); }, chg.kind ? 'was' : ''),
+    chg.kind ? h('span', { class: 'none-yet' }, 'was ' + it.kind) : null));
+
+  // other fair types
+  const also = h('div', { class: 'row' }, h('label', {}, 'Also fair'));
+  if (!c.kindAlso.length) also.append(h('span', { class: 'none-yet' }, 'none'));
+  for (const a of c.kindAlso) also.append(h('span', { class: 'chip' + (arr(it.kindAlso).includes(a) ? '' : ' new') }, a,
+    h('button', { title: 'remove', onclick: () => { st(it).kindAlso = c.kindAlso.filter(x => x !== a); refresh(true); } }, '×')));
+  also.append(typeSelect('', e => {
+    const v = e.target.value; if (!v || v === c.kind || c.kindAlso.includes(v)) return;
+    st(it).kindAlso = [...c.kindAlso, v]; refresh(true); }, '', '+ add a fair type'));
+  const removed = arr(it.kindAlso).filter(a => !c.kindAlso.includes(a));
+  if (removed.length) also.append(h('span', { class: 'none-yet' }, 'removed: ' + removed.join(', ')));
+  el.append(also);
+
+  // figures
+  const figTable = (keys) => h('table', { class: 'figs' }, keys.map(k => {
+    const v = (it.expected || {})[k];
+    return h('tr', {}, h('td', { class: 'mono' }, k), h('td', {}, explain(k)),
+      h('td', { class: 'v' + (v ? '' : ' pending') }, v || 'worked out when applied'));
+  }));
+  if (c.figures.length) { el.append(h('div', { class: 'figcap' }, 'Figures: all must appear in the answer')); el.append(figTable(c.figures)); }
+  if (c.figuresAnyOf.length) { el.append(h('div', { class: 'figcap' }, 'Figures: at least one must appear')); el.append(figTable(c.figuresAnyOf)); }
+  if (!c.figures.length && !c.figuresAnyOf.length) el.append(h('div', { class: 'figcap' }, 'No figures: only the type is graded.'));
+
+  for (const f of it.flags) el.append(h('div', { class: 'flag' }, FLAG[f] || f));
+
+  // key editor (closed unless open or changed)
+  const keyBox = h('div', { class: 'keyedit', style: (s.keysOpen || chg.figures || chg.figuresAnyOf) ? '' : 'display:none' },
+    h('div', {}, h('label', {}, 'All of these (one key per line)'),
+      h('textarea', { class: 'keys', onchange: e => { st(it).figures = lines(e.target.value); refresh(true); } }, c.figures.join('\n'))),
+    h('div', {}, h('label', {}, 'At least one of these'),
+      h('textarea', { class: 'keys', onchange: e => { st(it).figuresAnyOf = lines(e.target.value); refresh(true); } }, c.figuresAnyOf.join('\n'))));
+
+  const noteBox = h('textarea', { placeholder: 'What\'s wrong, in your words (optional)', style: (s.note || s.figuresWrong || s.noteOpen) ? '' : 'display:none',
+    oninput: e => { st(it).note = e.target.value; st(it).checked = true; save(); renderNavCounts(); el.classList.add('checked'); } }, s.note || '');
+
+  el.append(h('div', { class: 'actions' },
+    h('button', { class: 'ok-btn' + (isChecked(it) ? ' on' : ''), onclick: () => {
+      const now = !isChecked(it); st(it).checked = now; save();
+      el.replaceWith(card(it)); renderNavCounts();
+      if (now) gotoNext(it); } }, isChecked(it) ? '✓ Checked' : 'Looks right'),
+    h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!s.figuresWrong, onchange: e => {
+      st(it).figuresWrong = e.target.checked; st(it).noteOpen = true; refresh(true); } }), 'Figures look wrong'),
+    h('button', { class: 'linkish', onclick: () => { st(it).noteOpen = true; save(); noteBox.style.display = ''; noteBox.focus(); } }, 'Add a note'),
+    h('button', { class: 'linkish', onclick: () => { st(it).keysOpen = !s.keysOpen; save(); keyBox.style.display = keyBox.style.display ? '' : 'none'; } }, 'Edit figure keys'),
+    (isChanged(it) ? h('button', { class: 'linkish', onclick: () => {
+      const x = st(it); delete x.kind; delete x.kindAlso; delete x.figures; delete x.figuresAnyOf; refresh(false); } }, 'Undo changes') : null)));
+  el.append(keyBox, noteBox);
+  return el;
+}
+const lines = v => v.split('\n').map(x => x.trim()).filter(Boolean);
+
+function gotoNext(it) {
+  const cards = [...document.querySelectorAll('.card')];
+  const i = cards.findIndex(c => c.id === 'c-' + uid(it));
+  const next = cards.slice(i + 1).find(c => !c.classList.contains('checked'));
+  if (next) next.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ---------- corrections ----------
+function corrections() {
+  const out = { review: D.title, made: new Date().toISOString(), files: D.files,
+                checked: D.items.filter(isChecked).length, total: D.items.length, changes: [], notes: [] };
+  for (const it of D.items) {
+    const c = changes(it);
+    if (Object.keys(c).length) out.changes.push({ file: it.file, id: it.id, ...c });
+    const s = S.items[uid(it)] || {};
+    if (s.figuresWrong || (s.note || '').trim()) out.notes.push({ file: it.file, id: it.id, figuresLookWrong: !!s.figuresWrong, note: (s.note || '').trim() });
+  }
+  return out;
+}
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('show'); setTimeout(() => e.classList.remove('show'), 2200); }
+$('#dlBtn').onclick = () => {
+  const blob = new Blob([JSON.stringify(corrections(), null, 2)], { type: 'application/json' });
+  const a = h('a', { href: URL.createObjectURL(blob), download: D.title + '-corrections.json' });
+  document.body.append(a); a.click(); a.remove();
+  const c = corrections(); toast('Downloaded: ' + c.changes.length + ' changes, ' + c.notes.length + ' notes');
+};
+$('#copyBtn').onclick = async () => {
+  const text = JSON.stringify(corrections(), null, 2);
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) { const t = $('#clip'); t.value = text; t.select(); document.execCommand('copy'); }
+  toast('Copied the corrections');
+};
+
+// ---------- reference drawer ----------
+function renderRef() {
+  const r = $('#ref'); r.innerHTML = '';
+  r.append(h('div', { style: 'display:flex;justify-content:space-between;align-items:center' },
+    h('strong', {}, 'Test data and figure keys'), h('button', { class: 'btn small', onclick: () => r.classList.remove('open') }, 'Close')));
+  r.append(h('h3', {}, 'The 36 types'));
+  r.append(h('dl', {}, TYPES.flatMap(t => [h('dt', {}, t.id), h('dd', {}, t.text)])));
+  r.append(h('h3', {}, 'Figure keys'));
+  const K = [['total:P', 'Total spending in period P'], ['cat:C:P', 'Spending on category C'], ['store:NAME:P', 'Spending at a store'],
+    ['income:P', 'Income'], ['avgIncome:N', 'Average monthly income, last N full months'], ['acct:NAME', 'One account\'s balance'],
+    ['net:P', 'Income minus spending'], ['find:N:P', 'Total of purchases over $N'], ['budget.free|spent|plan|projected:M', 'Budget figures for a month'],
+    ['budget.cat.spent|target:C:M', 'One category\'s budget'], ['nw.now', 'Net worth now'], ['nw.delta|start|high:R', 'Net worth over a range (1W 1M 3M 6M 1Y all)'],
+    ['bal.checking|savings|investments|owed|cash|cashAndSavings', 'Balances'], ['subs.monthly|subs.yearly|bills.monthly|recurring.monthly', 'Recurring totals'],
+    ['sub:NAME', 'One recurring bill\'s typical charge'], ['upcoming:D', 'Bills due in the next D days'], ['upcoming.item:TITLE:D', 'One upcoming item'],
+    ['paycheck.next', 'Next paycheck'], ['invest.total|top|change30', 'Investments'], ['cashflow.in|spent|avgLeft:N', 'Cash flow over N months'],
+    ['x12:K · diff:A|B · sum:A+B', 'Times 12, difference, sum']];
+  r.append(h('dl', {}, K.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])));
+  r.append(h('p', { style: 'font-size:13px;color:var(--muted)' },
+    'P is this_month, last_month, this_year, this_week, all, last_N (days) or a month like 2026-08. M is this_month, last_month or a month. Edited keys get their figures worked out when the corrections are applied.'));
+  r.append(h('h3', {}, 'The test data (what the answers are worked out from)'));
+  r.append(h('pre', {}, D.facts));
+}
+$('#refBtn').onclick = () => { const r = $('#ref'); if (!r.childElementCount) renderRef(); r.classList.toggle('open'); };
+
+$('#title').textContent = D.title + ' label review';
+document.title = D.title + ' label review';
+renderNav(); renderMain(true);
+</script>
+</body>
+</html>
