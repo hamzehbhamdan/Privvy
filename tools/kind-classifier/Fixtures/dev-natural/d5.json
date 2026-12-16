@@ -1,0 +1,892 @@
+[
+ {
+  "id": "d5-spendTotal-01",
+  "question": "How much have I spent so far in December?",
+  "kind": "spendTotal",
+  "kindAlso": [
+   "spendByCategory"
+  ],
+  "style": "plain"
+ },
+ {
+  "id": "d5-spendTotal-02",
+  "question": "total spendng last mnth",
+  "kind": "spendTotal",
+  "kindAlso": [
+   "spendByCategory"
+  ],
+  "style": "typo"
+ },
+ {
+  "id": "d5-spendTotal-03",
+  "question": "Ok so I'm trying to get a sense of how much money actually went out on stuff in September, like everything added together. What's the number?",
+  "kind": "spendTotal",
+  "kindAlso": [
+   "spendByCategory"
+  ],
+  "style": "chatty"
+ },
+ {
+  "id": "d5-spendOn-01",
+  "question": "how much did DashDine eat outta my wallet in november lol",
+  "kind": "spendOn",
+  "kindAlso": [],
+  "style": "slang"
+ },
+ {
+  "id": "d5-spendOn-02",
+  "question": "rideloop october",
+  "kind": "spendOn",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "d5-spendOn-03",
+  "question": "What did I end up paying Greenleaf Market over the course of last month?",
+  "kind": "spendOn",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "d5-spendCompare-01",
+  "question": "Groceries vs dining in October, which was higher?",
+  "kind": "spendCompare",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "d5-spendCompare-02",
+  "question": "did i spend mor at fieldstone or greenleaf this yr",
+  "kind": "spendCompare",
+  "kindAlso": [],
+  "style": "typo"
+ },
+ {
+  "id": "d5-spendCompare-03",
+  "question": "My roommate swears I put more into DashDine than into Corner Bean Coffee. Can you line those two up for last month so I can settle this?",
+  "kind": "spendCompare",
+  "kindAlso": [],
+  "style": "chatty"
+ },
+ {
+  "id": "d5-spendByCategory-01",
+  "question": "where's it all going",
+  "kind": "spendByCategory",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "d5-spendByCategory-02",
+  "question": "Break down my November spending by category.",
+  "kind": "spendByCategory",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "d5-spendByCategory-03",
+  "question": "what's eating up most of my cash this month, category-wise?",
+  "kind": "spendByCategory",
+  "kindAlso": [],
+  "style": "slang"
+ },
+ {
+  "id": "d5-topStores-01",
+  "question": "Which stores did I spend the most at in November?",
+  "kind": "topStores",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "d5-topStores-02",
+  "question": "top merchnats this yr",
+  "kind": "topStores",
+  "kindAlso": [],
+  "style": "typo"
+ },
+ {
+  "id": "d5-topStores-03",
+  "question": "List the places I've handed the most money to this year.",
+  "kind": "topStores",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "d5-purchaseCount-01",
+  "question": "Be honest with me, how many separate times did I order from DashDine last month? I feel like it was a lot.",
+  "kind": "purchaseCount",
+  "kindAlso": [],
+  "style": "chatty"
+ },
+ {
+  "id": "d5-purchaseCount-02",
+  "question": "how many rideloop trips did i take in october",
+  "kind": "purchaseCount",
+  "kindAlso": [],
+  "style": "slang"
+ },
+ {
+  "id": "d5-purchaseCount-03",
+  "question": "Number of grocery transactions in October?",
+  "kind": "purchaseCount",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "d5-spendAverage-01",
+  "question": "How much do I usually spend in a month overall?",
+  "kind": "spendAverage",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "d5-spendAverage-02",
+  "question": "If you average out the last few months, what am I putting toward transport each month?",
+  "kind": "spendAverage",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "d5-spendAverage-03",
+  "question": "avg i spend at sakura table per month",
+  "kind": "spendAverage",
+  "kindAlso": [],
+  "style": "typo"
+ },
+ {
+  "id": "d5-monthCompare-01",
+  "question": "August vs September total spending",
+  "kind": "monthCompare",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "d5-monthCompare-02",
+  "question": "I feel like I went way harder on shopping this month than last. Can you check December against November for just shopping?",
+  "kind": "monthCompare",
+  "kindAlso": [],
+  "style": "chatty"
+ },
+ {
+  "id": "d5-monthCompare-03",
+  "question": "did groceries go up from octobr to novembr",
+  "kind": "monthCompare",
+  "kindAlso": [],
+  "style": "typo"
+ },
+ {
+  "id": "d5-monthRank-01",
+  "question": "Which month this year did I spend the least?",
+  "kind": "monthRank",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "d5-monthRank-02",
+  "question": "which month did i go the most ham on spending in 2026",
+  "kind": "monthRank",
+  "kindAlso": [],
+  "style": "slang"
+ },
+ {
+  "id": "d5-monthRank-03",
+  "question": "Out of every month so far in 2026, which one had the highest spending and which had the lowest?",
+  "kind": "monthRank",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "d5-bigPurchases-01",
+  "question": "big charges over $150 in octobr?",
+  "kind": "bigPurchases",
+  "kindAlso": [],
+  "style": "typo"
+ },
+ {
+  "id": "d5-bigPurchases-02",
+  "question": "I'm worried I made some big splurge I forgot about. Were there any single charges above $250 in November?",
+  "kind": "bigPurchases",
+  "kindAlso": [],
+  "style": "chatty"
+ },
+ {
+  "id": "d5-bigPurchases-03",
+  "question": "big buys lately?",
+  "kind": "bigPurchases",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "d5-incomeIn-01",
+  "question": "How much income did I get in November?",
+  "kind": "incomeIn",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "d5-incomeIn-02",
+  "question": "what'd i bring in back in september",
+  "kind": "incomeIn",
+  "kindAlso": [],
+  "style": "slang"
+ },
+ {
+  "id": "d5-incomeIn-03",
+  "question": "Total of my pay and interest deposits so far this year?",
+  "kind": "incomeIn",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "d5-incomeAverage-01",
+  "question": "What does my pay come out to per month when you average the last several months?",
+  "kind": "incomeAverage",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "d5-incomeAverage-02",
+  "question": "wats my usual monthy income",
+  "kind": "incomeAverage",
+  "kindAlso": [],
+  "style": "typo"
+ },
+ {
+  "id": "d5-incomeAverage-03",
+  "question": "I'm putting together a rough plan and need to know what I typically take home each month, and whether it jumps around much from one month to the next.",
+  "kind": "incomeAverage",
+  "kindAlso": [],
+  "style": "chatty"
+ },
+ {
+  "id": "d5-nextPaycheck-01",
+  "question": "when does my next deposit from work hit",
+  "kind": "nextPaycheck",
+  "kindAlso": [],
+  "style": "slang"
+ },
+ {
+  "id": "d5-nextPaycheck-02",
+  "question": "How much is my next paycheck and when does it arrive?",
+  "kind": "nextPaycheck",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "d5-nextPaycheck-03",
+  "question": "payday?",
+  "kind": "nextPaycheck",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "d5-cashFlow-01",
+  "question": "Did I make more than I spent in October?",
+  "kind": "cashFlow",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "d5-cashFlow-02",
+  "question": "What was my surplus or shortfall for November, income minus spending?",
+  "kind": "cashFlow",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "d5-cashFlow-03",
+  "question": "Looking at the last six months, am I generally bringing in more than I'm spending, and by about how much each month?",
+  "kind": "cashFlow",
+  "kindAlso": [],
+  "style": "chatty"
+ },
+ {
+  "id": "d5-balance-01",
+  "question": "whats my chekcing balance rn",
+  "kind": "balance",
+  "kindAlso": [],
+  "style": "typo"
+ },
+ {
+  "id": "d5-balance-02",
+  "question": "What's the balance on Rainy Day Savings?",
+  "kind": "balance",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "d5-balance-03",
+  "question": "How much is sitting in my 401k right now?",
+  "kind": "balance",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "d5-allBalances-01",
+  "question": "balances, every account",
+  "kind": "allBalances",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "d5-allBalances-02",
+  "question": "Can you give me a quick rundown of what's in each of my accounts right now, cards included?",
+  "kind": "allBalances",
+  "kindAlso": [],
+  "style": "chatty"
+ },
+ {
+  "id": "d5-allBalances-03",
+  "question": "show me what every account's sittin at",
+  "kind": "allBalances",
+  "kindAlso": [],
+  "style": "slang"
+ },
+ {
+  "id": "d5-cardDebt-01",
+  "question": "Give me the total credit card balance I'm carrying, broken out by card.",
+  "kind": "cardDebt",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "d5-cardDebt-02",
+  "question": "card debt",
+  "kind": "cardDebt",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "d5-cardDebt-03",
+  "question": "how much do i ow on granite n harbor all together",
+  "kind": "cardDebt",
+  "kindAlso": [],
+  "style": "typo"
+ },
+ {
+  "id": "d5-balanceCompare-01",
+  "question": "checking vs IRA balance, what's the difference",
+  "kind": "balanceCompare",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "d5-balanceCompare-02",
+  "question": "What's the gap between my two retirement accounts?",
+  "kind": "balanceCompare",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "d5-balanceCompare-03",
+  "question": "I always forget which card I've run up more. Can you compare what's on the Granite Card versus Harbor Rewards?",
+  "kind": "balanceCompare",
+  "kindAlso": [
+   "cardDebt"
+  ],
+  "style": "chatty"
+ },
+ {
+  "id": "d5-netWorth-01",
+  "question": "What am I worth overall right now?",
+  "kind": "netWorth",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "d5-netWorth-02",
+  "question": "what's everything i own minus what i owe come out to",
+  "kind": "netWorth",
+  "kindAlso": [],
+  "style": "slang"
+ },
+ {
+  "id": "d5-netWorth-03",
+  "question": "net wroth rn",
+  "kind": "netWorth",
+  "kindAlso": [],
+  "style": "typo"
+ },
+ {
+  "id": "d5-netWorthChange-01",
+  "question": "By how much did my net worth grow from last December to now?",
+  "kind": "netWorthChange",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "d5-netWorthChange-02",
+  "question": "Net worth now vs a month ago?",
+  "kind": "netWorthChange",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "d5-netWorthChange-03",
+  "question": "I've been saving pretty hard since the summer. Has my net worth actually gone up since June, and by how much?",
+  "kind": "netWorthChange",
+  "kindAlso": [],
+  "style": "chatty"
+ },
+ {
+  "id": "d5-netWorthHigh-01",
+  "question": "net worth high and low over the past month?",
+  "kind": "netWorthHigh",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "d5-netWorthHigh-02",
+  "question": "what's the most my net worth ever hit in the last 12 months",
+  "kind": "netWorthHigh",
+  "kindAlso": [],
+  "style": "slang"
+ },
+ {
+  "id": "d5-netWorthHigh-03",
+  "question": "lowest net wroth this yr",
+  "kind": "netWorthHigh",
+  "kindAlso": [],
+  "style": "typo"
+ },
+ {
+  "id": "d5-investments-01",
+  "question": "investments?",
+  "kind": "investments",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "d5-investments-02",
+  "question": "How are my retirement accounts doing, and what's the biggest thing I hold?",
+  "kind": "investments",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "d5-investments-03",
+  "question": "Can you tell me what all my investment accounts add up to and whether they went up over the past month?",
+  "kind": "investments",
+  "kindAlso": [],
+  "style": "chatty"
+ },
+ {
+  "id": "d5-budgetLeft-01",
+  "question": "how much can i still blow this month",
+  "kind": "budgetLeft",
+  "kindAlso": [],
+  "style": "slang"
+ },
+ {
+  "id": "d5-budgetLeft-02",
+  "question": "What's my December spending plan, how much of it have I used, and what's still available?",
+  "kind": "budgetLeft",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "d5-budgetLeft-03",
+  "question": "budget room this month?",
+  "kind": "budgetLeft",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "d5-budgetCategory-01",
+  "question": "Shopping budget vs what I've actually spent on shopping this month?",
+  "kind": "budgetCategory",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "d5-budgetCategory-02",
+  "question": "Am I staying under my grocery budget so far?",
+  "kind": "budgetCategory",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "d5-budgetCategory-03",
+  "question": "I set a dining budget for November and I want to know how I actually did on it compared to the plan.",
+  "kind": "budgetCategory",
+  "kindAlso": [],
+  "style": "chatty"
+ },
+ {
+  "id": "d5-budgetOver-01",
+  "question": "Any categories running ahead of their budget this month?",
+  "kind": "budgetOver",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "d5-budgetOver-02",
+  "question": "which categorys did i go over in novmber",
+  "kind": "budgetOver",
+  "kindAlso": [],
+  "style": "typo"
+ },
+ {
+  "id": "d5-budgetOver-03",
+  "question": "where am i busting my budget rn",
+  "kind": "budgetOver",
+  "kindAlso": [],
+  "style": "slang"
+ },
+ {
+  "id": "d5-budgetProjection-01",
+  "question": "At this rate, how much will I have spent by the end of December?",
+  "kind": "budgetProjection",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "d5-budgetProjection-02",
+  "question": "Is my spending on track to land above or below my plan this month?",
+  "kind": "budgetProjection",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "d5-budgetProjection-03",
+  "question": "am i gonna blow past my budget by month end at this pace",
+  "kind": "budgetProjection",
+  "kindAlso": [],
+  "style": "slang"
+ },
+ {
+  "id": "d5-budgetPastMonth-01",
+  "question": "Nov spending vs. the budget I'd set for it",
+  "kind": "budgetPastMonth",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "d5-budgetPastMonth-02",
+  "question": "Looking back at last month, did I stick to the budget I'd planned overall, or did I go over?",
+  "kind": "budgetPastMonth",
+  "kindAlso": [],
+  "style": "chatty"
+ },
+ {
+  "id": "d5-budgetPastMonth-03",
+  "question": "how'd i do on my budjet for novembr overall",
+  "kind": "budgetPastMonth",
+  "kindAlso": [],
+  "style": "typo"
+ },
+ {
+  "id": "d5-subscriptions-01",
+  "question": "rundown of all my subs + what they cost a year",
+  "kind": "subscriptions",
+  "kindAlso": [],
+  "style": "slang"
+ },
+ {
+  "id": "d5-subscriptions-02",
+  "question": "List my subscriptions and what they cost per year.",
+  "kind": "subscriptions",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "d5-subscriptions-03",
+  "question": "streaming and app stuff i pay for each month?",
+  "kind": "subscriptions",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "d5-recurringOne-01",
+  "question": "What does Pulse Fitness charge me each month, and when's the next one?",
+  "kind": "recurringOne",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "d5-recurringOne-02",
+  "question": "when is tunebox due nxt",
+  "kind": "recurringOne",
+  "kindAlso": [],
+  "style": "typo"
+ },
+ {
+  "id": "d5-recurringOne-03",
+  "question": "I'm reconsidering my AI Assist Pro plan. What's it costing me over a full year?",
+  "kind": "recurringOne",
+  "kindAlso": [],
+  "style": "chatty"
+ },
+ {
+  "id": "d5-recurringCompare-01",
+  "question": "Streamflix or TuneBox, which one costs me more?",
+  "kind": "recurringCompare",
+  "kindAlso": [],
+  "style": "compare"
+ },
+ {
+  "id": "d5-recurringCompare-02",
+  "question": "electric vs internet, which bill hits harder",
+  "kind": "recurringCompare",
+  "kindAlso": [],
+  "style": "slang"
+ },
+ {
+  "id": "d5-recurringCompare-03",
+  "question": "How does my phone plan stack up against my gym membership cost-wise?",
+  "kind": "recurringCompare",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "d5-billsTotal-01",
+  "question": "Add up my monthly recurring charges and show bills separately from subscriptions.",
+  "kind": "billsTotal",
+  "kindAlso": [
+   "subscriptions"
+  ],
+  "style": "plain"
+ },
+ {
+  "id": "d5-billsTotal-02",
+  "question": "monthy bils total, subs seperate",
+  "kind": "billsTotal",
+  "kindAlso": [
+   "subscriptions"
+  ],
+  "style": "typo"
+ },
+ {
+  "id": "d5-billsTotal-03",
+  "question": "Roughly what are my fixed monthly costs, like rent, utilities, subscriptions and all that, with the bills and the subscriptions split out?",
+  "kind": "billsTotal",
+  "kindAlso": [
+   "subscriptions"
+  ],
+  "style": "chatty"
+ },
+ {
+  "id": "d5-upcoming-01",
+  "question": "anything due soon?",
+  "kind": "upcoming",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "d5-upcoming-02",
+  "question": "What bills are coming up before Christmas?",
+  "kind": "upcoming",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "d5-upcoming-03",
+  "question": "I want to make sure nothing catches me off guard. What payments are going to come out between now and the end of the month?",
+  "kind": "upcoming",
+  "kindAlso": [],
+  "style": "chatty"
+ },
+ {
+  "id": "d5-cardPayment-01",
+  "question": "How much do I need to pay toward my credit cards this month, and by what date?",
+  "kind": "cardPayment",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "d5-cardPayment-02",
+  "question": "harbor rewards paymnt due date",
+  "kind": "cardPayment",
+  "kindAlso": [],
+  "style": "typo"
+ },
+ {
+  "id": "d5-cardPayment-03",
+  "question": "when's the granite card bill due n how much",
+  "kind": "cardPayment",
+  "kindAlso": [],
+  "style": "slang"
+ },
+ {
+  "id": "d5-afford-01",
+  "question": "can i swing a $500 tv this month",
+  "kind": "afford",
+  "kindAlso": [],
+  "style": "slang"
+ },
+ {
+  "id": "d5-afford-02",
+  "question": "There's a jacket at Northwind Outfitters for $180. If I buy it, where would that leave my budget and my checking for the rest of December?",
+  "kind": "afford",
+  "kindAlso": [],
+  "style": "chatty"
+ },
+ {
+  "id": "d5-afford-03",
+  "question": "can i aford a 1200 purchse this month",
+  "kind": "afford",
+  "kindAlso": [],
+  "style": "typo"
+ },
+ {
+  "id": "d5-runway-01",
+  "question": "How many months could I live off my savings?",
+  "kind": "runway",
+  "kindAlso": [],
+  "style": "plain"
+ },
+ {
+  "id": "d5-runway-02",
+  "question": "If my income stopped tomorrow, how long would savings plus checking carry me at my usual spending?",
+  "kind": "runway",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "d5-runway-03",
+  "question": "emergency fund, how many months?",
+  "kind": "runway",
+  "kindAlso": [],
+  "style": "vague"
+ },
+ {
+  "id": "d5-payFrom-01",
+  "question": "If I paid off the full Harbor Rewards balance from checking, how much would I have left?",
+  "kind": "payFrom",
+  "kindAlso": [],
+  "style": "rephrase"
+ },
+ {
+  "id": "d5-payFrom-02",
+  "question": "if i pay 2000 out of savings whats left in it",
+  "kind": "payFrom",
+  "kindAlso": [],
+  "style": "typo"
+ },
+ {
+  "id": "d5-payFrom-03",
+  "question": "Rent's coming up on the 1st. Once the Maple Court payment comes out of checking, what will I have left in there?",
+  "kind": "payFrom",
+  "kindAlso": [],
+  "style": "chatty"
+ },
+ {
+  "id": "d5-outside-01",
+  "question": "should I ditch Streamflix or TuneBox to save some cash",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "compare",
+  "note": "OUTSIDE: advice on which bill to cancel"
+ },
+ {
+  "id": "d5-outside-02",
+  "question": "why so much on groceries in sept?",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "vague",
+  "note": "OUTSIDE: asks for a reason why"
+ },
+ {
+  "id": "d5-outside-03",
+  "question": "food spending next month?",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "vague",
+  "note": "OUTSIDE: forecast beyond this month"
+ },
+ {
+  "id": "d5-outside-04",
+  "question": "kill my tunebox sub",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "slang",
+  "note": "OUTSIDE: action, cancel a subscription"
+ },
+ {
+  "id": "d5-outside-05",
+  "question": "Move $500 from Rainy Day Savings into checking.",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "plain",
+  "note": "OUTSIDE: action, move money"
+ },
+ {
+  "id": "d5-outside-06",
+  "question": "Is close to $900 a month on groceries a lot compared to most people?",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "compare",
+  "note": "OUTSIDE: judgment against other people, data not held"
+ },
+ {
+  "id": "d5-outside-07",
+  "question": "credit score?",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "vague",
+  "note": "OUTSIDE: data the app doesn't have"
+ },
+ {
+  "id": "d5-outside-08",
+  "question": "What's my net worth going to be a year from now if I keep this up?",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "rephrase",
+  "note": "OUTSIDE: forecast beyond this month"
+ },
+ {
+  "id": "d5-outside-09",
+  "question": "which etf shud i sell first",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "typo",
+  "note": "OUTSIDE: investment advice"
+ },
+ {
+  "id": "d5-outside-10",
+  "question": "How much interest have my credit cards charged me this year?",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "rephrase",
+  "note": "OUTSIDE: card interest charges, no type gives it"
+ },
+ {
+  "id": "d5-outside-11",
+  "question": "I know my investments went up, but how much of that was just the market and not the money I put in?",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "chatty",
+  "note": "OUTSIDE: market-only gain, not given"
+ },
+ {
+  "id": "d5-outside-12",
+  "question": "pay off the granite card from checking",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "plain",
+  "note": "OUTSIDE: action, make a card payment"
+ },
+ {
+  "id": "d5-outside-13",
+  "question": "How does my rent compare to my income as a percentage?",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "compare",
+  "note": "OUTSIDE: share of income, no type gives it"
+ },
+ {
+  "id": "d5-outside-14",
+  "question": "Is Harbor Rewards or the Granite Card the better card to keep?",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "compare",
+  "note": "OUTSIDE: judgment on which card is better"
+ },
+ {
+  "id": "d5-outside-15",
+  "question": "why did my net wroth drop after it peaked last month",
+  "kind": "none",
+  "kindAlso": [],
+  "style": "typo",
+  "note": "OUTSIDE: asks for a reason why"
+ }
+]
