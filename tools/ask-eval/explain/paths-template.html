@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Typed Ask: follow one question through every step</title>
+<style>
+  :root {
+    --bg: #faf9f6; --card: #ffffff; --ink: #1f1e1c; --muted: #6b6963; --faint: #a19e96; --line: #e4e1da;
+    --pass: #1d7a55; --pass-bg: #e3f4ec; --exit: #9a5b0b; --exit-bg: #fbefd9;
+    --miss: #b03030; --miss-bg: #fbe6e6; --model: #534ab7; --model-bg: #eeedfe;
+    --off-bg: #f3f1ec; --chip: #f1efe8; --ph: #534ab7; --fix: #1d7a55;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1b1a18; --card: #242320; --ink: #ecebe6; --muted: #a3a199; --faint: #6f6d66; --line: #3a3833;
+      --pass: #6fd3a6; --pass-bg: #173a2c; --exit: #f0b45a; --exit-bg: #3d2c12;
+      --miss: #f08a8a; --miss-bg: #3f1d1d; --model: #b6b0f5; --model-bg: #2c2858;
+      --off-bg: #23221f; --chip: #2e2d29; --ph: #b6b0f5; --fix: #6fd3a6;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; padding: 28px 24px 64px; }
+  h1 { font-size: 25px; font-weight: 600; margin: 0 0 6px; }
+  h2 { font-size: 19px; font-weight: 600; margin: 44px 0 6px; }
+  .lede { color: var(--muted); max-width: 860px; margin: 0; }
+  .pick { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 16px 0 12px; margin-top: 10px; border-bottom: 1px solid var(--line); }
+  .pickrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .pickrow label { font-weight: 600; font-size: 14px; }
+  select { font: inherit; font-size: 15px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); min-width: 0; flex: 1 1 420px; max-width: 640px; }
+  button.nav { font: inherit; font-size: 14px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+  button.nav:hover { border-color: var(--muted); }
+  .result { margin-top: 10px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; font-size: 14px; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; }
+  .badge.pass { background: var(--pass-bg); color: var(--pass); }
+  .badge.exit { background: var(--exit-bg); color: var(--exit); }
+  .badge.miss { background: var(--miss-bg); color: var(--miss); }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); margin: 12px 0 0; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; border: 1.5px solid; }
+
+  /* The diagram: one row per step. Step box, the branch to its exit, then what happened to this question. */
+  .flow { margin-top: 18px; display: grid; grid-template-columns: 220px 34px 150px minmax(0, 1fr); column-gap: 0; }
+  .q { grid-column: 1 / -1; display: grid; grid-template-columns: 220px 1fr; align-items: center; margin-bottom: 4px; }
+  .q .you { border: 1.5px solid var(--ink); border-radius: 12px; padding: 10px 12px; font-weight: 600; text-align: center; background: var(--card); }
+  .q .you small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+  .down { grid-column: 1; height: 26px; position: relative; }
+  .down::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 6px; border-left: 2px solid var(--line); }
+  .down::after { content: ""; position: absolute; left: calc(50% - 5px); bottom: 1px; border: 5px solid transparent; border-top: 6px solid var(--line); border-bottom: 0; }
+  .down.on::before { border-color: var(--pass); } .down.on::after { border-top-color: var(--pass); }
+  .downfill { grid-column: 2 / -1; }
+  .nodecell { grid-column: 1; display: flex; flex-direction: column; }
+  .stem { flex: 1; width: 0; margin: 0 auto; border-left: 2px solid var(--line); min-height: 0; }
+  .stem.on { border-color: var(--pass); }
+  .node { border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--off-bg); }
+  .node .n { font-size: 12px; color: var(--muted); }
+  .node .t { font-weight: 600; font-size: 14.5px; line-height: 1.3; }
+  .node .s { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .node.model .s { color: var(--model); }
+  .node.pass { background: var(--pass-bg); border-color: var(--pass); border-width: 2px; }
+  .node.exit { background: var(--exit-bg); border-color: var(--exit); border-width: 2px; }
+  .node.miss { background: var(--miss-bg); border-color: var(--miss); border-width: 2px; }
+  .node.off { opacity: .45; }
+  .branch { grid-column: 2; align-self: start; height: 2px; margin-top: 26px; background: var(--line); position: relative; }
+  .branch::after { content: ""; position: absolute; right: 0; top: -5px; border: 6px solid transparent; border-left: 6px solid var(--line); border-right: 0; }
+  .branch.on { background: var(--exit); } .branch.on::after { border-left-color: var(--exit); }
+  .branch.none { visibility: hidden; }
+  .exitbox { grid-column: 3; align-self: start; border: 1.5px dashed var(--line); border-radius: 10px; padding: 7px 9px; font-size: 12.5px; color: var(--faint); line-height: 1.3; }
+  .exitbox b { display: block; font-weight: 600; }
+  .exitbox.on { border-style: solid; border-color: var(--exit); background: var(--exit-bg); color: var(--ink); border-width: 2px; }
+  .exitbox.on.miss { border-color: var(--miss); background: var(--miss-bg); }
+  .exitbox.none { visibility: hidden; }
+  .detail { grid-column: 4; margin-left: 18px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; align-self: start; }
+  .detail.off { background: transparent; border-style: dashed; color: var(--faint); font-size: 13px; padding: 8px 14px; }
+  .detail.pass { border-left: 4px solid var(--pass); }
+  .detail.exit { border-left: 4px solid var(--exit); }
+  .detail.miss { border-left: 4px solid var(--miss); }
+  .kv { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 4px 10px; font-size: 14px; }
+  .kv > .k { font-size: 11.5px; font-weight: 700; letter-spacing: .04em; color: var(--muted); padding-top: 3px; }
+  .kv > .v { min-width: 0; }
+  .said { background: var(--chip); border-radius: 6px; padding: 1px 6px; font-size: 14px; }
+  .said.big { display: inline-block; padding: 3px 8px; }
+  .ph { color: var(--ph); font-weight: 600; }
+  .fixw { color: var(--fix); font-weight: 600; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .reply { margin-top: 4px; padding: 8px 11px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); font-size: 14px; white-space: pre-wrap; }
+  .blank { border-bottom: 2px solid var(--model); padding: 0 1px; }
+  .blank.missing { background: var(--exit-bg); border-bottom-color: var(--exit); }
+  .tap { display: inline-block; margin: 6px 6px 0 0; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--model); color: var(--model); font-size: 13px; }
+  .note { margin-top: 8px; padding: 8px 11px; border-radius: 10px; background: var(--miss-bg); color: var(--ink); font-size: 13.5px; }
+  .note b { color: var(--miss); }
+  .votes { display: grid; grid-template-columns: max-content max-content minmax(60px, 1fr) 40px; gap: 3px 10px; align-items: center; font-size: 13px; margin-top: 2px; }
+  .votes .who { color: var(--muted); }
+  .votes .who.all { color: var(--ink); font-weight: 600; }
+  .bar { height: 16px; border-radius: 4px; background: var(--chip); position: relative; overflow: hidden; }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--model-bg); border-right: 2px solid var(--model); }
+  .votes .ty { font-size: 13px; }
+  .votes .ty.none { color: var(--muted); }
+  .votes .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .pieces { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--muted); }
+  @media (max-width: 900px) {
+    .flow { grid-template-columns: 1fr; }
+    .q { grid-template-columns: 1fr; }
+    .nodecell, .exitbox, .detail, .down { grid-column: 1; }
+    .branch, .downfill { display: none; }
+    .exitbox { margin: 6px 0 0 24px; } .exitbox.none, .exitbox:not(.on) { display: none; }
+    .detail { margin: 6px 0 0; }
+  }
+
+  .steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; margin-top: 14px; }
+  .scard { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .scard h3 { margin: 0 0 2px; font-size: 15.5px; font-weight: 600; }
+  .scard .about { color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+  .scard .lab { font-size: 11.5px; font-weight: 700; letter-spacing: .04em; margin-top: 8px; }
+  .scard .lab.pass { color: var(--pass); } .scard .lab.exit { color: var(--exit); } .scard .lab.miss { color: var(--miss); }
+  .scard a { display: block; color: var(--ink); text-decoration: none; font-size: 13.5px; padding: 2px 0; cursor: pointer; }
+  .scard a:hover { text-decoration: underline; }
+  .scard a .sc { color: var(--muted); font-size: 12px; }
+  footer { margin-top: 40px; color: var(--muted); font-size: 13px; }
+  code { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Follow one question through typed Ask</h1>
+  <p class="lede">Pick a question. The diagram shows each step it went through: what the step was given (before),
+    what it made of it (after), and why it passed or stopped there. Every value is the app's real output, recorded
+    from its own code with the v7 classifier on the made-up demo data (today is December 10, 2026). Apple Intelligence
+    isn't asked at any step.</p>
+
+  <div class="pick">
+    <div class="pickrow">
+      <label for="ex">Question</label>
+      <select id="ex"></select>
+      <button class="nav" id="prev" title="Previous question">&#8593;</button>
+      <button class="nav" id="next" title="Next question">&#8595;</button>
+    </div>
+    <div class="result" id="result"></div>
+  </div>
+  <div class="legend">
+    <span><i class="sw" style="background:var(--pass-bg);border-color:var(--pass)"></i>Passed the step</span>
+    <span><i class="sw" style="background:var(--exit-bg);border-color:var(--exit)"></i>Stopped here, on purpose</span>
+    <span><i class="sw" style="background:var(--miss-bg);border-color:var(--miss)"></i>Went wrong here</span>
+    <span><i class="sw" style="background:var(--off-bg);border-color:var(--line)"></i>Not reached</span>
+    <span><i class="sw" style="background:var(--model-bg);border-color:var(--model)"></i>Step 2 is the only trained model; the rest is plain code</span>
+  </div>
+
+  <div class="flow" id="flow"></div>
+
+  <h2>Every step, with the questions that passed it and stopped at it</h2>
+  <p class="lede">Click a question to follow it in the diagram above. These questions were written to show each path,
+    not to measure accuracy: the final run on the two test sets measures that.</p>
+  <div class="steps" id="steps"></div>
+
+  <footer>
+    Made by <code>tools/ask-eval/explain/make_paths_page.py</code> from <code>trace.jsonl</code>, which
+    <code>ask-eval trace --questions examples.json --model-dir Money/AI/TypedAskModel</code> wrote on branch
+    <code>claude/ask-final-run</code>. The trace runs the same checks as <code>TypedAsk.ask</code>, in its order,
+    and stops if its path disagrees with what typed Ask returned.
+  </footer>
+</main>
+
+<script>
+const DATA = /*__DATA__*/null;
+
+const STEPS = [
+  { id: 'fixed', t: 'Small talk or out of scope?', s: 'Plain code', exit: 'Fixed reply', exitS: 'A set answer, no model runs' },
+  { id: 'classify', t: 'Type classifier', s: 'Three small trained models', model: true, exit: 'None of the 36', exitS: '“I can’t answer that yet”' },
+  { id: 'known', t: 'Can the app know this?', s: 'Plain code', exit: 'Says it can’t know', exitS: 'Why, judgment, usage, past' },
+  { id: 'details', t: 'Read the details', s: 'Plain code', exit: 'Before your data, or a blank', exitS: 'Says when data starts, or offers a blank to tap' },
+  { id: 'answer', t: 'Work out the answer', s: 'Plain code over your data', exit: 'No answer', exitS: 'Says why (no paycheck found yet)' },
+  { id: 'sure', t: 'Sure enough?', s: 'Score from step 2 vs 0.80', exit: 'Did you mean…?', exitS: 'Offers the question; the answer stays hidden' },
+  { id: 'askback', t: 'Anything left open?', s: 'Plain code', exit: 'Asks back', exitS: 'Choices to tap' },
+  { id: 'show', t: 'Show the answer', s: 'With the question it answered', exit: null },
+];
+const STOPAT = { fixed: 'fixed', none: 'classify', unknowable: 'known', pastLookAhead: 'known', beforeData: 'details',
+  missing: 'details', noAnswer: 'answer', lowScore: 'sure', askBack: 'askback', shown: 'show' };
+const TYPE = { afford: 'Afford a purchase', allBalances: 'All balances', balance: 'One account’s balance',
+  balanceCompare: 'Compare two balances', bigPurchases: 'Big purchases', billsTotal: 'Bills each month',
+  budgetCategory: 'One budget', budgetLeft: 'Budget left', budgetPastMonth: 'A past month’s budget',
+  budgetProjection: 'Spending by month end', cardDebt: 'Card debt', cardPayment: 'Card payment due',
+  cashFlow: 'Left after spending', incomeIn: 'Money in', investments: 'Investments', monthCompare: 'Compare two months',
+  monthRank: 'Rank my months', netWorth: 'Net worth', netWorthChange: 'Net worth change', netWorthHigh: 'Net worth high',
+  nextPaycheck: 'Next paycheck', none: 'none of the 36', payFrom: 'Left after paying', purchaseCount: 'Number of purchases',
+  recurringCompare: 'Compare two bills', recurringOne: 'One bill or subscription', runway: 'How long savings last',
+  spendAverage: 'Typical month’s spending', spendByCategory: 'Where my money went', spendCompare: 'Compare two things',
+  spendOn: 'Spending on one thing', spendTotal: 'Total spending', subscriptions: 'Subscriptions', topStores: 'Top places',
+  upcoming: 'What’s due', incomeAverage: 'Average income', budgetOver: 'Over budget' };
+const CAUGHT = {
+  'smallTalk.greeting': 'It’s a greeting.', 'smallTalk.howAreYou': 'It’s small talk (“how are you”).',
+  'smallTalk.thanks': 'It’s a thank-you.', 'smallTalk.help': 'It asks what the app can do.',
+  'outOfScope.creditScore': 'It asks for a credit score, and the app has no credit report.',
+  'outOfScope.markets': 'It asks about the market, not the person’s own money.',
+  'outOfScope.tradeAdvice': 'It asks whether to buy or sell.', 'outOfScope.taxes': 'It asks about taxes.',
+  'outOfScope.actions': 'It asks the app to do something (move money, pay).',
+  'outOfScope.notMoney': 'It isn’t about money.' };
+const SLOT = { thing: 'what the money went to (a store or category)', things: 'what the money went to',
+  things2: 'the second thing to compare', thing2: 'the second thing to compare', account: 'which account',
+  account2: 'the second account', period: 'when', month: 'which month', amount: 'the amount', stream: 'which bill',
+  card: 'which card', window: 'how far ahead' };
+const DETAIL = { period: 'When', things: 'What', thing: 'What', accounts: 'Account', account: 'Account', amount: 'Amount',
+  span: 'Over', days: 'Days ahead', month: 'Month', months: 'Months', count: 'How many', overMonths: 'Months' };
+const ENDED = { fixed: 'Fixed reply', none: 'None of the 36', unknowable: 'Says it can’t know', pastLookAhead: 'Says it can’t know',
+  beforeData: 'Before your data', missing: 'A blank to tap', noAnswer: 'No answer', lowScore: 'Did you mean…?', askBack: 'Asks back' };
+const PAST = ['did i', 'did my', 'have i paid', 'i paid', 'last paid', 'last pay', 'last time'];
+
+const $ = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const pct = c => (Math.round(c * 1000) / 1000).toFixed(2);
+const tname = id => TYPE[id] || id;
+const q = s => '“' + s + '”';
+
+// The question as the models read it, placeholders marked.
+function withPlaceholders(text) {
+  const span = $('span', 'said big');
+  for (const part of text.split(/(\bx(?:store|bill|card|invest|account|month|amount|num)\b)/)) {
+    if (!part) continue;
+    span.appendChild(/^x(store|bill|card|invest|account|month|amount|num)$/.test(part) ? $('span', 'ph', part) : document.createTextNode(part));
+  }
+  return span;
+}
+// The typo-fixed words, fixed words marked.
+function withFixes(ex) {
+  const span = $('span', 'said big');
+  const fixed = new Set(ex.fixes.map(f => f[1].toLowerCase()));
+  for (const w of ex.normalized.split(/(\s+)/)) {
+    const bare = w.replace(/[?!.,]+$/, '').toLowerCase();
+    span.appendChild(fixed.has(bare) && bare ? $('span', 'fixw', w) : document.createTextNode(w));
+  }
+  return span;
+}
+// The question the app read it as, its blanks underlined (the missing one marked).
+function sentence(ex, missingSlots) {
+  const span = $('span', 'said big');
+  const miss = new Set((missingSlots || []).map(m => m.replace(/^things/, 'thing')));
+  for (const p of ex.parts) {
+    if (p[0] === 'w') span.appendChild(document.createTextNode(p[1]));
+    else span.appendChild($('span', 'blank' + (miss.has(p[2]) ? ' missing' : ''), p[1]));
+  }
+  return span;
+}
+function reply(text) { return $('div', 'reply', text); }
+function kv(rows) {
+  const g = $('div', 'kv');
+  for (const [k, v] of rows) {
+    if (v == null) continue;
+    g.appendChild($('div', 'k', k));
+    const cell = $('div', 'v');
+    for (const part of Array.isArray(v) ? v : [v]) cell.appendChild(typeof part === 'string' ? document.createTextNode(part) : part);
+    g.appendChild(cell);
+  }
+  return g;
+}
+function line(...parts) { const d = $('div'); for (const p of parts) d.appendChild(typeof p === 'string' ? document.createTextNode(p) : p); return d; }
+
+function votes(ex) {
+  const g = $('div', 'votes');
+  const row = (who, guess, all) => {
+    g.appendChild($('div', 'who' + (all ? ' all' : ''), who));
+    const bar = $('div', 'bar'); const fill = $('i'); fill.style.width = Math.max(2, guess.confidence * 100) + '%';
+    bar.appendChild(fill);
+    g.appendChild($('div', 'ty' + (guess.id === 'none' ? ' none' : ''), tname(guess.id))); g.appendChild(bar);
+    g.appendChild($('div', 'num', pct(guess.confidence)));
+  };
+  if (ex.words[0]) row('Words model', ex.words[0]);
+  if (ex.meaning[0]) row('Meaning model', ex.meaning[0]);
+  if (ex.letters[0]) row('Letters model', ex.letters[0]);
+  row('Combined', ex.combined[0], true);
+  if (ex.combined[1]) row('  next', ex.combined[1]);
+  return g;
+}
+function agreement(ex) {
+  const top = ex.combined[0];
+  const models = [['words', ex.words], ['meaning', ex.meaning], ['letters', ex.letters]];
+  const agree = models.filter(m => m[1][0] && m[1][0].id === top.id).length;
+  const others = models.filter(m => m[1][0] && m[1][0].id !== top.id)
+    .map(m => 'the ' + m[0] + ' model leans to ' + tname(m[1][0].id) + ' (' + pct(m[1][0].confidence) + ')');
+  if (agree === 3) return 'All three models pick ' + tname(top.id) + ', so the combined score is ' + pct(top.confidence) + '.';
+  return (agree === 2 ? 'Two of the three models pick ' : agree === 1 ? 'Only one of the three models picks ' : 'None of the three models picks ') + tname(top.id)
+    + '; ' + others.join(' and ') + '. The scores are multiplied together, so a doubting model pulls the combined score down: '
+    + tname(top.id) + ' still wins, at ' + pct(top.confidence) + '.';
+}
+function detailRows(ex) {
+  return (ex.details || []).map(d => {
+    const [k, v] = d.split(/=(.*)/s);
+    return (DETAIL[k] || k) + ': ' + v.replace(/\+/g, ' + ').replace('sixMonths', '6 months');
+  }).join(' · ');
+}
+function periodDefault(ex) {
+  if ((ex.details || []).some(d => d.startsWith('period='))) return null;
+  const p = (ex.parts || []).find(p => p[0] === 'b' && p[2] === 'period');
+  return p ? p[1] : null;
+}
+
+// What one step did to this question: its state and the before / after / why rows.
+function step(ex, s, state) {
+  const typeLine = ex.combined[0] ? tname(ex.combined[0].id) : '';
+  switch (s.id) {
+    case 'fixed':
+      if (state === 'exit') return kv([['BEFORE', $('span', 'said big', ex.question)], ['AFTER', reply(ex.reply)],
+        ['WHY', CAUGHT[ex.caught] || ex.caught], ['', $('span', 'sub', 'Caught by word lists before any model runs.')]]);
+      return kv([['BEFORE', $('span', 'said big', ex.question)], ['AFTER', 'Not small talk or out of scope, so it goes on.'],
+        ['WHY', 'No hello or thanks, and it asks for nothing the app can’t see (a credit score, market news, taxes, the weather).']]);
+    case 'classify': {
+      const before = [withPlaceholders(ex.placeholders)];
+      const sw = ex.swaps.length ? 'Your own names become placeholders: ' + ex.swaps.map(x => x[0] + ' → ' + x[1]).join(', ') + '.'
+        : 'No store, bill, month or amount to swap for a placeholder.';
+      const rows = [['BEFORE', before], ['', $('span', 'sub', sw + ' The words and letters models read this; the meaning model reads the question as typed. The letters model sees pieces like ')],
+        ['', $('span', 'pieces', ex.pieces.join('  ') + ' …')], ['AFTER', votes(ex)]];
+      if (state === 'exit' || (state === 'miss' && ex.stop === 'none')) {
+        rows.push(['WHY', 'None of the 36 types scores highest (' + pct(ex.combined[0].confidence) + '): the models think no type fits. Nothing is worked out.']);
+        rows.push(['REPLY', reply(ex.printed)]);
+      } else rows.push(['WHY', agreement(ex)]);
+      return kv(rows);
+    }
+    case 'known': {
+      const fx = ex.fixes.length ? 'Typos fixed for code to read: ' + ex.fixes.map(f => f[0] + ' → ' + f[1]).join(', ') + '.' : 'No typos to fix.';
+      const rows = [['BEFORE', [withFixes(ex)]], ['', $('span', 'sub', fx + ' Type from step 2: ' + typeLine + '.')]];
+      if (ex.stop === 'unknowable') {
+        rows.push(['AFTER', reply(ex.printed)]);
+        rows.push(['WHY', 'It asks something the data can’t show. This check runs before the score check, so even at '
+          + pct(ex.combined[0].confidence) + ' the reply is the reason, not a figure.']);
+      } else if (ex.stop === 'pastLookAhead') {
+        const said = PAST.find(p => ex.normalized.toLowerCase().includes(p));
+        rows.push(['AFTER', reply(ex.printed)]);
+        rows.push(['WHY', tname(ex.combined[0].id) + ' only looks ahead, but ' + q(said) + ' asks about the past. The app can’t show past payments of this kind, so it says so.']);
+      } else {
+        rows.push(['AFTER', 'Nothing it can’t know, so it goes on.']);
+        rows.push(['WHY', 'No “why”, no judgment (“too much”, “should I”), no “how much do I use it”, and no look-ahead type asked about the past.']);
+      }
+      return kv(rows);
+    }
+    case 'details': {
+      const rows = [['BEFORE', [withFixes(ex)]]];
+      if (ex.stop === 'beforeData') {
+        rows.push(['AFTER', reply(ex.printed)]);
+        rows.push(['WHY', 'The time it asks about ends before the demo data starts, so it says that instead of showing $0.']);
+      } else if (ex.stop === 'missing') {
+        rows.push(['READ', detailRows(ex) || 'Nothing it could use.']);
+        rows.push(['AFTER', [line('Offers: ', sentence(ex, ex.missing)), $('span', 'sub', 'Every underlined part can be tapped; the highlighted one is the blank.')]]);
+        const blank = ex.parts.find(p => p[0] === 'b' && ex.missing.map(m => m.replace(/^things/, 'thing')).includes(p[2]));
+        rows.push(['WHY', 'It couldn’t find ' + ex.missing.map(m => SLOT[m] || m).join(' or ') + ' in the words. That becomes a blank to fill from your own list'
+          + (blank ? ' (it shows ' + q(blank[1].replace(/^(on|at) /, '')) + ' until you pick)' : '') + '. No figure is shown.']);
+      } else {
+        rows.push(['AFTER', [line(detailRows(ex) || 'This type needs no details.'), line('Read as: ', sentence(ex))]]);
+        const def = periodDefault(ex);
+        rows.push(['WHY', 'Everything this type needs was found.' + (def ? ' No time was named, so it uses ' + q(def) + '.' : '')]);
+      }
+      return kv(rows);
+    }
+    case 'answer':
+      return kv([['BEFORE', sentence(ex)], ['AFTER', reply(ex.worked)],
+        ['WHY', 'Plain code adds up your own transactions and balances, so the figures are exact.'
+          + (ex.stop === 'lowScore' ? ' It isn’t shown yet: the next step decides that.' : '')]]);
+    case 'sure': {
+      const c = ex.combined[0].confidence;
+      if (ex.stop === 'lowScore') return kv([['BEFORE', 'Combined score from step 2: ' + pct(c)],
+        ['AFTER', [line('Offers: ', sentence(ex)), $('span', 'sub', 'One tap asks it. The answer worked out in step 5 stays hidden.')]],
+        ['WHY', pct(c) + ' is under 0.80, so the models aren’t sure enough to show a figure.']]);
+      return kv([['BEFORE', 'Combined score from step 2: ' + pct(c)], ['AFTER', 'Show it.'],
+        ['WHY', pct(c) + ' is at least 0.80. Only answers the models are this sure of are shown.']]);
+    }
+    case 'askback':
+      if (ex.stop === 'askBack') {
+        const d = $('div'); d.appendChild(reply(ex.askBack));
+        for (const c of ex.choices) d.appendChild($('span', 'tap', c));
+        return kv([['BEFORE', sentence(ex)], ['AFTER', d], ['', $('span', 'sub', 'Tapping the first choice shows the answer worked out in step 5; the second works it out with December in.')],
+          ['WHY', 'The words leave open something that changes the answer, so it asks first. Here December is only part of a month.']]);
+      }
+      return kv([['BEFORE', sentence(ex)], ['AFTER', 'Nothing left open, so it shows the answer.'],
+        ['WHY', 'Nothing in the words leaves a choice that would change the figures.']]);
+    case 'show':
+      return kv([['SHOWS', [line(sentence(ex)), reply(ex.answer)]],
+        ['WHY', 'The question it answered is shown on top, so a misread is easy to spot and fix by tapping a blank.']]);
+  }
+}
+
+const flow = document.getElementById('flow');
+function render(ex) {
+  flow.innerHTML = '';
+  const stopAt = STEPS.findIndex(s => s.id === STOPAT[ex.stop]);
+  const missSteps = new Set(ex.mistake ? ex.mistake.steps : []);
+  const head = $('div', 'q');
+  const you = $('div', 'you'); you.appendChild($('small', null, 'You type')); you.appendChild(document.createTextNode(q(ex.question)));
+  head.appendChild(you); flow.appendChild(head);
+  STEPS.forEach((s, i) => {
+    const state = i > stopAt ? 'off' : missSteps.has(s.id) ? 'miss' : i === stopAt && s.id !== 'show' ? 'exit' : 'pass';
+    const down = $('div', 'down' + (i <= stopAt ? ' on' : '')); flow.append(down, $('div', 'downfill'));
+    const node = $('div', 'node ' + state + (s.model ? ' model' : ''));
+    node.append($('div', 'n', 'Step ' + (i + 1)), $('div', 't', s.t), $('div', 's', s.s));
+    const cell = $('div', 'nodecell'); cell.append(node, $('div', 'stem' + (i < stopAt ? ' on' : ''))); flow.appendChild(cell);
+    const leaves = i === stopAt && s.exit;
+    flow.appendChild($('div', 'branch' + (s.exit ? '' : ' none') + (leaves ? ' on' : '')));
+    const ex2 = $('div', 'exitbox' + (s.exit ? '' : ' none') + (leaves ? ' on' + (state === 'miss' ? ' miss' : '') : ''));
+    if (s.exit) { ex2.appendChild($('b', null, s.exit)); ex2.appendChild(document.createTextNode(s.exitS)); }
+    flow.appendChild(ex2);
+    const det = $('div', 'detail ' + state);
+    if (state === 'off') det.textContent = 'Not reached.';
+    else {
+      det.appendChild(step(ex, s, state));
+      if (state === 'miss') {
+        const firstMiss = STEPS.findIndex(x => missSteps.has(x.id));
+        const n = $('div', 'note');
+        if (i === firstMiss) n.append($('b', null, ex.mistake.level + '. '), document.createTextNode(ex.mistake.note));
+        else n.append($('b', null, 'Carried on from step ' + (firstMiss + 1) + '. '), document.createTextNode('The miss there shapes this step too.'));
+        det.appendChild(n);
+      }
+    }
+    flow.appendChild(det);
+  });
+  const r = document.getElementById('result'); r.innerHTML = '';
+  const end = STEPS[stopAt];
+  const badge = ex.mistake ? $('span', 'badge miss', ex.mistake.level)
+    : ex.stop === 'shown' ? $('span', 'badge pass', 'Answered') : $('span', 'badge exit', 'Stopped at step ' + (stopAt + 1) + ': ' + ENDED[ex.stop]);
+  r.append(badge, $('span', 'sub', ex.stop === 'shown' ? 'Went through all 8 steps.'
+    : stopAt === 6 ? 'Step 8 not reached.' : 'Steps ' + (stopAt + 2) + '–8 not reached.'));
+  if (location.hash !== '#' + ex.id) history.replaceState(null, '', '#' + ex.id);
+}
+
+// The picker: grouped by where each question ends.
+const GROUPS = [
+  ['Answered', e => !e.mistake && e.stop === 'shown'],
+  ['Asked back', e => !e.mistake && e.stop === 'askBack'],
+  ['Offered a question to tap', e => !e.mistake && (e.stop === 'missing' || e.stop === 'lowScore')],
+  ['Declined', e => !e.mistake && ['none', 'unknowable', 'pastLookAhead', 'beforeData', 'noAnswer'].includes(e.stop)],
+  ['Fixed reply', e => !e.mistake && e.stop === 'fixed'],
+  ['Went wrong', e => !!e.mistake],
+];
+const sel = document.getElementById('ex');
+const order = [];
+for (const [name, f] of GROUPS) {
+  const g = document.createElement('optgroup'); g.label = name;
+  for (const e of DATA.filter(f)) { const o = document.createElement('option'); o.value = e.id; o.textContent = e.question; g.appendChild(o); order.push(e.id); }
+  sel.appendChild(g);
+}
+const byId = Object.fromEntries(DATA.map(e => [e.id, e]));
+function pick(id) { sel.value = id; render(byId[id]); }
+sel.addEventListener('change', () => render(byId[sel.value]));
+const move = d => pick(order[(order.indexOf(sel.value) + d + order.length) % order.length]);
+document.getElementById('prev').addEventListener('click', () => move(-1));
+document.getElementById('next').addEventListener('click', () => move(1));
+
+// Below: each step with the questions that passed it and stopped at it.
+const ABOUT = {
+  fixed: 'Word lists catch hellos and thanks, and questions about things the app can’t see.',
+  classify: 'Three small on-device models score the 36 question types and none; their scores are multiplied and rescaled.',
+  known: 'Code reads the typo-fixed words for questions no figure can answer: why, judgment, usage.',
+  details: 'Code reads dates, stores, categories, accounts and amounts. A missing one becomes a blank to tap.',
+  answer: 'Code works out the figures from your data. Only a missing paycheck stops it, and the demo data has one.',
+  sure: 'The answer is shown only if step 2’s combined score is at least 0.80.',
+  askback: 'If the words leave open something that changes the answer, it asks first.',
+  show: 'The answer, under the question it answered.' };
+const steps = document.getElementById('steps');
+STEPS.forEach((s, i) => {
+  const c = $('div', 'scard'); c.appendChild($('h3', null, (i + 1) + '. ' + s.t)); c.appendChild($('div', 'about', ABOUT[s.id]));
+  const at = e => STEPS.findIndex(x => x.id === STOPAT[e.stop]);
+  const list = (label, cls, items) => {
+    if (!items.length) return;
+    c.appendChild($('div', 'lab ' + cls, label));
+    for (const e of items) {
+      const a = $('a'); a.append(document.createTextNode(q(e.question) + ' '), $('span', 'sc', e.combined[0] ? tname(e.combined[0].id) + ' ' + pct(e.combined[0].confidence) : ''));
+      a.addEventListener('click', () => { pick(e.id); window.scrollTo({ top: 0, behavior: 'smooth' }); }); c.appendChild(a);
+    }
+  };
+  const wrong = DATA.filter(e => e.mistake && e.mistake.steps[0] === s.id);
+  const stopped = DATA.filter(e => !e.mistake && at(e) === i && s.id !== 'show');
+  const passed = DATA.filter(e => !e.mistake && at(e) > i || (s.id === 'show' && !e.mistake && e.stop === 'shown'));
+  list('PASSED', 'pass', passed.slice(0, 3));
+  list(s.id === 'show' ? '' : 'STOPPED HERE (' + stopped.length + ')', 'exit', stopped.slice(0, 6));
+  list('WENT WRONG HERE', 'miss', wrong);
+  if (s.id === 'answer' && !stopped.length) c.appendChild($('div', 'about', 'No example stops here: it needs data with no paycheck found.'));
+  steps.appendChild(c);
+});
+
+window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (byId[id] && sel.value !== id) pick(id); });
+const first = location.hash.slice(1);
+pick(byId[first] ? first : 'ex-08');
+</script>
+</body>
+</html>

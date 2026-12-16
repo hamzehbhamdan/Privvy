@@ -15,6 +15,8 @@ import CoreML
 ///                     [--apple-cache F.json [--apple-cache-only]]
 ///                                        dev sets through TypedAsk with saved predictions replayed (versions 2, and
 ///                                        with --apple-cache 1 and 4; Apple's answers kept in F). `pipeline.py` reads O.
+///   ask-eval trace --model-dir DIR --out O.jsonl   each question step by step (typos fixed, placeholders, each
+///                                        model's top three, the combined score, what was read, the reply), no Apple
 ///   ask-eval versions (--model-dir DIR [--cutoff C] | --classifier M --cutoff C [--placeholders] [--head H.json
 ///                     [--head-weight 0.5]]) [--cutoff-classifier M3] [--rescue-floor F] [--out F] [--only a,b] [--no-apple]
 ///                                        DIR is a typed Ask model folder (manifest.json), loaded as the app loads it; its
@@ -102,6 +104,13 @@ struct AskEval {
                 try await PipelineEval.run(items: items, preds: preds, live: live, insights: ins, out: out,
                                            apple: value("--apple-cache").map { URL(fileURLWithPath: $0) },
                                            model: args.contains("--apple-cache-only") ? PipelineEval.Never() : AppleQuestionModel())
+            case "trace":
+                // Each question step by step through the bundled model folder, no Apple (tools/ask-eval/explain).
+                guard let dir = value("--model-dir"), let out = value("--out") else {
+                    throw HarnessError("usage: ask-eval trace --questions F --model-dir DIR --out O.jsonl")
+                }
+                let ins = try await World.insights()
+                try await TraceEval.run(questions: try QuestionFile.load(), insights: ins, setup: try await setupFrom(dir), out: out)
             case "versions":
                 let ins = try await World.insights()
                 let classifier: any KindClassifier
