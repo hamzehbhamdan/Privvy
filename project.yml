@@ -35,6 +35,12 @@ targets:
     platform: iOS
     sources:
       - path: Money
+        excludes:
+          - AI/TypedAskModel
+      # Typed Ask's type classifier (manifest and model files, built by tools/kind-classifier), copied as they are:
+      # the app compiles the Create ML files itself, so a later model can replace them without a code change.
+      - path: Money/AI/TypedAskModel
+        type: folder
     dependencies:
       - package: MoneyCore
       - package: LinkKit
@@ -73,6 +79,9 @@ targets:
           - App/LinkPresenter.swift
           - App/BackgroundSync.swift
           - Resources
+          - AI/TypedAskModel
+      - path: Money/AI/TypedAskModel
+        type: folder
       - path: MoneyMac
         excludes:
           - Widgets

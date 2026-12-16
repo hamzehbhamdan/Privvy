@@ -46,7 +46,7 @@ gen="$OUT/Generated.swift"
 # the type classifier's NaturalLanguage wrapper.
 APP=(
     Money/AI/AIAvailability.swift Money/AI/MerchantMatcher.swift Money/AI/MerchantCategorizer.swift Money/AI/OllamaSorting.swift
-    Money/AI/AppleQuestionModel.swift Money/AI/NLKindClassifier.swift Money/AI/ContextualKindHead.swift
+    Money/AI/AppleQuestionModel.swift Money/AI/NLKindClassifier.swift Money/AI/ContextualKindHead.swift Money/AI/KindModels.swift
 )
 echo "Building ask-eval..."
 xcrun swiftc -O -parse-as-library -swift-version 6 -target arm64-apple-macos27.0 -suppress-warnings \

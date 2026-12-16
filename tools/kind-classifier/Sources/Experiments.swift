@@ -170,7 +170,7 @@ enum Experiments {
                 if !had { fresh += 1 }
                 dim = v.count
                 x += v
-                if fresh > 0, fresh % 2000 == 0, !had { try cache.save(); print("  embedded \(fresh) new (\(i + 1)/\(texts.count))") }
+                if fresh > 0, fresh % 25000 == 0, !had { try cache.save(); print("  embedded \(fresh) new (\(i + 1)/\(texts.count))") }
             }
             try cache.save()
             return (x, dim)

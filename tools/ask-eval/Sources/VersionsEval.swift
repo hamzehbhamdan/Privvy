@@ -46,6 +46,8 @@ enum VersionsEval {
         var v2: Result?
         var v3: Result?
         var v4: Result?
+        /// Version 5: the classifier with the cutoff, and below it Apple's agreeing pick shows the answer.
+        var v5: Result?
         var seconds: Double
     }
 
@@ -91,7 +93,7 @@ enum VersionsEval {
     /// `appleToo` false runs versions 2 and 3 only, which never ask Apple (a quick check of the harness or the classifier).
     @MainActor
     static func run(questions: [Question], insights: Insights, classifier: any KindClassifier, cutoff: Double,
-                    cutoffClassifier: (any KindClassifier)? = nil,
+                    cutoffClassifier: (any KindClassifier)? = nil, rescueFloor: Double? = nil,
                     out: String?, only: Set<String>?, appleToo: Bool = true,
                     model: any QuestionModel = AppleQuestionModel()) async throws {
         let matcher = MerchantMatcher(persistent: false)
@@ -100,9 +102,11 @@ enum VersionsEval {
         let qs = Questions(data: AskData(insights: insights, matcher: matcher))
         let cache = Cache(model)
         let expected = Expected(ins: insights)
-        let modes: [(String, TypedMode)] = appleToo
+        var modes: [(String, TypedMode)] = appleToo
             ? [("v1", .apple), ("v2", .classifier), ("v3", .classifierCutoff(cutoff)), ("v4", .agree)]
             : [("v2", .classifier), ("v3", .classifierCutoff(cutoff))]
+        // Version 5 asks Apple only below the cutoff, and its pick is the one version 1 already asked (cached).
+        if appleToo, let floor = rescueFloor { modes.append(("v5", .classifierRescue(cutoff: cutoff, floor: floor))) }
         var lines: [String] = []
         let enc = JSONEncoder()
         enc.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
@@ -169,6 +173,7 @@ enum VersionsEval {
                 case "v1": line.v1 = r
                 case "v2": line.v2 = r
                 case "v3": line.v3 = r
+                case "v5": line.v5 = r
                 default: line.v4 = r
                 }
             }
@@ -181,7 +186,8 @@ enum VersionsEval {
             }
             print("\(q.id) kind=\(q.kind ?? "-") apple=\(line.apple ?? "-") clf=\(top?.id ?? "-") \(String(format: "%.2f", top?.confidence ?? 0))"
                   + (cutoffTop.map { " cut=\($0.id) \(String(format: "%.2f", $0.confidence))" } ?? "")
-                  + " | v1 \(mark(line.v1)) v2 \(mark(line.v2)) v3 \(mark(line.v3)) v4 \(mark(line.v4))")
+                  + " | v1 \(mark(line.v1)) v2 \(mark(line.v2)) v3 \(mark(line.v3)) v4 \(mark(line.v4))"
+                  + (line.v5 == nil ? "" : " v5 \(mark(line.v5))"))
             fflush(stdout)
         }
         if let out { try (lines.joined(separator: "\n") + "\n").write(toFile: out, atomically: true, encoding: .utf8) }

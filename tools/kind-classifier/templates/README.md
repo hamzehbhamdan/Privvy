@@ -1,6 +1,6 @@
 # Templates for the type classifier
 
-Twenty-one authors (`t1` to `t15`, `h1`, `h2`, `n1` to `n4`): fresh Claude helpers, which the owner cleared on Dec 15. Each was told to read only its
+Twenty-seven authors (`t1` to `t20`, `h1`, `h2`, `n1` to `n5`): fresh Claude helpers, which the owner cleared on Dec 15. Each was told to read only its
 brief and a list of the 36 types (each type's description and one example sentence, the app's own), and never any
 other file: no question set, result, report or another author's files. They were separate from the helpers who wrote
 the blind set.
@@ -31,9 +31,13 @@ the blind set.
 - `n4.tsv` (Dec 16): 150 "none" templates that look answerable: what the data doesn't record about a tracked thing,
   holdings the app doesn't track, a slice, scope or comparison no type gives, one bill's details. (Its brief was
   written after the wide set's "none" misses were read; see the ledger.)
-- `phrases-t1.tsv` to `phrases-t15.tsv`: each author's period, span, window, opener and sign-off wording (h1, h2 and
-  n1 to n4 use the others').
-- `briefs/`: exactly what each author was given (`BRIEF-t1.md` to `BRIEF-t15.md`, `BRIEF-h1.md`, `BRIEF-h2.md`, `BRIEF-n1.md` to `BRIEF-n4.md`, and `kinds.txt`).
+- `t16.tsv` to `t20.tsv` (Dec 16 afternoon, for coverage): 15 per type and 30 "none" each, in the five styles the
+  wide dev set's classifier was least sure of: t16 rambling, t17 polite and formal, t18 keyword fragments, t19
+  texting, t20 dictation. Their briefs describe the style only; no dev question was shown.
+- `n5.tsv` (Dec 16 afternoon): 150 "none" templates in those same five styles.
+- `phrases-t1.tsv` to `phrases-t20.tsv`: each author's period, span, window, opener and sign-off wording (h1, h2 and
+  n1 to n5 use the others').
+- `briefs/`: exactly what each author was given (`BRIEF-t1.md` to `BRIEF-t20.md`, `BRIEF-h1.md`, `BRIEF-h2.md`, `BRIEF-n1.md` to `BRIEF-n5.md`, and `kinds.txt`).
 
 - One `.tsv` file per author. Each line is `kind<TAB>sentence`, where kind is a `QuestionKind.id` or `none`.
   `#` starts a comment.

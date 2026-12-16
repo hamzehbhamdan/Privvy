@@ -66,23 +66,109 @@ public struct PlaceholderClassifier: KindClassifier {
     }
 }
 
-/// Several classifiers' confidences averaged per type (weighted), best first. A type a classifier doesn't list counts
-/// as 0 from it, so each should list every type it knows.
+/// Character pieces for the third type classifier: each word of the question (read after `KindPlaceholders`) becomes
+/// its 3- and 4-letter pieces, with "9" marking the word's edges, each written as one token: "spent" reads
+/// "g9sp gspe gpen gent gnt9 g9spe gspen gpent gent9". Placeholders (xstore, xmonth…) stay whole. A typo or a new word
+/// form still shares most of its pieces with words the model trained on, which the word model can't see.
+/// tools/kind-classifier trains with the same step (`--chars`), so the two must stay the same.
+public enum KindCharGrams {
+    static let placeholders: Set<String> = ["xstore", "xbill", "xcard", "xinvest", "xaccount", "xmonth", "xamount", "xnum"]
+
+    public static func apply(_ text: String) -> String {
+        var tokens: [String] = []
+        var word: [Character] = []
+        func flush() {
+            defer { word.removeAll() }
+            guard !word.isEmpty else { return }
+            let w = String(word)
+            if placeholders.contains(w) { tokens.append(w); return }
+            let b: [Character] = ["9"] + word + ["9"]
+            for n in [3, 4] where b.count >= n {
+                for i in 0...(b.count - n) { tokens.append("g" + String(b[i..<(i + n)])) }
+            }
+        }
+        // Words are runs of a-z and 0-9 after lowercasing; anything else splits them.
+        for ch in text.lowercased() {
+            if ch.isASCII, ch.isLetter || ch.isNumber { word.append(ch) } else { flush() }
+        }
+        flush()
+        return tokens.joined(separator: " ")
+    }
+}
+
+/// A classifier that reads the question as `KindCharGrams` pieces.
+public struct CharGramClassifier: KindClassifier {
+    let inner: any KindClassifier
+
+    public init(_ inner: any KindClassifier) { self.inner = inner }
+
+    public func kinds(of question: String) async -> [KindGuess] {
+        await inner.kinds(of: KindCharGrams.apply(question))
+    }
+}
+
+/// Several classifiers' confidences combined per type (weighted), best first.
+///
+/// - Arithmetic (the default): the weighted mean. A type a classifier doesn't list counts as 0 from it, so each
+///   should list every type it knows.
+/// - Geometric: the weighted mean of the logs, turned back into confidences that add up to 1 (a product of experts).
+///   One part that's sure a type is wrong pulls it down more than in the mean, and the parts' agreement shows in the
+///   confidence. A type a classifier doesn't list counts as 1e-9 from it; a classifier that returns nothing (its
+///   model or assets missing) is left out.
 public struct AveragedClassifier: KindClassifier {
     let parts: [(classifier: any KindClassifier, weight: Double)]
+    let geometric: Bool
 
-    public init(_ parts: [(any KindClassifier, Double)]) {
+    public init(_ parts: [(any KindClassifier, Double)], geometric: Bool = false) {
         self.parts = parts.map { (classifier: $0.0, weight: $0.1) }
+        self.geometric = geometric
     }
 
     public func kinds(of question: String) async -> [KindGuess] {
-        var sum: [String: Double] = [:]
-        let total = parts.map(\.weight).reduce(0, +)
-        guard total > 0 else { return [] }
-        for p in parts {
-            for g in await p.classifier.kinds(of: question) { sum[g.id, default: 0] += p.weight * g.confidence }
-        }
-        return sum.map { KindGuess(id: $0.key, confidence: $0.value / total) }
+        Self.combine(await guesses(question), geometric: geometric)
+    }
+
+    /// Each part's guesses for the question, with its weight.
+    func guesses(_ question: String) async -> [([KindGuess], Double)] {
+        var lists: [([KindGuess], Double)] = []
+        for p in parts { lists.append((await p.classifier.kinds(of: question), p.weight)) }
+        return lists
+    }
+
+    /// The parts' guesses put together, surest first.
+    static func combine(_ lists: [([KindGuess], Double)], geometric: Bool) -> [KindGuess] {
+        let combined = geometric ? Self.geometric(lists) : Self.arithmetic(lists)
+        return combined.map { KindGuess(id: $0.key, confidence: $0.value) }
             .sorted { $0.confidence != $1.confidence ? $0.confidence > $1.confidence : $0.id < $1.id }
+    }
+
+    static func arithmetic(_ lists: [([KindGuess], Double)]) -> [String: Double] {
+        let total = lists.map(\.1).reduce(0, +)
+        guard total > 0 else { return [:] }
+        var sum: [String: Double] = [:]
+        for (guesses, w) in lists {
+            for g in guesses { sum[g.id, default: 0] += w * g.confidence }
+        }
+        return sum.mapValues { $0 / total }
+    }
+
+    static func geometric(_ lists: [([KindGuess], Double)]) -> [String: Double] {
+        let present = lists.filter { !$0.0.isEmpty && $0.1 > 0 }
+        let total = present.map(\.1).reduce(0, +)
+        guard total > 0 else { return [:] }
+        let floor = 1e-9
+        let ids = Set(present.flatMap { $0.0.map(\.id) })
+        var logs = Dictionary(uniqueKeysWithValues: ids.map { ($0, 0.0) })
+        for (guesses, w) in present {
+            // Each part's confidences as a distribution over the types it lists.
+            var p: [String: Double] = [:]
+            for g in guesses { p[g.id] = max(g.confidence, floor) }
+            let z = p.values.reduce(0, +)
+            for id in ids { logs[id]! += w * Foundation.log((p[id] ?? floor) / z) / total }
+        }
+        let top = logs.values.max() ?? 0
+        let e = logs.mapValues { Foundation.exp($0 - top) }
+        let s = e.values.reduce(0, +)
+        return e.mapValues { $0 / s }
     }
 }

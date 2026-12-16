@@ -8,11 +8,13 @@ import NaturalLanguage
 /// templates. Synthetic data only (`World`); nothing leaves this Mac. Never reads the eval's question sets.
 ///
 ///   kind-classifier generate --templates DIR --out DIR [--per N] [--seed S] [--dev-share X | --fold i/k]
-///   kind-classifier train --data DIR --out MODEL.mlmodel [--algorithm bert|maxent]
+///   kind-classifier train --data DIR --out MODEL.mlmodel [--algorithm bert|maxent] [--chars]
+///                                       --chars: train on MoneyCore's KindCharGrams pieces (data made with --delex names)
 ///   kind-classifier dev --model MODEL.mlmodel --data DIR [--target 0.98]   (writes DIR/cutoff.txt and DIR/dev-misses.tsv)
 ///   kind-classifier cv --templates DIR [--folds 5] [--per 12] [--algorithm maxent|bert] [--target 0.98] [--out DIR]
 ///                                       k-fold over templates; pooled top-1, cutoff table and chosen cutoff
-///   kind-classifier score --model M --items A.json[,B.json] --out-dir D [--name N]   predictions per set
+///   kind-classifier score --model M --items A.json[,B.json] --out-dir D [--name N] [--delex names] [--chars]
+///                                       predictions per set (--chars after the placeholders, as the char model reads)
 ///   kind-classifier head --cache DIR (--train T.json | --templates DIR [--fold i/k] [--per N]) --items A.json[,…]
 ///       --out-dir D --name N [--embedding contextual|contextualMax|sentence|both] [--method lr|knn|centroid]
 ///       [--l2 X --iters N --rate X --balance --save H.json] [--k N --power X] [--temp X]
@@ -66,7 +68,9 @@ struct KindClassifierTool {
                 print("\(templates.count) templates (\(trainT.count) train, \(devT.count) dev) -> \(train.count) train, \(dev.count) dev questions")
             case "train":
                 let data = try need("--data"), out = try need("--out")
-                let train = try JSONDecoder().decode([Example].self, from: Data(contentsOf: data.appendingPathComponent("train.json")))
+                var train = try JSONDecoder().decode([Example].self, from: Data(contentsOf: data.appendingPathComponent("train.json")))
+                // --chars: the char-piece model (MoneyCore's KindCharGrams), on text that already has placeholders.
+                if args.contains("--chars") { train = train.map { Example(text: KindCharGrams.apply($0.text), kind: $0.kind, family: $0.family) } }
                 let clock = ContinuousClock(), t0 = clock.now
                 let model = try Trainer.train(train, algorithm: value("--algorithm") ?? "bert")
                 try model.write(to: out)
@@ -117,6 +121,7 @@ struct KindClassifierTool {
                 for it in try Experiments.items(try need("--items")) {
                     var t = Generator.typofix?(it.text) ?? it.text
                     if let a = app { t = a.apply(t) } else if let d = Generator.delex { t = d.apply(t) }
+                    if args.contains("--chars") { t = KindCharGrams.apply(t) }
                     print(t)
                 }
             case "score":
@@ -129,6 +134,7 @@ struct KindClassifierTool {
                     var items = try Experiments.items(url)
                     if let f = Generator.typofix { for i in items.indices { items[i].text = f(items[i].text) } }
                     if let d = Generator.delex { for i in items.indices { items[i].text = d.apply(items[i].text) } }
+                    if args.contains("--chars") { for i in items.indices { items[i].text = KindCharGrams.apply(items[i].text) } }
                     let preds = Experiments.score(model, items)
                     try Experiments.write(preds, to: outDir.appendingPathComponent("\(name).\(url.deletingPathExtension().lastPathComponent).jsonl"))
                 }

@@ -114,6 +114,32 @@ final class CountingModel: QuestionModel, @unchecked Sendable {
         }
     }
 
+    @Test func rescueAsksAppleOnlyBelowTheCutoff() async throws {
+        let qs = try await QuestionReadingTests.questions()
+        func run(_ confidence: Double, apple: String) async -> (TypedOutcome, Int) {
+            let model = CountingModel(FakeModel(kind: apple, verdict: "no"))
+            let ask = TypedAsk(questions: qs, model: model, classifier: FakeClassifier(id: "spendTotal", confidence: confidence),
+                               mode: .classifierRescue(cutoff: 0.8, floor: 0.4))
+            let o = await ask.ask(Self.lastMonth, normalized: Self.lastMonth)
+            return (o, model.calls)
+        }
+        // Sure: shown, Apple never asked.
+        var (o, calls) = await run(0.9, apple: "netWorth")
+        if case .answered(let k, _, _) = o { #expect(k.id == "spendTotal") } else { Issue.record("a sure kind wasn't shown") }
+        #expect(calls == 0)
+        // Unsure, and Apple picks the same kind: shown, after one call (Apple's pick, no fill or check).
+        (o, calls) = await run(0.6, apple: "spendTotal")
+        if case .answered = o {} else { Issue.record("Apple's agreement didn't show the answer") }
+        #expect(calls == 1)
+        // Unsure, and Apple picks another: no figure.
+        (o, calls) = await run(0.6, apple: "netWorth")
+        if case .didYouMean(let k, _) = o { #expect(k.id == "spendTotal") } else { Issue.record("a disagreement showed a figure") }
+        // Below the floor: no figure, and Apple isn't asked.
+        (o, calls) = await run(0.3, apple: "spendTotal")
+        if case .didYouMean = o {} else { Issue.record("an answer below the floor was shown") }
+        #expect(calls == 0)
+    }
+
     /// The default is today's typed Ask: the classifier, if given, is never asked.
     @Test func appleModeIgnoresTheClassifier() async throws {
         let qs = try await QuestionReadingTests.questions()

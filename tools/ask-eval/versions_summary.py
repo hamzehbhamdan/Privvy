@@ -17,7 +17,8 @@ import math
 import sys
 from collections import Counter
 
-VERSIONS = [("v1", "Apple alone"), ("v2", "classifier alone"), ("v3", "classifier + cutoff"), ("v4", "both agree")]
+VERSIONS = [("v1", "Apple alone"), ("v2", "classifier alone"), ("v3", "classifier + cutoff"), ("v4", "both agree"),
+            ("v5", "classifier + cutoff, Apple rescues below it")]
 
 
 def pct(a, b):

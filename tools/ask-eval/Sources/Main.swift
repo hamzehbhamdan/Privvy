@@ -10,12 +10,17 @@ import CoreML
 ///   ask-eval expect                      works out every question's expected figures and writes them into the set
 ///   ask-eval narrow [--out F] [--only a,b]  N: the typed Ask over the set with Apple Intelligence (`narrow_summary.py` reads F)
 ///   ask-eval tap-answers --in F --out F  the tap-only answers for {key, type, question} items, no model
-///   ask-eval pipeline --items I.json (--preds P.jsonl | --classifier M [--placeholders] [--head H.json]) --out O.jsonl
-///                     [--apple-cache F.json]
+///   ask-eval pipeline --items I.json (--preds P.jsonl | --model-dir DIR | --classifier M [--placeholders] [--head H.json])
+///                     --out O.jsonl
+///                     [--apple-cache F.json [--apple-cache-only]]
 ///                                        dev sets through TypedAsk with saved predictions replayed (versions 2, and
 ///                                        with --apple-cache 1 and 4; Apple's answers kept in F). `pipeline.py` reads O.
-///   ask-eval versions --classifier M --cutoff C [--cutoff-classifier M3] [--placeholders] [--head H.json
-///                     [--head-weight 0.5]] [--out F] [--only a,b] [--no-apple]
+///   ask-eval versions (--model-dir DIR [--cutoff C] | --classifier M --cutoff C [--placeholders] [--head H.json
+///                     [--head-weight 0.5]]) [--cutoff-classifier M3] [--rescue-floor F] [--out F] [--only a,b] [--no-apple]
+///                                        DIR is a typed Ask model folder (manifest.json), loaded as the app loads it; its
+///                                        cutoff is version 3's, and its Apple rescue floor (or --rescue-floor) adds
+///                                        version 5: the classifier, with Apple's agreeing pick showing answers below the
+///                                        cutoff.
 ///                                        the four typed versions in one pass (Apple; classifier; classifier with cutoff C;
 ///                                        both agree). M is a compiled .mlmodelc or an .mlmodel; version 3 uses M3 when
 ///                                        given. `versions_summary.py` reads F. --no-apple runs the two classifier versions only.
@@ -29,6 +34,16 @@ struct AskEval {
         }
         /// A Create ML model (`.mlmodel` or compiled), with `--placeholders` read first, and with `--head H.json` (a
         /// contextual-embedding head from tools/kind-classifier) averaged in at `--head-weight` (default 0.5).
+        /// `--model-dir DIR`: a typed Ask model folder (manifest.json and its files), loaded the app's way (`KindModels`).
+        func setupFrom(_ dir: String) async throws -> KindModels.Setup {
+            guard let s = await KindModels.load(folder: URL(fileURLWithPath: dir)) else {
+                throw HarnessError("can't load the model folder at \(dir)")
+            }
+            guard s.loadedParts == s.manifest.parts.count else {
+                throw HarnessError("only \(s.loadedParts) of \(s.manifest.parts.count) parts loaded from \(dir)")
+            }
+            return s
+        }
         func classifierFrom(_ path: String, _ ins: Insights) async throws -> any KindClassifier {
             var url = URL(fileURLWithPath: path)
             if url.pathExtension == "mlmodel" { url = try await MLModel.compileModel(at: url) }
@@ -76,24 +91,45 @@ struct AskEval {
                 if let predsPath = value("--preds") {
                     preds = try String(contentsOfFile: predsPath, encoding: .utf8).split(separator: "\n")
                         .map { try JSONDecoder().decode(PipelineEval.Pred.self, from: Data($0.utf8)) }
+                } else if let dir = value("--model-dir") {
+                    live = try await setupFrom(dir).classifier(ins)
                 } else if let path = value("--classifier") {
                     live = try await classifierFrom(path, ins)
                 } else {
                     throw HarnessError("give --preds or --classifier")
                 }
+                // --apple-cache-only: Apple's cached answers only, never a live call (a miss reads as Apple failing).
                 try await PipelineEval.run(items: items, preds: preds, live: live, insights: ins, out: out,
-                                           apple: value("--apple-cache").map { URL(fileURLWithPath: $0) })
+                                           apple: value("--apple-cache").map { URL(fileURLWithPath: $0) },
+                                           model: args.contains("--apple-cache-only") ? PipelineEval.Never() : AppleQuestionModel())
             case "versions":
-                guard let path = value("--classifier"), let c = value("--cutoff"), let cutoff = Double(c) else {
-                    throw HarnessError("usage: ask-eval versions --classifier M --cutoff C [--cutoff-classifier M3] [--out F] [--only a,b] [--no-apple]")
-                }
                 let ins = try await World.insights()
-                let classifier = try await classifierFrom(path, ins)
+                let classifier: any KindClassifier
+                let cutoff: Double
+                var rescueFloor: Double?
+                if let dir = value("--model-dir") {
+                    // The model folder the app bundles: its classifier, its cutoff, and (version 5) its Apple rescue.
+                    let setup = try await setupFrom(dir)
+                    guard let c = setup.classifier(ins) else { throw HarnessError("no classifier in \(dir)") }
+                    classifier = c
+                    cutoff = value("--cutoff").flatMap(Double.init) ?? setup.manifest.cutoff
+                    rescueFloor = setup.manifest.appleRescueFloor
+                    print("model \(setup.manifest.name): \(setup.loadedParts) parts, cutoff \(cutoff)"
+                          + (rescueFloor.map { ", Apple rescue from \($0)" } ?? ""))
+                } else {
+                    guard let path = value("--classifier"), let c = value("--cutoff"), let cut = Double(c) else {
+                        throw HarnessError("usage: ask-eval versions (--model-dir DIR | --classifier M --cutoff C) [--cutoff-classifier M3] [--out F] [--only a,b] [--no-apple]")
+                    }
+                    classifier = try await classifierFrom(path, ins)
+                    cutoff = cut
+                }
+                if let f = value("--rescue-floor") { rescueFloor = Double(f) }
                 var cutoffClassifier: (any KindClassifier)?
                 if let p = value("--cutoff-classifier") { cutoffClassifier = try await classifierFrom(p, ins) }
                 let only = value("--only").map { Set($0.split(separator: ",").map(String.init)) }
                 try await VersionsEval.run(questions: try QuestionFile.load(), insights: ins, classifier: classifier, cutoff: cutoff,
-                                           cutoffClassifier: cutoffClassifier, out: value("--out"), only: only, appleToo: !args.contains("--no-apple"))
+                                           cutoffClassifier: cutoffClassifier, rescueFloor: rescueFloor, out: value("--out"), only: only,
+                                           appleToo: !args.contains("--no-apple"))
             default:
                 print("usage: ask-eval facts | expect | narrow [--out F] [--only a,b] | tap-answers --in F --out F"
                       + " | versions --classifier M --cutoff C [--cutoff-classifier M3] [--out F] [--only a,b] [--no-apple]")
