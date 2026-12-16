@@ -205,6 +205,22 @@ struct KindClassifierTool {
                                           to: outDir.appendingPathComponent("\(name).\(setName).jsonl"))
                 }
                 print("done \(name) in \(clock.now - t0)")
+                if args.contains("--also-maxent") {
+                    // The same questions (same held-out templates, same ids) for maxent with placeholders, so the two
+                    // can be averaged on template dev as well as on the dev sets.
+                    let ph = KindPlaceholders(insights: try await World.insights())
+                    let dx = train.map { Example(text: ph.apply($0.text), kind: $0.kind, family: $0.family) }
+                    let model = try Trainer.train(dx, algorithm: "maxent")
+                    let file = outDir.appendingPathComponent("\(name)-maxent.mlmodel")
+                    try model.write(to: file)
+                    let nl = try NLModel(contentsOf: try await MLModel.compileModel(at: file))
+                    for (setName, items) in sets where !items.isEmpty {
+                        let placed = items.map { var i = $0; i.text = ph.apply(i.text); return i }
+                        try Experiments.write(Experiments.score(nl, placed),
+                                              to: outDir.appendingPathComponent("\(name)-maxent.\(setName).jsonl"))
+                    }
+                    print("done \(name)-maxent in \(clock.now - t0)")
+                }
             case "predict":
                 let model = try NLModel(contentsOf: try await MLModel.compileModel(at: try need("--model")))
                 let skip = Set([value("--model")].compactMap { $0 } + ["predict", "--model"])
