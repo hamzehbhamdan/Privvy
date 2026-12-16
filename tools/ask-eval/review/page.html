@@ -292,7 +292,12 @@ function explain(k) {
     case 'sub': return 'Typical charge of the recurring bill "' + p[1] + '"';
     case 'upcoming': return 'Bills due in the next ' + p[1] + ' days';
     case 'invest.total': return 'Investments total';
-    case 'invest.top': return 'Largest investment account';
+    case 'invest.top': return 'Largest single holding (one fund or stock), not an account';
+    case 'nw.low': return 'Lowest net worth over ' + (RANGE[p[1]] || p[1]);
+    case 'cashflow.avgSpent': return 'Average monthly spending over the last ' + p[1] + ' full months (this month left out)';
+    case 'avgCat': return 'Average monthly spending on category "' + p[1] + '" over the last ' + p[2] + ' full months';
+    case 'avgStore': return 'Average monthly spending at ' + p[1] + ' over the last ' + p[2] + ' full months';
+    case 'amt': return 'The amount $' + p[1] + ' named in the question';
     case 'invest.change30': return 'Investment change over 30 days';
     case 'cashflow.in': return 'Income over the last ' + p[1] + ' months';
     case 'cashflow.spent': return 'Spending over the last ' + p[1] + ' months';

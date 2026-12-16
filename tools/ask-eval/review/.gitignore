@@ -3,3 +3,5 @@
 labels/in/
 labels-run1-ids-showed-type/
 labels/adjudicator/expect-check/
+labels-*/in/
+labels-*/adjudicator/expect-check/

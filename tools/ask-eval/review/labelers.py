@@ -85,7 +85,12 @@ def explain(k):
         'bills.monthly': 'Bills (not subscriptions) per month', 'recurring.monthly': 'Bills and subscriptions per month',
         'subs.yearly': 'Subscriptions per year', 'sub': f'Typical charge of the recurring bill "{p[1]}"',
         'upcoming': f'Bills due in the next {p[1]} days', 'invest.total': 'Investments total',
-        'invest.top': 'Largest investment account', 'invest.change30': 'Investment change over 30 days',
+        'invest.top': 'Largest single holding (one fund or stock), not an account', 'invest.change30': 'Investment change over 30 days',
+        'nw.low': f'Lowest net worth over {RANGE.get(p[1], p[1])}',
+        'cashflow.avgSpent': f'Average monthly spending over the last {p[1]} full months (this month left out)',
+        'avgCat': f'Average monthly spending on category "{p[1]}" over the last {p[2]} full months',
+        'avgStore': f'Average monthly spending at {p[1]} over the last {p[2]} full months',
+        'amt': f'The amount ${p[1]} named in the question',
         'cashflow.in': f'Income over the last {p[1]} months', 'cashflow.spent': f'Spending over the last {p[1]} months',
         'cashflow.avgLeft': f'Average left over per month, last {p[1]} months',
     }
