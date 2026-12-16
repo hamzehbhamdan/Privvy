@@ -127,7 +127,9 @@
   <p class="lede">Pick a question. The diagram shows each step it went through: what the step was given (before),
     what it made of it (after), and why it passed or stopped there. Every value is the app's real output, recorded
     from its own code with the v7 classifier on the made-up demo data (today is December 10, 2026). Apple Intelligence
-    isn't asked at any step.</p>
+    never picks the type or reads the details. It has one job, in step 5, when it's on: for a kind of place such as
+    “coffee”, it decides which of your stores count, and the answer says that's a guess until you review the list.
+    None of these examples needed it.</p>
 
   <div class="pick">
     <div class="pickrow">
@@ -143,7 +145,7 @@
     <span><i class="sw" style="background:var(--exit-bg);border-color:var(--exit)"></i>Stopped here, on purpose</span>
     <span><i class="sw" style="background:var(--miss-bg);border-color:var(--miss)"></i>Went wrong here</span>
     <span><i class="sw" style="background:var(--off-bg);border-color:var(--line)"></i>Not reached</span>
-    <span><i class="sw" style="background:var(--model-bg);border-color:var(--model)"></i>Step 2 is the only trained model; the rest is plain code</span>
+    <span><i class="sw" style="background:var(--model-bg);border-color:var(--model)"></i>Step 2 is the app's own trained model; Apple's model helps only in step 5, for a kind of place</span>
   </div>
 
   <div class="flow" id="flow"></div>
@@ -169,7 +171,7 @@ const STEPS = [
   { id: 'classify', t: 'Type classifier', s: 'Three small trained models', model: true, exit: 'None of the 36', exitS: '“I can’t answer that yet”' },
   { id: 'known', t: 'Can the app know this?', s: 'Plain code', exit: 'Says it can’t know', exitS: 'Why, judgment, usage, past' },
   { id: 'details', t: 'Read the details', s: 'Plain code', exit: 'Before your data, or a blank', exitS: 'Says when data starts, or offers a blank to tap' },
-  { id: 'answer', t: 'Work out the answer', s: 'Plain code over your data', exit: 'No answer', exitS: 'Says why (no paycheck found yet)' },
+  { id: 'answer', t: 'Work out the answer', s: 'Code; Apple picks stores for “coffee”', exit: 'No answer', exitS: 'Says why (no paycheck found yet)' },
   { id: 'sure', t: 'Sure enough?', s: 'Score from step 2 vs 0.80', exit: 'Did you mean…?', exitS: 'Offers the question; the answer stays hidden' },
   { id: 'askback', t: 'Anything left open?', s: 'Plain code', exit: 'Asks back', exitS: 'Choices to tap' },
   { id: 'show', t: 'Show the answer', s: 'With the question it answered', exit: null },
@@ -446,7 +448,7 @@ const ABOUT = {
   classify: 'Three small on-device models score the 36 question types and none; their scores are multiplied and rescaled.',
   known: 'Code reads the typo-fixed words for questions no figure can answer: why, judgment, usage.',
   details: 'Code reads dates, stores, categories, accounts and amounts. A missing one becomes a blank to tap.',
-  answer: 'Code works out the figures from your data. Only a missing paycheck stops it, and the demo data has one.',
+  answer: 'Code works out the figures from your data. For a kind of place (“coffee”), Apple’s model picks which of your stores count, as a guess until you review the list. Only a missing paycheck stops this step, and the demo data has one.',
   sure: 'The answer is shown only if step 2’s combined score is at least 0.80.',
   askback: 'If the words leave open something that changes the answer, it asks first.',
   show: 'The answer, under the question it answered.' };
