@@ -32,6 +32,7 @@ struct KindClassifierTool {
         if args.contains("--plain-pools") { Generator.richPools = false }
         do {
             if args.contains("--typofix") { Generator.typofix = await Typofix.make(try await World.insights()) }
+            if let n = value("--top").flatMap(Int.init) { Experiments.topN = n }
             if let level = value("--delex").flatMap(Delex.Level.init(rawValue:)) {
                 Generator.delex = Delex(try await World.insights(), level: level)
             }
@@ -221,6 +222,21 @@ struct KindClassifierTool {
                     }
                     print("done \(name)-maxent in \(clock.now - t0)")
                 }
+            case "headscore":
+                // A saved head (`head --save`, or models/kind-head-v5.json) over labelled sets, no training.
+                let head = try JSONDecoder().decode(Experiments.Head.self, from: Data(contentsOf: try need("--load")))
+                let emb = Experiments.Embedding(rawValue: value("--embedding") ?? "contextual") ?? .contextual
+                let embedder = try Experiments.Embedder(emb, cacheDir: try need("--cache"))
+                let outDir = try need("--out-dir"), name = value("--name") ?? "head"
+                try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
+                for path in (value("--items") ?? "").split(separator: ",").map(String.init) {
+                    let url = URL(fileURLWithPath: path)
+                    let items = try Experiments.items(url)
+                    let (q, _) = try embedder.matrix(items.map(\.text))
+                    try Experiments.write(Experiments.preds(items, head.probabilities(q, rows: items.count), classes: head.classes),
+                                          to: outDir.appendingPathComponent("\(name).\(url.deletingPathExtension().lastPathComponent).jsonl"))
+                }
+                print("scored \(name)")
             case "predict":
                 let model = try NLModel(contentsOf: try await MLModel.compileModel(at: try need("--model")))
                 let skip = Set([value("--model")].compactMap { $0 } + ["predict", "--model"])

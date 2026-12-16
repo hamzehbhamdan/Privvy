@@ -7,6 +7,9 @@ import NaturalLanguage
 /// on disk), and train small heads (softmax regression, k nearest neighbours, nearest centroid) on those vectors. Every
 /// scorer writes the same prediction lines, so `analyze.py` can compare and combine them.
 enum Experiments {
+    /// How many labels each prediction line keeps (`--top`).
+    nonisolated(unsafe) static var topN = 5
+
     /// One labelled question: a natural dev question or a generated one.
     struct Item: Codable {
         var id: String
@@ -50,7 +53,7 @@ enum Experiments {
         items.map { it in
             let h = model.predictedLabelHypotheses(for: it.text, maximumCount: 40).sorted { $0.value > $1.value }
             return Pred(id: it.id, kind: it.kind, also: it.also, outside: it.outside,
-                        top: h.prefix(5).map { Label(label: $0.key, p: $0.value) })
+                        top: h.prefix(topN).map { Label(label: $0.key, p: $0.value) })
         }
     }
 
@@ -305,7 +308,7 @@ enum Experiments {
 
     static func preds(_ items: [Item], _ probs: [[Float]], classes: [String]) -> [Pred] {
         zip(items, probs).map { it, p in
-            let order = p.indices.sorted { p[$0] > p[$1] }.prefix(5)
+            let order = p.indices.sorted { p[$0] > p[$1] }.prefix(topN)
             return Pred(id: it.id, kind: it.kind, also: it.also, outside: it.outside,
                         top: order.map { Label(label: classes[$0], p: Double(p[$0])) })
         }
