@@ -1,7 +1,7 @@
 # Wide dev set (Dec 16), built by the coordinating session
 
 Built from 02:20 to 02:31 by the coordinating session, to give new questions to tune against with more varied
-wording. The classifier session copied it here unchanged at 03:05 and froze it. `RESULTS.md` is the coordinating session's own write-up: the leak check and the frozen
+wording. The classifier session copied it here unchanged at 03:02 and froze it. `RESULTS.md` is the coordinating session's own write-up: the leak check and the frozen
 setup's first scores.
 
 - Ten fresh Sonnet helpers. Each read only its brief, `../dev-natural/kinds.txt` and `../dev-natural/world-facts.txt`
