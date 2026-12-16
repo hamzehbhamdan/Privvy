@@ -116,3 +116,16 @@ incomeIn 106 times, and spendTotal to incomeIn 81 times. The descriptions are cl
 ("save", "net", "keep"), which more templates helped.
 
 **Suggest**: no definition change.
+
+## 10. `fitted` was built to fix Apple's picks; in classifier mode it mostly moves right ones
+
+`Questions.fitted` moves a picked type to a neighbour from what code reads (an account, a category, a month, a bill).
+It was written for Apple, whose type picks are right on 82% of supported dev questions. The classifier is right on
+97%, and it learned the same distinctions from the authors' labels. On d1-d3, `fitted` changed 6 of the classifier's
+answers: 5 for the worse, 1 for the better (under the cutoff). On d4, 3 of the 5 wrong answers at the cutoff were
+`fitted` moves of a right type (see the ledger).
+
+**Suggest** (a code change for the owner to decide; not applied): `experiments/classifier-type-stands.patch`. In the
+classifier modes, use the classifier's type as is; keep `fitted` for Apple's picks and for version 4's comparison. A
+detail code can't read still ends in "did you mean", so this can't add a figure for a missing detail. Measured on
+d1-d3 it equals finding 3's fix; it was noticed on d4, so only the blind set can test it cleanly.
