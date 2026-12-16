@@ -1,0 +1,14 @@
+--- a/MoneyCore/Sources/MoneyCore/Ask/Questions/Questions.swift
++++ b/MoneyCore/Sources/MoneyCore/Ask/Questions/Questions.swift
+@@ -226,7 +226,10 @@
+                 return to("budgetPastMonth")
+             }
+         case "netWorth", "allBalances":
+-            if !accounts.isEmpty, !(type.id == "netWorth" && k.has(q, "net worth", "networth")) { return to("balance") }
++            // "owe", "debt", "cards", "retirement" and "investments" are part of what these two add up,
++            // so only an account by name, or checking, savings or cash, moves them to one balance.
++            let specific = accounts.filter { !["cards", "investments"].contains($0.kind) }
++            if !specific.isEmpty, !(type.id == "netWorth" && k.has(q, "net worth", "networth")) { return to("balance") }
+         case "balance":
+             // No account the code can read: the question is about all of them ("which has the least").
+             if accounts.isEmpty { return to("allBalances") }

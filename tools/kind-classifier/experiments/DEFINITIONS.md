@@ -50,9 +50,13 @@ to 1.00, on four questions the app then answered as `balance`:
 That's 4 of the best model's 14 wrong answers on the app path, and no classifier change can fix them. Training the
 balance types as one label made things worse (22 wrong vs 17), because code can't split them reliably.
 
-**Suggest** (a code change for the owner to decide): in `fitted`, keep `netWorth` when the only account read is the
-cards-from-"owe"/"debt" pick and the question also says own/have/worth; keep `allBalances` when three or more kinds
-are read or the question says "all" or "every".
+**Suggest** (a code change for the owner to decide; not applied): `experiments/fitted-networth.patch`. In `fitted`,
+`netWorth` and `allBalances` move to `balance` only for an account by name, or checking, savings or cash; the cards
+and investments read from "owe", "debt", "cards", "retirement" or "invest" are part of what these two add up.
+
+Measured in a scratch build only (00:20): on dev-natural it changes exactly these 4 questions, in all four versions,
+and nothing else. Apple alone (version 1) shows them too, instead of "did you mean". The 262 Ask tests pass with it.
+With it, the best setup's app path at cutoff 0.6 goes from 5 wrong (98.3% right of shown) to 1 (99.7%).
 
 ## 4. `none` is two different things
 
