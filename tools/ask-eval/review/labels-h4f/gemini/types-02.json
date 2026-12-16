@@ -1,0 +1,301 @@
+{
+ "labels": [
+  {
+   "id": "q097",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "Asks directly for the total current net worth."
+  },
+  {
+   "id": "q098",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Asks for total spending at one specific store during a specific month."
+  },
+  {
+   "id": "q099",
+   "kind": "balance",
+   "also": [
+    "allBalances"
+   ],
+   "reason": "Asks for the current balance of a specific investment account."
+  },
+  {
+   "id": "q100",
+   "kind": "none",
+   "also": [],
+   "reason": "The app tracks overall investment changes but does not track the specific performance of individual investment accounts."
+  },
+  {
+   "id": "q101",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not track the dates of personal events like trips to filter spending."
+  },
+  {
+   "id": "q102",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not forecast budgets against long-term savings goals."
+  },
+  {
+   "id": "q103",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Asks for the total spent at a specific merchant over the current year."
+  },
+  {
+   "id": "q104",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not have a type to find the details or date of the single most recent purchase at a store."
+  },
+  {
+   "id": "q105",
+   "kind": "none",
+   "also": [],
+   "reason": "The app tracks total income but cannot specifically isolate income from savings account interest."
+  },
+  {
+   "id": "q106",
+   "kind": "cardPayment",
+   "also": [
+    "upcoming"
+   ],
+   "reason": "Asks for upcoming credit card payment due dates."
+  },
+  {
+   "id": "q107",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "Asks for the specific number of transactions at a single merchant in a given month."
+  },
+  {
+   "id": "q108",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Asks for bills that have due dates approaching before a specific date."
+  },
+  {
+   "id": "q109",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "Asks to compare total spending between the current month and the previous month."
+  },
+  {
+   "id": "q110",
+   "kind": "none",
+   "also": [],
+   "reason": "This question is too broad and cannot be answered by a single specific data type."
+  },
+  {
+   "id": "q111",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "Asks for the change in net worth over a specific time span."
+  },
+  {
+   "id": "q112",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "Asks for the budget status of one specific spending category to see if it is over budget."
+  },
+  {
+   "id": "q113",
+   "kind": "none",
+   "also": [],
+   "reason": "The app cannot filter spending by personal events like the date of a trip."
+  },
+  {
+   "id": "q114",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "Asks for a projection of what total spending will be by the end of the current month."
+  },
+  {
+   "id": "q115",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not calculate or provide a specific 'savings rate' percentage metric."
+  },
+  {
+   "id": "q116",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Asks for recurring bills or subscriptions that are due in a specific upcoming time frame."
+  },
+  {
+   "id": "q117",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not forecast timelines for reaching specific savings goals."
+  },
+  {
+   "id": "q118",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not simulate or forecast hypothetical changes in investment contributions."
+  },
+  {
+   "id": "q119",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not forecast when an account balance will hit a specific target amount."
+  },
+  {
+   "id": "q120",
+   "kind": "spendTotal",
+   "also": [
+    "budgetLeft"
+   ],
+   "reason": "Asks for the total amount of money spent so far in the current month."
+  },
+  {
+   "id": "q121",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "Asks to compare spending amounts side by side between two specific merchants."
+  },
+  {
+   "id": "q122",
+   "kind": "none",
+   "also": [],
+   "reason": "The app tracks overall investment portfolio changes but not the performance of individual accounts."
+  },
+  {
+   "id": "q123",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "Asks for the typical monthly cost of one specific recurring bill."
+  },
+  {
+   "id": "q124",
+   "kind": "balance",
+   "also": [
+    "allBalances"
+   ],
+   "reason": "Asks for the total monetary amount held in one specific account."
+  },
+  {
+   "id": "q125",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "Asks for the biggest spending category to see where money goes."
+  },
+  {
+   "id": "q126",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Asks for bills and payments that have due dates in the coming days."
+  },
+  {
+   "id": "q127",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "Asks for a side-by-side comparison of spending in two different months."
+  },
+  {
+   "id": "q128",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "Asks if expected income has been received during the current period."
+  },
+  {
+   "id": "q129",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "Asks for the specific category where the most money is spent."
+  },
+  {
+   "id": "q130",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not have a feature that dynamically checks if spending is 'normal' compared to historical averages."
+  },
+  {
+   "id": "q131",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not have a feature for detecting unusual or anomalous charges."
+  },
+  {
+   "id": "q132",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not have a type to list all individual transactions for a specific store."
+  },
+  {
+   "id": "q133",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "Asks for the annual cost of one specific subscription."
+  },
+  {
+   "id": "q134",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "Asks for the upcoming due date of one specific recurring bill."
+  },
+  {
+   "id": "q135",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "Asks to compare overall spending between the current month and the previous month."
+  },
+  {
+   "id": "q136",
+   "kind": "none",
+   "also": [],
+   "reason": "The app cannot automatically analyze or explain the distribution behavior of past purchases."
+  },
+  {
+   "id": "q137",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "Asks for the specific due date of a credit card payment."
+  },
+  {
+   "id": "q138",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not know the user's age or benchmark personal finances against age demographics."
+  },
+  {
+   "id": "q139",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not provide financial advice on debt repayment strategies."
+  },
+  {
+   "id": "q140",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "Asks for the expected take-home amount of the user's paycheck."
+  },
+  {
+   "id": "q141",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "Provides a complete overview of this month's budget status, spending so far, and what is left."
+  },
+  {
+   "id": "q142",
+   "kind": "none",
+   "also": [],
+   "reason": "The app cannot interpret psychological habits or assess personal behavioral growth."
+  },
+  {
+   "id": "q143",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "Asks for a complete list of all active subscriptions."
+  },
+  {
+   "id": "q144",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not have a 'what if' scenario simulator for budget adjustments."
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

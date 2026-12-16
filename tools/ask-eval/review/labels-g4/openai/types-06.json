@@ -1,0 +1,295 @@
+{
+ "labels": [
+  {
+   "id": "q289",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "It asks for one category's December budget target compared with actual spending."
+  },
+  {
+   "id": "q290",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "It asks to list balances across all accounts."
+  },
+  {
+   "id": "q291",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "It asks for each account and its balance."
+  },
+  {
+   "id": "q292",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "It asks for the date of the next expected paycheck."
+  },
+  {
+   "id": "q293",
+   "kind": "afford",
+   "also": [],
+   "reason": "It asks whether a specific purchase amount is affordable right now."
+  },
+  {
+   "id": "q294",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "It asks for the lowest net worth over the past year."
+  },
+  {
+   "id": "q295",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "It asks what would be left in checking after paying the Granite Card."
+  },
+  {
+   "id": "q296",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "It asks for a spending forecast for the rest of this month based on current pace."
+  },
+  {
+   "id": "q297",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "It asks for average money left over per month over the last six months."
+  },
+  {
+   "id": "q298",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "It asks how much is left to spend in this month's budget."
+  },
+  {
+   "id": "q299",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "It asks for credit card debt broken down by card."
+  },
+  {
+   "id": "q300",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "It asks for November's budget results."
+  },
+  {
+   "id": "q301",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks to make or schedule a transfer, which these answer types do not do."
+  },
+  {
+   "id": "q302",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "It asks for one recurring bill's monthly and yearly cost."
+  },
+  {
+   "id": "q303",
+   "kind": "afford",
+   "also": [],
+   "reason": "It asks whether a specific purchase would fit within the December budget."
+  },
+  {
+   "id": "q304",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "It asks how November spending compared with the budget targets."
+  },
+  {
+   "id": "q305",
+   "kind": "none",
+   "also": [],
+   "reason": "No type projects how long it will take to reach a future net worth goal."
+  },
+  {
+   "id": "q306",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "It asks for this month's projected spending against the budget."
+  },
+  {
+   "id": "q307",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "It asks for average monthly spending over recent full months."
+  },
+  {
+   "id": "q308",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "It asks for October spending split by category."
+  },
+  {
+   "id": "q309",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "It asks what would remain in savings after paying Harbor."
+  },
+  {
+   "id": "q310",
+   "kind": "none",
+   "also": [],
+   "reason": "No type forecasts future credit card balances for March."
+  },
+  {
+   "id": "q311",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "It asks to compare November spending in groceries and shopping side by side."
+  },
+  {
+   "id": "q312",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "It asks for projected December spending."
+  },
+  {
+   "id": "q313",
+   "kind": "none",
+   "also": [],
+   "reason": "Tax bills are not covered by the available question types or data."
+  },
+  {
+   "id": "q314",
+   "kind": "investments",
+   "also": [],
+   "reason": "The investments answer includes the biggest holdings."
+  },
+  {
+   "id": "q315",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "It asks to compare dining spending this month with last month."
+  },
+  {
+   "id": "q316",
+   "kind": "balance",
+   "also": [],
+   "reason": "It asks for the current balance of one investment account."
+  },
+  {
+   "id": "q317",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "It asks to rank months by spending."
+  },
+  {
+   "id": "q318",
+   "kind": "none",
+   "also": [],
+   "reason": "Weekly spending breakdowns are not one of the supported answer types."
+  },
+  {
+   "id": "q319",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "It asks for current net worth and what it is made of."
+  },
+  {
+   "id": "q320",
+   "kind": "budgetOver",
+   "also": [
+    "budgetPastMonth"
+   ],
+   "reason": "It asks which November budget categories were over their limits."
+  },
+  {
+   "id": "q321",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "It asks how net worth changed over a time span."
+  },
+  {
+   "id": "q322",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "It asks for the number of DashDine purchases in November."
+  },
+  {
+   "id": "q323",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "It asks whether last month's spending fit within the budget plan."
+  },
+  {
+   "id": "q324",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "It asks for total spending in September."
+  },
+  {
+   "id": "q325",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "It asks about the dining category's budget status."
+  },
+  {
+   "id": "q326",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "It asks for pay and interest income received year to date."
+  },
+  {
+   "id": "q327",
+   "kind": "investments",
+   "also": [],
+   "reason": "It asks for total investments and their recent change."
+  },
+  {
+   "id": "q328",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "It asks what monthly subscription-like charges are being paid."
+  },
+  {
+   "id": "q329",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "It asks which budget categories are currently in the red."
+  },
+  {
+   "id": "q330",
+   "kind": "none",
+   "also": [],
+   "reason": "Median purchase size is not supported by the available answer types."
+  },
+  {
+   "id": "q331",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "It asks whether any budget categories are over budget."
+  },
+  {
+   "id": "q332",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "It asks for total credit card debt and the per-card amounts needed to see which is higher."
+  },
+  {
+   "id": "q333",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "It asks whether any income has arrived so far this month and how much."
+  },
+  {
+   "id": "q334",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "It asks to compare spending at two merchants last month."
+  },
+  {
+   "id": "q335",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "It asks what bills or payments are due before a date."
+  },
+  {
+   "id": "q336",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "It asks for November income minus expenses."
+  }
+ ],
+ "model": "gpt-5.5"
+}

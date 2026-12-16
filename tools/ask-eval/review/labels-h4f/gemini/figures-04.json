@@ -1,0 +1,15 @@
+{
+ "checks": [
+  {
+   "id": "q329",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q330",
+   "match": false,
+   "problem": "The question asks for a list of top merchants, not spending at a specific merchant."
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

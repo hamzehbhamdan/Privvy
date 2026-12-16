@@ -1,0 +1,43 @@
+{
+ "labels": [
+  {
+   "id": "q625",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "It asks for two account balances side by side."
+  },
+  {
+   "id": "q626",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "It asks which budget categories were over in a past month."
+  },
+  {
+   "id": "q627",
+   "kind": "recurringOne",
+   "also": [
+    "subscriptions"
+   ],
+   "reason": "It asks for the annual cost of one subscription."
+  },
+  {
+   "id": "q628",
+   "kind": "none",
+   "also": [],
+   "reason": "Crypto holdings are not recorded in the available account or investment data."
+  },
+  {
+   "id": "q629",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "It asks how many purchases occurred at one merchant in November."
+  },
+  {
+   "id": "q630",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "It asks for the balances in every account."
+  }
+ ],
+ "model": "gpt-5.5"
+}

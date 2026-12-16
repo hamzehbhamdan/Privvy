@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q357",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q358",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q359",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q361",
+   "match": false,
+   "problem": "Missing average spending to calculate how long savings will last."
+  },
+  {
+   "id": "q362",
+   "match": false,
+   "problem": "Missing current net worth."
+  },
+  {
+   "id": "q363",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q364",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q365",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q366",
+   "match": false,
+   "problem": "Does not ask for total monthly or yearly subscription costs."
+  },
+  {
+   "id": "q367",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q368",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q369",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q370",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q371",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q372",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q374",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q375",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q376",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q378",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q381",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q382",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q383",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q385",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q386",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q387",
+   "match": false,
+   "problem": "Missing the difference between the two months."
+  },
+  {
+   "id": "q388",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q389",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q392",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q393",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q395",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q396",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q397",
+   "match": false,
+   "problem": "Missing the second highest month's total to calculate the difference."
+  },
+  {
+   "id": "q398",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q399",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q400",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q401",
+   "match": false,
+   "problem": "Does not ask for current net worth."
+  },
+  {
+   "id": "q402",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q403",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q404",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q405",
+   "match": false,
+   "problem": "Does not ask for starting and current net worth."
+  },
+  {
+   "id": "q406",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q407",
+   "match": false,
+   "problem": "Missing the difference between the two stores."
+  },
+  {
+   "id": "q408",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q410",
+   "match": false,
+   "problem": "Does not ask for itemized card balances, only the total."
+  },
+  {
+   "id": "q412",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q414",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q416",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q417",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

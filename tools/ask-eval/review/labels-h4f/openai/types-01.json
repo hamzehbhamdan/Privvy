@@ -1,0 +1,297 @@
+{
+ "labels": [
+  {
+   "id": "q049",
+   "kind": "none",
+   "also": [],
+   "reason": "No type checks whether cash will be sufficient until the next paycheck."
+  },
+  {
+   "id": "q050",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for spending on the dining category last month."
+  },
+  {
+   "id": "q051",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "It asks when the next paycheck is expected."
+  },
+  {
+   "id": "q052",
+   "kind": "none",
+   "also": [],
+   "reason": "APR on a credit card is recorded but no question type answers APR."
+  },
+  {
+   "id": "q053",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for spending in the transport category in December."
+  },
+  {
+   "id": "q054",
+   "kind": "purchaseCount",
+   "also": [
+    "spendOn"
+   ],
+   "reason": "A count or amount for rent payments this month would show whether rent was paid."
+  },
+  {
+   "id": "q055",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "It asks how net worth changed over this year."
+  },
+  {
+   "id": "q056",
+   "kind": "none",
+   "also": [],
+   "reason": "Down-payment goal planning over three years is not covered by the types."
+  },
+  {
+   "id": "q057",
+   "kind": "none",
+   "also": [],
+   "reason": "No type answers income from only savings interest for the year."
+  },
+  {
+   "id": "q058",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "It asks whether net worth has been increasing over time."
+  },
+  {
+   "id": "q059",
+   "kind": "none",
+   "also": [],
+   "reason": "The afford type only covers purchases in this month, not a January trip."
+  },
+  {
+   "id": "q060",
+   "kind": "none",
+   "also": [],
+   "reason": "No type calculates savings from a hypothetical dining cut."
+  },
+  {
+   "id": "q061",
+   "kind": "balance",
+   "also": [
+    "cardDebt"
+   ],
+   "reason": "It asks for the balance or amount owed on the Harbor Rewards card."
+  },
+  {
+   "id": "q062",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "It asks what bills or payments are coming up this week."
+  },
+  {
+   "id": "q063",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for total rent spending over the past twelve months."
+  },
+  {
+   "id": "q064",
+   "kind": "none",
+   "also": [],
+   "reason": "No type totals spending across two named stores combined."
+  },
+  {
+   "id": "q065",
+   "kind": "none",
+   "also": [],
+   "reason": "Investment suitability for age is advice not covered by the types."
+  },
+  {
+   "id": "q066",
+   "kind": "none",
+   "also": [],
+   "reason": "Detecting weird or anomalous charges is not covered."
+  },
+  {
+   "id": "q067",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for spending at one merchant this year."
+  },
+  {
+   "id": "q068",
+   "kind": "none",
+   "also": [],
+   "reason": "No type gives the last payment date for a bill."
+  },
+  {
+   "id": "q069",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "Listing subscriptions lets the most expensive one be identified."
+  },
+  {
+   "id": "q070",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "It asks for the annual cost of one recurring rent bill."
+  },
+  {
+   "id": "q071",
+   "kind": "none",
+   "also": [],
+   "reason": "Choosing between paying debt and saving is financial advice not covered."
+  },
+  {
+   "id": "q072",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for spending at a coffee merchant this year."
+  },
+  {
+   "id": "q073",
+   "kind": "none",
+   "also": [],
+   "reason": "Cash flow types do not provide savings rate as a percent of income."
+  },
+  {
+   "id": "q074",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for grocery spending over a specified period."
+  },
+  {
+   "id": "q075",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "It asks for total spending during last week."
+  },
+  {
+   "id": "q076",
+   "kind": "none",
+   "also": [],
+   "reason": "No type gives hypothetical net worth after paying cards from savings."
+  },
+  {
+   "id": "q077",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for historical spending on the electric bill over twelve months."
+  },
+  {
+   "id": "q078",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for total spending at one merchant over the past year."
+  },
+  {
+   "id": "q079",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for grocery spending over a specified period."
+  },
+  {
+   "id": "q080",
+   "kind": "none",
+   "also": [],
+   "reason": "No type explains why a category is unusually high."
+  },
+  {
+   "id": "q081",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "It asks which bills are due next week."
+  },
+  {
+   "id": "q082",
+   "kind": "none",
+   "also": [],
+   "reason": "Assessing value from a fitness subscription is not covered."
+  },
+  {
+   "id": "q083",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "Net worth with its components shows how much is in liquid cash accounts."
+  },
+  {
+   "id": "q084",
+   "kind": "investments",
+   "also": [],
+   "reason": "It asks for the value of a specific investment holding."
+  },
+  {
+   "id": "q085",
+   "kind": "afford",
+   "also": [],
+   "reason": "It asks whether a current purchase can fit within budget and checking without using savings."
+  },
+  {
+   "id": "q086",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "It asks how many purchases were made from DashDine in November."
+  },
+  {
+   "id": "q087",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for spending at one merchant."
+  },
+  {
+   "id": "q088",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "It asks how much is left in this month's groceries budget."
+  },
+  {
+   "id": "q089",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "It asks to compare household spending between two months."
+  },
+  {
+   "id": "q090",
+   "kind": "none",
+   "also": [],
+   "reason": "No type calculates how many months of rent savings can cover."
+  },
+  {
+   "id": "q091",
+   "kind": "none",
+   "also": [],
+   "reason": "Month ranking gives the least-spending month but not what was different about it."
+  },
+  {
+   "id": "q092",
+   "kind": "none",
+   "also": [],
+   "reason": "Advice on whether to invest savings is not covered."
+  },
+  {
+   "id": "q093",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "It asks to show net worth over the last year."
+  },
+  {
+   "id": "q094",
+   "kind": "none",
+   "also": [],
+   "reason": "Food would require combining groceries and dining, which no type supports."
+  },
+  {
+   "id": "q095",
+   "kind": "none",
+   "also": [],
+   "reason": "No type ranks categories by growth over the last three months."
+  },
+  {
+   "id": "q096",
+   "kind": "none",
+   "also": [],
+   "reason": "No type lists restaurants by visit frequency."
+  }
+ ],
+ "model": "gpt-5.5"
+}

@@ -430,6 +430,15 @@ function renderMain(top) {
         onclick: () => { for (const i of open) useLabel(i, i.draft.fix); save(); renderNav(); renderMain(); } },
         'Use all ' + open.length + ' drafted changes')) : h('div', { style: 'margin-top:8px;color:var(--ok)' }, '✓ Every drafted change is in use.')));
   }
+  if (view.filter === 'fixes') {
+    const open = D.items.filter(i => adjIs(i, 'fix') && i.adj.fix && !sameLabel(cur(i), i.adj.fix));
+    main.append(h('div', { class: 'rulebox' }, h('div', { class: 'qcap' }, 'Fixes the adjudicator suggests'),
+      h('div', {}, 'Each card shows the label, what the labelers said and the suggested fix. Press "Use this fix" where it\'s right, ' +
+        'or use them all and then undo the ones you disagree with ("Undo changes" on the card). Nothing changes until you press.'),
+      open.length ? h('div', { style: 'margin-top:8px' }, h('button', { class: 'btn small primary',
+        onclick: () => { for (const i of open) useLabel(i, i.adj.fix); save(); renderNav(); renderMain(); } },
+        'Use all ' + open.length + ' suggested fixes')) : h('div', { style: 'margin-top:8px;color:var(--ok)' }, '✓ Every suggested fix is in use.')));
+  }
   if (view.filter.startsWith('rule:')) {
     const g = D.adjGroups[+view.filter.slice(5)];
     main.append(h('div', { class: 'rulebox' }, h('div', { class: 'qcap' }, 'Your call, for ' + g.n + (g.n === 1 ? ' question' : ' questions')),

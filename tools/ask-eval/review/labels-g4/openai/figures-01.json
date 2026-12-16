@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q056",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q057",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q058",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q059",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q060",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q061",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q062",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q063",
+   "match": false,
+   "problem": "It asks for the savings balance after a $2,000 withdrawal, not just the current savings balance."
+  },
+  {
+   "id": "q067",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q068",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q070",
+   "match": false,
+   "problem": "It asks for the individual purchases over $75, not just their total."
+  },
+  {
+   "id": "q071",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q074",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q075",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q076",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q078",
+   "match": false,
+   "problem": "It asks for the big purchases over $500 last month, not just their total."
+  },
+  {
+   "id": "q079",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q080",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q081",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q082",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q083",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q084",
+   "match": false,
+   "problem": "It asks for checking and budget left after a $500 purchase, not just the current checking balance and free budget."
+  },
+  {
+   "id": "q085",
+   "match": false,
+   "problem": "It asks to show the transactions over $100, not just their total."
+  },
+  {
+   "id": "q086",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q087",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q088",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q089",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q090",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q091",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q093",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q094",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q096",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q098",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q099",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q100",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q101",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q102",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q103",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q104",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q105",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q106",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q107",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q108",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q109",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q110",
+   "match": false,
+   "problem": "It asks for individual purchases above $500 in November, not just their total."
+  },
+  {
+   "id": "q112",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q113",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q114",
+   "match": false,
+   "problem": "It asks whether net worth went up this month, but the figure is for the past month."
+  }
+ ],
+ "model": "gpt-5.5"
+}

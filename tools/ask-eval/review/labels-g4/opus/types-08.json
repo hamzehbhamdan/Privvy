@@ -1,0 +1,295 @@
+{
+ "labels": [
+  {
+   "id": "q385",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "Income against spending in September."
+  },
+  {
+   "id": "q386",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "Projected spending this month against the plan."
+  },
+  {
+   "id": "q387",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "Last month's spending against the month before."
+  },
+  {
+   "id": "q388",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "What's left in this month's budget."
+  },
+  {
+   "id": "q389",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "Projected December spending against the plan."
+  },
+  {
+   "id": "q390",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "Number of orders at one store in November."
+  },
+  {
+   "id": "q391",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "Number of visits to one store this month."
+  },
+  {
+   "id": "q392",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "Pay received in September."
+  },
+  {
+   "id": "q393",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Payments due before New Year's Eve."
+  },
+  {
+   "id": "q394",
+   "kind": "none",
+   "also": [],
+   "reason": "Judging whether a subscription is worth it isn't covered."
+  },
+  {
+   "id": "q395",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "Harbor Rewards payment due this month."
+  },
+  {
+   "id": "q396",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "Two subscriptions compared."
+  },
+  {
+   "id": "q397",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "Highest-spending month this year with amount."
+  },
+  {
+   "id": "q398",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "Card debt card by card."
+  },
+  {
+   "id": "q399",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Spending at one store in November."
+  },
+  {
+   "id": "q400",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "What's left to spend this month."
+  },
+  {
+   "id": "q401",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "Net worth change over 3 months."
+  },
+  {
+   "id": "q402",
+   "kind": "afford",
+   "also": [],
+   "reason": "Whether a $50 purchase fits."
+  },
+  {
+   "id": "q403",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "Net worth now."
+  },
+  {
+   "id": "q404",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "Categories over budget this month."
+  },
+  {
+   "id": "q405",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "Net worth change over 6 months."
+  },
+  {
+   "id": "q406",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "What's left in December's budget."
+  },
+  {
+   "id": "q407",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "Two stores compared last month."
+  },
+  {
+   "id": "q408",
+   "kind": "balance",
+   "also": [],
+   "reason": "One investment account's balance."
+  },
+  {
+   "id": "q409",
+   "kind": "none",
+   "also": [],
+   "reason": "Comparison with other people isn't covered."
+  },
+  {
+   "id": "q410",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "Total credit card balances."
+  },
+  {
+   "id": "q411",
+   "kind": "none",
+   "also": [],
+   "reason": "Future card balance isn't covered."
+  },
+  {
+   "id": "q412",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Bills due in the next 3 days."
+  },
+  {
+   "id": "q413",
+   "kind": "none",
+   "also": [],
+   "reason": "Credit score isn't recorded."
+  },
+  {
+   "id": "q414",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "Last month's spending against the month before."
+  },
+  {
+   "id": "q415",
+   "kind": "none",
+   "also": [],
+   "reason": "A spouse's spending isn't recorded."
+  },
+  {
+   "id": "q416",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "Highest-spending month this year."
+  },
+  {
+   "id": "q417",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "Two card balances side by side."
+  },
+  {
+   "id": "q418",
+   "kind": "subscriptions",
+   "also": [
+    "billsTotal"
+   ],
+   "reason": "Monthly total of subscriptions."
+  },
+  {
+   "id": "q419",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Bills due in the next two weeks."
+  },
+  {
+   "id": "q420",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "Highest and lowest net worth over the past year."
+  },
+  {
+   "id": "q421",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "Every account's balance."
+  },
+  {
+   "id": "q422",
+   "kind": "topStores",
+   "also": [],
+   "reason": "Top five stores in November 2026."
+  },
+  {
+   "id": "q423",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "What was left after spending in October."
+  },
+  {
+   "id": "q424",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "What was left after spending last month."
+  },
+  {
+   "id": "q425",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "Monthly total of bills and subscriptions."
+  },
+  {
+   "id": "q426",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "Interest received in September."
+  },
+  {
+   "id": "q427",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "Number of visits to one store last month."
+  },
+  {
+   "id": "q428",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "Two categories compared this month."
+  },
+  {
+   "id": "q429",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Bills due in the next 7 days with total."
+  },
+  {
+   "id": "q430",
+   "kind": "none",
+   "also": [],
+   "reason": "A month-by-month series for one store isn't covered."
+  },
+  {
+   "id": "q431",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "Interest received this year."
+  },
+  {
+   "id": "q432",
+   "kind": "none",
+   "also": [],
+   "reason": "Explaining why a budget is over isn't covered."
+  }
+ ],
+ "model": "claude-opus (subagent)"
+}

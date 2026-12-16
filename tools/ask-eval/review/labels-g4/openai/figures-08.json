@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q475",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q476",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q477",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q479",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q480",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q481",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q482",
+   "match": false,
+   "problem": "The question is about Rainy Day Savings specifically, so checking plus savings is an extra wrong balance."
+  },
+  {
+   "id": "q483",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q485",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q486",
+   "match": false,
+   "problem": "Last month means November, but the figure is for the past 30 days."
+  },
+  {
+   "id": "q487",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q488",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q489",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q490",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q491",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q492",
+   "match": false,
+   "problem": "It includes the amount but not the next payment date the question asks for."
+  },
+  {
+   "id": "q493",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q494",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q495",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q496",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q497",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q498",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q499",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q500",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q502",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q503",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q504",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q505",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q506",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q507",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q508",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q509",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q511",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q512",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q514",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q516",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q517",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q519",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q520",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q521",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q522",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q523",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q524",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q525",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q526",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q527",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q529",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q530",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "gpt-5.5"
+}

@@ -1,0 +1,303 @@
+{
+ "labels": [
+  {
+   "id": "q001",
+   "kind": "topStores",
+   "also": [],
+   "reason": "The ranked store list shows the biggest spending places, so the top one after the rent landlord answers it."
+  },
+  {
+   "id": "q002",
+   "kind": "none",
+   "also": [],
+   "reason": "Detecting duplicate charges isn't covered by any type."
+  },
+  {
+   "id": "q003",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Spending at one store over a period (last 6 months)."
+  },
+  {
+   "id": "q004",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "Total owed on credit cards."
+  },
+  {
+   "id": "q005",
+   "kind": "balance",
+   "also": [],
+   "reason": "Balance of the checking account."
+  },
+  {
+   "id": "q006",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Spending on one category (transport) this year."
+  },
+  {
+   "id": "q007",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "Date and amount of the next paycheck."
+  },
+  {
+   "id": "q008",
+   "kind": "spendByCategory",
+   "also": [
+    "topStores"
+   ],
+   "reason": "Where the money goes is the category split; top stores also answers where it goes."
+  },
+  {
+   "id": "q009",
+   "kind": "none",
+   "also": [],
+   "reason": "Asks for a judgment on whether both subscriptions are needed, which no type gives."
+  },
+  {
+   "id": "q010",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Bills due before a date (Jan 8) with their total."
+  },
+  {
+   "id": "q011",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "Net worth change over the past month."
+  },
+  {
+   "id": "q012",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "One month's spending against another month (Dec 2026 vs Dec 2025)."
+  },
+  {
+   "id": "q013",
+   "kind": "none",
+   "also": [],
+   "reason": "Food spans two categories and summer spans several months; no type compares now against a multi-month season."
+  },
+  {
+   "id": "q014",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Spending at one store this year."
+  },
+  {
+   "id": "q015",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "Credit card payment due dates."
+  },
+  {
+   "id": "q016",
+   "kind": "none",
+   "also": [],
+   "reason": "Payoff time at minimum payments isn't covered."
+  },
+  {
+   "id": "q017",
+   "kind": "none",
+   "also": [],
+   "reason": "A savings-goal projection for a house down payment isn't covered."
+  },
+  {
+   "id": "q018",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "Large single purchases in a period, of which the biggest is the answer."
+  },
+  {
+   "id": "q019",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "Months ranked by spending, highest month."
+  },
+  {
+   "id": "q020",
+   "kind": "recurringOne",
+   "also": [
+    "subscriptions"
+   ],
+   "reason": "Whether the CloudNote subscription is still active and what it costs; the subscription list also shows it."
+  },
+  {
+   "id": "q021",
+   "kind": "none",
+   "also": [],
+   "reason": "A general down payment calculation, not about the person's data."
+  },
+  {
+   "id": "q022",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Bills due in a window up to a date in early January."
+  },
+  {
+   "id": "q023",
+   "kind": "billsTotal",
+   "also": [
+    "upcoming"
+   ],
+   "reason": "Every monthly bill with its cost lists next month's bills; the upcoming list also gives them with dates."
+  },
+  {
+   "id": "q024",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Spending on the health category this year."
+  },
+  {
+   "id": "q025",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "Largest single purchases in last month."
+  },
+  {
+   "id": "q026",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Spending on the shopping category in December."
+  },
+  {
+   "id": "q027",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "Total spending this month so far."
+  },
+  {
+   "id": "q028",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "Average monthly spending on groceries."
+  },
+  {
+   "id": "q029",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "Upcoming card payment amounts, where the minimum payment is recorded per card."
+  },
+  {
+   "id": "q030",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "Spending split by category last month."
+  },
+  {
+   "id": "q031",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "One store's spending in a month against the same month a year earlier."
+  },
+  {
+   "id": "q032",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "This month's spending so far against last month."
+  },
+  {
+   "id": "q033",
+   "kind": "none",
+   "also": [],
+   "reason": "Asks what a merchant is and why it was charged, which no type explains."
+  },
+  {
+   "id": "q034",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "Checking balance after paying the cards from it."
+  },
+  {
+   "id": "q035",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "Average monthly amount left after spending."
+  },
+  {
+   "id": "q036",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "Two categories side by side over the same period."
+  },
+  {
+   "id": "q037",
+   "kind": "balance",
+   "also": [
+    "allBalances"
+   ],
+   "reason": "Balance of the bank (cash) accounts; all balances also shows them."
+  },
+  {
+   "id": "q038",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "Net worth change over the year gives the starting figure a year ago."
+  },
+  {
+   "id": "q039",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "Net worth now."
+  },
+  {
+   "id": "q040",
+   "kind": "none",
+   "also": [],
+   "reason": "Asks why the category is over pace, an explanation no type gives."
+  },
+  {
+   "id": "q041",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "One category's budget against spending this month."
+  },
+  {
+   "id": "q042",
+   "kind": "none",
+   "also": [],
+   "reason": "A share of income going to rent isn't computed by any type."
+  },
+  {
+   "id": "q043",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "The groceries budget."
+  },
+  {
+   "id": "q044",
+   "kind": "none",
+   "also": [],
+   "reason": "No type puts this month's category spending against its 12-month average."
+  },
+  {
+   "id": "q045",
+   "kind": "upcoming",
+   "also": [
+    "cardPayment"
+   ],
+   "reason": "Payments due on the 25th, which are the two card payments."
+  },
+  {
+   "id": "q046",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "Spending at two stores in the same period."
+  },
+  {
+   "id": "q047",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "Two recurring bills (internet and phone) side by side."
+  },
+  {
+   "id": "q048",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Spending on dining in November."
+  }
+ ],
+ "model": "claude-opus (subagent)"
+}

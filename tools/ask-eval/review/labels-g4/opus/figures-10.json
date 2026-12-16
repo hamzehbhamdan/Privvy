@@ -1,0 +1,155 @@
+{
+ "checks": [
+  {
+   "id": "q595",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q596",
+   "match": false,
+   "problem": "'This month' is Dec 1-10, but the figure is the investment change over the past 30 days (since Nov 10)."
+  },
+  {
+   "id": "q597",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q598",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q599",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q600",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q601",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q603",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q605",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q606",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q607",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q608",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q610",
+   "match": false,
+   "problem": "Requires both savings and checking-plus-savings; 'my savings' needs only the savings balance as the base."
+  },
+  {
+   "id": "q611",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q612",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q613",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q614",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q615",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q616",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q617",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q618",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q619",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q621",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q622",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q623",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q624",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q625",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q626",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q627",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q630",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "claude-opus (subagent)"
+}

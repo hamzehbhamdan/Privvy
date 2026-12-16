@@ -1,0 +1,263 @@
+{
+ "verdicts": [
+  {
+   "id": "q057",
+   "verdict": "call",
+   "why": "This is answerable by incomeIn only if “savings interest” is treated as overall Interest income; the type list does not settle account-specific interest.",
+   "rule": "Should a request for interest earned by savings be answered using overall Interest income, without an account-specific income filter?",
+   "fixWhen": "yes",
+   "fix": {
+    "kind": "incomeIn",
+    "also": [],
+    "figures": [
+     "incomeType:Interest:this_year"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q074",
+   "verdict": "fine",
+   "why": "spendOn is the right type for groceries over a period. The start of “since the summer” is ambiguous, so leaving the amount ungraded is reasonable.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q282",
+   "verdict": "fine",
+   "why": "spendOn is the right type for one category over a multi-month span. The label reasonably leaves the amount ungraded because the exact 3-month span is ambiguous and not represented by a single month key.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q109",
+   "verdict": "fine",
+   "why": "monthCompare is the right type. The same-point November amount has no direct figure key, so only the December-so-far side can be graded.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q107",
+   "verdict": "fine",
+   "why": "The question asks for a count of purchases at one merchant in one month, which is exactly purchaseCount. Counts are ungraded by the available figure keys.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q078",
+   "verdict": "fix",
+   "why": "“Over the past year” means a rolling year, not this year to date, and the key system supports last_N days.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "spendOn",
+    "also": [],
+    "figures": [
+     "store:Blue Door Tavern:last_365"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q094",
+   "verdict": "call",
+   "why": "The current label works only if “food” may be treated as the groceries-plus-dining roll-up. Otherwise no supported type directly sums an unsupported category group.",
+   "rule": "Should “food” be treated as groceries plus dining and answered by showing both categories when there is no Food category?",
+   "fixWhen": "no",
+   "fix": {
+    "kind": "none",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q328",
+   "verdict": "fine",
+   "why": "bigPurchases is the closest type for the largest single December purchase. The Maple Court amount is a single December rent transaction, so the store key grades the needed dollar amount.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q046",
+   "verdict": "fine",
+   "why": "spendCompare would show the two restaurants side by side, but the question asks for their combined total. No supported type returns that combined store sum.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q229",
+   "verdict": "fine",
+   "why": "A dining trend since summer would require month-by-month category history. spendAverage gives a typical average, not that trend.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q231",
+   "verdict": "fine",
+   "why": "investments is the right type because it exposes holdings. The bond holding has no figure key, so only VTI via invest.top can be graded.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q137",
+   "verdict": "fine",
+   "why": "The question asks when a specific card payment is due, which is cardPayment. Dates are ungraded, so no figure is required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q029",
+   "verdict": "call",
+   "why": "cardPayment covers card payments generally, but the definitions do not settle whether it should answer minimum-payment amounts rather than statement payment amounts.",
+   "rule": "Should cardPayment support minimum-payment amounts when the user asks for the minimum?",
+   "fixWhen": "no",
+   "fix": {
+    "kind": "none",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q086",
+   "verdict": "fine",
+   "why": "The question asks for a count of purchases at one merchant in one month, which is exactly purchaseCount. Counts are ungraded by the available figure keys.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q001",
+   "verdict": "call",
+   "why": "topStores answers if this means the next-highest merchant after the landlord. But “expense besides rent” could also mean a category or recurring bill, and the exclusion rule is not defined.",
+   "rule": "Should “biggest expense besides rent” be treated as the next-highest merchant in top-stores rankings?",
+   "fixWhen": "no",
+   "fix": {
+    "kind": "none",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q162",
+   "verdict": "fine",
+   "why": "Rent is a named recurring bill, and recurringOne gives the monthly and yearly cost. The x12 rent figure is exactly what the question asks for.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q154",
+   "verdict": "call",
+   "why": "This can be treated as unsupported cancellation advice, or as the deterministic question of which subscription has the highest monthly cost.",
+   "rule": "Should “which subscription should I cancel to save the most” be treated as asking for the largest monthly subscription?",
+   "fixWhen": "yes",
+   "fix": {
+    "kind": "subscriptions",
+    "also": [],
+    "figures": [
+     "sub:Pulse Fitness"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q051",
+   "verdict": "fine",
+   "why": "The question asks for the next paycheck date, which is exactly nextPaycheck. Dates are ungraded, so no figure is required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q213",
+   "verdict": "fine",
+   "why": "afford is the right type for testing an $800 purchase against this month’s budget. Because a yes/no “no” fully answers it, no figure is required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q202",
+   "verdict": "fix",
+   "why": "“In total” asks for all recorded spending at Northwind Outfitters, not just this year to date.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "spendOn",
+    "also": [],
+    "figures": [
+     "store:Northwind Outfitters:all"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q032",
+   "verdict": "fine",
+   "why": "monthCompare is the right type. The same-point November amount has no direct figure key, so only December spending so far can be graded.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q192",
+   "verdict": "fine",
+   "why": "cashFlow is a fair type because it gives recent month-by-month spending totals. The figures accept the two natural readings of the last three months: full prior months or including December so far.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q091",
+   "verdict": "fine",
+   "why": "monthRank would answer only which month was lowest. No type explains what was different about that month, so none is right.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q254",
+   "verdict": "fix",
+   "why": "“Over the last year” means a rolling year, not this year to date, and the key system supports last_N days.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "spendOn",
+    "also": [],
+    "figures": [
+     "store:Corner Bean Coffee:last_365"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q314",
+   "verdict": "call",
+   "why": "“Income after everything” is ambiguous between take-home income deposits and cash flow left after spending. The current label is right only under the take-home-income reading.",
+   "rule": "Should “income after everything” be read as take-home income deposits rather than income left after spending?",
+   "fixWhen": "no",
+   "fix": {
+    "kind": "cashFlow",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": [
+     "net:last_365",
+     "net:this_year"
+    ]
+   }
+  }
+ ],
+ "model": "gpt-5.5 (reasoning: high)"
+}

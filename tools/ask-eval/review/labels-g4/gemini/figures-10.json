@@ -1,0 +1,155 @@
+{
+ "checks": [
+  {
+   "id": "q595",
+   "match": false,
+   "problem": "The question asks how steady the pay is, which requires the individual monthly incomes rather than just the average."
+  },
+  {
+   "id": "q596",
+   "match": false,
+   "problem": "The question asks for investment performance this month, but the expected figure is for the last 30 days."
+  },
+  {
+   "id": "q597",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q598",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q599",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q600",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q601",
+   "match": false,
+   "problem": "The question asks for the combined cost of the subscriptions, so listing the individual charges is not required."
+  },
+  {
+   "id": "q603",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q605",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q606",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q607",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q608",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q610",
+   "match": false,
+   "problem": "The question asks specifically about savings, so the combined checking and savings balance is not required."
+  },
+  {
+   "id": "q611",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q612",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q613",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q614",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q615",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q616",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q617",
+   "match": false,
+   "problem": "The question only asks for the amount of growth, so the starting and current net worth figures are not required."
+  },
+  {
+   "id": "q618",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q619",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q621",
+   "match": false,
+   "problem": "The question asks for the date of the next paycheck, which is missing from the required figures."
+  },
+  {
+   "id": "q622",
+   "match": false,
+   "problem": "The question asks for a list of individual purchases, but the required figure provides only the total sum."
+  },
+  {
+   "id": "q623",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q624",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q625",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q626",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q627",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q630",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

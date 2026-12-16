@@ -1,0 +1,258 @@
+{
+ "verdicts": [
+  {
+   "id": "q105",
+   "verdict": "call",
+   "why": "incomeIn can give total interest income, but the data does not split interest by account. The current label depends on treating all interest as savings interest.",
+   "rule": "When interest income is not split by account, should total interest income count as savings interest?",
+   "fixWhen": "no",
+   "fix": {
+    "kind": "none",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q158",
+   "verdict": "fix",
+   "why": "spendAverage is the right type, but there is a figure key for a category's average monthly spending. The average dining amount should be graded.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "spendAverage",
+    "also": [],
+    "figures": [
+     "avgCat:dining:12"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q083",
+   "verdict": "fine",
+   "why": "NetWorth gives the composition of net worth, including checking and savings as the liquid cash part. Balance is also a fair way to report that cash-and-savings balance.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q031",
+   "verdict": "fine",
+   "why": "monthCompare covers spending at one store or bill in one month against another. Comparing Lakeview Electric in Dec 2026 with Dec 2025 answers whether it went up or down.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q077",
+   "verdict": "fine",
+   "why": "spendOn is the right type, and in this data the Jan 8-Dec 8 electric charges are the same set as the past-12-month charges. The period wording doubt does not change the required amount.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q047",
+   "verdict": "fine",
+   "why": "No type gives the combined monthly cost of two named recurring bills. recurringCompare would only put them side by side, not total them together.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q196",
+   "verdict": "fine",
+   "why": "A named recurring bill's next charge date is exactly recurringOne. Since the question asks when, no dollar figure is required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q305",
+   "verdict": "fine",
+   "why": "spendOn is the right type for spending at one merchant. With no period stated, accepting this month, this year, or the record total is a fair ambiguity treatment.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q018",
+   "verdict": "fine",
+   "why": "bigPurchases is the type for the largest single purchase. The recurring charge key is being used only to require the $1,850 rent-payment amount.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q025",
+   "verdict": "fine",
+   "why": "bigPurchases is the right type for largest transactions. With no count or cutoff named, grading the leading rent transaction and leaving the rest ungraded is acceptable.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q182",
+   "verdict": "fine",
+   "why": "purchaseCount is exactly the type for how many purchases at a store in a month. Counts are ungraded because the figure keys are dollar figures.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q028",
+   "verdict": "fix",
+   "why": "spendAverage is right, but the label is wrong that no category-average key exists. The grocery monthly average should be required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "spendAverage",
+    "also": [],
+    "figures": [
+     "avgCat:groceries:12"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q036",
+   "verdict": "fine",
+   "why": "spendCompare is the right type for comparing groceries and dining over the same period. The yes/no comparison can be graded by type because there is no direct required six-month category-total key in the label.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q287",
+   "verdict": "fine",
+   "why": "spendOn is the right type for spending at one merchant. With no period stated, accepting this month, this year, or the record total is fair.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q280",
+   "verdict": "fix",
+   "why": "The type is right, but a category breakdown asks for every category. Auto & transport and Health should be included even if they are $0 in the window.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "spendByCategory",
+    "also": [],
+    "figures": [
+     "cat:household:last_30",
+     "cat:dining:last_30",
+     "cat:groceries:last_30",
+     "cat:shopping:last_30",
+     "cat:fitness:last_30",
+     "cat:entertainment:last_30",
+     "cat:transport:last_30",
+     "cat:health:last_30",
+     "cat:other:last_30"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q185",
+   "verdict": "fine",
+   "why": "cashFlow is the type that compares income against spending. Because the question is yes/no, no dollar figure is required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q230",
+   "verdict": "fix",
+   "why": "The question asks for the highest net worth ever, and the keys support an all-time high. The one-year high is the wrong range.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "netWorthHigh",
+    "also": [],
+    "figures": [
+     "nw.high:all"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q064",
+   "verdict": "fine",
+   "why": "No type totals spending across two named stores as one combined amount. spendCompare would only show the two stores side by side.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q096",
+   "verdict": "fine",
+   "why": "topStores ranks places by spending, not restaurants by visit frequency. No type filters restaurants and ranks them by how often you go.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q307",
+   "verdict": "fine",
+   "why": "upcoming is the type for the next bill due. The question asks when, so no amount figure is required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q177",
+   "verdict": "fix",
+   "why": "budgetLeft is a fair type for whether the current spending is over the monthly plan. But this is a yes/no question, so requiring the free-to-spend dollar amount is extra.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "budgetLeft",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q233",
+   "verdict": "fine",
+   "why": "Biggest expense is ambiguous between top merchant, largest transaction, and biggest category. The label fairly accepts the rent/top-store reading or the Household category reading.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q015",
+   "verdict": "fine",
+   "why": "cardPayment is exactly the type for upcoming credit card payment due dates. Since the question asks when, no amount figure is required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q054",
+   "verdict": "fix",
+   "why": "spendOn can show the rent payment, and purchaseCount would also show that it happened. But the question asks only whether rent was paid, so the $1,850 amount should not be required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "spendOn",
+    "also": [
+     "purchaseCount"
+    ],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q178",
+   "verdict": "fine",
+   "why": "The question asks for an explanation of why spending was high, not just a breakdown. No single type provides that causal explanation.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  }
+ ],
+ "model": "gpt-5.5 (reasoning: high)"
+}

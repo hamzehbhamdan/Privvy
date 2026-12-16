@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q001",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q004",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q005",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q006",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q008",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q010",
+   "match": false,
+   "problem": "The key covers 30 days (up to January 9), which will incorrectly include a bill due on January 9."
+  },
+  {
+   "id": "q011",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q012",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q014",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q018",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q019",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q020",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q022",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q023",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q024",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q025",
+   "match": false,
+   "problem": "The question asks for the largest transactions (plural), but the key only provides the spending for a single merchant."
+  },
+  {
+   "id": "q026",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q027",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q030",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q031",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q032",
+   "match": false,
+   "problem": "It is missing the corresponding spending figure for the same point in November."
+  },
+  {
+   "id": "q034",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q035",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q037",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q038",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q039",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q040",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q041",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q043",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q045",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q048",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q050",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q053",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q054",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q055",
+   "match": false,
+   "problem": "The key provides the net worth change over the past year (12 months), but the question asks for this year (YTD)."
+  },
+  {
+   "id": "q058",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q061",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q062",
+   "match": false,
+   "problem": "It is missing the upcoming paycheck and the AI Assist Pro bill which are also expected within the next 7 days."
+  },
+  {
+   "id": "q063",
+   "match": false,
+   "problem": "The key provides data for this year (YTD), but the question asks for the past twelve months."
+  },
+  {
+   "id": "q067",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q069",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q070",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q072",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q077",
+   "match": false,
+   "problem": "The key provides data for this year (YTD), but the question asks for the past 12 months."
+  },
+  {
+   "id": "q078",
+   "match": false,
+   "problem": "The key provides data for this year (YTD), but the question asks for the past year (12 months)."
+  },
+  {
+   "id": "q081",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q083",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q084",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

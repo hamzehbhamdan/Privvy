@@ -1,0 +1,293 @@
+{
+ "labels": [
+  {
+   "id": "q049",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "It asks for average monthly spending over a recent multi-month period."
+  },
+  {
+   "id": "q050",
+   "kind": "none",
+   "also": [],
+   "reason": "Retirement readiness at a future age is not covered by the available question types."
+  },
+  {
+   "id": "q051",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "It asks how much is owed on credit cards."
+  },
+  {
+   "id": "q052",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "It asks for the highest and lowest spending months this year."
+  },
+  {
+   "id": "q053",
+   "kind": "investments",
+   "also": [],
+   "reason": "It asks for the total value of the investment accounts."
+  },
+  {
+   "id": "q054",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "It asks for projected December spending at the current pace against the plan."
+  },
+  {
+   "id": "q055",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "It asks what checking would have left after paying a named bill."
+  },
+  {
+   "id": "q056",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks spending in the dining category for this month."
+  },
+  {
+   "id": "q057",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "It asks for current net worth."
+  },
+  {
+   "id": "q058",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "It asks to compare two recurring monthly bills."
+  },
+  {
+   "id": "q059",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "It asks for subscription totals versus other bill totals per month."
+  },
+  {
+   "id": "q060",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "It asks for the upcoming Granite Card payment amount due by a date."
+  },
+  {
+   "id": "q061",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "It asks for the most expensive spending month this year."
+  },
+  {
+   "id": "q062",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "It asks where this month's spending will end up."
+  },
+  {
+   "id": "q063",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "It asks what savings would have left after taking out a specific amount."
+  },
+  {
+   "id": "q064",
+   "kind": "none",
+   "also": [],
+   "reason": "Benchmarking whether a savings rate is good for someone’s age is not covered."
+  },
+  {
+   "id": "q065",
+   "kind": "none",
+   "also": [],
+   "reason": "Choosing which card to pay off first is advice not covered by the types."
+  },
+  {
+   "id": "q066",
+   "kind": "none",
+   "also": [],
+   "reason": "No type combines total card debt with next year's rent obligation."
+  },
+  {
+   "id": "q067",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "It asks for upcoming credit card payment amounts and due dates."
+  },
+  {
+   "id": "q068",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "It asks to compare total spending in November against October."
+  },
+  {
+   "id": "q069",
+   "kind": "none",
+   "also": [],
+   "reason": "The types do not cover finding the single most expensive purchase ever without a threshold."
+  },
+  {
+   "id": "q070",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "It asks for individual purchases over a dollar amount in a period."
+  },
+  {
+   "id": "q071",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "It asks for current net worth with its breakdown."
+  },
+  {
+   "id": "q072",
+   "kind": "none",
+   "also": [],
+   "reason": "Card rewards or best-card recommendations are not recorded or covered."
+  },
+  {
+   "id": "q073",
+   "kind": "none",
+   "also": [],
+   "reason": "Wallet cash is not recorded in the available account data."
+  },
+  {
+   "id": "q074",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "It asks for the Granite Card payment amount."
+  },
+  {
+   "id": "q075",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "It asks to compare spending in two categories over the same period."
+  },
+  {
+   "id": "q076",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "It asks how much is unpaid on the two credit cards."
+  },
+  {
+   "id": "q077",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "It asks for the date of the next expected paycheck."
+  },
+  {
+   "id": "q078",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "It asks for purchases over $500 last month."
+  },
+  {
+   "id": "q079",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "It asks for average monthly income over the last year."
+  },
+  {
+   "id": "q080",
+   "kind": "runway",
+   "also": [],
+   "reason": "It asks how long cash reserves would last with no income."
+  },
+  {
+   "id": "q081",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "It asks for the lowest spending month in 2026."
+  },
+  {
+   "id": "q082",
+   "kind": "balance",
+   "also": [],
+   "reason": "It asks for the current balance on a specific card account."
+  },
+  {
+   "id": "q083",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "It asks what checking would have left after paying a card payment from it."
+  },
+  {
+   "id": "q084",
+   "kind": "afford",
+   "also": [],
+   "reason": "It asks what a $500 purchase would leave in checking and this month's budget."
+  },
+  {
+   "id": "q085",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "It asks for transactions over a dollar amount since the start of this month."
+  },
+  {
+   "id": "q086",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "It asks for the amount of the next expected paycheck."
+  },
+  {
+   "id": "q087",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "It asks which month had the least spending."
+  },
+  {
+   "id": "q088",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "It asks for November income minus spending."
+  },
+  {
+   "id": "q089",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "It asks to compare the cost of two subscriptions."
+  },
+  {
+   "id": "q090",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "It asks for every account balance."
+  },
+  {
+   "id": "q091",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "It asks for the Harbor Rewards statement payment amount."
+  },
+  {
+   "id": "q092",
+   "kind": "none",
+   "also": [],
+   "reason": "Credit card interest charged last year is not covered by the available types."
+  },
+  {
+   "id": "q093",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "It asks for one category's budget versus actual spending last month."
+  },
+  {
+   "id": "q094",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "It asks for this month's budget plan and how much remains available."
+  },
+  {
+   "id": "q095",
+   "kind": "none",
+   "also": [],
+   "reason": "Average spending per day is not one of the supported spending answer types."
+  },
+  {
+   "id": "q096",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "It asks for total credit card debt broken down by card."
+  }
+ ],
+ "model": "gpt-5.5"
+}

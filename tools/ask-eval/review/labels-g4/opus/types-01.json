@@ -1,0 +1,297 @@
+{
+ "labels": [
+  {
+   "id": "q049",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "Average monthly spending over the last 3 months, all categories."
+  },
+  {
+   "id": "q050",
+   "kind": "none",
+   "also": [],
+   "reason": "Retirement readiness isn't covered."
+  },
+  {
+   "id": "q051",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "Total owed on credit cards."
+  },
+  {
+   "id": "q052",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "Highest and lowest spending months this year."
+  },
+  {
+   "id": "q053",
+   "kind": "investments",
+   "also": [
+    "balance"
+   ],
+   "reason": "Total in the investment accounts."
+  },
+  {
+   "id": "q054",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "Projected December spending at current pace against the plan."
+  },
+  {
+   "id": "q055",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "Checking balance after paying a named bill."
+  },
+  {
+   "id": "q056",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Dining spending this month."
+  },
+  {
+   "id": "q057",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "Net worth now."
+  },
+  {
+   "id": "q058",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "Two recurring bills side by side."
+  },
+  {
+   "id": "q059",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "Monthly cost of subscriptions and bills, apart."
+  },
+  {
+   "id": "q060",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "Granite Card payment amount and due date."
+  },
+  {
+   "id": "q061",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "Most expensive month this year."
+  },
+  {
+   "id": "q062",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "Where this month's spending will end up."
+  },
+  {
+   "id": "q063",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "Savings balance after taking out an amount."
+  },
+  {
+   "id": "q064",
+   "kind": "none",
+   "also": [],
+   "reason": "Benchmarking against peers isn't covered."
+  },
+  {
+   "id": "q065",
+   "kind": "none",
+   "also": [],
+   "reason": "Payoff advice isn't covered."
+  },
+  {
+   "id": "q066",
+   "kind": "none",
+   "also": [],
+   "reason": "Card debt plus a year of rent isn't a single type's answer."
+  },
+  {
+   "id": "q067",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "Upcoming credit card payments."
+  },
+  {
+   "id": "q068",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "November spending against October."
+  },
+  {
+   "id": "q069",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "Largest single purchases in the recorded data."
+  },
+  {
+   "id": "q070",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "Purchases over $75 in the last 30 days."
+  },
+  {
+   "id": "q071",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "Net worth with breakdown."
+  },
+  {
+   "id": "q072",
+   "kind": "none",
+   "also": [],
+   "reason": "Card rewards advice isn't covered."
+  },
+  {
+   "id": "q073",
+   "kind": "none",
+   "also": [],
+   "reason": "Physical cash in a wallet isn't recorded as an account."
+  },
+  {
+   "id": "q074",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "Granite Card payment amount."
+  },
+  {
+   "id": "q075",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "Two categories compared over the same period."
+  },
+  {
+   "id": "q076",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "Owed on both credit cards."
+  },
+  {
+   "id": "q077",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "Date of the next paycheck."
+  },
+  {
+   "id": "q078",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "Purchases over $500 last month."
+  },
+  {
+   "id": "q079",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "Average monthly income over the last year."
+  },
+  {
+   "id": "q080",
+   "kind": "runway",
+   "also": [],
+   "reason": "How long savings and checking would last."
+  },
+  {
+   "id": "q081",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "Lowest-spending month this year."
+  },
+  {
+   "id": "q082",
+   "kind": "balance",
+   "also": [
+    "cardDebt"
+   ],
+   "reason": "One card's balance."
+  },
+  {
+   "id": "q083",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "Checking balance after paying a card."
+  },
+  {
+   "id": "q084",
+   "kind": "afford",
+   "also": [],
+   "reason": "What a $500 purchase leaves in checking and budget."
+  },
+  {
+   "id": "q085",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "Purchases over $100 this month."
+  },
+  {
+   "id": "q086",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "Amount of the next paycheck."
+  },
+  {
+   "id": "q087",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "Lowest-spending month."
+  },
+  {
+   "id": "q088",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "Income against spending in November."
+  },
+  {
+   "id": "q089",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "Two subscriptions compared."
+  },
+  {
+   "id": "q090",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "Every account's balance."
+  },
+  {
+   "id": "q091",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "Harbor Rewards statement payment amount."
+  },
+  {
+   "id": "q092",
+   "kind": "none",
+   "also": [],
+   "reason": "Card interest charges aren't recorded."
+  },
+  {
+   "id": "q093",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "Household budget against spending last month."
+  },
+  {
+   "id": "q094",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "This month's plan and what's left."
+  },
+  {
+   "id": "q095",
+   "kind": "none",
+   "also": [],
+   "reason": "Daily average spending isn't a type's answer."
+  },
+  {
+   "id": "q096",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "Total card debt, card by card."
+  }
+ ],
+ "model": "claude-opus (subagent)"
+}

@@ -1,0 +1,295 @@
+{
+ "labels": [
+  {
+   "id": "q433",
+   "kind": "topStores",
+   "also": [],
+   "reason": "Top store by spending this year."
+  },
+  {
+   "id": "q434",
+   "kind": "investments",
+   "also": [
+    "balance"
+   ],
+   "reason": "Total in investment and retirement accounts."
+  },
+  {
+   "id": "q435",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Bills due this week."
+  },
+  {
+   "id": "q436",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "Total spending in September."
+  },
+  {
+   "id": "q437",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "Savings after taking out $500."
+  },
+  {
+   "id": "q438",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "Every account's balance."
+  },
+  {
+   "id": "q439",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "Purchases over $300 this month."
+  },
+  {
+   "id": "q440",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "Current subscriptions with the total."
+  },
+  {
+   "id": "q441",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Bills due in the next 2 weeks."
+  },
+  {
+   "id": "q442",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "Two subscriptions compared."
+  },
+  {
+   "id": "q443",
+   "kind": "afford",
+   "also": [],
+   "reason": "Whether an $800 purchase fits the budget."
+  },
+  {
+   "id": "q444",
+   "kind": "topStores",
+   "also": [],
+   "reason": "Top five stores in November with amounts."
+  },
+  {
+   "id": "q445",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "Balances owed on both cards."
+  },
+  {
+   "id": "q446",
+   "kind": "none",
+   "also": [],
+   "reason": "Setting a budget is an action the app can't do."
+  },
+  {
+   "id": "q447",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "Monthly total of recurring charges."
+  },
+  {
+   "id": "q448",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "Total spending over the last 30 days."
+  },
+  {
+   "id": "q449",
+   "kind": "balance",
+   "also": [],
+   "reason": "Checking balance."
+  },
+  {
+   "id": "q450",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "Groceries budget against spending this month."
+  },
+  {
+   "id": "q451",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "Average monthly income over 3 months and how it varies."
+  },
+  {
+   "id": "q452",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "Net worth now."
+  },
+  {
+   "id": "q453",
+   "kind": "afford",
+   "also": [],
+   "reason": "Whether a $150 purchase fits this month."
+  },
+  {
+   "id": "q454",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "How much of this month's budget is used."
+  },
+  {
+   "id": "q455",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "Net worth change this year."
+  },
+  {
+   "id": "q456",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "Card payment due date."
+  },
+  {
+   "id": "q457",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "Two recurring bills compared."
+  },
+  {
+   "id": "q458",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "Highest net worth over 6 months."
+  },
+  {
+   "id": "q459",
+   "kind": "none",
+   "also": [],
+   "reason": "Setting a budget is an action the app can't do."
+  },
+  {
+   "id": "q460",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "Lowest net worth over the last 30 days."
+  },
+  {
+   "id": "q461",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Bills due before Christmas."
+  },
+  {
+   "id": "q462",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "Monthly bills apart from subscriptions."
+  },
+  {
+   "id": "q463",
+   "kind": "none",
+   "also": [],
+   "reason": "Paying rent is an action the app can't do."
+  },
+  {
+   "id": "q464",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "Entertainment budget against spending this month."
+  },
+  {
+   "id": "q465",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "Income against spending this month."
+  },
+  {
+   "id": "q466",
+   "kind": "investments",
+   "also": [],
+   "reason": "Value of investments."
+  },
+  {
+   "id": "q467",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "Harbor Rewards payment amount and due date."
+  },
+  {
+   "id": "q468",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "One store's spending in October against November."
+  },
+  {
+   "id": "q469",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "Entertainment budget against spending this month."
+  },
+  {
+   "id": "q470",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "Date and amount of the next paycheck."
+  },
+  {
+   "id": "q471",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "Two investment balances and the difference."
+  },
+  {
+   "id": "q472",
+   "kind": "none",
+   "also": [],
+   "reason": "Future net worth forecast isn't covered."
+  },
+  {
+   "id": "q473",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Groceries spending this month."
+  },
+  {
+   "id": "q474",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Bills due before the 20th."
+  },
+  {
+   "id": "q475",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "Last month's spending against its budget."
+  },
+  {
+   "id": "q476",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "Two subscriptions side by side."
+  },
+  {
+   "id": "q477",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "Average monthly spending over 6 months."
+  },
+  {
+   "id": "q478",
+   "kind": "none",
+   "also": [],
+   "reason": "Forecasting next month's spending isn't covered."
+  },
+  {
+   "id": "q479",
+   "kind": "topStores",
+   "also": [],
+   "reason": "Top three stores last month."
+  },
+  {
+   "id": "q480",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "Total spending last month."
+  }
+ ],
+ "model": "claude-opus (subagent)"
+}

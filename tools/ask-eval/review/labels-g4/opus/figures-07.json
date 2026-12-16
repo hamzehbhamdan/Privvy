@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q418",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q419",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q420",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q421",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q422",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q423",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q424",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q425",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q426",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q428",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q429",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q431",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q433",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q434",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q435",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q436",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q438",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q439",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q440",
+   "match": false,
+   "problem": "The yearly total isn't asked; 'what they come to together' needs one total (monthly), not both monthly and yearly."
+  },
+  {
+   "id": "q441",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q442",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q443",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q444",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q445",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q447",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q448",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q449",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q450",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q451",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q452",
+   "match": false,
+   "problem": "Asks only for net worth now; the checking, savings, investments and card breakdown isn't asked."
+  },
+  {
+   "id": "q453",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q454",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q455",
+   "match": false,
+   "problem": "'This year' is Jan 1 - Dec 10, but the figure is the net worth change over the past 12 months (since Dec 10, 2025)."
+  },
+  {
+   "id": "q457",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q458",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q460",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q461",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q462",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q464",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q465",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q466",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q467",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q468",
+   "match": false,
+   "problem": "Asks for the difference between October and November DashDine spending, but the difference is missing."
+  },
+  {
+   "id": "q469",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q470",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q471",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q473",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q474",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "claude-opus (subagent)"
+}

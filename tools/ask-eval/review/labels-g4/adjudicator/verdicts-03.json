@@ -1,0 +1,323 @@
+{
+ "verdicts": [
+  {
+   "id": "q510",
+   "verdict": "fine",
+   "why": "It only asks when the next salary lands. Dates are ungraded, so no dollar figure is required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q044",
+   "verdict": "fine",
+   "why": "It asks for the next paycheck amount and date. The amount is graded with paycheck.next, while the date is ungraded under the rules.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q077",
+   "verdict": "fine",
+   "why": "It asks only for the next payday. Dates are ungraded, so the empty figures list is right.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q470",
+   "verdict": "fine",
+   "why": "It asks for the next paycheck date and amount. The amount is required, and the date is ungraded.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q273",
+   "verdict": "fix",
+   "why": "The question asks for the total sum owed to card companies, not the per-card breakdown.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "cardDebt",
+    "also": [],
+    "figures": [
+     "bal.owed"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q405",
+   "verdict": "fix",
+   "why": "The wording asks how much net worth changed, not the starting and ending balances.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "netWorthChange",
+    "also": [],
+    "figures": [
+     "nw.delta:6M"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q264",
+   "verdict": "call",
+   "why": "The current figure is for the rolling past month. The dispute is whether this wording should instead mean the previous calendar month, November.",
+   "rule": "Should “in last month” in net-worth high/low questions be read as the rolling past month rather than the previous calendar month?",
+   "fixWhen": "no",
+   "fix": {
+    "kind": "none",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q094",
+   "verdict": "fix",
+   "why": "It asks for this month's plan and what is still available, not spending so far.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "budgetLeft",
+    "also": [],
+    "figures": [
+     "budget.plan:this_month",
+     "budget.free:this_month"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q210",
+   "verdict": "fine",
+   "why": "This is a budgetOver question about categories over pace. Shopping is the category, and the available budget-category figures are target and spent.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q440",
+   "verdict": "fix",
+   "why": "It asks which subscriptions are active and what they total together now; the yearly total is not asked for.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "subscriptions",
+    "also": [],
+    "figures": [
+     "subs.monthly",
+     "sub:Pulse Fitness",
+     "sub:AI Assist Pro",
+     "sub:Streamflix",
+     "sub:TuneBox",
+     "sub:CloudNote"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q099",
+   "verdict": "fix",
+   "why": "It asks what the subscriptions are, not their monthly or yearly totals.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "subscriptions",
+    "also": [],
+    "figures": [
+     "sub:Pulse Fitness",
+     "sub:AI Assist Pro",
+     "sub:Streamflix",
+     "sub:TuneBox",
+     "sub:CloudNote"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q366",
+   "verdict": "fix",
+   "why": "It asks for each membership or service and the cost of each, not aggregate monthly or yearly totals.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "subscriptions",
+    "also": [],
+    "figures": [
+     "sub:Pulse Fitness",
+     "sub:AI Assist Pro",
+     "sub:Streamflix",
+     "sub:TuneBox",
+     "sub:CloudNote"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q269",
+   "verdict": "fix",
+   "why": "It asks for Streamflix's annual cost and next charge date; the monthly amount is only an input and the date is ungraded.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "recurringOne",
+    "also": [],
+    "figures": [
+     "x12:sub:Streamflix"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q492",
+   "verdict": "fine",
+   "why": "It asks for one recurring bill's amount and next date. The amount is graded, and the date is ungraded; sub:NAME is the key for any recurring bill.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q206",
+   "verdict": "fine",
+   "why": "It compares two recurring monthly charges. The sub:NAME key covers recurring bills as well as subscriptions, and the two amounts identify which is pricier.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q058",
+   "verdict": "call",
+   "why": "Side-by-side monthly charges may be enough, but “how different” can also mean the computed dollar difference is required.",
+   "rule": "For a recurring-bill question asking how different two bills are, must the answer include the computed dollar difference in addition to both monthly charges?",
+   "fixWhen": "yes",
+   "fix": {
+    "kind": "recurringCompare",
+    "also": [],
+    "figures": [
+     "sub:Maple Court Apartments",
+     "sub:Lakeview Electric",
+     "diff:sub:Maple Court Apartments|sub:Lakeview Electric"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q043",
+   "verdict": "fix",
+   "why": "billsTotal is a good main type for an aggregate monthly recurring cost, but subscriptions would also fully answer the subscription-total question.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "billsTotal",
+    "also": [
+     "subscriptions"
+    ],
+    "figures": [
+     "subs.monthly"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q453",
+   "verdict": "fix",
+   "why": "The current figures are the starting budget and checking amounts. An afford answer should show what the $150 purchase would leave.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "afford",
+    "also": [],
+    "figures": [
+     "diff:budget.free:this_month|amt:150",
+     "diff:bal.checking|amt:150"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q115",
+   "verdict": "fix",
+   "why": "It explicitly asks what would remain afterward in the plan and account, so the required figures should be the after-purchase amounts.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "afford",
+    "also": [],
+    "figures": [
+     "diff:budget.free:this_month|amt:1200",
+     "diff:bal.checking|amt:1200"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q131",
+   "verdict": "fix",
+   "why": "It asks what is left after an $80 purchase, not the current starting balances.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "afford",
+    "also": [],
+    "figures": [
+     "diff:budget.free:this_month|amt:80",
+     "diff:bal.checking|amt:80"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q084",
+   "verdict": "fix",
+   "why": "It asks how much would be left in checking and budget after a $500 purchase, so the after-purchase differences are required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "afford",
+    "also": [],
+    "figures": [
+     "diff:budget.free:this_month|amt:500",
+     "diff:bal.checking|amt:500"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q150",
+   "verdict": "fine",
+   "why": "Runway is graded from the savings balance and average monthly spending. The derived months figure is an estimate, not a separate required key.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q581",
+   "verdict": "fine",
+   "why": "For runway using checking plus savings, the required inputs are cashAndSavings and average monthly spending. The derived months figure is an estimate.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q119",
+   "verdict": "fine",
+   "why": "“Rainy day fund” maps to savings for runway. The label correctly requires savings and average monthly spending, not a separate derived months key.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q126",
+   "verdict": "fine",
+   "why": "It asks what would remain in checking after paying rent. The diff from checking minus the Maple Court recurring bill is the right required figure.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  }
+ ],
+ "model": "gpt-5.5 (reasoning: high)"
+}

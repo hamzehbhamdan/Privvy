@@ -1,0 +1,293 @@
+{
+ "labels": [
+  {
+   "id": "q241",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not track tax liability information."
+  },
+  {
+   "id": "q242",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "The user is asking for the amount of their next expected paycheck."
+  },
+  {
+   "id": "q243",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "The user wants to compare their income (in) against their spending (out) over the last 6 months."
+  },
+  {
+   "id": "q244",
+   "kind": "none",
+   "also": [],
+   "reason": "The app's data only goes back 13 months, so it cannot answer a question about 2024 spending."
+  },
+  {
+   "id": "q245",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "The user is asking for the checking account balance after paying a specific bill (rent)."
+  },
+  {
+   "id": "q246",
+   "kind": "none",
+   "also": [],
+   "reason": "The app tracks APRs but does not record the specific dollar amount of interest paid on credit cards each month."
+  },
+  {
+   "id": "q247",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "The user is asking which categories are over budget for the month of December."
+  },
+  {
+   "id": "q248",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "The user is asking for their spending at a specific merchant (DashDine) in a specific month."
+  },
+  {
+   "id": "q249",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "The user is asking for a calculation of their assets minus their liabilities, which is net worth."
+  },
+  {
+   "id": "q250",
+   "kind": "none",
+   "also": [],
+   "reason": "The app provides financial data but cannot give opinions on whether rent is too expensive."
+  },
+  {
+   "id": "q251",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "The user is asking for bills due in the coming 7 days and their total."
+  },
+  {
+   "id": "q252",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not track foreign currency exchange rates."
+  },
+  {
+   "id": "q253",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "The user is asking how a single category (dining) performed against its budget in November."
+  },
+  {
+   "id": "q254",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "The user is asking for the biggest spending category in a specific period."
+  },
+  {
+   "id": "q255",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not track physical cash kept in a wallet."
+  },
+  {
+   "id": "q256",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "The user wants their recurring costs split between bills and subscriptions per month."
+  },
+  {
+   "id": "q257",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "The user is asking for the annual cost of one specific subscription (TuneBox)."
+  },
+  {
+   "id": "q258",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "The user is asking which specific categories went over the budget plan in a past month."
+  },
+  {
+   "id": "q259",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not track spending by a partner."
+  },
+  {
+   "id": "q260",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not have demographic data to compare spending against other people."
+  },
+  {
+   "id": "q261",
+   "kind": "balance",
+   "also": [],
+   "reason": "The user is asking for the current balance of a specific named account (Everyday Checking)."
+  },
+  {
+   "id": "q262",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "The user wants to know their total spending across all categories for the past 30 days."
+  },
+  {
+   "id": "q263",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "The user is asking for the monthly cost of a specific recurring bill (Maple Court Apartments)."
+  },
+  {
+   "id": "q264",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "The user is asking for their highest net worth over the span of the last month."
+  },
+  {
+   "id": "q265",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "The user wants a list of all their active subscriptions."
+  },
+  {
+   "id": "q266",
+   "kind": "none",
+   "also": [],
+   "reason": "The app cannot provide financial advice on whether to cut back on dining."
+  },
+  {
+   "id": "q267",
+   "kind": "topStores",
+   "also": [],
+   "reason": "The user is asking for the stores with the most spending last month."
+  },
+  {
+   "id": "q268",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "The user wants to know the highest and lowest points of their net worth over the past year."
+  },
+  {
+   "id": "q269",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "The user is asking for the annual cost and next charge date for a single subscription (Streamflix)."
+  },
+  {
+   "id": "q270",
+   "kind": "none",
+   "also": [],
+   "reason": "The app can report on budgets but cannot perform actions like making a new budget for the user."
+  },
+  {
+   "id": "q271",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "The user is asking for single purchases over a specific dollar amount during this year."
+  },
+  {
+   "id": "q272",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "The user wants to compare spending across two categories (transport and health) in a specific month."
+  },
+  {
+   "id": "q273",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "The user is asking for the total amount they owe on their credit cards."
+  },
+  {
+   "id": "q274",
+   "kind": "none",
+   "also": [],
+   "reason": "The app cannot perform actions on behalf of the user, such as canceling subscriptions."
+  },
+  {
+   "id": "q275",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "The user is asking to see the balances of all their accounts."
+  },
+  {
+   "id": "q276",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "The user wants to know the total sum of income received in the past month."
+  },
+  {
+   "id": "q277",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "The user is asking for the balance in every single account they have."
+  },
+  {
+   "id": "q278",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "The user wants to know how their net worth changed over a one-year span, from start to end."
+  },
+  {
+   "id": "q279",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "The user is asking for their average monthly income and its variance over the last six months."
+  },
+  {
+   "id": "q280",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "The user is asking for their credit card debt split card by card, as well as the total owed."
+  },
+  {
+   "id": "q281",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "The user wants to see their monthly budget plan, what they have spent so far, and the remainder."
+  },
+  {
+   "id": "q282",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "The user is asking for single purchases exceeding a specified dollar amount (500) last month."
+  },
+  {
+   "id": "q283",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "The user wants to see their monthly recurring costs split into total bills and total subscriptions."
+  },
+  {
+   "id": "q284",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "The user is asking about single purchases over $1,000 made this year."
+  },
+  {
+   "id": "q285",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "The user is asking for their budget results and performance in a past month."
+  },
+  {
+   "id": "q286",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "The user wants to compare the balances of two specific credit cards and see the difference."
+  },
+  {
+   "id": "q287",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "The user wants to know how much of this month's budget they've spent and what remains."
+  },
+  {
+   "id": "q288",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "The user wants to compare their spending to their budget plan for a past month."
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

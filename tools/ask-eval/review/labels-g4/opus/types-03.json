@@ -1,0 +1,293 @@
+{
+ "labels": [
+  {
+   "id": "q145",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "Highest net worth over the past year."
+  },
+  {
+   "id": "q146",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "Checking after paying the internet bill."
+  },
+  {
+   "id": "q147",
+   "kind": "none",
+   "also": [],
+   "reason": "Average cost per visit isn't a type's answer."
+  },
+  {
+   "id": "q148",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Spending at one store over the last 30 days."
+  },
+  {
+   "id": "q149",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "Total spending this year so far."
+  },
+  {
+   "id": "q150",
+   "kind": "runway",
+   "also": [],
+   "reason": "How long savings would last at average spending."
+  },
+  {
+   "id": "q151",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "Number of grocery purchases this month."
+  },
+  {
+   "id": "q152",
+   "kind": "none",
+   "also": [],
+   "reason": "Future home affordability isn't covered."
+  },
+  {
+   "id": "q153",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "Date of the next paycheck."
+  },
+  {
+   "id": "q154",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "Purchases over $50 in the last 30 days."
+  },
+  {
+   "id": "q155",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "Subscriptions with the monthly total."
+  },
+  {
+   "id": "q156",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "Net worth now with what it's made of."
+  },
+  {
+   "id": "q157",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "Difference between checking and savings."
+  },
+  {
+   "id": "q158",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "Checking after paying rent."
+  },
+  {
+   "id": "q159",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "Total owed on credit cards."
+  },
+  {
+   "id": "q160",
+   "kind": "topStores",
+   "also": [],
+   "reason": "Top store by spending in November."
+  },
+  {
+   "id": "q161",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "Two categories compared this month."
+  },
+  {
+   "id": "q162",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "What was left after spending in October."
+  },
+  {
+   "id": "q163",
+   "kind": "afford",
+   "also": [],
+   "reason": "Whether a $300 purchase fits this month."
+  },
+  {
+   "id": "q164",
+   "kind": "none",
+   "also": [],
+   "reason": "Buy-or-lease advice isn't covered."
+  },
+  {
+   "id": "q165",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "Net worth change over the last month, from what to what."
+  },
+  {
+   "id": "q166",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "Purchases over $1,000 this year."
+  },
+  {
+   "id": "q167",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "How far November went over its plan."
+  },
+  {
+   "id": "q168",
+   "kind": "balance",
+   "also": [],
+   "reason": "Savings account balance."
+  },
+  {
+   "id": "q169",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "Two stores compared in October."
+  },
+  {
+   "id": "q170",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "Groceries budget against spending this month."
+  },
+  {
+   "id": "q171",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "The subscription list shows which costs the most."
+  },
+  {
+   "id": "q172",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "Projected month-end total spending."
+  },
+  {
+   "id": "q173",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "Projected spending at current pace against the plan."
+  },
+  {
+   "id": "q174",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "Monthly total of recurring bills."
+  },
+  {
+   "id": "q175",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "Categories over budget last month."
+  },
+  {
+   "id": "q176",
+   "kind": "runway",
+   "also": [],
+   "reason": "How long savings would last."
+  },
+  {
+   "id": "q177",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "Net worth change over the last month with the start figure."
+  },
+  {
+   "id": "q178",
+   "kind": "none",
+   "also": [],
+   "reason": "Explaining why net worth dropped isn't covered."
+  },
+  {
+   "id": "q179",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "Groceries in August against July."
+  },
+  {
+   "id": "q180",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "Average monthly income."
+  },
+  {
+   "id": "q181",
+   "kind": "none",
+   "also": [],
+   "reason": "Weekend versus weekday split isn't covered."
+  },
+  {
+   "id": "q182",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "Income against spending over 3 months."
+  },
+  {
+   "id": "q183",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "Last month's spending against its budget."
+  },
+  {
+   "id": "q184",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "Typical monthly grocery spending."
+  },
+  {
+   "id": "q185",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "Highest net worth this year."
+  },
+  {
+   "id": "q186",
+   "kind": "none",
+   "also": [],
+   "reason": "Savings interest rate isn't recorded."
+  },
+  {
+   "id": "q187",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "Income received in October 2026."
+  },
+  {
+   "id": "q188",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "September spending against October."
+  },
+  {
+   "id": "q189",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "November spending against its budget."
+  },
+  {
+   "id": "q190",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "What's left in December's budget."
+  },
+  {
+   "id": "q191",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "Every account's balance."
+  },
+  {
+   "id": "q192",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "Average monthly pay over the past year."
+  }
+ ],
+ "model": "claude-opus (subagent)"
+}

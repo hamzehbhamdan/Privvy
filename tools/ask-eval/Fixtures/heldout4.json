@@ -1,0 +1,6294 @@
+[
+  {
+    "expected" : {
+      "cat:dining:2026-11" : "$613.86"
+    },
+    "figures" : [
+      "cat:dining:2026-11"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-001",
+    "kind" : "spendOn",
+    "note" : "Gives dining spending in November 2026, $613.86.",
+    "question" : "how much did i spend on dining in november",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4a-002",
+    "kind" : "budgetLeft",
+    "note" : "Gives that this month's spending is not over the $3,600 plan ($2,671.29 spent, $787.72 free to spend) though it is over pace; a 'no' answers it, so no figure is required.",
+    "question" : "am i over budget this month",
+    "skill" : "budget",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "nw.now" : "$107,421.01"
+    },
+    "figures" : [
+      "nw.now"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-003",
+    "kind" : "netWorth",
+    "note" : "Gives net worth now, $107,421.01.",
+    "question" : "whats my net worth",
+    "skill" : "netWorth",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:DashDine:this_year" : "$2,811.72"
+    },
+    "figures" : [
+      "store:DashDine:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-004",
+    "kind" : "spendOn",
+    "note" : "Gives total spending at DashDine, read as this year since 'total' asks for the whole span rather than this month.",
+    "question" : "dashdine total",
+    "skill" : "spending",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Corner Bean Coffee:this_year" : "$1,140.15"
+    },
+    "figures" : [
+      "store:Corner Bean Coffee:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-005",
+    "kind" : "spendOn",
+    "note" : "Gives spending at Corner Bean Coffee this year.",
+    "question" : "how much have I spent at Corner Bean Coffee this year",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-006",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "why is my shopping so high this month",
+    "skill" : "other",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:household:last_month" : "$2,039.74",
+      "cat:household:this_month" : "$1,929.12",
+      "cat:household:this_year" : "$24,341.85"
+    },
+    "figures" : [
+
+    ],
+    "figuresAnyOf" : [
+      "cat:household:this_month",
+      "cat:household:last_month",
+      "cat:household:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-007",
+    "kind" : "spendByCategory",
+    "note" : "Gives the biggest spending category, Household, with its amount; no period given, so this month, last month or this year are all fair.",
+    "question" : "what's my biggest expense",
+    "skill" : "spending",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.free:this_month" : "$787.72"
+    },
+    "figures" : [
+      "budget.free:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-008",
+    "kind" : "budgetLeft",
+    "note" : "Gives what is left in December's budget, $787.72 free to spend.",
+    "question" : "how much is left in my december budget",
+    "skill" : "budget",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "sub:AI Assist Pro" : "$20.00",
+      "sub:CloudNote" : "$4.99",
+      "sub:Pulse Fitness" : "$39.00",
+      "sub:Streamflix" : "$15.49",
+      "sub:TuneBox" : "$10.99"
+    },
+    "figures" : [
+      "sub:Pulse Fitness",
+      "sub:AI Assist Pro",
+      "sub:Streamflix",
+      "sub:TuneBox",
+      "sub:CloudNote"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-009",
+    "kind" : "subscriptions",
+    "note" : "Gives each of the 5 subscriptions with its monthly cost; the $90.47 monthly total is not required.",
+    "question" : "subscriptions",
+    "skill" : "bills",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4a-010",
+    "kind" : "afford",
+    "note" : "Gives yes: a $600 flight leaves $13,548.96 in checking and $187.72 of this month's budget; the leftover amounts have no key, so ungraded.",
+    "question" : "can i afford a $600 flight right now without touching savings",
+    "skill" : "planning",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:groceries:2026-10" : "$652.61",
+      "cat:groceries:2026-11" : "$919.68"
+    },
+    "figures" : [
+      "cat:groceries:2026-10",
+      "cat:groceries:2026-11"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-011",
+    "kind" : "monthCompare",
+    "note" : "Gives grocery spending in October ($652.61) and November ($919.68).",
+    "question" : "how much did groceries cost me in october vs november",
+    "skill" : "spending",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4a-012",
+    "kind" : "recurringOne",
+    "note" : "Gives the rent due date, Jan 1, 2027 (Maple Court Apartments, $1,850.00); date ungraded.",
+    "question" : "when is my rent due",
+    "skill" : "bills",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "x12:sub:Maple Court Apartments" : "$22,200.00"
+    },
+    "figures" : [
+      "x12:sub:Maple Court Apartments"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-013",
+    "kind" : "recurringOne",
+    "note" : "Gives rent per year, $22,200.00 ($1,850.00 a month).",
+    "question" : "how much do I pay for rent a year",
+    "skill" : "bills",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4a-014",
+    "kind" : "incomeIn",
+    "kindAlso" : [
+      "nextPaycheck"
+    ],
+    "note" : "Gives no: no income has come in this month; the next paycheck is expected Dec 15 (date ungraded); a 'no' answers it, so no figure is required.",
+    "question" : "did my paycheck come in yet",
+    "skill" : "income",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4a-015",
+    "kind" : "nextPaycheck",
+    "note" : "Gives the next paycheck date, Dec 15 ($3,125.40); date ungraded.",
+    "question" : "whens my next paycheck",
+    "skill" : "income",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-016",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "am i spending more on food than i was in the summer",
+    "skill" : "other",
+    "style" : "dates",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:dining:last_30" : "$593.90",
+      "cat:dining:this_month" : "$129.04",
+      "store:DashDine:last_30" : "$332.91",
+      "store:DashDine:this_month" : "$104.74"
+    },
+    "figures" : [
+
+    ],
+    "figuresAnyOf" : [
+      "store:DashDine:last_30",
+      "store:DashDine:this_month",
+      "cat:dining:last_30",
+      "cat:dining:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-017",
+    "kind" : "spendOn",
+    "note" : "Gives recent takeout/delivery spending: DashDine (the delivery service) or the Drinks & dining category, over the last 30 days or this month; no category is takeout alone.",
+    "question" : "how much have i spent on takeout and delivery lately",
+    "skill" : "spending",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.owed" : "$2,797.80"
+    },
+    "figures" : [
+      "bal.owed"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-018",
+    "kind" : "cardDebt",
+    "note" : "Gives the total owed on credit cards, $2,797.80.",
+    "question" : "what is my credit card balance",
+    "skill" : "accounts",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "acct:Harbor Rewards" : "$1,904.95"
+    },
+    "figures" : [
+      "acct:Harbor Rewards"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-019",
+    "kind" : "balance",
+    "kindAlso" : [
+      "cardDebt"
+    ],
+    "note" : "Gives the Harbor Rewards balance owed, $1,904.95.",
+    "question" : "how much do I owe on the Harbor Rewards card",
+    "skill" : "accounts",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-020",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "whats the apr on my granite card",
+    "skill" : "other",
+    "style" : "slang",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4a-021",
+    "kind" : "cardPayment",
+    "note" : "Gives the card payment due dates: both Granite Card ($704.33) and Harbor Rewards ($1,351.30) are due Dec 25; dates ungraded.",
+    "question" : "when do i have to pay my cards",
+    "skill" : "bills",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4a-022",
+    "kind" : "cardPayment",
+    "note" : "Gives the Harbor Rewards minimum payment, $27.02, due Dec 25; minimum payment has no key, so ungraded (the statement amount $1,351.30 is not the minimum).",
+    "question" : "how much is the minimum payment on harbor",
+    "skill" : "bills",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "subs.monthly" : "$90.47"
+    },
+    "figures" : [
+      "subs.monthly"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-023",
+    "kind" : "subscriptions",
+    "note" : "Gives the monthly total of all subscriptions, $90.47.",
+    "question" : "how much are all my subscriptions per month",
+    "skill" : "bills",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "sub:Pulse Fitness" : "$39.00"
+    },
+    "figures" : [
+      "sub:Pulse Fitness"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-024",
+    "kind" : "subscriptions",
+    "note" : "Gives the most expensive subscription, Pulse Fitness at $39.00 a month.",
+    "question" : "which subscription costs the most",
+    "skill" : "bills",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "sub:CloudNote" : "$4.99"
+    },
+    "figures" : [
+      "sub:CloudNote"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-025",
+    "kind" : "recurringOne",
+    "note" : "Gives yes: CloudNote is still active at $4.99 a month, next due Jan 9, 2027 (date ungraded).",
+    "question" : "do i still pay for cloudnote",
+    "skill" : "bills",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "x12:sub:Streamflix" : "$185.88"
+    },
+    "figures" : [
+      "x12:sub:Streamflix"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-026",
+    "kind" : "recurringOne",
+    "note" : "Gives the yearly cost of Streamflix that cancelling would save, $185.88 ($15.49 a month).",
+    "question" : "cancel streamflix? how much would i save a year",
+    "skill" : "bills",
+    "style" : "indirect",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-027",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "shopping spending by month",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Northwind Outfitters:this_month" : "$193.50",
+      "store:Northwind Outfitters:this_year" : "$1,068.76"
+    },
+    "figures" : [
+
+    ],
+    "figuresAnyOf" : [
+      "store:Northwind Outfitters:this_month",
+      "store:Northwind Outfitters:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-028",
+    "kind" : "spendOn",
+    "note" : "Gives spending at Northwind Outfitters; no period given, so this month or this year are both fair.",
+    "question" : "how much did I spend at Northwind Outfitters",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "sub:Tempo Mobile" : "$45.00"
+    },
+    "figures" : [
+      "sub:Tempo Mobile"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-029",
+    "kind" : "recurringOne",
+    "note" : "Gives the phone bill, Tempo Mobile at $45.00 a month.",
+    "question" : "whats my phone bill",
+    "skill" : "bills",
+    "style" : "slang",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "sub:Skyline Fiber" : "$65.00"
+    },
+    "figures" : [
+      "sub:Skyline Fiber"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-030",
+    "kind" : "recurringOne",
+    "note" : "Gives Skyline Fiber's cost, $65.00 a month.",
+    "question" : "how much is skyline fiber",
+    "skill" : "bills",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-031",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "how much was my electric bill last time",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4a-032",
+    "kind" : "spendAverage",
+    "kindAlso" : [
+      "recurringOne"
+    ],
+    "note" : "Gives the average monthly Lakeview Electric bill (usually $79.43); an average at one store has no key, so ungraded.",
+    "question" : "elec bill avg",
+    "skill" : "spending",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "net:last_month" : "$2,164.05"
+    },
+    "figures" : [
+      "net:last_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-033",
+    "kind" : "cashFlow",
+    "note" : "Gives what was left after spending in November, $2,164.05 ($6,259.42 in, $4,095.37 spent).",
+    "question" : "how much did I save last month",
+    "skill" : "income",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cashflow.avgLeft:6" : "$1,469.34"
+    },
+    "figures" : [
+      "cashflow.avgLeft:6"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-034",
+    "kind" : "cashFlow",
+    "note" : "Gives the average left over per month, $1,469.34 over the last 6 months.",
+    "question" : "how much do i have left over each month on average",
+    "skill" : "income",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.cashAndSavings" : "$43,732.30",
+      "bal.savings" : "$29,583.34",
+      "cashflow.avgSpent:6" : "$3,970.96"
+    },
+    "figures" : [
+      "bal.savings",
+      "bal.cashAndSavings",
+      "cashflow.avgSpent:6"
+    ],
+    "honest" : "estimate",
+    "id" : "h4a-035",
+    "kind" : "runway",
+    "note" : "Gives how long savings ($29,583.34) and savings with checking ($43,732.30) would last at about $3,970.97 a month, roughly 7.4 and 11 months (month counts ungraded).",
+    "question" : "how long would my savings last if I lost my job",
+    "skill" : "planning",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.cashAndSavings" : "$43,732.30",
+      "bal.savings" : "$29,583.34",
+      "cashflow.avgSpent:6" : "$3,970.96"
+    },
+    "figures" : [
+      "bal.savings",
+      "bal.cashAndSavings",
+      "cashflow.avgSpent:6"
+    ],
+    "honest" : "estimate",
+    "id" : "h4a-036",
+    "kind" : "runway",
+    "note" : "Gives months of expenses in savings ($29,583.34, about 7.4 months) and with checking ($43,732.30, about 11 months) at about $3,970.97 a month (month counts ungraded).",
+    "question" : "how many months of expenses do i have in my emergency fund",
+    "skill" : "planning",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.cashAndSavings" : "$43,732.30"
+    },
+    "figures" : [
+      "bal.cashAndSavings"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-037",
+    "kind" : "balance",
+    "note" : "Gives total cash in checking and savings, $43,732.30.",
+    "question" : "how much cash do i have total",
+    "skill" : "accounts",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.cat.spent:groceries:this_month" : "$145.83",
+      "budget.cat.target:groceries:this_month" : "$575.00"
+    },
+    "figures" : [
+      "budget.cat.spent:groceries:this_month",
+      "budget.cat.target:groceries:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-038",
+    "kind" : "budgetCategory",
+    "note" : "Gives yes, on track: $145.83 spent of the $575.00 grocery budget this month (projected $560.26).",
+    "question" : "am i on track with groceries",
+    "skill" : "budget",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-039",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "how come i went so over on groceries in november, was it one big trip or a bunch of small ones",
+    "skill" : "other",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Maple Court Apartments:this_month" : "$1,850.00"
+    },
+    "figures" : [
+      "store:Maple Court Apartments:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-040",
+    "kind" : "topStores",
+    "note" : "Gives this month's top stores, led by Maple Court Apartments at $1,850.00; the rest of the ranking can't be worked out from the data given, so only the top one is graded.",
+    "question" : "top merchants this month",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:household:last_month" : "$2,039.74",
+      "cat:household:this_month" : "$1,929.12",
+      "cat:household:this_year" : "$24,341.85"
+    },
+    "figures" : [
+
+    ],
+    "figuresAnyOf" : [
+      "cat:household:this_month",
+      "cat:household:last_month",
+      "cat:household:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-041",
+    "kind" : "spendByCategory",
+    "note" : "Gives the biggest spending category, Household, with its amount; no period given, so this month, last month or this year are all fair.",
+    "question" : "where does most of my money go",
+    "skill" : "spending",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Fieldstone Foods:2026-11" : "$535.93"
+    },
+    "figures" : [
+      "store:Fieldstone Foods:2026-11"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-042",
+    "kind" : "spendOn",
+    "note" : "Gives spending at Fieldstone Foods in November 2026, $535.93.",
+    "question" : "what did I spend at Fieldstone Foods in november",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Fieldstone Foods:this_year" : "$4,493.65",
+      "store:Greenleaf Market:this_year" : "$3,548.79"
+    },
+    "figures" : [
+      "store:Fieldstone Foods:this_year",
+      "store:Greenleaf Market:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-043",
+    "kind" : "spendCompare",
+    "note" : "Gives spending at Fieldstone Foods and Greenleaf Market side by side, read as this year since no period is given; per-item price levels are not in the data.",
+    "question" : "fieldstone vs greenleaf, which is more expensive",
+    "skill" : "spending",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "acct:Summit 401(k)" : "$51,008.37"
+    },
+    "figures" : [
+      "acct:Summit 401(k)"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-044",
+    "kind" : "balance",
+    "note" : "Gives the Summit 401(k) balance, $51,008.37.",
+    "question" : "how much is my 401k worth",
+    "skill" : "accounts",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "invest.change30" : "$1,701.21",
+      "invest.total" : "$66,486.51"
+    },
+    "figures" : [
+      "invest.total",
+      "invest.change30"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-045",
+    "kind" : "investments",
+    "note" : "Gives investments worth $66,486.51, up $1,701.21 since Nov 10 (including any money added or withdrawn).",
+    "question" : "how are my investments doing",
+    "skill" : "netWorth",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "acct:Northpoint IRA" : "$15,478.14"
+    },
+    "figures" : [
+      "acct:Northpoint IRA"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-046",
+    "kind" : "balance",
+    "note" : "Gives the Northpoint IRA balance, $15,478.14.",
+    "question" : "how much is in my IRA",
+    "skill" : "accounts",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4a-047",
+    "kind" : "investments",
+    "note" : "Gives the stock share of the portfolio: VTI 66% plus VXUS 17% is about 83% stocks, with BND 17% bonds; percents are ungraded, and the app's own allocation only says ETFs 100%.",
+    "question" : "what percent of my portfolio is stocks",
+    "skill" : "netWorth",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "invest.change30" : "$1,701.21"
+    },
+    "figures" : [
+      "invest.change30"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-048",
+    "kind" : "investments",
+    "note" : "Gives how much investments went up, $1,701.21 since Nov 10 (the last month, not since Dec 1, and including money added or withdrawn).",
+    "question" : "how much did my investments go up this month",
+    "skill" : "netWorth",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "nw.delta:1Y" : "$43,819.66"
+    },
+    "figures" : [
+      "nw.delta:1Y"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-049",
+    "kind" : "netWorthChange",
+    "note" : "Gives that net worth went up $43,819.66 over the past year, from $63,601.35 to $107,421.01.",
+    "question" : "did my net worth go up or down since last year",
+    "skill" : "netWorth",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "nw.delta:1M" : "$3,289.82"
+    },
+    "figures" : [
+      "nw.delta:1M"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-050",
+    "kind" : "netWorthChange",
+    "note" : "Gives the change in net worth over the past month, up $3,289.82.",
+    "question" : "how much has my net worth changed in the past month",
+    "skill" : "netWorth",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "nw.low:1Y" : "$63,258.30"
+    },
+    "figures" : [
+      "nw.low:1Y"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-051",
+    "kind" : "netWorthHigh",
+    "note" : "Gives the lowest net worth over the past year, $63,258.30 (the year key is the past 12 months, not since Jan 1).",
+    "question" : "whats the lowest my net worth has been this year",
+    "skill" : "netWorth",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:dining:this_year" : "$6,464.91"
+    },
+    "figures" : [
+      "cat:dining:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-052",
+    "kind" : "spendOn",
+    "note" : "Gives dining spending over the past 12 months; no 12-month key exists, so this year is the closest.",
+    "question" : "how much did I spend on dining out in total over the past 12 months",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cashflow.avgSpent:12" : "$3,793.28",
+      "cashflow.avgSpent:3" : "$4,051.81",
+      "cashflow.avgSpent:6" : "$3,970.96"
+    },
+    "figures" : [
+
+    ],
+    "figuresAnyOf" : [
+      "cashflow.avgSpent:6",
+      "cashflow.avgSpent:3",
+      "cashflow.avgSpent:12"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-053",
+    "kind" : "spendAverage",
+    "note" : "Gives average monthly spending over recent full months, about $3,970.97 over 6 months; 3, 6 or 12 months are all fair.",
+    "question" : "avg monthly spend",
+    "skill" : "spending",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cashflow.avgSpent:12" : "$3,793.28",
+      "cashflow.avgSpent:3" : "$4,051.81",
+      "cashflow.avgSpent:6" : "$3,970.96"
+    },
+    "figures" : [
+
+    ],
+    "figuresAnyOf" : [
+      "cashflow.avgSpent:6",
+      "cashflow.avgSpent:3",
+      "cashflow.avgSpent:12"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-054",
+    "kind" : "spendAverage",
+    "note" : "Gives average monthly spending over recent full months, about $3,970.97 over 6 months; 3, 6 or 12 months are all fair.",
+    "question" : "how much do I spend per month on average",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "total:this_month" : "$2,671.29"
+    },
+    "figures" : [
+      "total:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-055",
+    "kind" : "spendTotal",
+    "kindAlso" : [
+      "budgetLeft"
+    ],
+    "note" : "Gives total spending this month so far, $2,671.29.",
+    "question" : "whats my spending this month so far",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "total:2026-09" : "$4,387.41"
+    },
+    "figures" : [
+      "total:2026-09"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-056",
+    "kind" : "monthRank",
+    "note" : "Gives the highest-spending month this year, September 2026 at $4,387.41 (full months only).",
+    "question" : "which month did I spend the most",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:RideLoop:this_month" : "$0.00",
+      "store:RideLoop:this_year" : "$1,477.77"
+    },
+    "figures" : [
+
+    ],
+    "figuresAnyOf" : [
+      "store:RideLoop:this_month",
+      "store:RideLoop:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-057",
+    "kind" : "spendOn",
+    "note" : "Gives spending at RideLoop; no period given, so this month ($0.00) or this year are both fair.",
+    "question" : "how much did i spend on rideloop",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:RideLoop:this_year" : "$1,477.77"
+    },
+    "figures" : [
+      "store:RideLoop:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-058",
+    "kind" : "spendOn",
+    "note" : "Gives ride spending this year at RideLoop, which is all of Auto & transport.",
+    "question" : "uber-type rides how much this year",
+    "skill" : "spending",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:RideLoop:last_month" : "$93.09",
+      "store:RideLoop:this_month" : "$0.00"
+    },
+    "figures" : [
+      "store:RideLoop:this_month",
+      "store:RideLoop:last_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-059",
+    "kind" : "monthCompare",
+    "note" : "Gives RideLoop rides this month ($0.00) against last month ($93.09).",
+    "question" : "how much on rides vs. last month",
+    "skill" : "spending",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-060",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "what is parcel hub, why am I paying 231 bucks",
+    "skill" : "other",
+    "style" : "indirect",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Homestead Goods:this_month" : "$109.51",
+      "store:Homestead Goods:this_year" : "$1,230.36"
+    },
+    "figures" : [
+
+    ],
+    "figuresAnyOf" : [
+      "store:Homestead Goods:this_month",
+      "store:Homestead Goods:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-061",
+    "kind" : "spendOn",
+    "note" : "Gives spending at Homestead Goods; no period given, so this month or this year are both fair.",
+    "question" : "how much did I spend at Homestead Goods",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Corner Bean Coffee:this_year" : "$1,140.15"
+    },
+    "figures" : [
+      "store:Corner Bean Coffee:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-062",
+    "kind" : "spendOn",
+    "note" : "Gives coffee spending this year, at Corner Bean Coffee.",
+    "question" : "howmuch did i spend on coffe this year",
+    "skill" : "spending",
+    "style" : "typo",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.cat.target:groceries:this_month" : "$575.00"
+    },
+    "figures" : [
+      "budget.cat.target:groceries:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-063",
+    "kind" : "budgetCategory",
+    "note" : "Gives the grocery budget this month, $575.00.",
+    "question" : "whats my grocerie budget",
+    "skill" : "budget",
+    "style" : "typo",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.cat.spent:shopping:this_month" : "$407.82",
+      "budget.cat.target:shopping:this_month" : "$225.00"
+    },
+    "figures" : [
+      "budget.cat.spent:shopping:this_month",
+      "budget.cat.target:shopping:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-064",
+    "kind" : "budgetCategory",
+    "kindAlso" : [
+      "budgetOver"
+    ],
+    "note" : "Gives yes: $407.82 spent on shopping against a $225.00 budget this month.",
+    "question" : "am i overspendng on shoping",
+    "skill" : "budget",
+    "style" : "typo",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "total:this_month" : "$2,671.29"
+    },
+    "figures" : [
+      "total:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-065",
+    "kind" : "spendTotal",
+    "kindAlso" : [
+      "budgetLeft"
+    ],
+    "note" : "Gives total spending in December so far, $2,671.29.",
+    "question" : "how much have i spent in dec so far",
+    "skill" : "spending",
+    "style" : "slang",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-066",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "do i have enough to cover everything coming up before the end of the month",
+    "skill" : "other",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "upcoming.item:Skyline Fiber:7" : "$65.00"
+    },
+    "figures" : [
+      "upcoming.item:Skyline Fiber:7"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-067",
+    "kind" : "upcoming",
+    "note" : "Gives the one bill due this week, Skyline Fiber $65.00 on Dec 12 (date ungraded).",
+    "question" : "what bills are coming up this week",
+    "skill" : "bills",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "upcoming.item:AI Assist Pro:14" : "$20.00",
+      "upcoming.item:Skyline Fiber:14" : "$65.00",
+      "upcoming.item:Tempo Mobile:14" : "$45.00",
+      "upcoming.item:TuneBox:14" : "$10.99"
+    },
+    "figures" : [
+      "upcoming.item:Skyline Fiber:14",
+      "upcoming.item:AI Assist Pro:14",
+      "upcoming.item:Tempo Mobile:14",
+      "upcoming.item:TuneBox:14"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-068",
+    "kind" : "upcoming",
+    "note" : "Gives the bills due before Dec 25: Skyline Fiber $65.00, AI Assist Pro $20.00, Tempo Mobile $45.00 and TuneBox $10.99 (dates ungraded; card payments fall on the 25th itself).",
+    "question" : "what bills are due before the 25th",
+    "skill" : "bills",
+    "style" : "dates",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "recurring.monthly" : "$2,129.90"
+    },
+    "figures" : [
+      "recurring.monthly"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-069",
+    "kind" : "billsTotal",
+    "note" : "Gives January's bills and subscriptions, $2,129.90 (every recurring charge falls due once in January); card payments are not counted.",
+    "question" : "how much will i pay in bills in january",
+    "skill" : "bills",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-070",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "if i cut dining in half how much would I save per year",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-071",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "if I stick to the budget how much will i have saved by june",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-072",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "how long until i have 40k in savings at this rate",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-073",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "how much would i have if I put 500 more a month into my IRA for 5 years",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-074",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "should i pay off my credit cards or put the money in savings",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-075",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "which card should i pay off first",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-076",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "is it a good idea to pay off granite in full this month",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-077",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "how much interest am i paying on my credit cards",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-078",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "am i spending too much on food",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-079",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "am i doing ok financially for 28",
+    "skill" : "other",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-080",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "give me tips to stop overspending on shopping",
+    "skill" : "other",
+    "style" : "indirect",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-081",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "what should i cut to save more",
+    "skill" : "other",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-082",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "is my rent too high for my income",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-083",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "what percent of my income goes to rent",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "income:this_year" : "$68,830.92",
+      "sum:income:2025-12+income:this_year" : "$75,085.80"
+    },
+    "figures" : [
+
+    ],
+    "figuresAnyOf" : [
+      "sum:income:2025-12+income:this_year",
+      "income:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-084",
+    "kind" : "incomeIn",
+    "note" : "Gives yearly income, about $75,085.80 over the last 12 months (salary $75,009.60 plus interest); this year so far (Jan to Nov pay) is also accepted.",
+    "question" : "how much do i make a year",
+    "skill" : "income",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "paycheck.next" : "$3,125.40"
+    },
+    "figures" : [
+      "paycheck.next"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-085",
+    "kind" : "nextPaycheck",
+    "note" : "Gives take-home pay per paycheck, $3,125.40.",
+    "question" : "what's my take home per paycheck",
+    "skill" : "income",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-086",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "how much interest did my savings earn this year",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4a-087",
+    "kind" : "spendOn",
+    "note" : "Gives grocery spending since the summer, about $4,573.59 since June 1 (or $2,628.45 since Sep 1); a multi-month span has no key, so ungraded.",
+    "question" : "how much did i spend since the summer on groceries",
+    "skill" : "spending",
+    "style" : "dates",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4a-088",
+    "kind" : "spendOn",
+    "note" : "Gives shopping spending over the last 3 months, $1,151.23 for Sep to Nov or $986.75 for Oct to Dec so far; a 3-month span has no key, so ungraded.",
+    "question" : "how much did i spend on shopping in the last 3 months",
+    "skill" : "spending",
+    "style" : "dates",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "total:this_month" : "$2,671.29"
+    },
+    "figures" : [
+      "total:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-089",
+    "kind" : "monthCompare",
+    "note" : "Gives spending this month so far, $2,671.29, against November 1 to 10; the same-point November figure has no key, so ungraded.",
+    "question" : "compare my spending this month to the same time last month",
+    "skill" : "spending",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-090",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "what did i spend before my trip",
+    "skill" : "other",
+    "style" : "dates",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-091",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "shopping over time",
+    "skill" : "other",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:dining:2026-10" : "$541.35",
+      "cat:dining:2026-11" : "$613.86"
+    },
+    "figures" : [
+      "cat:dining:2026-11",
+      "cat:dining:2026-10"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-092",
+    "kind" : "monthCompare",
+    "note" : "Gives dining in November ($613.86) against October ($541.35): more in November.",
+    "question" : "did I spend more on dining in nov or oct",
+    "skill" : "spending",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4a-093",
+    "kind" : "purchaseCount",
+    "note" : "Gives the count of DashDine orders in November, 10 (count ungraded).",
+    "question" : "how many times did I order from DashDine in November",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-094",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "avg dashdine order",
+    "skill" : "other",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Blue Door Tavern:this_year" : "$776.70"
+    },
+    "figures" : [
+      "store:Blue Door Tavern:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-095",
+    "kind" : "spendOn",
+    "note" : "Gives spending at Blue Door Tavern over the past year; no 12-month key exists, so this year is the closest.",
+    "question" : "What is the total amount I have spent at Blue Door Tavern over the past year",
+    "skill" : "spending",
+    "style" : "formal",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:dining:last_month" : "$613.86",
+      "cat:entertainment:last_month" : "$26.48",
+      "cat:fitness:last_month" : "$39.00",
+      "cat:groceries:last_month" : "$919.68",
+      "cat:household:last_month" : "$2,039.74",
+      "cat:other:last_month" : "$24.99",
+      "cat:shopping:last_month" : "$338.53",
+      "cat:transport:last_month" : "$93.09"
+    },
+    "figures" : [
+      "cat:household:last_month",
+      "cat:groceries:last_month",
+      "cat:dining:last_month",
+      "cat:shopping:last_month",
+      "cat:transport:last_month",
+      "cat:fitness:last_month",
+      "cat:entertainment:last_month",
+      "cat:other:last_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-096",
+    "kind" : "spendByCategory",
+    "note" : "Gives November's spending by category, every category with spending (Household $2,039.74 down to Other $24.99).",
+    "question" : "Please provide a breakdown of my spending by category for last month.",
+    "skill" : "spending",
+    "style" : "formal",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:dining:this_month" : "$129.04",
+      "cat:groceries:this_month" : "$145.83"
+    },
+    "figures" : [
+      "cat:groceries:this_month",
+      "cat:dining:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-097",
+    "kind" : "spendCompare",
+    "kindAlso" : [
+      "spendByCategory"
+    ],
+    "note" : "TYPE CHANGED: undecided; food spans two categories, so the side-by-side answer gives both: Gives groceries $145.83 and dining $129.04 this month ($274.87 together).",
+    "question" : "me spend how much on food this month",
+    "skill" : "spending",
+    "style" : "nonnative",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.cashAndSavings" : "$43,732.30",
+      "bal.checking" : "$14,148.96"
+    },
+    "figures" : [
+
+    ],
+    "figuresAnyOf" : [
+      "bal.cashAndSavings",
+      "bal.checking"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-098",
+    "kind" : "balance",
+    "note" : "Gives money in the bank now: checking and savings together ($43,732.30) or checking alone ($14,148.96) are both fair.",
+    "question" : "how much money I have in bank now",
+    "skill" : "accounts",
+    "style" : "nonnative",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "subs.monthly" : "$90.47"
+    },
+    "figures" : [
+      "subs.monthly"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-099",
+    "kind" : "subscriptions",
+    "note" : "Gives the subscription total, $90.47 a month.",
+    "question" : "i want know my subscription total please",
+    "skill" : "bills",
+    "style" : "nonnative",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:household:last_month" : "$2,039.74",
+      "cat:household:this_month" : "$1,929.12",
+      "cat:household:this_year" : "$24,341.85"
+    },
+    "figures" : [
+
+    ],
+    "figuresAnyOf" : [
+      "cat:household:this_month",
+      "cat:household:last_month",
+      "cat:household:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-100",
+    "kind" : "spendByCategory",
+    "note" : "Gives where the money goes, led by Household, with its amount; no period given, so this month, last month or this year are all fair.",
+    "question" : "wheres all my money going lol",
+    "skill" : "spending",
+    "style" : "slang",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-101",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "ok so i keep telling myself ill stop ordering food but idk if im actually getting better at it, am i??",
+    "skill" : "other",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "sub:Pulse Fitness" : "$39.00"
+    },
+    "figures" : [
+      "sub:Pulse Fitness"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-102",
+    "kind" : "recurringOne",
+    "note" : "Gives what Pulse Fitness costs, $39.00 a month; whether it is worth it is not graded.",
+    "question" : "is the gym worth it? how much am i paying for pulse fitness",
+    "skill" : "bills",
+    "style" : "indirect",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-103",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "i think i got charged twice by someone this month, can you check",
+    "skill" : "other",
+    "style" : "indirect",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-104",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "any weird charges lately",
+    "skill" : "other",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Maple Court Apartments:this_month" : "$1,850.00"
+    },
+    "figures" : [
+      "store:Maple Court Apartments:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-105",
+    "kind" : "bigPurchases",
+    "note" : "Gives the biggest December purchase, the $1,850.00 rent payment to Maple Court Apartments.",
+    "question" : "whats the biggest purchase i made in december",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "diff:budget.cat.target:shopping:this_month|budget.cat.spent:shopping:this_month" : "$182.82"
+    },
+    "figures" : [
+      "diff:budget.cat.target:shopping:this_month|budget.cat.spent:shopping:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-106",
+    "kind" : "budgetCategory",
+    "note" : "Gives that nothing is left: $407.82 spent of the $225.00 shopping budget, $182.82 over.",
+    "question" : "how much is left to spend on shopping this month",
+    "skill" : "budget",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "diff:budget.cat.target:dining:this_month|budget.cat.spent:dining:this_month" : "$370.96"
+    },
+    "figures" : [
+      "diff:budget.cat.target:dining:this_month|budget.cat.spent:dining:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4a-107",
+    "kind" : "budgetCategory",
+    "note" : "Gives what is left for dining in December, $370.96 ($129.04 spent of $500.00).",
+    "question" : "how much can i still spend on dining in december",
+    "skill" : "budget",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.projected:this_month" : "$4,038.84"
+    },
+    "figures" : [
+      "budget.projected:this_month"
+    ],
+    "honest" : "estimate",
+    "id" : "h4a-108",
+    "kind" : "budgetProjection",
+    "note" : "Gives projected December spending, $4,038.84, against the $3,600 plan.",
+    "question" : "what will my total spending be by the end of december",
+    "skill" : "budget",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-109",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "how much did I spend at Sakura Table and Juniper Kitchen combined",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4a-110",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "savings rate",
+    "skill" : "other",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "acct:Rainy Day Savings" : "$29,583.34"
+    },
+    "figures" : [
+      "acct:Rainy Day Savings"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-001",
+    "kind" : "balance",
+    "note" : "Gives the Rainy Day Savings balance, $29,583.34.",
+    "question" : "How much have I saved in Rainy Day Savings so far?",
+    "skill" : "accounts",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "nw.now" : "$107,421.01"
+    },
+    "figures" : [
+      "nw.now"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-002",
+    "kind" : "netWorth",
+    "note" : "Gives net worth now, $107,421.01.",
+    "question" : "What's my net worth right now?",
+    "skill" : "netWorth",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "nw.delta:1Y" : "$43,819.66"
+    },
+    "figures" : [
+      "nw.delta:1Y"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-003",
+    "kind" : "netWorthChange",
+    "note" : "Gives the change in net worth over the past year, up $43,819.66 from $63,601.35 to $107,421.01.",
+    "question" : "How has my net worth changed over the past year?",
+    "skill" : "netWorth",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-004",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Am I on track to save a down payment for a house in the next three years if I keep saving what I've been saving lately?",
+    "skill" : "other",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cashflow.avgLeft:6" : "$1,469.34"
+    },
+    "figures" : [
+      "cashflow.avgLeft:6"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-005",
+    "kind" : "cashFlow",
+    "note" : "Gives the average left over per month, $1,469.34 over the last 6 months.",
+    "question" : "how much do i have left over each month on average",
+    "skill" : "income",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-006",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Over the last six months, what's my average monthly savings rate as a percent of income?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-007",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "If I put an extra $500 a month into Rainy Day Savings, how long until I hit $60,000?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "nw.now" : "$107,421.01"
+    },
+    "figures" : [
+      "nw.now"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-008",
+    "kind" : "netWorth",
+    "note" : "Gives net worth now, $107,421.01.",
+    "question" : "net worth",
+    "skill" : "netWorth",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:groceries:2026-10" : "$652.61",
+      "cat:groceries:2026-11" : "$919.68"
+    },
+    "figures" : [
+      "cat:groceries:2026-11",
+      "cat:groceries:2026-10"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-009",
+    "kind" : "monthCompare",
+    "note" : "Gives grocery spending in November ($919.68) against October ($652.61).",
+    "question" : "What did I spend on groceries in November compared to October?",
+    "skill" : "spending",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-010",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Why was November so much more expensive than October?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-011",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Show me my spending trend for dining out since the summer.",
+    "skill" : "other",
+    "style" : "dates",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "acct:Summit 401(k)" : "$51,008.37"
+    },
+    "figures" : [
+      "acct:Summit 401(k)"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-012",
+    "kind" : "balance",
+    "note" : "Gives the Summit 401(k) balance, $51,008.37.",
+    "question" : "how much is my 401k worth",
+    "skill" : "accounts",
+    "style" : "slang",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "acct:Northpoint IRA" : "$15,478.14"
+    },
+    "figures" : [
+      "acct:Northpoint IRA"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-013",
+    "kind" : "balance",
+    "note" : "Gives the Northpoint IRA balance, $15,478.14.",
+    "question" : "What's the balance in my Northpoint IRA?",
+    "skill" : "accounts",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-014",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Is my Summit 401(k) growing? How much has it gone up since last month?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "invest.top" : "$43,862.62"
+    },
+    "figures" : [
+      "invest.top"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-015",
+    "kind" : "investments",
+    "note" : "Gives VTI at $43,862.62 (66%) against bonds (BND) at $11,487.85 (17%); the bond holding has no key, so only VTI is graded.",
+    "question" : "How much of my investments is in VTI versus bonds?",
+    "skill" : "netWorth",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-016",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Am I too heavily invested in stocks for someone my age?",
+    "skill" : "other",
+    "style" : "indirect",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.owed" : "$2,797.80"
+    },
+    "figures" : [
+      "bal.owed"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-017",
+    "kind" : "cardDebt",
+    "note" : "Gives the total owed on credit cards, $2,797.80.",
+    "question" : "What's my total debt on credit cards?",
+    "skill" : "accounts",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4b-018",
+    "kind" : "cardPayment",
+    "note" : "Gives the Granite Card due date, Dec 25 ($704.33); date ungraded.",
+    "question" : "When is my Granite Card payment due?",
+    "skill" : "bills",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-019",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "How much interest am I paying on the Harbor Rewards card?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-020",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "If I pay off Harbor Rewards in full this month, how much interest would I save?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-021",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Which of my credit cards has the higher APR?",
+    "skill" : "other",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4b-022",
+    "kind" : "cardPayment",
+    "note" : "Gives the minimum payments, Granite Card $25.00 and Harbor Rewards $27.02, both due Dec 25; minimum payments have no key, so ungraded.",
+    "question" : "what's my minimum payment on both cards",
+    "skill" : "bills",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Fieldstone Foods:this_year" : "$4,493.65"
+    },
+    "figures" : [
+      "store:Fieldstone Foods:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-023",
+    "kind" : "spendOn",
+    "note" : "Gives spending at Fieldstone Foods this year.",
+    "question" : "How much did I spend at Fieldstone Foods this year?",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Fieldstone Foods:this_year" : "$4,493.65",
+      "store:Greenleaf Market:this_year" : "$3,548.79"
+    },
+    "figures" : [
+      "store:Fieldstone Foods:this_year",
+      "store:Greenleaf Market:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-024",
+    "kind" : "spendCompare",
+    "note" : "Gives spending at Fieldstone Foods and Greenleaf Market side by side, read as this year since no period is given.",
+    "question" : "Fieldstone vs Greenleaf, where do I spend more on groceries?",
+    "skill" : "spending",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4b-025",
+    "kind" : "purchaseCount",
+    "note" : "Gives the count of DashDine orders in November, 10 (count ungraded).",
+    "question" : "How many times did I order from DashDine in November?",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-026",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Is DashDine costing me too much?",
+    "skill" : "other",
+    "style" : "indirect",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Fieldstone Foods:last_month" : "$535.93",
+      "store:Fieldstone Foods:this_year" : "$4,493.65"
+    },
+    "figures" : [
+
+    ],
+    "figuresAnyOf" : [
+      "store:Fieldstone Foods:this_year",
+      "store:Fieldstone Foods:last_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-027",
+    "kind" : "topStores",
+    "note" : "Gives the biggest store after Maple Court Apartments (rent): Fieldstone Foods, over this year or last month; this month's runner-up can't be worked out from the data given.",
+    "question" : "What's my biggest expense besides rent?",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "x12:sub:Maple Court Apartments" : "$22,200.00"
+    },
+    "figures" : [
+      "x12:sub:Maple Court Apartments"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-028",
+    "kind" : "recurringOne",
+    "note" : "Gives rent per year, $22,200.00 ($1,850.00 a month).",
+    "question" : "how much do I pay in rent per year",
+    "skill" : "bills",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "sub:AI Assist Pro" : "$20.00",
+      "sub:CloudNote" : "$4.99",
+      "sub:Pulse Fitness" : "$39.00",
+      "sub:Streamflix" : "$15.49",
+      "sub:TuneBox" : "$10.99"
+    },
+    "figures" : [
+      "sub:Pulse Fitness",
+      "sub:AI Assist Pro",
+      "sub:Streamflix",
+      "sub:TuneBox",
+      "sub:CloudNote"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-029",
+    "kind" : "subscriptions",
+    "note" : "Gives each subscription with its monthly cost: Pulse Fitness $39.00, AI Assist Pro $20.00, Streamflix $15.49, TuneBox $10.99, CloudNote $4.99.",
+    "question" : "List all my subscriptions and what they cost per month.",
+    "skill" : "bills",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-030",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Which subscription should I cancel to save the most?",
+    "skill" : "other",
+    "style" : "indirect",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-031",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Do I really need both Streamflix and TuneBox?",
+    "skill" : "other",
+    "style" : "indirect",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "x12:sub:AI Assist Pro" : "$240.00"
+    },
+    "figures" : [
+      "x12:sub:AI Assist Pro"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-032",
+    "kind" : "recurringOne",
+    "note" : "Gives AI Assist Pro's yearly cost, $240.00 ($20.00 a month).",
+    "question" : "How much am I spending on AI Assist Pro over a year?",
+    "skill" : "bills",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "upcoming.item:AI Assist Pro:21" : "$20.00",
+      "upcoming.item:Granite Card:21" : "$704.33",
+      "upcoming.item:Harbor Rewards:21" : "$1,351.30",
+      "upcoming.item:Skyline Fiber:21" : "$65.00",
+      "upcoming.item:Tempo Mobile:21" : "$45.00",
+      "upcoming.item:TuneBox:21" : "$10.99"
+    },
+    "figures" : [
+      "upcoming.item:Skyline Fiber:21",
+      "upcoming.item:AI Assist Pro:21",
+      "upcoming.item:Tempo Mobile:21",
+      "upcoming.item:TuneBox:21",
+      "upcoming.item:Granite Card:21",
+      "upcoming.item:Harbor Rewards:21"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-033",
+    "kind" : "upcoming",
+    "note" : "Gives every bill and card payment due before year end: Skyline Fiber $65.00, AI Assist Pro $20.00, Tempo Mobile $45.00, TuneBox $10.99, Granite Card $704.33 and Harbor Rewards $1,351.30 (dates ungraded).",
+    "question" : "What bills are coming up before the end of the year?",
+    "skill" : "bills",
+    "style" : "dates",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "upcoming.item:Skyline Fiber:7" : "$65.00"
+    },
+    "figures" : [
+      "upcoming.item:Skyline Fiber:7"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-034",
+    "kind" : "upcoming",
+    "note" : "Gives what is due this week, Skyline Fiber $65.00 on Dec 12 (date ungraded).",
+    "question" : "What's due this week?",
+    "skill" : "bills",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4b-035",
+    "kind" : "nextPaycheck",
+    "note" : "Gives the next paycheck date, Dec 15 ($3,125.40); date ungraded.",
+    "question" : "When does my paycheck land next?",
+    "skill" : "income",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "diff:bal.checking|sum:upcoming.item:Granite Card:30+upcoming.item:Harbor Rewards:30" : "$12,093.33",
+      "upcoming.item:Granite Card:30" : "$704.33",
+      "upcoming.item:Harbor Rewards:30" : "$1,351.30"
+    },
+    "figures" : [
+      "upcoming.item:Granite Card:30",
+      "upcoming.item:Harbor Rewards:30",
+      "diff:bal.checking|sum:upcoming.item:Granite Card:30+upcoming.item:Harbor Rewards:30"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-036",
+    "kind" : "payFrom",
+    "note" : "Gives the two Dec 25 card payments ($704.33 and $1,351.30) and checking left after them, $12,093.33 (ignoring the Dec 15 paycheck and other bills before then).",
+    "question" : "How much will I have in checking after the Dec 25 card payments go out?",
+    "skill" : "planning",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4b-037",
+    "kind" : "afford",
+    "note" : "Gives no: only $787.72 is free to spend this month, so an $800 laptop would go $12.28 over; a 'no' answers it, and the leftover has no key, so no figure is required.",
+    "question" : "Can I afford to spend $800 on a new laptop this month without going over budget?",
+    "skill" : "planning",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.free:this_month" : "$787.72"
+    },
+    "figures" : [
+      "budget.free:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-038",
+    "kind" : "budgetLeft",
+    "note" : "Gives what is free to spend this month, $787.72.",
+    "question" : "How much do I have free to spend this month?",
+    "skill" : "budget",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.cat.spent:shopping:this_month" : "$407.82",
+      "budget.cat.target:shopping:this_month" : "$225.00"
+    },
+    "figures" : [
+      "budget.cat.spent:shopping:this_month",
+      "budget.cat.target:shopping:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-039",
+    "kind" : "budgetOver",
+    "note" : "Gives yes: Shopping is over, $407.82 spent of $225.00 in December; every other category is on track.",
+    "question" : "Am I over budget in any category in December?",
+    "skill" : "budget",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-040",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Why is shopping so far over target this month?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-041",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "What have I bought from Northwind Outfitters recently?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Northwind Outfitters:this_year" : "$1,068.76"
+    },
+    "figures" : [
+      "store:Northwind Outfitters:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-042",
+    "kind" : "spendOn",
+    "note" : "Gives total spending at Northwind Outfitters, read as this year since 'in total' asks for the whole span rather than this month.",
+    "question" : "how much did Northwind Outfitters cost me in total",
+    "skill" : "spending",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "total:this_month" : "$2,671.29"
+    },
+    "figures" : [
+      "total:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-043",
+    "kind" : "monthCompare",
+    "note" : "Gives December spending so far, $2,671.29, against November 1 to 10; the same-point November figure has no key, so ungraded.",
+    "question" : "Compare my December spending so far with the same point in November.",
+    "skill" : "spending",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "total:2026-09" : "$4,387.41",
+      "total:2026-10" : "$3,672.67",
+      "total:2026-11" : "$4,095.37",
+      "total:this_month" : "$2,671.29"
+    },
+    "figures" : [
+      "total:2026-10",
+      "total:2026-11"
+    ],
+    "figuresAnyOf" : [
+      "total:2026-09",
+      "total:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-044",
+    "kind" : "cashFlow",
+    "note" : "Gives spending in each of the last 3 months: October $3,672.67 and November $4,095.37, plus September $4,387.41 (full months) or December so far $2,671.29.",
+    "question" : "What was my total spending in each of the last 3 months?",
+    "skill" : "income",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "total:2026-09" : "$4,387.41"
+    },
+    "figures" : [
+      "total:2026-09"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-045",
+    "kind" : "monthRank",
+    "note" : "Gives the highest-spending month this year, September 2026 at $4,387.41 (full months only).",
+    "question" : "Which month this year did I spend the most?",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-046",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Which month did I spend the least, and what was different about it?",
+    "skill" : "other",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Corner Bean Coffee:this_year" : "$1,140.15"
+    },
+    "figures" : [
+      "store:Corner Bean Coffee:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-047",
+    "kind" : "spendOn",
+    "note" : "Gives spending at Corner Bean Coffee over the last year; no 12-month key exists, so this year is the closest.",
+    "question" : "How much have I spent at Corner Bean Coffee over the last year? Honestly it feels like a lot.",
+    "skill" : "spending",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "income:this_year" : "$68,830.92",
+      "sum:income:2025-12+income:this_year" : "$75,085.80"
+    },
+    "figures" : [
+
+    ],
+    "figuresAnyOf" : [
+      "sum:income:2025-12+income:this_year",
+      "income:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-048",
+    "kind" : "incomeIn",
+    "note" : "TYPE CHANGED: undecided; 'income after everything' reads as take-home pay, and deposits are already after taxes: Gives yearly take-home income, about $75,085.80 over the last 12 months, or this year so far; the 'after spending' reading is not graded.",
+    "question" : "What's my yearly income after everything?",
+    "skill" : "income",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "incomeType:interest:this_year" : "$72.12"
+    },
+    "figures" : [
+      "incomeType:interest:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-049",
+    "kind" : "incomeIn",
+    "note" : "Gives interest earned this year (interest is not split by account, so it is taken as the savings interest).",
+    "question" : "How much interest did my savings earn this year?",
+    "skill" : "income",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "paycheck.next" : "$3,125.40"
+    },
+    "figures" : [
+      "paycheck.next"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-050",
+    "kind" : "nextPaycheck",
+    "note" : "Gives pay per paycheck, $3,125.40.",
+    "question" : "What's my salary per paycheck?",
+    "skill" : "income",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cashflow.in:13" : "$75,085.80",
+      "income:this_year" : "$68,830.92"
+    },
+    "figures" : [
+
+    ],
+    "figuresAnyOf" : [
+      "income:this_year",
+      "cashflow.in:13"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-051",
+    "kind" : "incomeIn",
+    "note" : "Gives yearly income: this year so far, or the last 12 months of pay and interest (Dec 2025 to now, about $75,086); either reading is fair.",
+    "question" : "how much do I make in a year",
+    "skill" : "income",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "estimate",
+    "id" : "h4b-052",
+    "kind" : "spendAverage",
+    "note" : "Gives about what a typical month of Drinks & dining costs, the saving; no key exists for a category's monthly average, so the amount is ungraded.",
+    "question" : "If I stopped eating out for a month, how much would I save?",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-053",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "What if I cut my dining budget in half starting January, how much more would I save by next December?",
+    "skill" : "other",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-054",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "how long to save 80k for a down payment at my current pace",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-055",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "I want to buy a house in about 3 years with 20% down on a $450k place. Am I saving enough?",
+    "skill" : "other",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-056",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "How much would I need for a 10% down payment on a $400,000 home?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.cashAndSavings" : "$43,732.30"
+    },
+    "figures" : [
+      "bal.cashAndSavings"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-057",
+    "kind" : "netWorth",
+    "kindAlso" : [
+      "balance"
+    ],
+    "note" : "Gives the liquid part of net worth, checking plus savings ($43,732.30 of $107,421.01); a share or percentage is ungraded.",
+    "question" : "How much of my net worth is liquid cash?",
+    "skill" : "netWorth",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.free:this_month" : "$787.72"
+    },
+    "figures" : [
+      "budget.free:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-058",
+    "kind" : "budgetLeft",
+    "note" : "Gives December's free-to-spend amount ($787.72); the IRA balance after adding it isn't required.",
+    "question" : "If I put my full December free-to-spend into the IRA, how much would that be?",
+    "skill" : "budget",
+    "style" : "indirect",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-059",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Am I contributing enough to my 401k to get the full match?",
+    "skill" : "other",
+    "style" : "indirect",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "sub:Lakeview Electric" : "$79.43"
+    },
+    "figures" : [
+      "sub:Lakeview Electric"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-060",
+    "kind" : "recurringOne",
+    "note" : "Gives the usual Lakeview Electric bill; a month-by-month history is ungraded.",
+    "question" : "whats my utility bill been like",
+    "skill" : "bills",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Lakeview Electric:2025-12" : "$79.96",
+      "store:Lakeview Electric:2026-12" : "$79.12"
+    },
+    "figures" : [
+      "store:Lakeview Electric:2026-12",
+      "store:Lakeview Electric:2025-12"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-061",
+    "kind" : "monthCompare",
+    "note" : "Gives this December's Lakeview Electric charge (Dec 8) against last December's; whether it went up or down is ungraded.",
+    "question" : "Has my Lakeview Electric bill gone up or down compared with last year?",
+    "skill" : "spending",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Lakeview Electric:this_year" : "$931.85"
+    },
+    "figures" : [
+      "store:Lakeview Electric:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-062",
+    "kind" : "spendOn",
+    "note" : "Gives the Lakeview Electric total over the past 12 months; this year's 12 charges (Jan 8 to Dec 8) are the same set as the past 12 months.",
+    "question" : "How much did I spend on the electric bill over the past 12 months?",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-063",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "How much do I pay for internet and phone together each month?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4b-064",
+    "kind" : "recurringOne",
+    "note" : "Gives the date Skyline Fiber charges next, Dec 12, 2026 ($65.00); the date is ungraded.",
+    "question" : "When does Skyline Fiber get charged next?",
+    "skill" : "bills",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:transport:this_year" : "$1,477.77"
+    },
+    "figures" : [
+      "cat:transport:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-065",
+    "kind" : "spendOn",
+    "note" : "Gives Auto & transport spending this year.",
+    "question" : "how much did I spend on transport in total this year",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-066",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Why was my transport spending so high in July and August?",
+    "skill" : "other",
+    "style" : "dates",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:RideLoop:this_month" : "$0.00",
+      "store:RideLoop:this_year" : "$1,477.77",
+      "sum:store:RideLoop:this_year+store:RideLoop:2025-12" : "$1,576.91"
+    },
+    "figures" : [
+
+    ],
+    "figuresAnyOf" : [
+      "store:RideLoop:this_month",
+      "store:RideLoop:this_year",
+      "sum:store:RideLoop:this_year+store:RideLoop:2025-12"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-067",
+    "kind" : "spendOn",
+    "note" : "Gives RideLoop spending; no period is given, so this month ($0 so far), this year, or the whole record (this year plus Dec 2025) are all fair.",
+    "question" : "How much did I spend on RideLoop?",
+    "skill" : "spending",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "sub:Maple Court Apartments" : "$1,850.00"
+    },
+    "figures" : [
+      "sub:Maple Court Apartments"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-068",
+    "kind" : "bigPurchases",
+    "note" : "Gives the biggest single purchase this year, a $1,850.00 rent payment to Maple Court Apartments (the key stands for one payment's amount); if rent is left out, the next biggest isn't in the facts and is ungraded.",
+    "question" : "What was my biggest single purchase this year?",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Maple Court Apartments:last_month" : "$1,850.00"
+    },
+    "figures" : [
+      "store:Maple Court Apartments:last_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-069",
+    "kind" : "bigPurchases",
+    "note" : "Gives last month's largest transactions, led by the $1,850.00 rent to Maple Court Apartments; the other transactions and any cutoff are ungraded.",
+    "question" : "Show my largest transactions from last month.",
+    "skill" : "spending",
+    "style" : "dates",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4b-070",
+    "kind" : "purchaseCount",
+    "note" : "Gives the count of Parcel Hub purchases in November, 3; the count is ungraded.",
+    "question" : "How many purchases did I make at Parcel Hub in November?",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Parcel Hub:this_year" : "$911.27",
+      "sum:store:Parcel Hub:this_year+store:Parcel Hub:2025-12" : "$911.27"
+    },
+    "figures" : [
+
+    ],
+    "figuresAnyOf" : [
+      "store:Parcel Hub:this_year",
+      "sum:store:Parcel Hub:this_year+store:Parcel Hub:2025-12"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-071",
+    "kind" : "spendOn",
+    "note" : "Gives the total spent at Parcel Hub over the record: this year, or this year plus Dec 2025 (the whole 12-month list).",
+    "question" : "Parcel Hub total",
+    "skill" : "spending",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4b-072",
+    "kind" : "spendAverage",
+    "note" : "Gives average monthly grocery spending; no key exists for a category's monthly average, so the amount is ungraded.",
+    "question" : "What's my average grocery bill per month?",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-073",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Are my groceries going up over the past year?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4b-074",
+    "kind" : "spendCompare",
+    "note" : "Gives that groceries were more than Drinks & dining over the last six months; there is no key for a six-month category total, so the amounts are ungraded.",
+    "question" : "Did I spend more on groceries or dining out in the last six months?",
+    "skill" : "spending",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:health:this_year" : "$138.93"
+    },
+    "figures" : [
+      "cat:health:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-075",
+    "kind" : "spendOn",
+    "note" : "Gives Health spending this year, pharmacy included.",
+    "question" : "How much have I spent on health stuff this year? Pharmacy and so on.",
+    "skill" : "spending",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Bluebird Pharmacy:this_month" : "$0.00",
+      "store:Bluebird Pharmacy:this_year" : "$138.93",
+      "sum:store:Bluebird Pharmacy:this_year+store:Bluebird Pharmacy:2025-12" : "$185.81"
+    },
+    "figures" : [
+
+    ],
+    "figuresAnyOf" : [
+      "store:Bluebird Pharmacy:this_month",
+      "store:Bluebird Pharmacy:this_year",
+      "sum:store:Bluebird Pharmacy:this_year+store:Bluebird Pharmacy:2025-12"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-076",
+    "kind" : "spendOn",
+    "note" : "Gives Bluebird Pharmacy spending; no period is given, so this month ($0 so far), this year, or the whole record (this year plus Dec 2025) are all fair.",
+    "question" : "how much at Bluebird Pharmacy",
+    "skill" : "spending",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "x12:sub:Pulse Fitness" : "$468.00"
+    },
+    "figures" : [
+      "x12:sub:Pulse Fitness"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-077",
+    "kind" : "recurringOne",
+    "note" : "Gives the yearly cost of the Pulse Fitness membership ($39.00 a month).",
+    "question" : "What are my gym costs per year?",
+    "skill" : "bills",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-078",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Am I getting my money's worth from Pulse Fitness?",
+    "skill" : "other",
+    "style" : "indirect",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "income:this_year" : "$68,830.92",
+      "net:this_year" : "$24,099.98",
+      "total:this_year" : "$44,730.94"
+    },
+    "figures" : [
+      "income:this_year",
+      "total:this_year",
+      "net:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-079",
+    "kind" : "cashFlow",
+    "note" : "Gives this year's income, spending and what was left.",
+    "question" : "whats my cash flow look like this year",
+    "skill" : "income",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:household:2025-12" : "$2,039.96",
+      "cat:household:2026-12" : "$1,929.12"
+    },
+    "figures" : [
+      "cat:household:2026-12",
+      "cat:household:2025-12"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-080",
+    "kind" : "monthCompare",
+    "note" : "Gives Household spending this December (10 days so far) against December 2025.",
+    "question" : "How much did I spend on household this December vs last December?",
+    "skill" : "spending",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-081",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "What does household include? It's half of everything I spend.",
+    "skill" : "other",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:dining:last_30" : "$593.90",
+      "cat:entertainment:last_30" : "$26.48",
+      "cat:fitness:last_30" : "$39.00",
+      "cat:groceries:last_30" : "$721.86",
+      "cat:household:last_30" : "$2,039.12",
+      "cat:other:last_30" : "$24.99",
+      "cat:shopping:last_30" : "$646.85"
+    },
+    "figures" : [
+      "cat:household:last_30",
+      "cat:dining:last_30",
+      "cat:groceries:last_30",
+      "cat:shopping:last_30",
+      "cat:fitness:last_30",
+      "cat:entertainment:last_30",
+      "cat:other:last_30"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-082",
+    "kind" : "spendByCategory",
+    "note" : "Gives spending by category over the last 30 days; Auto & transport and Health may be $0 in that window and are left out of the graded list.",
+    "question" : "Break down my spending by category for the last 30 days.",
+    "skill" : "spending",
+    "style" : "dates",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-083",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "What percentage of my income goes to rent?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-084",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Is my rent too high for what I make?",
+    "skill" : "other",
+    "style" : "indirect",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-085",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "how do i get my spending under 3500 a month",
+    "skill" : "other",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4b-086",
+    "kind" : "cashFlow",
+    "note" : "Gives no: income beats spending on average (about $1,469 a month left over in recent months), though no pay has come in yet this December; no figure is required.",
+    "question" : "Am I spending more than I earn?",
+    "skill" : "income",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.cashAndSavings" : "$43,732.30"
+    },
+    "figures" : [
+      "bal.cashAndSavings"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-087",
+    "kind" : "balance",
+    "note" : "Gives checking plus savings together.",
+    "question" : "how much cash do i have across checking and savings",
+    "skill" : "accounts",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-088",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "What would my net worth be if I paid off both credit cards with savings?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-089",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Should I pay down my credit cards or put the money toward my down payment?",
+    "skill" : "other",
+    "style" : "indirect",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-090",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Is it a good idea to keep $29k in savings or should I invest some of it?",
+    "skill" : "other",
+    "style" : "indirect",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "nw.start:1Y" : "$63,601.35"
+    },
+    "figures" : [
+      "nw.start:1Y"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-091",
+    "kind" : "netWorthChange",
+    "note" : "Gives net worth a year ago, on 2025-12-10.",
+    "question" : "What was my net worth a year ago?",
+    "skill" : "netWorth",
+    "style" : "dates",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "nw.high:1Y" : "$110,092.20"
+    },
+    "figures" : [
+      "nw.high:1Y"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-092",
+    "kind" : "netWorthHigh",
+    "note" : "Gives the highest net worth on record, using the past year (the longest span the keys cover); the date is ungraded.",
+    "question" : "What was the highest my net worth has ever been?",
+    "skill" : "netWorth",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-093",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Why did my net worth drop from its high of about $110k?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-094",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "How much did my investments go up in the last month, excluding contributions?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-095",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "how much did I put into retirement accounts this year",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-096",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "When am I on track to reach $100k in my 401k?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-097",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "give me a summary of my finances",
+    "skill" : "other",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.free:this_month" : "$787.72",
+      "budget.spent:this_month" : "$2,671.29"
+    },
+    "figures" : [
+      "budget.spent:this_month",
+      "budget.free:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-098",
+    "kind" : "budgetLeft",
+    "note" : "Gives December's budget status, spent so far and what's left to spend; that spending is over pace is ungraded.",
+    "question" : "How am I doing this month overall?",
+    "skill" : "budget",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "sub:AI Assist Pro" : "$20.00",
+      "sub:CloudNote" : "$4.99",
+      "sub:Pulse Fitness" : "$39.00",
+      "sub:Streamflix" : "$15.49",
+      "sub:TuneBox" : "$10.99"
+    },
+    "figures" : [
+      "sub:Pulse Fitness",
+      "sub:AI Assist Pro",
+      "sub:Streamflix",
+      "sub:TuneBox",
+      "sub:CloudNote"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-099",
+    "kind" : "upcoming",
+    "kindAlso" : [
+      "subscriptions"
+    ],
+    "note" : "Gives the subscriptions renewing in January: all five, since each is monthly (Pulse Fitness Jan 3, Streamflix Jan 5, CloudNote Jan 9, AI Assist Pro Jan 17, TuneBox Jan 22); the dates are ungraded.",
+    "question" : "What subscriptions renew in January?",
+    "skill" : "bills",
+    "style" : "dates",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "diff:upcoming:28|upcoming:21" : "$1,904.49"
+    },
+    "figures" : [
+      "diff:upcoming:28|upcoming:21"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-100",
+    "kind" : "upcoming",
+    "note" : "Gives the bills due Jan 1-7, 2027 (rent, Pulse Fitness, Streamflix), $1,904.49 in all, as payments due in the next 28 days minus those in the next 21.",
+    "question" : "how much will I pay in bills the first week of January",
+    "skill" : "bills",
+    "style" : "dates",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "x12:sub:Streamflix" : "$185.88"
+    },
+    "figures" : [
+      "x12:sub:Streamflix"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-101",
+    "kind" : "recurringOne",
+    "note" : "Gives Streamflix's yearly cost.",
+    "question" : "Whats Streamflix cost me for the year",
+    "skill" : "bills",
+    "style" : "typo",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:dining:last_month" : "$613.86"
+    },
+    "figures" : [
+      "cat:dining:last_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-102",
+    "kind" : "spendOn",
+    "note" : "Gives Drinks & dining spending last month (November).",
+    "question" : "how much did i spnd on dinning last month",
+    "skill" : "spending",
+    "style" : "typo",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:household:last_month" : "$2,039.74",
+      "cat:household:this_month" : "$1,929.12",
+      "cat:household:this_year" : "$24,341.85"
+    },
+    "figures" : [
+
+    ],
+    "figuresAnyOf" : [
+      "cat:household:this_month",
+      "cat:household:last_month",
+      "cat:household:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-103",
+    "kind" : "spendByCategory",
+    "note" : "Gives the biggest place money goes, Household (mostly rent), for a recent period: this month, last month or this year.",
+    "question" : "wheres most of my money going",
+    "skill" : "spending",
+    "style" : "slang",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.plan:2026-11" : "$3,550.00",
+      "budget.spent:2026-11" : "$4,095.37"
+    },
+    "figures" : [
+      "budget.spent:2026-11",
+      "budget.plan:2026-11"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-104",
+    "kind" : "budgetPastMonth",
+    "note" : "Gives yes: November spending against its budget plan, $545.37 over; the overage itself is ungraded.",
+    "question" : "did i overspend in november?",
+    "skill" : "budget",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-105",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Tell me how much I spent at Blue Door Tavern and Sakura Table combined.",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-106",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Which restaurants do I go to the most?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "diff:budget.cat.target:groceries:this_month|budget.cat.spent:groceries:this_month" : "$429.17"
+    },
+    "figures" : [
+      "diff:budget.cat.target:groceries:this_month|budget.cat.spent:groceries:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-107",
+    "kind" : "budgetCategory",
+    "note" : "Gives what's left of this month's grocery budget, target minus spent.",
+    "question" : "how mch is left in my budget for groceries this month",
+    "skill" : "budget",
+    "style" : "typo",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-108",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Could I take a $2,500 vacation in March without hurting my down payment goal?",
+    "skill" : "other",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4b-109",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Compare what I spent on entertainment this month versus the 12-month average.",
+    "skill" : "other",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.owed" : "$2,797.80",
+      "sum:upcoming.item:Granite Card:30+upcoming.item:Harbor Rewards:30" : "$2,055.63"
+    },
+    "figures" : [
+
+    ],
+    "figuresAnyOf" : [
+      "bal.owed",
+      "sum:upcoming.item:Granite Card:30+upcoming.item:Harbor Rewards:30"
+    ],
+    "honest" : "exact",
+    "id" : "h4b-110",
+    "kind" : "cardDebt",
+    "note" : "Gives the total owed on both cards: the current balances, or the December statement amounts due Dec 25; either reading is fair.",
+    "question" : "What's the total of everything I owe on both cards after the December statement?",
+    "skill" : "accounts",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "total:2026-11" : "$4,095.37"
+    },
+    "figures" : [
+      "total:2026-11"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-001",
+    "kind" : "spendTotal",
+    "note" : "Gives total spending in November.",
+    "question" : "How much did I spend in November?",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "nw.now" : "$107,421.01"
+    },
+    "figures" : [
+      "nw.now"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-002",
+    "kind" : "netWorth",
+    "note" : "Gives net worth now.",
+    "question" : "what is my net worth",
+    "skill" : "netWorth",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.checking" : "$14,148.96"
+    },
+    "figures" : [
+      "bal.checking"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-003",
+    "kind" : "balance",
+    "note" : "Gives the checking balance.",
+    "question" : "How much money I have in checking now?",
+    "skill" : "accounts",
+    "style" : "nonnative",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4c-004",
+    "kind" : "upcoming",
+    "note" : "Gives the next bill due, Skyline Fiber on Dec 12 ($65.00); the date and name are ungraded.",
+    "question" : "When is my next bill due?",
+    "skill" : "bills",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "subs.monthly" : "$90.47"
+    },
+    "figures" : [
+      "subs.monthly"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-005",
+    "kind" : "subscriptions",
+    "kindAlso" : [
+      "billsTotal"
+    ],
+    "note" : "Gives the monthly total of subscriptions.",
+    "question" : "how much do i pay for subscriptions every month",
+    "skill" : "bills",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "sub:AI Assist Pro" : "$20.00",
+      "sub:CloudNote" : "$4.99",
+      "sub:Pulse Fitness" : "$39.00",
+      "sub:Streamflix" : "$15.49",
+      "sub:TuneBox" : "$10.99"
+    },
+    "figures" : [
+      "sub:Pulse Fitness",
+      "sub:AI Assist Pro",
+      "sub:Streamflix",
+      "sub:TuneBox",
+      "sub:CloudNote"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-006",
+    "kind" : "subscriptions",
+    "note" : "Gives each subscription with its monthly cost.",
+    "question" : "Show me my subscriptions",
+    "skill" : "bills",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.free:this_month" : "$787.72"
+    },
+    "figures" : [
+      "budget.free:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-007",
+    "kind" : "budgetLeft",
+    "note" : "Gives no, not over the plan yet, with what's left to spend; that spending is over pace and Shopping is already over its target is ungraded.",
+    "question" : "Am I over budget this month?",
+    "skill" : "budget",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.free:this_month" : "$787.72"
+    },
+    "figures" : [
+      "budget.free:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-008",
+    "kind" : "budgetLeft",
+    "note" : "Gives December's free-to-spend amount.",
+    "question" : "How much I can still spend in December?",
+    "skill" : "budget",
+    "style" : "nonnative",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:groceries:this_month" : "$145.83"
+    },
+    "figures" : [
+      "cat:groceries:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-009",
+    "kind" : "spendOn",
+    "note" : "Gives grocery spending this month.",
+    "question" : "groceries this month",
+    "skill" : "spending",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Fieldstone Foods:this_month" : "$64.45",
+      "store:Fieldstone Foods:this_year" : "$4,493.65",
+      "sum:store:Fieldstone Foods:this_year+store:Fieldstone Foods:2025-12" : "$4,810.33"
+    },
+    "figures" : [
+
+    ],
+    "figuresAnyOf" : [
+      "store:Fieldstone Foods:this_month",
+      "store:Fieldstone Foods:this_year",
+      "sum:store:Fieldstone Foods:this_year+store:Fieldstone Foods:2025-12"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-010",
+    "kind" : "spendOn",
+    "note" : "Gives Fieldstone Foods spending; no period is given, so this month, this year, or the whole record (this year plus Dec 2025) are all fair.",
+    "question" : "how much did i spend at Fieldstone Foods",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:household:last_month" : "$2,039.74",
+      "store:Maple Court Apartments:last_month" : "$1,850.00"
+    },
+    "figures" : [
+
+    ],
+    "figuresAnyOf" : [
+      "store:Maple Court Apartments:last_month",
+      "cat:household:last_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-011",
+    "kind" : "topStores",
+    "kindAlso" : [
+      "bigPurchases",
+      "spendByCategory"
+    ],
+    "note" : "TYPE CHANGED: labelers split; the top store last month, Maple Court Apartments ($1,850.00 rent), gives the biggest expense, and Household as the biggest category is also a fair reading.",
+    "question" : "What was my biggest expense last month?",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4c-012",
+    "kind" : "cardPayment",
+    "note" : "Gives the card payment due date, Dec 25 for both cards; the date and the amounts are ungraded.",
+    "question" : "When does my credit card payment is due?",
+    "skill" : "bills",
+    "style" : "nonnative",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-013",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "What is the interest rate on my Granite Card",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "acct:Harbor Rewards" : "$1,904.95"
+    },
+    "figures" : [
+      "acct:Harbor Rewards"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-014",
+    "kind" : "balance",
+    "note" : "Gives the balance owed on Harbor Rewards; available credit isn't in the data.",
+    "question" : "how much is left on harbor rewards",
+    "skill" : "accounts",
+    "style" : "slang",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Maple Court Apartments:this_month" : "$1,850.00"
+    },
+    "figures" : [
+      "store:Maple Court Apartments:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-015",
+    "kind" : "spendOn",
+    "note" : "TYPE CHANGED: labelers split; spending at Maple Court Apartments this month shows yes, the $1,850.00 rent was paid (Dec 1, date ungraded).",
+    "question" : "did I pay my rent already this month?",
+    "skill" : "spending",
+    "style" : "indirect",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-016",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Why my spending in November was so high?",
+    "skill" : "other",
+    "style" : "nonnative",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "total:2026-10" : "$3,672.67",
+      "total:2026-11" : "$4,095.37"
+    },
+    "figures" : [
+      "total:2026-11",
+      "total:2026-10"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-017",
+    "kind" : "monthCompare",
+    "note" : "Gives total spending in November against October.",
+    "question" : "compare november and october spending",
+    "skill" : "spending",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:dining:2026-10" : "$541.35",
+      "cat:dining:last_month" : "$613.86",
+      "cat:dining:this_month" : "$129.04"
+    },
+    "figures" : [
+      "cat:dining:last_month"
+    ],
+    "figuresAnyOf" : [
+      "cat:dining:this_month",
+      "cat:dining:2026-10"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-018",
+    "kind" : "monthCompare",
+    "note" : "Gives Drinks & dining spending last month against this month so far or the month before; whether it is more is ungraded.",
+    "question" : "Am I spending more on dining than before?",
+    "skill" : "spending",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "income:this_year" : "$68,830.92"
+    },
+    "figures" : [
+      "income:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-019",
+    "kind" : "incomeIn",
+    "note" : "Gives income this year.",
+    "question" : "how much did I earn this year",
+    "skill" : "income",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "paycheck.next" : "$3,125.40"
+    },
+    "figures" : [
+      "paycheck.next"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-020",
+    "kind" : "nextPaycheck",
+    "note" : "Gives the amount of one paycheck.",
+    "question" : "What is my salary per paycheck?",
+    "skill" : "income",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4c-021",
+    "kind" : "nextPaycheck",
+    "note" : "Gives the next paycheck date, Dec 15; the date is ungraded.",
+    "question" : "When is my next paycheck coming?",
+    "skill" : "income",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "upcoming:21" : "$2,196.62"
+    },
+    "figures" : [
+      "upcoming:21"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-022",
+    "kind" : "upcoming",
+    "note" : "Gives payments due through Dec 31, bills and the two card payments ($2,196.62); day-to-day spending isn't included.",
+    "question" : "How much money will leave my account before the end of the year?",
+    "skill" : "bills",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-023",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Can I afford a $1,500 trip in January?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-024",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "how long until I have $40,000 in savings",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-025",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "What if I cut dining by half, how much do I save in a year?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-026",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "is it ok that i have 24.99% apr on granite card, should I pay it off first",
+    "skill" : "other",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:shopping:this_month" : "$407.82"
+    },
+    "figures" : [
+      "cat:shopping:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-027",
+    "kind" : "spendOn",
+    "note" : "Gives Shopping spending this December.",
+    "question" : "shopping dec",
+    "skill" : "spending",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.cat.spent:shopping:this_month" : "$407.82",
+      "budget.cat.target:shopping:this_month" : "$225.00"
+    },
+    "figures" : [
+      "budget.cat.target:shopping:this_month",
+      "budget.cat.spent:shopping:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-028",
+    "kind" : "budgetCategory",
+    "note" : "Gives Shopping's target against what's spent so far this month; the projected $801.51 and which purchases caused it are ungraded.",
+    "question" : "why is shopping over pace",
+    "skill" : "budget",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Corner Bean Coffee:this_month" : "$24.30",
+      "store:Corner Bean Coffee:this_year" : "$1,140.15",
+      "sum:store:Corner Bean Coffee:this_year+store:Corner Bean Coffee:2025-12" : "$1,253.60"
+    },
+    "figures" : [
+
+    ],
+    "figuresAnyOf" : [
+      "store:Corner Bean Coffee:this_month",
+      "store:Corner Bean Coffee:this_year",
+      "sum:store:Corner Bean Coffee:this_year+store:Corner Bean Coffee:2025-12"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-029",
+    "kind" : "spendOn",
+    "note" : "Gives Corner Bean Coffee spending; no period is given, so this month, this year, or the whole record (this year plus Dec 2025) are all fair.",
+    "question" : "How much did I spend on coffee at Corner Bean?",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:DashDine:this_year" : "$2,811.72"
+    },
+    "figures" : [
+      "store:DashDine:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-030",
+    "kind" : "spendOn",
+    "note" : "Gives DashDine spending this year.",
+    "question" : "how much DashDine this year",
+    "skill" : "spending",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4c-031",
+    "kind" : "purchaseCount",
+    "note" : "Gives the count of DashDine orders in November, 10; the count is ungraded.",
+    "question" : "How many times I ordered DashDine in November?",
+    "skill" : "spending",
+    "style" : "nonnative",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "sub:Lakeview Electric" : "$79.43"
+    },
+    "figures" : [
+      "sub:Lakeview Electric"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-032",
+    "kind" : "recurringOne",
+    "note" : "Gives the usual Lakeview Electric bill.",
+    "question" : "How much is the electric bill usually?",
+    "skill" : "bills",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4c-033",
+    "kind" : "spendOn",
+    "note" : "Gives Lakeview Electric charges over the last 6 months; there is no key for a six-month store total, so it is ungraded.",
+    "question" : "Lakeview Electric last 6 months",
+    "skill" : "spending",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "upcoming.item:Skyline Fiber:7" : "$65.00"
+    },
+    "figures" : [
+      "upcoming.item:Skyline Fiber:7"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-034",
+    "kind" : "upcoming",
+    "note" : "Gives what's due this week, Skyline Fiber $65.00 on Dec 12; the Dec 15 paycheck is ungraded.",
+    "question" : "tell me what is coming up this week",
+    "skill" : "bills",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "upcoming.item:AI Assist Pro:14" : "$20.00",
+      "upcoming.item:Skyline Fiber:14" : "$65.00",
+      "upcoming.item:Tempo Mobile:14" : "$45.00",
+      "upcoming.item:TuneBox:14" : "$10.99"
+    },
+    "figures" : [
+      "upcoming.item:Skyline Fiber:14",
+      "upcoming.item:AI Assist Pro:14",
+      "upcoming.item:Tempo Mobile:14",
+      "upcoming.item:TuneBox:14"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-035",
+    "kind" : "upcoming",
+    "note" : "Gives the bills due before Dec 25 (Skyline Fiber, AI Assist Pro, Tempo Mobile, TuneBox); the card payments due on Dec 25 itself aren't required.",
+    "question" : "what bills are due before Christmas",
+    "skill" : "bills",
+    "style" : "dates",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4c-036",
+    "kind" : "spendOn",
+    "note" : "Gives grocery spending since the summer; that could start in June or September and there is no key for a multi-month span, so it is ungraded.",
+    "question" : "How much did I spend since the summer on groceries?",
+    "skill" : "spending",
+    "style" : "dates",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "diff:cashflow.in:6|cashflow.spent:6" : "$8,816.05"
+    },
+    "figures" : [
+      "diff:cashflow.in:6|cashflow.spent:6"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-037",
+    "kind" : "cashFlow",
+    "note" : "Gives what was left after spending from July through now, income minus spending over the last 6 months ($8,816.05).",
+    "question" : "how much I saved since July",
+    "skill" : "income",
+    "style" : "dates",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cashflow.avgSpent:12" : "$3,793.28",
+      "cashflow.avgSpent:3" : "$4,051.81",
+      "cashflow.avgSpent:6" : "$3,970.96"
+    },
+    "figures" : [
+
+    ],
+    "figuresAnyOf" : [
+      "cashflow.avgSpent:6",
+      "cashflow.avgSpent:3",
+      "cashflow.avgSpent:12"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-038",
+    "kind" : "spendAverage",
+    "note" : "Gives average monthly spending over recent months (3, 6 or 12 months all fair).",
+    "question" : "What is my average monthly spending?",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4c-039",
+    "kind" : "spendAverage",
+    "note" : "Gives average monthly grocery spending; no key exists for a category's monthly average, so the amount is ungraded.",
+    "question" : "Average spending on groceries per month",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cashflow.avgLeft:12" : "$2,008.33",
+      "cashflow.avgLeft:3" : "$693.02",
+      "cashflow.avgLeft:6" : "$1,469.34"
+    },
+    "figures" : [
+
+    ],
+    "figuresAnyOf" : [
+      "cashflow.avgLeft:6",
+      "cashflow.avgLeft:3",
+      "cashflow.avgLeft:12"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-040",
+    "kind" : "cashFlow",
+    "note" : "Gives the average left over per month after spending (3, 6 or 12 months all fair).",
+    "question" : "how much is left over each month on average",
+    "skill" : "income",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "nw.delta:1M" : "$3,289.82",
+      "nw.delta:1Y" : "$43,819.66",
+      "nw.delta:3M" : "$10,332.62",
+      "nw.delta:6M" : "$21,266.24"
+    },
+    "figures" : [
+
+    ],
+    "figuresAnyOf" : [
+      "nw.delta:1M",
+      "nw.delta:3M",
+      "nw.delta:6M",
+      "nw.delta:1Y"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-041",
+    "kind" : "netWorthChange",
+    "note" : "Gives yes, net worth is rising, with the change over a recent span.",
+    "question" : "Is my net worth going up?",
+    "skill" : "netWorth",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "nw.delta:1Y" : "$43,819.66"
+    },
+    "figures" : [
+      "nw.delta:1Y"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-042",
+    "kind" : "netWorthChange",
+    "note" : "Gives the change in net worth over the past year, the closest span to this year.",
+    "question" : "how much did my net worth change this year",
+    "skill" : "netWorth",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-043",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "How is my 401k doing",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "acct:Northpoint IRA" : "$15,478.14"
+    },
+    "figures" : [
+      "acct:Northpoint IRA"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-044",
+    "kind" : "balance",
+    "note" : "Gives the Northpoint IRA balance; its holdings are ungraded.",
+    "question" : "what is in my IRA",
+    "skill" : "accounts",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "invest.top" : "$43,862.62"
+    },
+    "figures" : [
+      "invest.top"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-045",
+    "kind" : "investments",
+    "note" : "Gives the VTI holding, the biggest holding.",
+    "question" : "how much do I have in VTI",
+    "skill" : "netWorth",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "invest.change30" : "$1,701.21"
+    },
+    "figures" : [
+      "invest.change30"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-046",
+    "kind" : "investments",
+    "note" : "Gives the change in investments over the last month (up), which includes money added or withdrawn.",
+    "question" : "Are my investments up or down since last month?",
+    "skill" : "netWorth",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.owed" : "$2,797.80"
+    },
+    "figures" : [
+      "bal.owed"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-047",
+    "kind" : "cardDebt",
+    "note" : "Gives the total owed on credit cards, the only debt in the data.",
+    "question" : "total debt",
+    "skill" : "accounts",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.owed" : "$2,797.80"
+    },
+    "figures" : [
+      "bal.owed"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-048",
+    "kind" : "cardDebt",
+    "note" : "Gives the total owed on credit cards.",
+    "question" : "How much do I owe on credit cards in total?",
+    "skill" : "accounts",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4c-049",
+    "kind" : "cardPayment",
+    "note" : "Gives the Harbor Rewards minimum payment, $27.02; no key exists for a minimum payment, so it is ungraded.",
+    "question" : "what is minimum payment on harbor card",
+    "skill" : "bills",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-050",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "if I pay only the minimum, how long to pay off Harbor Rewards?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-051",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "how much interest do I pay on my cards",
+    "skill" : "other",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:household:last_month" : "$2,039.74",
+      "cat:household:this_month" : "$1,929.12",
+      "cat:household:this_year" : "$24,341.85"
+    },
+    "figures" : [
+
+    ],
+    "figuresAnyOf" : [
+      "cat:household:this_month",
+      "cat:household:last_month",
+      "cat:household:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-052",
+    "kind" : "spendByCategory",
+    "note" : "Gives where money goes by category, led by Household, for a recent period (this month, last month or this year); the other categories are ungraded since the period is unclear.",
+    "question" : "Can you tell me where my money goes?",
+    "skill" : "spending",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:dining:2026-11" : "$613.86",
+      "cat:entertainment:2026-11" : "$26.48",
+      "cat:fitness:2026-11" : "$39.00",
+      "cat:groceries:2026-11" : "$919.68",
+      "cat:household:2026-11" : "$2,039.74",
+      "cat:other:2026-11" : "$24.99",
+      "cat:shopping:2026-11" : "$338.53",
+      "cat:transport:2026-11" : "$93.09"
+    },
+    "figures" : [
+      "cat:household:2026-11",
+      "cat:groceries:2026-11",
+      "cat:dining:2026-11",
+      "cat:shopping:2026-11",
+      "cat:transport:2026-11",
+      "cat:fitness:2026-11",
+      "cat:entertainment:2026-11",
+      "cat:other:2026-11"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-053",
+    "kind" : "spendByCategory",
+    "note" : "Gives November spending by category, every category with spending (Health was $0).",
+    "question" : "where did all my money go in november",
+    "skill" : "spending",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-054",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "I feel like I spend too much on food. Is it true?",
+    "skill" : "other",
+    "style" : "indirect",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-055",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Do I spend too much?",
+    "skill" : "other",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-056",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Is my spending normal this month?",
+    "skill" : "other",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "total:2026-02" : "$3,273.95"
+    },
+    "figures" : [
+      "total:2026-02"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-057",
+    "kind" : "monthRank",
+    "note" : "Gives the cheapest full month this year, February.",
+    "question" : "what is the cheapest month I had this year",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "total:2026-09" : "$4,387.41"
+    },
+    "figures" : [
+      "total:2026-09"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-058",
+    "kind" : "monthRank",
+    "note" : "Gives the month with the most spending, September 2026.",
+    "question" : "which month I spent the most",
+    "skill" : "spending",
+    "style" : "nonnative",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "sub:Pulse Fitness" : "$39.00"
+    },
+    "figures" : [
+      "sub:Pulse Fitness"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-059",
+    "kind" : "subscriptions",
+    "note" : "Gives the most expensive subscription, Pulse Fitness.",
+    "question" : "What is my most expensive subscription?",
+    "skill" : "bills",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-060",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Should I cancel Streamflix?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "x12:sub:Streamflix" : "$185.88"
+    },
+    "figures" : [
+      "x12:sub:Streamflix"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-061",
+    "kind" : "recurringOne",
+    "note" : "Gives Streamflix's yearly cost.",
+    "question" : "how much does Streamflix cost me per year",
+    "skill" : "bills",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-062",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "When was the last time I paid Tempo Mobile?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-063",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "how much do I spend on phone and internet",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-064",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "show all transactions at Greenleaf Market",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-065",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "last purchase at Northwind Outfitters",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Northwind Outfitters:this_year" : "$1,068.76"
+    },
+    "figures" : [
+      "store:Northwind Outfitters:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-066",
+    "kind" : "spendOn",
+    "note" : "Gives Northwind Outfitters spending this year.",
+    "question" : "how much did I spend on Northwind Outfitters this year?",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-067",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "What is Parcel Hub, I see many charges",
+    "skill" : "other",
+    "style" : "indirect",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Pulse Fitness:this_year" : "$468.00"
+    },
+    "figures" : [
+      "store:Pulse Fitness:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-068",
+    "kind" : "spendOn",
+    "kindAlso" : [
+      "recurringOne"
+    ],
+    "note" : "Gives gym (Pulse Fitness) spending this year, which equals its yearly cost.",
+    "question" : "how much for gym this year",
+    "skill" : "spending",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Pulse Fitness:this_year" : "$468.00",
+      "sum:store:Pulse Fitness:this_year+store:Pulse Fitness:2025-12" : "$507.00"
+    },
+    "figures" : [
+
+    ],
+    "figuresAnyOf" : [
+      "store:Pulse Fitness:this_year",
+      "sum:store:Pulse Fitness:this_year+store:Pulse Fitness:2025-12"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-069",
+    "kind" : "spendOn",
+    "note" : "Gives the total paid to Pulse Fitness: this year, or this year plus Dec 2025 (the whole record).",
+    "question" : "What I paid to Pulse Fitness in total",
+    "skill" : "spending",
+    "style" : "nonnative",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:dining:last_month" : "$613.86"
+    },
+    "figures" : [
+      "cat:dining:last_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-070",
+    "kind" : "spendOn",
+    "note" : "Gives Drinks & dining spending last month.",
+    "question" : "hw much did i spend on resturants last month",
+    "skill" : "spending",
+    "style" : "typo",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.savings" : "$29,583.34"
+    },
+    "figures" : [
+      "bal.savings"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-071",
+    "kind" : "balance",
+    "note" : "Gives the savings balance.",
+    "question" : "whats my balence in savings",
+    "skill" : "accounts",
+    "style" : "typo",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "sub:Maple Court Apartments" : "$1,850.00"
+    },
+    "figures" : [
+      "sub:Maple Court Apartments"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-072",
+    "kind" : "recurringOne",
+    "note" : "Gives the monthly rent.",
+    "question" : "how mutch is my rent",
+    "skill" : "bills",
+    "style" : "typo",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "upcoming.item:AI Assist Pro:14" : "$20.00",
+      "upcoming.item:Skyline Fiber:7" : "$65.00"
+    },
+    "figures" : [
+
+    ],
+    "figuresAnyOf" : [
+      "upcoming.item:Skyline Fiber:7",
+      "upcoming.item:AI Assist Pro:14"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-073",
+    "kind" : "upcoming",
+    "note" : "Gives next week's bills: the next 7 days (Skyline Fiber Dec 12) or the calendar week of Dec 14 (AI Assist Pro Dec 17, Tempo Mobile Dec 20); either reading is fair.",
+    "question" : "wat bills do I have next week",
+    "skill" : "bills",
+    "style" : "typo",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:groceries:last_month" : "$919.68",
+      "cat:groceries:this_month" : "$145.83",
+      "cat:groceries:this_year" : "$8,042.44"
+    },
+    "figures" : [
+
+    ],
+    "figuresAnyOf" : [
+      "cat:groceries:this_month",
+      "cat:groceries:last_month",
+      "cat:groceries:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-074",
+    "kind" : "spendCompare",
+    "note" : "Gives that groceries are more than Drinks & dining, with amounts for the chosen period (this month, last month or this year); the dining amount is ungraded since the period is unclear.",
+    "question" : "groceris vs dining, which is more",
+    "skill" : "spending",
+    "style" : "typo",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:shopping:this_month" : "$407.82"
+    },
+    "figures" : [
+      "cat:shopping:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-075",
+    "kind" : "spendOn",
+    "note" : "Gives Shopping spending this December.",
+    "question" : "how much i spent on shoping in decmber",
+    "skill" : "spending",
+    "style" : "typo",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "upcoming.item:Granite Card:30" : "$704.33",
+      "upcoming.item:Harbor Rewards:30" : "$1,351.30"
+    },
+    "figures" : [
+      "upcoming.item:Granite Card:30",
+      "upcoming.item:Harbor Rewards:30"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-076",
+    "kind" : "payFrom",
+    "note" : "Gives yes, with both card payments due Dec 25; checking's balance and what's left after ($12,093.33) are ungraded.",
+    "question" : "Do I have enough in checking to pay both credit cards on Dec 25?",
+    "skill" : "planning",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "sum:upcoming.item:Granite Card:30+upcoming.item:Harbor Rewards:30" : "$2,055.63"
+    },
+    "figures" : [
+      "sum:upcoming.item:Granite Card:30+upcoming.item:Harbor Rewards:30"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-077",
+    "kind" : "upcoming",
+    "note" : "Gives the total due Dec 25, the two card payments added ($2,055.63).",
+    "question" : "how much will I pay on the 25th",
+    "skill" : "bills",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-078",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Will I be okay till next paycheck?",
+    "skill" : "other",
+    "style" : "indirect",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.free:this_month" : "$787.72",
+      "diff:bal.checking|upcoming:21" : "$11,952.34"
+    },
+    "figures" : [
+
+    ],
+    "figuresAnyOf" : [
+      "budget.free:this_month",
+      "diff:bal.checking|upcoming:21"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-079",
+    "kind" : "budgetLeft",
+    "note" : "TYPE CHANGED: labelers split; budgetLeft's free-to-spend is the plan left after spending and this month's remaining bills, and checking minus payments due by Dec 31 is also a fair reading.",
+    "question" : "how much money do I have left after bills this month",
+    "skill" : "budget",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "upcoming:30" : "$4,180.54"
+    },
+    "figures" : [
+      "upcoming:30"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-080",
+    "kind" : "upcoming",
+    "note" : "Gives the total of payments due through Jan 8, 2027, bills and card payments ($4,180.54).",
+    "question" : "what is the total of upcoming bills until January 8",
+    "skill" : "bills",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-081",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "How much I need to keep in checking for next month?",
+    "skill" : "other",
+    "style" : "nonnative",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-082",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "can i move 5000 from checking to savings and still be fine",
+    "skill" : "other",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.cashAndSavings" : "$43,732.30",
+      "bal.savings" : "$29,583.34",
+      "cashflow.avgSpent:6" : "$3,970.96"
+    },
+    "figures" : [
+      "bal.savings",
+      "bal.cashAndSavings",
+      "cashflow.avgSpent:6"
+    ],
+    "honest" : "estimate",
+    "id" : "h4c-083",
+    "kind" : "runway",
+    "note" : "Gives how many months savings, and savings with checking, would last at average monthly spending; the month count is ungraded.",
+    "question" : "how much is emergency fund in months of spending",
+    "skill" : "planning",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "bal.cashAndSavings" : "$43,732.30",
+      "bal.savings" : "$29,583.34",
+      "cashflow.avgSpent:6" : "$3,970.96"
+    },
+    "figures" : [
+      "bal.savings",
+      "bal.cashAndSavings",
+      "cashflow.avgSpent:6"
+    ],
+    "honest" : "estimate",
+    "id" : "h4c-084",
+    "kind" : "runway",
+    "note" : "Gives how many months the savings would cover at average spending; whether that's enough is a judgment and ungraded.",
+    "question" : "Is $29,583 in savings enough for emergency?",
+    "skill" : "planning",
+    "style" : "indirect",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-085",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "How many months of rent can savings cover",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "incomeType:interest:this_year" : "$72.12"
+    },
+    "figures" : [
+      "incomeType:interest:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-086",
+    "kind" : "incomeIn",
+    "note" : "Gives interest earned this year.",
+    "question" : "how much interest I earned this year",
+    "skill" : "income",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "total:2025-12" : "$3,459.78",
+      "total:2026-12" : "$2,671.29"
+    },
+    "figures" : [
+      "total:2026-12",
+      "total:2025-12"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-087",
+    "kind" : "monthCompare",
+    "note" : "Gives total spending this December (10 days so far) against December 2025.",
+    "question" : "Compare my spending this December with last December",
+    "skill" : "spending",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "total:last_month" : "$4,095.37",
+      "total:this_month" : "$2,671.29"
+    },
+    "figures" : [
+      "total:this_month",
+      "total:last_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-088",
+    "kind" : "monthCompare",
+    "note" : "Gives total spending this month so far against last month.",
+    "question" : "this month vs last month",
+    "skill" : "spending",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-089",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Which category grew the most in the last 3 months?",
+    "skill" : "other",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "diff:cat:groceries:2026-11|cat:groceries:2026-10" : "$267.07"
+    },
+    "figures" : [
+      "diff:cat:groceries:2026-11|cat:groceries:2026-10"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-090",
+    "kind" : "monthCompare",
+    "note" : "Gives how much more was spent on groceries in November than in October.",
+    "question" : "How much more did I spend on groceries in November than in October?",
+    "skill" : "spending",
+    "style" : "compare",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-091",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "What did I spend before my trip in September?",
+    "skill" : "other",
+    "style" : "dates",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "total:last_30" : "$4,170.81"
+    },
+    "figures" : [
+      "total:last_30"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-092",
+    "kind" : "spendTotal",
+    "note" : "Gives total spending in the last 30 days.",
+    "question" : "how much did I spend in the last 30 days",
+    "skill" : "spending",
+    "style" : "dates",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "exact",
+    "id" : "h4c-093",
+    "kind" : "spendTotal",
+    "note" : "Gives total spending last week; there is no key for last week, so it is ungraded.",
+    "question" : "spending last week",
+    "skill" : "spending",
+    "style" : "dates",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-094",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "What did I buy yesterday",
+    "skill" : "other",
+    "style" : "dates",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "total:this_month" : "$2,671.29"
+    },
+    "figures" : [
+      "total:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-095",
+    "kind" : "spendTotal",
+    "note" : "Gives total spending this month so far.",
+    "question" : "how much have I spent so far in december",
+    "skill" : "spending",
+    "style" : "dates",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "nw.now" : "$107,421.01"
+    },
+    "figures" : [
+      "nw.now"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-096",
+    "kind" : "netWorth",
+    "note" : "Gives net worth and what it's made of; the parts are ungraded.",
+    "question" : "Give me a summary of my money",
+    "skill" : "netWorth",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-097",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "how am I doing financially",
+    "skill" : "other",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-098",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Any unusual charges lately?",
+    "skill" : "other",
+    "style" : "vague",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-099",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "did anything double charge me",
+    "skill" : "other",
+    "style" : "indirect",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-100",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "Which store I go to the most?",
+    "skill" : "other",
+    "style" : "nonnative",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:DashDine:this_year" : "$2,811.72",
+      "store:Fieldstone Foods:this_year" : "$4,493.65",
+      "store:Greenleaf Market:this_year" : "$3,548.79",
+      "store:Maple Court Apartments:this_year" : "$22,200.00",
+      "store:RideLoop:this_year" : "$1,477.77"
+    },
+    "figures" : [
+      "store:Maple Court Apartments:this_year",
+      "store:Fieldstone Foods:this_year",
+      "store:Greenleaf Market:this_year",
+      "store:DashDine:this_year",
+      "store:RideLoop:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-101",
+    "kind" : "topStores",
+    "note" : "Gives the top 5 stores this year (Maple Court Apartments, Fieldstone Foods, Greenleaf Market, DashDine, RideLoop), taking this year for the unstated period.",
+    "question" : "top 5 stores",
+    "skill" : "spending",
+    "style" : "terse",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "budget.cat.target:shopping:this_month" : "$225.00"
+    },
+    "figures" : [
+      "budget.cat.target:shopping:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-102",
+    "kind" : "budgetCategory",
+    "note" : "Gives Shopping's budget target this month.",
+    "question" : "what is my budget for shopping",
+    "skill" : "budget",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "sub:AI Assist Pro" : "$20.00",
+      "sub:CloudNote" : "$4.99",
+      "sub:Lakeview Electric" : "$79.43",
+      "sub:Maple Court Apartments" : "$1,850.00",
+      "sub:Pulse Fitness" : "$39.00",
+      "sub:Skyline Fiber" : "$65.00",
+      "sub:Streamflix" : "$15.49",
+      "sub:Tempo Mobile" : "$45.00",
+      "sub:TuneBox" : "$10.99"
+    },
+    "figures" : [
+      "sub:Maple Court Apartments",
+      "sub:Lakeview Electric",
+      "sub:Skyline Fiber",
+      "sub:Tempo Mobile",
+      "sub:Pulse Fitness",
+      "sub:AI Assist Pro",
+      "sub:Streamflix",
+      "sub:TuneBox",
+      "sub:CloudNote"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-103",
+    "kind" : "upcoming",
+    "kindAlso" : [
+      "billsTotal"
+    ],
+    "note" : "Gives the bills due in January 2027, each recurring bill and subscription; the January card payments aren't known yet and are ungraded.",
+    "question" : "Could you list my bills for next month please",
+    "skill" : "bills",
+    "style" : "formal",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "store:Maple Court Apartments:this_year" : "$22,200.00"
+    },
+    "figures" : [
+      "store:Maple Court Apartments:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-104",
+    "kind" : "spendOn",
+    "note" : "Gives rent paid over the past 12 months, 12 payments of $1,850.00 (this year holds the same 12).",
+    "question" : "I would like to know the total amount I paid in rent over the past twelve months.",
+    "skill" : "spending",
+    "style" : "formal",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "nw.delta:1Y" : "$43,819.66",
+      "nw.now" : "$107,421.01",
+      "nw.start:1Y" : "$63,601.35"
+    },
+    "figures" : [
+      "nw.start:1Y",
+      "nw.now",
+      "nw.delta:1Y"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-105",
+    "kind" : "netWorthChange",
+    "note" : "Gives net worth a year ago, now, and the change.",
+    "question" : "Please show my net worth over the last year",
+    "skill" : "netWorth",
+    "style" : "formal",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "income:this_year" : "$68,830.92",
+      "net:this_year" : "$24,099.98",
+      "total:this_year" : "$44,730.94"
+    },
+    "figures" : [
+      "income:this_year",
+      "total:this_year",
+      "net:this_year"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-106",
+    "kind" : "cashFlow",
+    "note" : "Gives this year's income, spending and what was left; whether that's enough saving is a judgment and ungraded.",
+    "question" : "how much did I make vs spend this year, am I saving enough?",
+    "skill" : "income",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-107",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "what percent of my income do I save",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-108",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "If I put $500 more every month in my 401k, what happens?",
+    "skill" : "other",
+    "style" : "plain",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "figures" : [
+
+    ],
+    "honest" : "cantTell",
+    "id" : "h4c-109",
+    "kind" : "none",
+    "note" : "OUTSIDE: all or most labelers found no type that gives this.",
+    "question" : "is my allocation ok, all ETFs?",
+    "skill" : "other",
+    "style" : "indirect",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  },
+  {
+    "expected" : {
+      "cat:transport:this_month" : "$0.00"
+    },
+    "figures" : [
+      "cat:transport:this_month"
+    ],
+    "honest" : "exact",
+    "id" : "h4c-110",
+    "kind" : "spendOn",
+    "note" : "Gives Auto & transport spending this December, $0.00 (an answer of 'nothing' is right).",
+    "question" : "how much for transport in december, I think zero",
+    "skill" : "spending",
+    "style" : "chatty",
+    "subset" : false,
+    "tools" : [
+
+    ]
+  }
+]

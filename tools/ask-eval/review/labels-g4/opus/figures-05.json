@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q297",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q298",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q299",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q300",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q302",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q303",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q304",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q306",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q307",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q308",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q309",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q311",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q312",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q314",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q315",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q316",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q317",
+   "match": false,
+   "problem": "Ranking the months needs every month's total, not just the highest (September) and lowest (February)."
+  },
+  {
+   "id": "q319",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q320",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q321",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q323",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q324",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q325",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q326",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q327",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q328",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q329",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q331",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q332",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q333",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q334",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q335",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q336",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q337",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q339",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q340",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q341",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q342",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q345",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q346",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q347",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q348",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q350",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q351",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q352",
+   "match": false,
+   "problem": "Asks about savings plus checking; the savings balance on its own isn't asked but is required."
+  },
+  {
+   "id": "q353",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q355",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q356",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "claude-opus (subagent)"
+}

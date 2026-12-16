@@ -1,0 +1,290 @@
+{
+ "verdicts": [
+  {
+   "id": "q595",
+   "verdict": "fix",
+   "why": "The type is right, but an average alone does not answer how steady the monthly pay was. The answer needs the month-by-month income over the last three full months as well.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "incomeAverage",
+    "also": [],
+    "figures": [
+     "avgIncome:3",
+     "income:2026-09",
+     "income:2026-10",
+     "income:2026-11"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q484",
+   "verdict": "fine",
+   "why": "It asks only for the next salary deposit date. Dates are ungraded, so no dollar figure is required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q542",
+   "verdict": "fine",
+   "why": "The paycheck amount is the only required figure. The date is required in the answer note but is not represented as a figure key.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q292",
+   "verdict": "fine",
+   "why": "It asks only for the next payday date. Dates are ungraded, so no figure is required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q445",
+   "verdict": "fix",
+   "why": "The question asks for the two named card balances, not the combined total owed. Requiring the total adds a figure the question did not ask for.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "cardDebt",
+    "also": [],
+    "figures": [
+     "acct:Granite Card",
+     "acct:Harbor Rewards"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q452",
+   "verdict": "fix",
+   "why": "The question asks only for current net worth. The account-type breakdown is extra for this wording.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "netWorth",
+    "also": [],
+    "figures": [
+     "nw.now"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q617",
+   "verdict": "fix",
+   "why": "“By how much” asks for the one-year change only. Start and current net worth are not required figures for this wording.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "netWorthChange",
+    "also": [],
+    "figures": [
+     "nw.delta:1Y"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q401",
+   "verdict": "fix",
+   "why": "The question asks for the three-month change, not the current net worth. Only the delta is required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "netWorthChange",
+    "also": [],
+    "figures": [
+     "nw.delta:3M"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q106",
+   "verdict": "fix",
+   "why": "The question asks for the net worth difference over the last week. The current net worth is not asked for.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "netWorthChange",
+    "also": [],
+    "figures": [
+     "nw.delta:1W"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q215",
+   "verdict": "fine",
+   "why": "budgetOver is the right type for categories over pace. The only over-pace category is shopping, and the label requires its target and spent figures; there is no separate category-projection figure key.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q296",
+   "verdict": "call",
+   "why": "The wording “for the rest of this month” could mean either the full-month projected total or only the additional spending expected from now through month end.",
+   "rule": "Should a request to forecast spending for the rest of this month be graded as the projected full-month total rather than the remaining additional spend?",
+   "fixWhen": "no",
+   "fix": {
+    "kind": "budgetProjection",
+    "also": [],
+    "figures": [
+     "diff:budget.projected:this_month|budget.spent:this_month"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q104",
+   "verdict": "fix",
+   "why": "The question asks which subscriptions are being paid, not their combined monthly total. Each subscription item is required for the list.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "subscriptions",
+    "also": [],
+    "figures": [
+     "sub:Pulse Fitness",
+     "sub:AI Assist Pro",
+     "sub:Streamflix",
+     "sub:TuneBox",
+     "sub:CloudNote"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q601",
+   "verdict": "fix",
+   "why": "The question asks for the count and the combined monthly and yearly costs, not the individual subscription charges. The count is ungraded, so only the two totals are required figures.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "subscriptions",
+    "also": [],
+    "figures": [
+     "subs.monthly",
+     "subs.yearly"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q239",
+   "verdict": "fine",
+   "why": "recurringOne is the right type for one named bill’s due date and amount. The amount is required, while the due date is ungraded.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q263",
+   "verdict": "fine",
+   "why": "Maple Court Apartments is keyed as a recurring bill, and the question asks for that one monthly amount. The label uses the correct recurringOne figure.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q566",
+   "verdict": "fine",
+   "why": "This compares two recurring bills. Requiring the rent and Lakeview Electric amounts is exactly what is needed to say which is greater.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q025",
+   "verdict": "fine",
+   "why": "It asks only for card payment due dates. Dates are ungraded, so no dollar figures are required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q337",
+   "verdict": "fix",
+   "why": "The question asks what remains after a $1,200 purchase. The required figures should be the post-purchase budget and checking amounts, not the starting balances.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "afford",
+    "also": [],
+    "figures": [
+     "diff:budget.free:this_month|amt:1200",
+     "diff:bal.checking|amt:1200"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q303",
+   "verdict": "fix",
+   "why": "This is a yes/no budget question, and “no” fully answers it. The checking balance is not requested, and no figure is required under the rules.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "afford",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q610",
+   "verdict": "fine",
+   "why": "The runway rule explicitly requires savings, savings plus checking, and average spending. The label follows that rule even though the wording mentions savings.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q352",
+   "verdict": "fine",
+   "why": "runway is the right type, and the standard runway answer includes savings, savings plus checking, and average spending. The label matches that rule.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q101",
+   "verdict": "fine",
+   "why": "This is a runway question. The reviewer’s runway rule requires both savings and cash-plus-savings along with average spending.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q482",
+   "verdict": "fine",
+   "why": "Rainy Day Savings is the savings balance, and the runway rule still requires savings, cash-plus-savings, and average spending. The label matches that rule.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q176",
+   "verdict": "fine",
+   "why": "“Savings runway” directly invokes the runway calculation. The required figures match the reviewer’s explicit runway rule.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q158",
+   "verdict": "fine",
+   "why": "payFrom is the right type for an account balance after paying a named bill. The figure correctly subtracts the Maple Court Apartments recurring charge from Everyday Checking.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  }
+ ],
+ "model": "gpt-5.5 (reasoning: high)"
+}

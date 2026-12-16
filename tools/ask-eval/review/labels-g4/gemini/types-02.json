@@ -1,0 +1,293 @@
+{
+ "labels": [
+  {
+   "id": "q097",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not have a feature to project interest costs over a year for carrying a balance."
+  },
+  {
+   "id": "q098",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "This asks for the spending on a single category (shopping) in a specific time period (October 2026)."
+  },
+  {
+   "id": "q099",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "The user is asking for a list of all their active subscriptions."
+  },
+  {
+   "id": "q100",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "This asks for total overall spending during the current month."
+  },
+  {
+   "id": "q101",
+   "kind": "runway",
+   "also": [],
+   "reason": "This asks how long savings would last without income, which matches the runway projection."
+  },
+  {
+   "id": "q102",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "This asks to compare overall spending in one specific month against another (August vs. July)."
+  },
+  {
+   "id": "q103",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "This asks to rank the months of the year by how much was spent, from highest to lowest."
+  },
+  {
+   "id": "q104",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "The user wants a list of the subscriptions they currently pay for."
+  },
+  {
+   "id": "q105",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "This asks for the amount of the next expected paycheck."
+  },
+  {
+   "id": "q106",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "This asks how much net worth has changed over a specific time span (the last week)."
+  },
+  {
+   "id": "q107",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "This asks for average monthly spending over the last 6 months."
+  },
+  {
+   "id": "q108",
+   "kind": "investments",
+   "also": [],
+   "reason": "This asks about the performance and change in investment accounts over the last month."
+  },
+  {
+   "id": "q109",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "This compares spending at two specific merchants side by side over the same period."
+  },
+  {
+   "id": "q110",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "This asks to list single transactions over a specific dollar amount ($500) during a period."
+  },
+  {
+   "id": "q111",
+   "kind": "none",
+   "also": [],
+   "reason": "The app can list subscriptions but does not provide subjective advice on which one to drop."
+  },
+  {
+   "id": "q112",
+   "kind": "balance",
+   "also": [],
+   "reason": "This asks for the current balance of one specific account (checking)."
+  },
+  {
+   "id": "q113",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "This asks about the budget status for one specific category (groceries)."
+  },
+  {
+   "id": "q114",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "This asks for the change in net worth over a specific period (this month)."
+  },
+  {
+   "id": "q115",
+   "kind": "afford",
+   "also": [],
+   "reason": "This asks what a hypothetical purchase of a specific amount would leave in the budget and checking account."
+  },
+  {
+   "id": "q116",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "This asks to see total spending broken down by individual categories for a given period."
+  },
+  {
+   "id": "q117",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "This asks for the average monthly income over recent months."
+  },
+  {
+   "id": "q118",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "This asks for the total amount owed on credit cards."
+  },
+  {
+   "id": "q119",
+   "kind": "runway",
+   "also": [],
+   "reason": "This asks how many months of living expenses the savings can cover, which is the runway."
+  },
+  {
+   "id": "q120",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "This asks to view spending split into categories for the month of November."
+  },
+  {
+   "id": "q121",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "This asks for the projected end-of-month spending at the current pace compared to the budget plan."
+  },
+  {
+   "id": "q122",
+   "kind": "none",
+   "also": [],
+   "reason": "The app can show where the money went, but it cannot analyze the subjective reasons 'why' spending was high."
+  },
+  {
+   "id": "q123",
+   "kind": "investments",
+   "also": [],
+   "reason": "This asks about the change in investment accounts over the last month."
+  },
+  {
+   "id": "q124",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not project long-term retirement balances for investment accounts."
+  },
+  {
+   "id": "q125",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "This asks for a comprehensive list of all accounts and their respective balances."
+  },
+  {
+   "id": "q126",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "This asks what the checking account balance will be after paying a specifically named bill."
+  },
+  {
+   "id": "q127",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "This asks to compare the balances of two types of accounts (savings vs checking) side by side."
+  },
+  {
+   "id": "q128",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "This asks for the average monthly income over recent months and how much it fluctuates."
+  },
+  {
+   "id": "q129",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "This compares spending between two specific merchants during the same period."
+  },
+  {
+   "id": "q130",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "This asks for total overall spending during the previous month."
+  },
+  {
+   "id": "q131",
+   "kind": "afford",
+   "also": [],
+   "reason": "This asks how a hypothetical purchase of a specific amount affects the budget and checking account balance."
+  },
+  {
+   "id": "q132",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "This asks for the spending amount on a single specific category (shopping) in a particular month."
+  },
+  {
+   "id": "q133",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "This asks for the number of transactions/purchases made in a single category."
+  },
+  {
+   "id": "q134",
+   "kind": "none",
+   "also": [],
+   "reason": "The app tracks current and historical net worth, but it does not forecast net worth into future years."
+  },
+  {
+   "id": "q135",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "This asks to see two specific account balances side by side and calculate the difference between them."
+  },
+  {
+   "id": "q136",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "This compares total income against total spending over the requested six-month period."
+  },
+  {
+   "id": "q137",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "This asks for spending at one particular merchant (Fieldstone Foods) during a given period."
+  },
+  {
+   "id": "q138",
+   "kind": "investments",
+   "also": [],
+   "reason": "This asks for the monetary change (gains or losses) in investment accounts over the last month."
+  },
+  {
+   "id": "q139",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "This asks for the highest (peak) and lowest (dip) net worth points during a specific span."
+  },
+  {
+   "id": "q140",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "This asks for the balances of all tracked accounts."
+  },
+  {
+   "id": "q141",
+   "kind": "none",
+   "also": [],
+   "reason": "The app can track and show transactions but does not have the ability to contact a bank to dispute a charge."
+  },
+  {
+   "id": "q142",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "This asks for a list of bills and card payments due in the coming days."
+  },
+  {
+   "id": "q143",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "This asks for average monthly spending on one specific category (groceries)."
+  },
+  {
+   "id": "q144",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "This compares the annual cost of two specific recurring bills side by side."
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

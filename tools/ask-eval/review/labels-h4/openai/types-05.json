@@ -1,0 +1,295 @@
+{
+ "labels": [
+  {
+   "id": "q241",
+   "kind": "none",
+   "also": [],
+   "reason": "No type provides stock allocation or percent of the portfolio in stocks."
+  },
+  {
+   "id": "q242",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "This asks for the cost of one named recurring bill, the phone bill."
+  },
+  {
+   "id": "q243",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "The amount available to put into the IRA is December's free-to-spend budget amount."
+  },
+  {
+   "id": "q244",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "This asks for spending at one store over a period."
+  },
+  {
+   "id": "q245",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "Cash flow compares income, spending, and what was left over for the year."
+  },
+  {
+   "id": "q246",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "This directly asks for current net worth."
+  },
+  {
+   "id": "q247",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "This asks how much recurring bills cost for a month."
+  },
+  {
+   "id": "q248",
+   "kind": "topStores",
+   "also": [],
+   "reason": "This asks for the highest-spending stores."
+  },
+  {
+   "id": "q249",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "Pulse Fitness is one named recurring subscription or bill."
+  },
+  {
+   "id": "q250",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "Saved since July is best answered by income minus spending over that span."
+  },
+  {
+   "id": "q251",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "Cash flow includes the average amount left over per month."
+  },
+  {
+   "id": "q252",
+   "kind": "none",
+   "also": [],
+   "reason": "No type compares credit card APRs."
+  },
+  {
+   "id": "q253",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "The next-paycheck type provides the expected paycheck amount."
+  },
+  {
+   "id": "q254",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "This asks for spending at one store over the last year."
+  },
+  {
+   "id": "q255",
+   "kind": "none",
+   "also": [],
+   "reason": "The investments type only gives investment change including contributions, not excluding them."
+  },
+  {
+   "id": "q256",
+   "kind": "none",
+   "also": [],
+   "reason": "No type checks for possible duplicate charges."
+  },
+  {
+   "id": "q257",
+   "kind": "none",
+   "also": [],
+   "reason": "No type identifies what a merchant is or explains its charges."
+  },
+  {
+   "id": "q258",
+   "kind": "none",
+   "also": [],
+   "reason": "No type projects future IRA value from added monthly contributions."
+  },
+  {
+   "id": "q259",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "Cash flow shows income versus spending and what was left over for the year."
+  },
+  {
+   "id": "q260",
+   "kind": "none",
+   "also": [],
+   "reason": "No type explains why a category is over target from the underlying transactions."
+  },
+  {
+   "id": "q261",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "This asks how net worth changed over the past year."
+  },
+  {
+   "id": "q262",
+   "kind": "none",
+   "also": [],
+   "reason": "No type calculates the average order amount at a merchant."
+  },
+  {
+   "id": "q263",
+   "kind": "none",
+   "also": [],
+   "reason": "No type calculates rent as a percentage of income."
+  },
+  {
+   "id": "q264",
+   "kind": "none",
+   "also": [],
+   "reason": "No type explains why net worth fell from its high."
+  },
+  {
+   "id": "q265",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "Saving last month is best answered by last month's income minus spending."
+  },
+  {
+   "id": "q266",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "This asks for total spending at one merchant."
+  },
+  {
+   "id": "q267",
+   "kind": "balance",
+   "also": [],
+   "reason": "This asks for the balance of the savings account."
+  },
+  {
+   "id": "q268",
+   "kind": "none",
+   "also": [],
+   "reason": "No type gives advice between paying cards and saving for a down payment."
+  },
+  {
+   "id": "q269",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "This asks for spending in one category this month."
+  },
+  {
+   "id": "q270",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "This asks what payments are due before a future date."
+  },
+  {
+   "id": "q271",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "This asks for November spending broken down by category."
+  },
+  {
+   "id": "q272",
+   "kind": "none",
+   "also": [],
+   "reason": "No type shows a category's spending trend over time or by month."
+  },
+  {
+   "id": "q273",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "This asks how much is left to spend in this month's budget."
+  },
+  {
+   "id": "q274",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "This asks for the total owed across both credit cards."
+  },
+  {
+   "id": "q275",
+   "kind": "none",
+   "also": [],
+   "reason": "No type calculates credit card interest being paid."
+  },
+  {
+   "id": "q276",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "Annual earnings can be answered as income received over the year."
+  },
+  {
+   "id": "q277",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "This asks for total spending at one merchant."
+  },
+  {
+   "id": "q278",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "This asks for the user's subscriptions."
+  },
+  {
+   "id": "q279",
+   "kind": "none",
+   "also": [],
+   "reason": "No type projects when savings will reach a target balance."
+  },
+  {
+   "id": "q280",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "This asks for spending split by category over a period."
+  },
+  {
+   "id": "q281",
+   "kind": "none",
+   "also": [],
+   "reason": "No type lists what items were bought from a merchant."
+  },
+  {
+   "id": "q282",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "This asks for spending in one category over the last three months."
+  },
+  {
+   "id": "q283",
+   "kind": "none",
+   "also": [],
+   "reason": "No type evaluates whether moving money between accounts is safe or advisable."
+  },
+  {
+   "id": "q284",
+   "kind": "none",
+   "also": [],
+   "reason": "No type provides category spending by month as a time series."
+  },
+  {
+   "id": "q285",
+   "kind": "subscriptions",
+   "also": [
+    "billsTotal"
+   ],
+   "reason": "This asks for the monthly total of subscriptions."
+  },
+  {
+   "id": "q286",
+   "kind": "none",
+   "also": [],
+   "reason": "No type answers a card's minimum payment amount."
+  },
+  {
+   "id": "q287",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "This asks for spending at one merchant."
+  },
+  {
+   "id": "q288",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "This asks for average monthly spending."
+  }
+ ],
+ "model": "gpt-5.5"
+}

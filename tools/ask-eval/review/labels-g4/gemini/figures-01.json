@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q056",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q057",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q058",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q059",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q060",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q061",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q062",
+   "match": false,
+   "problem": "The user didn't ask for the planned budget total."
+  },
+  {
+   "id": "q063",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q067",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q068",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q070",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q071",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q074",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q075",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q076",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q078",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q079",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q080",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q081",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q082",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q083",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q084",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q085",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q086",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q087",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q088",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q089",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q090",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q091",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q093",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q094",
+   "match": false,
+   "problem": "The user didn't ask for the amount spent so far."
+  },
+  {
+   "id": "q096",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q098",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q099",
+   "match": false,
+   "problem": "The user didn't ask for the yearly or monthly subscription totals."
+  },
+  {
+   "id": "q100",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q101",
+   "match": false,
+   "problem": "The user didn't ask for the combined cash and savings balance."
+  },
+  {
+   "id": "q102",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q103",
+   "match": false,
+   "problem": "The user asked to rank the months, which requires the totals for all months this year."
+  },
+  {
+   "id": "q104",
+   "match": false,
+   "problem": "The user didn't ask for the total monthly cost of subscriptions."
+  },
+  {
+   "id": "q105",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q106",
+   "match": false,
+   "problem": "The user didn't ask for the current net worth."
+  },
+  {
+   "id": "q107",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q108",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q109",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q110",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q112",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q113",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q114",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

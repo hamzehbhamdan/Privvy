@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q176",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q177",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q179",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q181",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q183",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q188",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q189",
+   "match": false,
+   "problem": "\"This year\" starts Jan 1, but the figure is the low over the past 12 months from Dec 10, 2025, which may fall in December 2025."
+  },
+  {
+   "id": "q190",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q191",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q192",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q194",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q195",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q197",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q199",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q200",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q201",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q202",
+   "match": false,
+   "problem": "\"In total\" means all recorded spending, but only this year is accepted, leaving out December 2025."
+  },
+  {
+   "id": "q203",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q205",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q206",
+   "match": false,
+   "problem": "The comparison needs the dining figure too; only groceries figures are listed."
+  },
+  {
+   "id": "q207",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q209",
+   "match": false,
+   "problem": "Savings alone and checking-plus-savings are alternatives; requiring both is too strict."
+  },
+  {
+   "id": "q211",
+   "match": false,
+   "problem": "The question is about savings alone; requiring checking-plus-savings as well is too strict."
+  },
+  {
+   "id": "q215",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q217",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q218",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q219",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q221",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q222",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q225",
+   "match": false,
+   "problem": "\"Past 12 months\" runs from Dec 11, 2025, but the figure starts Jan 1 and leaves out late December 2025 dining."
+  },
+  {
+   "id": "q226",
+   "match": false,
+   "problem": "Savings and checking-plus-savings are alternative ways to count the emergency fund; requiring both is too strict."
+  },
+  {
+   "id": "q228",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q230",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q231",
+   "match": false,
+   "problem": "Only VTI is listed; the bond holding (BND) the question compares it with is missing."
+  },
+  {
+   "id": "q233",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q234",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q238",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q239",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q242",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q243",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q244",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q245",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q246",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q247",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q248",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q249",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q250",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q251",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "claude-opus (subagent)"
+}

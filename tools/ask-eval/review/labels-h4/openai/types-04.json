@@ -1,0 +1,299 @@
+{
+ "labels": [
+  {
+   "id": "q193",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks for an explanation of why spending was high, which no type provides."
+  },
+  {
+   "id": "q194",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "It asks for the yearly cost of one recurring gym subscription."
+  },
+  {
+   "id": "q195",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "It asks where spending is going most, which is a category breakdown."
+  },
+  {
+   "id": "q196",
+   "kind": "recurringOne",
+   "also": [
+    "upcoming"
+   ],
+   "reason": "It asks when one recurring bill is next charged."
+  },
+  {
+   "id": "q197",
+   "kind": "investments",
+   "also": [],
+   "reason": "It asks for the status and performance of investments."
+  },
+  {
+   "id": "q198",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks for an itemized list of yesterday’s purchases, which no type provides."
+  },
+  {
+   "id": "q199",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for total spending at one store."
+  },
+  {
+   "id": "q200",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "It asks how much remains in one budget category for December."
+  },
+  {
+   "id": "q201",
+   "kind": "balance",
+   "also": [
+    "cardDebt"
+   ],
+   "reason": "It asks for the amount owed on one specific credit card account."
+  },
+  {
+   "id": "q202",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for total spending at one store."
+  },
+  {
+   "id": "q203",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "It asks which subscription has the highest cost."
+  },
+  {
+   "id": "q204",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks how much to reserve in checking for next month, which no type calculates."
+  },
+  {
+   "id": "q205",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "It asks how much remains in one budget category this month."
+  },
+  {
+   "id": "q206",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "It asks to compare spending between two categories."
+  },
+  {
+   "id": "q207",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "It asks which December categories are over budget."
+  },
+  {
+   "id": "q208",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks for a savings-goal projection, which no type supports."
+  },
+  {
+   "id": "q209",
+   "kind": "runway",
+   "also": [],
+   "reason": "It asks how long savings would last at normal spending."
+  },
+  {
+   "id": "q210",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks for advice on reducing spending, which no type provides."
+  },
+  {
+   "id": "q211",
+   "kind": "runway",
+   "also": [],
+   "reason": "It asks whether savings are enough for emergencies, which is best answered by months of expense runway."
+  },
+  {
+   "id": "q212",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks about 401k match adequacy, but match and contribution data are not recorded."
+  },
+  {
+   "id": "q213",
+   "kind": "afford",
+   "also": [],
+   "reason": "It asks whether an $800 purchase would fit this month’s budget."
+  },
+  {
+   "id": "q214",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "It asks for the date of the next expected paycheck."
+  },
+  {
+   "id": "q215",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "It asks the cost of one recurring bill."
+  },
+  {
+   "id": "q216",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks for a judgment about food spending, which no type directly answers."
+  },
+  {
+   "id": "q217",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "It asks for the annual cost of one subscription."
+  },
+  {
+   "id": "q218",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "It asks to compare ride spending with last month."
+  },
+  {
+   "id": "q219",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "It asks how much remains in the overall December budget."
+  },
+  {
+   "id": "q220",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks for the last electric bill amount, which no type specifically provides."
+  },
+  {
+   "id": "q221",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "It asks to compare grocery spending between November and October."
+  },
+  {
+   "id": "q222",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "It asks for total credit card debt."
+  },
+  {
+   "id": "q223",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks for interest savings from paying off a card, which no type calculates."
+  },
+  {
+   "id": "q224",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks why one month was more expensive, not just the spending difference."
+  },
+  {
+   "id": "q225",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for total spending in one category over a period."
+  },
+  {
+   "id": "q226",
+   "kind": "runway",
+   "also": [],
+   "reason": "It asks how many months of expenses the emergency fund covers."
+  },
+  {
+   "id": "q227",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks whether balances can cover all upcoming obligations, which no type combines."
+  },
+  {
+   "id": "q228",
+   "kind": "cardDebt",
+   "also": [
+    "allBalances"
+   ],
+   "reason": "It asks for credit card balances owed."
+  },
+  {
+   "id": "q229",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "It asks for a multi-month dining spending trend."
+  },
+  {
+   "id": "q230",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "It asks for the highest net worth over history."
+  },
+  {
+   "id": "q231",
+   "kind": "investments",
+   "also": [],
+   "reason": "It asks about investment holdings and allocation."
+  },
+  {
+   "id": "q232",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "It asks how many purchases were made at one merchant in November."
+  },
+  {
+   "id": "q233",
+   "kind": "topStores",
+   "also": [],
+   "reason": "It asks for the largest expense last month, best answered by top merchants."
+  },
+  {
+   "id": "q234",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for total spending on ride-type transport this year."
+  },
+  {
+   "id": "q235",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks for a judgment about food spending, which no type directly answers."
+  },
+  {
+   "id": "q236",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks for a broad financial summary across areas, which no single type provides."
+  },
+  {
+   "id": "q237",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "It asks for the overall current month budget status."
+  },
+  {
+   "id": "q238",
+   "kind": "balance",
+   "also": [],
+   "reason": "It asks for the balance of one investment account type."
+  },
+  {
+   "id": "q239",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "It asks for total spending over a period."
+  },
+  {
+   "id": "q240",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks what a category includes, which no type explains."
+  }
+ ],
+ "model": "gpt-5.5"
+}

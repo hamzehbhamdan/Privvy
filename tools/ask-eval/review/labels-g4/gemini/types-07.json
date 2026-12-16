@@ -1,0 +1,295 @@
+{
+ "labels": [
+  {
+   "id": "q337",
+   "kind": "afford",
+   "also": [],
+   "reason": "It specifically asks how a purchase of a certain dollar amount affects this month's budget and checking balance."
+  },
+  {
+   "id": "q338",
+   "kind": "none",
+   "also": [],
+   "reason": "The app provides financial data but does not offer personalized advice on what to cancel."
+  },
+  {
+   "id": "q339",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "It asks for the typical monthly cost of a single specific recurring bill (Lakeview Electric)."
+  },
+  {
+   "id": "q340",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "It requests the total income received, including interest, over a specific period (this year up to now)."
+  },
+  {
+   "id": "q341",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "It asks to identify which categories are currently running over pace for the month."
+  },
+  {
+   "id": "q342",
+   "kind": "topStores",
+   "also": [],
+   "reason": "It asks for the merchant or place where the most money was spent last month."
+  },
+  {
+   "id": "q343",
+   "kind": "none",
+   "also": [],
+   "reason": "The app can only provide information about subscriptions, not perform actions like canceling them."
+  },
+  {
+   "id": "q344",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "It asks for the exact number of transactions made at one specific store over a period."
+  },
+  {
+   "id": "q345",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "It requests a forecast of spending for the remainder of the month based on the current pace."
+  },
+  {
+   "id": "q346",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "It asks for the user's current overall net worth or total wealth figure."
+  },
+  {
+   "id": "q347",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "It asks for the resulting checking account balance after paying off a specific credit card."
+  },
+  {
+   "id": "q348",
+   "kind": "runway",
+   "also": [],
+   "reason": "It asks how long current funds will last at typical spending levels if income stops."
+  },
+  {
+   "id": "q349",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "It directly asks for the date of the next expected paycheck."
+  },
+  {
+   "id": "q350",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "It requests an overview of the balances for every account."
+  },
+  {
+   "id": "q351",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "It asks for the total overall spending amount for a specific period (this year)."
+  },
+  {
+   "id": "q352",
+   "kind": "runway",
+   "also": [],
+   "reason": "It specifically asks how many months of runway are left using savings and checking at average spending."
+  },
+  {
+   "id": "q353",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "It asks to compare a past month's total spending against that month's budget plan."
+  },
+  {
+   "id": "q354",
+   "kind": "none",
+   "also": [],
+   "reason": "The app lists purchases over a specific dollar amount but does not have a feature to find the single all-time largest purchase."
+  },
+  {
+   "id": "q355",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "It asks for the combined total cost of all recurring bills and subscriptions."
+  },
+  {
+   "id": "q356",
+   "kind": "investments",
+   "also": [
+    "balance"
+   ],
+   "reason": "It asks for the total amount held in investment accounts, which both the investments and balance types can provide."
+  },
+  {
+   "id": "q357",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for the total spending on one specific category (shopping) in a specific month (October)."
+  },
+  {
+   "id": "q358",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "It asks for the total amount owed across all credit cards."
+  },
+  {
+   "id": "q359",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for the total amount spent at one specific merchant (Parcel Hub) over the last 30 days."
+  },
+  {
+   "id": "q360",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "Asking why spending was high requires a category breakdown to show where the money went."
+  },
+  {
+   "id": "q361",
+   "kind": "runway",
+   "also": [],
+   "reason": "It asks how long current savings will last based on average spending."
+  },
+  {
+   "id": "q362",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "It asks for a comparison of net worth between two points in time (six months ago vs now)."
+  },
+  {
+   "id": "q363",
+   "kind": "balance",
+   "also": [],
+   "reason": "It asks for the balance of one specific account (the Granite Card)."
+  },
+  {
+   "id": "q364",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "It requests a projection of total spending by the end of December compared to the planned budget."
+  },
+  {
+   "id": "q365",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "It asks to rank the months of the year by highest and lowest spending."
+  },
+  {
+   "id": "q366",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "It asks for an itemized list of every subscription along with their individual costs."
+  },
+  {
+   "id": "q367",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "It asks for the user's current overall net worth right now."
+  },
+  {
+   "id": "q368",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "It asks for the total balance owed across credit cards (plastic)."
+  },
+  {
+   "id": "q369",
+   "kind": "topStores",
+   "also": [],
+   "reason": "It requests a list of the merchants with the highest spending for a specific month."
+  },
+  {
+   "id": "q370",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "It asks to compare spending in a specific category (groceries) across two different months."
+  },
+  {
+   "id": "q371",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "It asks for the total amount of income received during the previous month."
+  },
+  {
+   "id": "q372",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "It asks to compare grocery spending in August versus September."
+  },
+  {
+   "id": "q373",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "It asks for the average monthly spending at a specific merchant based on recent months."
+  },
+  {
+   "id": "q374",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "It asks for the total yearly cost of all subscriptions."
+  },
+  {
+   "id": "q375",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "It asks for the balance remaining in checking after making a payment to a specific credit card."
+  },
+  {
+   "id": "q376",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "It asks for the largest category of spending in the current month."
+  },
+  {
+   "id": "q377",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "It asks for the total number of individual transactions at a specific merchant during a period."
+  },
+  {
+   "id": "q378",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "It asks to compare the costs of two distinct recurring bills side by side."
+  },
+  {
+   "id": "q379",
+   "kind": "none",
+   "also": [],
+   "reason": "The app calculates the dollar amount left over each month, but not the savings rate as a percentage of income."
+  },
+  {
+   "id": "q380",
+   "kind": "none",
+   "also": [],
+   "reason": "The app can only analyze the user's own financial data, not compare it to average external benchmarks."
+  },
+  {
+   "id": "q381",
+   "kind": "topStores",
+   "also": [],
+   "reason": "It asks for the stores with the most spending during November."
+  },
+  {
+   "id": "q382",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "It asks to compare the balances of two specific accounts side by side and state the difference."
+  },
+  {
+   "id": "q383",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "It asks to compare spending across two categories (shopping and entertainment) during the same month."
+  },
+  {
+   "id": "q384",
+   "kind": "none",
+   "also": [],
+   "reason": "The app is strictly informational and cannot execute real-world money transfers."
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

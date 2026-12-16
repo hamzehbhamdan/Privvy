@@ -1,0 +1,293 @@
+{
+ "labels": [
+  {
+   "id": "q193",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "Asking for the lowest spending month in a year matches the monthRank type."
+  },
+  {
+   "id": "q194",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "Asking for every subscription and their totals perfectly matches the subscriptions type."
+  },
+  {
+   "id": "q195",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "Asking for the checking balance left after paying a specific credit card is answered by the payFrom type."
+  },
+  {
+   "id": "q196",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "Asking for the salary (income received) in a specific past month fits the incomeIn type."
+  },
+  {
+   "id": "q197",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "Asking for the average income over recent months matches the incomeAverage type."
+  },
+  {
+   "id": "q198",
+   "kind": "none",
+   "also": [],
+   "reason": "The app can only answer questions and does not execute actual payments."
+  },
+  {
+   "id": "q199",
+   "kind": "topStores",
+   "also": [],
+   "reason": "Asking for the top stores with the most spending in a period aligns with the topStores type."
+  },
+  {
+   "id": "q200",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "Asking for the total amount spent on all purchases in the current month matches the spendTotal type."
+  },
+  {
+   "id": "q201",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Asking what is due before a certain date corresponds to the upcoming type."
+  },
+  {
+   "id": "q202",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "Asking for the mean monthly spending over a period of time matches the spendAverage type."
+  },
+  {
+   "id": "q203",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "Asking how a specific category's spending did against its budget in a past month fits the budgetCategory type."
+  },
+  {
+   "id": "q204",
+   "kind": "balance",
+   "also": [],
+   "reason": "Asking for the balance of a specific named account (Rainy Day Savings) matches the balance type."
+  },
+  {
+   "id": "q205",
+   "kind": "balance",
+   "also": [],
+   "reason": "Asking for the amount owed on one specific card is answered by looking up its balance."
+  },
+  {
+   "id": "q206",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "Asking to compare the costs of two specific recurring bills side by side matches the recurringCompare type."
+  },
+  {
+   "id": "q207",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "Asking for the budget plan and usage for one specific category matches the budgetCategory type."
+  },
+  {
+   "id": "q208",
+   "kind": "none",
+   "also": [],
+   "reason": "The app tracks average spending per month, but not average daily spending."
+  },
+  {
+   "id": "q209",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "Asking for a list of all subscriptions and their yearly costs matches the subscriptions type."
+  },
+  {
+   "id": "q210",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "Asking which categories are on track to go over budget matches the budgetOver type."
+  },
+  {
+   "id": "q211",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "Asking for the highest and lowest net worth during a period matches the netWorthHigh type."
+  },
+  {
+   "id": "q212",
+   "kind": "none",
+   "also": [],
+   "reason": "The app's data only goes back 13 months, so it does not have data for January 2025."
+  },
+  {
+   "id": "q213",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not track or have data on the user's credit score."
+  },
+  {
+   "id": "q214",
+   "kind": "none",
+   "also": [],
+   "reason": "The app provides account summaries but does not offer financial advice on which stocks to buy."
+  },
+  {
+   "id": "q215",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "Asking which specific categories are projected to exceed their plan matches the budgetOver type."
+  },
+  {
+   "id": "q216",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "Asking specifically for credit card payment amounts and due dates is answered by the cardPayment type."
+  },
+  {
+   "id": "q217",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not project when a savings account balance will hit a specific target milestone."
+  },
+  {
+   "id": "q218",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "Asking for the lowest point of net worth over a given span matches the netWorthHigh type."
+  },
+  {
+   "id": "q219",
+   "kind": "balance",
+   "also": [],
+   "reason": "Asking simply for savings refers to the balance of the savings account."
+  },
+  {
+   "id": "q220",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "Asking if projected spending will finish under the total plan matches the budgetProjection type."
+  },
+  {
+   "id": "q221",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Asking for spending in one specific category (transport) in a given month matches the spendOn type."
+  },
+  {
+   "id": "q222",
+   "kind": "none",
+   "also": [],
+   "reason": "The app can project what is left after one bill (payFrom), but not the ending balances of all accounts after all bills."
+  },
+  {
+   "id": "q223",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "Asking for the best (highest) and worst (lowest) wealth (net worth) matches the netWorthHigh type."
+  },
+  {
+   "id": "q224",
+   "kind": "runway",
+   "also": [],
+   "reason": "Asking for 'runway' specifically refers to how many months savings will last, matching the runway type."
+  },
+  {
+   "id": "q225",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "Asking how many times a purchase was made at a specific store (Fieldstone Foods) matches the purchaseCount type."
+  },
+  {
+   "id": "q226",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "Asking for the total budget plan for the month matches the budgetLeft type."
+  },
+  {
+   "id": "q227",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "Asking for the peak (highest) level of net worth over a time span matches the netWorthHigh type."
+  },
+  {
+   "id": "q228",
+   "kind": "runway",
+   "also": [],
+   "reason": "Asking how long savings would last based on spending fits the runway type."
+  },
+  {
+   "id": "q229",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "Asking to identify the month with the highest spending aligns with the monthRank type."
+  },
+  {
+   "id": "q230",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "Asking where each of all accounts stands right now matches the allBalances type."
+  },
+  {
+   "id": "q231",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Asking for the amount spent at one particular store in a specific period matches the spendOn type."
+  },
+  {
+   "id": "q232",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "Asking for the biggest spending category in a specific month matches the spendByCategory type."
+  },
+  {
+   "id": "q233",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "Asking if a specific category (dining) is over budget or has space left matches the budgetCategory type."
+  },
+  {
+   "id": "q234",
+   "kind": "balance",
+   "also": [],
+   "reason": "Asking for the value of one specific investment account (Northpoint IRA) aligns with the balance type."
+  },
+  {
+   "id": "q235",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "Comparing spending in two specific categories (groceries vs dining) side by side matches the spendCompare type."
+  },
+  {
+   "id": "q236",
+   "kind": "none",
+   "also": [],
+   "reason": "The app can show how much was spent, but it cannot explain or analyze 'why' spending was high."
+  },
+  {
+   "id": "q237",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "Asking for a breakdown of spending by category for a specific month matches the spendByCategory type."
+  },
+  {
+   "id": "q238",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "Comparing total spending between two specific months (Nov vs Oct) matches the monthCompare type."
+  },
+  {
+   "id": "q239",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "Asking for the next due date and cost of one specific recurring bill matches the recurringOne type."
+  },
+  {
+   "id": "q240",
+   "kind": "afford",
+   "also": [],
+   "reason": "Asking if a specific dollar amount purchase can be afforded right now fits the afford type."
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

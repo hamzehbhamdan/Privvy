@@ -1,0 +1,295 @@
+{
+ "labels": [
+  {
+   "id": "q385",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "Cash flow shows income against spending and the net surplus or deficit in a period."
+  },
+  {
+   "id": "q386",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "Budget projection predicts if you will go over budget by the end of the month based on your current pace."
+  },
+  {
+   "id": "q387",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "Month compare compares spending between two specific months and shows the difference."
+  },
+  {
+   "id": "q388",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "Budget left shows the remaining budget available to spend for the current month."
+  },
+  {
+   "id": "q389",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "Budget projection shows where your spending will end up this month at the current pace."
+  },
+  {
+   "id": "q390",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "Purchase count provides the number of times you bought from a specific store in a period."
+  },
+  {
+   "id": "q391",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "Purchase count tracks the number of transactions at a given merchant over a specified period."
+  },
+  {
+   "id": "q392",
+   "kind": "none",
+   "also": [],
+   "reason": "The app tracks total income but does not have a feature to separate or isolate only the salary portion from interest."
+  },
+  {
+   "id": "q393",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Upcoming lists all scheduled bills and card payments due before a certain date."
+  },
+  {
+   "id": "q394",
+   "kind": "none",
+   "also": [],
+   "reason": "The app can show subscription costs, but it cannot evaluate whether a subscription is 'worth it' or advise on cancellations."
+  },
+  {
+   "id": "q395",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "Card payment provides the upcoming payment amounts and due dates for credit cards."
+  },
+  {
+   "id": "q396",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "Recurring compare contrasts the cost of two specific subscriptions or recurring bills side by side."
+  },
+  {
+   "id": "q397",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "Month rank identifies the months with the highest and lowest spending during the year."
+  },
+  {
+   "id": "q398",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "Card debt gives the total amount owed on credit cards, itemized for each card."
+  },
+  {
+   "id": "q399",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Spend on details the total amount spent at one specific store during a given period."
+  },
+  {
+   "id": "q400",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "Budget left provides the remaining amount you have planned and are free to spend this month."
+  },
+  {
+   "id": "q401",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "Net worth change calculates how much your total net worth went up or down over a specific time span."
+  },
+  {
+   "id": "q402",
+   "kind": "afford",
+   "also": [],
+   "reason": "Afford checks how a specific purchase amount would impact your checking account and remaining budget."
+  },
+  {
+   "id": "q403",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "Net worth shows your total wealth by taking into account all assets and subtracting debts."
+  },
+  {
+   "id": "q404",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "Budget over highlights the specific categories where you have exceeded your planned spending."
+  },
+  {
+   "id": "q405",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "Net worth change tracks the exact increase or decrease in your overall net worth over a given period."
+  },
+  {
+   "id": "q406",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "Budget left shows the remaining balance available to spend in this month's plan."
+  },
+  {
+   "id": "q407",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "Spend compare places spending at two different stores side by side for a specific period."
+  },
+  {
+   "id": "q408",
+   "kind": "balance",
+   "also": [],
+   "reason": "Balance returns the current amount of money held in a single specified account."
+  },
+  {
+   "id": "q409",
+   "kind": "none",
+   "also": [],
+   "reason": "The app tracks your personal spending but does not have data on other people's spending for comparison."
+  },
+  {
+   "id": "q410",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "Card debt gives the total combined balance owed across all your credit cards."
+  },
+  {
+   "id": "q411",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not project credit card balances months into the future based on current spending pace."
+  },
+  {
+   "id": "q412",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Upcoming lists bills and card payments that are due within the coming days."
+  },
+  {
+   "id": "q413",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not track or have access to your credit score."
+  },
+  {
+   "id": "q414",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "Month compare evaluates total spending in one month against another."
+  },
+  {
+   "id": "q415",
+   "kind": "none",
+   "also": [],
+   "reason": "The app records overall transactions but does not distinguish spending by different individuals like a spouse."
+  },
+  {
+   "id": "q416",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "Month rank lists and ranks the year's months by spending to find the most expensive one."
+  },
+  {
+   "id": "q417",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "Balance compare shows the balances of two specific accounts side by side and calculates the difference."
+  },
+  {
+   "id": "q418",
+   "kind": "subscriptions",
+   "also": [
+    "billsTotal"
+   ],
+   "reason": "Subscriptions lists every subscription and gives the monthly total, which billsTotal also provides."
+  },
+  {
+   "id": "q419",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Upcoming displays all scheduled payments, bills, and card dues in the near future."
+  },
+  {
+   "id": "q420",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "Net worth high reveals the peak and lowest values of your net worth over a specified time."
+  },
+  {
+   "id": "q421",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "All balances displays the current balance for every single connected account."
+  },
+  {
+   "id": "q422",
+   "kind": "topStores",
+   "also": [],
+   "reason": "Top stores lists the merchants where you spent the most money during a specified period."
+  },
+  {
+   "id": "q423",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "Cash flow reveals what money came in, what went out, and how much was saved or left over in a past month."
+  },
+  {
+   "id": "q424",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "Cash flow calculates the exact amount of money left over after all spending in a period."
+  },
+  {
+   "id": "q425",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "Bills total calculates the combined monthly cost of all recurring bills and subscriptions."
+  },
+  {
+   "id": "q426",
+   "kind": "none",
+   "also": [],
+   "reason": "The app tracks total income but cannot isolate or solely show interest earned."
+  },
+  {
+   "id": "q427",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "Purchase count calculates the exact number of times you shopped at a specific store."
+  },
+  {
+   "id": "q428",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "Spend compare measures spending in two different categories against each other in the same period."
+  },
+  {
+   "id": "q429",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Upcoming lists all obligations due before a certain date and includes total amounts."
+  },
+  {
+   "id": "q430",
+   "kind": "none",
+   "also": [],
+   "reason": "The app cannot show a month-by-month spending trend line for one specific merchant over several months."
+  },
+  {
+   "id": "q431",
+   "kind": "none",
+   "also": [],
+   "reason": "The app lumps all income together and does not have a query to show only interest earned."
+  },
+  {
+   "id": "q432",
+   "kind": "none",
+   "also": [],
+   "reason": "The app can point out over-budget categories, but it cannot explain the qualitative 'why' behind the spending."
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

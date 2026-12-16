@@ -1,0 +1,261 @@
+{
+ "labels": [
+  {
+   "id": "q289",
+   "kind": "balance",
+   "also": [],
+   "reason": "It asks for the current cash balance across depository accounts."
+  },
+  {
+   "id": "q290",
+   "kind": "investments",
+   "also": [],
+   "reason": "It asks whether investment value changed since last month."
+  },
+  {
+   "id": "q291",
+   "kind": "balance",
+   "also": [],
+   "reason": "It asks for the current balance of one savings account."
+  },
+  {
+   "id": "q292",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "It directly asks for current net worth."
+  },
+  {
+   "id": "q293",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "It asks for income received over a yearly period."
+  },
+  {
+   "id": "q294",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "It asks for average monthly spending."
+  },
+  {
+   "id": "q295",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for spending at one merchant."
+  },
+  {
+   "id": "q296",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for spending at one merchant."
+  },
+  {
+   "id": "q297",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "It asks whether November spending was over that month's budget."
+  },
+  {
+   "id": "q298",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for last month's spending in the dining category."
+  },
+  {
+   "id": "q299",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks for cancellation advice, not a supported factual bill answer."
+  },
+  {
+   "id": "q300",
+   "kind": "subscriptions",
+   "also": [
+    "billsTotal"
+   ],
+   "reason": "It asks for the total cost of subscriptions."
+  },
+  {
+   "id": "q301",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for spending at one store."
+  },
+  {
+   "id": "q302",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks whether the investment allocation is okay, which is advice the types do not cover."
+  },
+  {
+   "id": "q303",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks whether paying off a card is a good idea, which is advice not covered."
+  },
+  {
+   "id": "q304",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "It asks which bills are due before a date."
+  },
+  {
+   "id": "q305",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for spending at one merchant."
+  },
+  {
+   "id": "q306",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks for a future savings projection, which the types do not cover."
+  },
+  {
+   "id": "q307",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "It asks for the next upcoming bill due."
+  },
+  {
+   "id": "q308",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "It asks what checking would cover or have left after paying the card payments."
+  },
+  {
+   "id": "q309",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "It asks for total spending in November."
+  },
+  {
+   "id": "q310",
+   "kind": "none",
+   "also": [],
+   "reason": "Takeout and delivery is not a recorded category or single merchant in the supported types."
+  },
+  {
+   "id": "q311",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "It asks for income over a yearly period."
+  },
+  {
+   "id": "q312",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "It asks for one subscription's annual cost."
+  },
+  {
+   "id": "q313",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for December spending in one category."
+  },
+  {
+   "id": "q314",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "It asks for yearly income after spending, which is cash flow left over."
+  },
+  {
+   "id": "q315",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "It asks for average monthly spending."
+  },
+  {
+   "id": "q316",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "It asks whether dining spending is higher than an earlier period."
+  },
+  {
+   "id": "q317",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "It asks how much one subscription costs per year."
+  },
+  {
+   "id": "q318",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "It asks to compare grocery spending between two months."
+  },
+  {
+   "id": "q319",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "It asks for the usual cost of one recurring electric bill."
+  },
+  {
+   "id": "q320",
+   "kind": "none",
+   "also": [],
+   "reason": "Interest paid on a card is not one of the supported answer types."
+  },
+  {
+   "id": "q321",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "A money summary is best answered by current net worth and what it is made of."
+  },
+  {
+   "id": "q322",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks for an affordability judgment about rent versus income, which is not covered."
+  },
+  {
+   "id": "q323",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks for a future date to reach a savings goal, which is not covered."
+  },
+  {
+   "id": "q324",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "It asks which bills are due before a date."
+  },
+  {
+   "id": "q325",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "It asks for the budget for one category."
+  },
+  {
+   "id": "q326",
+   "kind": "none",
+   "also": [],
+   "reason": "Interest paid on credit cards is not a supported answer type."
+  },
+  {
+   "id": "q327",
+   "kind": "none",
+   "also": [],
+   "reason": "No type totals just two selected recurring bills together."
+  },
+  {
+   "id": "q328",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "It asks about an individual large purchase in December."
+  },
+  {
+   "id": "q329",
+   "kind": "subscriptions",
+   "also": [
+    "billsTotal"
+   ],
+   "reason": "It asks how much subscriptions cost each month."
+  },
+  {
+   "id": "q330",
+   "kind": "topStores",
+   "also": [],
+   "reason": "It asks for the merchants with the most spending this month."
+  }
+ ],
+ "model": "gpt-5.5"
+}

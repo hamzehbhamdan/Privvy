@@ -1,0 +1,293 @@
+{
+ "labels": [
+  {
+   "id": "q289",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "Shopping budget against spending in December."
+  },
+  {
+   "id": "q290",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "Every account's balance."
+  },
+  {
+   "id": "q291",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "Every account's balance."
+  },
+  {
+   "id": "q292",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "Date of the next paycheck."
+  },
+  {
+   "id": "q293",
+   "kind": "afford",
+   "also": [],
+   "reason": "Whether a $2,000 purchase fits now."
+  },
+  {
+   "id": "q294",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "Lowest net worth over the past year."
+  },
+  {
+   "id": "q295",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "Checking after paying a card."
+  },
+  {
+   "id": "q296",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "Projected month-end spending at current pace."
+  },
+  {
+   "id": "q297",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "Average left over per month over 6 months."
+  },
+  {
+   "id": "q298",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "What's left to spend in this month's budget."
+  },
+  {
+   "id": "q299",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "Card debt card by card."
+  },
+  {
+   "id": "q300",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "November spending against its budget."
+  },
+  {
+   "id": "q301",
+   "kind": "none",
+   "also": [],
+   "reason": "Transferring money is an action the app can't do."
+  },
+  {
+   "id": "q302",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "One bill's monthly and yearly cost."
+  },
+  {
+   "id": "q303",
+   "kind": "afford",
+   "also": [],
+   "reason": "What a $90 purchase leaves in December's budget."
+  },
+  {
+   "id": "q304",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "November spending against its budget."
+  },
+  {
+   "id": "q305",
+   "kind": "none",
+   "also": [],
+   "reason": "Forecasting when net worth hits a target isn't covered."
+  },
+  {
+   "id": "q306",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "Projected month-end spending against the plan."
+  },
+  {
+   "id": "q307",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "Average monthly spending over 6 months."
+  },
+  {
+   "id": "q308",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "October spending by category."
+  },
+  {
+   "id": "q309",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "Savings after paying a card."
+  },
+  {
+   "id": "q310",
+   "kind": "none",
+   "also": [],
+   "reason": "Future card balances aren't covered."
+  },
+  {
+   "id": "q311",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "Two categories compared in November."
+  },
+  {
+   "id": "q312",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "Projected December spending."
+  },
+  {
+   "id": "q313",
+   "kind": "none",
+   "also": [],
+   "reason": "Tax bill isn't covered."
+  },
+  {
+   "id": "q314",
+   "kind": "investments",
+   "also": [],
+   "reason": "Biggest holding."
+  },
+  {
+   "id": "q315",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "Dining this month against last month."
+  },
+  {
+   "id": "q316",
+   "kind": "balance",
+   "also": [],
+   "reason": "One investment account's balance."
+  },
+  {
+   "id": "q317",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "Months ranked by spending."
+  },
+  {
+   "id": "q318",
+   "kind": "none",
+   "also": [],
+   "reason": "Weekly spending breakdown isn't covered."
+  },
+  {
+   "id": "q319",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "Net worth with what it's made of."
+  },
+  {
+   "id": "q320",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "Categories over budget in November."
+  },
+  {
+   "id": "q321",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "Net worth change this week."
+  },
+  {
+   "id": "q322",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "Number of orders at one store in November."
+  },
+  {
+   "id": "q323",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "Last month's spending against its budget."
+  },
+  {
+   "id": "q324",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "Total spending in September."
+  },
+  {
+   "id": "q325",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "Dining budget against spending."
+  },
+  {
+   "id": "q326",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "Pay and interest received this year."
+  },
+  {
+   "id": "q327",
+   "kind": "investments",
+   "also": [],
+   "reason": "Investment total and change."
+  },
+  {
+   "id": "q328",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "Lists the subscriptions."
+  },
+  {
+   "id": "q329",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "Categories over budget now."
+  },
+  {
+   "id": "q330",
+   "kind": "none",
+   "also": [],
+   "reason": "Median purchase size isn't covered."
+  },
+  {
+   "id": "q331",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "Categories over budget."
+  },
+  {
+   "id": "q332",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "Card debt total and card by card."
+  },
+  {
+   "id": "q333",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "Income received this month."
+  },
+  {
+   "id": "q334",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "Two stores compared last month."
+  },
+  {
+   "id": "q335",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Bills due before Dec 20."
+  },
+  {
+   "id": "q336",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "Income minus spending in November."
+  }
+ ],
+ "model": "claude-opus (subagent)"
+}

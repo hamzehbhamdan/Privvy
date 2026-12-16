@@ -1,0 +1,92 @@
+{
+ "groups": [
+  {
+   "rule": "Should a merchant total with no time period mean this year's spending?",
+   "ids": [
+    "q266"
+   ]
+  },
+  {
+   "rule": "Should an unqualified biggest expense mean the biggest spending category only?",
+   "ids": [
+    "q129"
+   ]
+  },
+  {
+   "rule": "If there is no takeout or delivery category, should dining or a known delivery merchant be used?",
+   "ids": [
+    "q310"
+   ]
+  },
+  {
+   "rule": "Should credit card minimum payments count as card payment amounts?",
+   "ids": [
+    "q286",
+    "q029",
+    "q163"
+   ]
+  },
+  {
+   "rule": "When comparing merchants, should more expensive mean higher total spending?",
+   "ids": [
+    "q121"
+   ]
+  },
+  {
+   "rule": "Should stock allocation be inferred from holding names and percentages?",
+   "ids": [
+    "q241"
+   ]
+  },
+  {
+   "rule": "If savings interest is not split by account, should total interest income count as savings interest?",
+   "ids": [
+    "q057",
+    "q105"
+   ]
+  },
+  {
+   "rule": "If there is no food category, should food mean groceries plus dining?",
+   "ids": [
+    "q094"
+   ]
+  },
+  {
+   "rule": "Should biggest expense besides rent mean the next biggest merchant?",
+   "ids": [
+    "q001"
+   ]
+  },
+  {
+   "rule": "Should the subscription to cancel be the largest monthly subscription?",
+   "ids": [
+    "q154"
+   ]
+  },
+  {
+   "rule": "Should income after everything mean take-home income deposits?",
+   "ids": [
+    "q314"
+   ]
+  },
+  {
+   "rule": "For a named investment account with no time period, should the answer be its current balance?",
+   "ids": [
+    "q100"
+   ]
+  },
+  {
+   "rule": "For two recurring services, should spending be shown side by side instead of combined?",
+   "ids": [
+    "q327"
+   ]
+  },
+  {
+   "rule": "Can monthly recurring bills answer a request for bills in a future month without due dates?",
+   "ids": [
+    "q023"
+   ]
+  }
+ ],
+ "model": "gpt-5.5 (reasoning: high)"
+}

@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q175",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q176",
+   "match": false,
+   "problem": "The question specifically asks for savings runway, so it should not strictly require the combined checking and savings balance."
+  },
+  {
+   "id": "q177",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q179",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q180",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q182",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q183",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q185",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q187",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q188",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q189",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q190",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q191",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q192",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q193",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q194",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q195",
+   "match": false,
+   "problem": "Paying off a credit card implies paying the full current balance, not just the upcoming statement balance."
+  },
+  {
+   "id": "q196",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q197",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q199",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q200",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q201",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q202",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q203",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q204",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q205",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q206",
+   "match": false,
+   "problem": "Tempo Mobile and Skyline Fiber are regular bills, not subscriptions, so they should use the bill prefix instead of sub."
+  },
+  {
+   "id": "q207",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q209",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q210",
+   "match": false,
+   "problem": "Missing the projected figure for shopping to show what it is on track to hit at the current pace."
+  },
+  {
+   "id": "q211",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q215",
+   "match": false,
+   "problem": "Missing the projected spending figure to show it is on course to exceed the plan."
+  },
+  {
+   "id": "q216",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q218",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q219",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q220",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q221",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q223",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q224",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q226",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q227",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q228",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q229",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q230",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q232",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q233",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q234",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q235",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

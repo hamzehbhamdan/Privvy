@@ -1,0 +1,293 @@
+{
+ "labels": [
+  {
+   "id": "q529",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "Entertainment budget left this month."
+  },
+  {
+   "id": "q530",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "Categories over budget in November."
+  },
+  {
+   "id": "q531",
+   "kind": "topStores",
+   "also": [],
+   "reason": "Top store by spending last month with amount."
+  },
+  {
+   "id": "q532",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "Number of orders at one store in November."
+  },
+  {
+   "id": "q533",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "Categories over budget or pace."
+  },
+  {
+   "id": "q534",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "Average monthly income over 6 months and how it varies."
+  },
+  {
+   "id": "q535",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "Savings minus checking."
+  },
+  {
+   "id": "q536",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "Net worth change over 6 months."
+  },
+  {
+   "id": "q537",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "Average monthly income lately."
+  },
+  {
+   "id": "q538",
+   "kind": "none",
+   "also": [],
+   "reason": "Price per gallon isn't recorded."
+  },
+  {
+   "id": "q539",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "One subscription's yearly cost."
+  },
+  {
+   "id": "q540",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "Pay and interest received in November."
+  },
+  {
+   "id": "q541",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "Average left over per month."
+  },
+  {
+   "id": "q542",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "Amount and date of the next paycheck."
+  },
+  {
+   "id": "q543",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "Every account's balance."
+  },
+  {
+   "id": "q544",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "This month's spending by category."
+  },
+  {
+   "id": "q545",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "Net worth change over the past week."
+  },
+  {
+   "id": "q546",
+   "kind": "none",
+   "also": [],
+   "reason": "Bank fees aren't recorded."
+  },
+  {
+   "id": "q547",
+   "kind": "none",
+   "also": [],
+   "reason": "Payoff-or-save advice isn't covered."
+  },
+  {
+   "id": "q548",
+   "kind": "none",
+   "also": [],
+   "reason": "Future net worth forecast isn't covered."
+  },
+  {
+   "id": "q549",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "Budget used so far this month."
+  },
+  {
+   "id": "q550",
+   "kind": "investments",
+   "also": [],
+   "reason": "Investment total, change and biggest holding."
+  },
+  {
+   "id": "q551",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Spending at one store this year."
+  },
+  {
+   "id": "q552",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "What was left of income after spending last month."
+  },
+  {
+   "id": "q553",
+   "kind": "none",
+   "also": [],
+   "reason": "Forecasting next quarter's spending isn't covered."
+  },
+  {
+   "id": "q554",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "Lowest net worth over 6 months."
+  },
+  {
+   "id": "q555",
+   "kind": "runway",
+   "also": [],
+   "reason": "How long savings and checking would last."
+  },
+  {
+   "id": "q556",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "Card payment due dates and amounts."
+  },
+  {
+   "id": "q557",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "Two recurring bills compared."
+  },
+  {
+   "id": "q558",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "Average monthly spending at one store."
+  },
+  {
+   "id": "q559",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "Two balances and the difference."
+  },
+  {
+   "id": "q560",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "Last month's spending by category."
+  },
+  {
+   "id": "q561",
+   "kind": "none",
+   "also": [],
+   "reason": "Credit score isn't recorded."
+  },
+  {
+   "id": "q562",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "Granite Card payment due date and amount."
+  },
+  {
+   "id": "q563",
+   "kind": "none",
+   "also": [],
+   "reason": "Payoff advice isn't covered."
+  },
+  {
+   "id": "q564",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "Next paycheck date and amount."
+  },
+  {
+   "id": "q565",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Spending at one store last month."
+  },
+  {
+   "id": "q566",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "Two recurring bills compared."
+  },
+  {
+   "id": "q567",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "Two categories compared last month."
+  },
+  {
+   "id": "q568",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "Projected month-end spending."
+  },
+  {
+   "id": "q569",
+   "kind": "none",
+   "also": [],
+   "reason": "Taxes paid aren't recorded."
+  },
+  {
+   "id": "q570",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "Dining in November against October."
+  },
+  {
+   "id": "q571",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "Amount of the next paycheck."
+  },
+  {
+   "id": "q572",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "Monthly total of bills."
+  },
+  {
+   "id": "q573",
+   "kind": "none",
+   "also": [],
+   "reason": "Judging whether spending is too high isn't covered."
+  },
+  {
+   "id": "q574",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "October spending against September."
+  },
+  {
+   "id": "q575",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "Last month's spending by category."
+  },
+  {
+   "id": "q576",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "Monthly total of recurring charges."
+  }
+ ],
+ "model": "claude-opus (subagent)"
+}

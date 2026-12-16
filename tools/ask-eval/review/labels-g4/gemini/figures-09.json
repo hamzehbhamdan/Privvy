@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q531",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q533",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q534",
+   "match": false,
+   "problem": "To answer if the income varies, monthly income figures for the past six months are needed, not just the overall average."
+  },
+  {
+   "id": "q535",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q536",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q537",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q539",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q540",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q541",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q542",
+   "match": false,
+   "problem": "The figure provided only gives the amount of the next paycheck, but the question also asks for its date."
+  },
+  {
+   "id": "q543",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q544",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q545",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q549",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q550",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q551",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q552",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q554",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q556",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q557",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q559",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q560",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q562",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q564",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q565",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q566",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q567",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q568",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q570",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q571",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q572",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q574",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q575",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q576",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q577",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q578",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q579",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q581",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q582",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q583",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q585",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q586",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q587",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q588",
+   "match": false,
+   "problem": "To determine the best and worst month, net cash flow or leftover figures are needed rather than just total spending."
+  },
+  {
+   "id": "q589",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q590",
+   "match": false,
+   "problem": "The figure provided is for the rolling past year (1Y), but the question specifically asks for this calendar year (YTD)."
+  },
+  {
+   "id": "q592",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q593",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

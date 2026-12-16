@@ -1,0 +1,51 @@
+{
+ "verdicts": [
+  {
+   "id": "q195",
+   "verdict": "fine",
+   "why": "The reviewer rule for paying a card from an account uses the upcoming payment due, not the card's current balance. The label includes that payment and the checking balance after it.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q437",
+   "verdict": "fix",
+   "why": "The arithmetic with a named dollar amount does have a supported key using diff with amt. The remaining Rainy Day Savings balance should be required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "payFrom",
+    "also": [],
+    "figures": [
+     "diff:acct:Rainy Day Savings|amt:500"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q347",
+   "verdict": "fine",
+   "why": "For a named card paid from checking, the required figures are the upcoming payment due and checking minus that payment. The starting checking balance is not asked for.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q171",
+   "verdict": "call",
+   "why": "This can be read either as unsupported cancellation advice or as an objective request for the highest-cost subscription. The definitions do not settle how to treat that wording.",
+   "rule": "Should a question asking which subscription to drop “to save the most” be treated as asking for the highest-cost subscription rather than as unsupported advice?",
+   "fixWhen": "yes",
+   "fix": {
+    "kind": "subscriptions",
+    "also": [],
+    "figures": [
+     "sub:Pulse Fitness"
+    ],
+    "figuresAnyOf": []
+   }
+  }
+ ],
+ "model": "gpt-5.5 (reasoning: high)"
+}

@@ -1,0 +1,295 @@
+{
+ "labels": [
+  {
+   "id": "q577",
+   "kind": "afford",
+   "also": [],
+   "reason": "The user is asking if a purchase of a specific dollar amount would fit into their budget and checking balance."
+  },
+  {
+   "id": "q578",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "The user is asking for the monthly total of regular bills, kept separate from subscriptions."
+  },
+  {
+   "id": "q579",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "The user is asking for the biggest spending category during a specific past period."
+  },
+  {
+   "id": "q580",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "The user is asking for the due date of a specific recurring bill."
+  },
+  {
+   "id": "q581",
+   "kind": "runway",
+   "also": [],
+   "reason": "The user wants to know how many months their combined savings and checking will last at their current spending rate."
+  },
+  {
+   "id": "q582",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "The user is asking for their total assets minus liabilities, which is the definition of net worth."
+  },
+  {
+   "id": "q583",
+   "kind": "runway",
+   "also": [],
+   "reason": "The user is asking how long their checking and savings accounts combined will last."
+  },
+  {
+   "id": "q584",
+   "kind": "none",
+   "also": [],
+   "reason": "The user is asking to transfer money, which is an action not supported by any of the information retrieval question types."
+  },
+  {
+   "id": "q585",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "The user is asking for the total income received in a specific past month."
+  },
+  {
+   "id": "q586",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "The user is asking for the specific due date and amount for a credit card payment."
+  },
+  {
+   "id": "q587",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "The user is asking for individual purchases over a specific dollar threshold in a period."
+  },
+  {
+   "id": "q588",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "The user is asking for the highest and lowest spending months of the current year."
+  },
+  {
+   "id": "q589",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "The user is asking for the upcoming payment amount for a specific credit card."
+  },
+  {
+   "id": "q590",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "The user is asking for their lowest net worth reached over the span of this year."
+  },
+  {
+   "id": "q591",
+   "kind": "none",
+   "also": [],
+   "reason": "The user is asking 'why' spending was higher, which requires qualitative reasoning beyond the provided data types."
+  },
+  {
+   "id": "q592",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "The user is asking for the current month's budget plan, the amount spent to date, and what is left."
+  },
+  {
+   "id": "q593",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "The user is asking to compare spending at two specific stores side by side in the same period."
+  },
+  {
+   "id": "q594",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "The user is asking for the number of transactions made at a specific store this month."
+  },
+  {
+   "id": "q595",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "The user is asking how their monthly income varies over recent months."
+  },
+  {
+   "id": "q596",
+   "kind": "investments",
+   "also": [],
+   "reason": "The user is asking for the performance and change of their investments over the last month."
+  },
+  {
+   "id": "q597",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "The user is asking for a general status of their current budget, which matches tracking plan, spent, and left."
+  },
+  {
+   "id": "q598",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "The user is asking directly for their average monthly income."
+  },
+  {
+   "id": "q599",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "The user is asking for the total spending amount on a specific category during a specific month."
+  },
+  {
+   "id": "q600",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "The user is asking for bills and card payments coming due within a specific upcoming timeframe."
+  },
+  {
+   "id": "q601",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "The user is asking for a list of all subscriptions along with their monthly and yearly totals."
+  },
+  {
+   "id": "q602",
+   "kind": "none",
+   "also": [],
+   "reason": "The app calculates investment total value and dollar change, but does not provide return percentages for single accounts."
+  },
+  {
+   "id": "q603",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "The user is asking for the balance of every one of their accounts."
+  },
+  {
+   "id": "q604",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "The user is asking for the number of purchases within a specific category during a specific past month."
+  },
+  {
+   "id": "q605",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "The user is asking for the monthly cost of recurring bills separate from subscriptions."
+  },
+  {
+   "id": "q606",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "The user is asking to see the actual spending against the budget plan for a past month."
+  },
+  {
+   "id": "q607",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "The user is asking for the yearly cost of a single recurring subscription."
+  },
+  {
+   "id": "q608",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "The user is asking for the cost of one specific recurring bill."
+  },
+  {
+   "id": "q609",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "The user is asking for the number of times they made purchases at a specific store in a past month."
+  },
+  {
+   "id": "q610",
+   "kind": "runway",
+   "also": [],
+   "reason": "The user is asking how many months their savings would last at their average spending."
+  },
+  {
+   "id": "q611",
+   "kind": "topStores",
+   "also": [],
+   "reason": "The user is asking for the merchant where they had the most spending last month."
+  },
+  {
+   "id": "q612",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "The user is asking for their average total monthly spending."
+  },
+  {
+   "id": "q613",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "The user is asking for the amount of money left to spend in the current month's budget."
+  },
+  {
+   "id": "q614",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "The user is asking for their overall total spending across all categories in the current period."
+  },
+  {
+   "id": "q615",
+   "kind": "afford",
+   "also": [],
+   "reason": "The user is asking if a purchase of a specified dollar amount is viable given their current budget and checking balance."
+  },
+  {
+   "id": "q616",
+   "kind": "investments",
+   "also": [],
+   "reason": "The user is asking for their investment portfolio's worth, the monthly change, and the biggest holdings."
+  },
+  {
+   "id": "q617",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "The user is asking how much their net worth has gone up over a specific timeframe."
+  },
+  {
+   "id": "q618",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "The user is asking for the amount of income received so far in the current month."
+  },
+  {
+   "id": "q619",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "The user is asking for the total income received over the course of this year."
+  },
+  {
+   "id": "q620",
+   "kind": "none",
+   "also": [],
+   "reason": "The user is asking for item price comparisons between stores, which is not tracked by the app's standard spending data."
+  },
+  {
+   "id": "q621",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "The user is asking for the date and amount of their next expected paycheck."
+  },
+  {
+   "id": "q622",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "The user is asking for a list of single purchases over a specific dollar amount during a past month."
+  },
+  {
+   "id": "q623",
+   "kind": "cardPayment",
+   "also": [
+    "upcoming"
+   ],
+   "reason": "The user is asking for upcoming credit card payments, which matches 'cardPayment', and 'upcoming' also fully covers it by providing upcoming bills and card payments."
+  },
+  {
+   "id": "q624",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "The user is asking for their average monthly cash flow (what's left over after spending) over recent months."
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

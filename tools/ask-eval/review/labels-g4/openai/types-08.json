@@ -1,0 +1,293 @@
+{
+ "labels": [
+  {
+   "id": "q385",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "It asks for September income minus spending, i.e. surplus or deficit."
+  },
+  {
+   "id": "q386",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "It asks whether this month's spending is projected to go over budget."
+  },
+  {
+   "id": "q387",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "It asks to compare last month's spending with the month before."
+  },
+  {
+   "id": "q388",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "It asks how much remains in the current budget."
+  },
+  {
+   "id": "q389",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "It asks whether December spending is projected to exceed the budget at the current pace."
+  },
+  {
+   "id": "q390",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "It asks how many DashDine purchases occurred in November."
+  },
+  {
+   "id": "q391",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "It asks for the count of Greenleaf Market visits this month."
+  },
+  {
+   "id": "q392",
+   "kind": "none",
+   "also": [],
+   "reason": "No type returns income filtered to salary only for a past month."
+  },
+  {
+   "id": "q393",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "It asks for scheduled payments due before New Year's Eve."
+  },
+  {
+   "id": "q394",
+   "kind": "none",
+   "also": [],
+   "reason": "The types can show Streamflix cost but not judge whether it is worth keeping."
+  },
+  {
+   "id": "q395",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "It asks for the upcoming Harbor Rewards credit card payment this month."
+  },
+  {
+   "id": "q396",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "It compares two recurring subscription costs."
+  },
+  {
+   "id": "q397",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "It asks which month this year had the greatest spending and the amount."
+  },
+  {
+   "id": "q398",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "It asks for total credit card debt itemized by card."
+  },
+  {
+   "id": "q399",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks how much was spent at Fieldstone Foods in November."
+  },
+  {
+   "id": "q400",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "It asks how much budget room remains for the month."
+  },
+  {
+   "id": "q401",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "It asks for net worth change over a specified span."
+  },
+  {
+   "id": "q402",
+   "kind": "afford",
+   "also": [],
+   "reason": "It asks whether a $50 purchase is affordable this month."
+  },
+  {
+   "id": "q403",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "It asks for total wealth after debts, which is net worth."
+  },
+  {
+   "id": "q404",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "It asks which budget categories are beyond plan this month."
+  },
+  {
+   "id": "q405",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "It asks how net worth changed over the last six months."
+  },
+  {
+   "id": "q406",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "It asks what remains of the December budget."
+  },
+  {
+   "id": "q407",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "It compares spending at two merchants last month."
+  },
+  {
+   "id": "q408",
+   "kind": "balance",
+   "also": [],
+   "reason": "It asks for the balance of one investment account."
+  },
+  {
+   "id": "q409",
+   "kind": "none",
+   "also": [],
+   "reason": "The app has no external benchmark for comparing grocery spending with other people."
+  },
+  {
+   "id": "q410",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "It asks for the total balances owed on credit cards."
+  },
+  {
+   "id": "q411",
+   "kind": "none",
+   "also": [],
+   "reason": "No type forecasts a future credit card balance at current pace."
+  },
+  {
+   "id": "q412",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "It asks what bills or payments are due in the next three days."
+  },
+  {
+   "id": "q413",
+   "kind": "none",
+   "also": [],
+   "reason": "Credit score is not among the recorded data or supported answer types."
+  },
+  {
+   "id": "q414",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "It asks to compare last month's spending with the prior month."
+  },
+  {
+   "id": "q415",
+   "kind": "none",
+   "also": [],
+   "reason": "The data does not record spending by spouse."
+  },
+  {
+   "id": "q416",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "It asks which month this year had the highest spending."
+  },
+  {
+   "id": "q417",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "It asks to compare two account balances."
+  },
+  {
+   "id": "q418",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "It asks for the monthly total of subscriptions."
+  },
+  {
+   "id": "q419",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "It asks what payments are due over the next two weeks."
+  },
+  {
+   "id": "q420",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "It asks for the highest and lowest net worth over the past year."
+  },
+  {
+   "id": "q421",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "It asks to show all account balances."
+  },
+  {
+   "id": "q422",
+   "kind": "topStores",
+   "also": [],
+   "reason": "It asks for the top five merchants by spending in November."
+  },
+  {
+   "id": "q423",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "It asks whether income exceeded spending in October."
+  },
+  {
+   "id": "q424",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "It asks how much was left after spending last month."
+  },
+  {
+   "id": "q425",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "It asks for total monthly recurring obligations including subscriptions."
+  },
+  {
+   "id": "q426",
+   "kind": "none",
+   "also": [],
+   "reason": "No type returns interest income separately for a month."
+  },
+  {
+   "id": "q427",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "It asks for the count of Greenleaf Market visits last month."
+  },
+  {
+   "id": "q428",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "It asks to compare shopping and dining spending this month."
+  },
+  {
+   "id": "q429",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "It asks for everything due in the next seven days with a total."
+  },
+  {
+   "id": "q430",
+   "kind": "none",
+   "also": [],
+   "reason": "No type shows one merchant's spending month by month for six months."
+  },
+  {
+   "id": "q431",
+   "kind": "none",
+   "also": [],
+   "reason": "No type returns interest income separately for the year."
+  },
+  {
+   "id": "q432",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "It asks about the shopping category's budget status this month."
+  }
+ ],
+ "model": "gpt-5.5"
+}

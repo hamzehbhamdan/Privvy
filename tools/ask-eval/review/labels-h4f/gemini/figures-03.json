@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q253",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q254",
+   "match": false,
+   "problem": "The question asks for spending over the last year (12 months), but only this year's (YTD) spending is provided."
+  },
+  {
+   "id": "q259",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q261",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q265",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q266",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q267",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q269",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q270",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q271",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q273",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q274",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q276",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q277",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q278",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q280",
+   "match": false,
+   "problem": "The category breakdown for the last 30 days is missing the auto & transport category."
+  },
+  {
+   "id": "q285",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q287",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q288",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q289",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q290",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q291",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q292",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q293",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q294",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q295",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q296",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q297",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q298",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q300",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q301",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q304",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q305",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q308",
+   "match": false,
+   "problem": "Missing the checking account balance needed to determine if there is enough to pay both cards."
+  },
+  {
+   "id": "q309",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q310",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q311",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q312",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q313",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q314",
+   "match": false,
+   "problem": "The question asks for income after everything (net income), but only gross income is provided."
+  },
+  {
+   "id": "q315",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q316",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q317",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q318",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q321",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q324",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q325",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q328",
+   "match": false,
+   "problem": "The question asks for the biggest single purchase, but the provided key returns the total spending at a merchant."
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

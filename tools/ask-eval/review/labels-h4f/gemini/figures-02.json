@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q176",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q177",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q179",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q181",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q183",
+   "match": false,
+   "problem": "The question asks for a general breakdown of where money goes, but the required figures only include the household category."
+  },
+  {
+   "id": "q188",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q189",
+   "match": false,
+   "problem": "The question asks for the lowest net worth this year, but the required figure is for a one-year rolling period."
+  },
+  {
+   "id": "q190",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q191",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q192",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q194",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q195",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q197",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q199",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q200",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q201",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q202",
+   "match": false,
+   "problem": "The question asks for the total cost overall, but the required figure is restricted to spending this year."
+  },
+  {
+   "id": "q203",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q205",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q206",
+   "match": false,
+   "problem": "The question asks to compare groceries and dining, but the required figures only include groceries and omit dining."
+  },
+  {
+   "id": "q207",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q209",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q211",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q215",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q217",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q218",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q219",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q221",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q222",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q225",
+   "match": false,
+   "problem": "The question asks for spending over the past 12 months, but the required figure is restricted to this year."
+  },
+  {
+   "id": "q226",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q228",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q230",
+   "match": false,
+   "problem": "The question asks for the highest net worth ever, but the required figure is restricted to the past year."
+  },
+  {
+   "id": "q231",
+   "match": false,
+   "problem": "The question asks to compare VTI and bonds, but the required figure only includes the single largest holding and omits bonds."
+  },
+  {
+   "id": "q233",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q234",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q238",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q239",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q242",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q243",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q244",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q245",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q246",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q247",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q248",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q249",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q250",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q251",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

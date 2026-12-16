@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q001",
+   "match": false,
+   "problem": "Groceries, the biggest spending category besides rent, is an equally natural answer and isn't accepted."
+  },
+  {
+   "id": "q004",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q005",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q006",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q008",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q010",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q011",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q012",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q014",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q018",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q019",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q020",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q022",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q023",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q024",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q025",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q026",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q027",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q030",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q031",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q032",
+   "match": false,
+   "problem": "Spending for Nov 1-10, the other side of the comparison, is missing."
+  },
+  {
+   "id": "q034",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q035",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q037",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q038",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q039",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q040",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q041",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q043",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q045",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q048",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q050",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q053",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q054",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q055",
+   "match": false,
+   "problem": "\"This year\" is Jan 1 to Dec 10, but the figure is the change over the past 12 months from Dec 10, 2025."
+  },
+  {
+   "id": "q058",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q061",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q062",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q063",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q067",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q069",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q070",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q072",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q077",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q078",
+   "match": false,
+   "problem": "\"Past year\" is the last 12 months, but the figure starts Jan 1 and leaves out late December 2025."
+  },
+  {
+   "id": "q081",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q083",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q084",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "claude-opus (subagent)"
+}

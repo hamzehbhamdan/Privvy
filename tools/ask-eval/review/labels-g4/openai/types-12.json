@@ -1,0 +1,293 @@
+{
+ "labels": [
+  {
+   "id": "q577",
+   "kind": "afford",
+   "also": [],
+   "reason": "It asks whether a specific dollar purchase fits this month's budget and checking balance."
+  },
+  {
+   "id": "q578",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "It asks for the monthly total of regular bills excluding subscriptions."
+  },
+  {
+   "id": "q579",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "It asks for the biggest spending category last month."
+  },
+  {
+   "id": "q580",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "It asks when one named recurring bill is next due."
+  },
+  {
+   "id": "q581",
+   "kind": "runway",
+   "also": [],
+   "reason": "It asks how long checking plus savings would last at current spending levels."
+  },
+  {
+   "id": "q582",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "It asks for assets minus debts, which is net worth."
+  },
+  {
+   "id": "q583",
+   "kind": "runway",
+   "also": [],
+   "reason": "It asks how many months savings plus checking would cover expenses."
+  },
+  {
+   "id": "q584",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks to perform a transfer, which none of the answer types can do."
+  },
+  {
+   "id": "q585",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "It asks how much income came in during October."
+  },
+  {
+   "id": "q586",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "It asks for the due date and amount of a specific credit card payment."
+  },
+  {
+   "id": "q587",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "It asks for single purchases over a dollar amount this month."
+  },
+  {
+   "id": "q588",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "It asks for the best and worst months of the year by spending."
+  },
+  {
+   "id": "q589",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "It asks for the upcoming payment amount on a credit card."
+  },
+  {
+   "id": "q590",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "It asks for the lowest net worth during a span."
+  },
+  {
+   "id": "q591",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks for an explanation of why September was higher than other months, which no type fully provides."
+  },
+  {
+   "id": "q592",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "It asks for December's budget plan, spending so far, and amount left."
+  },
+  {
+   "id": "q593",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "It asks to compare spending at two merchants in the same period."
+  },
+  {
+   "id": "q594",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "It asks how many purchases or visits occurred at one merchant this month."
+  },
+  {
+   "id": "q595",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "It asks about average monthly income and how it varies over recent months."
+  },
+  {
+   "id": "q596",
+   "kind": "investments",
+   "also": [],
+   "reason": "It asks how the investment portfolio is doing."
+  },
+  {
+   "id": "q597",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "It asks for current budget status, including plan, spending, and remaining room."
+  },
+  {
+   "id": "q598",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "It asks for average monthly income."
+  },
+  {
+   "id": "q599",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for spending in one category during November."
+  },
+  {
+   "id": "q600",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "It asks what bills and payments are due in the next 30 days."
+  },
+  {
+   "id": "q601",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "It asks for subscription count and their total monthly and yearly cost."
+  },
+  {
+   "id": "q602",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks for a 401(k) return percentage, which the available types and data do not provide."
+  },
+  {
+   "id": "q603",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "It asks for the balance of every account."
+  },
+  {
+   "id": "q604",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "It asks how many purchases were made in one category during a period."
+  },
+  {
+   "id": "q605",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "It asks for the monthly total of bills excluding subscriptions."
+  },
+  {
+   "id": "q606",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "It asks for last month's actual spending against its budget plan."
+  },
+  {
+   "id": "q607",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "It asks for the yearly cost of one recurring subscription."
+  },
+  {
+   "id": "q608",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "It asks for the cost of one named recurring bill."
+  },
+  {
+   "id": "q609",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "It asks for the number of purchases at one merchant last month."
+  },
+  {
+   "id": "q610",
+   "kind": "runway",
+   "also": [],
+   "reason": "It asks how many months savings could cover expenses."
+  },
+  {
+   "id": "q611",
+   "kind": "topStores",
+   "also": [],
+   "reason": "It asks which merchant had the most spending last month."
+  },
+  {
+   "id": "q612",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "It asks for typical monthly spending."
+  },
+  {
+   "id": "q613",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "It asks how much is left in the December budget."
+  },
+  {
+   "id": "q614",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "It asks for total spending across all categories since December 1."
+  },
+  {
+   "id": "q615",
+   "kind": "afford",
+   "also": [],
+   "reason": "It asks whether a specific purchase amount is feasible given the budget and checking balance."
+  },
+  {
+   "id": "q616",
+   "kind": "investments",
+   "also": [],
+   "reason": "It asks for portfolio value, monthly change, and largest holding."
+  },
+  {
+   "id": "q617",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "It asks how much net worth changed over the past year."
+  },
+  {
+   "id": "q618",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "It asks whether and how much income came in during December so far."
+  },
+  {
+   "id": "q619",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "It asks for income received during this year."
+  },
+  {
+   "id": "q620",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks which store is cheaper for the same groceries, which requires item price comparison not covered by the types."
+  },
+  {
+   "id": "q621",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "It asks for the date and amount of the next expected paycheck."
+  },
+  {
+   "id": "q622",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "It asks for single purchases over a dollar amount during November."
+  },
+  {
+   "id": "q623",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "It asks for upcoming credit card payment amounts and due dates."
+  },
+  {
+   "id": "q624",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "It asks for the average amount left after spending over recent months."
+  }
+ ],
+ "model": "gpt-5.5"
+}

@@ -1,0 +1,293 @@
+{
+ "labels": [
+  {
+   "id": "q481",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "The billsTotal type separates the cost of recurring bills from subscriptions, giving the total for non-subscription bills."
+  },
+  {
+   "id": "q482",
+   "kind": "runway",
+   "also": [],
+   "reason": "The runway type calculates how many months a specific savings account would last based on average monthly spending."
+  },
+  {
+   "id": "q483",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "The budgetOver type identifies which specific budget categories were over budget in a past month."
+  },
+  {
+   "id": "q484",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "The nextPaycheck type provides the exact date and amount of the next expected salary deposit."
+  },
+  {
+   "id": "q485",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "The budgetPastMonth type reviews spending against the overall budget plan for a specific past month like November."
+  },
+  {
+   "id": "q486",
+   "kind": "investments",
+   "also": [],
+   "reason": "The investments type shows the change in value for investment accounts over the last month."
+  },
+  {
+   "id": "q487",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "The balanceCompare type puts two specific account balances side by side to show which one is bigger."
+  },
+  {
+   "id": "q488",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "The spendAverage type provides average monthly overall spending across recent months."
+  },
+  {
+   "id": "q489",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "The spendByCategory type identifies the biggest category where money was spent in a particular month."
+  },
+  {
+   "id": "q490",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "The upcoming type lists all bills and card payments due in the coming days."
+  },
+  {
+   "id": "q491",
+   "kind": "balance",
+   "also": [],
+   "reason": "The balance type gives the current total held in a specific account, like a 401(k)."
+  },
+  {
+   "id": "q492",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "The recurringOne type gives the next due date and monthly amount for a single specified bill."
+  },
+  {
+   "id": "q493",
+   "kind": "afford",
+   "also": [],
+   "reason": "The afford type calculates if your current budget and checking account balance can handle a specific dollar purchase."
+  },
+  {
+   "id": "q494",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "The cardPayment type shows upcoming credit card payment amounts and their respective due dates."
+  },
+  {
+   "id": "q495",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "The balanceCompare type directly compares two specific balances, calculating the difference between what's owed on both cards."
+  },
+  {
+   "id": "q496",
+   "kind": "topStores",
+   "also": [],
+   "reason": "The topStores type ranks and provides the specific places or merchants with the most spending in a given month."
+  },
+  {
+   "id": "q497",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "The netWorthChange type shows exactly how much net worth has gone up or down over a specified timespan."
+  },
+  {
+   "id": "q498",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "The billsTotal type gives the total cost of all monthly recurring bills and subscriptions."
+  },
+  {
+   "id": "q499",
+   "kind": "investments",
+   "also": [],
+   "reason": "The investments type details the biggest holdings or funds within your investment accounts and their value."
+  },
+  {
+   "id": "q500",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "The budgetPastMonth type answers how well past spending stuck to the budget plan for a previous month."
+  },
+  {
+   "id": "q501",
+   "kind": "none",
+   "also": [],
+   "reason": "The app tracks historical transactions and balances, but does not have data on specific account interest rates or earnings per account."
+  },
+  {
+   "id": "q502",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "The balanceCompare type contrasts two balances and explicitly calculates the difference between them."
+  },
+  {
+   "id": "q503",
+   "kind": "afford",
+   "also": [],
+   "reason": "The afford type evaluates what would be left in this month's budget and checking after a specific dollar purchase."
+  },
+  {
+   "id": "q504",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "The balanceCompare type is designed to compare two accounts side by side and give the exact numerical difference."
+  },
+  {
+   "id": "q505",
+   "kind": "none",
+   "also": [],
+   "reason": "The question is too vague and does not specify whether it is asking for the average of spending, income, net worth, or bills."
+  },
+  {
+   "id": "q506",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "The balanceCompare type provides the direct mathematical difference between two named account balances."
+  },
+  {
+   "id": "q507",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "The recurringCompare type evaluates two recurring bills or subscriptions side by side to show which costs more."
+  },
+  {
+   "id": "q508",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "The recurringCompare type looks at two specific bills side by side to see which one has the higher monthly cost."
+  },
+  {
+   "id": "q509",
+   "kind": "runway",
+   "also": [],
+   "reason": "The runway type determines how many months your savings would last if you had to live solely on them at average spending."
+  },
+  {
+   "id": "q510",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "The nextPaycheck type provides the exact expected date and amount of upcoming salary income."
+  },
+  {
+   "id": "q511",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "The subscriptions type lists every active subscription and totals their costs on both a monthly and yearly basis."
+  },
+  {
+   "id": "q512",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "The netWorth type provides the current total net worth and breaks down the assets and liabilities making it up."
+  },
+  {
+   "id": "q513",
+   "kind": "none",
+   "also": [],
+   "reason": "The app can only project spending for the current month (budgetProjection), not for future months like January 2027."
+  },
+  {
+   "id": "q514",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "The recurringCompare type compares the costs of two named subscriptions side by side."
+  },
+  {
+   "id": "q515",
+   "kind": "none",
+   "also": [],
+   "reason": "The question asks for a subjective personal judgment rather than a specific factual data point covered by the types."
+  },
+  {
+   "id": "q516",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "The cashFlow type calculates total income against total spending for a period, showing what was left."
+  },
+  {
+   "id": "q517",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "The payFrom type calculates what balance would remain in an account after paying a specific named bill."
+  },
+  {
+   "id": "q518",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "The spendAverage type calculates the average monthly spending specifically isolated to a single category like dining."
+  },
+  {
+   "id": "q519",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "The spendOn type calculates the total amount spent at one specific store or merchant within a time period."
+  },
+  {
+   "id": "q520",
+   "kind": "balance",
+   "also": [],
+   "reason": "The balance type fetches the current balance for a single named account."
+  },
+  {
+   "id": "q521",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "The netWorth type gives the overall current net worth, which answers how wealthy someone is based on their data."
+  },
+  {
+   "id": "q522",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "The recurringOne type isolates one subscription and provides its cost over both a month and a full year."
+  },
+  {
+   "id": "q523",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "The spendTotal type provides the total overall spending for a specific given time period across all categories."
+  },
+  {
+   "id": "q524",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "The spendTotal type sums up all spending across all categories for a requested month."
+  },
+  {
+   "id": "q525",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "The monthRank type explicitly ranks the months of the year by total spending from highest to lowest."
+  },
+  {
+   "id": "q526",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "The subscriptions type provides a full list of all active subscription services and their totals."
+  },
+  {
+   "id": "q527",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "The incomeAverage type computes average monthly income and reveals how income varies over recent months."
+  },
+  {
+   "id": "q528",
+   "kind": "none",
+   "also": [],
+   "reason": "The app's types are only for answering questions with data, not for taking actions like cancelling subscriptions."
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

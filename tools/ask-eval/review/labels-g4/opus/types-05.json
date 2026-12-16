@@ -1,0 +1,293 @@
+{
+ "labels": [
+  {
+   "id": "q241",
+   "kind": "none",
+   "also": [],
+   "reason": "Tax liability isn't covered."
+  },
+  {
+   "id": "q242",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "Amount of the next paycheck."
+  },
+  {
+   "id": "q243",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "Income against spending over 6 months."
+  },
+  {
+   "id": "q244",
+   "kind": "none",
+   "also": [],
+   "reason": "The data only goes back to December 2025, so 2024 isn't recorded."
+  },
+  {
+   "id": "q245",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "Checking after paying rent."
+  },
+  {
+   "id": "q246",
+   "kind": "none",
+   "also": [],
+   "reason": "Card interest charges aren't recorded."
+  },
+  {
+   "id": "q247",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "Categories over budget or pace in December."
+  },
+  {
+   "id": "q248",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Spending at one store in November."
+  },
+  {
+   "id": "q249",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "Assets minus debts is net worth."
+  },
+  {
+   "id": "q250",
+   "kind": "none",
+   "also": [],
+   "reason": "Judging whether rent is too expensive isn't covered."
+  },
+  {
+   "id": "q251",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Bills due in the next 7 days with total."
+  },
+  {
+   "id": "q252",
+   "kind": "none",
+   "also": [],
+   "reason": "Currency exchange isn't covered."
+  },
+  {
+   "id": "q253",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "Dining budget against spending in November."
+  },
+  {
+   "id": "q254",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "Biggest category in October."
+  },
+  {
+   "id": "q255",
+   "kind": "none",
+   "also": [],
+   "reason": "Physical cash in a wallet isn't recorded."
+  },
+  {
+   "id": "q256",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "Monthly recurring costs, bills and subscriptions apart."
+  },
+  {
+   "id": "q257",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "One subscription's yearly cost."
+  },
+  {
+   "id": "q258",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "Categories over budget in November."
+  },
+  {
+   "id": "q259",
+   "kind": "none",
+   "also": [],
+   "reason": "A partner's spending isn't recorded."
+  },
+  {
+   "id": "q260",
+   "kind": "none",
+   "also": [],
+   "reason": "Comparison with other people isn't covered."
+  },
+  {
+   "id": "q261",
+   "kind": "balance",
+   "also": [],
+   "reason": "Checking balance."
+  },
+  {
+   "id": "q262",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "Total spending over the last 30 days."
+  },
+  {
+   "id": "q263",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "Monthly cost of the rent bill."
+  },
+  {
+   "id": "q264",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "Highest net worth last month."
+  },
+  {
+   "id": "q265",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "Lists the subscriptions."
+  },
+  {
+   "id": "q266",
+   "kind": "none",
+   "also": [],
+   "reason": "Advice on cutting back isn't covered."
+  },
+  {
+   "id": "q267",
+   "kind": "topStores",
+   "also": [],
+   "reason": "Top three stores last month."
+  },
+  {
+   "id": "q268",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "Highest and lowest net worth over the past year."
+  },
+  {
+   "id": "q269",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "One subscription's yearly cost and next charge."
+  },
+  {
+   "id": "q270",
+   "kind": "none",
+   "also": [],
+   "reason": "Creating a budget is an action the app can't do."
+  },
+  {
+   "id": "q271",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "Purchases over $250 this year."
+  },
+  {
+   "id": "q272",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "Two categories compared in October 2026."
+  },
+  {
+   "id": "q273",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "Total owed on credit cards."
+  },
+  {
+   "id": "q274",
+   "kind": "none",
+   "also": [],
+   "reason": "Cancelling a subscription is an action the app can't do."
+  },
+  {
+   "id": "q275",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "Every account's balance."
+  },
+  {
+   "id": "q276",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "Income received last month."
+  },
+  {
+   "id": "q277",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "Every account's balance."
+  },
+  {
+   "id": "q278",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "Net worth change over the year, from what to what."
+  },
+  {
+   "id": "q279",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "Average monthly income over 6 months and how it varies."
+  },
+  {
+   "id": "q280",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "Card debt by card and total."
+  },
+  {
+   "id": "q281",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "This month's budget and spending so far."
+  },
+  {
+   "id": "q282",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "Purchases over $500 last month."
+  },
+  {
+   "id": "q283",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "Monthly bills and subscriptions apart."
+  },
+  {
+   "id": "q284",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "Purchases over $1,000 this year."
+  },
+  {
+   "id": "q285",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "November 2026 spending against its budget."
+  },
+  {
+   "id": "q286",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "Two card balances and the difference."
+  },
+  {
+   "id": "q287",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "What's left in this month's budget."
+  },
+  {
+   "id": "q288",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "Last month's budget against actual spending."
+  }
+ ],
+ "model": "claude-opus (subagent)"
+}

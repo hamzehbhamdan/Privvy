@@ -1,0 +1,293 @@
+{
+ "labels": [
+  {
+   "id": "q145",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "It asks for the highest net worth over a past span."
+  },
+  {
+   "id": "q146",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "It asks what checking would hold after paying a named bill from it."
+  },
+  {
+   "id": "q147",
+   "kind": "none",
+   "also": [],
+   "reason": "No type answers average cost per visit at a merchant."
+  },
+  {
+   "id": "q148",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for spending at one merchant over a period."
+  },
+  {
+   "id": "q149",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "It asks for total spending across everything this year to date."
+  },
+  {
+   "id": "q150",
+   "kind": "runway",
+   "also": [],
+   "reason": "It asks how long savings would last at normal spending."
+  },
+  {
+   "id": "q151",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "It asks how many grocery purchases occurred this month."
+  },
+  {
+   "id": "q152",
+   "kind": "none",
+   "also": [],
+   "reason": "Long-term home affordability is not covered by the available types."
+  },
+  {
+   "id": "q153",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "It asks when the next payday is expected."
+  },
+  {
+   "id": "q154",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "It asks for purchases over a dollar threshold in a period."
+  },
+  {
+   "id": "q155",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "It asks to show subscription charges and their monthly total."
+  },
+  {
+   "id": "q156",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "It asks for current net worth and what makes it up."
+  },
+  {
+   "id": "q157",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "It asks for the difference between checking and savings balances."
+  },
+  {
+   "id": "q158",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "It asks what checking would hold after paying a named rent bill."
+  },
+  {
+   "id": "q159",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "It asks colloquially for how much is owed on credit cards."
+  },
+  {
+   "id": "q160",
+   "kind": "topStores",
+   "also": [],
+   "reason": "It asks for the largest merchant by spending in a month."
+  },
+  {
+   "id": "q161",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "It asks to compare two categories in the same period."
+  },
+  {
+   "id": "q162",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "It asks what was left after income and spending in October."
+  },
+  {
+   "id": "q163",
+   "kind": "afford",
+   "also": [],
+   "reason": "It asks whether a $300 purchase is affordable this month."
+  },
+  {
+   "id": "q164",
+   "kind": "none",
+   "also": [],
+   "reason": "Buy-versus-lease advice is not covered by the available types."
+  },
+  {
+   "id": "q165",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "It asks for net worth change over the last month with start and end values."
+  },
+  {
+   "id": "q166",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "It is best interpreted as asking for purchases over $1,000 this year."
+  },
+  {
+   "id": "q167",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "It asks how November spending compared with the November budget plan."
+  },
+  {
+   "id": "q168",
+   "kind": "balance",
+   "also": [],
+   "reason": "It asks for the current balance of one named savings account."
+  },
+  {
+   "id": "q169",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "It asks to compare spending at two merchants in October."
+  },
+  {
+   "id": "q170",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "It asks how the groceries category is doing against this month's budget."
+  },
+  {
+   "id": "q171",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "The subscription list with monthly costs identifies which subscription costs the most."
+  },
+  {
+   "id": "q172",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "It asks for projected total spending by the end of this month."
+  },
+  {
+   "id": "q173",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "It asks whether current pace will exceed the monthly budget."
+  },
+  {
+   "id": "q174",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "It asks for total fixed recurring monthly costs."
+  },
+  {
+   "id": "q175",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "It asks which categories were over budget last month."
+  },
+  {
+   "id": "q176",
+   "kind": "runway",
+   "also": [],
+   "reason": "It asks for savings runway."
+  },
+  {
+   "id": "q177",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "It asks for net worth movement over the last month and the starting figure."
+  },
+  {
+   "id": "q178",
+   "kind": "none",
+   "also": [],
+   "reason": "The types can show net worth values but not explain why it dropped from a high."
+  },
+  {
+   "id": "q179",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "It asks to compare grocery spending between two months."
+  },
+  {
+   "id": "q180",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "It asks for average monthly income."
+  },
+  {
+   "id": "q181",
+   "kind": "none",
+   "also": [],
+   "reason": "No type splits spending by weekends versus weekdays."
+  },
+  {
+   "id": "q182",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "It asks for income versus spending over a recent period."
+  },
+  {
+   "id": "q183",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "It asks for a past month's budget compared with actual spending."
+  },
+  {
+   "id": "q184",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "It asks for typical monthly grocery spending over recent months."
+  },
+  {
+   "id": "q185",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "It asks for the highest net worth this year."
+  },
+  {
+   "id": "q186",
+   "kind": "none",
+   "also": [],
+   "reason": "Savings account APR is not recorded or covered by the types."
+  },
+  {
+   "id": "q187",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "It asks for total income received in a specific month."
+  },
+  {
+   "id": "q188",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "It asks to compare total spending in September versus October."
+  },
+  {
+   "id": "q189",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "It asks for November spending versus the November budget."
+  },
+  {
+   "id": "q190",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "It asks how much remains in the December budget."
+  },
+  {
+   "id": "q191",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "It asks to show all account balances."
+  },
+  {
+   "id": "q192",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "It asks for average monthly pay over the past year."
+  }
+ ],
+ "model": "gpt-5.5"
+}

@@ -1,0 +1,256 @@
+{
+ "verdicts": [
+  {
+   "id": "q214",
+   "verdict": "fine",
+   "why": "The question asks only for the next paycheck date. Per the rules, a 'when' question does not need an amount figure graded.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q270",
+   "verdict": "fine",
+   "why": "Upcoming scheduled outflows before Dec 31 are what the supported type can answer. Labeler 1 was treating it as unsupported future day-to-day spending, which the note already excludes.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q059",
+   "verdict": "fine",
+   "why": "The afford type is limited to a purchase in this month's budget and checking. A January trip is outside the supported scope.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q040",
+   "verdict": "fine",
+   "why": "The supported answer for why Shopping is over pace is the category budget status: target versus spent so far. A causal purchase-level explanation is not supported and is correctly ungraded.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q232",
+   "verdict": "fine",
+   "why": "This is exactly a purchase count at one merchant in November. There is no count figure key, so only the type is graded.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q003",
+   "verdict": "fine",
+   "why": "The question asks for spending at one merchant over a six-month span, so spendOn is the right type. The six-month store total has no exact figure key here, so leaving figures empty is acceptable.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q062",
+   "verdict": "fine",
+   "why": "Upcoming is the right type for things due this week. The paycheck is income rather than a payment figure, and the Dec 17 bill is outside the seven-day window as used by the label.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q079",
+   "verdict": "fine",
+   "why": "The type is spending on one category over a period. The start of 'since the summer' is ambiguous and there is no clean multi-month figure key, so the amount is left ungraded.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q180",
+   "verdict": "fix",
+   "why": "There is a valid figure key for average monthly category spending. The label incorrectly says no such key exists.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "spendAverage",
+    "also": [],
+    "figures": [
+     "avgCat:groceries:6"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q055",
+   "verdict": "fix",
+   "why": "The type is right, but 'this year' means Jan 1 to Dec 10, not the rolling past-year 1Y net-worth span. Since there is no YTD net-worth-change figure key, the dollar figure should be ungraded.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "netWorthChange",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q100",
+   "verdict": "call",
+   "why": "The data has a 401(k) account balance, but 'how is it doing' can also mean investment performance, which no type gives for one account.",
+   "rule": "Should 'How is my [named investment account] doing?' with no time span be treated as asking for that account's current balance?",
+   "fixWhen": "yes",
+   "fix": {
+    "kind": "balance",
+    "also": [],
+    "figures": [
+     "acct:Summit 401(k)"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q163",
+   "verdict": "call",
+   "why": "The data includes a minimum payment, but the cardPayment type is defined mainly around upcoming card payment amounts and due dates. It is not settled whether that includes minimum-payment-specific questions.",
+   "rule": "Should cardPayment cover a credit-card minimum-payment amount, not just the upcoming statement payment and due date?",
+   "fixWhen": "no",
+   "fix": {
+    "kind": "none",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q183",
+   "verdict": "fix",
+   "why": "The type is right, but requiring only the Household amount does not grade the requested breakdown. With no period specified, no single category set can be fairly required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "spendByCategory",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q170",
+   "verdict": "fine",
+   "why": "The reviewer rule says month rankings use full months only. December is partial, so February is the cheapest completed month this year.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q327",
+   "verdict": "call",
+   "why": "If the user wants the combined phone-plus-internet total, no type gives just that selected sum. If side-by-side charges are good enough, recurringCompare would work.",
+   "rule": "Should 'how much do I spend on A and B' for two recurring services be treated as a side-by-side recurring comparison instead of requiring a combined total?",
+   "fixWhen": "yes",
+   "fix": {
+    "kind": "recurringCompare",
+    "also": [],
+    "figures": [
+     "sub:Tempo Mobile",
+     "sub:Skyline Fiber"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q167",
+   "verdict": "fine",
+   "why": "Rent is represented by the Maple Court Apartments recurring bill. The sub: key is the supported key for a single recurring charge, including non-subscription bills.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q206",
+   "verdict": "fix",
+   "why": "The spendCompare type is right, but the label should not require only the groceries amount while leaving the comparison side ungraded. Because no period is specified, the dollar figures should be ungraded rather than using a one-sided anyOf.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "spendCompare",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q308",
+   "verdict": "fix",
+   "why": "For paying cards from an account, the rules require the card payment amounts and what would be left in checking when that is asked. The current label omits the leftover-after-both-payments figure.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "payFrom",
+    "also": [],
+    "figures": [
+     "upcoming.item:Granite Card:30",
+     "upcoming.item:Harbor Rewards:30",
+     "diff:bal.checking|sum:upcoming.item:Granite Card:30+upcoming.item:Harbor Rewards:30"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q152",
+   "verdict": "fine",
+   "why": "BudgetLeft is a fair supported reading for money left this month after planned bills and spending. The figuresAnyOf also allows the alternate checking-after-scheduled-payments reading.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q010",
+   "verdict": "fine",
+   "why": "The label's 30-day upcoming window corresponds to payments due through Jan 8 and excludes the Jan 9 CloudNote charge. The total matches the listed due items.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q283",
+   "verdict": "fine",
+   "why": "No type evaluates whether an account transfer would leave the user 'fine.' PayFrom is for paying an amount or bill from an account, not transfer-planning judgment.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q175",
+   "verdict": "fine",
+   "why": "This is the runway question type. The reviewer rule explicitly requires savings, checking-plus-savings, and six-full-month average spending for how long savings would last.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q211",
+   "verdict": "fine",
+   "why": "Runway is the supported way to answer whether savings are enough for emergencies, by showing months of expenses covered. The subjective 'enough' judgment is correctly ungraded, and the runway figures are required by rule.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q157",
+   "verdict": "fine",
+   "why": "IncomeIn covers income received, including interest, over a period. The incomeType:interest:this_year figure key is valid and fits the question.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q075",
+   "verdict": "fine",
+   "why": "This asks for total spending in a period, so spendTotal is right. There is no exact last-week figure key, so leaving figures empty is acceptable.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  }
+ ],
+ "model": "gpt-5.5 (reasoning: high)"
+}

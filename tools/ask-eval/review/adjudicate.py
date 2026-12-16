@@ -32,11 +32,14 @@ KEYS = """total:P  total spending | cat:C:P  spending on category C | store:NAME
 income:P  income (pay and interest) | incomeType:T:P  income of one type | avgIncome:N  average monthly income, last N full months
 acct:NAME  one account's balance | net:P  income minus spending | find:N:P  total of purchases over $N
 budget.free|spent|plan|projected:M  budget figures for a month | budget.cat.spent|target:C:M  one category's budget
-nw.now  net worth now | nw.delta|start|high:R  net worth over a range R (1W 1M 3M 6M 1Y all)
+nw.now  net worth now | nw.delta|start|high|low:R  net worth over a range R (1W 1M 3M 6M 1Y all; low takes 1M 6M 1Y)
 bal.checking|savings|investments|owed|cash|cashAndSavings  balances
 subs.monthly | subs.yearly | bills.monthly | recurring.monthly  recurring totals
 sub:NAME  one recurring bill's typical charge | upcoming:D  bills due in the next D days | upcoming.item:TITLE:D  one upcoming item
-paycheck.next  next paycheck | invest.total|top|change30  investments | cashflow.in|spent|avgLeft:N  cash flow over N months
+paycheck.next  next paycheck | invest.total|change30  investments total and 30-day change | invest.top  the largest single holding
+cashflow.in|spent|avgLeft:N  cash flow over N months | cashflow.avgSpent:N  average monthly spending, last N full months
+avgCat:C:N | avgStore:NAME:N  average monthly spending on a category or at a store, last N full months
+amt:DOLLARS  an amount the question names (for diff/sum, e.g. diff:bal.checking|amt:450)
 x12:K  12 times K | diff:A|B  difference | sum:A+B  sum
 P is this_month, last_month, this_year, this_week, all, last_N (days) or a month like 2026-08. M is this_month,
 last_month or a month like 2026-08. Names, categories and titles are written exactly as in the test data."""
@@ -54,6 +57,10 @@ FLAG_WORDS = {
 def prompt():
     kinds = open(os.path.join(L.NAT, 'kinds.txt'), encoding='utf-8').read().strip()
     facts = open(os.path.join(L.NAT, 'world-facts.txt'), encoding='utf-8').read().strip()
+    rules = os.path.join(L.FIX, 'guided4-briefs', 'rules.txt')  # the reviewer's labeling rules, from his guided3 review
+    RULES = ('\nTHE REVIEWER\'S LABELING RULES (decided by the person who owns the app; follow them)\n'
+             + open(rules, encoding='utf-8').read().strip() + '\n') if os.path.exists(rules) and any(
+                 s.startswith(('guided4', 'heldout4')) for s in L.SETS) else ''
     return f"""You are settling disputed labels in a test set for a personal finance app. A person types a question; the app
 picks one of 36 question types, and code works out the answer from the person's data. Each test question is labelled
 with the type that should be picked (plus other types that would also be fair), the figures a right answer must
@@ -72,7 +79,7 @@ THE TEST DATA (the app also keeps every transaction with its date, store, catego
 
 FIGURE KEYS
 {KEYS}
-
+{RULES}
 Each question below comes with its current label and what three AI labelers said. Each labeler picked a type from the
 question alone, and separately checked whether the figures fit the question; a simple rule may also have flagged it.
 The labelers can be wrong: they misread questions, the data and the keys.

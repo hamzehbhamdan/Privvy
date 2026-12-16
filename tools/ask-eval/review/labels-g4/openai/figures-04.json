@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q237",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q238",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q239",
+   "match": false,
+   "problem": "The next due date for Skyline Fiber is missing."
+  },
+  {
+   "id": "q240",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q242",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q243",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q245",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q247",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q248",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q249",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q251",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q253",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q254",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q256",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q257",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q258",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q261",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q262",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q263",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q264",
+   "match": false,
+   "problem": "“Last month” means November, but the figure is for the past month."
+  },
+  {
+   "id": "q265",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q267",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q268",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q269",
+   "match": false,
+   "problem": "The next charge date for Streamflix is missing."
+  },
+  {
+   "id": "q271",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q272",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q273",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q275",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q276",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q277",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q278",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q279",
+   "match": false,
+   "problem": "Average income alone does not answer whether the pay jumps around."
+  },
+  {
+   "id": "q280",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q281",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q282",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q283",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q284",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q285",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q286",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q287",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q288",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q289",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q290",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q291",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q293",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q294",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q295",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q296",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "gpt-5.5"
+}

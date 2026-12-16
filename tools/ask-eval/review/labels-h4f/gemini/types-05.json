@@ -1,0 +1,297 @@
+{
+ "labels": [
+  {
+   "id": "q241",
+   "kind": "investments",
+   "also": [],
+   "reason": "Investments shows your holdings and their allocation, answering what percent is in stocks."
+  },
+  {
+   "id": "q242",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "RecurringOne provides the monthly cost of a specific bill like your phone plan."
+  },
+  {
+   "id": "q243",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "BudgetLeft shows the exact amount free to spend in your budget this month, which is the amount in question."
+  },
+  {
+   "id": "q244",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "SpendOn gives the total spent at a specific store like Fieldstone Foods over a chosen period."
+  },
+  {
+   "id": "q245",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "CashFlow tracks your income against your spending for the year."
+  },
+  {
+   "id": "q246",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "NetWorth provides your current total net worth."
+  },
+  {
+   "id": "q247",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Upcoming lists the exact bills and card payments due in a future period like January."
+  },
+  {
+   "id": "q248",
+   "kind": "topStores",
+   "also": [],
+   "reason": "TopStores ranks the merchants where you spent the most money."
+  },
+  {
+   "id": "q249",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "RecurringOne shows exactly how much you pay for a specific subscription like Pulse Fitness."
+  },
+  {
+   "id": "q250",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "CashFlow calculates what was left over from your income after spending since July."
+  },
+  {
+   "id": "q251",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "CashFlow provides your average amount of money left over per month."
+  },
+  {
+   "id": "q252",
+   "kind": "none",
+   "also": [],
+   "reason": "No type compares the APR or interest rates of your credit cards side by side."
+  },
+  {
+   "id": "q253",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "NextPaycheck gives the amount of your upcoming expected paycheck, which answers your salary per paycheck."
+  },
+  {
+   "id": "q254",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "SpendOn totals your spending at Corner Bean Coffee over the last year."
+  },
+  {
+   "id": "q255",
+   "kind": "none",
+   "also": [],
+   "reason": "No type can exclude your contributions when calculating investment changes over a month."
+  },
+  {
+   "id": "q256",
+   "kind": "none",
+   "also": [],
+   "reason": "No type checks for duplicate or erroneous transactions."
+  },
+  {
+   "id": "q257",
+   "kind": "none",
+   "also": [],
+   "reason": "No type explains what kind of business a specific merchant is."
+  },
+  {
+   "id": "q258",
+   "kind": "none",
+   "also": [],
+   "reason": "No type forecasts future investment balances based on hypothetical contributions."
+  },
+  {
+   "id": "q259",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "CashFlow shows how much you made versus spent, providing the data needed to evaluate your saving."
+  },
+  {
+   "id": "q260",
+   "kind": "none",
+   "also": [],
+   "reason": "No type can explain the underlying reasons why you overspent in a category."
+  },
+  {
+   "id": "q261",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "NetWorthChange calculates how your net worth went up or down over the past year."
+  },
+  {
+   "id": "q262",
+   "kind": "none",
+   "also": [],
+   "reason": "No type calculates the average size of individual orders at a merchant."
+  },
+  {
+   "id": "q263",
+   "kind": "none",
+   "also": [],
+   "reason": "No type calculates a specific expense as a percentage of your total income."
+  },
+  {
+   "id": "q264",
+   "kind": "none",
+   "also": [],
+   "reason": "No type can explain the market or spending reasons behind a drop in net worth."
+  },
+  {
+   "id": "q265",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "CashFlow shows exactly how much money was left over after spending last month."
+  },
+  {
+   "id": "q266",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "SpendOn provides your total spending at a specific merchant like DashDine."
+  },
+  {
+   "id": "q267",
+   "kind": "balance",
+   "also": [],
+   "reason": "Balance gives the current amount in your savings account."
+  },
+  {
+   "id": "q268",
+   "kind": "none",
+   "also": [],
+   "reason": "No type can provide subjective financial advice on whether to pay down debt or save."
+  },
+  {
+   "id": "q269",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "SpendOn gives your total spending on groceries for the month."
+  },
+  {
+   "id": "q270",
+   "kind": "none",
+   "also": [],
+   "reason": "No type predicts your total combined discretionary spending and bills leaving your account for the rest of the year."
+  },
+  {
+   "id": "q271",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "SpendByCategory breaks down exactly where your money went across all categories in November."
+  },
+  {
+   "id": "q272",
+   "kind": "none",
+   "also": [],
+   "reason": "No type provides a continuous time-series trend of spending for a single category over time."
+  },
+  {
+   "id": "q273",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "BudgetLeft tells you how much free to spend money remains in your budget for December."
+  },
+  {
+   "id": "q274",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "CardDebt provides the total amount you owe on your credit cards."
+  },
+  {
+   "id": "q275",
+   "kind": "none",
+   "also": [],
+   "reason": "No type calculates the actual dollar amount of interest you are paying on your credit cards."
+  },
+  {
+   "id": "q276",
+   "kind": "incomeIn",
+   "also": [
+    "incomeAverage"
+   ],
+   "reason": "IncomeIn provides the total income you received over a one-year period."
+  },
+  {
+   "id": "q277",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "SpendOn gives your total spending at a single merchant like Parcel Hub."
+  },
+  {
+   "id": "q278",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "Subscriptions lists all your subscriptions and their total costs."
+  },
+  {
+   "id": "q279",
+   "kind": "none",
+   "also": [],
+   "reason": "No type projects how many months it will take to reach a specific savings goal."
+  },
+  {
+   "id": "q280",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "SpendByCategory splits your total spending into categories for the last 30 days."
+  },
+  {
+   "id": "q281",
+   "kind": "none",
+   "also": [],
+   "reason": "No type lists the specific items you purchased from a merchant."
+  },
+  {
+   "id": "q282",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "SpendOn gives your total spending in the shopping category over the last 3 months."
+  },
+  {
+   "id": "q283",
+   "kind": "none",
+   "also": [],
+   "reason": "No type forecasts if you will 'still be fine' after moving money between accounts."
+  },
+  {
+   "id": "q284",
+   "kind": "none",
+   "also": [],
+   "reason": "No type breaks down spending for a single category month by month."
+  },
+  {
+   "id": "q285",
+   "kind": "subscriptions",
+   "also": [
+    "billsTotal"
+   ],
+   "reason": "Subscriptions gives the total monthly cost of all your subscriptions."
+  },
+  {
+   "id": "q286",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "CardPayment provides the upcoming payment amounts, which include minimums, due for your Harbor credit card."
+  },
+  {
+   "id": "q287",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "SpendOn shows how much you have spent at Bluebird Pharmacy."
+  },
+  {
+   "id": "q288",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "SpendAverage calculates your average monthly spending."
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

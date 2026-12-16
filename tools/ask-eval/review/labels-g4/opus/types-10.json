@@ -1,0 +1,295 @@
+{
+ "labels": [
+  {
+   "id": "q481",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "Monthly cost of bills apart from subscriptions."
+  },
+  {
+   "id": "q482",
+   "kind": "runway",
+   "also": [],
+   "reason": "How long savings would last at average spending."
+  },
+  {
+   "id": "q483",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "Categories over budget last month."
+  },
+  {
+   "id": "q484",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "Date of the next paycheck."
+  },
+  {
+   "id": "q485",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "November spending against its budget."
+  },
+  {
+   "id": "q486",
+   "kind": "investments",
+   "also": [],
+   "reason": "Investment change over the last month."
+  },
+  {
+   "id": "q487",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "IRA and 401(k) balances compared."
+  },
+  {
+   "id": "q488",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "Average monthly spending over 3 months."
+  },
+  {
+   "id": "q489",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "Biggest category in October."
+  },
+  {
+   "id": "q490",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Bills due in the next ten days."
+  },
+  {
+   "id": "q491",
+   "kind": "balance",
+   "also": [],
+   "reason": "One investment account's balance."
+  },
+  {
+   "id": "q492",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "One bill's next due date and amount."
+  },
+  {
+   "id": "q493",
+   "kind": "afford",
+   "also": [],
+   "reason": "Whether a $450 purchase fits this month."
+  },
+  {
+   "id": "q494",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "Card statement amounts and due dates."
+  },
+  {
+   "id": "q495",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "Two card balances and the difference."
+  },
+  {
+   "id": "q496",
+   "kind": "topStores",
+   "also": [],
+   "reason": "Top two stores in November."
+  },
+  {
+   "id": "q497",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "Net worth change over 3 months."
+  },
+  {
+   "id": "q498",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "Monthly total of bills."
+  },
+  {
+   "id": "q499",
+   "kind": "investments",
+   "also": [],
+   "reason": "Biggest holding and its value."
+  },
+  {
+   "id": "q500",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "Last month's spending against its budget."
+  },
+  {
+   "id": "q501",
+   "kind": "none",
+   "also": [],
+   "reason": "Savings interest rate isn't recorded."
+  },
+  {
+   "id": "q502",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "Savings and checking difference."
+  },
+  {
+   "id": "q503",
+   "kind": "afford",
+   "also": [],
+   "reason": "What a $300 purchase leaves in budget and checking."
+  },
+  {
+   "id": "q504",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "Checking and savings balances and the difference."
+  },
+  {
+   "id": "q505",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "Average monthly spending over the past year."
+  },
+  {
+   "id": "q506",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "Savings and checking difference."
+  },
+  {
+   "id": "q507",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "Two subscriptions compared monthly."
+  },
+  {
+   "id": "q508",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "Two recurring bills compared monthly."
+  },
+  {
+   "id": "q509",
+   "kind": "runway",
+   "also": [],
+   "reason": "Months savings would last with no income."
+  },
+  {
+   "id": "q510",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "Date of the next paycheck."
+  },
+  {
+   "id": "q511",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "Every subscription with monthly and yearly totals."
+  },
+  {
+   "id": "q512",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "Net worth with what it's made of."
+  },
+  {
+   "id": "q513",
+   "kind": "none",
+   "also": [],
+   "reason": "Forecasting January spending isn't covered."
+  },
+  {
+   "id": "q514",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "Two subscriptions compared."
+  },
+  {
+   "id": "q515",
+   "kind": "none",
+   "also": [],
+   "reason": "Judging saving habits isn't covered."
+  },
+  {
+   "id": "q516",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "Income against spending in November 2026."
+  },
+  {
+   "id": "q517",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "Checking after paying a named bill."
+  },
+  {
+   "id": "q518",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "Typical monthly dining spending."
+  },
+  {
+   "id": "q519",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Spending at one store this month."
+  },
+  {
+   "id": "q520",
+   "kind": "balance",
+   "also": [
+    "cardDebt"
+   ],
+   "reason": "One card's balance."
+  },
+  {
+   "id": "q521",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "Net worth now."
+  },
+  {
+   "id": "q522",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "One subscription's monthly and yearly cost."
+  },
+  {
+   "id": "q523",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "Total spending in October 2026."
+  },
+  {
+   "id": "q524",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "Total spending in October."
+  },
+  {
+   "id": "q525",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "Months of 2026 ranked by spending."
+  },
+  {
+   "id": "q526",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "Lists the subscriptions."
+  },
+  {
+   "id": "q527",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "Average monthly income and how it varies."
+  },
+  {
+   "id": "q528",
+   "kind": "none",
+   "also": [],
+   "reason": "Cancelling a subscription is an action the app can't do."
+  }
+ ],
+ "model": "claude-opus (subagent)"
+}

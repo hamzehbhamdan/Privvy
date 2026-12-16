@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q531",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q533",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q534",
+   "match": false,
+   "problem": "It also asks whether income varies, but only the average income figure is included."
+  },
+  {
+   "id": "q535",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q536",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q537",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q539",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q540",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q541",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q542",
+   "match": false,
+   "problem": "It asks for both the next paycheck amount and date, but only the amount is included."
+  },
+  {
+   "id": "q543",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q544",
+   "match": false,
+   "problem": "It asks to see all spending categories this month, but Health is missing."
+  },
+  {
+   "id": "q545",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q549",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q550",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q551",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q552",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q554",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q556",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q557",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q559",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q560",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q562",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q564",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q565",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q566",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q567",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q568",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q570",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q571",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q572",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q574",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q575",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q576",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q577",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q578",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q579",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q581",
+   "match": false,
+   "problem": "It asks for runway in months, but the derived months figure is missing."
+  },
+  {
+   "id": "q582",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q583",
+   "match": false,
+   "problem": "It asks for runway in months, but the derived months figure is missing."
+  },
+  {
+   "id": "q585",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q586",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q587",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q588",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q589",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q590",
+   "match": false,
+   "problem": "It asks for the lowest net worth this year, but the figure is for the past year."
+  },
+  {
+   "id": "q592",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q593",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "gpt-5.5"
+}

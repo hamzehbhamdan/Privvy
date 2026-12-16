@@ -229,7 +229,8 @@ def run(name):
                 try:
                     text, a, b = call(name, system, user)
                     tin, tout = tin + a, tout + b
-                    got = json.loads(text)[field]
+                    got = json.loads(text)
+                    got = got if isinstance(got, list) else got[field]  # Gemini now and then sends the bare list
                     ids = [x.get('id') for x in got]
                     if set(ids) != want or len(ids) != len(want):
                         raise ValueError(f'{len(set(ids) & want)}/{len(want)} ids back')
@@ -237,7 +238,7 @@ def run(name):
                               ensure_ascii=False, indent=1)
                     print(f'  {name} {f}: {len(got)} ok', flush=True)
                     break
-                except (urllib.error.URLError, ValueError, KeyError, json.JSONDecodeError) as e:
+                except (urllib.error.URLError, ValueError, KeyError, TypeError, json.JSONDecodeError) as e:
                     detail = e.read().decode()[:300] if isinstance(e, urllib.error.HTTPError) else str(e)[:200]
                     if isinstance(e, urllib.error.HTTPError) and e.code in (401, 403):
                         sys.exit(f'  {name}: stopped, the key was refused (HTTP {e.code}): ' + ' '.join(detail.split())[:160])

@@ -1,0 +1,41 @@
+{
+ "labels": [
+  {
+   "id": "q625",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "Two balances side by side."
+  },
+  {
+   "id": "q626",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "Categories over budget in November."
+  },
+  {
+   "id": "q627",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "One subscription's yearly cost."
+  },
+  {
+   "id": "q628",
+   "kind": "none",
+   "also": [],
+   "reason": "No crypto holdings are recorded."
+  },
+  {
+   "id": "q629",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "Number of orders at one store in November."
+  },
+  {
+   "id": "q630",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "Every account's balance."
+  }
+ ],
+ "model": "claude-opus (subagent)"
+}

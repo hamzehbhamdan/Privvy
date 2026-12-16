@@ -1,0 +1,293 @@
+{
+ "labels": [
+  {
+   "id": "q289",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "The user is asking about the budget target and actual spending for a specific category (Shopping) this month."
+  },
+  {
+   "id": "q290",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "The user wants a run-through of the balance across all of their different accounts."
+  },
+  {
+   "id": "q291",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "The user is asking to see every account and its current balance."
+  },
+  {
+   "id": "q292",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "The question asks for the date of the next expected paycheck."
+  },
+  {
+   "id": "q293",
+   "kind": "afford",
+   "also": [],
+   "reason": "The user is asking if they can afford a specific dollar amount purchase right now."
+  },
+  {
+   "id": "q294",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "The user is asking for the lowest net worth over a specific span (the past year)."
+  },
+  {
+   "id": "q295",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "The user wants to know what balance would be left in checking after paying off the Granite Card."
+  },
+  {
+   "id": "q296",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "The user is asking for projected spending for the rest of the month based on current pacing."
+  },
+  {
+   "id": "q297",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "The user is asking for average money left over (income against spending) per month over the last 6 months."
+  },
+  {
+   "id": "q298",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "The user wants to know how much is left to spend in this month's budget overall."
+  },
+  {
+   "id": "q299",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "The user wants to see the total amount owed on credit cards broken down card by card."
+  },
+  {
+   "id": "q300",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "The user is asking for the budget results (spending against plan) for a past month."
+  },
+  {
+   "id": "q301",
+   "kind": "none",
+   "also": [],
+   "reason": "This is a request to perform an action (make a transfer), which isn't covered by the informational types."
+  },
+  {
+   "id": "q302",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "The user is asking for the monthly and yearly cost of a single recurring bill (Tempo Mobile)."
+  },
+  {
+   "id": "q303",
+   "kind": "afford",
+   "also": [],
+   "reason": "The user is asking what a specific dollar amount purchase would do to their current budget."
+  },
+  {
+   "id": "q304",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "The user is asking to review their November spending against the budget targets."
+  },
+  {
+   "id": "q305",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not have a type for projecting net worth into the future or how many months it will take to reach a goal."
+  },
+  {
+   "id": "q306",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "The user is asking for a forecast of their spending this month to see if it will stay within budget."
+  },
+  {
+   "id": "q307",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "The user is asking for their average monthly spending across all categories over recent months."
+  },
+  {
+   "id": "q308",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "The user is asking for their spending broken down by category for a specific month."
+  },
+  {
+   "id": "q309",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "The user is asking for the resulting balance in their savings account if they paid off a credit card from it."
+  },
+  {
+   "id": "q310",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not predict future card debt balances months in advance."
+  },
+  {
+   "id": "q311",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "The user wants to compare spending on two specific categories (groceries and shopping) in the same period."
+  },
+  {
+   "id": "q312",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "The user is asking for their projected spending for the current month."
+  },
+  {
+   "id": "q313",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not calculate tax bills or have a tax estimation type."
+  },
+  {
+   "id": "q314",
+   "kind": "investments",
+   "also": [],
+   "reason": "The user is asking for their biggest holding, which is part of the investments type."
+  },
+  {
+   "id": "q315",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "The user wants to compare spending on a specific category (eating out/dining) between this month and last month."
+  },
+  {
+   "id": "q316",
+   "kind": "balance",
+   "also": [],
+   "reason": "The user is asking for the balance of one specific account (Northpoint IRA)."
+  },
+  {
+   "id": "q317",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "The user wants to see their months ranked by how much they spent."
+  },
+  {
+   "id": "q318",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not support breaking down spending by week."
+  },
+  {
+   "id": "q319",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "The user is asking for their current net worth and a breakdown of what makes it up."
+  },
+  {
+   "id": "q320",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "The user wants to know which specific categories went over budget in a past month."
+  },
+  {
+   "id": "q321",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "The user is asking how their net worth changed over a specific span (this week)."
+  },
+  {
+   "id": "q322",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "The user is asking for the number of purchases made at a specific store (DashDine) in a given period."
+  },
+  {
+   "id": "q323",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "The user is asking how their overall spending performed against their plan for the previous month."
+  },
+  {
+   "id": "q324",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "The user is asking for their total overall spending in September."
+  },
+  {
+   "id": "q325",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "The user wants to see the budget and spending details for one specific category (dining)."
+  },
+  {
+   "id": "q326",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "The user is asking for the total income received (pay and interest) in a specific period (year to date)."
+  },
+  {
+   "id": "q327",
+   "kind": "investments",
+   "also": [],
+   "reason": "The user wants the total value of their investments and the change over time."
+  },
+  {
+   "id": "q328",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "The user is asking for a list of all their subscriptions and what they cost."
+  },
+  {
+   "id": "q329",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "The user is asking which budget categories are currently in the red (over budget or over pace)."
+  },
+  {
+   "id": "q330",
+   "kind": "none",
+   "also": [],
+   "reason": "The app calculates average monthly spending, but does not provide median purchase sizes."
+  },
+  {
+   "id": "q331",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "The user wants to know which categories are currently over budget."
+  },
+  {
+   "id": "q332",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "The user wants the total amount owed on cards and a breakdown by card to see which is higher."
+  },
+  {
+   "id": "q333",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "The user is asking for the total income received so far in the current period (this month)."
+  },
+  {
+   "id": "q334",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "The user is asking to compare spending at two specific stores (DashDine and Greenleaf) in the same period."
+  },
+  {
+   "id": "q335",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "The user is asking for bills and payments due before a specific upcoming date."
+  },
+  {
+   "id": "q336",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "The user is asking for their income minus expenses (what was left) for a specific period."
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

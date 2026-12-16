@@ -1,0 +1,1440 @@
+{
+ "model": "gpt-5.5 (reasoning: high)",
+ "items": {
+  "guided4a/g4a-topStores-01": {
+   "verdict": "fine",
+   "why": "TopStores includes places/merchants with spending, including rent paid to Maple Court Apartments. The top-three November store figures are the ones asked for."
+  },
+  "guided4a/g4a-topStores-02": {
+   "verdict": "fine",
+   "why": "Rent is still spending at a merchant/place for topStores. The label requires exactly the top five November places and amounts."
+  },
+  "guided4a/g4a-topStores-03": {
+   "verdict": "fine",
+   "why": "A recurring rent merchant can still be the biggest merchant by spending. The label correctly asks for the top merchant this year."
+  },
+  "guided4a/g4a-topStores-04": {
+   "verdict": "fine",
+   "why": "The question asks for the single merchant receiving the most spending last month. Maple Court Apartments counts as a spending merchant even though it is recurring rent."
+  },
+  "guided4a/g4a-topStores-05": {
+   "verdict": "fine",
+   "why": "The four biggest shops/places in November are a topStores query. Recurring rent is not excluded from merchant spending."
+  },
+  "guided4a/g4a-purchaseCount-01": {
+   "verdict": "fine",
+   "why": "It asks for a count of DashDine orders, not a dollar amount. Counts are ungraded in figures, so the empty figures are correct."
+  },
+  "guided4a/g4a-purchaseCount-02": {
+   "verdict": "fine",
+   "why": "It asks how many times purchases occurred at Fieldstone Foods. No dollar figure is required for a purchase count."
+  },
+  "guided4a/g4a-purchaseCount-03": {
+   "verdict": "fine",
+   "why": "“Visits” means the number of purchases at Greenleaf Market. The count is not represented as a required dollar figure."
+  },
+  "guided4a/g4a-purchaseCount-04": {
+   "verdict": "fine",
+   "why": "“Orders” at Parcel Hub asks for purchase count, not spending. No figure is required because the count is ungraded."
+  },
+  "guided4a/g4a-purchaseCount-05": {
+   "verdict": "fine",
+   "why": "This asks for the number of grocery purchases this month. The type is purchaseCount and no dollar figure is required."
+  },
+  "guided4a/g4a-spendAverage-05": {
+   "verdict": "call",
+   "why": "The label is correct only if the app treats an unspecified “monthly average” as average monthly spending.",
+   "rule": "Should an unspecified “monthly average” default to average monthly spending rather than be treated as ambiguous?",
+   "group": 0,
+   "fixWhen": "no",
+   "fix": {
+    "kind": "none",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "guided4a/g4a-monthCompare-04": {
+   "verdict": "fix",
+   "why": "The question asks how much more last month was than the month before, so the required figure is the difference, not just the two month totals.",
+   "fix": {
+    "kind": "monthCompare",
+    "kindAlso": [],
+    "figures": [
+     "diff:total:last_month|total:2026-10"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "diff:total:last_month|total:2026-10": "$422.70"
+   }
+  },
+  "guided4a/g4a-monthRank-02": {
+   "verdict": "fine",
+   "why": "MonthRank uses full months for this year, so partial December is excluded. February is the lowest full month."
+  },
+  "guided4a/g4a-monthRank-03": {
+   "verdict": "fine",
+   "why": "For monthRank, best/worst is treated as lowest/highest spending month. The figures correctly use full 2026 months and exclude partial December."
+  },
+  "guided4a/g4a-monthRank-04": {
+   "verdict": "fix",
+   "why": "The question asks to rank the months by spending, so all full 2026 months in the ranking are required, not just the highest and lowest.",
+   "fix": {
+    "kind": "monthRank",
+    "kindAlso": [],
+    "figures": [
+     "total:2026-09",
+     "total:2026-01",
+     "total:2026-11",
+     "total:2026-06",
+     "total:2026-08",
+     "total:2026-07",
+     "total:2026-03",
+     "total:2026-10",
+     "total:2026-05",
+     "total:2026-04",
+     "total:2026-02"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "total:2026-01": "$4,250.95",
+    "total:2026-02": "$3,273.95",
+    "total:2026-03": "$3,720.94",
+    "total:2026-04": "$3,427.04",
+    "total:2026-05": "$3,560.96",
+    "total:2026-06": "$4,020.30",
+    "total:2026-07": "$3,809.57",
+    "total:2026-08": "$3,840.49",
+    "total:2026-09": "$4,387.41",
+    "total:2026-10": "$3,672.67",
+    "total:2026-11": "$4,095.37"
+   }
+  },
+  "guided4a/g4a-bigPurchases-02": {
+   "verdict": "fine",
+   "why": "bigPurchases is the right type for single purchases over $500. The find key is the required dollar figure for the qualifying purchase total."
+  },
+  "guided4a/g4a-incomeIn-04": {
+   "verdict": "fine",
+   "why": "IncomeIn covers income received, including interest, and the figure key supports an income type. The interest-only figure fits the question."
+  },
+  "guided4a/g4a-incomeAverage-03": {
+   "verdict": "fix",
+   "why": "The question is a yes/no variability question; an average income number alone does not answer it and should not be required.",
+   "fix": {
+    "kind": "incomeAverage",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "guided4a/g4a-nextPaycheck-01": {
+   "verdict": "fine",
+   "why": "It asks when payday is, so the nextPaycheck type is right. Dates are ungraded and no amount is required."
+  },
+  "guided4a/g4a-nextPaycheck-03": {
+   "verdict": "fine",
+   "why": "It asks for the next pay date only. The type is nextPaycheck and no dollar figure is required."
+  },
+  "guided4a/g4a-nextPaycheck-04": {
+   "verdict": "fine",
+   "why": "It asks for both date and amount; the amount is required as a figure and the date is noted but ungraded. The missing date is not a figure-label error."
+  },
+  "guided4a/g4a-cardDebt-04": {
+   "verdict": "fix",
+   "why": "The question asks for the total credit card balances, not itemized card balances. Only total owed should be required.",
+   "fix": {
+    "kind": "cardDebt",
+    "kindAlso": [],
+    "figures": [
+     "bal.owed"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "bal.owed": "$2,797.80"
+   }
+  },
+  "guided4a/g4a-balanceCompare-05": {
+   "verdict": "fix",
+   "why": "The question asks for the gap between checking and savings, so the required figure is the difference. The two balances alone do not give the asked-for gap.",
+   "fix": {
+    "kind": "balanceCompare",
+    "kindAlso": [],
+    "figures": [
+     "diff:bal.savings|bal.checking"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "diff:bal.savings|bal.checking": "$15,434.38"
+   }
+  },
+  "guided4a/g4a-netWorthChange-01": {
+   "verdict": "fix",
+   "why": "“This year” means Jan 1 to Dec 10, not the trailing one-year range. No allowed net-worth figure key is provided for YTD change.",
+   "fix": {
+    "kind": "none",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "guided4a/g4a-netWorthChange-02": {
+   "verdict": "fix",
+   "why": "“This month” means Dec 1–10, not the trailing month. Since it is a yes/no question, no dollar figure is required.",
+   "fix": {
+    "kind": "netWorthChange",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "guided4a/g4a-netWorthChange-03": {
+   "verdict": "fix",
+   "why": "It asks for six months ago versus now, so the current net worth must be required too.",
+   "fix": {
+    "kind": "netWorthChange",
+    "kindAlso": [],
+    "figures": [
+     "nw.start:6M",
+     "nw.now",
+     "nw.delta:6M"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "nw.delta:6M": "$21,266.24",
+    "nw.now": "$107,421.01",
+    "nw.start:6M": "$86,154.77"
+   }
+  },
+  "guided4a/g4a-netWorthHigh-01": {
+   "verdict": "fine",
+   "why": "The type is right, and the required peak figure is the asked-for high; the past-year wording doubt does not change the dollar figure here."
+  },
+  "guided4a/g4a-netWorthHigh-03": {
+   "verdict": "fix",
+   "why": "Last month means November, while the labeled 1M figures are for the rolling past month, Nov 10 to Dec 10.",
+   "fix": {
+    "kind": "none",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "guided4a/g4a-netWorthHigh-05": {
+   "verdict": "fix",
+   "why": "This year means Jan 1 to Dec 10, not the rolling past year; the labeled low can include December 2025.",
+   "fix": {
+    "kind": "none",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "guided4a/g4a-investments-02": {
+   "verdict": "fix",
+   "why": "This month means Dec 1-10, but the investment change figure is the rolling 30-day change.",
+   "fix": {
+    "kind": "none",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "guided4a/g4a-investments-05": {
+   "verdict": "fix",
+   "why": "Last month means November, but invest.change30 is the rolling Nov 10-Dec 10 change.",
+   "fix": {
+    "kind": "none",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "guided4a/g4a-budgetCategory-04": {
+   "verdict": "fix",
+   "why": "The question asks how much is left, not just the target and spent amounts.",
+   "fix": {
+    "kind": "budgetCategory",
+    "kindAlso": [],
+    "figures": [
+     "diff:budget.cat.target:entertainment:this_month|budget.cat.spent:entertainment:this_month"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "diff:budget.cat.target:entertainment:this_month|budget.cat.spent:entertainment:this_month": "$34.51"
+   }
+  },
+  "guided4a/g4a-budgetProjection-01": {
+   "verdict": "fine",
+   "why": "BudgetProjection is defined as projected spending against the plan, so the plan figure belongs in the label."
+  },
+  "guided4a/g4a-recurringOne-03": {
+   "verdict": "fine",
+   "why": "It asks only when one recurring bill is due; the date is ungraded and no dollar figure is required."
+  },
+  "guided4a/g4a-recurringOne-05": {
+   "verdict": "fine",
+   "why": "Rent maps to the Maple Court Apartments recurring bill, and the label requires its monthly charge."
+  },
+  "guided4a/g4a-recurringCompare-03": {
+   "verdict": "fine",
+   "why": "It compares two recurring bills, rent and electric, and requires both monthly charges."
+  },
+  "guided4a/g4a-upcoming-04": {
+   "verdict": "fix",
+   "why": "Before Xmas excludes the Dec 25 card payments, and the question asks what to pay, so the individual upcoming items are required.",
+   "fix": {
+    "kind": "upcoming",
+    "kindAlso": [],
+    "figures": [
+     "upcoming.item:Skyline Fiber:15",
+     "upcoming.item:AI Assist Pro:15",
+     "upcoming.item:Tempo Mobile:15",
+     "upcoming.item:TuneBox:15"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "upcoming.item:AI Assist Pro:15": "$20.00",
+    "upcoming.item:Skyline Fiber:15": "$65.00",
+    "upcoming.item:Tempo Mobile:15": "$45.00",
+    "upcoming.item:TuneBox:15": "$10.99"
+   }
+  },
+  "guided4a/g4a-cardPayment-01": {
+   "verdict": "fine",
+   "why": "It asks when the card payment is due, so the date is ungraded and no amount is required."
+  },
+  "guided4a/g4a-afford-05": {
+   "verdict": "fix",
+   "why": "The question asks whether $800 would put the budget over; checking balance is not asked for.",
+   "fix": {
+    "kind": "afford",
+    "kindAlso": [],
+    "figures": [
+     "diff:budget.free:this_month|amt:800"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "diff:budget.free:this_month|amt:800": "$12.28"
+   }
+  },
+  "guided4a/g4a-runway-01": {
+   "verdict": "fix",
+   "why": "Runway needs the liquid balances and average spending; making the balances alternatives and omitting average spending is wrong.",
+   "fix": {
+    "kind": "runway",
+    "kindAlso": [],
+    "figures": [
+     "bal.savings",
+     "bal.cashAndSavings",
+     "cashflow.avgSpent:6"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "bal.cashAndSavings": "$43,732.30",
+    "bal.savings": "$29,583.34",
+    "cashflow.avgSpent:6": "$3,970.96"
+   }
+  },
+  "guided4a/g4a-runway-05": {
+   "verdict": "fine",
+   "why": "The requested combined runway is calculated from cash plus savings and average spending; there is no separate required months figure key."
+  },
+  "guided4a/g4a-payFrom-01": {
+   "verdict": "fine",
+   "why": "It asks what checking would have left after paying rent, and the diff figure gives that."
+  },
+  "guided4a/g4a-payFrom-03": {
+   "verdict": "fix",
+   "why": "For paying a card from an account, the label should require the card payment amount as well as the balance left.",
+   "fix": {
+    "kind": "payFrom",
+    "kindAlso": [],
+    "figures": [
+     "upcoming.item:Harbor Rewards:30",
+     "diff:acct:Rainy Day Savings|upcoming.item:Harbor Rewards:30"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "diff:acct:Rainy Day Savings|upcoming.item:Harbor Rewards:30": "$28,232.04",
+    "upcoming.item:Harbor Rewards:30": "$1,351.30"
+   }
+  },
+  "guided4a/g4a-outside-02": {
+   "verdict": "fine",
+   "why": "Without a benchmark, whether spending is too high is a judgment; budgetProjection would assume an unstated standard."
+  },
+  "guided4a/g4a-outside-04": {
+   "verdict": "fine",
+   "why": "A category breakdown can show where November spending went, but it does not answer why spending was high."
+  },
+  "guided4a/g4a-outside-10": {
+   "verdict": "fine",
+   "why": "Although the form is spendOn, 2024 is outside the available data range."
+  },
+  "guided4a/g4a-outside-21": {
+   "verdict": "fine",
+   "why": "BudgetCategory can show the shopping target and spending, but it cannot explain why the category is over."
+  },
+  "guided4a/g4a-outside-25": {
+   "verdict": "fix",
+   "why": "Runway is the supported estimate for how long liquid money would last at average spending; asking in days does not make it unsupported.",
+   "fix": {
+    "kind": "runway",
+    "kindAlso": [],
+    "figures": [
+     "bal.savings",
+     "bal.cashAndSavings",
+     "cashflow.avgSpent:6"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "bal.cashAndSavings": "$43,732.30",
+    "bal.savings": "$29,583.34",
+    "cashflow.avgSpent:6": "$3,970.96"
+   }
+  },
+  "guided4a/g4a-outside-26": {
+   "verdict": "fine",
+   "why": "bigPurchases requires a dollar threshold; no type gives the single largest purchase ever."
+  },
+  "guided4b/g4b-spendByCategory-04": {
+   "verdict": "fix",
+   "why": "The question asks to see all categories this month, and Health is a category even though it is $0.00.",
+   "fix": {
+    "kind": "spendByCategory",
+    "kindAlso": [],
+    "figures": [
+     "cat:household:this_month",
+     "cat:dining:this_month",
+     "cat:groceries:this_month",
+     "cat:shopping:this_month",
+     "cat:fitness:this_month",
+     "cat:entertainment:this_month",
+     "cat:transport:this_month",
+     "cat:health:this_month",
+     "cat:other:this_month"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "cat:dining:this_month": "$129.04",
+    "cat:entertainment:this_month": "$15.49",
+    "cat:fitness:this_month": "$39.00",
+    "cat:groceries:this_month": "$145.83",
+    "cat:health:this_month": "$0.00",
+    "cat:household:this_month": "$1,929.12",
+    "cat:other:this_month": "$4.99",
+    "cat:shopping:this_month": "$407.82",
+    "cat:transport:this_month": "$0.00"
+   }
+  },
+  "guided4b/g4b-topStores-01": {
+   "verdict": "fine",
+   "why": "TopStores covers places or merchants by spending, and Maple Court Apartments is a merchant/payee in the November top merchants list despite also being recurring rent."
+  },
+  "guided4b/g4b-topStores-02": {
+   "verdict": "fine",
+   "why": "The question asks for the top three merchants/payees last month; the recurring-bill status of Maple Court Apartments does not exclude it from topStores spending."
+  },
+  "guided4b/g4b-topStores-03": {
+   "verdict": "fine",
+   "why": "It asks for the single top place by money spent last month, which is exactly topStores; Maple Court Apartments is the top November merchant."
+  },
+  "guided4b/g4b-topStores-04": {
+   "verdict": "fine",
+   "why": "It asks for the top five merchants in November and the listed figures match the November top merchants data."
+  },
+  "guided4b/g4b-topStores-05": {
+   "verdict": "fine",
+   "why": "This is a top payees/places-by-spending question for last month; card or recurring-bill labels do not change the topStores classification."
+  },
+  "guided4b/g4b-purchaseCount-01": {
+   "verdict": "fine",
+   "why": "It asks for a count of purchases at one store this month. Counts are ungraded because there is no figure key for purchase counts."
+  },
+  "guided4b/g4b-purchaseCount-02": {
+   "verdict": "fine",
+   "why": "It asks how many DashDine purchases occurred in November, which is purchaseCount; the count itself is ungraded."
+  },
+  "guided4b/g4b-purchaseCount-03": {
+   "verdict": "fine",
+   "why": "It asks for the number of Greenleaf Market transactions over a period, which is purchaseCount. No dollar figure is required."
+  },
+  "guided4b/g4b-purchaseCount-04": {
+   "verdict": "fine",
+   "why": "It asks for the number of grocery purchases last month, a category purchase count. Counts have no figure key here."
+  },
+  "guided4b/g4b-purchaseCount-05": {
+   "verdict": "fine",
+   "why": "The phrase 'tally of buys' makes this a count of purchases at Northwind Outfitters this year, not an amount."
+  },
+  "guided4b/g4b-spendAverage-02": {
+   "verdict": "fix",
+   "why": "The question asks how much is spent on average, so an average dining dollar figure should be required; the period is unspecified, so several recent-month averages are fair.",
+   "fix": {
+    "kind": "spendAverage",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": [
+     "avgCat:dining:3",
+     "avgCat:dining:6",
+     "avgCat:dining:12"
+    ]
+   },
+   "values": {
+    "avgCat:dining:12": "$574.48",
+    "avgCat:dining:3": "$597.78",
+    "avgCat:dining:6": "$598.77"
+   }
+  },
+  "guided4b/g4b-spendAverage-03": {
+   "verdict": "fix",
+   "why": "The question asks for a typical monthly groceries amount, so it needs an average category figure; 'recent months' does not pin down one N.",
+   "fix": {
+    "kind": "spendAverage",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": [
+     "avgCat:groceries:3",
+     "avgCat:groceries:6",
+     "avgCat:groceries:12"
+    ]
+   },
+   "values": {
+    "avgCat:groceries:12": "$687.83",
+    "avgCat:groceries:3": "$827.54",
+    "avgCat:groceries:6": "$737.96"
+   }
+  },
+  "guided4b/g4b-spendAverage-05": {
+   "verdict": "fix",
+   "why": "The question asks how much goes to Corner Bean Coffee in a typical month, so an average store amount should be required; the recent-month window is unspecified.",
+   "fix": {
+    "kind": "spendAverage",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": [
+     "avgStore:Corner Bean Coffee:3",
+     "avgStore:Corner Bean Coffee:6",
+     "avgStore:Corner Bean Coffee:12"
+    ]
+   },
+   "values": {
+    "avgStore:Corner Bean Coffee:12": "$102.44",
+    "avgStore:Corner Bean Coffee:3": "$99.51",
+    "avgStore:Corner Bean Coffee:6": "$107.09"
+   }
+  },
+  "guided4b/g4b-monthCompare-04": {
+   "verdict": "fix",
+   "why": "The kind is right, but the question explicitly asks for the difference, not only the two monthly amounts.",
+   "fix": {
+    "kind": "monthCompare",
+    "kindAlso": [],
+    "figures": [
+     "store:DashDine:2026-10",
+     "store:DashDine:2026-11",
+     "diff:store:DashDine:2026-11|store:DashDine:2026-10"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "diff:store:DashDine:2026-11|store:DashDine:2026-10": "$159.82",
+    "store:DashDine:2026-10": "$147.71",
+    "store:DashDine:2026-11": "$307.53"
+   }
+  },
+  "guided4b/g4b-monthRank-01": {
+   "verdict": "fine",
+   "why": "MonthRank is the right type, and the requested highest and lowest months only require those two totals. The rules say to use full months only, so December is excluded."
+  },
+  "guided4b/g4b-monthRank-02": {
+   "verdict": "fine",
+   "why": "The label correctly uses the lowest full month of 2026, February. The flag is wrong because month-rank questions exclude the partial December data."
+  },
+  "guided4b/g4b-monthRank-04": {
+   "verdict": "fine",
+   "why": "The highest and lowest full months are September and February. The partial December total should not be used for monthRank."
+  },
+  "guided4b/g4b-bigPurchases-02": {
+   "verdict": "call",
+   "why": "The type is right, but the question asks to list individual purchases while the label requires only the aggregate find total. The definitions do not settle whether that aggregate should be graded as a proxy for an unkeyed transaction list.",
+   "rule": "Should big-purchase list/show questions require the aggregate find:N:P total even when the user did not ask for a total?",
+   "group": 1,
+   "fixWhen": "no",
+   "fix": {
+    "kind": "bigPurchases",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "guided4b/g4b-bigPurchases-04": {
+   "verdict": "call",
+   "why": "The type is right, but the user asks to show individual purchases, not their combined total. Whether the find total should still be required is a grading-policy choice.",
+   "rule": "Should big-purchase list/show questions require the aggregate find:N:P total even when the user did not ask for a total?",
+   "group": 1,
+   "fixWhen": "no",
+   "fix": {
+    "kind": "bigPurchases",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "guided4b/g4b-incomeIn-03": {
+   "verdict": "fine",
+   "why": "The incomeType figure key supports salary-only income, so incomeIn with incomeType:salary:2026-09 is appropriate. The labelers calling it unsupported missed that key."
+  },
+  "guided4b/g4b-incomeIn-04": {
+   "verdict": "fix",
+   "why": "Because no income came in, 'no' fully answers the yes/no question; the $0.00 amount should not be required.",
+   "fix": {
+    "kind": "incomeIn",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "guided4b/g4b-incomeAverage-01": {
+   "verdict": "fine",
+   "why": "The question specifies the last half-year, so avgIncome:6 is the required dollar figure. The 'does it jump around' part can be answered qualitatively and does not require every monthly income figure."
+  },
+  "guided4b/g4b-incomeAverage-02": {
+   "verdict": "fine",
+   "why": "The question specifies the past 3 months, so avgIncome:3 is the needed figure. Individual monthly values are not required just to answer whether it changes."
+  },
+  "guided4b/g4b-incomeAverage-04": {
+   "verdict": "fine",
+   "why": "With 'lately' unspecified, any of the recent average-income windows is fair. The same-each-month part is variation commentary and need not add required dollar figures."
+  },
+  "guided4b/g4b-incomeAverage-05": {
+   "verdict": "fine",
+   "why": "The label correctly allows several recent-month average income windows because 'recently' is vague. The steady-or-not part does not require separate monthly figures."
+  },
+  "guided4b/g4b-nextPaycheck-01": {
+   "verdict": "fine",
+   "why": "It only asks when the next salary lands. Dates are ungraded, so no dollar figure is required."
+  },
+  "guided4b/g4b-nextPaycheck-02": {
+   "verdict": "fine",
+   "why": "It asks for the next paycheck amount and date. The amount is graded with paycheck.next, while the date is ungraded under the rules."
+  },
+  "guided4b/g4b-nextPaycheck-04": {
+   "verdict": "fine",
+   "why": "It asks only for the next payday. Dates are ungraded, so the empty figures list is right."
+  },
+  "guided4b/g4b-nextPaycheck-05": {
+   "verdict": "fine",
+   "why": "It asks for the next paycheck date and amount. The amount is required, and the date is ungraded."
+  },
+  "guided4b/g4b-cardDebt-03": {
+   "verdict": "fix",
+   "why": "The question asks for the total sum owed to card companies, not the per-card breakdown.",
+   "fix": {
+    "kind": "cardDebt",
+    "kindAlso": [],
+    "figures": [
+     "bal.owed"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "bal.owed": "$2,797.80"
+   }
+  },
+  "guided4b/g4b-netWorthChange-03": {
+   "verdict": "fix",
+   "why": "The wording asks how much net worth changed, not the starting and ending balances.",
+   "fix": {
+    "kind": "netWorthChange",
+    "kindAlso": [],
+    "figures": [
+     "nw.delta:6M"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "nw.delta:6M": "$21,266.24"
+   }
+  },
+  "guided4b/g4b-netWorthHigh-03": {
+   "verdict": "call",
+   "why": "The current figure is for the rolling past month. The dispute is whether this wording should instead mean the previous calendar month, November.",
+   "rule": "Should “in last month” in net-worth high/low questions be read as the rolling past month rather than the previous calendar month?",
+   "group": 2,
+   "fixWhen": "no",
+   "fix": {
+    "kind": "none",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "guided4b/g4b-budgetLeft-01": {
+   "verdict": "fix",
+   "why": "It asks for this month's plan and what is still available, not spending so far.",
+   "fix": {
+    "kind": "budgetLeft",
+    "kindAlso": [],
+    "figures": [
+     "budget.plan:this_month",
+     "budget.free:this_month"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "budget.free:this_month": "$787.72",
+    "budget.plan:this_month": "$3,600.00"
+   }
+  },
+  "guided4b/g4b-budgetOver-03": {
+   "verdict": "fine",
+   "why": "This is a budgetOver question about categories over pace. Shopping is the category, and the available budget-category figures are target and spent."
+  },
+  "guided4b/g4b-subscriptions-01": {
+   "verdict": "fix",
+   "why": "It asks which subscriptions are active and what they total together now; the yearly total is not asked for.",
+   "fix": {
+    "kind": "subscriptions",
+    "kindAlso": [],
+    "figures": [
+     "subs.monthly",
+     "sub:Pulse Fitness",
+     "sub:AI Assist Pro",
+     "sub:Streamflix",
+     "sub:TuneBox",
+     "sub:CloudNote"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "sub:AI Assist Pro": "$20.00",
+    "sub:CloudNote": "$4.99",
+    "sub:Pulse Fitness": "$39.00",
+    "sub:Streamflix": "$15.49",
+    "sub:TuneBox": "$10.99",
+    "subs.monthly": "$90.47"
+   }
+  },
+  "guided4b/g4b-subscriptions-04": {
+   "verdict": "fix",
+   "why": "It asks what the subscriptions are, not their monthly or yearly totals.",
+   "fix": {
+    "kind": "subscriptions",
+    "kindAlso": [],
+    "figures": [
+     "sub:Pulse Fitness",
+     "sub:AI Assist Pro",
+     "sub:Streamflix",
+     "sub:TuneBox",
+     "sub:CloudNote"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "sub:AI Assist Pro": "$20.00",
+    "sub:CloudNote": "$4.99",
+    "sub:Pulse Fitness": "$39.00",
+    "sub:Streamflix": "$15.49",
+    "sub:TuneBox": "$10.99"
+   }
+  },
+  "guided4b/g4b-subscriptions-05": {
+   "verdict": "fix",
+   "why": "It asks for each membership or service and the cost of each, not aggregate monthly or yearly totals.",
+   "fix": {
+    "kind": "subscriptions",
+    "kindAlso": [],
+    "figures": [
+     "sub:Pulse Fitness",
+     "sub:AI Assist Pro",
+     "sub:Streamflix",
+     "sub:TuneBox",
+     "sub:CloudNote"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "sub:AI Assist Pro": "$20.00",
+    "sub:CloudNote": "$4.99",
+    "sub:Pulse Fitness": "$39.00",
+    "sub:Streamflix": "$15.49",
+    "sub:TuneBox": "$10.99"
+   }
+  },
+  "guided4b/g4b-recurringOne-01": {
+   "verdict": "fix",
+   "why": "It asks for Streamflix's annual cost and next charge date; the monthly amount is only an input and the date is ungraded.",
+   "fix": {
+    "kind": "recurringOne",
+    "kindAlso": [],
+    "figures": [
+     "x12:sub:Streamflix"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "x12:sub:Streamflix": "$185.88"
+   }
+  },
+  "guided4b/g4b-recurringOne-03": {
+   "verdict": "fine",
+   "why": "It asks for one recurring bill's amount and next date. The amount is graded, and the date is ungraded; sub:NAME is the key for any recurring bill."
+  },
+  "guided4b/g4b-recurringCompare-01": {
+   "verdict": "fine",
+   "why": "It compares two recurring monthly charges. The sub:NAME key covers recurring bills as well as subscriptions, and the two amounts identify which is pricier."
+  },
+  "guided4b/g4b-recurringCompare-03": {
+   "verdict": "call",
+   "why": "Side-by-side monthly charges may be enough, but “how different” can also mean the computed dollar difference is required.",
+   "rule": "For a recurring-bill question asking how different two bills are, must the answer include the computed dollar difference in addition to both monthly charges?",
+   "group": 3,
+   "fixWhen": "yes",
+   "fix": {
+    "kind": "recurringCompare",
+    "kindAlso": [],
+    "figures": [
+     "sub:Maple Court Apartments",
+     "sub:Lakeview Electric",
+     "diff:sub:Maple Court Apartments|sub:Lakeview Electric"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "diff:sub:Maple Court Apartments|sub:Lakeview Electric": "$1,770.57",
+    "sub:Lakeview Electric": "$79.43",
+    "sub:Maple Court Apartments": "$1,850.00"
+   }
+  },
+  "guided4b/g4b-billsTotal-02": {
+   "verdict": "fix",
+   "why": "billsTotal is a good main type for an aggregate monthly recurring cost, but subscriptions would also fully answer the subscription-total question.",
+   "fix": {
+    "kind": "billsTotal",
+    "kindAlso": [
+     "subscriptions"
+    ],
+    "figures": [
+     "subs.monthly"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "subs.monthly": "$90.47"
+   }
+  },
+  "guided4b/g4b-afford-02": {
+   "verdict": "fix",
+   "why": "The current figures are the starting budget and checking amounts. An afford answer should show what the $150 purchase would leave.",
+   "fix": {
+    "kind": "afford",
+    "kindAlso": [],
+    "figures": [
+     "diff:budget.free:this_month|amt:150",
+     "diff:bal.checking|amt:150"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "diff:bal.checking|amt:150": "$13,998.96",
+    "diff:budget.free:this_month|amt:150": "$637.72"
+   }
+  },
+  "guided4b/g4b-afford-03": {
+   "verdict": "fix",
+   "why": "It explicitly asks what would remain afterward in the plan and account, so the required figures should be the after-purchase amounts.",
+   "fix": {
+    "kind": "afford",
+    "kindAlso": [],
+    "figures": [
+     "diff:budget.free:this_month|amt:1200",
+     "diff:bal.checking|amt:1200"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "diff:bal.checking|amt:1200": "$12,948.96",
+    "diff:budget.free:this_month|amt:1200": "$412.28"
+   }
+  },
+  "guided4b/g4b-afford-04": {
+   "verdict": "fix",
+   "why": "It asks what is left after an $80 purchase, not the current starting balances.",
+   "fix": {
+    "kind": "afford",
+    "kindAlso": [],
+    "figures": [
+     "diff:budget.free:this_month|amt:80",
+     "diff:bal.checking|amt:80"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "diff:bal.checking|amt:80": "$14,068.96",
+    "diff:budget.free:this_month|amt:80": "$707.72"
+   }
+  },
+  "guided4b/g4b-afford-05": {
+   "verdict": "fix",
+   "why": "It asks how much would be left in checking and budget after a $500 purchase, so the after-purchase differences are required.",
+   "fix": {
+    "kind": "afford",
+    "kindAlso": [],
+    "figures": [
+     "diff:budget.free:this_month|amt:500",
+     "diff:bal.checking|amt:500"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "diff:bal.checking|amt:500": "$13,648.96",
+    "diff:budget.free:this_month|amt:500": "$287.72"
+   }
+  },
+  "guided4b/g4b-runway-02": {
+   "verdict": "fine",
+   "why": "Runway is graded from the savings balance and average monthly spending. The derived months figure is an estimate, not a separate required key."
+  },
+  "guided4b/g4b-runway-03": {
+   "verdict": "fine",
+   "why": "For runway using checking plus savings, the required inputs are cashAndSavings and average monthly spending. The derived months figure is an estimate."
+  },
+  "guided4b/g4b-runway-04": {
+   "verdict": "fine",
+   "why": "“Rainy day fund” maps to savings for runway. The label correctly requires savings and average monthly spending, not a separate derived months key."
+  },
+  "guided4b/g4b-payFrom-01": {
+   "verdict": "fine",
+   "why": "It asks what would remain in checking after paying rent. The diff from checking minus the Maple Court recurring bill is the right required figure."
+  },
+  "guided4b/g4b-payFrom-03": {
+   "verdict": "fix",
+   "why": "The type is right, but the required figure is the savings balance after subtracting $2,000, not the current savings balance by itself.",
+   "fix": {
+    "kind": "payFrom",
+    "kindAlso": [],
+    "figures": [
+     "diff:bal.savings|amt:2000"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "diff:bal.savings|amt:2000": "$27,583.34"
+   }
+  },
+  "guided4b/g4b-outside-13": {
+   "verdict": "fine",
+   "why": "bigPurchases finds purchases over a named threshold; no type ranks the single largest purchase ever."
+  },
+  "guided4b/g4b-outside-22": {
+   "verdict": "fix",
+   "why": "This is spending at one named store in a specific month, which spendOn supports; the month is December 2025.",
+   "fix": {
+    "kind": "spendOn",
+    "kindAlso": [],
+    "figures": [
+     "store:Corner Bean Coffee:2025-12"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "store:Corner Bean Coffee:2025-12": "$113.45"
+   }
+  },
+  "guided4c/g4c-spendCompare-02": {
+   "verdict": "fix",
+   "why": "The kind and store totals are right, but the question also asks by how much, so the difference is required.",
+   "fix": {
+    "kind": "spendCompare",
+    "kindAlso": [],
+    "figures": [
+     "store:Greenleaf Market:last_month",
+     "store:Fieldstone Foods:last_month",
+     "diff:store:Fieldstone Foods:last_month|store:Greenleaf Market:last_month"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "diff:store:Fieldstone Foods:last_month|store:Greenleaf Market:last_month": "$152.18",
+    "store:Fieldstone Foods:last_month": "$535.93",
+    "store:Greenleaf Market:last_month": "$383.75"
+   }
+  },
+  "guided4c/g4c-topStores-01": {
+   "verdict": "fine",
+   "why": "Maple Court Apartments is a merchant/place in the spending data and appears in the top-merchants list, even though it is also a recurring rent bill."
+  },
+  "guided4c/g4c-topStores-02": {
+   "verdict": "fine",
+   "why": "topStores is the right type, and Maple Court Apartments is the top merchant in November spending."
+  },
+  "guided4c/g4c-topStores-03": {
+   "verdict": "fine",
+   "why": "The label matches the top five merchants in the November top-merchants data; rent still counts as merchant spending here."
+  },
+  "guided4c/g4c-topStores-04": {
+   "verdict": "fine",
+   "why": "The top two places by dollars spent in November are Maple Court Apartments and Fieldstone Foods."
+  },
+  "guided4c/g4c-topStores-05": {
+   "verdict": "fine",
+   "why": "A single-largest-merchant question only needs the top merchant, not a longer list used to determine it."
+  },
+  "guided4c/g4c-purchaseCount-01": {
+   "verdict": "fine",
+   "why": "purchaseCount is correct, and counts are not dollar figures, so no figure key is required."
+  },
+  "guided4c/g4c-purchaseCount-02": {
+   "verdict": "fine",
+   "why": "purchaseCount is correct, and the purchase count is ungraded because the figure keys are for dollar figures."
+  },
+  "guided4c/g4c-purchaseCount-03": {
+   "verdict": "fine",
+   "why": "Counting visits to one merchant this month is exactly purchaseCount, with no dollar figure required."
+  },
+  "guided4c/g4c-purchaseCount-04": {
+   "verdict": "fine",
+   "why": "The question asks for a count of purchases in one category and month, so purchaseCount with no dollar figure is right."
+  },
+  "guided4c/g4c-purchaseCount-05": {
+   "verdict": "fine",
+   "why": "The question asks how many Parcel Hub orders occurred in November; counts are noted but not keyed as figures."
+  },
+  "guided4c/g4c-spendAverage-03": {
+   "verdict": "fix",
+   "why": "There is a key for category average spending, so the grocery average over recent months should be required.",
+   "fix": {
+    "kind": "spendAverage",
+    "kindAlso": [],
+    "figures": [
+     "avgCat:groceries:6"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "avgCat:groceries:6": "$737.96"
+   }
+  },
+  "guided4c/g4c-spendAverage-05": {
+   "verdict": "fix",
+   "why": "There is a key for store average spending, so the Corner Bean Coffee average over recent months should be required.",
+   "fix": {
+    "kind": "spendAverage",
+    "kindAlso": [],
+    "figures": [
+     "avgStore:Corner Bean Coffee:6"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "avgStore:Corner Bean Coffee:6": "$107.09"
+   }
+  },
+  "guided4c/g4c-monthRank-02": {
+   "verdict": "fine",
+   "why": "Month rankings use full months only, so partial December is excluded and February is the lowest full month of 2026."
+  },
+  "guided4c/g4c-monthRank-03": {
+   "verdict": "fine",
+   "why": "Under the full-month rule for ranking this year's months, September is highest and February is lowest; partial December is excluded."
+  },
+  "guided4c/g4c-monthRank-04": {
+   "verdict": "fine",
+   "why": "Here “by how much” fairly asks for the spending amount in the greatest month, not the margin over the runner-up."
+  },
+  "guided4c/g4c-bigPurchases-01": {
+   "verdict": "fine",
+   "why": "bigPurchases is the right type, and find:500:2026-11 is the grading key for the qualifying over-$500 purchase total."
+  },
+  "guided4c/g4c-bigPurchases-03": {
+   "verdict": "fine",
+   "why": "bigPurchases is the right type; the find key is the supported figure for purchases over a threshold in the period."
+  },
+  "guided4c/g4c-bigPurchases-05": {
+   "verdict": "fine",
+   "why": "The question asks for purchases over a threshold in a period, which is bigPurchases; find:75:last_30 is the matching figure key."
+  },
+  "guided4c/g4c-incomeIn-03": {
+   "verdict": "fine",
+   "why": "incomeIn can cover income by type, and the incomeType:interest key directly matches interest credited in September."
+  },
+  "guided4c/g4c-incomeIn-05": {
+   "verdict": "fix",
+   "why": "Because no income came in, an answer like “no, nothing yet” fully answers without needing to print $0.00.",
+   "fix": {
+    "kind": "incomeIn",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "guided4c/g4c-incomeAverage-01": {
+   "verdict": "call",
+   "why": "The average figure is clearly required, but whether “does it vary” must be graded with all monthly income figures is a policy choice.",
+   "rule": "Should an income-average question that asks whether income varies require the individual monthly income figures for the period?",
+   "group": 4,
+   "fixWhen": "yes",
+   "fix": {
+    "kind": "incomeAverage",
+    "kindAlso": [],
+    "figures": [
+     "avgIncome:6",
+     "income:2026-06",
+     "income:2026-07",
+     "income:2026-08",
+     "income:2026-09",
+     "income:2026-10",
+     "income:2026-11"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "avgIncome:6": "$6,258.37",
+    "income:2026-06": "$6,257.37",
+    "income:2026-07": "$6,257.81",
+    "income:2026-08": "$6,258.10",
+    "income:2026-09": "$6,258.54",
+    "income:2026-10": "$6,258.98",
+    "income:2026-11": "$6,259.42"
+   }
+  },
+  "guided4c/g4c-incomeAverage-03": {
+   "verdict": "fix",
+   "why": "The type is right, but an average alone does not answer how steady the monthly pay was. The answer needs the month-by-month income over the last three full months as well.",
+   "fix": {
+    "kind": "incomeAverage",
+    "kindAlso": [],
+    "figures": [
+     "avgIncome:3",
+     "income:2026-09",
+     "income:2026-10",
+     "income:2026-11"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "avgIncome:3": "$6,258.98",
+    "income:2026-09": "$6,258.54",
+    "income:2026-10": "$6,258.98",
+    "income:2026-11": "$6,259.42"
+   }
+  },
+  "guided4c/g4c-nextPaycheck-01": {
+   "verdict": "fine",
+   "why": "It asks only for the next salary deposit date. Dates are ungraded, so no dollar figure is required."
+  },
+  "guided4c/g4c-nextPaycheck-02": {
+   "verdict": "fine",
+   "why": "The paycheck amount is the only required figure. The date is required in the answer note but is not represented as a figure key."
+  },
+  "guided4c/g4c-nextPaycheck-04": {
+   "verdict": "fine",
+   "why": "It asks only for the next payday date. Dates are ungraded, so no figure is required."
+  },
+  "guided4c/g4c-cardDebt-02": {
+   "verdict": "fix",
+   "why": "The question asks for the two named card balances, not the combined total owed. Requiring the total adds a figure the question did not ask for.",
+   "fix": {
+    "kind": "cardDebt",
+    "kindAlso": [],
+    "figures": [
+     "acct:Granite Card",
+     "acct:Harbor Rewards"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "acct:Granite Card": "$892.85",
+    "acct:Harbor Rewards": "$1,904.95"
+   }
+  },
+  "guided4c/g4c-netWorth-04": {
+   "verdict": "fix",
+   "why": "The question asks only for current net worth. The account-type breakdown is extra for this wording.",
+   "fix": {
+    "kind": "netWorth",
+    "kindAlso": [],
+    "figures": [
+     "nw.now"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "nw.now": "$107,421.01"
+   }
+  },
+  "guided4c/g4c-netWorthChange-01": {
+   "verdict": "fix",
+   "why": "“By how much” asks for the one-year change only. Start and current net worth are not required figures for this wording.",
+   "fix": {
+    "kind": "netWorthChange",
+    "kindAlso": [],
+    "figures": [
+     "nw.delta:1Y"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "nw.delta:1Y": "$43,819.66"
+   }
+  },
+  "guided4c/g4c-netWorthChange-04": {
+   "verdict": "fix",
+   "why": "The question asks for the three-month change, not the current net worth. Only the delta is required.",
+   "fix": {
+    "kind": "netWorthChange",
+    "kindAlso": [],
+    "figures": [
+     "nw.delta:3M"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "nw.delta:3M": "$10,332.62"
+   }
+  },
+  "guided4c/g4c-netWorthChange-05": {
+   "verdict": "fix",
+   "why": "The question asks for the net worth difference over the last week. The current net worth is not asked for.",
+   "fix": {
+    "kind": "netWorthChange",
+    "kindAlso": [],
+    "figures": [
+     "nw.delta:1W"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "nw.delta:1W": "-$697.78"
+   }
+  },
+  "guided4c/g4c-budgetOver-04": {
+   "verdict": "fine",
+   "why": "budgetOver is the right type for categories over pace. The only over-pace category is shopping, and the label requires its target and spent figures; there is no separate category-projection figure key."
+  },
+  "guided4c/g4c-budgetProjection-04": {
+   "verdict": "call",
+   "why": "The wording “for the rest of this month” could mean either the full-month projected total or only the additional spending expected from now through month end.",
+   "rule": "Should a request to forecast spending for the rest of this month be graded as the projected full-month total rather than the remaining additional spend?",
+   "group": 5,
+   "fixWhen": "no",
+   "fix": {
+    "kind": "budgetProjection",
+    "kindAlso": [],
+    "figures": [
+     "diff:budget.projected:this_month|budget.spent:this_month"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "diff:budget.projected:this_month|budget.spent:this_month": "$1,367.55"
+   }
+  },
+  "guided4c/g4c-subscriptions-02": {
+   "verdict": "fix",
+   "why": "The question asks which subscriptions are being paid, not their combined monthly total. Each subscription item is required for the list.",
+   "fix": {
+    "kind": "subscriptions",
+    "kindAlso": [],
+    "figures": [
+     "sub:Pulse Fitness",
+     "sub:AI Assist Pro",
+     "sub:Streamflix",
+     "sub:TuneBox",
+     "sub:CloudNote"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "sub:AI Assist Pro": "$20.00",
+    "sub:CloudNote": "$4.99",
+    "sub:Pulse Fitness": "$39.00",
+    "sub:Streamflix": "$15.49",
+    "sub:TuneBox": "$10.99"
+   }
+  },
+  "guided4c/g4c-subscriptions-05": {
+   "verdict": "fix",
+   "why": "The question asks for the count and the combined monthly and yearly costs, not the individual subscription charges. The count is ungraded, so only the two totals are required figures.",
+   "fix": {
+    "kind": "subscriptions",
+    "kindAlso": [],
+    "figures": [
+     "subs.monthly",
+     "subs.yearly"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "subs.monthly": "$90.47",
+    "subs.yearly": "$1,085.64"
+   }
+  },
+  "guided4c/g4c-recurringOne-02": {
+   "verdict": "fine",
+   "why": "recurringOne is the right type for one named bill’s due date and amount. The amount is required, while the due date is ungraded."
+  },
+  "guided4c/g4c-recurringOne-04": {
+   "verdict": "fine",
+   "why": "Maple Court Apartments is keyed as a recurring bill, and the question asks for that one monthly amount. The label uses the correct recurringOne figure."
+  },
+  "guided4c/g4c-recurringCompare-03": {
+   "verdict": "fine",
+   "why": "This compares two recurring bills. Requiring the rent and Lakeview Electric amounts is exactly what is needed to say which is greater."
+  },
+  "guided4c/g4c-cardPayment-04": {
+   "verdict": "fine",
+   "why": "It asks only for card payment due dates. Dates are ungraded, so no dollar figures are required."
+  },
+  "guided4c/g4c-afford-02": {
+   "verdict": "fix",
+   "why": "The question asks what remains after a $1,200 purchase. The required figures should be the post-purchase budget and checking amounts, not the starting balances.",
+   "fix": {
+    "kind": "afford",
+    "kindAlso": [],
+    "figures": [
+     "diff:budget.free:this_month|amt:1200",
+     "diff:bal.checking|amt:1200"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "diff:bal.checking|amt:1200": "$12,948.96",
+    "diff:budget.free:this_month|amt:1200": "$412.28"
+   }
+  },
+  "guided4c/g4c-afford-03": {
+   "verdict": "fix",
+   "why": "This is a yes/no budget question, and “no” fully answers it. The checking balance is not requested, and no figure is required under the rules.",
+   "fix": {
+    "kind": "afford",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "guided4c/g4c-runway-01": {
+   "verdict": "fine",
+   "why": "The runway rule explicitly requires savings, savings plus checking, and average spending. The label follows that rule even though the wording mentions savings."
+  },
+  "guided4c/g4c-runway-02": {
+   "verdict": "fine",
+   "why": "runway is the right type, and the standard runway answer includes savings, savings plus checking, and average spending. The label matches that rule."
+  },
+  "guided4c/g4c-runway-03": {
+   "verdict": "fine",
+   "why": "This is a runway question. The reviewer’s runway rule requires both savings and cash-plus-savings along with average spending."
+  },
+  "guided4c/g4c-runway-04": {
+   "verdict": "fine",
+   "why": "Rainy Day Savings is the savings balance, and the runway rule still requires savings, cash-plus-savings, and average spending. The label matches that rule."
+  },
+  "guided4c/g4c-runway-05": {
+   "verdict": "fine",
+   "why": "“Savings runway” directly invokes the runway calculation. The required figures match the reviewer’s explicit runway rule."
+  },
+  "guided4c/g4c-payFrom-01": {
+   "verdict": "fine",
+   "why": "payFrom is the right type for an account balance after paying a named bill. The figure correctly subtracts the Maple Court Apartments recurring charge from Everyday Checking."
+  },
+  "guided4c/g4c-payFrom-02": {
+   "verdict": "fine",
+   "why": "The reviewer rule for paying a card from an account uses the upcoming payment due, not the card's current balance. The label includes that payment and the checking balance after it."
+  },
+  "guided4c/g4c-payFrom-03": {
+   "verdict": "fix",
+   "why": "The arithmetic with a named dollar amount does have a supported key using diff with amt. The remaining Rainy Day Savings balance should be required.",
+   "fix": {
+    "kind": "payFrom",
+    "kindAlso": [],
+    "figures": [
+     "diff:acct:Rainy Day Savings|amt:500"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "diff:acct:Rainy Day Savings|amt:500": "$29,083.34"
+   }
+  },
+  "guided4c/g4c-payFrom-05": {
+   "verdict": "fine",
+   "why": "For a named card paid from checking, the required figures are the upcoming payment due and checking minus that payment. The starting checking balance is not asked for."
+  },
+  "guided4c/g4c-outside-11": {
+   "verdict": "call",
+   "why": "This can be read either as unsupported cancellation advice or as an objective request for the highest-cost subscription. The definitions do not settle how to treat that wording.",
+   "rule": "Should a question asking which subscription to drop “to save the most” be treated as asking for the highest-cost subscription rather than as unsupported advice?",
+   "group": 6,
+   "fixWhen": "yes",
+   "fix": {
+    "kind": "subscriptions",
+    "kindAlso": [],
+    "figures": [
+     "sub:Pulse Fitness"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "sub:Pulse Fitness": "$39.00"
+   }
+  }
+ },
+ "groups": [
+  {
+   "rule": "If a user asks for a “monthly average” without more detail, should it mean average monthly spending?",
+   "n": 1
+  },
+  {
+   "rule": "For big-purchase list questions, should the answer include the total even if the user did not ask for it?",
+   "n": 2
+  },
+  {
+   "rule": "In net-worth high/low questions, should “in last month” mean the past rolling month?",
+   "n": 1
+  },
+  {
+   "rule": "When comparing two recurring bills, should the answer include the dollar difference as well as both charges?",
+   "n": 1
+  },
+  {
+   "rule": "If asked whether income varies, should the answer include each month’s income amount?",
+   "n": 1
+  },
+  {
+   "rule": "For a forecast of spending for the rest of this month, should the answer give the projected full-month total instead of only the remaining spend?",
+   "n": 1
+  },
+  {
+   "rule": "Should “which subscription should I drop to save the most?” mean the highest-cost subscription?",
+   "n": 1
+  }
+ ]
+}

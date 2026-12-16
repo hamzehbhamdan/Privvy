@@ -1,0 +1,271 @@
+{
+ "labels": [
+  {
+   "id": "q289",
+   "kind": "balance",
+   "also": [
+    "allBalances"
+   ],
+   "reason": "Asking for the combined balance of cash accounts (checking and savings), which fits retrieving the balance of a specific kind of account or all account balances."
+  },
+  {
+   "id": "q290",
+   "kind": "investments",
+   "also": [],
+   "reason": "Asks for the change in investment value over the last month, which the investments type provides."
+  },
+  {
+   "id": "q291",
+   "kind": "balance",
+   "also": [],
+   "reason": "Asks for the amount in a specific named account (Rainy Day Savings)."
+  },
+  {
+   "id": "q292",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "Directly asks for the user's net worth."
+  },
+  {
+   "id": "q293",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "Asking for total income received in a specific period (this year)."
+  },
+  {
+   "id": "q294",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "Asking for overall average monthly spending."
+  },
+  {
+   "id": "q295",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Asks for total spending at a specific merchant (RideLoop)."
+  },
+  {
+   "id": "q296",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Asks for total spending at a specific merchant (Northwind Outfitters)."
+  },
+  {
+   "id": "q297",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "Asks if spending exceeded the plan for a past month (November)."
+  },
+  {
+   "id": "q298",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Asks for spending on a specific category (restaurants/dining) during a past period (last month)."
+  },
+  {
+   "id": "q299",
+   "kind": "none",
+   "also": [],
+   "reason": "The app cannot provide financial advice or opinions on whether to cancel a service."
+  },
+  {
+   "id": "q300",
+   "kind": "subscriptions",
+   "also": [
+    "billsTotal"
+   ],
+   "reason": "Asks for the total cost of all subscriptions."
+  },
+  {
+   "id": "q301",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Asks for spending at a specific merchant (Corner Bean) for coffee."
+  },
+  {
+   "id": "q302",
+   "kind": "none",
+   "also": [],
+   "reason": "The app cannot provide investment advice or evaluate if an allocation strategy is good."
+  },
+  {
+   "id": "q303",
+   "kind": "none",
+   "also": [],
+   "reason": "The app cannot give advice on whether paying off a credit card is a good idea."
+  },
+  {
+   "id": "q304",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Asks for bills and payments due before a specific date."
+  },
+  {
+   "id": "q305",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Asks for total spending at a specific merchant (RideLoop)."
+  },
+  {
+   "id": "q306",
+   "kind": "none",
+   "also": [],
+   "reason": "The types do not include long-term forecasting of savings balances based on adhering to a budget."
+  },
+  {
+   "id": "q307",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Asks for the date of the next due bill or payment."
+  },
+  {
+   "id": "q308",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "Asks if the checking balance is sufficient to cover upcoming specified card payments, which requires seeing the balance after paying."
+  },
+  {
+   "id": "q309",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "Asks for the total amount spent across all categories in a specific period (November)."
+  },
+  {
+   "id": "q310",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Asks for spending on a specific category (takeout and delivery/dining) over a recent period."
+  },
+  {
+   "id": "q311",
+   "kind": "incomeIn",
+   "also": [
+    "incomeAverage"
+   ],
+   "reason": "Asks for total income made in a year, which fits checking income received in a 12-month period or calculating annualized income."
+  },
+  {
+   "id": "q312",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "Asks for the yearly cost of a single specific subscription (Streamflix)."
+  },
+  {
+   "id": "q313",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Asks for spending on one category (shopping) in a specific period (December)."
+  },
+  {
+   "id": "q314",
+   "kind": "none",
+   "also": [],
+   "reason": "'After everything' is too ambiguous; it likely means after taxes or expenses, but the app does not natively track gross vs net tax variations or label cash flow as 'yearly income after everything'."
+  },
+  {
+   "id": "q315",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "Directly asks for average monthly spending."
+  },
+  {
+   "id": "q316",
+   "kind": "monthCompare",
+   "also": [
+    "spendAverage"
+   ],
+   "reason": "Asks to compare current spending in a category (dining) to past performance or averages."
+  },
+  {
+   "id": "q317",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "Asks how much money would be saved per year by canceling Streamflix, which requires knowing its yearly cost."
+  },
+  {
+   "id": "q318",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "Asks for a comparison of spending in one category (groceries) between two specific months."
+  },
+  {
+   "id": "q319",
+   "kind": "spendAverage",
+   "also": [
+    "recurringOne"
+   ],
+   "reason": "Asks for the average cost of the electric bill, which can be given by average spending at that merchant or the standard recurring cost."
+  },
+  {
+   "id": "q320",
+   "kind": "none",
+   "also": [],
+   "reason": "The app tracks APRs and balances but does not have a type that calculates or totals the specific interest amounts paid on credit cards."
+  },
+  {
+   "id": "q321",
+   "kind": "netWorth",
+   "also": [
+    "allBalances"
+   ],
+   "reason": "Asking for a summary of money is best answered by showing net worth and what it's made of (assets and liabilities)."
+  },
+  {
+   "id": "q322",
+   "kind": "none",
+   "also": [],
+   "reason": "The app cannot give personal financial advice on whether rent is too high."
+  },
+  {
+   "id": "q323",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not have a forecasting type to calculate the time required to reach a specific savings goal."
+  },
+  {
+   "id": "q324",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Asks for bills due before a specific date (Christmas)."
+  },
+  {
+   "id": "q325",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "Asks for the specific budget plan and status for one category (shopping)."
+  },
+  {
+   "id": "q326",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not have a question type to calculate total interest dollars paid on credit cards."
+  },
+  {
+   "id": "q327",
+   "kind": "none",
+   "also": [],
+   "reason": "Asks for the combined sum of two separate things (phone and internet), which requires aggregating multiple distinct categories/bills not supported by a single type."
+  },
+  {
+   "id": "q328",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "Asks for the largest single purchase in a period, which requires looking at the list of large individual transactions."
+  },
+  {
+   "id": "q329",
+   "kind": "subscriptions",
+   "also": [
+    "billsTotal"
+   ],
+   "reason": "Asks for the monthly total cost of all subscriptions."
+  },
+  {
+   "id": "q330",
+   "kind": "topStores",
+   "also": [],
+   "reason": "Directly asks for the merchants/stores with the highest spending this month."
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

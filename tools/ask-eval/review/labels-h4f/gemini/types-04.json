@@ -1,0 +1,295 @@
+{
+ "labels": [
+  {
+   "id": "q193",
+   "kind": "none",
+   "also": [],
+   "reason": "The types do not support explaining why spending was high in specific past months."
+  },
+  {
+   "id": "q194",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "This asks for the yearly cost of a single recurring bill (the gym)."
+  },
+  {
+   "id": "q195",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "This type identifies the biggest categories where money is going."
+  },
+  {
+   "id": "q196",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "This type provides the next due date for a specific recurring bill."
+  },
+  {
+   "id": "q197",
+   "kind": "investments",
+   "also": [],
+   "reason": "This type provides the value and recent change/performance of investment accounts."
+  },
+  {
+   "id": "q198",
+   "kind": "none",
+   "also": [],
+   "reason": "There is no type that specifically lists daily transactions or what was bought yesterday."
+  },
+  {
+   "id": "q199",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "This provides total spending at a specific store (Homestead Goods)."
+  },
+  {
+   "id": "q200",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "This tracks what is left to spend in one specific budget category (dining)."
+  },
+  {
+   "id": "q201",
+   "kind": "balance",
+   "also": [],
+   "reason": "This asks for the balance of one specific account (Harbor Rewards card)."
+  },
+  {
+   "id": "q202",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "This gives the total spending at one particular store (Northwind Outfitters)."
+  },
+  {
+   "id": "q203",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "This lists every subscription with their amounts, which will identify the most expensive one."
+  },
+  {
+   "id": "q204",
+   "kind": "none",
+   "also": [],
+   "reason": "There is no type that forecasts required checking balances for future months."
+  },
+  {
+   "id": "q205",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "This tracks the remaining budget available for a single category (shopping)."
+  },
+  {
+   "id": "q206",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "This compares spending side by side for two categories (groceries vs. dining)."
+  },
+  {
+   "id": "q207",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "This type lists which categories are currently over budget."
+  },
+  {
+   "id": "q208",
+   "kind": "none",
+   "also": [],
+   "reason": "No type provides projections on how long it takes to reach a specific savings goal based on hypothetical inputs."
+  },
+  {
+   "id": "q209",
+   "kind": "runway",
+   "also": [],
+   "reason": "This calculates how many months your savings would last."
+  },
+  {
+   "id": "q210",
+   "kind": "none",
+   "also": [],
+   "reason": "The app types cannot give advice on how to reduce spending to a specific target."
+  },
+  {
+   "id": "q211",
+   "kind": "none",
+   "also": [],
+   "reason": "There is no type that evaluates if an emergency fund is 'enough' subjectively."
+  },
+  {
+   "id": "q212",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not track 401(k) matching data or give contribution advice."
+  },
+  {
+   "id": "q213",
+   "kind": "afford",
+   "also": [],
+   "reason": "This type calculates if a hypothetical purchase of a certain dollar amount fits in the budget and checking."
+  },
+  {
+   "id": "q214",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "This gives the date and amount of the next expected paycheck."
+  },
+  {
+   "id": "q215",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "This provides the monthly and yearly cost of a single recurring bill (Skyline Fiber)."
+  },
+  {
+   "id": "q216",
+   "kind": "none",
+   "also": [],
+   "reason": "The types cannot provide subjective judgments on whether you spend 'too much'."
+  },
+  {
+   "id": "q217",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "This provides the yearly cost of a single subscription (Streamflix)."
+  },
+  {
+   "id": "q218",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "This compares spending in one category (rides/transport) between this month and the previous month."
+  },
+  {
+   "id": "q219",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "This shows the overall remaining budget for the current month."
+  },
+  {
+   "id": "q220",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "This provides the regular monthly cost of a specific bill (electric/Lakeview Electric)."
+  },
+  {
+   "id": "q221",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "This compares spending on groceries between two specific months."
+  },
+  {
+   "id": "q222",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "This specifically gives the total owed across all credit cards."
+  },
+  {
+   "id": "q223",
+   "kind": "none",
+   "also": [],
+   "reason": "There is no type that calculates interest saved by paying off a card."
+  },
+  {
+   "id": "q224",
+   "kind": "none",
+   "also": [],
+   "reason": "No type gives an analytical explanation as to 'why' one month was more expensive than another."
+  },
+  {
+   "id": "q225",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "This provides total spending in one specific category (dining) over a stated period."
+  },
+  {
+   "id": "q226",
+   "kind": "runway",
+   "also": [],
+   "reason": "This provides how many months of expenses your savings can cover."
+  },
+  {
+   "id": "q227",
+   "kind": "none",
+   "also": [],
+   "reason": "There is no type that directly compares total upcoming bills against current account balances to answer if you have enough."
+  },
+  {
+   "id": "q228",
+   "kind": "cardDebt",
+   "also": [
+    "balance"
+   ],
+   "reason": "This asks for the balance of credit cards, which is exactly what cardDebt summarizes."
+  },
+  {
+   "id": "q229",
+   "kind": "none",
+   "also": [],
+   "reason": "No type specifically renders a trend chart over multiple months for a category."
+  },
+  {
+   "id": "q230",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "This gives the highest value your net worth has reached."
+  },
+  {
+   "id": "q231",
+   "kind": "investments",
+   "also": [],
+   "reason": "This lists your biggest investment holdings, which will show VTI and bonds."
+  },
+  {
+   "id": "q232",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "This provides the number of purchases made at one specific store in a period."
+  },
+  {
+   "id": "q233",
+   "kind": "none",
+   "also": [],
+   "reason": "No type identifies the single absolute highest expense or purchase; bigPurchases only lists items over a specified amount."
+  },
+  {
+   "id": "q234",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "This provides spending for a specific category (rides) over the year."
+  },
+  {
+   "id": "q235",
+   "kind": "none",
+   "also": [],
+   "reason": "The app cannot answer subjective questions about spending 'too much'."
+  },
+  {
+   "id": "q236",
+   "kind": "none",
+   "also": [],
+   "reason": "No single type offers a full broad summary of all finances at once."
+  },
+  {
+   "id": "q237",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "This provides the overall monthly budget status, showing if spending is over the plan."
+  },
+  {
+   "id": "q238",
+   "kind": "balance",
+   "also": [],
+   "reason": "This provides the balance of a specific kind of account (IRA)."
+  },
+  {
+   "id": "q239",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "This gives the total spending across all categories for a specified time frame."
+  },
+  {
+   "id": "q240",
+   "kind": "none",
+   "also": [],
+   "reason": "There is no type that breaks down the specific individual stores or items contained within one category."
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

@@ -1,0 +1,295 @@
+{
+ "labels": [
+  {
+   "id": "q001",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "Asks to compare spending at a specific store across two different months."
+  },
+  {
+   "id": "q002",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Asks for total spending at one specific store (DashDine) during a specific period (2024)."
+  },
+  {
+   "id": "q003",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "Asks for current total net worth."
+  },
+  {
+   "id": "q004",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "Asks for the number of times purchases were made at a specific store this year."
+  },
+  {
+   "id": "q005",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "Asks for the cost of one specific recurring bill (rent)."
+  },
+  {
+   "id": "q006",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "Asks to compare the costs of two specific recurring subscriptions side by side."
+  },
+  {
+   "id": "q007",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "Asks for individual purchases over a certain dollar amount in a specific month."
+  },
+  {
+   "id": "q008",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "Asks for the biggest spending category in the current month."
+  },
+  {
+   "id": "q009",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "Asks for a breakdown of spending by category for the previous month."
+  },
+  {
+   "id": "q010",
+   "kind": "none",
+   "also": [],
+   "reason": "Asks to move money between accounts, which is an action not covered by the informational types."
+  },
+  {
+   "id": "q011",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "Asks for projected total spending for the current month against the budget plan."
+  },
+  {
+   "id": "q012",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "Asks for this month's budget spending so far and the amount remaining."
+  },
+  {
+   "id": "q013",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "Asks to compare spending in a specific category across two different months."
+  },
+  {
+   "id": "q014",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "Asks for total overall spending across all categories for the year to date."
+  },
+  {
+   "id": "q015",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "Asks for average overall monthly spending."
+  },
+  {
+   "id": "q016",
+   "kind": "investments",
+   "also": [],
+   "reason": "Asks for the biggest investment holding and its current value."
+  },
+  {
+   "id": "q017",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "Asks which budget categories went over their limits in a past month."
+  },
+  {
+   "id": "q018",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "Asks how total spending in a past month compared to its budget plan."
+  },
+  {
+   "id": "q019",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "Asks for November's spending split by category."
+  },
+  {
+   "id": "q020",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "Asks for individual purchases over a specific dollar amount in a past month."
+  },
+  {
+   "id": "q021",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "Asks for current net worth and its composition."
+  },
+  {
+   "id": "q022",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "Asks for assets minus debts, which is the definition of net worth."
+  },
+  {
+   "id": "q023",
+   "kind": "none",
+   "also": [],
+   "reason": "Asks to set up a payment, which is an action not covered by the informational types."
+  },
+  {
+   "id": "q024",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "Asks for the average amount of monthly income over the past year."
+  },
+  {
+   "id": "q025",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "Asks for the due dates of upcoming credit card payments."
+  },
+  {
+   "id": "q026",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "Asks for the change in net worth over a specific past timespan."
+  },
+  {
+   "id": "q027",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "Asks for total spending across all categories in a past month."
+  },
+  {
+   "id": "q028",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "Asks for the monthly and yearly cost of a specific subscription."
+  },
+  {
+   "id": "q029",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "Asks to identify the month with the highest spending."
+  },
+  {
+   "id": "q030",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "Asks for checking account balance after paying a specific named bill."
+  },
+  {
+   "id": "q031",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "Asks for typical or average monthly spending."
+  },
+  {
+   "id": "q032",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "Asks how monthly income varies from month to month."
+  },
+  {
+   "id": "q033",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "Asks to rank months by spending to find the highest one."
+  },
+  {
+   "id": "q034",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "Asks to compare spending in two specific categories side by side for a given month."
+  },
+  {
+   "id": "q035",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "Asks for the budget versus spending for one specific category in a past month."
+  },
+  {
+   "id": "q036",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "Asks to itemize all subscriptions and provide their yearly total."
+  },
+  {
+   "id": "q037",
+   "kind": "none",
+   "also": [],
+   "reason": "Asks for projected spending for next month, which is not covered by the current types."
+  },
+  {
+   "id": "q038",
+   "kind": "topStores",
+   "also": [],
+   "reason": "Asks for the top stores or places by spending for a specific past month."
+  },
+  {
+   "id": "q039",
+   "kind": "balance",
+   "also": [],
+   "reason": "Asks for the current balance of one specific investment account."
+  },
+  {
+   "id": "q040",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "Asks for the income received in a past month."
+  },
+  {
+   "id": "q041",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "Asks for the overall budget plan against actual spending for a past month."
+  },
+  {
+   "id": "q042",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "Asks for budget versus spending for a single category in a past month."
+  },
+  {
+   "id": "q043",
+   "kind": "subscriptions",
+   "also": [
+    "billsTotal"
+   ],
+   "reason": "Asks for the total monthly cost of all subscriptions."
+  },
+  {
+   "id": "q044",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "Asks for the expected date and amount of the next paycheck."
+  },
+  {
+   "id": "q045",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "Asks for the total amount owed on credit cards."
+  },
+  {
+   "id": "q046",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Asks for upcoming payments (bills and cards) due in the next month to plan checking balance."
+  },
+  {
+   "id": "q047",
+   "kind": "topStores",
+   "also": [],
+   "reason": "Asks for the stores or payees with the most spending in a past month."
+  },
+  {
+   "id": "q048",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "Asks for single purchases exceeding a specific dollar amount in a past month."
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

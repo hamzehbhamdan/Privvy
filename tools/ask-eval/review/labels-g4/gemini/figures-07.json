@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q418",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q419",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q420",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q421",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q422",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q423",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q424",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q425",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q426",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q428",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q429",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q431",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q433",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q434",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q435",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q436",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q438",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q439",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q440",
+   "match": false,
+   "problem": "The question asks for the current subscriptions and their total, not the yearly subscription total."
+  },
+  {
+   "id": "q441",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q442",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q443",
+   "match": false,
+   "problem": "The question asks about the budget constraint, so the checking account balance is not needed."
+  },
+  {
+   "id": "q444",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q445",
+   "match": false,
+   "problem": "The question only asks for the balances of the Granite Card and Harbor Rewards cards, not the total owed across all credit cards."
+  },
+  {
+   "id": "q447",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q448",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q449",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q450",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q451",
+   "match": false,
+   "problem": "To see if the income changes, the individual monthly incomes for the past 3 months are required, not just the average."
+  },
+  {
+   "id": "q452",
+   "match": false,
+   "problem": "The question only asks for the current net worth, not the full breakdown of balances across all account types."
+  },
+  {
+   "id": "q453",
+   "match": false,
+   "problem": "The user is asking about their available budget, making the checking account balance unnecessary."
+  },
+  {
+   "id": "q454",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q455",
+   "match": false,
+   "problem": "The user is asking for the net worth change this year (YTD), while the provided figure is for the past year (12 months)."
+  },
+  {
+   "id": "q457",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q458",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q460",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q461",
+   "match": false,
+   "problem": "Before Christmas refers to the period up to December 24th (14 days from today), not 15 days."
+  },
+  {
+   "id": "q462",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q464",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q465",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q466",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q467",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q468",
+   "match": false,
+   "problem": "The question explicitly asks for the difference in spending between the two months, which is missing from the figures."
+  },
+  {
+   "id": "q469",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q470",
+   "match": false,
+   "problem": "The requested figure only provides the next paycheck amount, but the user also asks for the date."
+  },
+  {
+   "id": "q471",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q473",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q474",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

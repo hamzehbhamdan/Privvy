@@ -1,0 +1,295 @@
+{
+ "labels": [
+  {
+   "id": "q049",
+   "kind": "none",
+   "also": [],
+   "reason": "Asking if you will 'be okay' is subjective and not explicitly answered by any single metric like upcoming bills or next paycheck."
+  },
+  {
+   "id": "q050",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Asks for spending in a specific category (dining) over a specific past period (last month)."
+  },
+  {
+   "id": "q051",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "Directly asks for the date the next paycheck is expected to land."
+  },
+  {
+   "id": "q052",
+   "kind": "none",
+   "also": [],
+   "reason": "None of the types return the APR of an account."
+  },
+  {
+   "id": "q053",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Asks for spending on one category (transport) in a specific period (December)."
+  },
+  {
+   "id": "q054",
+   "kind": "none",
+   "also": [],
+   "reason": "There is no type specifically designed to answer a yes/no question about whether a past bill payment has cleared this month."
+  },
+  {
+   "id": "q055",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "Directly asks for how much net worth has changed over a specific span (this year)."
+  },
+  {
+   "id": "q056",
+   "kind": "none",
+   "also": [],
+   "reason": "The types do not support complex long-term savings projections for a house down payment."
+  },
+  {
+   "id": "q057",
+   "kind": "none",
+   "also": [],
+   "reason": "While incomeIn covers interest, there is no type that filters interest earned specifically by one account (savings)."
+  },
+  {
+   "id": "q058",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "Asks for the direction of net worth over a span, which netWorthChange provides."
+  },
+  {
+   "id": "q059",
+   "kind": "none",
+   "also": [],
+   "reason": "The 'afford' type only checks a purchase against *this* month's budget, not a future month (January)."
+  },
+  {
+   "id": "q060",
+   "kind": "none",
+   "also": [],
+   "reason": "The types cannot calculate hypothetical 'what-if' savings scenarios based on halving a category."
+  },
+  {
+   "id": "q061",
+   "kind": "balance",
+   "also": [
+    "cardDebt"
+   ],
+   "reason": "Asks for the balance owed on one specific account (Harbor Rewards)."
+  },
+  {
+   "id": "q062",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Asks what bills or payments are due in the coming days (this week)."
+  },
+  {
+   "id": "q063",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Asks for the total amount spent on a specific merchant/bill (rent) over a specific past period."
+  },
+  {
+   "id": "q064",
+   "kind": "none",
+   "also": [],
+   "reason": "No type allows combining the spend totals of two different stores into a single amount."
+  },
+  {
+   "id": "q065",
+   "kind": "none",
+   "also": [],
+   "reason": "No type provides investment advice or age-based portfolio analysis."
+  },
+  {
+   "id": "q066",
+   "kind": "none",
+   "also": [],
+   "reason": "The app has no type to automatically identify 'weird' or anomalous individual charges."
+  },
+  {
+   "id": "q067",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Asks for total spending at a single store (Northwind Outfitters) over a period (this year)."
+  },
+  {
+   "id": "q068",
+   "kind": "none",
+   "also": [],
+   "reason": "No type returns the specific date of the last payment made to a bill."
+  },
+  {
+   "id": "q069",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "Lists every subscription and its cost, allowing the user to see which is the most expensive."
+  },
+  {
+   "id": "q070",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "Asks what one specific recurring bill (rent) costs for the year."
+  },
+  {
+   "id": "q071",
+   "kind": "none",
+   "also": [],
+   "reason": "The app cannot provide financial advice on whether to pay down debt versus saving."
+  },
+  {
+   "id": "q072",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Asks for spending on a specific category or store (coffee) in a period (this year)."
+  },
+  {
+   "id": "q073",
+   "kind": "none",
+   "also": [],
+   "reason": "There is no type that calculates savings rate as a percentage of income."
+  },
+  {
+   "id": "q074",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Asks for spending on one category (groceries) in a specific period (since summer)."
+  },
+  {
+   "id": "q075",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "Asks for total combined spending in a specified period (last week)."
+  },
+  {
+   "id": "q076",
+   "kind": "none",
+   "also": [],
+   "reason": "No type calculates hypothetical net worth after moving money between accounts."
+  },
+  {
+   "id": "q077",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Asks for the total amount spent on a specific entity (electric bill) over a period (past 12 months)."
+  },
+  {
+   "id": "q078",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Asks for spending at one store (Blue Door Tavern) over a period (past year)."
+  },
+  {
+   "id": "q079",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Asks for spending on one category (groceries) in a specific period (since summer)."
+  },
+  {
+   "id": "q080",
+   "kind": "none",
+   "also": [],
+   "reason": "No type explains 'why' a category's spending is high, they only provide the numbers."
+  },
+  {
+   "id": "q081",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Asks for bills due in the coming days (next week)."
+  },
+  {
+   "id": "q082",
+   "kind": "none",
+   "also": [],
+   "reason": "The app cannot evaluate the qualitative value ('money's worth') of a subscription."
+  },
+  {
+   "id": "q083",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "The netWorth type explicitly breaks down what your net worth is made of, including liquid cash (checking and savings)."
+  },
+  {
+   "id": "q084",
+   "kind": "investments",
+   "also": [],
+   "reason": "Shows investment accounts and biggest holdings, which will provide the amount held in VTI."
+  },
+  {
+   "id": "q085",
+   "kind": "afford",
+   "also": [],
+   "reason": "Checks what a purchase leaves in this month's budget and in checking, directly answering if it can be afforded without touching savings."
+  },
+  {
+   "id": "q086",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "Directly asks how many purchases were made at a specific store (DashDine) in a period (November)."
+  },
+  {
+   "id": "q087",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Asks for total spending at a single store (Fieldstone Foods)."
+  },
+  {
+   "id": "q088",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "Asks what is left to spend in one specific category's budget this month (groceries)."
+  },
+  {
+   "id": "q089",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "Compares spending on one category (household) between two specific months."
+  },
+  {
+   "id": "q090",
+   "kind": "none",
+   "also": [],
+   "reason": "The runway type uses overall average spending, not an isolated bill like rent."
+  },
+  {
+   "id": "q091",
+   "kind": "none",
+   "also": [],
+   "reason": "While monthRank identifies the lowest month, no type answers 'what was different about it'."
+  },
+  {
+   "id": "q092",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not offer advice on whether to keep cash or invest it."
+  },
+  {
+   "id": "q093",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "Shows how net worth has changed over a specified span (the last year)."
+  },
+  {
+   "id": "q094",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Asks for spending on one category (food) during a period (this month)."
+  },
+  {
+   "id": "q095",
+   "kind": "none",
+   "also": [],
+   "reason": "No type calculates and compares the growth rates of multiple categories over a span."
+  },
+  {
+   "id": "q096",
+   "kind": "none",
+   "also": [],
+   "reason": "While topStores ranks general places, it doesn't filter specifically for a category like 'restaurants'."
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

@@ -1,0 +1,41 @@
+{
+ "labels": [
+  {
+   "id": "q625",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "The user is asking to compare the balances of two specific accounts side by side."
+  },
+  {
+   "id": "q626",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "The user specifically asks to identify which categories exceeded their budget for a past month."
+  },
+  {
+   "id": "q627",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "The question asks for the yearly cost of a single specific recurring subscription."
+  },
+  {
+   "id": "q628",
+   "kind": "none",
+   "also": [],
+   "reason": "The app's data does not record any cryptocurrency accounts or investments."
+  },
+  {
+   "id": "q629",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "The user wants to know the number of transactions made at a specific merchant during a specific month."
+  },
+  {
+   "id": "q630",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "The user is asking to see the current balance for every account they have."
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

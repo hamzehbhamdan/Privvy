@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q115",
+   "match": false,
+   "problem": "It asks for amounts remaining after a $1,200 purchase, not just the current free-to-spend and checking balance."
+  },
+  {
+   "id": "q116",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q117",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q118",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q119",
+   "match": false,
+   "problem": "It asks for months of coverage, so the savings-to-spending ratio is missing."
+  },
+  {
+   "id": "q120",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q121",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q123",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q125",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q126",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q127",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q128",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q129",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q130",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q131",
+   "match": false,
+   "problem": "It asks for amounts left after an $80 purchase, not just the current free-to-spend and checking balance."
+  },
+  {
+   "id": "q132",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q135",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q136",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q137",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q138",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q139",
+   "match": false,
+   "problem": "Last month means November, not the rolling past-month net worth range."
+  },
+  {
+   "id": "q140",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q142",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q144",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q145",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q146",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q148",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q149",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q150",
+   "match": false,
+   "problem": "It asks for months of coverage, so the savings-to-spending ratio is missing."
+  },
+  {
+   "id": "q154",
+   "match": false,
+   "problem": "It asks to show purchases over $50, not just the total of those purchases."
+  },
+  {
+   "id": "q155",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q156",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q157",
+   "match": false,
+   "problem": "It asks for the gap between checking and savings, which is missing."
+  },
+  {
+   "id": "q158",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q159",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q160",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q161",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q162",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q163",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q165",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q166",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q167",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q168",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q169",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q170",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q172",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q173",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q174",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "gpt-5.5"
+}

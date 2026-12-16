@@ -1,0 +1,256 @@
+{
+ "verdicts": [
+  {
+   "id": "q038",
+   "verdict": "fine",
+   "why": "TopStores covers places or merchants by spending, and Maple Court Apartments is a merchant/payee in the November top merchants list despite also being recurring rent.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q267",
+   "verdict": "fine",
+   "why": "The question asks for the top three merchants/payees last month; the recurring-bill status of Maple Court Apartments does not exclude it from topStores spending.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q531",
+   "verdict": "fine",
+   "why": "It asks for the single top place by money spent last month, which is exactly topStores; Maple Court Apartments is the top November merchant.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q444",
+   "verdict": "fine",
+   "why": "It asks for the top five merchants in November and the listed figures match the November top merchants data.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q047",
+   "verdict": "fine",
+   "why": "This is a top payees/places-by-spending question for last month; card or recurring-bill labels do not change the topStores classification.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q594",
+   "verdict": "fine",
+   "why": "It asks for a count of purchases at one store this month. Counts are ungraded because there is no figure key for purchase counts.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q322",
+   "verdict": "fine",
+   "why": "It asks how many DashDine purchases occurred in November, which is purchaseCount; the count itself is ungraded.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q344",
+   "verdict": "fine",
+   "why": "It asks for the number of Greenleaf Market transactions over a period, which is purchaseCount. No dollar figure is required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q133",
+   "verdict": "fine",
+   "why": "It asks for the number of grocery purchases last month, a category purchase count. Counts have no figure key here.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q004",
+   "verdict": "fine",
+   "why": "The phrase 'tally of buys' makes this a count of purchases at Northwind Outfitters this year, not an amount.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q518",
+   "verdict": "fix",
+   "why": "The question asks how much is spent on average, so an average dining dollar figure should be required; the period is unspecified, so several recent-month averages are fair.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "spendAverage",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": [
+     "avgCat:dining:3",
+     "avgCat:dining:6",
+     "avgCat:dining:12"
+    ]
+   }
+  },
+  {
+   "id": "q143",
+   "verdict": "fix",
+   "why": "The question asks for a typical monthly groceries amount, so it needs an average category figure; 'recent months' does not pin down one N.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "spendAverage",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": [
+     "avgCat:groceries:3",
+     "avgCat:groceries:6",
+     "avgCat:groceries:12"
+    ]
+   }
+  },
+  {
+   "id": "q373",
+   "verdict": "fix",
+   "why": "The question asks how much goes to Corner Bean Coffee in a typical month, so an average store amount should be required; the recent-month window is unspecified.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "spendAverage",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": [
+     "avgStore:Corner Bean Coffee:3",
+     "avgStore:Corner Bean Coffee:6",
+     "avgStore:Corner Bean Coffee:12"
+    ]
+   }
+  },
+  {
+   "id": "q468",
+   "verdict": "fix",
+   "why": "The kind is right, but the question explicitly asks for the difference, not only the two monthly amounts.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "monthCompare",
+    "also": [],
+    "figures": [
+     "store:DashDine:2026-10",
+     "store:DashDine:2026-11",
+     "diff:store:DashDine:2026-11|store:DashDine:2026-10"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q103",
+   "verdict": "fine",
+   "why": "MonthRank is the right type, and the requested highest and lowest months only require those two totals. The rules say to use full months only, so December is excluded.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q081",
+   "verdict": "fine",
+   "why": "The label correctly uses the lowest full month of 2026, February. The flag is wrong because month-rank questions exclude the partial December data.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q052",
+   "verdict": "fine",
+   "why": "The highest and lowest full months are September and February. The partial December total should not be used for monthRank.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q622",
+   "verdict": "call",
+   "why": "The type is right, but the question asks to list individual purchases while the label requires only the aggregate find total. The definitions do not settle whether that aggregate should be graded as a proxy for an unkeyed transaction list.",
+   "rule": "Should big-purchase list/show questions require the aggregate find:N:P total even when the user did not ask for a total?",
+   "fixWhen": "no",
+   "fix": {
+    "kind": "bigPurchases",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q154",
+   "verdict": "call",
+   "why": "The type is right, but the user asks to show individual purchases, not their combined total. Whether the find total should still be required is a grading-policy choice.",
+   "rule": "Should big-purchase list/show questions require the aggregate find:N:P total even when the user did not ask for a total?",
+   "fixWhen": "no",
+   "fix": {
+    "kind": "bigPurchases",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q392",
+   "verdict": "fine",
+   "why": "The incomeType figure key supports salary-only income, so incomeIn with incomeType:salary:2026-09 is appropriate. The labelers calling it unsupported missed that key.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q333",
+   "verdict": "fix",
+   "why": "Because no income came in, 'no' fully answers the yes/no question; the $0.00 amount should not be required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "incomeIn",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q279",
+   "verdict": "fine",
+   "why": "The question specifies the last half-year, so avgIncome:6 is the required dollar figure. The 'does it jump around' part can be answered qualitatively and does not require every monthly income figure.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q451",
+   "verdict": "fine",
+   "why": "The question specifies the past 3 months, so avgIncome:3 is the needed figure. Individual monthly values are not required just to answer whether it changes.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q527",
+   "verdict": "fine",
+   "why": "With 'lately' unspecified, any of the recent average-income windows is fair. The same-each-month part is variation commentary and need not add required dollar figures.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q128",
+   "verdict": "fine",
+   "why": "The label correctly allows several recent-month average income windows because 'recently' is vague. The steady-or-not part does not require separate monthly figures.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  }
+ ],
+ "model": "gpt-5.5 (reasoning: high)"
+}

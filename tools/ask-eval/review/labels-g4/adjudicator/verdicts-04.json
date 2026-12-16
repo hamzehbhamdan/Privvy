@@ -1,0 +1,260 @@
+{
+ "verdicts": [
+  {
+   "id": "q063",
+   "verdict": "fix",
+   "why": "The type is right, but the required figure is the savings balance after subtracting $2,000, not the current savings balance by itself.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "payFrom",
+    "also": [],
+    "figures": [
+     "diff:bal.savings|amt:2000"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q354",
+   "verdict": "fine",
+   "why": "bigPurchases finds purchases over a named threshold; no type ranks the single largest purchase ever.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q231",
+   "verdict": "fix",
+   "why": "This is spending at one named store in a specific month, which spendOn supports; the month is December 2025.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "spendOn",
+    "also": [],
+    "figures": [
+     "store:Corner Bean Coffee:2025-12"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q407",
+   "verdict": "fix",
+   "why": "The kind and store totals are right, but the question also asks by how much, so the difference is required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "spendCompare",
+    "also": [],
+    "figures": [
+     "store:Greenleaf Market:last_month",
+     "store:Fieldstone Foods:last_month",
+     "diff:store:Fieldstone Foods:last_month|store:Greenleaf Market:last_month"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q199",
+   "verdict": "fine",
+   "why": "Maple Court Apartments is a merchant/place in the spending data and appears in the top-merchants list, even though it is also a recurring rent bill.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q611",
+   "verdict": "fine",
+   "why": "topStores is the right type, and Maple Court Apartments is the top merchant in November spending.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q422",
+   "verdict": "fine",
+   "why": "The label matches the top five merchants in the November top-merchants data; rent still counts as merchant spending here.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q496",
+   "verdict": "fine",
+   "why": "The top two places by dollars spent in November are Maple Court Apartments and Fieldstone Foods.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q160",
+   "verdict": "fine",
+   "why": "A single-largest-merchant question only needs the top merchant, not a longer list used to determine it.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q377",
+   "verdict": "fine",
+   "why": "purchaseCount is correct, and counts are not dollar figures, so no figure key is required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q609",
+   "verdict": "fine",
+   "why": "purchaseCount is correct, and the purchase count is ungraded because the figure keys are for dollar figures.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q391",
+   "verdict": "fine",
+   "why": "Counting visits to one merchant this month is exactly purchaseCount, with no dollar figure required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q604",
+   "verdict": "fine",
+   "why": "The question asks for a count of purchases in one category and month, so purchaseCount with no dollar figure is right.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q629",
+   "verdict": "fine",
+   "why": "The question asks how many Parcel Hub orders occurred in November; counts are noted but not keyed as figures.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q184",
+   "verdict": "fix",
+   "why": "There is a key for category average spending, so the grocery average over recent months should be required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "spendAverage",
+    "also": [],
+    "figures": [
+     "avgCat:groceries:6"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q558",
+   "verdict": "fix",
+   "why": "There is a key for store average spending, so the Corner Bean Coffee average over recent months should be required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "spendAverage",
+    "also": [],
+    "figures": [
+     "avgStore:Corner Bean Coffee:6"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q193",
+   "verdict": "fine",
+   "why": "Month rankings use full months only, so partial December is excluded and February is the lowest full month of 2026.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q365",
+   "verdict": "fine",
+   "why": "Under the full-month rule for ranking this year's months, September is highest and February is lowest; partial December is excluded.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q397",
+   "verdict": "fine",
+   "why": "Here “by how much” fairly asks for the spending amount in the greatest month, not the margin over the runner-up.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q110",
+   "verdict": "fine",
+   "why": "bigPurchases is the right type, and find:500:2026-11 is the grading key for the qualifying over-$500 purchase total.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q085",
+   "verdict": "fine",
+   "why": "bigPurchases is the right type; the find key is the supported figure for purchases over a threshold in the period.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q070",
+   "verdict": "fine",
+   "why": "The question asks for purchases over a threshold in a period, which is bigPurchases; find:75:last_30 is the matching figure key.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q426",
+   "verdict": "fine",
+   "why": "incomeIn can cover income by type, and the incomeType:interest key directly matches interest credited in September.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q618",
+   "verdict": "fix",
+   "why": "Because no income came in, an answer like “no, nothing yet” fully answers without needing to print $0.00.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "incomeIn",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q534",
+   "verdict": "call",
+   "why": "The average figure is clearly required, but whether “does it vary” must be graded with all monthly income figures is a policy choice.",
+   "rule": "Should an income-average question that asks whether income varies require the individual monthly income figures for the period?",
+   "fixWhen": "yes",
+   "fix": {
+    "kind": "incomeAverage",
+    "also": [],
+    "figures": [
+     "avgIncome:6",
+     "income:2026-06",
+     "income:2026-07",
+     "income:2026-08",
+     "income:2026-09",
+     "income:2026-10",
+     "income:2026-11"
+    ],
+    "figuresAnyOf": []
+   }
+  }
+ ],
+ "model": "gpt-5.5 (reasoning: high)"
+}

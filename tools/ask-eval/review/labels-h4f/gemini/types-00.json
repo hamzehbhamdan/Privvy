@@ -1,0 +1,297 @@
+{
+ "labels": [
+  {
+   "id": "q001",
+   "kind": "none",
+   "also": [],
+   "reason": "The app cannot exclude a specific expense like rent when calculating or identifying the biggest expenses."
+  },
+  {
+   "id": "q002",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not have a specific feature to detect double charges or duplicate transactions."
+  },
+  {
+   "id": "q003",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for the total spending at a specific merchant over a particular timeframe."
+  },
+  {
+   "id": "q004",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "It explicitly asks for the total debt currently owed across credit cards."
+  },
+  {
+   "id": "q005",
+   "kind": "balance",
+   "also": [],
+   "reason": "It asks for the current balance of a specific kind of account (checking)."
+  },
+  {
+   "id": "q006",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for the total spending on a specific category (transport) over a specific timeframe (this year)."
+  },
+  {
+   "id": "q007",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "It directly asks for the date of the next expected paycheck."
+  },
+  {
+   "id": "q008",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "It asks for a breakdown of spending to see where money goes, which is covered by splitting spending by category."
+  },
+  {
+   "id": "q009",
+   "kind": "none",
+   "also": [],
+   "reason": "The app cannot provide subjective financial advice on whether specific subscriptions are necessary."
+  },
+  {
+   "id": "q010",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "It asks for the total amount of upcoming bills due before a specific date."
+  },
+  {
+   "id": "q011",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "It explicitly asks for the change in net worth over a specific timespan (the past month)."
+  },
+  {
+   "id": "q012",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "It asks to compare total spending between two specific months (this December vs last December)."
+  },
+  {
+   "id": "q013",
+   "kind": "none",
+   "also": [],
+   "reason": "The app compares single months against each other, but cannot compare a month to a season spanning multiple months (summer)."
+  },
+  {
+   "id": "q014",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for the total spending at one specific store (Corner Bean Coffee) during a specific period (this year)."
+  },
+  {
+   "id": "q015",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "It explicitly asks for the due dates of upcoming credit card payments."
+  },
+  {
+   "id": "q016",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not have a payoff calculator to project how long it will take to pay off debt with minimum payments."
+  },
+  {
+   "id": "q017",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not project long-term savings goals or predict when a down payment will be reached."
+  },
+  {
+   "id": "q018",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "It asks for the largest individual transactions within a period, which bigPurchases can provide by showing the highest dollar amount purchases."
+  },
+  {
+   "id": "q019",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "It asks to identify the month with the highest spending, which requires ranking months by spending."
+  },
+  {
+   "id": "q020",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "It asks about the status and existence of a specific recurring subscription (CloudNote)."
+  },
+  {
+   "id": "q021",
+   "kind": "none",
+   "also": [],
+   "reason": "This is a general math question unrelated to the user's specific financial data."
+  },
+  {
+   "id": "q022",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "It asks for the total of bills due within a specific upcoming timeframe (the first week of January)."
+  },
+  {
+   "id": "q023",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "It requests a list of upcoming bills scheduled for the next month."
+  },
+  {
+   "id": "q024",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for total spending on a specific category (health) over a timeframe (this year)."
+  },
+  {
+   "id": "q025",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "It asks to identify the largest individual transactions from the previous month."
+  },
+  {
+   "id": "q026",
+   "kind": "spendOn",
+   "also": [
+    "budgetCategory"
+   ],
+   "reason": "It likely asks for the total spending amount on a specific category (shopping) in a specific month (December)."
+  },
+  {
+   "id": "q027",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "It asks for the overall total spending across all categories in the current month."
+  },
+  {
+   "id": "q028",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "It explicitly asks for the average monthly spending for one specific category (groceries)."
+  },
+  {
+   "id": "q029",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "It asks for the upcoming minimum payment amounts due on credit cards."
+  },
+  {
+   "id": "q030",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "It directly requests a breakdown of overall spending split by category for a specific month."
+  },
+  {
+   "id": "q031",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "It asks to compare the spending on one specific store/bill with a past month (this time last year)."
+  },
+  {
+   "id": "q032",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "It asks to compare spending in one month (December) against another month (November)."
+  },
+  {
+   "id": "q033",
+   "kind": "none",
+   "also": [],
+   "reason": "The app cannot explain the nature of a merchant or the specific reason why a transaction occurred."
+  },
+  {
+   "id": "q034",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "It asks for the projected balance of a specific account (checking) after certain upcoming payments are made."
+  },
+  {
+   "id": "q035",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "It asks for the average monthly amount of money left over after spending."
+  },
+  {
+   "id": "q036",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "It asks to compare spending between two specific categories side by side in the same period."
+  },
+  {
+   "id": "q037",
+   "kind": "balance",
+   "also": [
+    "allBalances"
+   ],
+   "reason": "It asks for the balance of bank accounts, which corresponds to checking/savings or all depository accounts."
+  },
+  {
+   "id": "q038",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "It asks for the net worth at the start of a past span (a year ago), which is covered by looking at the change from then to now."
+  },
+  {
+   "id": "q039",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "It directly asks for the current total net worth."
+  },
+  {
+   "id": "q040",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "It asks about the status of the shopping budget, which can be answered by comparing the category's budget against what was spent."
+  },
+  {
+   "id": "q041",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "It asks for the current budget status against what was spent for a specific category (groceries)."
+  },
+  {
+   "id": "q042",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not specifically calculate the percentage of total income that goes toward a single category or bill."
+  },
+  {
+   "id": "q043",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "It asks for the budget plan details for a specific category (groceries)."
+  },
+  {
+   "id": "q044",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not have a specific feature to directly compare a single month's spending against a 12-month long-term average."
+  },
+  {
+   "id": "q045",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "It asks for the total amount of bills or payments scheduled to go out on a specific upcoming date."
+  },
+  {
+   "id": "q046",
+   "kind": "none",
+   "also": [],
+   "reason": "The app can compare two stores side by side, but does not have a specific type to calculate their combined total spending."
+  },
+  {
+   "id": "q047",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not sum up two specifically named recurring bills into a single combined cost."
+  },
+  {
+   "id": "q048",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for the total amount spent on a specific category (dining) in a specific past month."
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

@@ -1,0 +1,48 @@
+{
+ "groups": [
+  {
+   "rule": "If a user asks for a “monthly average” without more detail, should it mean average monthly spending?",
+   "ids": [
+    "q505"
+   ]
+  },
+  {
+   "rule": "For big-purchase list questions, should the answer include the total even if the user did not ask for it?",
+   "ids": [
+    "q622",
+    "q154"
+   ]
+  },
+  {
+   "rule": "In net-worth high/low questions, should “in last month” mean the past rolling month?",
+   "ids": [
+    "q264"
+   ]
+  },
+  {
+   "rule": "When comparing two recurring bills, should the answer include the dollar difference as well as both charges?",
+   "ids": [
+    "q058"
+   ]
+  },
+  {
+   "rule": "If asked whether income varies, should the answer include each month’s income amount?",
+   "ids": [
+    "q534"
+   ]
+  },
+  {
+   "rule": "For a forecast of spending for the rest of this month, should the answer give the projected full-month total instead of only the remaining spend?",
+   "ids": [
+    "q296"
+   ]
+  },
+  {
+   "rule": "Should “which subscription should I drop to save the most?” mean the highest-cost subscription?",
+   "ids": [
+    "q171"
+   ]
+  }
+ ],
+ "model": "gpt-5.5 (reasoning: high)"
+}

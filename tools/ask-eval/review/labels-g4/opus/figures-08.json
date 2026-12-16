@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q475",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q476",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q477",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q479",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q480",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q481",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q482",
+   "match": false,
+   "problem": "Asks how far Rainy Day Savings would stretch; checking plus savings isn't asked but is required."
+  },
+  {
+   "id": "q483",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q485",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q486",
+   "match": false,
+   "problem": "'Last month' is November, but the figure is the investment change over the past 30 days (since Nov 10)."
+  },
+  {
+   "id": "q487",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q488",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q489",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q490",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q491",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q492",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q493",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q494",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q495",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q496",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q497",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q498",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q499",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q500",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q502",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q503",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q504",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q505",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q506",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q507",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q508",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q509",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q511",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q512",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q514",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q516",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q517",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q519",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q520",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q521",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q522",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q523",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q524",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q525",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q526",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q527",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q529",
+   "match": false,
+   "problem": "Asks how much is left for entertainment, but the remaining amount (plan minus spent) is missing."
+  },
+  {
+   "id": "q530",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "claude-opus (subagent)"
+}

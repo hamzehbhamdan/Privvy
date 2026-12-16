@@ -1,0 +1,928 @@
+{
+ "model": "gpt-5.5 (reasoning: high)",
+ "items": {
+  "heldout4/h4a-002": {
+   "verdict": "fine",
+   "why": "budgetLeft is the type that reports this month's overall plan, spending so far, projected status, and free-to-spend. budgetOver would list categories over budget or over pace, not answer the overall budget question as directly."
+  },
+  "heldout4/h4a-004": {
+   "verdict": "call",
+   "why": "The type is right, but the period for a bare merchant “total” is not settled. The current label treats it as this year; it could also reasonably mean all recorded spending.",
+   "rule": "Should a merchant “total” with no stated period be treated as this-year spending rather than all recorded spending?",
+   "group": 0,
+   "fixWhen": "no",
+   "fix": {
+    "kind": "spendOn",
+    "kindAlso": [],
+    "figures": [
+     "store:DashDine:all"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "store:DashDine:all": "$3,318.51"
+   }
+  },
+  "heldout4/h4a-007": {
+   "verdict": "call",
+   "why": "spendByCategory is a natural reading, but “biggest expense” can also reasonably mean the largest merchant or bill, especially rent. The current label only accepts the category reading.",
+   "rule": "Should an unqualified “biggest expense” be limited to the biggest spending category rather than also accepting the largest merchant or bill?",
+   "group": 1,
+   "fixWhen": "no",
+   "fix": {
+    "kind": "spendByCategory",
+    "kindAlso": [
+     "topStores"
+    ],
+    "figures": [],
+    "figuresAnyOf": [
+     "cat:household:this_month",
+     "cat:household:last_month",
+     "cat:household:this_year",
+     "store:Maple Court Apartments:this_month",
+     "store:Maple Court Apartments:last_month",
+     "store:Maple Court Apartments:this_year"
+    ]
+   },
+   "values": {
+    "cat:household:last_month": "$2,039.74",
+    "cat:household:this_month": "$1,929.12",
+    "cat:household:this_year": "$24,341.85",
+    "store:Maple Court Apartments:last_month": "$1,850.00",
+    "store:Maple Court Apartments:this_month": "$1,850.00",
+    "store:Maple Court Apartments:this_year": "$22,200.00"
+   }
+  },
+  "heldout4/h4a-010": {
+   "verdict": "fine",
+   "why": "afford is the type that answers whether the purchase fits the current budget and checking without using savings. Since this is a yes/no affordability question, the leftover amounts do not have to be graded."
+  },
+  "heldout4/h4a-012": {
+   "verdict": "fine",
+   "why": "recurringOne is correct because rent is one recurring bill and the question asks for its next due date. No dollar figure is required for a when question."
+  },
+  "heldout4/h4a-013": {
+   "verdict": "fine",
+   "why": "recurringOne is correct for the annual cost of the rent bill. The x12 recurring-bill figure is the right required dollar figure."
+  },
+  "heldout4/h4a-014": {
+   "verdict": "fine",
+   "why": "incomeIn directly answers whether any paycheck or income has arrived this month. nextPaycheck is also a fair supporting type because a future next paycheck date answers that it has not come in yet."
+  },
+  "heldout4/h4a-015": {
+   "verdict": "fine",
+   "why": "nextPaycheck directly answers the date of the next expected paycheck. The amount is not required because the user only asks when."
+  },
+  "heldout4/h4a-017": {
+   "verdict": "call",
+   "why": "spendOn is only right if the app is allowed to map “takeout and delivery” to a broader dining category or to DashDine as a proxy. There is no exact takeout/delivery category in the data.",
+   "rule": "Should “takeout and delivery” be answered using the broader dining category or a known delivery merchant when no exact category exists?",
+   "group": 2,
+   "fixWhen": "no",
+   "fix": {
+    "kind": "none",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "heldout4/h4a-019": {
+   "verdict": "fine",
+   "why": "balance gives the Harbor Rewards card balance owed, and cardDebt would also show the same card-by-card debt. The required account balance figure fits the question."
+  },
+  "heldout4/h4a-021": {
+   "verdict": "fine",
+   "why": "cardPayment is the direct type for credit-card payment due dates. No dollar figures are required because the user asks when to pay."
+  },
+  "heldout4/h4a-022": {
+   "verdict": "call",
+   "why": "The label is right only if cardPayment is understood to include minimum payment amounts. If cardPayment only gives statement/payment-due amounts, then no supported type answers the minimum-payment question.",
+   "rule": "Should cardPayment include credit-card minimum payment amounts, not only statement or upcoming payment-due amounts?",
+   "group": 3,
+   "fixWhen": "no",
+   "fix": {
+    "kind": "none",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "heldout4/h4a-031": {
+   "verdict": "fine",
+   "why": "The question asks for the most recent electric bill amount, not the usual recurring charge. No listed type specifically returns the last charge for a bill."
+  },
+  "heldout4/h4a-032": {
+   "verdict": "fix",
+   "why": "Average spending at a store does have an avgStore key, so the no-figure label is too loose. If recurringOne is accepted as fair, its usual bill amount is an alternative figure.",
+   "fix": {
+    "kind": "spendAverage",
+    "kindAlso": [
+     "recurringOne"
+    ],
+    "figures": [],
+    "figuresAnyOf": [
+     "avgStore:Lakeview Electric:6",
+     "sub:Lakeview Electric"
+    ]
+   },
+   "values": {
+    "avgStore:Lakeview Electric:6": "$77.48",
+    "sub:Lakeview Electric": "$79.43"
+   }
+  },
+  "heldout4/h4a-035": {
+   "verdict": "fine",
+   "why": "runway is correct, and the reviewer rule explicitly says savings runway should use savings, checking-plus-savings, and average spending over the last 6 full months. Requiring both balances is intentional."
+  },
+  "heldout4/h4a-036": {
+   "verdict": "fine",
+   "why": "runway is correct for months of expenses in an emergency fund. The reviewer rule calls for both savings alone and checking-plus-savings, plus 6-month average spending."
+  },
+  "heldout4/h4a-040": {
+   "verdict": "fine",
+   "why": "topStores is the correct type for top merchants this month. With no number of merchants specified, grading the leading merchant is a reasonable required figure; the figure key is store spending, not a spendOn classification."
+  },
+  "heldout4/h4a-043": {
+   "verdict": "call",
+   "why": "The label is right if “more expensive” is interpreted as where more total spending happened. It would be unsupported if the user means prices or average cost per trip.",
+   "rule": "Should “which merchant is more expensive” be interpreted as comparing total spending rather than per-trip or price-level cost?",
+   "group": 4,
+   "fixWhen": "no",
+   "fix": {
+    "kind": "none",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "heldout4/h4a-047": {
+   "verdict": "call",
+   "why": "investments shows holdings and their percentages, but the type does not explicitly provide stock-versus-bond allocation. Answering 83% stocks requires inferring asset class from the fund names.",
+   "rule": "Should investments answers infer stock allocation from holding names and holding percentages when no stock-allocation field is provided?",
+   "group": 5,
+   "fixWhen": "no",
+   "fix": {
+    "kind": "none",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "heldout4/h4a-048": {
+   "verdict": "fix",
+   "why": "“This month” means Dec 1–10, while invest.change30 is the rolling change since Nov 10. No supported type gives month-to-date investment change.",
+   "fix": {
+    "kind": "none",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "heldout4/h4a-051": {
+   "verdict": "fix",
+   "why": "netWorthHigh is the right type, but nw.low:1Y is a rolling past-year low, not the calendar-year low required by “this year.” There is no valid calendar-year low key in the provided figure keys.",
+   "fix": {
+    "kind": "netWorthHigh",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "heldout4/h4a-052": {
+   "verdict": "fix",
+   "why": "The question asks for the past 12 months, not this year to date. The dining category is right, but the period should be last_365.",
+   "fix": {
+    "kind": "spendOn",
+    "kindAlso": [],
+    "figures": [
+     "cat:dining:last_365"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "cat:dining:last_365": "$6,889.31"
+   }
+  },
+  "heldout4/h4a-057": {
+   "verdict": "fine",
+   "why": "spendOn is correct for spending at RideLoop. With no period stated, accepting either this month or this year is consistent with the label’s ambiguity handling."
+  },
+  "heldout4/h4a-059": {
+   "verdict": "fine",
+   "why": "monthCompare is correct because it compares ride spending this month against last month. The required RideLoop figures match that comparison, including the zero this month."
+  },
+  "heldout4/h4a-069": {
+   "verdict": "fine",
+   "why": "billsTotal is correct because January recurring bills and subscriptions each occur once, so the monthly recurring total answers the question. Card payments are not recurring bills for this label."
+  },
+  "heldout4/h4a-086": {
+   "verdict": "call",
+   "why": "This is answerable by incomeIn only if “savings interest” is treated as overall Interest income; the type list does not settle account-specific interest.",
+   "rule": "Should a request for interest earned by savings be answered using overall Interest income, without an account-specific income filter?",
+   "group": 6,
+   "fixWhen": "yes",
+   "fix": {
+    "kind": "incomeIn",
+    "kindAlso": [],
+    "figures": [
+     "incomeType:Interest:this_year"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "incomeType:Interest:this_year": "$0.00"
+   }
+  },
+  "heldout4/h4a-087": {
+   "verdict": "fine",
+   "why": "spendOn is the right type for groceries over a period. The start of “since the summer” is ambiguous, so leaving the amount ungraded is reasonable."
+  },
+  "heldout4/h4a-088": {
+   "verdict": "fine",
+   "why": "spendOn is the right type for one category over a multi-month span. The label reasonably leaves the amount ungraded because the exact 3-month span is ambiguous and not represented by a single month key."
+  },
+  "heldout4/h4a-089": {
+   "verdict": "fine",
+   "why": "monthCompare is the right type. The same-point November amount has no direct figure key, so only the December-so-far side can be graded."
+  },
+  "heldout4/h4a-093": {
+   "verdict": "fine",
+   "why": "The question asks for a count of purchases at one merchant in one month, which is exactly purchaseCount. Counts are ungraded by the available figure keys."
+  },
+  "heldout4/h4a-095": {
+   "verdict": "fix",
+   "why": "“Over the past year” means a rolling year, not this year to date, and the key system supports last_N days.",
+   "fix": {
+    "kind": "spendOn",
+    "kindAlso": [],
+    "figures": [
+     "store:Blue Door Tavern:last_365"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "store:Blue Door Tavern:last_365": "$871.62"
+   }
+  },
+  "heldout4/h4a-097": {
+   "verdict": "call",
+   "why": "The current label works only if “food” may be treated as the groceries-plus-dining roll-up. Otherwise no supported type directly sums an unsupported category group.",
+   "rule": "Should “food” be treated as groceries plus dining and answered by showing both categories when there is no Food category?",
+   "group": 7,
+   "fixWhen": "no",
+   "fix": {
+    "kind": "none",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "heldout4/h4a-105": {
+   "verdict": "fine",
+   "why": "bigPurchases is the closest type for the largest single December purchase. The Maple Court amount is a single December rent transaction, so the store key grades the needed dollar amount."
+  },
+  "heldout4/h4a-109": {
+   "verdict": "fine",
+   "why": "spendCompare would show the two restaurants side by side, but the question asks for their combined total. No supported type returns that combined store sum."
+  },
+  "heldout4/h4b-011": {
+   "verdict": "fine",
+   "why": "A dining trend since summer would require month-by-month category history. spendAverage gives a typical average, not that trend."
+  },
+  "heldout4/h4b-015": {
+   "verdict": "fine",
+   "why": "investments is the right type because it exposes holdings. The bond holding has no figure key, so only VTI via invest.top can be graded."
+  },
+  "heldout4/h4b-018": {
+   "verdict": "fine",
+   "why": "The question asks when a specific card payment is due, which is cardPayment. Dates are ungraded, so no figure is required."
+  },
+  "heldout4/h4b-022": {
+   "verdict": "call",
+   "why": "cardPayment covers card payments generally, but the definitions do not settle whether it should answer minimum-payment amounts rather than statement payment amounts.",
+   "rule": "Should cardPayment support minimum-payment amounts when the user asks for the minimum?",
+   "group": 3,
+   "fixWhen": "no",
+   "fix": {
+    "kind": "none",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "heldout4/h4b-025": {
+   "verdict": "fine",
+   "why": "The question asks for a count of purchases at one merchant in one month, which is exactly purchaseCount. Counts are ungraded by the available figure keys."
+  },
+  "heldout4/h4b-027": {
+   "verdict": "call",
+   "why": "topStores answers if this means the next-highest merchant after the landlord. But “expense besides rent” could also mean a category or recurring bill, and the exclusion rule is not defined.",
+   "rule": "Should “biggest expense besides rent” be treated as the next-highest merchant in top-stores rankings?",
+   "group": 8,
+   "fixWhen": "no",
+   "fix": {
+    "kind": "none",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "heldout4/h4b-028": {
+   "verdict": "fine",
+   "why": "Rent is a named recurring bill, and recurringOne gives the monthly and yearly cost. The x12 rent figure is exactly what the question asks for."
+  },
+  "heldout4/h4b-030": {
+   "verdict": "call",
+   "why": "This can be treated as unsupported cancellation advice, or as the deterministic question of which subscription has the highest monthly cost.",
+   "rule": "Should “which subscription should I cancel to save the most” be treated as asking for the largest monthly subscription?",
+   "group": 9,
+   "fixWhen": "yes",
+   "fix": {
+    "kind": "subscriptions",
+    "kindAlso": [],
+    "figures": [
+     "sub:Pulse Fitness"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "sub:Pulse Fitness": "$39.00"
+   }
+  },
+  "heldout4/h4b-035": {
+   "verdict": "fine",
+   "why": "The question asks for the next paycheck date, which is exactly nextPaycheck. Dates are ungraded, so no figure is required."
+  },
+  "heldout4/h4b-037": {
+   "verdict": "fine",
+   "why": "afford is the right type for testing an $800 purchase against this month’s budget. Because a yes/no “no” fully answers it, no figure is required."
+  },
+  "heldout4/h4b-042": {
+   "verdict": "fix",
+   "why": "“In total” asks for all recorded spending at Northwind Outfitters, not just this year to date.",
+   "fix": {
+    "kind": "spendOn",
+    "kindAlso": [],
+    "figures": [
+     "store:Northwind Outfitters:all"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "store:Northwind Outfitters:all": "$1,407.02"
+   }
+  },
+  "heldout4/h4b-043": {
+   "verdict": "fine",
+   "why": "monthCompare is the right type. The same-point November amount has no direct figure key, so only December spending so far can be graded."
+  },
+  "heldout4/h4b-044": {
+   "verdict": "fine",
+   "why": "cashFlow is a fair type because it gives recent month-by-month spending totals. The figures accept the two natural readings of the last three months: full prior months or including December so far."
+  },
+  "heldout4/h4b-046": {
+   "verdict": "fine",
+   "why": "monthRank would answer only which month was lowest. No type explains what was different about that month, so none is right."
+  },
+  "heldout4/h4b-047": {
+   "verdict": "fix",
+   "why": "“Over the last year” means a rolling year, not this year to date, and the key system supports last_N days.",
+   "fix": {
+    "kind": "spendOn",
+    "kindAlso": [],
+    "figures": [
+     "store:Corner Bean Coffee:last_365"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "store:Corner Bean Coffee:last_365": "$1,207.96"
+   }
+  },
+  "heldout4/h4b-048": {
+   "verdict": "call",
+   "why": "“Income after everything” is ambiguous between take-home income deposits and cash flow left after spending. The current label is right only under the take-home-income reading.",
+   "rule": "Should “income after everything” be read as take-home income deposits rather than income left after spending?",
+   "group": 10,
+   "fixWhen": "no",
+   "fix": {
+    "kind": "cashFlow",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": [
+     "net:last_365",
+     "net:this_year"
+    ]
+   },
+   "values": {
+    "net:last_365": "$29,078.64",
+    "net:this_year": "$24,099.98"
+   }
+  },
+  "heldout4/h4b-049": {
+   "verdict": "call",
+   "why": "incomeIn can give total interest income, but the data does not split interest by account. The current label depends on treating all interest as savings interest.",
+   "rule": "When interest income is not split by account, should total interest income count as savings interest?",
+   "group": 6,
+   "fixWhen": "no",
+   "fix": {
+    "kind": "none",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "heldout4/h4b-052": {
+   "verdict": "fix",
+   "why": "spendAverage is the right type, but there is a figure key for a category's average monthly spending. The average dining amount should be graded.",
+   "fix": {
+    "kind": "spendAverage",
+    "kindAlso": [],
+    "figures": [
+     "avgCat:dining:12"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "avgCat:dining:12": "$574.48"
+   }
+  },
+  "heldout4/h4b-057": {
+   "verdict": "fine",
+   "why": "NetWorth gives the composition of net worth, including checking and savings as the liquid cash part. Balance is also a fair way to report that cash-and-savings balance."
+  },
+  "heldout4/h4b-061": {
+   "verdict": "fine",
+   "why": "monthCompare covers spending at one store or bill in one month against another. Comparing Lakeview Electric in Dec 2026 with Dec 2025 answers whether it went up or down."
+  },
+  "heldout4/h4b-062": {
+   "verdict": "fine",
+   "why": "spendOn is the right type, and in this data the Jan 8-Dec 8 electric charges are the same set as the past-12-month charges. The period wording doubt does not change the required amount."
+  },
+  "heldout4/h4b-063": {
+   "verdict": "fine",
+   "why": "No type gives the combined monthly cost of two named recurring bills. recurringCompare would only put them side by side, not total them together."
+  },
+  "heldout4/h4b-064": {
+   "verdict": "fine",
+   "why": "A named recurring bill's next charge date is exactly recurringOne. Since the question asks when, no dollar figure is required."
+  },
+  "heldout4/h4b-067": {
+   "verdict": "fine",
+   "why": "spendOn is the right type for spending at one merchant. With no period stated, accepting this month, this year, or the record total is a fair ambiguity treatment."
+  },
+  "heldout4/h4b-068": {
+   "verdict": "fine",
+   "why": "bigPurchases is the type for the largest single purchase. The recurring charge key is being used only to require the $1,850 rent-payment amount."
+  },
+  "heldout4/h4b-069": {
+   "verdict": "fine",
+   "why": "bigPurchases is the right type for largest transactions. With no count or cutoff named, grading the leading rent transaction and leaving the rest ungraded is acceptable."
+  },
+  "heldout4/h4b-070": {
+   "verdict": "fine",
+   "why": "purchaseCount is exactly the type for how many purchases at a store in a month. Counts are ungraded because the figure keys are dollar figures."
+  },
+  "heldout4/h4b-072": {
+   "verdict": "fix",
+   "why": "spendAverage is right, but the label is wrong that no category-average key exists. The grocery monthly average should be required.",
+   "fix": {
+    "kind": "spendAverage",
+    "kindAlso": [],
+    "figures": [
+     "avgCat:groceries:12"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "avgCat:groceries:12": "$687.83"
+   }
+  },
+  "heldout4/h4b-074": {
+   "verdict": "fine",
+   "why": "spendCompare is the right type for comparing groceries and dining over the same period. The yes/no comparison can be graded by type because there is no direct required six-month category-total key in the label."
+  },
+  "heldout4/h4b-076": {
+   "verdict": "fine",
+   "why": "spendOn is the right type for spending at one merchant. With no period stated, accepting this month, this year, or the record total is fair."
+  },
+  "heldout4/h4b-082": {
+   "verdict": "fix",
+   "why": "The type is right, but a category breakdown asks for every category. Auto & transport and Health should be included even if they are $0 in the window.",
+   "fix": {
+    "kind": "spendByCategory",
+    "kindAlso": [],
+    "figures": [
+     "cat:household:last_30",
+     "cat:dining:last_30",
+     "cat:groceries:last_30",
+     "cat:shopping:last_30",
+     "cat:fitness:last_30",
+     "cat:entertainment:last_30",
+     "cat:transport:last_30",
+     "cat:health:last_30",
+     "cat:other:last_30"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "cat:dining:last_30": "$593.90",
+    "cat:entertainment:last_30": "$26.48",
+    "cat:fitness:last_30": "$39.00",
+    "cat:groceries:last_30": "$721.86",
+    "cat:health:last_30": "$0.00",
+    "cat:household:last_30": "$2,039.12",
+    "cat:other:last_30": "$24.99",
+    "cat:shopping:last_30": "$646.85",
+    "cat:transport:last_30": "$78.61"
+   }
+  },
+  "heldout4/h4b-086": {
+   "verdict": "fine",
+   "why": "cashFlow is the type that compares income against spending. Because the question is yes/no, no dollar figure is required."
+  },
+  "heldout4/h4b-092": {
+   "verdict": "fix",
+   "why": "The question asks for the highest net worth ever, and the keys support an all-time high. The one-year high is the wrong range.",
+   "fix": {
+    "kind": "netWorthHigh",
+    "kindAlso": [],
+    "figures": [
+     "nw.high:all"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "nw.high:all": "$110,092.20"
+   }
+  },
+  "heldout4/h4b-105": {
+   "verdict": "fine",
+   "why": "No type totals spending across two named stores as one combined amount. spendCompare would only show the two stores side by side."
+  },
+  "heldout4/h4b-106": {
+   "verdict": "fine",
+   "why": "topStores ranks places by spending, not restaurants by visit frequency. No type filters restaurants and ranks them by how often you go."
+  },
+  "heldout4/h4c-004": {
+   "verdict": "fine",
+   "why": "upcoming is the type for the next bill due. The question asks when, so no amount figure is required."
+  },
+  "heldout4/h4c-007": {
+   "verdict": "fix",
+   "why": "budgetLeft is a fair type for whether the current spending is over the monthly plan. But this is a yes/no question, so requiring the free-to-spend dollar amount is extra.",
+   "fix": {
+    "kind": "budgetLeft",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "heldout4/h4c-011": {
+   "verdict": "fine",
+   "why": "Biggest expense is ambiguous between top merchant, largest transaction, and biggest category. The label fairly accepts the rent/top-store reading or the Household category reading."
+  },
+  "heldout4/h4c-012": {
+   "verdict": "fine",
+   "why": "cardPayment is exactly the type for upcoming credit card payment due dates. Since the question asks when, no amount figure is required."
+  },
+  "heldout4/h4c-015": {
+   "verdict": "fix",
+   "why": "spendOn can show the rent payment, and purchaseCount would also show that it happened. But the question asks only whether rent was paid, so the $1,850 amount should not be required.",
+   "fix": {
+    "kind": "spendOn",
+    "kindAlso": [
+     "purchaseCount"
+    ],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "heldout4/h4c-016": {
+   "verdict": "fine",
+   "why": "The question asks for an explanation of why spending was high, not just a breakdown. No single type provides that causal explanation."
+  },
+  "heldout4/h4c-021": {
+   "verdict": "fine",
+   "why": "The question asks only for the next paycheck date. Per the rules, a 'when' question does not need an amount figure graded."
+  },
+  "heldout4/h4c-022": {
+   "verdict": "fine",
+   "why": "Upcoming scheduled outflows before Dec 31 are what the supported type can answer. Labeler 1 was treating it as unsupported future day-to-day spending, which the note already excludes."
+  },
+  "heldout4/h4c-023": {
+   "verdict": "fine",
+   "why": "The afford type is limited to a purchase in this month's budget and checking. A January trip is outside the supported scope."
+  },
+  "heldout4/h4c-028": {
+   "verdict": "fine",
+   "why": "The supported answer for why Shopping is over pace is the category budget status: target versus spent so far. A causal purchase-level explanation is not supported and is correctly ungraded."
+  },
+  "heldout4/h4c-031": {
+   "verdict": "fine",
+   "why": "This is exactly a purchase count at one merchant in November. There is no count figure key, so only the type is graded."
+  },
+  "heldout4/h4c-033": {
+   "verdict": "fine",
+   "why": "The question asks for spending at one merchant over a six-month span, so spendOn is the right type. The six-month store total has no exact figure key here, so leaving figures empty is acceptable."
+  },
+  "heldout4/h4c-034": {
+   "verdict": "fine",
+   "why": "Upcoming is the right type for things due this week. The paycheck is income rather than a payment figure, and the Dec 17 bill is outside the seven-day window as used by the label."
+  },
+  "heldout4/h4c-036": {
+   "verdict": "fine",
+   "why": "The type is spending on one category over a period. The start of 'since the summer' is ambiguous and there is no clean multi-month figure key, so the amount is left ungraded."
+  },
+  "heldout4/h4c-039": {
+   "verdict": "fix",
+   "why": "There is a valid figure key for average monthly category spending. The label incorrectly says no such key exists.",
+   "fix": {
+    "kind": "spendAverage",
+    "kindAlso": [],
+    "figures": [
+     "avgCat:groceries:6"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "avgCat:groceries:6": "$737.96"
+   }
+  },
+  "heldout4/h4c-042": {
+   "verdict": "fix",
+   "why": "The type is right, but 'this year' means Jan 1 to Dec 10, not the rolling past-year 1Y net-worth span. Since there is no YTD net-worth-change figure key, the dollar figure should be ungraded.",
+   "fix": {
+    "kind": "netWorthChange",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "heldout4/h4c-043": {
+   "verdict": "call",
+   "why": "The data has a 401(k) account balance, but 'how is it doing' can also mean investment performance, which no type gives for one account.",
+   "rule": "Should 'How is my [named investment account] doing?' with no time span be treated as asking for that account's current balance?",
+   "group": 11,
+   "fixWhen": "yes",
+   "fix": {
+    "kind": "balance",
+    "kindAlso": [],
+    "figures": [
+     "acct:Summit 401(k)"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "acct:Summit 401(k)": "$51,008.37"
+   }
+  },
+  "heldout4/h4c-049": {
+   "verdict": "call",
+   "why": "The data includes a minimum payment, but the cardPayment type is defined mainly around upcoming card payment amounts and due dates. It is not settled whether that includes minimum-payment-specific questions.",
+   "rule": "Should cardPayment cover a credit-card minimum-payment amount, not just the upcoming statement payment and due date?",
+   "group": 3,
+   "fixWhen": "no",
+   "fix": {
+    "kind": "none",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "heldout4/h4c-052": {
+   "verdict": "fix",
+   "why": "The type is right, but requiring only the Household amount does not grade the requested breakdown. With no period specified, no single category set can be fairly required.",
+   "fix": {
+    "kind": "spendByCategory",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "heldout4/h4c-057": {
+   "verdict": "fine",
+   "why": "The reviewer rule says month rankings use full months only. December is partial, so February is the cheapest completed month this year."
+  },
+  "heldout4/h4c-063": {
+   "verdict": "call",
+   "why": "If the user wants the combined phone-plus-internet total, no type gives just that selected sum. If side-by-side charges are good enough, recurringCompare would work.",
+   "rule": "Should 'how much do I spend on A and B' for two recurring services be treated as a side-by-side recurring comparison instead of requiring a combined total?",
+   "group": 12,
+   "fixWhen": "yes",
+   "fix": {
+    "kind": "recurringCompare",
+    "kindAlso": [],
+    "figures": [
+     "sub:Tempo Mobile",
+     "sub:Skyline Fiber"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "sub:Skyline Fiber": "$65.00",
+    "sub:Tempo Mobile": "$45.00"
+   }
+  },
+  "heldout4/h4c-072": {
+   "verdict": "fine",
+   "why": "Rent is represented by the Maple Court Apartments recurring bill. The sub: key is the supported key for a single recurring charge, including non-subscription bills."
+  },
+  "heldout4/h4c-074": {
+   "verdict": "fix",
+   "why": "The spendCompare type is right, but the label should not require only the groceries amount while leaving the comparison side ungraded. Because no period is specified, the dollar figures should be ungraded rather than using a one-sided anyOf.",
+   "fix": {
+    "kind": "spendCompare",
+    "kindAlso": [],
+    "figures": [],
+    "figuresAnyOf": []
+   },
+   "values": {}
+  },
+  "heldout4/h4c-076": {
+   "verdict": "fix",
+   "why": "For paying cards from an account, the rules require the card payment amounts and what would be left in checking when that is asked. The current label omits the leftover-after-both-payments figure.",
+   "fix": {
+    "kind": "payFrom",
+    "kindAlso": [],
+    "figures": [
+     "upcoming.item:Granite Card:30",
+     "upcoming.item:Harbor Rewards:30",
+     "diff:bal.checking|sum:upcoming.item:Granite Card:30+upcoming.item:Harbor Rewards:30"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "diff:bal.checking|sum:upcoming.item:Granite Card:30+upcoming.item:Harbor Rewards:30": "$12,093.33",
+    "upcoming.item:Granite Card:30": "$704.33",
+    "upcoming.item:Harbor Rewards:30": "$1,351.30"
+   }
+  },
+  "heldout4/h4c-079": {
+   "verdict": "fine",
+   "why": "BudgetLeft is a fair supported reading for money left this month after planned bills and spending. The figuresAnyOf also allows the alternate checking-after-scheduled-payments reading."
+  },
+  "heldout4/h4c-080": {
+   "verdict": "fine",
+   "why": "The label's 30-day upcoming window corresponds to payments due through Jan 8 and excludes the Jan 9 CloudNote charge. The total matches the listed due items."
+  },
+  "heldout4/h4c-082": {
+   "verdict": "fine",
+   "why": "No type evaluates whether an account transfer would leave the user 'fine.' PayFrom is for paying an amount or bill from an account, not transfer-planning judgment."
+  },
+  "heldout4/h4c-083": {
+   "verdict": "fine",
+   "why": "This is the runway question type. The reviewer rule explicitly requires savings, checking-plus-savings, and six-full-month average spending for how long savings would last."
+  },
+  "heldout4/h4c-084": {
+   "verdict": "fine",
+   "why": "Runway is the supported way to answer whether savings are enough for emergencies, by showing months of expenses covered. The subjective 'enough' judgment is correctly ungraded, and the runway figures are required by rule."
+  },
+  "heldout4/h4c-086": {
+   "verdict": "fine",
+   "why": "IncomeIn covers income received, including interest, over a period. The incomeType:interest:this_year figure key is valid and fits the question."
+  },
+  "heldout4/h4c-093": {
+   "verdict": "fine",
+   "why": "This asks for total spending in a period, so spendTotal is right. There is no exact last-week figure key, so leaving figures empty is acceptable."
+  },
+  "heldout4/h4c-096": {
+   "verdict": "fine",
+   "why": "A broad request for a summary of money is reasonably answered by current net worth with its composition. It does not require treating the question as unsupported."
+  },
+  "heldout4/h4c-100": {
+   "verdict": "fine",
+   "why": "“Go to the most” asks for visit frequency, not highest spending. topStores ranks by dollars, and purchaseCount only works for a named store or category."
+  },
+  "heldout4/h4c-101": {
+   "verdict": "fine",
+   "why": "topStores is the right type for “top 5 stores,” and Maple Court Apartments is still a merchant/store for spending purposes even though it is also recurring rent. The figures match the label’s this-year period."
+  },
+  "heldout4/h4c-103": {
+   "verdict": "call",
+   "why": "The upcoming-bills label and the individual recurring-charge figures are right; the only unsettled part is whether billsTotal should also count when the user asked for a next-month list rather than a monthly total.",
+   "rule": "Should a recurring monthly bills answer count as fully answering a request to list bills for a future month when due dates are not graded?",
+   "group": 13,
+   "fixWhen": "no",
+   "fix": {
+    "kind": "upcoming",
+    "kindAlso": [],
+    "figures": [
+     "sub:Maple Court Apartments",
+     "sub:Lakeview Electric",
+     "sub:Skyline Fiber",
+     "sub:Tempo Mobile",
+     "sub:Pulse Fitness",
+     "sub:AI Assist Pro",
+     "sub:Streamflix",
+     "sub:TuneBox",
+     "sub:CloudNote"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "sub:AI Assist Pro": "$20.00",
+    "sub:CloudNote": "$4.99",
+    "sub:Lakeview Electric": "$79.43",
+    "sub:Maple Court Apartments": "$1,850.00",
+    "sub:Pulse Fitness": "$39.00",
+    "sub:Skyline Fiber": "$65.00",
+    "sub:Streamflix": "$15.49",
+    "sub:Tempo Mobile": "$45.00",
+    "sub:TuneBox": "$10.99"
+   }
+  },
+  "heldout4/h4c-104": {
+   "verdict": "fix",
+   "why": "The type is right, but the figure is keyed to this year while the question asks for the past twelve months. The dollar amount happens to be the same, but the period key should match the question.",
+   "fix": {
+    "kind": "spendOn",
+    "kindAlso": [],
+    "figures": [
+     "store:Maple Court Apartments:last_365"
+    ],
+    "figuresAnyOf": []
+   },
+   "values": {
+    "store:Maple Court Apartments:last_365": "$22,200.00"
+   }
+  },
+  "heldout4/h4c-110": {
+   "verdict": "fine",
+   "why": "The question asks how much was spent on transport in December, and the amount is exactly $0.00. An answer saying “nothing” can be semantically right, but the zero-dollar figure is still the requested figure."
+  }
+ },
+ "groups": [
+  {
+   "rule": "Should a merchant total with no time period mean this year's spending?",
+   "n": 1
+  },
+  {
+   "rule": "Should an unqualified biggest expense mean the biggest spending category only?",
+   "n": 1
+  },
+  {
+   "rule": "If there is no takeout or delivery category, should dining or a known delivery merchant be used?",
+   "n": 1
+  },
+  {
+   "rule": "Should credit card minimum payments count as card payment amounts?",
+   "n": 3
+  },
+  {
+   "rule": "When comparing merchants, should more expensive mean higher total spending?",
+   "n": 1
+  },
+  {
+   "rule": "Should stock allocation be inferred from holding names and percentages?",
+   "n": 1
+  },
+  {
+   "rule": "If savings interest is not split by account, should total interest income count as savings interest?",
+   "n": 2
+  },
+  {
+   "rule": "If there is no food category, should food mean groceries plus dining?",
+   "n": 1
+  },
+  {
+   "rule": "Should biggest expense besides rent mean the next biggest merchant?",
+   "n": 1
+  },
+  {
+   "rule": "Should the subscription to cancel be the largest monthly subscription?",
+   "n": 1
+  },
+  {
+   "rule": "Should income after everything mean take-home income deposits?",
+   "n": 1
+  },
+  {
+   "rule": "For a named investment account with no time period, should the answer be its current balance?",
+   "n": 1
+  },
+  {
+   "rule": "For two recurring services, should spending be shown side by side instead of combined?",
+   "n": 1
+  },
+  {
+   "rule": "Can monthly recurring bills answer a request for bills in a future month without due dates?",
+   "n": 1
+  }
+ ]
+}

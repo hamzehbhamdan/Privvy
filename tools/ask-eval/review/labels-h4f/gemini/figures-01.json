@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q087",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q088",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q089",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q093",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q094",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q097",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q098",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q099",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q103",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q105",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q108",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q109",
+   "match": false,
+   "problem": "It is missing the spending for the same time last month."
+  },
+  {
+   "id": "q111",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q112",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q114",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q116",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q120",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q121",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q123",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q124",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q125",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q126",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q127",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q129",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q133",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q135",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q140",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q141",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q143",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q145",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q146",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q147",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q148",
+   "match": false,
+   "problem": "It provides the investment change over 30 days instead of this month (Dec 1-10)."
+  },
+  {
+   "id": "q152",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q155",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q157",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q162",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q164",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q165",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q167",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q168",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q169",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q170",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q171",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q172",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q173",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q174",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q175",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

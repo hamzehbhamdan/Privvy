@@ -1,0 +1,75 @@
+{
+ "verdicts": [
+  {
+   "id": "q321",
+   "verdict": "fine",
+   "why": "A broad request for a summary of money is reasonably answered by current net worth with its composition. It does not require treating the question as unsupported.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q151",
+   "verdict": "fine",
+   "why": "“Go to the most” asks for visit frequency, not highest spending. topStores ranks by dollars, and purchaseCount only works for a named store or category.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q248",
+   "verdict": "fine",
+   "why": "topStores is the right type for “top 5 stores,” and Maple Court Apartments is still a merchant/store for spending purposes even though it is also recurring rent. The figures match the label’s this-year period.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q023",
+   "verdict": "call",
+   "why": "The upcoming-bills label and the individual recurring-charge figures are right; the only unsettled part is whether billsTotal should also count when the user asked for a next-month list rather than a monthly total.",
+   "rule": "Should a recurring monthly bills answer count as fully answering a request to list bills for a future month when due dates are not graded?",
+   "fixWhen": "no",
+   "fix": {
+    "kind": "upcoming",
+    "also": [],
+    "figures": [
+     "sub:Maple Court Apartments",
+     "sub:Lakeview Electric",
+     "sub:Skyline Fiber",
+     "sub:Tempo Mobile",
+     "sub:Pulse Fitness",
+     "sub:AI Assist Pro",
+     "sub:Streamflix",
+     "sub:TuneBox",
+     "sub:CloudNote"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q063",
+   "verdict": "fix",
+   "why": "The type is right, but the figure is keyed to this year while the question asks for the past twelve months. The dollar amount happens to be the same, but the period key should match the question.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "spendOn",
+    "also": [],
+    "figures": [
+     "store:Maple Court Apartments:last_365"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q053",
+   "verdict": "fine",
+   "why": "The question asks how much was spent on transport in December, and the amount is exactly $0.00. An answer saying “nothing” can be semantically right, but the zero-dollar figure is still the requested figure.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  }
+ ],
+ "model": "gpt-5.5 (reasoning: high)"
+}

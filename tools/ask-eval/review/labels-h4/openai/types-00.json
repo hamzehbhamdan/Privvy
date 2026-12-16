@@ -1,0 +1,293 @@
+{
+ "labels": [
+  {
+   "id": "q001",
+   "kind": "topStores",
+   "also": [],
+   "reason": "It asks for the largest non-rent place or merchant by spending."
+  },
+  {
+   "id": "q002",
+   "kind": "none",
+   "also": [],
+   "reason": "Duplicate or double-charge detection is not one of the supported question types."
+  },
+  {
+   "id": "q003",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for spending at Lakeview Electric over a specific period."
+  },
+  {
+   "id": "q004",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "It asks for the total amount owed on credit cards."
+  },
+  {
+   "id": "q005",
+   "kind": "balance",
+   "also": [],
+   "reason": "It asks for the current checking account balance."
+  },
+  {
+   "id": "q006",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for total spending in the transport category this year."
+  },
+  {
+   "id": "q007",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "It asks when the next expected paycheck is."
+  },
+  {
+   "id": "q008",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "It asks for a breakdown of where spending is going."
+  },
+  {
+   "id": "q009",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks for advice about whether subscriptions are needed, which is not covered."
+  },
+  {
+   "id": "q010",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "It asks for the total of upcoming bills due before a date."
+  },
+  {
+   "id": "q011",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "It asks how net worth changed over the past month."
+  },
+  {
+   "id": "q012",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "It asks to compare spending in one month with another month."
+  },
+  {
+   "id": "q013",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks for a food-versus-summer comparison across combined categories and a season, which no type covers."
+  },
+  {
+   "id": "q014",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for spending at one merchant this year."
+  },
+  {
+   "id": "q015",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "It asks when the credit card payment is due."
+  },
+  {
+   "id": "q016",
+   "kind": "none",
+   "also": [],
+   "reason": "Payoff time under minimum payments is not a supported calculation."
+  },
+  {
+   "id": "q017",
+   "kind": "none",
+   "also": [],
+   "reason": "A long-term savings goal projection for a house down payment is not covered."
+  },
+  {
+   "id": "q018",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "It asks for the largest single purchase in a period."
+  },
+  {
+   "id": "q019",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "It asks which month had the highest spending."
+  },
+  {
+   "id": "q020",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "It asks whether a specific recurring subscription is still active or paid."
+  },
+  {
+   "id": "q021",
+   "kind": "none",
+   "also": [],
+   "reason": "This is a general down-payment math question, not a personal finance data type."
+  },
+  {
+   "id": "q022",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "It asks which bills are due during an upcoming date range."
+  },
+  {
+   "id": "q023",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "It asks for bills due next month."
+  },
+  {
+   "id": "q024",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for spending in the health category this year."
+  },
+  {
+   "id": "q025",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "It asks for the largest transactions from last month."
+  },
+  {
+   "id": "q026",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for spending in the shopping category in December."
+  },
+  {
+   "id": "q027",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "It asks for total spending in December so far."
+  },
+  {
+   "id": "q028",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "It asks for average monthly grocery spending."
+  },
+  {
+   "id": "q029",
+   "kind": "none",
+   "also": [],
+   "reason": "Minimum credit card payment amounts are not one of the supported answer types."
+  },
+  {
+   "id": "q030",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "It asks for last month's spending broken down by category."
+  },
+  {
+   "id": "q031",
+   "kind": "none",
+   "also": [],
+   "reason": "A year-over-year bill increase or decrease for one bill is not covered by the types."
+  },
+  {
+   "id": "q032",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "It asks to compare spending in December with November at the same point in the month."
+  },
+  {
+   "id": "q033",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks to identify or explain a merchant charge, which is not supported."
+  },
+  {
+   "id": "q034",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "It asks what checking would have left after paying card payments from it."
+  },
+  {
+   "id": "q035",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "It asks for the average amount left over after income and spending each month."
+  },
+  {
+   "id": "q036",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "It asks to compare spending between two categories in the same period."
+  },
+  {
+   "id": "q037",
+   "kind": "balance",
+   "also": [],
+   "reason": "It asks for the current balance of bank or cash accounts."
+  },
+  {
+   "id": "q038",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "The past-year net worth change answer includes the net worth at the start of the year-ago span."
+  },
+  {
+   "id": "q039",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "It asks for current net worth."
+  },
+  {
+   "id": "q040",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "It asks about the current budget status for the shopping category."
+  },
+  {
+   "id": "q041",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "It asks whether the groceries category is on track against budget."
+  },
+  {
+   "id": "q042",
+   "kind": "none",
+   "also": [],
+   "reason": "The types do not calculate what percentage of income goes to rent."
+  },
+  {
+   "id": "q043",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "It asks for the grocery category budget."
+  },
+  {
+   "id": "q044",
+   "kind": "none",
+   "also": [],
+   "reason": "No single type compares this month's category spending with a 12-month average."
+  },
+  {
+   "id": "q045",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "It asks how much is due to be paid on an upcoming date."
+  },
+  {
+   "id": "q046",
+   "kind": "none",
+   "also": [],
+   "reason": "No type sums spending across two named restaurants together."
+  },
+  {
+   "id": "q047",
+   "kind": "none",
+   "also": [],
+   "reason": "No type gives the combined monthly cost of two specific recurring bills."
+  },
+  {
+   "id": "q048",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for spending in the dining category in November."
+  }
+ ],
+ "model": "gpt-5.5"
+}

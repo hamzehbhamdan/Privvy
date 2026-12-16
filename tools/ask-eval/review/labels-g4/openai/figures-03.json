@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q175",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q176",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q177",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q179",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q180",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q182",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q183",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q185",
+   "match": false,
+   "problem": "It uses the past-year high, but the question asks for this year's high."
+  },
+  {
+   "id": "q187",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q188",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q189",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q190",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q191",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q192",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q193",
+   "match": false,
+   "problem": "February is only the lowest full month; December-to-date is lower for 2026 so far."
+  },
+  {
+   "id": "q194",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q195",
+   "match": false,
+   "problem": "It subtracts the upcoming statement payment rather than the current Granite Card balance to pay off."
+  },
+  {
+   "id": "q196",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q197",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q199",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q200",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q201",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q202",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q203",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q204",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q205",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q206",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q207",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q209",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q210",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q211",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q215",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q216",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q218",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q219",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q220",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q221",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q223",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q224",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q226",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q227",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q228",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q229",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q230",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q232",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q233",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q234",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q235",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "gpt-5.5"
+}

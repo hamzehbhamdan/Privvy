@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q176",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q177",
+   "match": false,
+   "problem": "Free-to-spend is not the right figure for whether the month is over budget; budget status or projected versus plan is needed."
+  },
+  {
+   "id": "q179",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q181",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q183",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q188",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q189",
+   "match": false,
+   "problem": "The question asks for this year, but the figure is the low over the past year."
+  },
+  {
+   "id": "q190",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q191",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q192",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q194",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q195",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q197",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q199",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q200",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q201",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q202",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q203",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q205",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q206",
+   "match": false,
+   "problem": "A groceries-versus-dining comparison also needs the dining amount for the same period."
+  },
+  {
+   "id": "q207",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q209",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q211",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q215",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q217",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q218",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q219",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q221",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q222",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q225",
+   "match": false,
+   "problem": "The question asks for the past 12 months, but the figure is for this year to date."
+  },
+  {
+   "id": "q226",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q228",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q230",
+   "match": false,
+   "problem": "The question asks for the highest net worth ever, but the figure is only the past-year high."
+  },
+  {
+   "id": "q231",
+   "match": false,
+   "problem": "The question asks for VTI versus bonds, but only the largest holding is included and the bond amount is missing."
+  },
+  {
+   "id": "q233",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q234",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q238",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q239",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q242",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q243",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q244",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q245",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q246",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q247",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q248",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q249",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q250",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q251",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "gpt-5.5"
+}

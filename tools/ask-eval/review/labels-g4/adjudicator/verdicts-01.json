@@ -1,0 +1,299 @@
+{
+ "verdicts": [
+  {
+   "id": "q362",
+   "verdict": "fix",
+   "why": "It asks for six months ago versus now, so the current net worth must be required too.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "netWorthChange",
+    "also": [],
+    "figures": [
+     "nw.start:6M",
+     "nw.now",
+     "nw.delta:6M"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q185",
+   "verdict": "fine",
+   "why": "The type is right, and the required peak figure is the asked-for high; the past-year wording doubt does not change the dollar figure here.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q139",
+   "verdict": "fix",
+   "why": "Last month means November, while the labeled 1M figures are for the rolling past month, Nov 10 to Dec 10.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "none",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q590",
+   "verdict": "fix",
+   "why": "This year means Jan 1 to Dec 10, not the rolling past year; the labeled low can include December 2025.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "none",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q596",
+   "verdict": "fix",
+   "why": "This month means Dec 1-10, but the investment change figure is the rolling 30-day change.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "none",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q486",
+   "verdict": "fix",
+   "why": "Last month means November, but invest.change30 is the rolling Nov 10-Dec 10 change.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "none",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q529",
+   "verdict": "fix",
+   "why": "The question asks how much is left, not just the target and spent amounts.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "budgetCategory",
+    "also": [],
+    "figures": [
+     "diff:budget.cat.target:entertainment:this_month|budget.cat.spent:entertainment:this_month"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q062",
+   "verdict": "fine",
+   "why": "BudgetProjection is defined as projected spending against the plan, so the plan figure belongs in the label.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q580",
+   "verdict": "fine",
+   "why": "It asks only when one recurring bill is due; the date is ungraded and no dollar figure is required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q005",
+   "verdict": "fine",
+   "why": "Rent maps to the Maple Court Apartments recurring bill, and the label requires its monthly charge.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q378",
+   "verdict": "fine",
+   "why": "It compares two recurring bills, rent and electric, and requires both monthly charges.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q461",
+   "verdict": "fix",
+   "why": "Before Xmas excludes the Dec 25 card payments, and the question asks what to pay, so the individual upcoming items are required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "upcoming",
+    "also": [],
+    "figures": [
+     "upcoming.item:Skyline Fiber:15",
+     "upcoming.item:AI Assist Pro:15",
+     "upcoming.item:Tempo Mobile:15",
+     "upcoming.item:TuneBox:15"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q456",
+   "verdict": "fine",
+   "why": "It asks when the card payment is due, so the date is ungraded and no amount is required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q443",
+   "verdict": "fix",
+   "why": "The question asks whether $800 would put the budget over; checking balance is not asked for.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "afford",
+    "also": [],
+    "figures": [
+     "diff:budget.free:this_month|amt:800"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q361",
+   "verdict": "fix",
+   "why": "Runway needs the liquid balances and average spending; making the balances alternatives and omitting average spending is wrong.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "runway",
+    "also": [],
+    "figures": [
+     "bal.savings",
+     "bal.cashAndSavings",
+     "cashflow.avgSpent:6"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q583",
+   "verdict": "fine",
+   "why": "The requested combined runway is calculated from cash plus savings and average spending; there is no separate required months figure key.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q245",
+   "verdict": "fine",
+   "why": "It asks what checking would have left after paying rent, and the diff figure gives that.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q309",
+   "verdict": "fix",
+   "why": "For paying a card from an account, the label should require the card payment amount as well as the balance left.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "payFrom",
+    "also": [],
+    "figures": [
+     "upcoming.item:Harbor Rewards:30",
+     "diff:acct:Rainy Day Savings|upcoming.item:Harbor Rewards:30"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q573",
+   "verdict": "fine",
+   "why": "Without a benchmark, whether spending is too high is a judgment; budgetProjection would assume an unstated standard.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q360",
+   "verdict": "fine",
+   "why": "A category breakdown can show where November spending went, but it does not answer why spending was high.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q002",
+   "verdict": "fine",
+   "why": "Although the form is spendOn, 2024 is outside the available data range.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q432",
+   "verdict": "fine",
+   "why": "BudgetCategory can show the shopping target and spending, but it cannot explain why the category is over.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q555",
+   "verdict": "fix",
+   "why": "Runway is the supported estimate for how long liquid money would last at average spending; asking in days does not make it unsupported.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "runway",
+    "also": [],
+    "figures": [
+     "bal.savings",
+     "bal.cashAndSavings",
+     "cashflow.avgSpent:6"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q069",
+   "verdict": "fine",
+   "why": "bigPurchases requires a dollar threshold; no type gives the single largest purchase ever.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q544",
+   "verdict": "fix",
+   "why": "The question asks to see all categories this month, and Health is a category even though it is $0.00.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "spendByCategory",
+    "also": [],
+    "figures": [
+     "cat:household:this_month",
+     "cat:dining:this_month",
+     "cat:groceries:this_month",
+     "cat:shopping:this_month",
+     "cat:fitness:this_month",
+     "cat:entertainment:this_month",
+     "cat:transport:this_month",
+     "cat:health:this_month",
+     "cat:other:this_month"
+    ],
+    "figuresAnyOf": []
+   }
+  }
+ ],
+ "model": "gpt-5.5 (reasoning: high)"
+}

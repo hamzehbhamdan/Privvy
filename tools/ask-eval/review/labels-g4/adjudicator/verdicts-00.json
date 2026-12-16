@@ -1,0 +1,263 @@
+{
+ "verdicts": [
+  {
+   "id": "q479",
+   "verdict": "fine",
+   "why": "TopStores includes places/merchants with spending, including rent paid to Maple Court Apartments. The top-three November store figures are the ones asked for.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q381",
+   "verdict": "fine",
+   "why": "Rent is still spending at a merchant/place for topStores. The label requires exactly the top five November places and amounts.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q433",
+   "verdict": "fine",
+   "why": "A recurring rent merchant can still be the biggest merchant by spending. The label correctly asks for the top merchant this year.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q342",
+   "verdict": "fine",
+   "why": "The question asks for the single merchant receiving the most spending last month. Maple Court Apartments counts as a spending merchant even though it is recurring rent.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q369",
+   "verdict": "fine",
+   "why": "The four biggest shops/places in November are a topStores query. Recurring rent is not excluded from merchant spending.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q390",
+   "verdict": "fine",
+   "why": "It asks for a count of DashDine orders, not a dollar amount. Counts are ungraded in figures, so the empty figures are correct.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q225",
+   "verdict": "fine",
+   "why": "It asks how many times purchases occurred at Fieldstone Foods. No dollar figure is required for a purchase count.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q427",
+   "verdict": "fine",
+   "why": "“Visits” means the number of purchases at Greenleaf Market. The count is not represented as a required dollar figure.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q532",
+   "verdict": "fine",
+   "why": "“Orders” at Parcel Hub asks for purchase count, not spending. No figure is required because the count is ungraded.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q151",
+   "verdict": "fine",
+   "why": "This asks for the number of grocery purchases this month. The type is purchaseCount and no dollar figure is required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q505",
+   "verdict": "call",
+   "why": "The label is correct only if the app treats an unspecified “monthly average” as average monthly spending.",
+   "rule": "Should an unspecified “monthly average” default to average monthly spending rather than be treated as ambiguous?",
+   "fixWhen": "no",
+   "fix": {
+    "kind": "none",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q387",
+   "verdict": "fix",
+   "why": "The question asks how much more last month was than the month before, so the required figure is the difference, not just the two month totals.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "monthCompare",
+    "also": [],
+    "figures": [
+     "diff:total:last_month|total:2026-10"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q087",
+   "verdict": "fine",
+   "why": "MonthRank uses full months for this year, so partial December is excluded. February is the lowest full month.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q588",
+   "verdict": "fine",
+   "why": "For monthRank, best/worst is treated as lowest/highest spending month. The figures correctly use full 2026 months and exclude partial December.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q317",
+   "verdict": "fix",
+   "why": "The question asks to rank the months by spending, so all full 2026 months in the ranking are required, not just the highest and lowest.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "monthRank",
+    "also": [],
+    "figures": [
+     "total:2026-09",
+     "total:2026-01",
+     "total:2026-11",
+     "total:2026-06",
+     "total:2026-08",
+     "total:2026-07",
+     "total:2026-03",
+     "total:2026-10",
+     "total:2026-05",
+     "total:2026-04",
+     "total:2026-02"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q078",
+   "verdict": "fine",
+   "why": "bigPurchases is the right type for single purchases over $500. The find key is the required dollar figure for the qualifying purchase total.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q431",
+   "verdict": "fine",
+   "why": "IncomeIn covers income received, including interest, and the figure key supports an income type. The interest-only figure fits the question.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q032",
+   "verdict": "fix",
+   "why": "The question is a yes/no variability question; an average income number alone does not answer it and should not be required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "incomeAverage",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q153",
+   "verdict": "fine",
+   "why": "It asks when payday is, so the nextPaycheck type is right. Dates are ungraded and no amount is required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q349",
+   "verdict": "fine",
+   "why": "It asks for the next pay date only. The type is nextPaycheck and no dollar figure is required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q621",
+   "verdict": "fine",
+   "why": "It asks for both date and amount; the amount is required as a figure and the date is noted but ungraded. The missing date is not a figure-label error.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": null
+  },
+  {
+   "id": "q410",
+   "verdict": "fix",
+   "why": "The question asks for the total credit card balances, not itemized card balances. Only total owed should be required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "cardDebt",
+    "also": [],
+    "figures": [
+     "bal.owed"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q157",
+   "verdict": "fix",
+   "why": "The question asks for the gap between checking and savings, so the required figure is the difference. The two balances alone do not give the asked-for gap.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "balanceCompare",
+    "also": [],
+    "figures": [
+     "diff:bal.savings|bal.checking"
+    ],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q455",
+   "verdict": "fix",
+   "why": "“This year” means Jan 1 to Dec 10, not the trailing one-year range. No allowed net-worth figure key is provided for YTD change.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "none",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  },
+  {
+   "id": "q114",
+   "verdict": "fix",
+   "why": "“This month” means Dec 1–10, not the trailing month. Since it is a yes/no question, no dollar figure is required.",
+   "rule": "",
+   "fixWhen": "",
+   "fix": {
+    "kind": "netWorthChange",
+    "also": [],
+    "figures": [],
+    "figuresAnyOf": []
+   }
+  }
+ ],
+ "model": "gpt-5.5 (reasoning: high)"
+}

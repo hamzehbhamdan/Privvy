@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q001",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q003",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q005",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q006",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q007",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q008",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q009",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q011",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q012",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q013",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q014",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q015",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q016",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q017",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q018",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q019",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q020",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q021",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q022",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q024",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q026",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q027",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q028",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q029",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q030",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q031",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q032",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q033",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q034",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q035",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q036",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q038",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q039",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q040",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q041",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q042",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q043",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q044",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q045",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q046",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q047",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q048",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q049",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q051",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q052",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q053",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q054",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q055",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "claude-opus (subagent)"
+}

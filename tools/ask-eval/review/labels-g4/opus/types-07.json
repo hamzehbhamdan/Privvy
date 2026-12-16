@@ -1,0 +1,297 @@
+{
+ "labels": [
+  {
+   "id": "q337",
+   "kind": "afford",
+   "also": [],
+   "reason": "What a $1,200 purchase leaves in budget and checking."
+  },
+  {
+   "id": "q338",
+   "kind": "none",
+   "also": [],
+   "reason": "Advice on which subscriptions to cancel isn't covered."
+  },
+  {
+   "id": "q339",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "One bill's usual monthly cost."
+  },
+  {
+   "id": "q340",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "Income including interest this year."
+  },
+  {
+   "id": "q341",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "Categories over pace this month."
+  },
+  {
+   "id": "q342",
+   "kind": "topStores",
+   "also": [],
+   "reason": "Top store by spending last month."
+  },
+  {
+   "id": "q343",
+   "kind": "none",
+   "also": [],
+   "reason": "Cancelling a subscription is an action the app can't do."
+  },
+  {
+   "id": "q344",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "Number of purchases at one store over 30 days."
+  },
+  {
+   "id": "q345",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "Projected December spending at current pace."
+  },
+  {
+   "id": "q346",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "Net worth now."
+  },
+  {
+   "id": "q347",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "Checking after paying a card."
+  },
+  {
+   "id": "q348",
+   "kind": "runway",
+   "also": [],
+   "reason": "How long savings and checking would last."
+  },
+  {
+   "id": "q349",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "Date of the next paycheck."
+  },
+  {
+   "id": "q350",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "Every account's balance."
+  },
+  {
+   "id": "q351",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "Total spending this year."
+  },
+  {
+   "id": "q352",
+   "kind": "runway",
+   "also": [],
+   "reason": "Months savings plus checking would last."
+  },
+  {
+   "id": "q353",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "November spending against its budget."
+  },
+  {
+   "id": "q354",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "Largest single purchases in the recorded data."
+  },
+  {
+   "id": "q355",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "Monthly total of bills and subscriptions."
+  },
+  {
+   "id": "q356",
+   "kind": "investments",
+   "also": [
+    "balance"
+   ],
+   "reason": "Total in investment accounts."
+  },
+  {
+   "id": "q357",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Shopping spending in October."
+  },
+  {
+   "id": "q358",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "Total owed on credit cards."
+  },
+  {
+   "id": "q359",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Spending at one store over 30 days."
+  },
+  {
+   "id": "q360",
+   "kind": "none",
+   "also": [],
+   "reason": "Explaining why spending was high isn't covered."
+  },
+  {
+   "id": "q361",
+   "kind": "runway",
+   "also": [],
+   "reason": "How long savings would last."
+  },
+  {
+   "id": "q362",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "Net worth change over 6 months."
+  },
+  {
+   "id": "q363",
+   "kind": "balance",
+   "also": [
+    "cardDebt"
+   ],
+   "reason": "One card's balance."
+  },
+  {
+   "id": "q364",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "Projected December total against the budget."
+  },
+  {
+   "id": "q365",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "Highest and lowest months of 2026."
+  },
+  {
+   "id": "q366",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "Every subscription with its cost."
+  },
+  {
+   "id": "q367",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "Net worth now."
+  },
+  {
+   "id": "q368",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "Total owed on credit cards."
+  },
+  {
+   "id": "q369",
+   "kind": "topStores",
+   "also": [],
+   "reason": "Top four stores in November."
+  },
+  {
+   "id": "q370",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "Groceries in September against November."
+  },
+  {
+   "id": "q371",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "Income received last month."
+  },
+  {
+   "id": "q372",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "Groceries in August against September."
+  },
+  {
+   "id": "q373",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "Typical monthly spending at one store."
+  },
+  {
+   "id": "q374",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "Yearly total of subscriptions."
+  },
+  {
+   "id": "q375",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "Checking after paying a card."
+  },
+  {
+   "id": "q376",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "Biggest category this month."
+  },
+  {
+   "id": "q377",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "Number of transactions at one store in November."
+  },
+  {
+   "id": "q378",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "Two recurring bills compared."
+  },
+  {
+   "id": "q379",
+   "kind": "none",
+   "also": [],
+   "reason": "Savings rate as a percent of income isn't a type's answer."
+  },
+  {
+   "id": "q380",
+   "kind": "none",
+   "also": [],
+   "reason": "Comparison with an average person isn't covered."
+  },
+  {
+   "id": "q381",
+   "kind": "topStores",
+   "also": [],
+   "reason": "Top five stores in November."
+  },
+  {
+   "id": "q382",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "Savings and IRA balances and the difference."
+  },
+  {
+   "id": "q383",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "Two categories compared in November."
+  },
+  {
+   "id": "q384",
+   "kind": "none",
+   "also": [],
+   "reason": "Moving money is an action the app can't do."
+  }
+ ],
+ "model": "claude-opus (subagent)"
+}
