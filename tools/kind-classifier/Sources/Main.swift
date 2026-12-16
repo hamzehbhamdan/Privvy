@@ -31,6 +31,9 @@ struct KindClassifierTool {
         }
         if args.contains("--plain-pools") { Generator.richPools = false }
         do {
+            if let level = value("--delex").flatMap(Delex.Level.init(rawValue:)) {
+                Generator.delex = Delex(try await World.insights(), level: level)
+            }
             switch args.first ?? "help" {
             case "generate":
                 let dir = try need("--templates"), out = try need("--out")
@@ -101,6 +104,10 @@ struct KindClassifierTool {
                         .write(to: dirURL.appendingPathComponent("cutoff.txt"), atomically: true, encoding: .utf8)
                 }
                 print("cutoff for \(target) right of shown, pooled over \(k) folds: \(cut.map { String(format: "%.2f", $0) } ?? "none")")
+            case "delex":
+                // Prints a set's questions with placeholders, to check the rules.
+                guard let d = Generator.delex else { throw ToolError("give --delex names|all") }
+                for it in try Experiments.items(try need("--items")) { print(d.apply(it.text)) }
             case "score":
                 // Any compiled-or-not Create ML model over labelled sets, one prediction file per set.
                 let model = try NLModel(contentsOf: try await MLModel.compileModel(at: try need("--model")))
@@ -108,7 +115,9 @@ struct KindClassifierTool {
                 try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
                 for path in (value("--items") ?? "").split(separator: ",").map(String.init) {
                     let url = URL(fileURLWithPath: path)
-                    let preds = Experiments.score(model, try Experiments.items(url))
+                    var items = try Experiments.items(url)
+                    if let d = Generator.delex { for i in items.indices { items[i].text = d.apply(items[i].text) } }
+                    let preds = Experiments.score(model, items)
                     try Experiments.write(preds, to: outDir.appendingPathComponent("\(name).\(url.deletingPathExtension().lastPathComponent).jsonl"))
                 }
                 print("scored \(name)")

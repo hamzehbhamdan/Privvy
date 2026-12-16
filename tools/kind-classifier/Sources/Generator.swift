@@ -40,6 +40,8 @@ struct Generator {
     /// period, span, window, prefix, suffix, and any extra forms of the others.
     /// The app's own bill words and account short names in the pools (off with `--plain-pools`, to compare).
     nonisolated(unsafe) static var richPools = true
+    /// Placeholders for named things (`--delex names|all`), applied after the noise.
+    nonisolated(unsafe) static var delex: Delex?
 
     static func pools(_ ins: Insights, phrases: [String: [String]]) -> [String: [String]] {
         var p: [String: [String]] = [:]
@@ -122,7 +124,8 @@ struct Generator {
         var out: [Example] = []
         for _ in 0..<(per * 3) where out.count < per {
             guard let filled = fill(t.text, depth: 0) else { return [] }
-            let text = noisy(filled)
+            let plain = noisy(filled)
+            let text = Self.delex?.apply(plain) ?? plain
             if seen.insert(text.lowercased()).inserted { out.append(Example(text: text, kind: t.kind, family: t.family)) }
         }
         return out

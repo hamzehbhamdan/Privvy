@@ -2,7 +2,7 @@
 top=[{label, p}...]).
 
     python3 analyze.py P.jsonl [P2.jsonl ...] [--avg | --agree] [--weights 1,1] [--margin] [--curve] [--confusions N]
-                       [--name NAME] [--group]
+                       [--name NAME] [--group] [--write OUT.jsonl]
 
 One file: that model. Several files with --avg: probabilities averaged (weighted) per question. With --agree: shown only
 when every model's top label is the same; confidence is the average of their top probabilities.
@@ -114,7 +114,7 @@ def main():
     def val(f, d=None):
         return args[args.index(f) + 1] if f in args else d
     skip = set()
-    for f in ("--weights", "--confusions", "--name"):
+    for f in ("--weights", "--confusions", "--name", "--write"):
         if f in args:
             skip.add(args.index(f) + 1)
     files = [a for i, a in enumerate(args) if not a.startswith("--") and i not in skip]
@@ -122,6 +122,11 @@ def main():
     if "--avg" in flags or "--agree" in flags:
         w = [float(x) for x in val("--weights", ",".join("1" * len(files))).split(",")]
         preds = combine(files, "agree" if "--agree" in flags else "avg", w)
+        if val("--write"):
+            # The combined predictions, in the same format, for `ask-eval pipeline`.
+            with open(val("--write"), "w") as out:
+                for d in preds:
+                    out.write(json.dumps(d, sort_keys=True) + "\n")
         summary(preds, val("--name", "+".join(f.split("/")[-1] for f in files)), "--margin" in flags, "--curve" in flags, conf_n, "--group" in flags)
     else:
         for f in files:
