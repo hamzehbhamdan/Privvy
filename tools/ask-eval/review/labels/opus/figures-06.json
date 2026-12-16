@@ -1,0 +1,65 @@
+{
+ "checks": [
+  {
+   "id": "q372",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q373",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q374",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q375",
+   "match": false,
+   "problem": "Asks for both the peak and the low, but only the highest net worth is required."
+  },
+  {
+   "id": "q376",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q377",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q379",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q380",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q381",
+   "match": false,
+   "problem": "Asks for the top thing owned (a holding), but the figure is the largest investment account."
+  },
+  {
+   "id": "q382",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q383",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q384",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "claude-opus (subagent)"
+}

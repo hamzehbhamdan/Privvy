@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q314",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q315",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q316",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q317",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q318",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q319",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q320",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q321",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q322",
+   "match": false,
+   "problem": "Asks how low net worth got, but the figure is the highest net worth."
+  },
+  {
+   "id": "q323",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q324",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q325",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q326",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q328",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q329",
+   "match": false,
+   "problem": "Asks which streaming and app subscriptions are active; the figure is the total of all subscriptions, gym included, not the list."
+  },
+  {
+   "id": "q330",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q332",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q335",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q336",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q337",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q338",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q339",
+   "match": false,
+   "problem": "Asks what the subscriptions are; the figure is only the monthly total."
+  },
+  {
+   "id": "q341",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q342",
+   "match": false,
+   "problem": "Asks only when the next paycheck comes; the figure is its amount, which isn't asked for."
+  },
+  {
+   "id": "q343",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q344",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q346",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q347",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q348",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q349",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q350",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q352",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q353",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q354",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q355",
+   "match": false,
+   "problem": "Asks for the list of subscriptions; the figure is only the monthly total."
+  },
+  {
+   "id": "q356",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q357",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q358",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q359",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q360",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q361",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q362",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q364",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q365",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q367",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q368",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q370",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q371",
+   "match": false,
+   "problem": "Asks which subscriptions are paid for; the figures are only the monthly and yearly totals."
+  }
+ ],
+ "model": "claude-opus (subagent)"
+}

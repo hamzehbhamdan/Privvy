@@ -14,7 +14,7 @@ runs it stays blind to the set. API keys come from the environment (OPENAI_API_K
 printed. Other labelers (the Opus subagent) write the same files by hand: labels/<name>/types-NN.json and
 figures-NN.json, in the formats the prompts ask for.
 """
-import hashlib, json, os, re, sys, time, urllib.error, urllib.request
+import hashlib, json, os, random, re, sys, time, urllib.error, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..', '..'))
@@ -152,19 +152,23 @@ with the ids exactly as given."""
 def prep():
     sets = load_sets()
     os.makedirs(IN, exist_ok=True)
+    # The sets' own ids name the type they were written for, and the files run in blocks of one type: labelers get
+    # opaque ids in shuffled order instead, and idmap.json (never sent) turns them back.
+    every = [(s, q) for s, (_, data) in sets.items() for q in data]
+    random.Random(20261216).shuffle(every)
+    idmap = {f'q{n + 1:03d}': f'{s}/{q["id"]}' for n, (s, q) in enumerate(every)}
     qs, fs = [], []
-    for s, (_, data) in sets.items():
-        for q in data:
-            qid = f'{s}/{q["id"]}'
-            qs.append({'id': qid, 'question': q['question']})
-            keys, any_of = q.get('figures') or [], q.get('figuresAnyOf') or []
-            if keys or any_of:
-                f = {'id': qid, 'question': q['question']}
-                if keys:
-                    f['all of these'] = [f'{k}: {explain(k)}' for k in keys]
-                if any_of:
-                    f['at least one of these'] = [f'{k}: {explain(k)}' for k in any_of]
-                fs.append(f)
+    for n, (s, q) in enumerate(every):
+        qid = f'q{n + 1:03d}'
+        qs.append({'id': qid, 'question': q['question']})
+        keys, any_of = q.get('figures') or [], q.get('figuresAnyOf') or []
+        if keys or any_of:
+            f = {'id': qid, 'question': q['question']}
+            if keys:
+                f['all of these'] = [f'{k}: {explain(k)}' for k in keys]
+            if any_of:
+                f['at least one of these'] = [f'{k}: {explain(k)}' for k in any_of]
+            fs.append(f)
     open(os.path.join(IN, 'types-prompt.txt'), 'w', encoding='utf-8').write(types_prompt())
     open(os.path.join(IN, 'figures-prompt.txt'), 'w', encoding='utf-8').write(figures_prompt())
     nt = nf = 0
@@ -175,6 +179,7 @@ def prep():
         json.dump(fs[i:i + BATCH], open(os.path.join(IN, f'figures-{i // BATCH:02d}.json'), 'w', encoding='utf-8'),
                   ensure_ascii=False, indent=1); nf += 1
     json.dump({s: sha for s, (sha, _) in sets.items()}, open(os.path.join(IN, 'sets.json'), 'w'), indent=1)
+    json.dump(idmap, open(os.path.join(OUT, 'idmap.json'), 'w'), indent=0)
     print(f'{len(qs)} questions in {nt} type batches; {len(fs)} with figures in {nf} figure batches -> {os.path.relpath(IN, ROOT)}')
 
 
@@ -215,7 +220,7 @@ def run(name):
             batch = json.load(open(os.path.join(IN, f), encoding='utf-8'))
             want = {q['id'] for q in batch}
             user = 'Questions:\n' + json.dumps(batch, ensure_ascii=False, indent=1)
-            for attempt in range(3):
+            for attempt in range(4):
                 try:
                     text, a, b = call(name, system, user)
                     tin, tout = tin + a, tout + b
@@ -229,12 +234,12 @@ def run(name):
                     break
                 except (urllib.error.URLError, ValueError, KeyError, json.JSONDecodeError) as e:
                     detail = e.read().decode()[:300] if isinstance(e, urllib.error.HTTPError) else str(e)[:200]
-                    if isinstance(e, urllib.error.HTTPError) and (e.code in (401, 403) or 'insufficient_quota' in detail
-                                                                   or 'no credits' in detail):
-                        sys.exit(f'  {name}: stopped, the account refused the call (HTTP {e.code}): '
-                                 + ' '.join(detail.split())[:160])
-                    print(f'  {name} {f}: try {attempt + 1} failed ({type(e).__name__}: {" ".join(detail.split())[:160]})')
-                    time.sleep(5 * (attempt + 1))
+                    if isinstance(e, urllib.error.HTTPError) and e.code in (401, 403):
+                        sys.exit(f'  {name}: stopped, the key was refused (HTTP {e.code}): ' + ' '.join(detail.split())[:160])
+                    quota = 'insufficient_quota' in detail or 'no credits' in detail
+                    print(f'  {name} {f}: try {attempt + 1} failed ({type(e).__name__}: {" ".join(detail.split())[:160]})', flush=True)
+                    # Billing can report "no credits" for a short while: wait longer then.
+                    time.sleep((60 if quota else 5) * (attempt + 1))
             else:
                 print(f'  {name} {f}: gave up')
     print(f'{name} ({MODELS[name]}): {tin} tokens in, {tout} out')
@@ -243,6 +248,7 @@ def run(name):
 def compare():
     sets = load_sets()
     known = {m.group(1) for m in re.finditer(r'^\s*\d+\.\s+(\w+)', open(os.path.join(NAT, 'kinds.txt')).read(), re.M)} | {'none'}
+    idmap = json.load(open(os.path.join(OUT, 'idmap.json')))
     names = sorted(n for n in os.listdir(OUT) if n != 'in' and os.path.isdir(os.path.join(OUT, n))
                    and any(f.endswith('.json') for f in os.listdir(os.path.join(OUT, n))))
     got = {n: {'types': {}, 'figures': {}} for n in names}
@@ -253,10 +259,10 @@ def compare():
             j = json.load(open(os.path.join(OUT, n, f), encoding='utf-8'))
             if f.startswith('types-'):
                 for x in j['labels']:
-                    got[n]['types'][x['id']] = x
+                    got[n]['types'][idmap[x['id']]] = x
             elif f.startswith('figures-'):
                 for x in j['checks']:
-                    got[n]['figures'][x['id']] = x
+                    got[n]['figures'][idmap[x['id']]] = x
     result, counts = {}, {'questions': 0, 'type': 0, 'figures': 0, 'any': 0, 'missing': 0, 'unknown': 0}
     per = {n: {'typeDiffers': 0, 'figuresWrong': 0} for n in names}
     for s, (_, data) in sets.items():

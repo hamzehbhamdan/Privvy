@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q194",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q195",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q196",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q197",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q198",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q199",
+   "match": false,
+   "problem": "Asks what happens to the budget; the checking balance isn't asked for."
+  },
+  {
+   "id": "q201",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q202",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q203",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q204",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q205",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q206",
+   "match": false,
+   "problem": "Asks only when the next paycheck comes; the figure is its amount, which isn't asked for."
+  },
+  {
+   "id": "q208",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q209",
+   "match": false,
+   "problem": "Asks from what to what, but the ending (current) net worth isn't required."
+  },
+  {
+   "id": "q211",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q212",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q213",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q214",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q217",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q218",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q219",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q220",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q222",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q223",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q224",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q225",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q226",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q227",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q229",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q230",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q231",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q232",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q233",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q234",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q235",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q236",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q237",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q238",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q239",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q240",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q241",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q242",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q244",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q247",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q250",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q251",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q252",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q253",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "claude-opus (subagent)"
+}

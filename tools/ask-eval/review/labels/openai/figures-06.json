@@ -1,0 +1,65 @@
+{
+ "checks": [
+  {
+   "id": "q372",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q373",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q374",
+   "match": false,
+   "problem": "The next due date for Skyline Fiber is missing; the figure only covers the typical charge."
+  },
+  {
+   "id": "q375",
+   "match": false,
+   "problem": "The question asks for both peak and low net worth, but only the peak is included."
+  },
+  {
+   "id": "q376",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q377",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q379",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q380",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q381",
+   "match": false,
+   "problem": "The top figure is for the largest investment account, but the question asks for the top holding or thing owned."
+  },
+  {
+   "id": "q382",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q383",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q384",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "gpt-5.5"
+}

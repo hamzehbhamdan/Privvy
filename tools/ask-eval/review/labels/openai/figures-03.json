@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q194",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q195",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q196",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q197",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q198",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q199",
+   "match": false,
+   "problem": "The question asks about the budget impact, not the checking balance."
+  },
+  {
+   "id": "q201",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q202",
+   "match": false,
+   "problem": "The question asks for pay from work, while average income can include interest."
+  },
+  {
+   "id": "q203",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q204",
+   "match": false,
+   "problem": "The key is for the past year, not this calendar year."
+  },
+  {
+   "id": "q205",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q206",
+   "match": false,
+   "problem": "It asks how long until the next work deposit, so the next paycheck date is missing."
+  },
+  {
+   "id": "q208",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q209",
+   "match": false,
+   "problem": "It asks from what to what, so the ending/current net worth is missing."
+  },
+  {
+   "id": "q211",
+   "match": false,
+   "problem": "Savings balance alone is not enough; it also needs a spending or burn-rate figure."
+  },
+  {
+   "id": "q212",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q213",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q214",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q217",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q218",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q219",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q220",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q222",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q223",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q224",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q225",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q226",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q227",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q229",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q230",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q231",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q232",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q233",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q234",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q235",
+   "match": false,
+   "problem": "It asks whether there were purchases over $100, not the total of those purchases."
+  },
+  {
+   "id": "q236",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q237",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q238",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q239",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q240",
+   "match": false,
+   "problem": "It asks for big purchases over $500, not just their total."
+  },
+  {
+   "id": "q241",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q242",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q244",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q247",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q250",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q251",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q252",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q253",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "gpt-5.5"
+}

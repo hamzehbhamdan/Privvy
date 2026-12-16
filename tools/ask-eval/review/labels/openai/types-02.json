@@ -1,0 +1,293 @@
+{
+ "labels": [
+  {
+   "id": "q097",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for spending in one category, shopping, during October."
+  },
+  {
+   "id": "q098",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "It asks to compare two balances: investments and savings."
+  },
+  {
+   "id": "q099",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "It asks how net worth changed over a span of time."
+  },
+  {
+   "id": "q100",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "It asks which bills or payments are due in the next two weeks."
+  },
+  {
+   "id": "q101",
+   "kind": "none",
+   "also": [],
+   "reason": "No type analyzes spending by day of the week."
+  },
+  {
+   "id": "q102",
+   "kind": "none",
+   "also": [],
+   "reason": "The types can report bills but cannot make payments."
+  },
+  {
+   "id": "q103",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "It asks how many purchases were made in a category last month."
+  },
+  {
+   "id": "q104",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "It asks which spending category is the largest."
+  },
+  {
+   "id": "q105",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "It asks how much is left to spend in this month's budget."
+  },
+  {
+   "id": "q106",
+   "kind": "none",
+   "also": [],
+   "reason": "Whether a subscription is worth keeping is a value judgment not covered by the types."
+  },
+  {
+   "id": "q107",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "It asks which budget categories were overspent last month."
+  },
+  {
+   "id": "q108",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "It asks for total spending so far this month."
+  },
+  {
+   "id": "q109",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "It asks to list subscriptions."
+  },
+  {
+   "id": "q110",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for spending at one merchant last month."
+  },
+  {
+   "id": "q111",
+   "kind": "none",
+   "also": [],
+   "reason": "Average purchase size is not one of the supported answer types."
+  },
+  {
+   "id": "q112",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "It asks how many purchases were made at one merchant this month."
+  },
+  {
+   "id": "q113",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "It asks for the difference between checking and savings balances."
+  },
+  {
+   "id": "q114",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "It asks for average monthly total spending over recent months."
+  },
+  {
+   "id": "q115",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "It asks what checking would have left after paying a named bill."
+  },
+  {
+   "id": "q116",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks for spending on one category over this year."
+  },
+  {
+   "id": "q117",
+   "kind": "none",
+   "also": [],
+   "reason": "There is no mortgage account or supported mortgage balance type in the data."
+  },
+  {
+   "id": "q118",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "It asks how many purchases were made at DashDine in November."
+  },
+  {
+   "id": "q119",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "It asks for average monthly income."
+  },
+  {
+   "id": "q120",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "It asks for average monthly dining spending lately."
+  },
+  {
+   "id": "q121",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "It asks for a credit card payment due date."
+  },
+  {
+   "id": "q122",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "It asks for average monthly dining spending."
+  },
+  {
+   "id": "q123",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "It asks for one subscription's monthly cost and next renewal date."
+  },
+  {
+   "id": "q124",
+   "kind": "topStores",
+   "also": [],
+   "reason": "It asks which merchants had the most spending in November."
+  },
+  {
+   "id": "q125",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "It asks how much money came in during October."
+  },
+  {
+   "id": "q126",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "It asks to compare grocery spending between two months."
+  },
+  {
+   "id": "q127",
+   "kind": "topStores",
+   "also": [],
+   "reason": "It asks for the biggest merchants for December."
+  },
+  {
+   "id": "q128",
+   "kind": "none",
+   "also": [],
+   "reason": "Debt payoff strategy advice is not covered by the answer types."
+  },
+  {
+   "id": "q129",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "It asks for average pay or income over recent months."
+  },
+  {
+   "id": "q130",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "It asks whether any income came in this month."
+  },
+  {
+   "id": "q131",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "It asks whether projected spending at the current pace will stay within the plan."
+  },
+  {
+   "id": "q132",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "It asks for monthly recurring bills with subscriptions excluded."
+  },
+  {
+   "id": "q133",
+   "kind": "none",
+   "also": [],
+   "reason": "Projected credit card interest for the year is not a supported answer type."
+  },
+  {
+   "id": "q134",
+   "kind": "runway",
+   "also": [],
+   "reason": "It asks how many months savings would last."
+  },
+  {
+   "id": "q135",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "It asks for total fixed recurring monthly costs."
+  },
+  {
+   "id": "q136",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "It asks for the difference between a checking balance and a credit card balance."
+  },
+  {
+   "id": "q137",
+   "kind": "balance",
+   "also": [],
+   "reason": "It asks for the balance of one investment account."
+  },
+  {
+   "id": "q138",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "It asks when one recurring bill is next due."
+  },
+  {
+   "id": "q139",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "It asks what checking would have left after paying off a specific card."
+  },
+  {
+   "id": "q140",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "It asks for current net worth."
+  },
+  {
+   "id": "q141",
+   "kind": "none",
+   "also": [],
+   "reason": "Changing or setting a budget is not covered by the answer types."
+  },
+  {
+   "id": "q142",
+   "kind": "none",
+   "also": [],
+   "reason": "No type reports spending split by day of the week."
+  },
+  {
+   "id": "q143",
+   "kind": "none",
+   "also": [],
+   "reason": "Future net worth forecasting is not covered by the answer types."
+  },
+  {
+   "id": "q144",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "It asks to show balances for all accounts."
+  }
+ ],
+ "model": "gpt-5.5"
+}

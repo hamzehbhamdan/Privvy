@@ -1,0 +1,295 @@
+{
+ "labels": [
+  {
+   "id": "q289",
+   "kind": "none",
+   "also": [],
+   "reason": "The types can show card payments or balances but cannot initiate paying the Granite Card bill."
+  },
+  {
+   "id": "q290",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "It asks for November's overall budget result against the plan."
+  },
+  {
+   "id": "q291",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "It asks for one recurring bill, rent, with monthly and yearly cost."
+  },
+  {
+   "id": "q292",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "It asks how November spending compared with the November budget."
+  },
+  {
+   "id": "q293",
+   "kind": "afford",
+   "also": [],
+   "reason": "It asks whether an $80 purchase fits this month’s budget and checking."
+  },
+  {
+   "id": "q294",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "It asks for current net worth."
+  },
+  {
+   "id": "q295",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks how much was spent on groceries this month."
+  },
+  {
+   "id": "q296",
+   "kind": "runway",
+   "also": [],
+   "reason": "It asks how long savings would last without working."
+  },
+  {
+   "id": "q297",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "It asks how many purchases were made at Greenleaf Market in a period."
+  },
+  {
+   "id": "q298",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "It asks to compare two account balances and their difference."
+  },
+  {
+   "id": "q299",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "It asks whether current spending pace will exceed this month’s budget."
+  },
+  {
+   "id": "q300",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "It asks when the credit card payment is due."
+  },
+  {
+   "id": "q301",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "It asks for current net worth."
+  },
+  {
+   "id": "q302",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "It asks for the cost of one recurring subscription, Pulse Fitness."
+  },
+  {
+   "id": "q303",
+   "kind": "none",
+   "also": [],
+   "reason": "The types do not calculate a split rent share with a roommate."
+  },
+  {
+   "id": "q304",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "It asks for the yearly cost of one subscription, TuneBox."
+  },
+  {
+   "id": "q305",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "It asks for one category’s budget status."
+  },
+  {
+   "id": "q306",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "It asks for the highest net worth over a span."
+  },
+  {
+   "id": "q307",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "It asks for the number of Parcel Hub purchases in November."
+  },
+  {
+   "id": "q308",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "It asks which month in 2026 had the highest spending."
+  },
+  {
+   "id": "q309",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "It asks for total spending over the last 30 days."
+  },
+  {
+   "id": "q310",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "It asks how the groceries category did against its November budget."
+  },
+  {
+   "id": "q311",
+   "kind": "none",
+   "also": [],
+   "reason": "The data does not include currency conversion to euros."
+  },
+  {
+   "id": "q312",
+   "kind": "cardPayment",
+   "also": [
+    "upcoming"
+   ],
+   "reason": "It asks for upcoming credit card payment amounts and due dates."
+  },
+  {
+   "id": "q313",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "It asks whether net worth went up or down over the past week."
+  },
+  {
+   "id": "q314",
+   "kind": "topStores",
+   "also": [],
+   "reason": "It asks which places had the most spending over the last 30 days."
+  },
+  {
+   "id": "q315",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "It asks for income received over the past 30 days."
+  },
+  {
+   "id": "q316",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "It asks to compare last month’s income with spending."
+  },
+  {
+   "id": "q317",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "It asks for the cost of one subscription, TuneBox."
+  },
+  {
+   "id": "q318",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "It asks whether December’s budget is on track."
+  },
+  {
+   "id": "q319",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "It asks how much money was received so far this month."
+  },
+  {
+   "id": "q320",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "It asks for individual purchases over $300 this month."
+  },
+  {
+   "id": "q321",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "It asks how much net worth changed over the past year."
+  },
+  {
+   "id": "q322",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "It asks for the lowest net worth over the past year."
+  },
+  {
+   "id": "q323",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks how much was spent on groceries in October."
+  },
+  {
+   "id": "q324",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "It asks to compare grocery and dining spending in November."
+  },
+  {
+   "id": "q325",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "It asks for two card balances side by side and their difference."
+  },
+  {
+   "id": "q326",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "It asks for this month’s spending broken down by category."
+  },
+  {
+   "id": "q327",
+   "kind": "none",
+   "also": [],
+   "reason": "The data does not include currency conversion to euros."
+  },
+  {
+   "id": "q328",
+   "kind": "investments",
+   "also": [],
+   "reason": "It asks whether investments changed over the past month."
+  },
+  {
+   "id": "q329",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "It asks which active subscriptions are being paid."
+  },
+  {
+   "id": "q330",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "It asks what checking would have left after paying Harbor Rewards."
+  },
+  {
+   "id": "q331",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "It asks for average overall monthly spending."
+  },
+  {
+   "id": "q332",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "It asks for groceries budget versus actual spending this month."
+  },
+  {
+   "id": "q333",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "It asks how many Greenleaf Market purchases were made in November."
+  },
+  {
+   "id": "q334",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "It asks for the number of Fieldstone Foods trips last month."
+  },
+  {
+   "id": "q335",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "It asks to compare dining and grocery spending in November."
+  },
+  {
+   "id": "q336",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "It asks how much income was left after spending in November."
+  }
+ ],
+ "model": "gpt-5.5"
+}

@@ -1,0 +1,293 @@
+{
+ "labels": [
+  {
+   "id": "q193",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "The user is asking for the highest value of their net worth over the past year."
+  },
+  {
+   "id": "q194",
+   "kind": "balance",
+   "also": [],
+   "reason": "The user is asking for the current balance of their savings account."
+  },
+  {
+   "id": "q195",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "The user wants to know their projected end-of-month spending compared to their budget."
+  },
+  {
+   "id": "q196",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "The user is asking for their total spending on the dining category last month."
+  },
+  {
+   "id": "q197",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "The user wants to know which month had the highest total spending this year."
+  },
+  {
+   "id": "q198",
+   "kind": "investments",
+   "also": [],
+   "reason": "The user is asking about the performance and value of their investment accounts over the last month."
+  },
+  {
+   "id": "q199",
+   "kind": "afford",
+   "also": [],
+   "reason": "The user is asking how a hypothetical $1200 purchase would impact their current budget."
+  },
+  {
+   "id": "q200",
+   "kind": "none",
+   "also": [],
+   "reason": "Asking if a budget is realistic requires subjective analysis not covered by the available factual types."
+  },
+  {
+   "id": "q201",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "The user wants to compare spending between two specific categories during a single month."
+  },
+  {
+   "id": "q202",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "The user is asking for their average monthly income over a specific recent period."
+  },
+  {
+   "id": "q203",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "The user is asking for the status of their budget for the entertainment category."
+  },
+  {
+   "id": "q204",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "The user wants to know the peak value of their net worth over the current year."
+  },
+  {
+   "id": "q205",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "The user is asking for a complete list of their accounts and their current balances."
+  },
+  {
+   "id": "q206",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "The user wants to know the timing of their next incoming paycheck."
+  },
+  {
+   "id": "q207",
+   "kind": "none",
+   "also": [],
+   "reason": "The app's question types do not support breaking down category spending by week."
+  },
+  {
+   "id": "q208",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "The user is asking for their current total net worth."
+  },
+  {
+   "id": "q209",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "The user wants to know the change in their net worth over the past month."
+  },
+  {
+   "id": "q210",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not track tax payments specifically as a designated category or bill."
+  },
+  {
+   "id": "q211",
+   "kind": "runway",
+   "also": [],
+   "reason": "The user is asking for their financial runway based on their savings balance and average spending."
+  },
+  {
+   "id": "q212",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "The user is asking for the payment amount for a specific credit card."
+  },
+  {
+   "id": "q213",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "The user is comparing their spending in two different categories for the current month."
+  },
+  {
+   "id": "q214",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "The user wants a list of bills and payments due within a specific upcoming timeframe."
+  },
+  {
+   "id": "q215",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not have demographic data to compare the user's spending against others."
+  },
+  {
+   "id": "q216",
+   "kind": "none",
+   "also": [],
+   "reason": "The app's types do not support breaking down income by specific sources like a side business."
+  },
+  {
+   "id": "q217",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "The user is asking for the current balances of all their accounts."
+  },
+  {
+   "id": "q218",
+   "kind": "balance",
+   "also": [],
+   "reason": "The user is asking for the current balance of their checking account."
+  },
+  {
+   "id": "q219",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "The user is asking for their total spending across all categories in October."
+  },
+  {
+   "id": "q220",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "The user is comparing the cost of two specific recurring subscriptions."
+  },
+  {
+   "id": "q221",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "A category breakdown of September's spending will show where the majority of the money went."
+  },
+  {
+   "id": "q222",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "The user wants to compare the current balances of two specific credit cards."
+  },
+  {
+   "id": "q223",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "The user is asking how much money they have left in their budget for the current month."
+  },
+  {
+   "id": "q224",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "The user is asking for a comparison of spending between two categories for this month."
+  },
+  {
+   "id": "q225",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "The user is asking how their total spending compared to their budget plan in a previous month."
+  },
+  {
+   "id": "q226",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "The user is asking for their projected total spending by the end of the current month."
+  },
+  {
+   "id": "q227",
+   "kind": "afford",
+   "also": [],
+   "reason": "The user wants to know if their current budget and checking balance can accommodate a specific purchase."
+  },
+  {
+   "id": "q228",
+   "kind": "none",
+   "also": [],
+   "reason": "The available question types can show net worth change but cannot explain the specific reasons why it decreased."
+  },
+  {
+   "id": "q229",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "The user is asking for the total combined debt owed on their credit cards."
+  },
+  {
+   "id": "q230",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "The user wants to compare their income and spending over a specific past period."
+  },
+  {
+   "id": "q231",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "The user is asking for the remaining amount in their current month's budget."
+  },
+  {
+   "id": "q232",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "The user is asking for the total amount of income received over the current year."
+  },
+  {
+   "id": "q233",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "The user is asking for their spending so far against this month's overall budget plan."
+  },
+  {
+   "id": "q234",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "The user is comparing their spending at two specific stores during the last month."
+  },
+  {
+   "id": "q235",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "The user is asking for individual transactions that exceeded a specific dollar amount last month."
+  },
+  {
+   "id": "q236",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "The user wants to know what their checking balance will be after deducting a specific amount."
+  },
+  {
+   "id": "q237",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "The user is asking for the total monthly cost of all their recurring bills and subscriptions."
+  },
+  {
+   "id": "q238",
+   "kind": "balance",
+   "also": [],
+   "reason": "The user is asking for the current balance on a specific credit card account."
+  },
+  {
+   "id": "q239",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "The user wants to know their average monthly income calculated over the last six months."
+  },
+  {
+   "id": "q240",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "The user is asking for a list of single purchases exceeding a specific amount over the last 90 days."
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

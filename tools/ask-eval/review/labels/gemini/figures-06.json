@@ -1,0 +1,65 @@
+{
+ "checks": [
+  {
+   "id": "q372",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q373",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q374",
+   "match": false,
+   "problem": "Missing the next due date for the Skyline Fiber bill."
+  },
+  {
+   "id": "q375",
+   "match": false,
+   "problem": "Missing the lowest net worth over the last month."
+  },
+  {
+   "id": "q376",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q377",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q379",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q380",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q381",
+   "match": false,
+   "problem": "The question asks for the top holding ('thing I own'), not the largest investment account."
+  },
+  {
+   "id": "q382",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q383",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q384",
+   "match": false,
+   "problem": "The user is asking to see the purchases themselves, not the total sum of those purchases."
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

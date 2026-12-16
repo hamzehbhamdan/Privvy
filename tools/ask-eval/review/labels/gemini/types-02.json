@@ -1,0 +1,293 @@
+{
+ "labels": [
+  {
+   "id": "q097",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "The question asks for total spending in a specific category (shopping) during a specific period (October)."
+  },
+  {
+   "id": "q098",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "The question asks to compare the balances of two types of accounts (investments and savings) side by side."
+  },
+  {
+   "id": "q099",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "Asking how much 'richer' one got over a specific timespan is asking for the change in net worth."
+  },
+  {
+   "id": "q100",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "The question asks for a list of bills and payments due within a specific upcoming timeframe."
+  },
+  {
+   "id": "q101",
+   "kind": "none",
+   "also": [],
+   "reason": "The app's types do not cover analyzing spending patterns by day of the week."
+  },
+  {
+   "id": "q102",
+   "kind": "none",
+   "also": [],
+   "reason": "The app can only answer questions about financial data, not take actions like paying bills."
+  },
+  {
+   "id": "q103",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "The question asks for the number of transactions in a specific category (groceries) in a given period."
+  },
+  {
+   "id": "q104",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "The question asks for the biggest spending category, which is provided by the spendByCategory type."
+  },
+  {
+   "id": "q105",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "Asking how much can still be spent this month is a request for the remaining budget left to spend."
+  },
+  {
+   "id": "q106",
+   "kind": "none",
+   "also": [],
+   "reason": "This is asking for subjective financial advice on whether to keep a subscription, which the types do not provide."
+  },
+  {
+   "id": "q107",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "The question asks which specific budget categories were overspent in a past month."
+  },
+  {
+   "id": "q108",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "The question asks for the total combined spending amount for the current month so far."
+  },
+  {
+   "id": "q109",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "The question asks for a list of all current subscriptions."
+  },
+  {
+   "id": "q110",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "The question asks for total spending at a specific merchant (DashDine) during a specific period (last month)."
+  },
+  {
+   "id": "q111",
+   "kind": "none",
+   "also": [],
+   "reason": "The app tracks average monthly spending, but does not provide average purchase size per transaction."
+  },
+  {
+   "id": "q112",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "The question asks for the number of times a purchase was made at a specific merchant (Corner Bean) this month."
+  },
+  {
+   "id": "q113",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "The question asks to compare two account balances (checking and savings) and find the difference between them."
+  },
+  {
+   "id": "q114",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "The question asks for the average total monthly spending over a recent timespan (6 months)."
+  },
+  {
+   "id": "q115",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "The question asks for the remaining checking balance after paying a specific named bill (rent)."
+  },
+  {
+   "id": "q116",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "The question asks for the total spending in a specific category (shopping) over a specific timeframe (this year)."
+  },
+  {
+   "id": "q117",
+   "kind": "none",
+   "also": [],
+   "reason": "The app's provided data does not record a mortgage account, nor is it a supported account type for balances."
+  },
+  {
+   "id": "q118",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "The question asks for the count of purchases at a specific store (DashDine) during a specific month."
+  },
+  {
+   "id": "q119",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "The question asks for the average monthly income over recent months."
+  },
+  {
+   "id": "q120",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "The question asks for the average monthly spending in a specific category (dining) over recent months."
+  },
+  {
+   "id": "q121",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "The question specifically asks for the due date of a named credit card's upcoming payment."
+  },
+  {
+   "id": "q122",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "The question asks for the average monthly spending amount for a single category (dining)."
+  },
+  {
+   "id": "q123",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "The question asks for the cost and next due date of a single specific subscription (CloudNote)."
+  },
+  {
+   "id": "q124",
+   "kind": "topStores",
+   "also": [],
+   "reason": "The question asks for the merchants where the most money was spent during a specific period."
+  },
+  {
+   "id": "q125",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "The question asks for the income received ('what came in') during a specific past month."
+  },
+  {
+   "id": "q126",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "The question asks to compare spending on a specific category (groceries) between two specific months."
+  },
+  {
+   "id": "q127",
+   "kind": "topStores",
+   "also": [],
+   "reason": "The question asks for the top stores with the most spending during the current month."
+  },
+  {
+   "id": "q128",
+   "kind": "none",
+   "also": [],
+   "reason": "The question asks for financial advice about debt payoff strategies, which is not covered by the types."
+  },
+  {
+   "id": "q129",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "The question asks for the average income ('pay') per month over the last 3 months."
+  },
+  {
+   "id": "q130",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "The question asks for the total income received so far in the current month."
+  },
+  {
+   "id": "q131",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "The question asks for a projection of spending compared to the budget plan for the current month."
+  },
+  {
+   "id": "q132",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "The question asks for the total cost of monthly bills separately from subscriptions."
+  },
+  {
+   "id": "q133",
+   "kind": "none",
+   "also": [],
+   "reason": "The app's types do not calculate or project future interest payments on credit cards."
+  },
+  {
+   "id": "q134",
+   "kind": "runway",
+   "also": [],
+   "reason": "The question asks how many months the user's savings would last at their average spending rate."
+  },
+  {
+   "id": "q135",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "The question asks for the combined total cost of recurring bills and subscriptions per month."
+  },
+  {
+   "id": "q136",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "The question asks for the difference in balance between two specific accounts."
+  },
+  {
+   "id": "q137",
+   "kind": "balance",
+   "also": [],
+   "reason": "The question asks for the current balance of a single specific investment account (401k)."
+  },
+  {
+   "id": "q138",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "The question asks for the next due date of a single specific named bill."
+  },
+  {
+   "id": "q139",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "The question asks what an account's balance would be after making a payment to a credit card."
+  },
+  {
+   "id": "q140",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "The question is a direct inquiry into the user's current net worth."
+  },
+  {
+   "id": "q141",
+   "kind": "none",
+   "also": [],
+   "reason": "The app's types are for answering questions with data, not for taking actions like setting up new budgets."
+  },
+  {
+   "id": "q142",
+   "kind": "none",
+   "also": [],
+   "reason": "The app's types do not cover spending broken down by day of the week."
+  },
+  {
+   "id": "q143",
+   "kind": "none",
+   "also": [],
+   "reason": "The app's types calculate past or present net worth, not future net worth projections."
+  },
+  {
+   "id": "q144",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "The question asks to see the balances of every account the user has."
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

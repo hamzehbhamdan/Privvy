@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q130",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q131",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q132",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q134",
+   "match": false,
+   "problem": "Missing average monthly spending to calculate how long the money would last."
+  },
+  {
+   "id": "q135",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q136",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q137",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q138",
+   "match": false,
+   "problem": "The question asks for the next due date, but only the typical charge amount is provided."
+  },
+  {
+   "id": "q139",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q140",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q144",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q145",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q147",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q148",
+   "match": false,
+   "problem": "The question asks for top merchants plural, but only one merchant is provided."
+  },
+  {
+   "id": "q149",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q150",
+   "match": false,
+   "problem": "The question asks for a category breakdown, but only total spending is provided."
+  },
+  {
+   "id": "q151",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q152",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q155",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q157",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q158",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q161",
+   "match": false,
+   "problem": "The question asks for spending by category, but only total spending is provided."
+  },
+  {
+   "id": "q162",
+   "match": false,
+   "problem": "The question asks for top merchants plural, but only one merchant is provided."
+  },
+  {
+   "id": "q163",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q164",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q165",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q167",
+   "match": false,
+   "problem": "Missing the planned budget targets for these categories to show they were over budget."
+  },
+  {
+   "id": "q168",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q169",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q170",
+   "match": false,
+   "problem": "Missing the breakdown of assets and liabilities to explain what makes up the net worth."
+  },
+  {
+   "id": "q172",
+   "match": false,
+   "problem": "Missing the date of the next paycheck."
+  },
+  {
+   "id": "q174",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q175",
+   "match": false,
+   "problem": "Missing the planned budget targets for these categories to show they were over budget."
+  },
+  {
+   "id": "q176",
+   "match": false,
+   "problem": "Missing the total spending for the lowest spending month."
+  },
+  {
+   "id": "q177",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q178",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q181",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q182",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q183",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q184",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q185",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q186",
+   "match": false,
+   "problem": "Missing average monthly spending to calculate how long the savings would last."
+  },
+  {
+   "id": "q187",
+   "match": false,
+   "problem": "The question asks for the specific charges, not just the total sum of them."
+  },
+  {
+   "id": "q188",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q190",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q191",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q192",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q193",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

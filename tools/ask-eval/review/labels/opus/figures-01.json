@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q066",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q068",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q069",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q070",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q071",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q072",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q073",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q074",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q075",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q076",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q077",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q078",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q079",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q080",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q081",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q082",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q083",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q084",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q085",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q086",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q087",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q090",
+   "match": false,
+   "problem": "Asks for the biggest holding (a fund), but the figure is the largest investment account."
+  },
+  {
+   "id": "q091",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q092",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q093",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q094",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q095",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q096",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q097",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q098",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q099",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q100",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q105",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q107",
+   "match": false,
+   "problem": "Dining, groceries and shopping all went over budget in November, but only groceries is required."
+  },
+  {
+   "id": "q108",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q109",
+   "match": false,
+   "problem": "Asks for the list of subscriptions; the figures are only the monthly and yearly totals."
+  },
+  {
+   "id": "q110",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q113",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q115",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q116",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q119",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q121",
+   "match": false,
+   "problem": "Asks only for the due date; the figure is the payment amount."
+  },
+  {
+   "id": "q123",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q124",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q125",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q126",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q127",
+   "match": false,
+   "problem": "Asks for five merchants, but only the top one is required."
+  },
+  {
+   "id": "q129",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "claude-opus (subagent)"
+}

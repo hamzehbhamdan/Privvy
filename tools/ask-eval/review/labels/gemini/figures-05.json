@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q314",
+   "match": false,
+   "problem": "The user asks for the top places they spent at, but the key only provides spending for a specific merchant."
+  },
+  {
+   "id": "q315",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q316",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q317",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q318",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q319",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q320",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q321",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q322",
+   "match": false,
+   "problem": "The user asks for the lowest net worth, but the key provides the highest."
+  },
+  {
+   "id": "q323",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q324",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q325",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q326",
+   "match": false,
+   "problem": "The user asks for a general breakdown of where their money went, but the key only provides spending for the 'household' category."
+  },
+  {
+   "id": "q328",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q329",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q330",
+   "match": false,
+   "problem": "The keys are missing the Harbor Rewards payment amount and the calculation subtracting it from the checking balance."
+  },
+  {
+   "id": "q332",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q335",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q336",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q337",
+   "match": false,
+   "problem": "The user asks for top places overall, but the key only provides spending for a specific merchant."
+  },
+  {
+   "id": "q338",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q339",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q341",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q342",
+   "match": false,
+   "problem": "The user asks for the date of the next paycheck, but the key provides the amount."
+  },
+  {
+   "id": "q343",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q344",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q346",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q347",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q348",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q349",
+   "match": false,
+   "problem": "The user asks about any category they might be overspending in, but the key restricts the check to the 'shopping' category."
+  },
+  {
+   "id": "q350",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q352",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q353",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q354",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q355",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q356",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q357",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q358",
+   "match": false,
+   "problem": "The user asks generally for anything running over pace, but the key is specific to the 'shopping' category."
+  },
+  {
+   "id": "q359",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q360",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q361",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q362",
+   "match": false,
+   "problem": "The user asks for top stores, but the key only provides spending for a specific merchant."
+  },
+  {
+   "id": "q364",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q365",
+   "match": false,
+   "problem": "The user asks for all categories they are over budget on, but the key only checks the 'shopping' category."
+  },
+  {
+   "id": "q367",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q368",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q370",
+   "match": false,
+   "problem": "The keys are missing the calculation of subtracting the $500 purchase from the budget and checking balance."
+  },
+  {
+   "id": "q371",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

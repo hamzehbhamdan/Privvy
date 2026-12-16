@@ -1,0 +1,299 @@
+{
+ "labels": [
+  {
+   "id": "q001",
+   "kind": "none",
+   "also": [],
+   "reason": "This asks for a subjective/ambiguous judgment about coffee without a clear period or supported comparison."
+  },
+  {
+   "id": "q002",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "It asks to compare two recurring subscriptions."
+  },
+  {
+   "id": "q003",
+   "kind": "budgetCategory",
+   "also": [
+    "budgetOver"
+   ],
+   "reason": "It asks whether one category was over its budget in a past month."
+  },
+  {
+   "id": "q004",
+   "kind": "runway",
+   "also": [],
+   "reason": "It asks how long checking plus savings would last."
+  },
+  {
+   "id": "q005",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "It asks which budget categories are over budget."
+  },
+  {
+   "id": "q006",
+   "kind": "none",
+   "also": [],
+   "reason": "The types do not cover age-based peer comparisons of savings rate."
+  },
+  {
+   "id": "q007",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "It asks for total spending over a period."
+  },
+  {
+   "id": "q008",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "It asks to rank months by spending."
+  },
+  {
+   "id": "q009",
+   "kind": "afford",
+   "also": [],
+   "reason": "It asks whether a specific purchase amount is affordable this month."
+  },
+  {
+   "id": "q010",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "It asks how net worth changed over a span."
+  },
+  {
+   "id": "q011",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "It asks to compare two recurring bills."
+  },
+  {
+   "id": "q012",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "It asks for net worth change over last month."
+  },
+  {
+   "id": "q013",
+   "kind": "investments",
+   "also": [],
+   "reason": "The investments answer includes the biggest holdings."
+  },
+  {
+   "id": "q014",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "It compares spending in this month with last month."
+  },
+  {
+   "id": "q015",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "It asks for income received in November."
+  },
+  {
+   "id": "q016",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "It asks for the lowest-spending month this year."
+  },
+  {
+   "id": "q017",
+   "kind": "none",
+   "also": [],
+   "reason": "Retirement readiness projections are not covered."
+  },
+  {
+   "id": "q018",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "It asks for the lowest net worth over a span."
+  },
+  {
+   "id": "q019",
+   "kind": "none",
+   "also": [],
+   "reason": "The data does not identify a Roth IRA account."
+  },
+  {
+   "id": "q020",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "It asks for total credit card debt."
+  },
+  {
+   "id": "q021",
+   "kind": "none",
+   "also": [],
+   "reason": "This is an instruction to move money, not a supported question type."
+  },
+  {
+   "id": "q022",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "It asks for typical monthly spending at a store."
+  },
+  {
+   "id": "q023",
+   "kind": "none",
+   "also": [],
+   "reason": "Forecasting next month's grocery spending is not covered."
+  },
+  {
+   "id": "q024",
+   "kind": "none",
+   "also": [],
+   "reason": "Long-term investment value forecasting is not covered."
+  },
+  {
+   "id": "q025",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "It asks for current-month budget status."
+  },
+  {
+   "id": "q026",
+   "kind": "balance",
+   "also": [],
+   "reason": "It asks for the current balance of savings."
+  },
+  {
+   "id": "q027",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "It asks to compare two recurring bills."
+  },
+  {
+   "id": "q028",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "It asks for a net worth peak over a recent span."
+  },
+  {
+   "id": "q029",
+   "kind": "runway",
+   "also": [],
+   "reason": "It asks how many months checking plus savings would last."
+  },
+  {
+   "id": "q030",
+   "kind": "budgetCategory",
+   "also": [
+    "budgetOver"
+   ],
+   "reason": "It asks whether the shopping category is over budget."
+  },
+  {
+   "id": "q031",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "It asks for spending split by category in October."
+  },
+  {
+   "id": "q032",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "It asks how last month's spending was divided by category."
+  },
+  {
+   "id": "q033",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "It asks for individual charges over a dollar amount in November."
+  },
+  {
+   "id": "q034",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "It asks for every account and its balance."
+  },
+  {
+   "id": "q035",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "It asks for the date and amount of the next paycheck."
+  },
+  {
+   "id": "q036",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "It asks for balances in each account."
+  },
+  {
+   "id": "q037",
+   "kind": "none",
+   "also": [],
+   "reason": "The data does not record Venmo payments to friends as a supported category or bill."
+  },
+  {
+   "id": "q038",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "It asks what checking would be after paying a named bill."
+  },
+  {
+   "id": "q039",
+   "kind": "none",
+   "also": [],
+   "reason": "Splitting grocery costs with a roommate is not covered."
+  },
+  {
+   "id": "q040",
+   "kind": "subscriptions",
+   "also": [
+    "billsTotal"
+   ],
+   "reason": "It asks for the monthly total of subscriptions."
+  },
+  {
+   "id": "q041",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "It asks for bills due in the next few days."
+  },
+  {
+   "id": "q042",
+   "kind": "investments",
+   "also": [],
+   "reason": "It asks for the value of the investment portfolio."
+  },
+  {
+   "id": "q043",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "It compares spending in November with October."
+  },
+  {
+   "id": "q044",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "It asks what payments are due in the next 30 days."
+  },
+  {
+   "id": "q045",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "It asks for the high and low net worth over last month."
+  },
+  {
+   "id": "q046",
+   "kind": "none",
+   "also": [],
+   "reason": "The types do not cover age-based net worth benchmarking."
+  },
+  {
+   "id": "q047",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "It asks when the next paycheck is expected."
+  },
+  {
+   "id": "q048",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "It asks when the next paycheck is coming."
+  }
+ ],
+ "model": "gpt-5.5"
+}

@@ -59,6 +59,7 @@
   .card.changed { border-left-color: var(--chg); }
   .meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; color: var(--soft); font-size: 12.5px; }
   .meta .tag { background: #f1efea; border-radius: 4px; padding: 1px 6px; }
+  .meta .tag.lab { background: #fdebd8; color: #9a3d00; }
   .meta .tag.chg { background: var(--chg-soft); color: var(--chg); font-weight: 600; }
   .meta .spacer { flex: 1; }
   .q { font-size: 18px; font-weight: 500; margin: 6px 0 4px; }
@@ -195,6 +196,12 @@ const hasNote = it => { const s = S.items[uid(it)] || {}; return !!(s.figuresWro
 const isChecked = it => !!(S.items[uid(it)] || {}).checked;
 const labOff = it => !!(it.lab && (it.lab.typeDisagree || it.lab.figuresDisagree));
 const toReview = it => it.flags.length > 0 || labOff(it);
+// How many labelers disagree with the set's own labels (a type outside them, or a figure doubted).
+const labCount = it => {
+  if (!it.lab) return 0;
+  const ok = new Set([it.kind || 'none', ...(it.kindAlso || [])]);
+  return Object.values(it.lab.labelers).filter(e => (e.kind !== undefined && !ok.has(e.kind)) || e.figuresMatch === false).length;
+};
 const LABNAME = { opus: 'Claude Opus', gemini: 'Gemini', openai: 'OpenAI' };
 
 // ---------- the types ----------
@@ -297,6 +304,7 @@ function matches(it) {
   switch (view.filter) {
     case 'review': return toReview(it);
     case 'labelers': return labOff(it);
+    case 'strong': return labCount(it) >= 2;
     case 'flagged': return it.flags.length > 0;
     case 'unchecked': return !isChecked(it);
     case 'changed': return isChanged(it);
@@ -312,10 +320,10 @@ function renderNav() {
   nav.append(h('input', { type: 'search', placeholder: 'Search questions', value: view.q,
     oninput: e => { view.q = e.target.value; renderMain(); renderNavCounts(); } }));
   nav.append(h('h2', {}, 'Show'));
-  const F = [...(D.labelerModels ? [['review', 'To review'], ['labelers', 'Labelers disagree']] : []),
+  const F = [...(D.labelerModels ? [['review', 'To review'], ['strong', '2+ labelers disagree'], ['labelers', 'Any labeler disagrees']] : []),
     ['flagged', 'Worth a look'], ['all', 'Everything'], ['unchecked', 'Not checked yet'], ['changed', 'Changed'], ['notes', 'With notes']];
   for (const [id, name] of F) nav.append(h('a', { class: 'f' + (view.filter === id ? ' on' : ''), 'data-f': id,
-    onclick: () => { view.filter = id; renderNav(); renderMain(true); } }, name, h('span', { class: 'n' })));
+    onclick: () => { view.filter = id; firstTypeWithItems(); renderNav(); renderMain(true); } }, name, h('span', { class: 'n' })));
   nav.append(h('h2', {}, 'Types'));
   nav.append(h('a', { class: 't' + (view.type === '*' ? ' on' : ''), 'data-t': '*',
     onclick: () => { view.type = '*'; renderNav(); renderMain(true); } }, h('span', { class: 'name' }, 'All types'), h('span', { class: 'n' })));
@@ -335,6 +343,7 @@ function renderNavCounts() {
   const items = D.items;
   const n = { all: items.length, flagged: items.filter(i => i.flags.length).length,
               review: items.filter(toReview).length, labelers: items.filter(labOff).length,
+              strong: items.filter(i => labCount(i) >= 2).length,
               unchecked: items.filter(i => !isChecked(i)).length, changed: items.filter(isChanged).length,
               notes: items.filter(hasNote).length };
   for (const a of document.querySelectorAll('nav a.f')) $('.n', a).textContent = n[a.dataset.f];
@@ -353,6 +362,15 @@ function renderNavCounts() {
   $('#ptxt').textContent = checked + ' of ' + items.length + ' checked · ' + n.changed + ' changed · ' + n.notes + ' with notes';
 }
 
+// On a filter change, stay on the type if it has anything under the filter, else go to the first one that does.
+function firstTypeWithItems() {
+  if (view.type === '*' || view.filter === 'all') return;
+  const has = t => D.items.some(i => group(i) === t && matches(i));
+  if (has(view.type)) return;
+  const t = [...TYPES.map(t => t.id), 'none'].find(has);
+  if (t) view.type = t;
+}
+
 function renderMain(top) {
   const main = $('#main'); main.innerHTML = '';
   if (!localStorage.getItem(STORE + ':seenHelp')) main.append(helpBox());
@@ -360,6 +378,8 @@ function renderMain(top) {
   let shown = 0;
   for (const t of types) {
     const its = D.items.filter(i => group(i) === t && matches(i));
+    // The strongest disagreements first (a stable sort keeps the set's order otherwise).
+    if (D.labelerModels) its.sort((a, b) => labCount(b) - labCount(a));
     if (!its.length && view.type === '*') continue;
     const T = t === 'none' ? NONE : TYPE[t];
     main.append(h('div', { class: 'typehead' },
@@ -419,6 +439,7 @@ function card(it) {
     it.style ? h('span', { class: 'tag' }, it.style) : null,
     it.honest && it.honest !== 'exact' ? h('span', { class: 'tag' }, 'honest: ' + it.honest) : null,
     isChanged(it) ? h('span', { class: 'tag chg' }, 'changed') : null,
+    labCount(it) ? h('span', { class: 'tag lab' }, labCount(it) + ' of ' + Object.keys(it.lab.labelers).length + ' labelers disagree') : null,
     h('span', { class: 'spacer' })));
   el.append(h('div', { class: 'qcap' }, 'Question'));
   el.append(h('div', { class: 'q' }, it.question));
@@ -678,6 +699,7 @@ $('#title').textContent = D.title + ' label review';
 document.title = D.title + ' label review';
 const setHH = () => document.documentElement.style.setProperty('--hh', $('header').offsetHeight + 'px');
 addEventListener('resize', setHH); setHH();
+firstTypeWithItems();
 renderNav(); renderMain(true);
 if (!localStorage.getItem(STORE + ':seenTour')) openTour(0);
 </script>

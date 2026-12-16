@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q002",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q003",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q004",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q005",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q007",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q008",
+   "match": false,
+   "problem": "A ranking needs at least the lowest month too; only the highest month (September) is required."
+  },
+  {
+   "id": "q009",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q010",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q011",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q012",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q013",
+   "match": false,
+   "problem": "Asks for the biggest holding (a fund), but the figure is the largest investment account."
+  },
+  {
+   "id": "q014",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q015",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q016",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q018",
+   "match": false,
+   "problem": "Asks how low net worth got, but the figure is the highest net worth."
+  },
+  {
+   "id": "q020",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q025",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q026",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q027",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q028",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q029",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q030",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q031",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q032",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q033",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q034",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q035",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q036",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q038",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q040",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q041",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q042",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q043",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q044",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q045",
+   "match": false,
+   "problem": "Asks for both the peak and the low, but only the highest net worth is required."
+  },
+  {
+   "id": "q047",
+   "match": false,
+   "problem": "Asks only when the next paycheck comes; the figure is its amount, which isn't asked for."
+  },
+  {
+   "id": "q048",
+   "match": false,
+   "problem": "Asks only when the next paycheck comes; the figure is its amount, which isn't asked for."
+  },
+  {
+   "id": "q051",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q053",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q054",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q055",
+   "match": false,
+   "problem": "Asks only when the next paycheck comes; the figure is its amount, which isn't asked for."
+  },
+  {
+   "id": "q056",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q057",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q058",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q060",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q061",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q063",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q065",
+   "match": false,
+   "problem": "Asks only when the next paycheck comes; the figure is its amount, which isn't asked for."
+  }
+ ],
+ "model": "claude-opus (subagent)"
+}

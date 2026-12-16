@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q002",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q003",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q004",
+   "match": false,
+   "problem": "Runway also needs a spending or burn-rate figure, not just checking plus savings."
+  },
+  {
+   "id": "q005",
+   "match": false,
+   "problem": "Identifying over-budget categories needs the budget target or status, not only shopping spent."
+  },
+  {
+   "id": "q007",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q008",
+   "match": false,
+   "problem": "Ranking months by spending requires the spending totals for all relevant months, not only September."
+  },
+  {
+   "id": "q009",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q010",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q011",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q012",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q013",
+   "match": false,
+   "problem": "The question asks for the biggest holding, but the figure is for the largest investment account."
+  },
+  {
+   "id": "q014",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q015",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q016",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q018",
+   "match": false,
+   "problem": "The question asks for the lowest net worth over the past year, but the figure is the highest."
+  },
+  {
+   "id": "q020",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q025",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q026",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q027",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q028",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q029",
+   "match": false,
+   "problem": "Runway in months also needs a spending or burn-rate figure, not just checking plus savings."
+  },
+  {
+   "id": "q030",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q031",
+   "match": false,
+   "problem": "A category breakdown for October needs all category amounts, not just total spending and household."
+  },
+  {
+   "id": "q032",
+   "match": false,
+   "problem": "A category breakdown for last month needs all category amounts, not just total spending and household."
+  },
+  {
+   "id": "q033",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q034",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q035",
+   "match": false,
+   "problem": "The question asks when and how much the next paycheck is, but only the amount is included."
+  },
+  {
+   "id": "q036",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q038",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q040",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q041",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q042",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q043",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q044",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q045",
+   "match": false,
+   "problem": "The question asks for both peak and low net worth last month, but only the high is included."
+  },
+  {
+   "id": "q047",
+   "match": false,
+   "problem": "The question asks for the next payday date, but the figure is only the paycheck amount."
+  },
+  {
+   "id": "q048",
+   "match": false,
+   "problem": "The question asks when the next paycheck is coming, but the figure is only the amount."
+  },
+  {
+   "id": "q051",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q053",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q054",
+   "match": false,
+   "problem": "Whether income changes month to month needs monthly income or variation figures, not just one average."
+  },
+  {
+   "id": "q055",
+   "match": false,
+   "problem": "The question asks when the next paycheck is, but the figure is only the amount."
+  },
+  {
+   "id": "q056",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q057",
+   "match": false,
+   "problem": "Identifying anything over budget needs the budget target or status, not only shopping spent."
+  },
+  {
+   "id": "q058",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q060",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q061",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q063",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q065",
+   "match": false,
+   "problem": "The question asks for the payday date, but the figure is only the paycheck amount."
+  }
+ ],
+ "model": "gpt-5.5"
+}

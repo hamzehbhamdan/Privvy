@@ -1,0 +1,293 @@
+{
+ "labels": [
+  {
+   "id": "q049",
+   "kind": "none",
+   "also": [],
+   "reason": "The app tracks subscriptions but cannot provide financial advice on which specific ones to drop."
+  },
+  {
+   "id": "q050",
+   "kind": "none",
+   "also": [],
+   "reason": "The app calculates cash flow in dollars, but does not provide the savings rate as a percentage."
+  },
+  {
+   "id": "q051",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "This asks for the budget status and remaining amount for a single specific category."
+  },
+  {
+   "id": "q052",
+   "kind": "none",
+   "also": [],
+   "reason": "The app can project spending for the current month, but cannot predict total spending for a future month like January."
+  },
+  {
+   "id": "q053",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "This ranks the months of a specific year by spending to identify the most expensive one."
+  },
+  {
+   "id": "q054",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "This type shows average monthly income and explicitly addresses how it varies from month to month."
+  },
+  {
+   "id": "q055",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "This directly answers when the next expected paycheck is arriving."
+  },
+  {
+   "id": "q056",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "This asks for the total owed on specific credit cards, which cardDebt provides."
+  },
+  {
+   "id": "q057",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "This asks which categories are currently running over their budget."
+  },
+  {
+   "id": "q058",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "This asks for bills that are due in the upcoming days (this week)."
+  },
+  {
+   "id": "q059",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "This asks for the average monthly spending for a single category (groceries)."
+  },
+  {
+   "id": "q060",
+   "kind": "investments",
+   "also": [],
+   "reason": "This asks for the total balance in investment accounts."
+  },
+  {
+   "id": "q061",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "This asks for the combined monthly cost of all recurring bills and subscriptions."
+  },
+  {
+   "id": "q062",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not calculate a specific bill or category's cost as a percentage of income."
+  },
+  {
+   "id": "q063",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "This compares the total spending of a past month against its budget plan."
+  },
+  {
+   "id": "q064",
+   "kind": "none",
+   "also": [],
+   "reason": "The app can provide average monthly spending, but does not calculate the average size of individual purchases."
+  },
+  {
+   "id": "q065",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "This asks for the expected date of the next paycheck."
+  },
+  {
+   "id": "q066",
+   "kind": "runway",
+   "also": [],
+   "reason": "This asks how many months current savings would last based on average spending."
+  },
+  {
+   "id": "q067",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "This asks for the total amount spent at a single store over a specific period."
+  },
+  {
+   "id": "q068",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "This asks for the upcoming minimum payment amounts and due dates for credit cards."
+  },
+  {
+   "id": "q069",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "This compares the cost of two specific recurring bills side by side."
+  },
+  {
+   "id": "q070",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "This requests the balances for every account the user has."
+  },
+  {
+   "id": "q071",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "This projects the total spending for the current month based on the current pace."
+  },
+  {
+   "id": "q072",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "This calculates the remaining balance in a specific account after a hypothetical payment."
+  },
+  {
+   "id": "q073",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "This compares spending between two specific merchants in the same time period."
+  },
+  {
+   "id": "q074",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "This asks for the user's current net worth."
+  },
+  {
+   "id": "q075",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "This asks for the total cost per month of all recurring bills and subscriptions."
+  },
+  {
+   "id": "q076",
+   "kind": "runway",
+   "also": [],
+   "reason": "This asks how many months of expenses current savings can cover."
+  },
+  {
+   "id": "q077",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "This identifies which specific budget categories are currently spending over their planned pace."
+  },
+  {
+   "id": "q078",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "This asks for the total amount of spending across all categories in November."
+  },
+  {
+   "id": "q079",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "This compares total spending in one month against another."
+  },
+  {
+   "id": "q080",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "This projects if spending for the current month at the current pace will exceed the planned budget."
+  },
+  {
+   "id": "q081",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "This forecasts total spending for the current month based on the current spending pace."
+  },
+  {
+   "id": "q082",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "This asks how much money is remaining to be spent in the current month's budget plan."
+  },
+  {
+   "id": "q083",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "This asks for the total amount of fixed monthly costs, which means recurring bills and subscriptions."
+  },
+  {
+   "id": "q084",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "This provides total overall spending for a specified period (November)."
+  },
+  {
+   "id": "q085",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "This compares spending for a specific category (dining) between two months."
+  },
+  {
+   "id": "q086",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "This compares the monthly costs of two specific recurring bills."
+  },
+  {
+   "id": "q087",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "This compares two account balances side by side and provides the difference."
+  },
+  {
+   "id": "q088",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "This asks for the number of purchases made at a specific merchant in a period."
+  },
+  {
+   "id": "q089",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not project future investment growth or retirement account balances."
+  },
+  {
+   "id": "q090",
+   "kind": "investments",
+   "also": [],
+   "reason": "This asks for the biggest holdings, which is provided by the investments type."
+  },
+  {
+   "id": "q091",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "This calculates what the savings balance would be after withdrawing a hypothetical amount."
+  },
+  {
+   "id": "q092",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "This totals the spending at a single merchant over a defined period of 90 days."
+  },
+  {
+   "id": "q093",
+   "kind": "afford",
+   "also": [],
+   "reason": "This calculates whether a specific purchase amount fits within the remaining checking balance and budget."
+  },
+  {
+   "id": "q094",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "This asks for the yearly total cost of subscriptions, which the subscriptions type provides."
+  },
+  {
+   "id": "q095",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "This asks for the yearly cost of a single specific recurring bill/subscription."
+  },
+  {
+   "id": "q096",
+   "kind": "balance",
+   "also": [],
+   "reason": "This provides the current balance for a single specified account."
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

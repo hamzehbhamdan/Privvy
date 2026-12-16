@@ -1,0 +1,297 @@
+{
+ "labels": [
+  {
+   "id": "q001",
+   "kind": "none",
+   "also": [],
+   "reason": "The app cannot make subjective judgments about what constitutes 'a lot'."
+  },
+  {
+   "id": "q002",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "It asks to compare the costs of two specific recurring bills side by side."
+  },
+  {
+   "id": "q003",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "It asks about the performance of one specific budget category (groceries) in a past month."
+  },
+  {
+   "id": "q004",
+   "kind": "runway",
+   "also": [],
+   "reason": "It explicitly asks for the runway time using checking and savings accounts."
+  },
+  {
+   "id": "q005",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "It asks for a list of categories that are over budget."
+  },
+  {
+   "id": "q006",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not have peer comparison data for savings rates."
+  },
+  {
+   "id": "q007",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "It asks for the total overall spending during a specific time period (2026 so far)."
+  },
+  {
+   "id": "q008",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "It asks to rank the months based on total spending."
+  },
+  {
+   "id": "q009",
+   "kind": "afford",
+   "also": [],
+   "reason": "It asks whether a specific dollar amount purchase can be afforded this month."
+  },
+  {
+   "id": "q010",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "It asks for how much net worth has changed over a span of 6 months."
+  },
+  {
+   "id": "q011",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "It asks to compare the costs of two recurring bills (internet and phone)."
+  },
+  {
+   "id": "q012",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "It asks for the change in net worth over the last month."
+  },
+  {
+   "id": "q013",
+   "kind": "investments",
+   "also": [],
+   "reason": "It asks for the biggest holding in the investment portfolio, which this type provides."
+  },
+  {
+   "id": "q014",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "It compares total spending in one month against another."
+  },
+  {
+   "id": "q015",
+   "kind": "incomeIn",
+   "also": [
+    "cashFlow"
+   ],
+   "reason": "It asks for the total income received in a specific past month."
+  },
+  {
+   "id": "q016",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "It asks for the month with the lowest spending, which is provided by ranking the months."
+  },
+  {
+   "id": "q017",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not support long-term retirement projections."
+  },
+  {
+   "id": "q018",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "It asks for the lowest point of net worth over a specific span (past year)."
+  },
+  {
+   "id": "q019",
+   "kind": "balance",
+   "also": [],
+   "reason": "It asks for the current balance of one specific kind of account (IRA)."
+  },
+  {
+   "id": "q020",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "It asks for the total amount owed on credit cards."
+  },
+  {
+   "id": "q021",
+   "kind": "none",
+   "also": [],
+   "reason": "The app only provides information and cannot perform actions like moving money between accounts."
+  },
+  {
+   "id": "q022",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "It asks for the average monthly spending at one specific store."
+  },
+  {
+   "id": "q023",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not support forecasting spending for future months."
+  },
+  {
+   "id": "q024",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not project investment values into the distant future."
+  },
+  {
+   "id": "q025",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "It asks about the current status of this month's budget plan and if they are okay to spend."
+  },
+  {
+   "id": "q026",
+   "kind": "balance",
+   "also": [],
+   "reason": "It asks for the current balance of one kind of account (savings)."
+  },
+  {
+   "id": "q027",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "It asks to compare two specific recurring bills side by side."
+  },
+  {
+   "id": "q028",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "It asks for the highest point of net worth reached recently."
+  },
+  {
+   "id": "q029",
+   "kind": "runway",
+   "also": [],
+   "reason": "It asks how many months checking and savings combined would last."
+  },
+  {
+   "id": "q030",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "It asks how one specific category (shopping) is doing against its budget."
+  },
+  {
+   "id": "q031",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "It explicitly asks for spending to be split by category in a specific month."
+  },
+  {
+   "id": "q032",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "It asks for the category breakdown of spending for last month."
+  },
+  {
+   "id": "q033",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "It asks for single purchases over a specific dollar amount in a period."
+  },
+  {
+   "id": "q034",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "It asks for a list of every account and its corresponding balance."
+  },
+  {
+   "id": "q035",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "It asks for the date and amount of the next expected paycheck."
+  },
+  {
+   "id": "q036",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "It asks to see the balance for every individual account."
+  },
+  {
+   "id": "q037",
+   "kind": "none",
+   "also": [],
+   "reason": "The app's data does not record Venmo payments to friends."
+  },
+  {
+   "id": "q038",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "It asks for a specific account's balance after a named bill is paid from it."
+  },
+  {
+   "id": "q039",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not track split payments or roommate shares."
+  },
+  {
+   "id": "q040",
+   "kind": "subscriptions",
+   "also": [
+    "billsTotal"
+   ],
+   "reason": "It asks for the total cost of monthly subscriptions."
+  },
+  {
+   "id": "q041",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "It asks for bills due in the coming days."
+  },
+  {
+   "id": "q042",
+   "kind": "investments",
+   "also": [],
+   "reason": "It asks for the total value of investment accounts (portfolio)."
+  },
+  {
+   "id": "q043",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "It asks to compare spending in November against October."
+  },
+  {
+   "id": "q044",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "It asks for bills and payments due within a specific upcoming timeframe."
+  },
+  {
+   "id": "q045",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "It asks for the highest and lowest net worth points over the last month."
+  },
+  {
+   "id": "q046",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not provide judgments or demographic comparisons for net worth."
+  },
+  {
+   "id": "q047",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "It asks for the date of the next paycheck."
+  },
+  {
+   "id": "q048",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "It asks when the next paycheck is arriving."
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

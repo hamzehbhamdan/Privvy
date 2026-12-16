@@ -1,0 +1,297 @@
+{
+ "labels": [
+  {
+   "id": "q145",
+   "kind": "billsTotal",
+   "also": [
+    "subscriptions"
+   ],
+   "reason": "Asking for the total monthly cost of subscriptions, which billsTotal separates out, and subscriptions also provides."
+  },
+  {
+   "id": "q146",
+   "kind": "none",
+   "also": [],
+   "reason": "The app cannot perform actions like canceling a subscription."
+  },
+  {
+   "id": "q147",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "Asks for the total amount owed on credit cards."
+  },
+  {
+   "id": "q148",
+   "kind": "topStores",
+   "also": [],
+   "reason": "Requests the merchants where the most money was spent over the year."
+  },
+  {
+   "id": "q149",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "Asks what was saved (money left over after spending) in a specific past month."
+  },
+  {
+   "id": "q150",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "Asking where money went implies a breakdown of spending by category."
+  },
+  {
+   "id": "q151",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "Asking for the most expensive (highest spending) month of the year."
+  },
+  {
+   "id": "q152",
+   "kind": "cardPayment",
+   "also": [
+    "upcoming"
+   ],
+   "reason": "Asks specifically for upcoming credit card payment amounts."
+  },
+  {
+   "id": "q153",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not track or predict income taxes."
+  },
+  {
+   "id": "q154",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not forecast future net worth."
+  },
+  {
+   "id": "q155",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "Asks how spending compared to the budget plan in a specific past month."
+  },
+  {
+   "id": "q156",
+   "kind": "none",
+   "also": [],
+   "reason": "The app provides data, not personal financial advice on what to do with money."
+  },
+  {
+   "id": "q157",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "Asks for the overall total amount spent so far in the current month."
+  },
+  {
+   "id": "q158",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "Asks for the total spending over a specific recent time period."
+  },
+  {
+   "id": "q159",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "Requests the average or 'normal' monthly earnings."
+  },
+  {
+   "id": "q160",
+   "kind": "none",
+   "also": [],
+   "reason": "The app cannot move money or execute transfers between accounts."
+  },
+  {
+   "id": "q161",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "Directly requests a breakdown of spending by category for a specific month."
+  },
+  {
+   "id": "q162",
+   "kind": "topStores",
+   "also": [],
+   "reason": "Asks for the stores with the most spending last month."
+  },
+  {
+   "id": "q163",
+   "kind": "afford",
+   "also": [],
+   "reason": "Asks how a hypothetical purchase amount would affect the budget."
+  },
+  {
+   "id": "q164",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "Asks for the total income received during a past month."
+  },
+  {
+   "id": "q165",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "Directly asks for the total cost of monthly bills."
+  },
+  {
+   "id": "q166",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "Requests the average monthly spending overall."
+  },
+  {
+   "id": "q167",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "Asks specifically which categories exceeded their budget in a past month."
+  },
+  {
+   "id": "q168",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Asks for bills and payments due before a specific upcoming date."
+  },
+  {
+   "id": "q169",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "Asks how net worth has changed over a specific time span."
+  },
+  {
+   "id": "q170",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "Asks for the current net worth and the components that make it up."
+  },
+  {
+   "id": "q171",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not provide financial advice on whether to change spending habits."
+  },
+  {
+   "id": "q172",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "Directly asks for the date and amount of the next expected paycheck."
+  },
+  {
+   "id": "q173",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "Asks to identify the lowest spending month of the current year."
+  },
+  {
+   "id": "q174",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "Asks for a summary of how a past month's spending performed against the budget."
+  },
+  {
+   "id": "q175",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "Directly requests the categories that were over budget in a specific past month."
+  },
+  {
+   "id": "q176",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "Asks for the months with the highest and lowest spending in the year."
+  },
+  {
+   "id": "q177",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "Asks to identify the single biggest spending category in the current month."
+  },
+  {
+   "id": "q178",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "Asks for total spending at one specific merchant over a specific period."
+  },
+  {
+   "id": "q179",
+   "kind": "none",
+   "also": [],
+   "reason": "The app types do not cover querying the balance change from a past historical credit card payment."
+  },
+  {
+   "id": "q180",
+   "kind": "none",
+   "also": [],
+   "reason": "The user does not have a Northwind Rewards card in their recorded accounts."
+  },
+  {
+   "id": "q181",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Asks for any bills or payments due in the coming week."
+  },
+  {
+   "id": "q182",
+   "kind": "topStores",
+   "also": [],
+   "reason": "Asks which merchants had the highest spending in a specific past month."
+  },
+  {
+   "id": "q183",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "Asks to compare spending between two specific merchants in a specific month."
+  },
+  {
+   "id": "q184",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "Asking how much was kept after spending relates directly to what was left over from cash flow."
+  },
+  {
+   "id": "q185",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "Asks for typical or average monthly income."
+  },
+  {
+   "id": "q186",
+   "kind": "runway",
+   "also": [],
+   "reason": "Directly asks how many months current savings would last."
+  },
+  {
+   "id": "q187",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "Asks for individual transactions over a specific dollar amount within a period."
+  },
+  {
+   "id": "q188",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "Asks for all payments due in the coming 30 days."
+  },
+  {
+   "id": "q189",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not predict future account balances."
+  },
+  {
+   "id": "q190",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "Asks if net worth has increased over a specific past timespan."
+  },
+  {
+   "id": "q191",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "Directly asks for the current total net worth."
+  },
+  {
+   "id": "q192",
+   "kind": "investments",
+   "also": [],
+   "reason": "Asks for a general update on how investment accounts are performing."
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

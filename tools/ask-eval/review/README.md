@@ -48,6 +48,10 @@ python3 tools/ask-eval/review/labelers.py compare         # -> labels/labelers.j
 python3 tools/ask-eval/review/make_page.py                # the page picks it up
 ```
 
+Labelers get opaque ids (q001…) in shuffled order, since the sets' own ids name the type each question was written
+for and the files run in blocks of one type; `labels/idmap.json` turns them back and is never sent. (A first run
+that sent the real ids is set aside, uncommitted, in `labels-run1-ids-showed-type/`.)
+
 Two passes: the type pass sees only the question (no labels, no figure keys, since keys give the type away); the
 figure pass sees the question and its keys in words and says whether they fit. A question goes to "To review" when any
 labeler's type isn't the label's type or one of its fair types, when any labeler says a figure doesn't fit, or when a

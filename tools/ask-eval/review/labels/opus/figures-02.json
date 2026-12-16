@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q130",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q131",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q132",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q134",
+   "match": false,
+   "problem": "Asks about savings alone; the checking-plus-savings figure isn't asked for."
+  },
+  {
+   "id": "q135",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q136",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q137",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q138",
+   "match": false,
+   "problem": "Asks only when the bill is next due; the figure is its amount."
+  },
+  {
+   "id": "q139",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q140",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q144",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q145",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q147",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q148",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q149",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q150",
+   "match": false,
+   "problem": "Asks where the money went, but only the October total is required, with no category figure."
+  },
+  {
+   "id": "q151",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q152",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q155",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q157",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q158",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q161",
+   "match": false,
+   "problem": "Asks for spending by category, but only the September total is required, with no category figure."
+  },
+  {
+   "id": "q162",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q163",
+   "match": false,
+   "problem": "Asks only about the budget; the checking balance isn't asked for."
+  },
+  {
+   "id": "q164",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q165",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q167",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q168",
+   "match": false,
+   "problem": "Fifteen days from Dec 10 may run through Dec 25 and take in the two card payments due on Christmas, which is not before Christmas."
+  },
+  {
+   "id": "q169",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q170",
+   "match": false,
+   "problem": "Asks what makes up net worth, but none of its parts (checking, savings, investments, card debt) is required."
+  },
+  {
+   "id": "q172",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q174",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q175",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q176",
+   "match": false,
+   "problem": "Asks for the highest and lowest months, but only the highest (September) is required."
+  },
+  {
+   "id": "q177",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q178",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q181",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q182",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q183",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q184",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q185",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q186",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q187",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q188",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q190",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q191",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q192",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q193",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "claude-opus (subagent)"
+}

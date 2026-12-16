@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q194",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q195",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q196",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q197",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q198",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q199",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q201",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q202",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q203",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q204",
+   "match": false,
+   "problem": "The question asks for the highest net worth this year, but the figure provided is for the past year."
+  },
+  {
+   "id": "q205",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q206",
+   "match": false,
+   "problem": "The question asks for the time until the next deposit, but the figure provided is the amount."
+  },
+  {
+   "id": "q208",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q209",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q211",
+   "match": false,
+   "problem": "The question asks for how long savings will last, which also requires average spending to calculate, not just the balance."
+  },
+  {
+   "id": "q212",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q213",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q214",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q217",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q218",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q219",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q220",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q222",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q223",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q224",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q225",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q226",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q227",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q229",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q230",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q231",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q232",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q233",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q234",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q235",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q236",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q237",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q238",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q239",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q240",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q241",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q242",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q244",
+   "match": false,
+   "problem": "The question only asks for the total credit card debt, not the individual balances of the separate cards."
+  },
+  {
+   "id": "q247",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q250",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q251",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q252",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q253",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

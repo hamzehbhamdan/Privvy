@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q314",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q315",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q316",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q317",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q318",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q319",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q320",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q321",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q322",
+   "match": false,
+   "problem": "The question asks for the lowest net worth over the year, but the figure is the highest net worth."
+  },
+  {
+   "id": "q323",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q324",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q325",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q326",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q328",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q329",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q330",
+   "match": false,
+   "problem": "The question asks for the checking balance after paying Harbor Rewards, but only the current checking balance is included."
+  },
+  {
+   "id": "q332",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q335",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q336",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q337",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q338",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q339",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q341",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q342",
+   "match": false,
+   "problem": "The question asks when the next paycheck arrives, but the figure only gives the paycheck amount."
+  },
+  {
+   "id": "q343",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q344",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q346",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q347",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q348",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q349",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q350",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q352",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q353",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q354",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q355",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q356",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q357",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q358",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q359",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q360",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q361",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q362",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q364",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q365",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q367",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q368",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q370",
+   "match": false,
+   "problem": "The question asks for amounts after a hypothetical $500 purchase, but only the current free-to-spend and checking balances are included."
+  },
+  {
+   "id": "q371",
+   "match": false,
+   "problem": "The question asks what subscriptions are paid for, not a yearly subscription total."
+  }
+ ],
+ "model": "gpt-5.5"
+}

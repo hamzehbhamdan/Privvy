@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q002",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q003",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q004",
+   "match": false,
+   "problem": "Missing average monthly spending to calculate runway."
+  },
+  {
+   "id": "q005",
+   "match": false,
+   "problem": "Needs spent and targets for all categories to determine which are over budget, not just shopping."
+  },
+  {
+   "id": "q007",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q008",
+   "match": false,
+   "problem": "Needs total spending for all months to rank them, not just September."
+  },
+  {
+   "id": "q009",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q010",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q011",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q012",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q013",
+   "match": false,
+   "problem": "Needs the largest investment holding, not the largest investment account."
+  },
+  {
+   "id": "q014",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q015",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q016",
+   "match": false,
+   "problem": "Needs total spending for all months this year to determine the cheapest, not just February and December."
+  },
+  {
+   "id": "q018",
+   "match": false,
+   "problem": "Needs the lowest net worth over the past year, not the highest."
+  },
+  {
+   "id": "q020",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q025",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q026",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q027",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q028",
+   "match": false,
+   "problem": "Needs the highest net worth for all time, not just over the past year."
+  },
+  {
+   "id": "q029",
+   "match": false,
+   "problem": "Missing average monthly spending to calculate how many months the money will last."
+  },
+  {
+   "id": "q030",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q031",
+   "match": false,
+   "problem": "Needs spending for all categories in October, not just household."
+  },
+  {
+   "id": "q032",
+   "match": false,
+   "problem": "Needs spending for all categories last month, not just household."
+  },
+  {
+   "id": "q033",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q034",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q035",
+   "match": false,
+   "problem": "Missing the date of the next paycheck."
+  },
+  {
+   "id": "q036",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q038",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q040",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q041",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q042",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q043",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q044",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q045",
+   "match": false,
+   "problem": "Missing the lowest net worth for the last month."
+  },
+  {
+   "id": "q047",
+   "match": false,
+   "problem": "Needs the date of the next paycheck, not just the amount."
+  },
+  {
+   "id": "q048",
+   "match": false,
+   "problem": "Needs the date of the next paycheck, not just the amount."
+  },
+  {
+   "id": "q051",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q053",
+   "match": false,
+   "problem": "Needs total spending for all months in 2026 to find the highest, not just September."
+  },
+  {
+   "id": "q054",
+   "match": false,
+   "problem": "Needs individual monthly incomes to compare changes, not just averages."
+  },
+  {
+   "id": "q055",
+   "match": false,
+   "problem": "Needs the date of the next paycheck, not just the amount."
+  },
+  {
+   "id": "q056",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q057",
+   "match": false,
+   "problem": "Needs spent and targets for all categories to check if anything is over budget, not just shopping."
+  },
+  {
+   "id": "q058",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q060",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q061",
+   "match": false,
+   "problem": "Missing monthly subscriptions to get the complete total of all monthly bills."
+  },
+  {
+   "id": "q063",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q065",
+   "match": false,
+   "problem": "Needs the date of the next paycheck, not just the amount."
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}

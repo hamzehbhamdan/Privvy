@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "id": "q066",
+   "match": false,
+   "problem": "It also needs an expense or burn-rate figure to compute how long the cash and savings would last."
+  },
+  {
+   "id": "q068",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q069",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q070",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q071",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q072",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q073",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q074",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q075",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q076",
+   "match": false,
+   "problem": "It needs an expense figure as well as savings to calculate months of expenses covered."
+  },
+  {
+   "id": "q077",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q078",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q079",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q080",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q081",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q082",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q083",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q084",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q085",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q086",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q087",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q090",
+   "match": false,
+   "problem": "The question asks for the biggest holding, not the largest investment account."
+  },
+  {
+   "id": "q091",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q092",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q093",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q094",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q095",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q096",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q097",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q098",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q099",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q100",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q105",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q107",
+   "match": false,
+   "problem": "November also had Drinks & dining and Shopping over budget, not just Groceries."
+  },
+  {
+   "id": "q108",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q109",
+   "match": false,
+   "problem": "Listing subscriptions requires the individual subscription items, not just monthly and yearly totals."
+  },
+  {
+   "id": "q110",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q113",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q115",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q116",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q119",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q121",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q123",
+   "match": false,
+   "problem": "The renewal date is asked for but only the monthly cost is included."
+  },
+  {
+   "id": "q124",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q125",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q126",
+   "match": true,
+   "problem": ""
+  },
+  {
+   "id": "q127",
+   "match": false,
+   "problem": "The question asks for the five biggest December merchants, but only one merchant is included."
+  },
+  {
+   "id": "q129",
+   "match": true,
+   "problem": ""
+  }
+ ],
+ "model": "gpt-5.5"
+}

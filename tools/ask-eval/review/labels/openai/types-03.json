@@ -1,0 +1,295 @@
+{
+ "labels": [
+  {
+   "id": "q145",
+   "kind": "subscriptions",
+   "also": [
+    "billsTotal"
+   ],
+   "reason": "It asks for the monthly total cost of subscriptions."
+  },
+  {
+   "id": "q146",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks to cancel a subscription, which is an action the app types do not cover."
+  },
+  {
+   "id": "q147",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "It asks for the total amount owed on credit cards."
+  },
+  {
+   "id": "q148",
+   "kind": "topStores",
+   "also": [],
+   "reason": "It asks for the top merchants over a year-to-date period."
+  },
+  {
+   "id": "q149",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "It asks whether income exceeded spending in October."
+  },
+  {
+   "id": "q150",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "It asks for a category breakdown of October spending."
+  },
+  {
+   "id": "q151",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "It asks which month had the highest spending this year."
+  },
+  {
+   "id": "q152",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "It asks for upcoming credit card payment amounts."
+  },
+  {
+   "id": "q153",
+   "kind": "none",
+   "also": [],
+   "reason": "Tax owed is not covered by the available question types."
+  },
+  {
+   "id": "q154",
+   "kind": "none",
+   "also": [],
+   "reason": "Future net worth forecasting is not covered."
+  },
+  {
+   "id": "q155",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "It asks how November spending compared with the November budget plan."
+  },
+  {
+   "id": "q156",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks for financial advice between debt payoff and savings, which is not covered."
+  },
+  {
+   "id": "q157",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "It asks for total spending so far this month."
+  },
+  {
+   "id": "q158",
+   "kind": "spendTotal",
+   "also": [],
+   "reason": "It asks for total spending over the last 30 days."
+  },
+  {
+   "id": "q159",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "It asks for typical monthly income."
+  },
+  {
+   "id": "q160",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks to move money between accounts, which is an action not covered."
+  },
+  {
+   "id": "q161",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "It asks for September spending split by category."
+  },
+  {
+   "id": "q162",
+   "kind": "topStores",
+   "also": [],
+   "reason": "It asks for the top merchants last month."
+  },
+  {
+   "id": "q163",
+   "kind": "afford",
+   "also": [],
+   "reason": "It asks what a $150 purchase would do to this month's budget."
+  },
+  {
+   "id": "q164",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "It asks how much income came in last month."
+  },
+  {
+   "id": "q165",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "It asks for the monthly cost of recurring bills."
+  },
+  {
+   "id": "q166",
+   "kind": "spendAverage",
+   "also": [],
+   "reason": "It asks for average monthly spending."
+  },
+  {
+   "id": "q167",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "It asks which categories went over budget in November."
+  },
+  {
+   "id": "q168",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "It asks what bills or payments are due before Christmas."
+  },
+  {
+   "id": "q169",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "It asks how net worth changed over the past year."
+  },
+  {
+   "id": "q170",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "It asks for current net worth and its components."
+  },
+  {
+   "id": "q171",
+   "kind": "none",
+   "also": [],
+   "reason": "It asks for advice about cutting back, which the types do not answer directly."
+  },
+  {
+   "id": "q172",
+   "kind": "nextPaycheck",
+   "also": [],
+   "reason": "It asks for the next expected paycheck date and amount."
+  },
+  {
+   "id": "q173",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "It asks which month had the lowest spending this year."
+  },
+  {
+   "id": "q174",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "It asks how the November budget turned out."
+  },
+  {
+   "id": "q175",
+   "kind": "budgetOver",
+   "also": [],
+   "reason": "It asks which categories were over budget in November."
+  },
+  {
+   "id": "q176",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "It asks for the highest and lowest spending months of 2026."
+  },
+  {
+   "id": "q177",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "It asks for the biggest spending category this month."
+  },
+  {
+   "id": "q178",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "It asks how much was spent at Corner Bean Coffee this month."
+  },
+  {
+   "id": "q179",
+   "kind": "none",
+   "also": [],
+   "reason": "Last credit card payment impact is not covered by the available question types."
+  },
+  {
+   "id": "q180",
+   "kind": "none",
+   "also": [],
+   "reason": "The data does not include a Northwind Rewards card account."
+  },
+  {
+   "id": "q181",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "It asks what bills or payments are due in the next week."
+  },
+  {
+   "id": "q182",
+   "kind": "topStores",
+   "also": [],
+   "reason": "It asks which stores had the most spending in November."
+  },
+  {
+   "id": "q183",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "It asks to compare spending at two stores in November."
+  },
+  {
+   "id": "q184",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "It asks how much was left after spending in September."
+  },
+  {
+   "id": "q185",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "It asks for typical monthly earnings."
+  },
+  {
+   "id": "q186",
+   "kind": "runway",
+   "also": [],
+   "reason": "It asks how long savings would last."
+  },
+  {
+   "id": "q187",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "It asks for purchases over $50 in the last 30 days."
+  },
+  {
+   "id": "q188",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "It asks what payments are coming up in the next 30 days."
+  },
+  {
+   "id": "q189",
+   "kind": "none",
+   "also": [],
+   "reason": "Future savings balance projection is not covered."
+  },
+  {
+   "id": "q190",
+   "kind": "netWorthChange",
+   "also": [],
+   "reason": "It asks whether net worth changed compared with six months ago."
+  },
+  {
+   "id": "q191",
+   "kind": "netWorth",
+   "also": [],
+   "reason": "It asks for current total net worth."
+  },
+  {
+   "id": "q192",
+   "kind": "investments",
+   "also": [],
+   "reason": "It asks for the current state and recent performance of investments."
+  }
+ ],
+ "model": "gpt-5.5"
+}

@@ -1,0 +1,293 @@
+{
+ "labels": [
+  {
+   "id": "q241",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "The question asks for the remaining amount free to spend in the current month's budget."
+  },
+  {
+   "id": "q242",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "The question asks for the resulting balance of an account after deducting a specific amount."
+  },
+  {
+   "id": "q243",
+   "kind": "none",
+   "also": [],
+   "reason": "The app does not track credit scores."
+  },
+  {
+   "id": "q244",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "The question asks for the total amount owed across all credit cards."
+  },
+  {
+   "id": "q245",
+   "kind": "purchaseCount",
+   "also": [],
+   "reason": "The question asks for the number of transactions made at a specific merchant in a given month."
+  },
+  {
+   "id": "q246",
+   "kind": "none",
+   "also": [],
+   "reason": "The provided data does not record side business income, only salary and interest."
+  },
+  {
+   "id": "q247",
+   "kind": "spendCompare",
+   "also": [],
+   "reason": "The question asks to compare spending at two specific merchants side by side over a period."
+  },
+  {
+   "id": "q248",
+   "kind": "none",
+   "also": [],
+   "reason": "The app cannot determine subjective reasons or answer 'why' spending was high."
+  },
+  {
+   "id": "q249",
+   "kind": "topStores",
+   "also": [],
+   "reason": "The question asks for the merchants where the user spends the most money."
+  },
+  {
+   "id": "q250",
+   "kind": "incomeIn",
+   "also": [],
+   "reason": "The question asks for the total income (pay and interest) received in a specific past month."
+  },
+  {
+   "id": "q251",
+   "kind": "spendOn",
+   "also": [],
+   "reason": "The question asks for total spending at a single specific store in the current month."
+  },
+  {
+   "id": "q252",
+   "kind": "upcoming",
+   "also": [],
+   "reason": "The question asks for bills due before a specific upcoming date."
+  },
+  {
+   "id": "q253",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "The question asks for the biggest spending category in a specific past month."
+  },
+  {
+   "id": "q254",
+   "kind": "afford",
+   "also": [],
+   "reason": "The question asks if a specific dollar amount purchase can be made within the current budget."
+  },
+  {
+   "id": "q255",
+   "kind": "none",
+   "also": [],
+   "reason": "The data does not have a specific category or merchant for 'kid's school stuff'."
+  },
+  {
+   "id": "q256",
+   "kind": "runway",
+   "also": [],
+   "reason": "The question asks how long savings would last based on average spending."
+  },
+  {
+   "id": "q257",
+   "kind": "payFrom",
+   "also": [],
+   "reason": "The question asks for an account's remaining balance after paying a named bill."
+  },
+  {
+   "id": "q258",
+   "kind": "subscriptions",
+   "also": [],
+   "reason": "The question asks for the yearly total cost of subscriptions, which this type provides."
+  },
+  {
+   "id": "q259",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "The question asks for the projected total spending by the end of the month."
+  },
+  {
+   "id": "q260",
+   "kind": "none",
+   "also": [],
+   "reason": "The app cannot project affordability of a house five years into the future."
+  },
+  {
+   "id": "q261",
+   "kind": "budgetLeft",
+   "also": [],
+   "reason": "The question asks for the remaining amount left to spend in the current month's budget."
+  },
+  {
+   "id": "q262",
+   "kind": "billsTotal",
+   "also": [],
+   "reason": "The question asks for the total cost of recurring bills per month."
+  },
+  {
+   "id": "q263",
+   "kind": "monthCompare",
+   "also": [],
+   "reason": "The question asks to compare spending in a specific category between two months."
+  },
+  {
+   "id": "q264",
+   "kind": "bigPurchases",
+   "also": [],
+   "reason": "The question asks for individual transactions over a specified dollar threshold."
+  },
+  {
+   "id": "q265",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "The question asks how income varies from month to month."
+  },
+  {
+   "id": "q266",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "The question asks how overall spending compared to the budget plan in a past month."
+  },
+  {
+   "id": "q267",
+   "kind": "none",
+   "also": [],
+   "reason": "The app only provides information and cannot perform actions like canceling subscriptions."
+  },
+  {
+   "id": "q268",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "reason": "The question asks to see a past month's budget plan compared to actual spending."
+  },
+  {
+   "id": "q269",
+   "kind": "incomeAverage",
+   "also": [],
+   "reason": "The question asks for the average monthly income over recent months."
+  },
+  {
+   "id": "q270",
+   "kind": "balanceCompare",
+   "also": [],
+   "reason": "The question asks to compare two account balances and find the difference."
+  },
+  {
+   "id": "q271",
+   "kind": "afford",
+   "also": [],
+   "reason": "The question asks what a purchase of a specific dollar amount would do to the budget."
+  },
+  {
+   "id": "q272",
+   "kind": "budgetCategory",
+   "also": [],
+   "reason": "The question asks about the status of the budget for a single category."
+  },
+  {
+   "id": "q273",
+   "kind": "balance",
+   "also": [],
+   "reason": "The question asks for the balance of one specific investment account."
+  },
+  {
+   "id": "q274",
+   "kind": "netWorthHigh",
+   "also": [],
+   "reason": "The question asks for the highest point of net worth over a given timespan."
+  },
+  {
+   "id": "q275",
+   "kind": "recurringCompare",
+   "also": [],
+   "reason": "The question asks to compare the cost of two specific recurring bills."
+  },
+  {
+   "id": "q276",
+   "kind": "spendByCategory",
+   "also": [],
+   "reason": "The question asks to see spending split up by category for a previous month."
+  },
+  {
+   "id": "q277",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "The question asks for the balances of all available accounts."
+  },
+  {
+   "id": "q278",
+   "kind": "none",
+   "also": [],
+   "reason": "The provided data only records the last 13 months (late 2025 onwards), so 2024 data is unavailable."
+  },
+  {
+   "id": "q279",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "The question asks for the current standing of every account."
+  },
+  {
+   "id": "q280",
+   "kind": "cardDebt",
+   "also": [],
+   "reason": "The question specifically asks for the total outstanding balance on credit cards."
+  },
+  {
+   "id": "q281",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "The question asks for the amount of money left over after spending in a specific month."
+  },
+  {
+   "id": "q282",
+   "kind": "budgetProjection",
+   "also": [],
+   "reason": "The question asks for the projected ending total for this month's spending."
+  },
+  {
+   "id": "q283",
+   "kind": "none",
+   "also": [],
+   "reason": "The app provides financial data but cannot give subjective opinions on whether a balance is 'too much'."
+  },
+  {
+   "id": "q284",
+   "kind": "cardPayment",
+   "also": [],
+   "reason": "The question explicitly asks for the amounts and due dates of upcoming credit card payments."
+  },
+  {
+   "id": "q285",
+   "kind": "monthRank",
+   "also": [],
+   "reason": "The question asks to rank the months of the year based on total spending."
+  },
+  {
+   "id": "q286",
+   "kind": "cashFlow",
+   "also": [],
+   "reason": "The question asks for the average monthly amount left over (income minus spending) over the last 6 months."
+  },
+  {
+   "id": "q287",
+   "kind": "allBalances",
+   "also": [],
+   "reason": "The question requests a list of all current account balances."
+  },
+  {
+   "id": "q288",
+   "kind": "recurringOne",
+   "also": [],
+   "reason": "The question asks for the details of one specific recurring bill (rent)."
+  }
+ ],
+ "model": "gemini-3.1-pro-preview"
+}
