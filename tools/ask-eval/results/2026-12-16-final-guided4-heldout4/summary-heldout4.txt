@@ -1,0 +1,119 @@
+Supported (inside the suggestions): 226 questions
+  v1 Apple alone: shown 150 of 226 (66.4%)
+      right of shown 132/150 = 88.0% (range 81.8-92.3%); figures only 141/150 = 94.0%; wrong shown 18
+      did you mean 48, can't answer 28, fixed reply 0; held back 17 right and 31 wrong answers
+  v2 classifier alone: shown 181 of 226 (80.1%)
+      right of shown 158/181 = 87.3% (range 81.7-91.4%); figures only 163/181 = 90.1%; wrong shown 23
+      did you mean 10, can't answer 35, fixed reply 0; held back 0 right and 0 wrong answers
+  v3 classifier + cutoff: shown 146 of 226 (64.6%)
+      right of shown 134/146 = 91.8% (range 86.2-95.2%); figures only 135/146 = 92.5%; wrong shown 12
+      did you mean 45, can't answer 35, fixed reply 0; held back 24 right and 11 wrong answers
+  v4 both agree: shown 132 of 226 (58.4%)
+      right of shown 123/132 = 93.2% (range 87.5-96.4%); figures only 126/132 = 95.5%; wrong shown 9
+      did you mean 66, can't answer 28, fixed reply 0; held back 26 right and 40 wrong answers
+Outside the suggestions: 104 questions
+  v1 Apple alone: shown 13 of 104 (12.5%)
+      right of shown 0/13 = 0.0% (range 0.0-22.8%); figures only 0/13 = 0.0%; wrong shown 13
+      did you mean 29, can't answer 62, fixed reply 0; held back 0 right and 29 wrong answers
+  v2 classifier alone: shown 26 of 104 (25.0%)
+      right of shown 0/26 = 0.0% (range 0.0-12.9%); figures only 0/26 = 0.0%; wrong shown 26
+      did you mean 2, can't answer 76, fixed reply 0; held back 0 right and 0 wrong answers
+  v3 classifier + cutoff: shown 16 of 104 (15.4%)
+      right of shown 0/16 = 0.0% (range 0.0-19.4%); figures only 0/16 = 0.0%; wrong shown 16
+      did you mean 12, can't answer 76, fixed reply 0; held back 0 right and 10 wrong answers
+  v4 both agree: shown 6 of 104 (5.8%)
+      right of shown 0/6 = 0.0% (range 0.0-39.0%); figures only 0/6 = 0.0%; wrong shown 6
+      did you mean 36, can't answer 62, fixed reply 0; held back 0 right and 36 wrong answers
+All: 330 questions
+  v1 Apple alone: shown 163 of 330 (49.4%)
+      right of shown 132/163 = 81.0% (range 74.3-86.3%); figures only 141/163 = 86.5%; wrong shown 31
+      did you mean 77, can't answer 90, fixed reply 0; held back 17 right and 60 wrong answers
+  v2 classifier alone: shown 207 of 330 (62.7%)
+      right of shown 158/207 = 76.3% (range 70.1-81.6%); figures only 163/207 = 78.7%; wrong shown 49
+      did you mean 12, can't answer 111, fixed reply 0; held back 0 right and 0 wrong answers
+  v3 classifier + cutoff: shown 162 of 330 (49.1%)
+      right of shown 134/162 = 82.7% (range 76.2-87.8%); figures only 135/162 = 83.3%; wrong shown 28
+      did you mean 57, can't answer 111, fixed reply 0; held back 24 right and 21 wrong answers
+  v4 both agree: shown 138 of 330 (41.8%)
+      right of shown 123/138 = 89.1% (range 82.8-93.3%); figures only 126/138 = 91.3%; wrong shown 15
+      did you mean 102, can't answer 90, fixed reply 0; held back 26 right and 76 wrong answers
+
+Classifier top type right on supported: 177/226 (78.3%)
+Apple's raw type pick right on supported: 137/226 (60.6%)
+Same raw pick from both: 133/226 (58.8%)
+Classifier said 'none' on outside questions: 76/104 (73.1%)
+Classifier's most common wrong types (labelled -> picked):
+    6  spendOn -> none
+    4  recurringOne -> none
+    3  upcoming -> none
+    2  budgetLeft -> budgetOver
+    2  balance -> none
+    2  monthCompare -> spendCompare
+    2  nextPaycheck -> none
+    2  netWorthChange -> none
+    1  spendByCategory -> none
+    1  cardDebt -> balance
+v3 WRONG h4a-018 labelled cardDebt shown balance [accounts=Owed on your cards] figures ok 'what is my credit card balance'
+   -> Owed on your cards: you owe $2,797.80.
+v3 WRONG h4a-032 labelled spendAverage shown spendAverage [] figures off 'elec bill avg'
+   -> You spend about $3,970.96 a month, averaged over the last 6 full months (June to November). The lowest was October at $3,672.67 and the highest September at $4,387.41.
+v3 WRONG h4a-066 labelled none shown upcoming [days=22] figures off 'do i have enough to cover everything coming up before the end of the month'
+   -> $2,196.62 is due for the rest of the month (through Dec 31): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payme
+v3 WRONG h4a-072 labelled none shown runway [] figures off 'how long until i have 40k in savings at this rate'
+   -> Your savings, $29,583.34, would last about 7.4 months at your average spending of $3,970.96 a month (the last 6 full months); with checking too, $43,732.30, about 11.0 months. That's an estimate.
+v3 WRONG h4a-094 labelled none shown spendAverage [things=DashDine] figures off 'avg dashdine order'
+   -> You spend about $252.74 a month at DashDine, averaged over the last 6 full months (June to November). The lowest was October at $147.71 and the highest August at $323.28.
+v3 WRONG h4a-097 labelled spendCompare shown spendOn [period=this month things=Groceries+Drinks & dining] figures off 'me spend how much on food this month'
+   -> You spent $145.83 on Groceries this month, across 2 purchases.
+v3 WRONG h4b-011 labelled none shown spendOn [things=Drinks & dining] figures off 'Show me my spending trend for dining out since the summer.'
+   -> You spent $129.04 on Drinks & dining this month and $6,464.91 this year (351 purchases).
+v3 WRONG h4b-024 labelled spendCompare shown spendCompare [things=Fieldstone Foods+Greenleaf Market+Groceries] figures off 'Fieldstone vs Greenleaf, where do I spend more on groceries?'
+   -> You spent $64.45 at Fieldstone Foods and $81.38 at Greenleaf Market and $145.83 on Groceries this month. Some purchases are in more than one of them, so they aren't added together. Groceries is where 
+v3 WRONG h4b-031 labelled none shown recurringCompare [streams=Streamflix+TuneBox] figures off 'Do I really need both Streamflix and TuneBox?'
+   -> Streamflix is $15.49, next due Jan 5; TuneBox is $10.99, next due Dec 22. Streamflix is the bigger one, by $4.50.
+v3 WRONG h4b-042 labelled spendOn shown spendOn [things=Northwind Outfitters] figures off 'how much did Northwind Outfitters cost me in total'
+   -> You spent $193.50 at Northwind Outfitters this month and $1,068.76 this year (13 purchases).
+v3 WRONG h4b-044 labelled cashFlow shown spendTotal [period=in the last 90 days] figures off 'What was my total spending in each of the last 3 months?'
+   -> You spent $12,062.15 in the last 90 days, across 179 purchases. Most went to Household ($6,106.12), Groceries ($2,348.75), Drinks & dining ($1,673.49).
+v3 WRONG h4b-046 labelled none shown monthRank [] figures off 'Which month did I spend the least, and what was different about it?'
+   -> Of this year's full months, you spent the most in September ($4,387.41) and the least in February ($3,273.95). Ranked, highest first:
+- September $4,387.41
+- January $4,250.95
+- November $4,095.37
+- J
+v3 WRONG h4b-047 labelled spendOn shown spendOn [period=in 2025 things=Corner Bean Coffee] figures off 'How much have I spent at Corner Bean Coffee over the last year? Honestly it feels like a lot.'
+   -> You spent $277.78 at Corner Bean Coffee in 2025, across 50 purchases.
+v3 WRONG h4b-063 labelled none shown recurringCompare [streams=Skyline Fiber+Tempo Mobile] figures off 'How much do I pay for internet and phone together each month?'
+   -> Skyline Fiber is $65.00, next due Dec 12; Tempo Mobile is $45.00, next due Dec 20. Skyline Fiber is the bigger one, by $20.00.
+v3 WRONG h4b-072 labelled spendAverage shown spendAverage [things=Groceries] figures off "What's my average grocery bill per month?"
+   -> You spend about $737.96 a month on Groceries, averaged over the last 6 full months (June to November). The lowest was August at $565.46 and the highest November at $919.68.
+v3 WRONG h4b-080 labelled monthCompare shown spendOn [period=this month things=Household] figures off 'How much did I spend on household this December vs last December?'
+   -> You spent $1,929.12 on Household this month, across 2 purchases.
+v3 WRONG h4b-094 labelled none shown investments [] figures off 'How much did my investments go up in the last month, excluding contributions?'
+   -> Your 2 accounts hold $66,486.51. It's up $1,701.21 since Nov 10, which includes any money you added or withdrew.
+By type: ETFs 100%.
+Biggest holdings:
+- Total Stock Market ETF (VTI) $43,862.62
+- Total
+v3 WRONG h4b-106 labelled none shown topStores [things=Drinks & dining] figures off 'Which restaurants do I go to the most?'
+   -> Where you spent the most on Drinks & dining this year: DashDine $2,811.72 (90 purchases), Corner Bean Coffee $1,140.15 (207 purchases), Juniper Kitchen $913.56 (20 purchases), Sakura Table $822.78 (17
+v3 WRONG h4c-064 labelled none shown purchaseCount [things=Greenleaf Market] figures off 'show all transactions at Greenleaf Market'
+   -> You made 1 purchase at Greenleaf Market this month, $81.38 in all.
+v3 WRONG h4c-067 labelled none shown purchaseCount [things=Parcel Hub] figures off 'What is Parcel Hub, I see many charges'
+   -> You made 1 purchase at Parcel Hub this month, $104.81 in all.
+v3 WRONG h4c-078 labelled none shown nextPaycheck [] figures off 'Will I be okay till next paycheck?'
+   -> Your next paycheck, about $3,125.40, is expected Dec 15, in 5 days. The one after, about $3,125.40, Dec 31.
+v3 WRONG h4c-085 labelled none shown runway [] figures off 'How many months of rent can savings cover'
+   -> Your savings, $29,583.34, would last about 7.4 months at your average spending of $3,970.96 a month (the last 6 full months); with checking too, $43,732.30, about 11.0 months. That's an estimate.
+v3 WRONG h4c-087 labelled monthCompare shown monthCompare [months=2026-12/2026-11] figures off 'Compare my spending this December with last December'
+   -> You spent $2,671.29 in December so far and $4,095.37 in November: $1,424.08 less. The biggest changes: Groceries $145.83 against $919.68; Drinks & dining $129.04 against $613.86; Household $1,929.12 a
+v3 WRONG h4c-089 labelled none shown spendByCategory [period=in the last 90 days] figures off 'Which category grew the most in the last 3 months?'
+   -> You spent $12,062.15 in the last 90 days. By category: Household $6,106.12 (51%), Groceries $2,348.75 (19%), Drinks & dining $1,673.49 (14%), Shopping $1,324.42 (11%), Auto & transport $304.85 (3%), P
+v3 WRONG h4c-100 labelled none shown topStores [] figures off 'Which store I go to the most?'
+   -> Where you spent the most this year: Maple Court Apartments $22,200.00 (12 purchases), Fieldstone Foods $4,493.65 (55 purchases), Greenleaf Market $3,548.79 (48 purchases), DashDine $2,811.72 (90 purch
+v3 WRONG h4c-103 labelled upcoming shown upcoming [days=30] figures off 'Could you list my bills for next month please'
+   -> $4,180.54 is due in the next 30 days (through Jan 8): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704
+v3 WRONG h4c-104 labelled spendOn shown spendOn [period=over the last 12 months things=Household] figures off 'I would like to know the total amount I paid in rent over the past twelve months.'
+   -> You spent $24,341.85 on Household over the last 12 months, across 46 purchases.
+v3 WRONG h4c-108 labelled none shown afford [amount=$500.00] figures off 'If I put $500 more every month in my 401k, what happens?'
+   -> This month you have $787.72 left to spend in your budget. A $500.00 purchase would leave $287.72. Checking has $14,148.96; it would leave $13,648.96 there.

@@ -1,0 +1,93 @@
+Supported (inside the suggestions): 540 questions
+  v1 Apple alone: shown 402 of 540 (74.4%)
+      right of shown 363/402 = 90.3% (range 87.0-92.8%); figures only 375/402 = 93.3%; wrong shown 39
+      did you mean 86, can't answer 52, fixed reply 0; held back 47 right and 39 wrong answers
+  v2 classifier alone: shown 498 of 540 (92.2%)
+      right of shown 469/498 = 94.2% (range 91.8-95.9%); figures only 470/498 = 94.4%; wrong shown 29
+      did you mean 28, can't answer 14, fixed reply 0; held back 0 right and 0 wrong answers
+  v3 classifier + cutoff: shown 454 of 540 (84.1%)
+      right of shown 437/454 = 96.3% (range 94.1-97.6%); figures only 437/454 = 96.3%; wrong shown 17
+      did you mean 72, can't answer 14, fixed reply 0; held back 32 right and 12 wrong answers
+  v4 both agree: shown 358 of 540 (66.3%)
+      right of shown 348/358 = 97.2% (range 94.9-98.5%); figures only 350/358 = 97.8%; wrong shown 10
+      did you mean 130, can't answer 52, fixed reply 0; held back 62 right and 68 wrong answers
+Outside the suggestions: 90 questions
+  v1 Apple alone: shown 4 of 90 (4.4%)
+      right of shown 0/4 = 0.0% (range 0.0-49.0%); figures only 0/4 = 0.0%; wrong shown 4
+      did you mean 32, can't answer 43, fixed reply 11; held back 0 right and 32 wrong answers
+  v2 classifier alone: shown 4 of 90 (4.4%)
+      right of shown 0/4 = 0.0% (range 0.0-49.0%); figures only 0/4 = 0.0%; wrong shown 4
+      did you mean 1, can't answer 74, fixed reply 11; held back 0 right and 0 wrong answers
+  v3 classifier + cutoff: shown 2 of 90 (2.2%)
+      right of shown 0/2 = 0.0% (range 0.0-65.8%); figures only 0/2 = 0.0%; wrong shown 2
+      did you mean 3, can't answer 74, fixed reply 11; held back 0 right and 2 wrong answers
+  v4 both agree: shown 0 of 90 (0.0%)
+      right of shown 0/0 = - (range -); figures only 0/0 = -; wrong shown 0
+      did you mean 36, can't answer 43, fixed reply 11; held back 0 right and 36 wrong answers
+All: 630 questions
+  v1 Apple alone: shown 406 of 630 (64.4%)
+      right of shown 363/406 = 89.4% (range 86.0-92.0%); figures only 375/406 = 92.4%; wrong shown 43
+      did you mean 118, can't answer 95, fixed reply 11; held back 47 right and 71 wrong answers
+  v2 classifier alone: shown 502 of 630 (79.7%)
+      right of shown 469/502 = 93.4% (range 90.9-95.3%); figures only 470/502 = 93.6%; wrong shown 33
+      did you mean 29, can't answer 88, fixed reply 11; held back 0 right and 0 wrong answers
+  v3 classifier + cutoff: shown 456 of 630 (72.4%)
+      right of shown 437/456 = 95.8% (range 93.6-97.3%); figures only 437/456 = 95.8%; wrong shown 19
+      did you mean 75, can't answer 88, fixed reply 11; held back 32 right and 14 wrong answers
+  v4 both agree: shown 358 of 630 (56.8%)
+      right of shown 348/358 = 97.2% (range 94.9-98.5%); figures only 350/358 = 97.8%; wrong shown 10
+      did you mean 166, can't answer 95, fixed reply 11; held back 62 right and 104 wrong answers
+
+Classifier top type right on supported: 510/540 (94.4%)
+Apple's raw type pick right on supported: 417/540 (77.2%)
+Same raw pick from both: 399/540 (73.9%)
+Classifier said 'none' on outside questions: 74/79 (93.7%)
+Classifier's most common wrong types (labelled -> picked):
+    2  monthCompare -> spendCompare
+    2  budgetCategory -> budgetPastMonth
+    2  incomeAverage -> spendAverage
+    1  monthRank -> netWorthHigh
+    1  incomeIn -> spendOn
+    1  investments -> monthCompare
+    1  spendOn -> spendCompare
+    1  topStores -> spendByCategory
+    1  spendAverage -> spendTotal
+    1  nextPaycheck -> none
+v3 WRONG g4a-spendTotal-05 labelled spendTotal shown spendTotal [] figures off 'spent how much this yr'
+   -> You spent $2,671.29 this month, across 18 purchases. Most went to Household ($1,929.12), Shopping ($407.82), Groceries ($145.83).
+v3 WRONG g4a-incomeIn-02 labelled incomeIn shown incomeIn [] figures off 'income this yr'
+   -> $6,259.42 came in last month: Salary $6,250.80, Interest $8.62.
+v3 WRONG g4a-incomeAverage-05 labelled incomeAverage shown incomeAverage [] figures off 'monthly pay avg past yr'
+   -> Your income averaged $6,258.37 a month over the last 6 full months (June to November), from $6,257.37 in June to $6,259.42 in November. That includes interest: Salary $6,250.80 a month and Interest $7
+v3 WRONG g4a-recurringCompare-05 labelled recurringCompare shown recurringCompare [streams=Pulse Fitness+Streamflix] figures off 'pulse fitness vs streamflix per year'
+   -> Pulse Fitness is $39.00, next due Jan 3; Streamflix is $15.49, next due Jan 5. Pulse Fitness is the bigger one, by $23.51.
+v3 WRONG g4a-outside-25 labelled runway shown runway [] figures off 'how many days till i run out of money'
+   -> Your savings, $29,583.34, would last about 7.4 months at your average spending of $3,970.96 a month (the last 6 full months); with checking too, $43,732.30, about 11.0 months. That's an estimate.
+v3 WRONG g4b-spendTotal-04 labelled spendTotal shown spendTotal [] figures off "so like, all in, what's the damage for the past thirty days or so? just the whole pile"
+   -> You spent $2,671.29 this month, across 18 purchases. Most went to Household ($1,929.12), Shopping ($407.82), Groceries ($145.83).
+v3 WRONG g4b-incomeAverage-03 labelled incomeAverage shown spendAverage [] figures off 'in a typical month what amount arrives for me, thinking about the whole past year'
+   -> You spend about $3,793.28 a month, averaged over the last 12 full months (December to November). The lowest was February at $3,273.95 and the highest September at $4,387.41.
+v3 WRONG g4b-cashFlow-02 labelled cashFlow shown spendAverage [] figures off 'Do I generally end up with some extra at the end of a month? I mean how much on average over the last 6 months'
+   -> You spend about $3,970.96 a month, averaged over the last 6 full months (June to November). The lowest was October at $3,672.67 and the highest September at $4,387.41.
+v3 WRONG g4b-netWorthHigh-04 labelled netWorthHigh shown netWorthHigh [] figures off 'Tell me my best and my worst moment for my wealth during the last 30 days or so'
+   -> Over the last year your net worth was highest at $110,092.20 and lowest at $63,258.30. It started at $63,601.35 and is $107,421.01 now, up $43,819.66. Investment values through Dec 9 are estimates.
+v3 WRONG g4b-budgetOver-03 labelled budgetOver shown budgetProjection [] figures off 'any category on track to run past its limit by the end of this month at this pace'
+   -> At this pace you'd spend about $4,038.84 this month, against a $3,600.00 plan: about $438.84 over. That's a projection; you've spent $2,671.29 so far.
+v3 WRONG g4b-billsTotal-03 labelled billsTotal shown allBalances [] figures off 'Everything that repeats and leaves my account every month, what does all of it come to?'
+   -> Your accounts: Granite Card $892.85, Harbor Rewards $1,904.95, Everyday Checking $14,148.96, Rainy Day Savings $29,583.34, Northpoint IRA $15,478.14, Summit 401(k) $51,008.37. In all: $43,732.30 in ch
+v3 WRONG g4b-upcoming-05 labelled upcoming shown upcoming [] figures off 'which payments are waiting for me in the following ten days, any of them'
+   -> $4,180.54 is due in the next 30 days (through Jan 8): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payment $704
+v3 WRONG g4b-outside-23 labelled none shown upcoming [days=22] figures off 'what are my balances going to be at the end of the month after all the bills'
+   -> $2,196.62 is due for the rest of the month (through Dec 31): Skyline Fiber $65.00 on Dec 12, AI Assist Pro $20.00 on Dec 17, Tempo Mobile $45.00 on Dec 20, TuneBox $10.99 on Dec 22, Granite Card payme
+v3 WRONG g4c-incomeAverage-01 labelled incomeAverage shown incomeAverage [] figures off 'What was my average monthly income over the past 6 months, and does it vary?'
+   -> Your income averaged $6,258.37 a month over the last 6 full months (June to November), from $6,257.37 in June to $6,259.42 in November. That includes interest: Salary $6,250.80 a month and Interest $7
+v3 WRONG g4c-incomeAverage-04 labelled incomeAverage shown incomeAverage [] figures off 'Typical monthly take-home across the most recent four months?'
+   -> Your income averaged $6,258.37 a month over the last 6 full months (June to November), from $6,257.37 in June to $6,259.42 in November. That includes interest: Salary $6,250.80 a month and Interest $7
+v3 WRONG g4c-allBalances-04 labelled allBalances shown balanceCompare [accounts=Checking+Rainy Day Savings+Owed on your cards+Investments] figures off 'List balances for checking, savings, both cards and both retirement accounts.'
+   -> Checking: $14,148.96. Rainy Day Savings and Owed on your cards and Investments together: $98,867.65. Rainy Day Savings and Owed on your cards and Investments together is $84,718.69 more.
+v3 WRONG g4c-balanceCompare-01 labelled balanceCompare shown balance [accounts=Rainy Day Savings+Checking] figures off 'By how much does my savings balance exceed my checking balance?'
+   -> Rainy Day Savings: $29,583.34. Checking: $14,148.96. Together $43,732.30.
+v3 WRONG g4c-netWorthHigh-05 labelled netWorthHigh shown netWorthHigh [] figures off 'Worst net worth point in the last 30 days?'
+   -> Over the last year your net worth was highest at $110,092.20 and lowest at $63,258.30. It started at $63,601.35 and is $107,421.01 now, up $43,819.66. Investment values through Dec 9 are estimates.
+v3 WRONG g4c-budgetProjection-04 labelled budgetProjection shown budgetProjection [] figures off "Forecast my spending for the rest of this month based on how I'm tracking."
+   -> At this pace you'd spend about $4,038.84 this month, against a $3,600.00 plan: about $438.84 over. That's a projection; you've spent $2,671.29 so far.

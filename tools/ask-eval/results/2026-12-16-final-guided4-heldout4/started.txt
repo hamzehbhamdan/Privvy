@@ -1,0 +1,6 @@
+commit 672a8ce, started 16:28:35
+guided4a done 16:35:15
+guided4b done 16:42:29
+guided4c done 16:49:25
+heldout4 done 16:59:39
+summaries done 16:59:39
