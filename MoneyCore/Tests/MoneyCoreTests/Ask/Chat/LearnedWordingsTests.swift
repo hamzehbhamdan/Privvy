@@ -1,0 +1,48 @@
+import Testing
+import Foundation
+@testable import MoneyCore
+
+@Suite struct LearnedWordingsTests {
+    let t0 = Date(timeIntervalSince1970: 1_000)
+    let t1 = Date(timeIntervalSince1970: 2_000)
+
+    @Test func keyIgnoresCaseSpacesAndEndPunctuation() {
+        #expect(LearnedWordings.key("  How MUCH did I spend,   on coffee?! ") == "how much did i spend on coffee")
+        #expect(LearnedWordings.key("Over $5.50 at Joe's.") == "over $5.50 at joe's")
+    }
+
+    @Test func learnThenFind() throws {
+        var w = LearnedWordings()
+        let kind = try #require(QuestionKind.named("spendOn"))
+        w.learn("How much on coffee?", kind: kind, at: t0)
+        #expect(w.kind(for: "how much on coffee")?.id == "spendOn")
+        #expect(w.kind(for: "something else") == nil)
+        #expect(w.entries.values.first?.uses == 1)
+        w.learn("how much on coffee", kind: kind, at: t1)
+        let e = try #require(w.entries.values.first)
+        #expect(e.uses == 2 && e.learned == t1)
+    }
+
+    @Test func laterLearningWins() {
+        var a = LearnedWordings(entries: ["x": .init(kindID: "spendOn", learned: t0, uses: 1)])
+        let b = LearnedWordings(entries: ["x": .init(kindID: "other", learned: t1, uses: 3), "y": .init(kindID: "spendOn", learned: t0, uses: 1)])
+        a.merge(b)
+        #expect(a.entries["x"]?.kindID == "other")
+        #expect(a.entries["y"] != nil)
+        var c = LearnedWordings(entries: ["x": .init(kindID: "mine", learned: t0, uses: 1)])
+        c.merge(LearnedWordings(entries: ["x": .init(kindID: "theirs", learned: t0, uses: 1)]))
+        #expect(c.entries["x"]?.kindID == "mine")
+    }
+
+    @Test func unknownKindIDIsIgnored() {
+        let w = LearnedWordings(entries: ["gone": .init(kindID: "noSuchKind", learned: t0, uses: 1)])
+        #expect(w.kind(for: "gone") == nil)
+    }
+
+    @Test func roundTripsAsJSON() throws {
+        var w = LearnedWordings()
+        w.learn("a b", kind: try #require(QuestionKind.named("spendOn")), at: t0)
+        let back = try JSONDecoder().decode(LearnedWordings.self, from: JSONEncoder().encode(w))
+        #expect(back == w)
+    }
+}
