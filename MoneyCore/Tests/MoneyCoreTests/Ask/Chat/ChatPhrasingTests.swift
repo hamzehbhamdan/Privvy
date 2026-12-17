@@ -1,0 +1,86 @@
+import Testing
+import Foundation
+@testable import MoneyCore
+
+private struct FixedPhrasing: ChatPhrasing {
+    let text: String?
+    func line(turn: String, message: String, words: String) async -> String? { text }
+}
+
+/// Ignores cancellation: resumes from a dispatch timer 3 seconds later.
+private struct SlowPhrasing: ChatPhrasing {
+    func line(turn: String, message: String, words: String) async -> String? {
+        await withCheckedContinuation { (c: CheckedContinuation<String?, Never>) in
+            DispatchQueue.global().asyncAfter(deadline: .now() + 3) { c.resume(returning: "Sure thing.") }
+        }
+    }
+}
+
+@Suite struct ChatPhrasingTests {
+    let message = "You spent $12.50 at Joe's Coffee this month."
+    let words = "how much did I spend at Joe's Coffee"
+
+    @Test func keepsAShortPlainLine() {
+        #expect(ChatLine.keep("Sure, here is what I found.", message: message, words: words))
+        #expect(ChatLine.keep("Happy to check Joe's Coffee for you.", message: message, words: words))
+    }
+
+    @Test func dropsADigit() {
+        #expect(!ChatLine.keep("You spent 12 dollars.", message: message, words: words))
+        #expect(!ChatLine.keep("That is about $twelve.", message: message, words: words))
+    }
+
+    @Test func dropsANewName() {
+        #expect(!ChatLine.keep("Looks like you like Greenleaf.", message: message, words: words))
+        #expect(ChatLine.keep("Looks like you like Joe's Coffee.", message: message, words: words))
+    }
+
+    @Test func capitalizedWordRules() {
+        #expect(ChatLine.keep("Here you go. Thanks for asking.", message: message, words: words))
+        #expect(ChatLine.keep("Okay, I'm on it and I'll check.", message: message, words: words))
+        #expect(!ChatLine.keep("Okay, Monday looks quiet.", message: message, words: words))
+        #expect(!ChatLine.keep("Okay, joe's coffee. Fine, COFFEE.", message: message, words: words))
+    }
+
+    @Test func dropsOver25Words() {
+        let ok = Array(repeating: "word", count: 25).joined(separator: " ")
+        let long = Array(repeating: "word", count: 26).joined(separator: " ")
+        #expect(ChatLine.keep(ok, message: message, words: words))
+        #expect(!ChatLine.keep(long, message: message, words: words))
+    }
+
+    @Test func dropsNewlineExclamationAndEmpty() {
+        #expect(!ChatLine.keep("Sure.\nHere.", message: message, words: words))
+        #expect(!ChatLine.keep("Sure thing!", message: message, words: words))
+        #expect(!ChatLine.keep("   ", message: message, words: words))
+        #expect(!ChatLine.keep("", message: message, words: words))
+    }
+
+    @Test func friendlyTrimsQuotesAndKeeps() async {
+        let p = FixedPhrasing(text: "  \"Sure, let me look.\"\n ")
+        let r = await ChatLine.friendly(p, turn: "answer", message: message, words: words)
+        #expect(r == "Sure, let me look.")
+    }
+
+    @Test func friendlyNilModelAndBadLine() async {
+        #expect(await ChatLine.friendly(nil, turn: "answer", message: message, words: words) == nil)
+        let bad = FixedPhrasing(text: "That was 5 dollars.")
+        #expect(await ChatLine.friendly(bad, turn: "answer", message: message, words: words) == nil)
+        let none = FixedPhrasing(text: nil)
+        #expect(await ChatLine.friendly(none, turn: "answer", message: message, words: words) == nil)
+    }
+
+    @Test func timesOutAfterTheDeadline() async {
+        let clock = ContinuousClock()
+        let start = clock.now
+        let r = await ChatLine.friendly(SlowPhrasing(), turn: "answer", message: message, words: words, within: 0.2)
+        let took = clock.now - start
+        #expect(r == nil)
+        #expect(took < .seconds(1))
+    }
+
+    @Test func defaults() {
+        #expect(ChatLine.maxWords == 25)
+        #expect(ChatLine.deadline == 2)
+    }
+}
