@@ -79,6 +79,7 @@ import Foundation
                                 ("if I cancel Streamflix how much would I save", "recurringOne", "save"),
                                 ("if I stopped going to DashDine how much would I save a year", "spendAverage", "save"),
                                 ("if I cancel Streamflix and TuneBox what would I save", "recurringCompare", "save"),
+                                ("if I cancel Streamflix and TuneBox what would I save", "recurringOne", "tunebox"),
                                 ("what's the biggest thing I bought this month", "bigPurchases", "biggest")] {
             let k = try #require(QuestionKind.named(kind))
             let r = await qs.read(q, for: k, fill: nil)

@@ -114,6 +114,8 @@ extension Questions {
         case "budgetLeft" where r.amount != nil: return "How much is left in my budget this month after spending {amount}?"
         case "bigPurchases" where r.amount == nil && r.biggest: return "What were my biggest purchases {period}?"
         // What dropping something would save, or what two come to together: the sentence says so, as the answer does.
+        case "recurringOne" where Set(r.streams.map(\.merchant)).count >= 2:
+            return r.asksSaving ? "What would dropping my {stream} and my {stream2} save a year?" : "What do my {stream} and my {stream2} cost a year?"
         case "recurringOne" where r.asksSaving: return "What would dropping my {stream} save a year?"
         case "recurringCompare" where r.together && r.asksSaving: return "What would dropping my {stream} and my {stream2} save a year?"
         case "recurringCompare" where r.together: return "What do my {stream} and my {stream2} come to together?"

@@ -223,6 +223,17 @@ extension Questions {
                         [monthly, yearly] + often.map(k.monthly) + rare.map(\.typicalCents))
 
         case "recurringOne":
+            // Two or more bills named ("if I cancel TuneBox and Streamflix"): each one, and what they come to together.
+            var seen = Set<String>()
+            let named = d.streams.filter { seen.insert($0.merchant).inserted }
+            if named.count >= 2 {
+                let each = named.map(k.monthly), all = each.reduce(Cents(0), +)
+                let names = k.andList(named.map(\.merchant))
+                let t = (d.asksSaving ? "Dropping \(names) would save about \(money(all * 12)) a year. " : "")
+                    + zip(named, each).map { b, m in "\(b.merchant) is about \(money(m)) a month" }.joined(separator: ", ")
+                    + ": together \(money(all)) a month, \(money(all * 12)) a year."
+                return done("What \(names) cost a month and a year, together", t, [all, all * 12] + each)
+            }
             let b = d.streams[0]
             let m = k.monthly(b)
             var t = (d.asksSaving ? "Dropping \(b.merchant) would save about \(money(m * 12)) a year. " : "")
