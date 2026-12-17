@@ -114,3 +114,79 @@ What it says:
   wrong types and "none" calls don't.
 - For persona-style questions the 95%-right line is not met at any coverage tried; for the plainer dev5 it is
   (92.6% shown at 96.5%, .5/.95: 88.1% at 97.9%).
+
+## 6. Against the earlier strategies (asked after blind7 was scored; comparison only, nothing picked from it)
+
+Today's code for every row; settled labels. "Apple/q" is Apple calls per question.
+
+| Strategy | blind7 shown | right | wrong | dev6 shown | right | wrong | dev5 shown | right | wrong | Apple/q |
+|---|---|---|---|---|---|---|---|---|---|---|
+| v7 @0.80, classifier alone (shipped as version 3) | 67.1% | 83.2% | 28 | 65.4% | 95.0% | 12 | 86.7% | 93.9% | 15 | 0 |
+| v8 @0.80, classifier alone | 67.5% | 83.9% | 27 | 67.9% | 93.6% | 16 | 88.9% | 95.6% | 11 | 0 |
+| K8 0.3/0.98 (round 1's rule winner) | 53.6% | 93.8% | 8 | 54.4% | 98.0% | 4 | 75.6% | 98.1% | 4 | ~1 |
+| K8 0.5/0.95 (PLAN rule) | 57.4% | 92.8% | 10 | 59.3% | 98.2% | 4 | 81.5% | 97.3% | 6 | 0.8-1 |
+| K8 0.5/0.8 (blind5's best) | 64.1% | 89.2% | 17 | 66.8% | 97.1% | 7 | 89.6% | 96.4% | 9 | 0.7-0.9 |
+| v8 layered .6/.7 + gate (blind6's best) | 65.0% | 91.1% | 14 | 67.3% | 96.0% | 10 | 93.3% | 96.1% | 10 | 0.6-0.8 |
+| v8 + BERT layered .6/.7 + gate (today's pick) | 65.0% | 90.6% | 15 | 69.5% | 97.3% | 7 | 92.6% | 96.5% | 9 | 0.6-0.8 |
+
+On blind7 Apple's check is what moves right-of-shown: the classifier alone is wrong 1 time in 6 (27-28 wrong);
+any layered rule halves that. Among the layered rules it's a trade, not a winner: K8 0.3/0.98 is the most accurate
+(93.8%) but shows the least (53.6%); blind6's rule and today's sit at 65% shown and ~91% right. BERT adds nothing
+on blind7.
+
+## 7. Interest earned, and what dropping something saves (the owner's call, after blind7)
+
+The owner decided that how much interest an account earned, and what cancelling a bill or subscription (or no longer
+spending at a store) would save, count as answerable, with a close answer where an exact one isn't possible.
+
+Code (02caa6b, and a fix after it):
+- incomeIn asked about interest alone answers with the interest that came in, and how much of it went into the account
+  named ("$72.12 of interest came in this year, all of it into Rainy Day Savings"). Pay and interest asked together
+  still get all income.
+- recurringOne, recurringCompare, subscriptions and spendAverage lead with what dropping it would save a year when the
+  question asks; the store's is "going by your average".
+- A bill question naming two bills ("if I cancel TuneBox and Streamflix") answers for both; it used only the first.
+- Their sentences say so, so changing a blank in the app keeps the question's meaning.
+- No question's labelled type went from right to wrong, or wrong to right, on dev6, dev5, blind6 or blind7: the old
+  all-income answer already held the interest figure, so the grader counted it right.
+
+Templates: u10 (140: 40 interest earned, 60 what dropping saves, 40 close but "none": rates, interest to come, card
+interest, what to cut, a cheaper plan); four older "none" templates about interest already earned are incomeIn now.
+
+v11 = v8's templates (t*, h*, n*, u1-u4) plus u10 and those relabels; words, letters and head parts, trained like v8.
+Scored on dev6 and dev5 only: blind5-7 are spent.
+
+Today's code (b6c4a2d), settled labels, Apple layered .6/.7 + unused-detail gate unless said:
+
+| Mix | dev6 shown | right | wrong | dev5 shown | right | wrong |
+|---|---|---|---|---|---|---|
+| v8 + BERT (today's pick) | 69.5% | 97.3% | 7 | 92.6% | 96.5% | 9 |
+| v8 | 67.3% | 96.0% | 10 | 93.3% | 96.1% | 10 |
+| v11 | 70.1% | 94.6% | 14 | 91.9% | 96.1% | 10 |
+| v11 + v8's BERT | 70.3% | 96.1% | 10 | 91.9% | 96.8% | 8 |
+| v11, .5/.95 | 63.5% | 97.0% | 7 | 80.4% | 97.7% | 5 |
+| v11 + v8's BERT, .5/.95 | 65.4% | 98.3% | 4 | 87.8% | 97.1% | 7 |
+
+The questions this is for (they say interest, or cancelling / stopping / saving; dev6 30, 14 supported):
+- v8 + BERT shows 1 of dev6's. v11 shows 11: 8 right, 3 wrong.
+  - Two of the wrong ones (cancelling TuneBox and Streamflix, what that saves a year) now give the right figure,
+    $317.76 a year, but as one-bill questions, which their labels don't list.
+  - One is a period reading the old all-income answer had too: "the last twelve months" of interest is a rolling
+    year here (11 monthly payments, $72.12), and twelve monthly payments in the label ($76.20).
+- v11 + v8's BERT shows only 2 of them: that BERT was trained before u10 and still calls them "none". A BERT on v11's
+  templates is training (about 85 minutes).
+- dev5 is level: 5 shown, all right. v11 + v8's BERT shows a sixth, d5h1-022, counted wrong only because its label
+  is out of date (below).
+- dev6 was where these questions were found, so it flatters v11 on them.
+
+Beyond them v11 trades a few against v8. It no longer shows two "can I afford" questions, cash across checking and
+savings, a phone bill asked about by someone thinking of switching plans, and what the Sky Line Fibre bill costs
+(with v11's words and letters that one leans "none", 0.65, likely from u10's "none" templates about switching
+internet providers). It newly shows a few spending, cash-flow and runway questions, right.
+
+One dev label is out of date under the new call: dev5 d5h1-022 (cancelling two subscriptions, what that saves each
+month) is labelled "none". Left as is; the other "none" questions that mention interest or cancelling ask for rates,
+card interest charged, advice on what to cut, or forecasts, and stay "none".
+
+Not adopted yet: v11 shows what the owner asked for, at 94.6% right on dev6 against the pick's 97.3%; whether a v11 BERT
+closes that is the next number.
