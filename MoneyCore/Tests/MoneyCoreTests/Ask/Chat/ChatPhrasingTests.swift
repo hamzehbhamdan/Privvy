@@ -36,10 +36,39 @@ private struct SlowPhrasing: ChatPhrasing {
     }
 
     @Test func capitalizedWordRules() {
-        #expect(ChatLine.keep("Here you go. Thanks for asking.", message: message, words: words))
+        #expect(!ChatLine.keep("Here you go. Happy to help.", message: message, words: words))
         #expect(ChatLine.keep("Okay, I'm on it and I'll check.", message: message, words: words))
         #expect(!ChatLine.keep("Okay, Monday looks quiet.", message: message, words: words))
         #expect(!ChatLine.keep("Okay, joe's coffee. Fine, COFFEE.", message: message, words: words))
+    }
+
+    @Test func joinedNameIsCaught() {
+        #expect(!ChatLine.keep("Looks great—Greenleaf is busy.", message: message, words: words))
+        #expect(!ChatLine.keep("Checking shops/Greenleaf now.", message: message, words: words))
+        #expect(ChatLine.keep("Checking shops/Joe's today.", message: message, words: words))
+    }
+
+    @Test func laterSentenceNameIsCaught() {
+        #expect(!ChatLine.keep("Sure. Greenleaf is great.", message: message, words: words))
+        #expect(!ChatLine.keep("Ask Co. Greenleaf.", message: message, words: words))
+    }
+
+    @Test func knownNameAnywhereIsCaught() {
+        let names: Set<String> = ["Greenleaf Market"]
+        #expect(!ChatLine.keep("greenleaf market looks busy", message: message, words: words, names: names))
+        #expect(!ChatLine.keep("Greenleaf Market is busy", message: message, words: words, names: names))
+        #expect(ChatLine.keep("Greenleaf Market is busy", message: "You spent less at Greenleaf Market.", words: words, names: names))
+        #expect(ChatLine.keep("Sure, let me look.", message: message, words: words, names: names))
+    }
+
+    @Test func numberAndMoneyWordsAreDropped() {
+        #expect(!ChatLine.keep("That is about twelve dollars.", message: message, words: words))
+        #expect(!ChatLine.keep("Only a few bucks.", message: message, words: words))
+        #expect(!ChatLine.keep("About Half of it.", message: message, words: words))
+    }
+
+    @Test func theWordOneIsFine() {
+        #expect(ChatLine.keep("Here is one of these.", message: message, words: words))
     }
 
     @Test func dropsOver25Words() {

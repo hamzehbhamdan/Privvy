@@ -14,46 +14,72 @@ public enum ChatLine {
     /// Whether a line may be shown before code's message. The line is only ever added in front,
     /// so nothing can be removed from code's message; these rules keep it short, plain and free
     /// of new figures or names.
-    public static func keep(_ line: String, message: String, words typed: String) -> Bool {
+    public static func keep(_ line: String, message: String, words typed: String,
+                            names: Set<String> = []) -> Bool {
         let text = line.trimmingCharacters(in: .whitespacesAndNewlines)
         if text.isEmpty { return false }
         if text.contains(where: { $0.isNewline }) { return false }
         if text.contains("!") || text.contains("$") { return false }
         if text.contains(where: { $0.isNumber }) { return false }
-        let tokens = text.split(whereSeparator: { $0.isWhitespace }).map(String.init)
-        if tokens.count > maxWords { return false }
+        if text.split(whereSeparator: { $0.isWhitespace }).count > maxWords { return false }
 
-        let known = Set((words(in: message) + words(in: typed)).map(trimPunctuation))
-        let allowedI: Set<String> = ["I", "I'm", "I'll", "I've", "I'd", "I’m", "I’ll", "I’ve", "I’d"]
-        var atSentenceStart = true
-        for raw in tokens {
-            let word = trimPunctuation(raw)
-            if !word.isEmpty, !atSentenceStart, word.first?.isUppercase == true,
-               !allowedI.contains(word), !known.contains(word) {
+        let linePieces = pieces(in: text)
+        let known = Set(pieces(in: message) + pieces(in: typed))
+        let allowedI: Set<String> = ["I", "I'm", "I'll", "I've", "I'd"]
+        for (i, piece) in linePieces.enumerated() {
+            let lower = piece.lowercased()
+            if figureWords.contains(lower) { return false }
+            if i > 0, piece.first?.isUppercase == true, !allowedI.contains(piece), !known.contains(piece) {
                 return false
             }
-            if !word.isEmpty { atSentenceStart = false }
-            if raw.hasSuffix(".") || raw.hasSuffix("?") { atSentenceStart = true }
+        }
+
+        let lowerLine = linePieces.map { $0.lowercased() }
+        let lowerGiven = pieces(in: message).map { $0.lowercased() } + [""] + pieces(in: typed).map { $0.lowercased() }
+        for name in names {
+            let n = pieces(in: name).map { $0.lowercased() }
+            if !n.isEmpty, contains(lowerLine, n), !contains(lowerGiven, n) { return false }
         }
         return true
     }
 
+    private static let figureWords: Set<String> = [
+        "zero", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+        "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen",
+        "eighteen", "nineteen", "twenty", "thirty", "forty", "fifty", "sixty", "seventy",
+        "eighty", "ninety", "hundred", "thousand", "million", "billion", "half", "dozen",
+        "dollar", "dollars", "buck", "bucks", "cent", "cents"
+    ]
+
+    private static func contains(_ hay: [String], _ needle: [String]) -> Bool {
+        guard !needle.isEmpty, hay.count >= needle.count else { return false }
+        for i in 0...(hay.count - needle.count) where Array(hay[i..<(i + needle.count)]) == needle { return true }
+        return false
+    }
+
+    /// Splits on every character that is not a letter or digit, except an apostrophe between two letters.
+    private static func pieces(in s: String) -> [String] {
+        let chars = Array(s)
+        var out: [String] = []
+        var cur = ""
+        for (i, c) in chars.enumerated() {
+            let inner = (c == "'" || c == "\u{2019}") && i > 0 && i + 1 < chars.count
+                && chars[i - 1].isLetter && chars[i + 1].isLetter
+            if c.isLetter || c.isNumber { cur.append(c) }
+            else if inner { cur.append("'") }
+            else if !cur.isEmpty { out.append(cur); cur = "" }
+        }
+        if !cur.isEmpty { out.append(cur) }
+        return out
+    }
+
     /// Asks the model for a line and keeps it only if it arrives within the deadline and passes `keep`.
-    public static func friendly(_ p: (any ChatPhrasing)?, turn: String, message: String, words: String,
+    public static func friendly(_ p: (any ChatPhrasing)?, turn: String, message: String, words: String, names: Set<String> = [],
                                 within seconds: Double = ChatLine.deadline) async -> String? {
         guard let p else { return nil }
         guard let raw = await race(seconds, { await p.line(turn: turn, message: message, words: words) }) else { return nil }
         let line = unquote(raw)
-        return keep(line, message: message, words: words) ? line : nil
-    }
-
-    private static func words(in s: String) -> [String] {
-        s.split(whereSeparator: { $0.isWhitespace }).map(String.init)
-    }
-
-    private static func trimPunctuation(_ s: String) -> String {
-        let edge = CharacterSet.alphanumerics.inverted
-        return s.trimmingCharacters(in: edge)
+        return keep(line, message: message, words: words, names: names) ? line : nil
     }
 
     private static func unquote(_ s: String) -> String {
