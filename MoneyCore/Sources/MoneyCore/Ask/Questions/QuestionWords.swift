@@ -317,6 +317,31 @@ struct QuestionWords: Sendable {
 
     // MARK: Periods
 
+    /// "Last weekend", "this past weekend", "over the weekend" (the latest Saturday and Sunday: this one when it's the
+    /// weekend now); "the first half of the year" (January to June), "the second half" (July to December), of
+    /// this year unless "last year" or a year is said.
+    func weekendOrHalf(_ q: String) -> Period? {
+        let l = lower(q)
+        if l.range(of: #"\b(last|this past|past|over the|on the|this) weekend\b"#, options: .regularExpression) != nil {
+            let sinceSat = (today.weekday + 1) % 7 // Saturday 0, Sunday 1, Monday 2 ...
+            var sat = today.adding(days: -sinceSat)
+            if sinceSat <= 1, l.range(of: #"\blast weekend\b"#, options: .regularExpression) != nil { sat = sat.adding(days: -7) }
+            let sun = min(sat.adding(days: 1), today)
+            return Period(range: DayRange(sat, sun), words: "the weekend of \(day(sat))")
+        }
+        if let m = l.range(of: #"\b(first|1st|second|2nd|last) half of (the |this )?(year|yr|20\d\d)\b"#, options: .regularExpression) {
+            let said = String(l[m])
+            var y = today.year
+            if let n = Int(said.suffix(4)), said.suffix(4).allSatisfy(\.isNumber) { y = n }
+            else if has(q, "last year") { y -= 1 }
+            let first = said.hasPrefix("first") || said.hasPrefix("1st")
+            let from = DayKey(y, first ? 1 : 7, 1), to = min(DayKey(y, first ? 6 : 12, first ? 30 : 31), today)
+            guard from <= today else { return nil }
+            return Period(range: DayRange(from, to), words: (first ? "in the first half of " : "in the second half of ") + "\(y)")
+        }
+        return nil
+    }
+
     /// "Since the summer" (from June 1), "this summer", "over the summer", "last summer" (June to August): the latest
     /// summer, this year's once it has begun.
     func summer(_ q: String) -> Period? {
@@ -357,6 +382,7 @@ struct QuestionWords: Sendable {
             return Period(range: monthRange(m), words: "in \(name)")
         }
         if let p = summer(q) { return p }
+        if let p = weekendOrHalf(q) { return p }
         // "Total expenses for the year", "for the whole year": this year so far.
         if lower(q).range(of: #"\bfor the (whole |entire |full )?year\b"#, options: .regularExpression) != nil,
            !has(q, "last year", "next year", "a year ago") {
