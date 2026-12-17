@@ -60,7 +60,7 @@ none	Could you please tell me which {store} location I visited most recently?
 none	Could you please tell me how much equity I have in my home?
 none	Could you please tell me my {category} spending versus the average household?
 none	what I bought at {store}
-none	401k balance
+balance	401k balance
 none	{category} spending vs average American
 none	{bill} plan details
 none	was {store} worth it
@@ -88,7 +88,7 @@ none	{store} purchases in {month} by city
 none	pension value
 none	hw much did i spend on {category} in cash lol
 none	wat did i buy at {store} in {month}
-none	hw much is my 401k rn
+balance	hw much is my 401k rn
 none	is my {category} spending higher than other ppl
 none	wat plan am i on for {bill}
 none	was {store} even worth it

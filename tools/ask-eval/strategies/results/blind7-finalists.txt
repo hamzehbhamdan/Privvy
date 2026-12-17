@@ -1,0 +1,12 @@
+blind7 finalists, fixed 2026-12-17 14:41 before blind7 is scored (blind7 is sealed: ids and counts only).
+Code: commit 5468e96 (reading fixes from dev6). Picked on dev6 (persona dev set) and dev5.
+Parts: w8, h8, c8 = v8; bertw8 = Create ML BERT on v8's templates (6 per template, names as placeholders);
+w10, h10, c10, bert10 = the same parts trained on v8's templates plus u6-u9.
+Rules as in overnight.py: layered lo/hi with the "same" strict check, then the unused-detail gate.
+
+F1 (the pick): v8 + BERT (w8+h8+c8+bertw8), layered .6/.7 + gate.  dev6 69.5% shown, 97.3% right, 7 wrong; dev5 92.6%, 96.5%, 9.
+F2: v8 + BERT, layered .5/.95 + gate.                               dev6 64.3%, 98.3%, 4; dev5 88.1%, 97.9%, 5.
+F3: v8 + BERT, cut .8 (no Apple).                                   dev6 73.1%, 94.1%, 16; dev5 91.5%, 96.4%, 9.
+F4: v8, layered .6/.7 + gate (blind6's best).                       dev6 67.3%, 96.0%, 10; dev5 93.3%, 96.1%, 10.
+F5: v10 + BERT10 (w10+h10+c10+bert10), layered .6/.7 + gate.        dev6 69.5%, 94.9%, 13; dev5 91.9%, 95.7%, 11.
+Also counted: questions right under their labelled type with the code before today's fixes (build2) and after.
