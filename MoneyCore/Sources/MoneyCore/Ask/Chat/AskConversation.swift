@@ -53,7 +53,7 @@ public struct AskConversation: Codable, Sendable, Identifiable, Equatable {
     public static func titled(_ firstWords: String) -> String {
         let s = firstWords.trimmingCharacters(in: .whitespacesAndNewlines)
         guard s.count > 60 else { return s }
-        let head = Array(s.prefix(61))
+        let head = Array(s.prefix(60))
         if let space = head.lastIndex(of: " "), space > 0 {
             let cut = String(head[..<space]).trimmingCharacters(in: .whitespaces)
             if !cut.isEmpty { return cut + "…" }
@@ -61,26 +61,34 @@ public struct AskConversation: Codable, Sendable, Identifiable, Equatable {
         return String(s.prefix(59)) + "…"
     }
 
-    /// Merge two copies of the same conversation; the same result whichever copy is `self`.
+    /// Merge two copies of the same conversation: the winner by (deleted, updated, title), a max over a total order,
+    /// supplies the own fields and `updated`, so merging is commutative and associative. Messages are the union by
+    /// id, none when the winner is deleted.
     fileprivate static func merged(_ a: AskConversation, _ b: AskConversation) -> AskConversation {
-        let (win, lose) = beats(b, a) ? (b, a) : (a, b)
-        var out = win
+        var out = beats(b, a) ? b : a
         out.created = min(a.created, b.created)
-        out.updated = max(a.updated, b.updated)
-        if a.deleted || b.deleted {
-            out.deleted = true
+        if out.deleted {
             out.messages = []
             return out
         }
         var byID: [UUID: AskChatMessage] = [:]
-        for m in win.messages + lose.messages {
-            if let have = byID[m.id], !(have.at != m.at ? have.at < m.at : have.text < m.text) { continue }
+        for m in a.messages + b.messages {
+            if let have = byID[m.id], !precedes(have, m) { continue }
             byID[m.id] = m
         }
         out.messages = byID.values.sorted {
             $0.at != $1.at ? $0.at < $1.at : $0.id.uuidString < $1.id.uuidString
         }
         return out
+    }
+
+    private static func precedes(_ x: AskChatMessage, _ y: AskChatMessage) -> Bool {
+        if x.at != y.at { return x.at < y.at }
+        if x.text != y.text { return x.text < y.text }
+        let kx = [x.line ?? "", x.sentence ?? "", x.kindID ?? "", x.turn, x.choices.joined(separator: "\u{1F}")]
+        let ky = [y.line ?? "", y.sentence ?? "", y.kindID ?? "", y.turn, y.choices.joined(separator: "\u{1F}")]
+        for (p, q) in zip(kx, ky) where p != q { return p < q }
+        return false
     }
 
     /// Greatest by (deleted, updated, title).

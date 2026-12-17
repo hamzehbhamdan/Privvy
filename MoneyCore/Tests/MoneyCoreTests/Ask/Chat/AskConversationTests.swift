@@ -3,7 +3,7 @@ import Foundation
 @testable import MoneyCore
 
 @Suite struct AskConversationTests {
-    static func t(_ s: Double) -> Date { Date(timeIntervalSince1970: 1_800_000_000 + s) }
+    static func t(_ s: Double) -> Date { Date(timeIntervalSince1970: 1_700_000_000 + s) }
     static let idA = UUID(uuidString: "00000000-0000-0000-0000-00000000000A")!
     static let idB = UUID(uuidString: "00000000-0000-0000-0000-00000000000B")!
 
@@ -24,10 +24,8 @@ import Foundation
         learned.learn("what did i spend", kind: try #require(QuestionKind.named("spendOn")), at: Self.t(5))
         var m = Self.msg(1, at: 1, text: "Here you go", from: .app)
         m.line = "Sure."; m.kindID = "spendOn"; m.sentence = "How much at Greenleaf?"; m.choices = ["A", "B"]
-        let c = AskConversations(all: [Self.convo(updated: 2, messages: [Self.msg(0, at: 0), m])], learned: learned)
-        let enc = JSONEncoder(); enc.dateEncodingStrategy = .iso8601
-        let dec = JSONDecoder(); dec.dateDecodingStrategy = .iso8601
-        let back = try dec.decode(AskConversations.self, from: try enc.encode(c))
+        let c = AskConversations(all: [Self.convo(updated: 2.123456, messages: [Self.msg(0, at: 0.654321), m])], learned: learned)
+        let back = try JSONDecoder().decode(AskConversations.self, from: try JSONEncoder().encode(c))
         #expect(back == c)
     }
 
@@ -72,10 +70,39 @@ import Foundation
         var ab = a; ab.merge(b)
         var ba = b; ba.merge(a)
         #expect(Self.sorted(ab) == Self.sorted(ba))
+        #expect(ab.learned == ba.learned)
         let ca = ab.all.first { $0.id == Self.idA }
         #expect(ca?.title == "Beta")
         #expect(ca?.messages.first { $0.id == same.id }?.text == "b")
         #expect(ab.all.first { $0.id == Self.idB }?.deleted == true)
+    }
+
+    @Test func threeWayMergeAnyOrder() {
+        let d1 = Self.convo(updated: 5, title: "A", deleted: true)
+        let d2 = Self.convo(updated: 6, title: "B", deleted: true)
+        let l = Self.convo(updated: 9, messages: [Self.msg(1, at: 1)])
+        let copies = [d1, d2, l]
+        let orders = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]
+        var results: [AskConversations] = []
+        for o in orders {
+            var acc = AskConversations(all: [copies[o[0]]])
+            acc.merge(AskConversations(all: [copies[o[1]]]))
+            acc.merge(AskConversations(all: [copies[o[2]]]))
+            results.append(acc)
+        }
+        for r in results { #expect(r == results[0]) }
+        #expect(results[0].all[0].title == "B" && results[0].all[0].deleted && results[0].all[0].messages.isEmpty)
+    }
+
+    @Test func sameMessageDifferentLineMergesEitherWay() {
+        let plain = Self.msg(1, at: 1, text: "a", from: .app)
+        var lined = plain; lined.line = "Sure."
+        var ab = AskConversations(all: [Self.convo(updated: 2, messages: [plain])])
+        ab.merge(AskConversations(all: [Self.convo(updated: 2, messages: [lined])]))
+        var ba = AskConversations(all: [Self.convo(updated: 2, messages: [lined])])
+        ba.merge(AskConversations(all: [Self.convo(updated: 2, messages: [plain])]))
+        #expect(ab == ba)
+        #expect(ab.all[0].messages[0].line == "Sure.")
     }
 
     @Test func mergeKeepsNewestFirst() {
@@ -97,9 +124,13 @@ import Foundation
         let long = "How much did I spend at the grocery store and the coffee shop and the bakery last month"
         let t = AskConversation.titled(long)
         #expect(t.hasSuffix("…"))
-        #expect(t.count <= 61)
+        #expect(t.count <= 60)
         #expect(long.hasPrefix(String(t.dropLast())))
         #expect(!t.dropLast().hasSuffix(" "))
+        let edge = String(repeating: "a", count: 60) + " b"
+        #expect(AskConversation.titled(edge) == String(repeating: "a", count: 59) + "…")
+        let sixty = String(repeating: "a", count: 30) + " " + String(repeating: "b", count: 29)
+        #expect(sixty.count == 60 && AskConversation.titled(sixty) == sixty)
         let one = AskConversation.titled(String(repeating: "x", count: 80))
         #expect(one == String(repeating: "x", count: 59) + "…")
     }
