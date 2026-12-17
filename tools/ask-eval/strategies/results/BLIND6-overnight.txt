@@ -1,0 +1,59 @@
+
+blind6, settled labels: 699 questions
+PICK letter pieces (c8) alone, Apple layered 0.5/0.7, gate               sup  76.7%  right  92.7% (89.8-94.8)  wrong  31  apple/q 0.73
+    writers g                                                            sup  84.9%  right  95.6% (92.4-97.4)  wrong  12  apple/q 0.79
+    writers h                                                            sup  65.2%  right  87.6% (81.4-91.9)  wrong  19  apple/q 0.65
+letter-piece bag (c8 + two on v9 templates, seeds 2, 3), Apple layered 0.5/0.7, gate sup  76.1%  right  92.6% (89.7-94.7)  wrong  31  apple/q 0.70
+    writers g                                                            sup  84.0%  right  95.5% (92.3-97.4)  wrong  12  apple/q 0.77
+    writers h                                                            sup  65.2%  right  87.5% (81.3-91.8)  wrong  19  apple/q 0.62
+v8, Apple layered 0.6/0.7, gate                                          sup  76.0%  right  94.0% (91.3-95.9)  wrong  25  apple/q 0.72
+    writers g                                                            sup  85.2%  right  97.0% (94.3-98.5)  wrong   8  apple/q 0.77
+    writers h                                                            sup  63.0%  right  88.4% (82.3-92.7)  wrong  17  apple/q 0.65
+v8, Apple layered 0.5/0.95, gate (high precision)                        sup  66.6%  right  95.1% (92.4-96.9)  wrong  18  apple/q 0.87
+    writers g                                                            sup  78.0%  right  97.2% (94.3-98.6)  wrong   7  apple/q 0.89
+    writers h                                                            sup  50.7%  right  90.7% (84.1-94.7)  wrong  11  apple/q 0.85
+v8, cutoff 0.80, gate (no Apple)                                         sup  73.9%  right  91.5% (88.4-93.8)  wrong  35  apple/q 0.00
+    writers g                                                            sup  83.3%  right  96.2% (93.2-97.9)  wrong  10  apple/q 0.00
+    writers h                                                            sup  60.8%  right  82.8% (75.8-88.0)  wrong  25  apple/q 0.00
+v8, cutoff 0.80 (round 2 as is)                                          sup  74.9%  right  91.1% (88.0-93.5)  wrong  37  apple/q 0.00
+    writers g                                                            sup  84.6%  right  95.9% (92.8-97.7)  wrong  11  apple/q 0.00
+    writers h                                                            sup  61.2%  right  82.3% (75.3-87.6)  wrong  26  apple/q 0.00
+v9 (u5 added), Apple layered 0.6/0.7, gate                               sup  72.7%  right  94.5% (91.8-96.3)  wrong  22  apple/q 0.67
+    writers g                                                            sup  82.4%  right  96.9% (94.1-98.4)  wrong   8  apple/q 0.76
+    writers h                                                            sup  59.0%  right  89.8% (83.6-93.8)  wrong  14  apple/q 0.55
+v9 (u5 added), cutoff 0.80, gate (no Apple)                              sup  71.2%  right  91.4% (88.3-93.8)  wrong  34  apple/q 0.00
+    writers g                                                            sup  81.1%  right  96.1% (93.0-97.9)  wrong  10  apple/q 0.00
+    writers h                                                            sup  57.3%  right  82.6% (75.4-88.0)  wrong  24  apple/q 0.00
+
+blind6, all labels: 726 questions
+PICK letter pieces (c8) alone, Apple layered 0.5/0.7, gate               sup  75.7%  right  92.2% (89.3-94.4)  wrong  34  apple/q 0.73
+    writers g                                                            sup  84.9%  right  95.7% (92.6-97.5)  wrong  12  apple/q 0.80
+    writers h                                                            sup  63.6%  right  86.4% (80.3-90.9)  wrong  22  apple/q 0.65
+letter-piece bag (c8 + two on v9 templates, seeds 2, 3), Apple layered 0.5/0.7, gate sup  75.2%  right  92.2% (89.3-94.3)  wrong  34  apple/q 0.70
+    writers g                                                            sup  84.0%  right  95.6% (92.5-97.5)  wrong  12  apple/q 0.77
+    writers h                                                            sup  63.6%  right  86.3% (80.2-90.8)  wrong  22  apple/q 0.62
+v8, Apple layered 0.6/0.7, gate                                          sup  75.5%  right  93.6% (90.9-95.5)  wrong  28  apple/q 0.72
+    writers g                                                            sup  85.5%  right  97.1% (94.4-98.5)  wrong   8  apple/q 0.77
+    writers h                                                            sup  62.3%  right  87.3% (81.3-91.7)  wrong  20  apple/q 0.65
+v8, Apple layered 0.5/0.95, gate (high precision)                        sup  65.2%  right  94.7% (91.9-96.5)  wrong  20  apple/q 0.88
+    writers g                                                            sup  77.8%  right  97.2% (94.4-98.7)  wrong   7  apple/q 0.90
+    writers h                                                            sup  48.6%  right  89.4% (82.8-93.7)  wrong  13  apple/q 0.85
+v8, cutoff 0.80, gate (no Apple)                                         sup  73.3%  right  91.1% (88.0-93.4)  wrong  38  apple/q 0.00
+    writers g                                                            sup  83.7%  right  96.3% (93.4-98.0)  wrong  10  apple/q 0.00
+    writers h                                                            sup  59.5%  right  81.8% (75.0-87.1)  wrong  28  apple/q 0.00
+v8, cutoff 0.80 (round 2 as is)                                          sup  74.1%  right  90.7% (87.6-93.1)  wrong  40  apple/q 0.00
+    writers g                                                            sup  84.9%  right  96.0% (93.0-97.8)  wrong  11  apple/q 0.00
+    writers h                                                            sup  59.9%  right  81.4% (74.6-86.7)  wrong  29  apple/q 0.00
+v9 (u5 added), Apple layered 0.6/0.7, gate                               sup  71.7%  right  93.9% (91.2-95.9)  wrong  25  apple/q 0.67
+    writers g                                                            sup  82.2%  right  97.0% (94.2-98.5)  wrong   8  apple/q 0.77
+    writers h                                                            sup  57.9%  right  88.4% (82.1-92.6)  wrong  17  apple/q 0.55
+v9 (u5 added), cutoff 0.80, gate (no Apple)                              sup  70.3%  right  91.0% (87.8-93.4)  wrong  37  apple/q 0.00
+    writers g                                                            sup  80.9%  right  96.2% (93.2-97.9)  wrong  10  apple/q 0.00
+    writers h                                                            sup  56.3%  right  81.6% (74.6-87.1)  wrong  27  apple/q 0.00
+  (20 pairs had no Apple check: shown when sure, declined when unsure)
+
+== Where answers are lost and why (settled labels, counts only) ==
+v8 layered 0.6/0.7 gate, writers g: 318 supported; not shown: {'classifier says none': 19, 'classifier picks a type that is not right': 11, 'no type gives the right answer (code)': 7, 'Apple check failed': 5, 'gate': 3, 'right type but under 0.6': 2}; wrong: {'right type, figures wrong': 6, 'wrong type': 2}
+v8 layered 0.6/0.7 gate, writers h: 227 supported; not shown: {'classifier says none': 28, 'no type gives the right answer (code)': 23, 'classifier picks a type that is not right': 14, 'Apple check failed': 13, 'right type but under 0.6': 4, 'gate': 2}; wrong: {'right type, figures wrong': 7, 'wrong type': 6, 'unsupported answered': 4}
+v9 layered 0.6/0.7 gate, writers g: 318 supported; not shown: {'classifier says none': 21, 'Apple check failed': 10, 'classifier picks a type that is not right': 9, 'no type gives the right answer (code)': 7, 'right type but under 0.6': 6, 'gate': 3}; wrong: {'right type, figures wrong': 6, 'wrong type': 2}
+v9 layered 0.6/0.7 gate, writers h: 227 supported; not shown: {'classifier says none': 33, 'no type gives the right answer (code)': 24, 'classifier picks a type that is not right': 16, 'Apple check failed': 10, 'right type but under 0.6': 8, 'gate': 2}; wrong: {'right type, figures wrong': 6, 'wrong type': 5, 'unsupported answered': 3}

@@ -47,3 +47,38 @@ gate (a time named that the shown type records no detail for): several types use
 stops 32 right answers for 3 wrong. The 9 that survive every mix: 5 questions the app can't answer (a whole past year,
 a month comparison by category, what a charge is for, a trip in a future month, every purchase listed), 2 close types
 (owed vs due, balances vs investments) and 2 misread details (a named year a ranking ignored, a three-way comparison).
+
+## blind6: the finalists, scored once (Dec 16, 22:20)
+
+blind6 is new tonight: 726 questions by six writers (three type-balanced: two Claude, one GPT-5.5; three personas: a
+shift worker by GPT, a homeowner saver by Claude, someone new to the app by GPT), sealed and never read. Labels: GPT-5.5
+and Claude Opus label independently; GPT labelled 14 of 16 batches, and a second, independent
+Claude labeler took GPT's place on the last 54 questions, and two independent Claude adjudicators settled the 167
+disputes (699 settled, 27 not). The finalists and the pick were fixed on dev and committed (120606c, 8b6ba1c) before
+scoring. Full output: `BLIND6-overnight.txt`. Settled labels (699 questions, 545 supported):
+
+| Rule | Supported shown | Right of shown | Wrong | Personas (h): shown / right | Dev said |
+|---|---|---|---|---|---|
+| v8, cutoff 0.80 (today's round 2) | 74.9% | 91.1% (88.0-93.5) | 37 | 61.2% / 82.3% | 88.9% / 95.0% |
+| v8, cutoff 0.80 + gate (no Apple) | 73.9% | 91.5% (88.4-93.8) | 35 | 60.8% / 82.8% | 88.5% / 95.4% |
+| **v8, Apple layered 0.6/0.7 + gate** | **76.0%** | **94.0% (91.3-95.9)** | **25** | 63.0% / 88.4% | 92.7% / 96.0% |
+| v8, Apple layered 0.5/0.95 + gate | 66.6% | 95.1% (92.4-96.9) | 18 | 50.7% / 90.7% | 76.7% / 97.2% |
+| v9, Apple layered 0.6/0.7 + gate | 72.7% | 94.5% (91.8-96.3) | 22 | 59.0% / 89.8% | 92.0% / 96.3% |
+| v9, cutoff 0.80 + gate | 71.2% | 91.4% (88.3-93.8) | 34 | 57.3% / 82.6% | 90.8% / 95.1% |
+| dev's pick: letter pieces alone, layered 0.5/0.7 + gate | 76.7% | 92.7% (89.8-94.8) | 31 | 65.2% / 87.6% | 93.9% / 96.4% |
+| letter-piece bag, layered 0.5/0.7 + gate | 76.1% | 92.6% | 31 | 65.2% / 87.5% | 93.1% / 96.4% |
+
+(The "all labels" rows are in the output file; there, 20 pairs for the 27 unsettled questions had no Apple check,
+because the pairs were listed from the settled questions only.)
+
+What blind6 says:
+- Dev's pick lost: the letter-piece model's edge on dev was noise (three seeds of it already spanned the gap on dev).
+  The rule that holds up best is **v8 with Apple's layered check and the unused-detail gate**: against today's v8 at
+  0.80, 12 fewer wrong answers (25 vs 37) and a point more shown. v9 is close (3 fewer wrong, 3 points less shown).
+- Nothing reaches 90-95% shown at 95%+ right. Type-balanced writers do (v8 layered: 85.2% shown at 97.0%); the
+  persona writers don't (63.0% at 88.4%), and blind6's personas are much harder than dev's two.
+- Where the persona questions are lost (v8 layered, 227 supported): the classifier says "none" 28, no type's code gives
+  the labelled answer 23 (reading), a wrong type 14, Apple's check fails 13, under the cutoff 4, the gate 2. Wrong ones:
+  a detail misread 7, wrong type 6, unsupported answered 4. Mixing models moves none of the first two, which are most
+  of the gap: what's left is the classifier's recall on natural phrasing and the reading code, measured on a dev set
+  whose personas are as varied as real people's (dev5's two personas lose only 5 this way).
