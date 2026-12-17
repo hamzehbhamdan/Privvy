@@ -1,0 +1,165 @@
+recurringOne	do we still pay for {bill}
+recurringOne	is {bill} still active
+recurringOne	am I still being charged for {bill}
+recurringOne	is {bill} still going out of my account each month
+recurringOne	what's my {bill} bill usually
+recurringOne	{bill} typically runs how much
+recurringOne	am I still subscribed to {bill} or did that stop
+recurringOne	does {bill} still bill me
+recurringOne	what does {bill} normally cost me
+recurringOne	when does {bill} hit next and for how much
+recurringOne	how much is the usual {bill} charge
+recurringOne	still paying {bill}?
+recurringOne	is the {bill} subscription still running on my end
+recurringOne	what do I usually owe {bill} each month
+recurringOne	{bill} monthly cost, and is it still being taken out
+budgetCategory	is {category} bad this month?
+budgetCategory	{category} out of control?
+budgetCategory	how's {category} looking
+budgetCategory	am I okay on {category} this month
+budgetCategory	is my {category} spending too much against its budget
+budgetCategory	{category} budget, am I in trouble there
+budgetCategory	how bad is {category} this month
+budgetCategory	is {category} under control or not
+budgetCategory	did I blow my {category} budget in {month}
+budgetCategory	am I overspending on {category} compared to the plan
+budgetCategory	is {category} getting out of hand this month
+budgetCategory	where does {category} stand against its budget
+budgetCategory	how am I doing on {category} so far
+budgetCategory	is {category} over its limit?
+budgetCategory	{category} this month, good or bad?
+upcoming	what bills are coming before the end of {month}
+upcoming	what payments are coming up before {month} {n}
+upcoming	how much will I owe in bills before {month} {n}
+upcoming	how much will I owe in bills before the end of {month}
+upcoming	money leaving my accounts through {month} {n}
+upcoming	what's going to get charged to me {window}
+upcoming	list the payments hitting my accounts {window}
+upcoming	total bills due {window}
+upcoming	anything I need to pay before {month} {n}
+upcoming	which bills land between now and {month} {n}
+upcoming	how much cash will be leaving my accounts through the end of {month}
+upcoming	what's coming out of my accounts in the next {days} days
+upcoming	bills and card payments before the end of the month, what are they
+upcoming	am I going to owe anything {window}, and what for
+upcoming	what's the total of everything due before {month} {n}
+investments	how are my investments doing since {month}
+investments	investments up or down lately
+investments	how's my portfolio been doing lately
+investments	are my investments up or down this past month
+investments	how have my stocks been doing since {month}
+investments	is my brokerage doing well or badly lately
+investments	how did my investments do over the last month
+investments	what's happened to my investment accounts since {month}
+investments	my retirement and brokerage, going up or down
+investments	how are {account} and {account2} doing overall
+investments	have my investments gained or lost money lately
+investments	are my holdings up since {month}
+investments	how's my portfolio performing and what are the biggest positions
+investments	investments, up or down since {month}?
+investments	am I making or losing money on my investments this month
+balance	what's the {account} account value
+balance	{account} worth right now
+balance	how much is my {account} worth today
+balance	current value of my {account}
+balance	what's my {account} valued at
+balance	what's the {account} account sitting at
+balance	how much do I have in {account} at the moment
+balance	{account} value?
+balance	what's {account} worth as of now
+balance	tell me what my {account} is worth
+balance	where's my {account} at in value
+balance	what's the total in {account} right now
+balance	worth of {account} today
+balance	what does my {account} stand at right now
+balance	value of the {account} account
+cardDebt	how much do I owe on {account} and {account2}
+cardDebt	what do I owe on {account} plus {account2}
+cardDebt	what's the damage on {account} and {account2}
+cardDebt	how much debt is on {account} and {account2} together
+cardDebt	what's owed across {account} and {account2}
+cardDebt	tell me what I owe on {account2} and {account}
+cardDebt	how much is outstanding on my {account} card and my {account2} card
+cardDebt	how much is hanging on {account} and {account2}
+cardDebt	what's the balance I owe on {account} and {account2}
+cardDebt	amount owed: {account}, {account2}
+cardDebt	how deep in the hole am I on {account} and {account2}
+cardDebt	how much am I carrying on {account} and {account2}
+cardDebt	what do my cards owe right now, {account} and {account2} especially
+cardDebt	what's the total I owe on the {account} and {account2} cards
+cardDebt	my debt on {account} and {account2}, how much
+cardPayment	credit card payment schedule for the next {days} days
+cardPayment	when are my card payments due over the next {days} days
+cardPayment	schedule of credit card payments {window}
+cardPayment	which card payments are coming up {window}
+cardPayment	what's the statement balance on {account} and when is it due
+cardPayment	statement balance for my cards
+cardPayment	what do I need to pay on {account} and by when
+cardPayment	list upcoming credit card payments with their due dates
+cardPayment	when's the {account} payment due and how much is it
+cardPayment	card bills due {window}
+cardPayment	what's my next payment on each credit card
+cardPayment	how much is due on my credit cards and on what dates
+cardPayment	when do I have to pay {account} next
+cardPayment	credit card due dates {window}
+cardPayment	how much do I send to {account} this month and when
+none	is {bill} worth it
+none	is {bill} worth keeping
+none	should I cancel {bill}
+none	should we keep paying for {bill}
+none	do I even need {bill} anymore
+none	why is {bill} so expensive
+none	is {bill} a rip off
+none	is my {bill} cheaper than what other people pay
+none	when did I start paying for {bill}
+none	what was the very first {bill} charge
+none	has {bill} raised its price on me
+none	cancel {bill} for me
+none	pause my {bill} until {month}
+none	what's the cancellation fee on {bill}
+none	why is {category} so high
+none	why is {category} out of control this month
+none	how do I fix my {category} spending
+none	how should I cut back on {category}
+none	is my {category} high compared to other people
+none	will {category} be over budget next month
+none	forecast my {category} spending for next quarter
+none	how much will {category} cost me next year
+none	set a {category} budget of {amount}
+none	raise my {category} budget for this month
+none	what's the APR on {account}
+none	what interest rate am I paying on {account}
+none	what's the minimum payment on {account}
+none	how much interest will I pay on {account} this year
+none	what's the late fee if I miss {account}
+none	what's the credit limit on {account}
+none	what's my credit score
+none	should I pay off {account} or {account2} first
+none	pay {account} right now
+none	pay the {account} bill from checking today
+none	schedule an autopay to {account} for the first of every month
+none	what bills will be due next year
+none	forecast my bills for next quarter
+none	what will my bills be in {month} next year
+none	what will I owe on cards in six months
+none	are my bills going up
+none	will I be able to pay all my bills next month
+none	should I buy more stocks
+none	which stock should I buy
+none	should I sell my investments
+none	how will my investments do next year
+none	how are my investments doing compared to the S&P 500
+none	what's the dividend yield on {account}
+none	what is the expected return on {account}
+none	who is the beneficiary on {account}
+none	how much can I withdraw from {account} without a penalty
+none	what's the account number for {account}
+none	what are the details of that {store} charge
+none	what exactly did I buy at {store} in {month}
+none	which transactions make up my {account} balance
+none	is {account} safe
+none	how is the market doing today
+none	is it smart to keep {bill} when I barely use it
+none	how much have I paid {bill} in total since I signed up
+none	is {category} bad compared to last year
+none	what's my interest charge on {account} this month

@@ -1,0 +1,328 @@
+spendTotal	total spend MTD
+spendTotal	spend YTD, all cats
+spendTotal	txns total {period}
+spendTotal	outflow {period}?
+spendTotal	total exp {period} pls
+spendTotal	all spending 3M
+spendTotal	gross spend last mo
+spendTotal	exp total only, {period}
+spendOn	{category} MTD
+spendOn	{category} spend YTD
+spendOn	{store} txns total {period}
+spendOn	how much on {category} last mo
+spendOn	{category} exp {period}?
+spendOn	spend @ {store} {period}
+spendOn	{category} outflow 3M
+spendOn	amt spent on {store} YTD
+spendCompare	{category} vs {category2} MTD
+spendCompare	{store} vs {store2} {period}
+spendCompare	{category} v {category2} last mo
+spendCompare	spend {store} vs {store2} YTD
+spendCompare	{category}/{category2} spend comparison {period}
+spendCompare	which is higher, {category} or {category2}, MTD
+spendCompare	{store2} vs {store} amt {period}
+spendCompare	compare {category} w/ {category2} {period}
+spendByCategory	spend by cat MTD
+spendByCategory	cat breakdown last mo
+spendByCategory	top cat {period}
+spendByCategory	exp by category YTD
+spendByCategory	cat rollup {period}
+spendByCategory	biggest cat 3M
+spendByCategory	spending split by cat {period}
+spendByCategory	category totals MTD pls
+topStores	top merchants MTD
+topStores	top 5 stores YTD
+topStores	biggest merchants {period}
+topStores	top payees last mo
+topStores	where spend most 3M
+topStores	merchant ranking {period}
+topStores	top {n} vendors {period}
+topStores	highest spend merchants YTD
+purchaseCount	# txns @ {store} MTD
+purchaseCount	txn count {category} {period}
+purchaseCount	how many txns at {store} last mo
+purchaseCount	{store} visits MTD
+purchaseCount	# of {category} purchases {period}
+purchaseCount	count of txns {store} YTD
+purchaseCount	num purchases {category} 3M
+purchaseCount	{store} txn cnt {period}
+spendAverage	avg mo spend 6M
+spendAverage	avg monthly {category} spend
+spendAverage	{store} avg/mo
+spendAverage	typical mo exp 3M
+spendAverage	avg spend per mo YTD
+spendAverage	mo avg {category} last 6 mo
+spendAverage	avg {category} per mo
+spendAverage	monthly avg outflow
+monthCompare	{month} vs {month2} spend
+monthCompare	spend {month} v {month2}
+monthCompare	MoM spend change {month} to {month2}
+monthCompare	{category} {month} vs {month2}
+monthCompare	{month2} vs {month} {store} spend
+monthCompare	this mo vs last mo spend
+monthCompare	this mo vs last mo {category}
+monthCompare	MoM exp comparison {month}/{month2}
+monthRank	highest spend mo YTD
+monthRank	lowest mo spend this yr
+monthRank	mo ranking by spend YTD
+monthRank	max spend month yr to date
+monthRank	which mo was peak exp this yr
+monthRank	top mo outflow YTD
+monthRank	worst mo for spend this yr
+monthRank	min/max mo spend YTD
+bigPurchases	txns over {amount} MTD
+bigPurchases	txns > {amount} {period}
+bigPurchases	large txns last mo
+bigPurchases	big tickets {period} over {amount}
+bigPurchases	single txns >= {amount} YTD
+bigPurchases	biggest txns {period}
+bigPurchases	pmts over {amount} {period}
+bigPurchases	large purchases 3M
+incomeIn	income MTD?
+incomeIn	income YTD
+incomeIn	total inflow {period}
+incomeIn	deposits {period}
+incomeIn	pay + interest last mo
+incomeIn	income rcvd {period}
+incomeIn	gross income 3M
+incomeIn	how much came in MTD
+incomeAverage	avg mo income
+incomeAverage	avg income per mo 6M
+incomeAverage	mo income avg and variance
+incomeAverage	typical monthly pay YTD
+incomeAverage	avg inflow/mo
+incomeAverage	income avg 12M
+incomeAverage	income by mo, avg
+incomeAverage	mo avg income last 3 mo
+nextPaycheck	next pay date
+nextPaycheck	next paycheck amt?
+nextPaycheck	next pay + date
+nextPaycheck	when pay next
+nextPaycheck	next payday amt
+nextPaycheck	upcoming paycheck date
+nextPaycheck	next direct deposit date and amt
+nextPaycheck	payday ETA
+cashFlow	net cash flow MTD
+cashFlow	income less exp {period}
+cashFlow	net inflow last mo
+cashFlow	in vs out YTD
+cashFlow	savings rate MTD, in minus out
+cashFlow	net cf avg/mo 6M
+cashFlow	cash flow {period}
+cashFlow	surplus/deficit last mo
+balance	chk bal
+balance	sav bal now
+balance	{account} bal
+balance	acct bal for {account}
+balance	current bal {account}
+balance	cash on hand
+balance	{account} acct value
+balance	bal on {account}?
+allBalances	all acct bals
+allBalances	bal all accts
+allBalances	acct balances summary
+allBalances	every acct bal
+allBalances	list accts w/ bals
+allBalances	bal by acct
+allBalances	all bals now
+allBalances	acct bal rollup
+cardDebt	cc bal owed
+cardDebt	total cc debt
+cardDebt	owed on cards by card
+cardDebt	cc balances
+cardDebt	card debt rollup
+cardDebt	amt owed cc
+cardDebt	cc debt by card
+cardDebt	total owed on {account}
+balanceCompare	{account} vs {account2} bal
+balanceCompare	bal {account} v {account2}, diff
+balanceCompare	sav vs chk bal diff
+balanceCompare	{account} - {account2} bal gap
+balanceCompare	{account} vs {account2} acct bal
+balanceCompare	how much more in {account} vs {account2}
+balanceCompare	acct bal compare {account}/{account2}
+balanceCompare	diff in bal {account2} vs {account}
+netWorth	NW now
+netWorth	net worth + components
+netWorth	personal balance sheet total
+netWorth	assets less liabs
+netWorth	total NW
+netWorth	balance sheet total
+netWorth	NW breakdown assets vs debts
+netWorth	current NW?
+netWorthChange	NW change YTD
+netWorthChange	Past 1Y net worth bridge
+netWorthChange	NW delta {span}
+netWorthChange	NW 3M change
+netWorthChange	net worth bridge {span}
+netWorthChange	NW start vs end {span}
+netWorthChange	NW up/down {span}
+netWorthChange	1Y NW roll-forward
+netWorthHigh	NW peak YTD
+netWorthHigh	max/min NW {span}
+netWorthHigh	NW high and low 1Y
+netWorthHigh	highest NW 12M
+netWorthHigh	NW trough {span}
+netWorthHigh	NW ATH this yr
+netWorthHigh	lowest NW YTD
+netWorthHigh	NW high-water mark {span}
+investments	investments total + 1M chg
+investments	inv accts value MTD change
+investments	top holdings
+investments	portfolio val
+investments	inv rollup
+investments	brokerage + 401k total
+investments	portfolio 1M chg and top holdings
+investments	inv bal and perf
+budgetLeft	budget left MTD
+budgetLeft	remaining budget this mo
+budgetLeft	plan vs actual vs available
+budgetLeft	show current budget: plan vs actual vs available
+budgetLeft	bgt remaining
+budgetLeft	mo budget: spent / left
+budgetLeft	budget status MTD
+budgetLeft	avail to spend this mo
+budgetCategory	{category} bgt vs actual MTD
+budgetCategory	{category} budget status
+budgetCategory	{category} plan vs actual
+budgetCategory	{category} bgt left
+budgetCategory	{category} bgt {month} actual vs plan
+budgetCategory	{category} variance to bgt MTD
+budgetCategory	{category} budget used %
+budgetCategory	bgt v actual for {category}
+budgetOver	cats over bgt MTD
+budgetOver	over-budget cats
+budgetOver	cats over pace MTD
+budgetOver	bgt overages by cat
+budgetOver	which cats over plan
+budgetOver	cats exceeding bgt {month}
+budgetOver	overspent cats last mo
+budgetOver	variance report: cats over
+budgetProjection	projected spend EOM
+budgetProjection	EOM spend forecast vs bgt
+budgetProjection	run-rate vs budget
+budgetProjection	proj month-end spend at current pace
+budgetProjection	pace to bgt MTD
+budgetProjection	EOM projection vs plan
+budgetProjection	run rate spend EOM
+budgetProjection	forecast mo spend vs bgt
+budgetPastMonth	{month} bgt vs actual
+budgetPastMonth	last mo plan vs actual
+budgetPastMonth	bgt perf {month}
+budgetPastMonth	{month} variance to plan
+budgetPastMonth	prior mo budget results
+budgetPastMonth	how did {month} do vs bgt
+budgetPastMonth	last mo budget recap
+budgetPastMonth	{month} actual vs budget total
+subscriptions	subs list + mo/yr totals
+subscriptions	subscription rollup
+subscriptions	all subs total/mo and /yr
+subscriptions	sub summary
+subscriptions	list subs w/ annual cost
+subscriptions	recurring subs total
+subscriptions	subs inventory
+subscriptions	subs: each + mo + yr
+recurringOne	{bill} cost/mo and /yr
+recurringOne	{bill} next due + amt
+recurringOne	{bill} annualized
+recurringOne	{bill} mo amt
+recurringOne	{bill} pmt amt and due date
+recurringOne	{bill} yr cost
+recurringOne	{bill} next pmt
+recurringOne	{bill} sub cost per yr
+recurringCompare	{bill} vs {bill2} cost/mo
+recurringCompare	{bill} v {bill2} annual
+recurringCompare	{bill2} vs {bill} pmt
+recurringCompare	{bill}/{bill2} cost compare
+recurringCompare	{bill} vs {bill2} mo and yr
+recurringCompare	which costs more {bill} or {bill2}
+recurringCompare	{bill} - {bill2} gap per mo
+recurringCompare	compare {bill} w/ {bill2}
+billsTotal	bills total/mo
+billsTotal	recurring exp per mo
+billsTotal	bills vs subs split mo
+billsTotal	fixed costs/mo
+billsTotal	mo bills rollup
+billsTotal	bills excl subs total
+billsTotal	recurring bills monthly total
+billsTotal	bills and subs per mo
+upcoming	upcoming pmts next {days}d
+upcoming	bills due next {days} days
+upcoming	due this wk
+upcoming	pmts due before EOM
+upcoming	upcoming bills {window}
+upcoming	due next 2wk
+upcoming	upcoming txns bills {window}
+upcoming	bills due by {month} {n}
+cardPayment	cc pmt due dates
+cardPayment	next cc pmt amt + date
+cardPayment	cc pmts due {window}
+cardPayment	stmt bal and due date
+cardPayment	cc pmt schedule next {days}d
+cardPayment	stmt bal + due date cc
+cardPayment	upcoming cc pmts
+cardPayment	cc stmt bal due
+afford	can I afford {amount} this mo
+afford	{amount} purchase impact on bgt + chk
+afford	afford {amount}? bgt left after
+afford	{amount} buy, ok w/ bgt?
+afford	impact of {amount} on bgt and chk bal
+afford	if I spend {amount} what's left in bgt
+afford	{amount} purch fits bgt?
+afford	afford a {amount} buy MTD
+runway	runway on savings, months
+runway	how many mo does sav last at avg spend
+runway	sav + chk runway
+runway	months of runway w/ avg exp
+runway	sav runway mo
+runway	burn rate vs sav, mo left
+runway	how long sav last avg spend
+runway	sav+chk coverage in mo
+payFrom	chk bal after paying {bill}
+payFrom	{account} bal after {amount} pmt
+payFrom	bal after pmt {bill} from chk
+payFrom	chk left after {amount}
+payFrom	sav bal post {amount} pmt
+payFrom	if I pay {account2} from {account}, bal after
+payFrom	bal remaining after pay {bill}
+payFrom	chk post-pmt bal w/ {bill}
+none	APR on {account}
+none	min pmt on {account}?
+none	why is {category} MTD so high
+none	NW forecast YTD to 12/31
+none	proj NW 5Y
+none	{category} spend forecast next qtr
+none	txn details {store} {month}
+none	txn ID for {store} chg
+none	should I cancel {bill}, ROI?
+none	avg interest rate on cc
+none	credit score now?
+none	{account} acct # and routing
+none	sell {account} holdings pls
+none	mv {amount} sav to chk
+none	pay {bill} now
+none	cancel {bill} sub
+none	set bgt {category} to {amount}
+none	YoY spend change vs 2 yrs ago
+none	spend vs peers
+none	dividend yield {account}
+none	ROI on {account} 5Y
+none	tax liab YTD
+none	est tax refund
+none	W-2 income total
+none	loan amort schedule
+none	mortgage payoff date
+none	net worth in 10 yrs
+none	income forecast next yr
+none	{bill} price history
+none	first {bill} txn date
+none	{store} txn #3 amt
+none	pending txns?
+none	FX rate USD/EUR
+none	stock price AAPL
+none	expense ratio {account}
+none	cc limit {account}
+none	spend by day of wk
+none	{category} spend per txn avg
+none	largest single txn ever
+none	how much is the late fee on {account}

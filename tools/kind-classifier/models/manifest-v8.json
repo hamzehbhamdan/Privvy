@@ -1,0 +1,26 @@
+{
+  "name": "v8",
+  "geometric": true,
+  "cutoff": 0.8,
+  "cutoffWithMissingPart": 0.92,
+  "parts": [
+    {
+      "file": "kind-words.mlmodel",
+      "reads": "words",
+      "weight": 1,
+      "sha256": "f974a2c1c5c8fa5809b8b003cbbdec8ddae53504927503ab0ebdfe5edb284268"
+    },
+    {
+      "file": "kind-head.json",
+      "reads": "plain",
+      "weight": 1,
+      "sha256": "a1c0e479045df6b2c5662da3d15da26789ddd90246b85ad768b7664fb4f69be7"
+    },
+    {
+      "file": "kind-chars.mlmodel",
+      "reads": "chars",
+      "weight": 1,
+      "sha256": "ae8bdb44e2823f743e2f6bb79e6f259673e3448322dbe745f2fac00dfea2338a"
+    }
+  ]
+}

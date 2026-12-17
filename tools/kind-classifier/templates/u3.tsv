@@ -1,0 +1,162 @@
+cardDebt	how much do I owe on my credit cards in total
+cardDebt	what's the total I'm carrying across all my cards, card by card
+cardDebt	what do I owe on {account}
+cardDebt	how much credit card debt do I have right now
+cardDebt	list what I owe on each card
+cardDebt	current owed amount on {account}, no dates needed
+cardDebt	how in debt am I on my cards
+cardDebt	what's outstanding on each of my credit cards today
+cardDebt	total card debt please
+cardDebt	how big is the balance sitting on {account} and my other cards
+cardDebt	what do I owe across all cards, I don't care when it's due
+cardDebt	how much have I charged up on cards that I haven't paid off
+cardPayment	when is my credit card payment due
+cardPayment	what's the statement balance on {account}
+cardPayment	what's my next card payment and what day is it due
+cardPayment	how much do I need to pay on my cards this month and by when
+cardPayment	when do I have to pay {account} and how much
+cardPayment	card payments due {window}
+cardPayment	what's the statement balance and due date for each card
+cardPayment	which credit card payment is due first
+cardPayment	what's due on my credit cards before the end of the month
+cardPayment	upcoming credit card payment amounts with dates
+cardPayment	how much is the payment on {account} and when does it go out
+cardPayment	do I have a card payment coming up, how much, what date
+subscriptions	what subscriptions do I have
+subscriptions	list each subscription with the monthly and yearly total
+subscriptions	show me every subscription I pay for plus what they cost in a year
+subscriptions	all my subscriptions and the total per month and per year
+subscriptions	how many subscriptions am I paying for and what do they add up to
+subscriptions	give me each subscription's cost and the grand total
+subscriptions	what am I subscribed to and what does it all cost monthly and yearly
+subscriptions	run down my subscriptions with totals
+subscriptions	which subscriptions do I have and how much per year in total
+subscriptions	subscription list with monthly and annual cost
+subscriptions	itemize my subscriptions and total them
+subscriptions	what streaming and app subscriptions am I paying, with totals
+billsTotal	how much are my bills each month
+billsTotal	what do my bills cost per month, not counting subscriptions
+billsTotal	bills excluding subscriptions
+billsTotal	monthly total for bills and, separately, for subscriptions
+billsTotal	what do recurring bills come to each month
+billsTotal	how much do I pay in bills a month apart from subscriptions
+billsTotal	total of my recurring bills per month, bills and subs split out
+billsTotal	what's my monthly bill load
+billsTotal	how much of my month goes to fixed bills versus subscriptions
+billsTotal	add up my bills for a month without the subscriptions
+billsTotal	what do all my regular bills cost me monthly
+billsTotal	bills only, monthly total
+budgetOver	which categories am I over budget on
+budgetOver	what categories are over their budget this month
+budgetOver	which categories are running over pace
+budgetOver	list the categories I've overspent in
+budgetOver	where am I over budget
+budgetOver	which budget categories have I blown past
+budgetOver	any categories over their limit in {month}
+budgetOver	name the categories that are over plan so far
+budgetOver	what's over budget right now, by category
+budgetOver	which categories are ahead of pace this month
+budgetOver	show me the categories in the red
+budgetOver	which of my budgets did I exceed last month
+budgetProjection	if this pace holds, will I be over budget
+budgetProjection	where will my spending end up this month
+budgetProjection	at my current rate, how much will I have spent by month end
+budgetProjection	will I go over my budget by the end of the month at this pace
+budgetProjection	project my spending for this month against the plan
+budgetProjection	am I on track to blow the budget this month
+budgetProjection	what's my projected month-end spending
+budgetProjection	keeping this up, what will I end the month at compared to budget
+budgetProjection	forecast this month's total spend vs my plan
+budgetProjection	how far over or under will I land if I keep spending like this
+budgetProjection	projected spend for the month at the current pace
+budgetProjection	on this trajectory do I finish the month under budget
+budgetLeft	am I over budget
+budgetLeft	how much is left in my budget this month
+budgetLeft	how much of my budget have I used so far
+budgetLeft	what's left to spend this month
+budgetLeft	am I over budget overall this month
+budgetLeft	show my budget, what I've spent and what remains
+budgetLeft	how's my overall budget doing
+budgetLeft	am I within my monthly budget
+budgetLeft	what's my budget for the month and how much of it is gone
+budgetLeft	budget status for this month as a whole
+budgetLeft	do I still have room in this month's budget
+budgetLeft	how much budget do I have remaining
+investments	how are {account} and {account2} doing overall
+investments	how are my investments doing
+investments	what are my investments worth and what are the biggest holdings
+investments	how has my portfolio done this past month
+investments	what's my total in investment accounts
+investments	how are my brokerage and retirement accounts performing
+investments	biggest holdings in my investments
+investments	did my investments go up or down over the last month
+investments	how's my {account} and {account2} portfolio doing in total
+investments	give me an investment summary: total, change, top holdings
+investments	how much do I have invested overall
+investments	have my investment accounts grown lately
+balanceCompare	what's in {account} and {account2}
+balanceCompare	how much more is in {account} than {account2}
+balanceCompare	{account} vs {account2}, which has more and by how much
+balanceCompare	compare my {account} balance with my {account2} balance
+balanceCompare	what's the difference between {account} and {account2}
+balanceCompare	show me the balances of {account} and {account2} side by side
+balanceCompare	how do {account} and {account2} stack up in dollars
+balanceCompare	which account has more, {account} or {account2}
+balanceCompare	how far apart are my {account} and {account2} balances
+balanceCompare	tell me what's in {account} and what's in {account2}
+balanceCompare	gap between {account} and {account2} right now
+balanceCompare	is there more in {account2} than {account}, and how much
+spendOn	how much did I spend at {store} {period}
+spendOn	what did I spend on {category} {period}
+spendOn	total at {store} {period}
+spendOn	how much have I put into {category} {period}
+spendOn	my {category} spending {period}
+spendOn	how much went to {store} {period}
+spendOn	what's my {store} total {period}
+spendOn	tell me what I spent on {category}
+spendOn	how much did I drop at {store}
+spendOn	{category} spending, just that one, {period}
+spendOn	what did {store} cost me {period}
+spendOn	how much have I spent on {category} so far
+spendCompare	did I spend more at {store} or {store2} {period}
+spendCompare	{store} versus {store2} spending {period}
+spendCompare	which did I spend more on, {category} or {category2}, {period}
+spendCompare	compare my {category} and {category2} spending {period}
+spendCompare	how much at {store} and how much at {store2} {period}
+spendCompare	{category} against {category2}, who wins {period}
+spendCompare	spent more on {store2} than {store} {period}?
+spendCompare	what's the split between {store} and {store2} {period}
+spendCompare	{category} vs {category2} {period}
+spendCompare	side by side, {store} and {store2} {period}
+spendCompare	do I spend more at {store} or at {store2}
+spendCompare	how do {category} and {category2} compare in {month}
+none	how much will I owe on {account} next quarter
+none	what's the interest on my card balances
+none	when does the {account} statement close
+none	what's the minimum due on each card
+none	which subscriptions should I cancel
+none	how much will my subscriptions cost in five years
+none	what bills will go up next year
+none	which bills are overpriced
+none	why am I over budget
+none	which categories will be over budget next month
+none	how can I get back under budget
+none	am I going to be over budget in {month} next year
+none	should I move money from {account} to {account2}
+none	why is {account} lower than {account2}
+none	should I put more into {account} or {account2}
+none	how will my investments do next month
+none	what will {account} be worth in ten years
+none	why did {category} jump compared to {category2}
+none	should I spend less at {store} and more at {store2}
+none	is {store} cheaper than {store2}
+none	what did I buy at {store} and {store2}
+none	what's the cheapest way to pay off my cards
+none	will my budget be enough next year
+none	am I spending too much on {category}, and should I worry
+none	give me a plan to pay down {account}
+none	how are my investments doing compared with a savings account
+none	what's the monthly fee on each of my accounts
+none	cancel the subscriptions I don't use
+none	which of my bills are due in {month} of next year
+none	what does {account} owe me in interest

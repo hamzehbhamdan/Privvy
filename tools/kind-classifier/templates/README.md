@@ -1,6 +1,6 @@
 # Templates for the type classifier
 
-Twenty-seven authors (`t1` to `t20`, `h1`, `h2`, `n1` to `n5`): fresh Claude helpers, which the owner cleared on Dec 15. Each was told to read only its
+Thirty-one authors (`t1` to `t20`, `h1`, `h2`, `n1` to `n5`, `u1` to `u4`): fresh Claude helpers, which the owner cleared on Dec 15. Each was told to read only its
 brief and a list of the 36 types (each type's description and one example sentence, the app's own), and never any
 other file: no question set, result, report or another author's files. They were separate from the helpers who wrote
 the blind set.
@@ -49,3 +49,8 @@ the blind set.
 - Authors never read the eval's question sets (`tools/ask-eval/Fixtures`), results or reports.
 - The tool holds out whole templates as dev, so write each one as a different way of asking, not the same sentence
   with a word swapped.
+
+- `u1.tsv` to `u4.tsv` (Dec 16 evening, for v8; written from general descriptions of the patterns v7 missed on a new
+  dev set, none of its questions): u1 checks, yes/no and judgments a type answers (165, 60 "none"), u2 spreadsheet and
+  banker shorthand (8 per type, 40 "none"), u3 close pairs (12 per type for 11 types, 30 "none"), u4 people who don't
+  know what the app can do (6 per type, 60 "none"). No phrase files. Briefs: `briefs/BRIEF-u1.md` to `BRIEF-u4.md`.

@@ -2,6 +2,25 @@
 
 A model fixed for a blind run never changes after it: a new model needs a new blind set.
 
+## Newest: v8 (Dec 16 evening; v7 plus four template authors; not bundled in the app yet)
+
+Same three models and cutoffs as v7, trained on all 13,521 templates (v7's 12,590 plus `u1` to `u4`: 931, see
+`experiments/V8.md`). Same recipe as v7 below (24 questions each: 318,096 for the words and letter pieces, 318,635 for
+the head). Held-out check (fold 1 of 5): type accuracy 94.8% (v7 recipe) to 95.1%, right of shown at 0.80 98.0% both,
+"none" declined 93.6% to 93.5%; on the u templates held out whole, accuracy 84.7% to 89.9%.
+
+| File | sha256 |
+|---|---|
+| `kind-maxent-v8.mlmodel` | `f974a2c1c5c8fa5809b8b003cbbdec8ddae53504927503ab0ebdfe5edb284268` |
+| `kind-head-v8.json` | `a1c0e479045df6b2c5662da3d15da26789ddd90246b85ad768b7664fb4f69be7` |
+| `kind-chars-v8.mlmodel` | `ae8bdb44e2823f743e2f6bb79e6f259673e3448322dbe745f2fac00dfea2338a` |
+| `manifest-v8.json` | `2366e5e94de613a7c3e56cb86e00bae2043d9a1695e4a341d5db7f9f02dfdae5` |
+
+`models/v8/` holds the same files under the app's names (`manifest.json`, `kind-words.mlmodel`, `kind-head.json`,
+`kind-chars.mlmodel`), ready for `ask-eval ... --model-dir`; `Money/AI/TypedAskModel/` still holds v7. The head's
+embedding cache was a copy of an earlier run's (most of the v8 questions were new anyway, about 200,000 embedded,
+45 minutes).
+
 ## Current: v7, the app's bundled setup (fixed Dec 16, afternoon; for guided4, not yet run)
 
 Three models read together, each giving its confidence in every type; their logs are averaged (geometric mean, equal
