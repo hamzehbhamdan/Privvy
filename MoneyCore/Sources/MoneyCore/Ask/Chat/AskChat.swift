@@ -1,0 +1,196 @@
+import Foundation
+
+/// The conversation engine: each message plus where the conversation stands gives the next turn. Code decides every
+/// turn, in this order: the open question's reply, small talk and out of scope, a learned wording, a follow-up to the
+/// question above, then typed Ask (guesses where it isn't sure).
+public struct AskChat: Sendable {
+    let typed: TypedAsk
+    let learned: LearnedWordings
+
+    /// How sure the classifier must be of a kind for it to be offered as a guess (and for a message with no opener to
+    /// count as a question of its own).
+    public static let guessFloor = 0.1
+
+    public init(typed: TypedAsk, learned: LearnedWordings) {
+        self.typed = typed
+        self.learned = learned
+    }
+
+    /// The turn for `input`, the state after it, and a wording to learn (a guess was picked) for the caller to save.
+    public func reply(to input: ChatInput, state: ChatState) async -> (ChatTurn, ChatState, learned: (normalized: String, kind: QuestionKind)?) {
+        switch input {
+        case .words(let text, let nq):
+            if let open = state.open, let pick = Self.named(nq, text, in: open) {
+                return choose(pick, open: open, state: state)
+            }
+            return await message(ChatWords(text: text, normalized: nq), state: state, skipFollowUp: false)
+        case .pick(let i):
+            guard let open = state.open else { return nothingOpen(state) }
+            guard let pick = Self.choice(i, in: open) else { return somethingElse(state) }
+            return choose(pick, open: open, state: state)
+        case .yes:
+            if case .confirmFollowUp(let kind, let r, let a, _)? = state.open {
+                return finish(.answer(kind, r, a), state: state, pending: nil)
+            }
+            return state.open == nil ? nothingOpen(state) : somethingElse(state)
+        case .no:
+            if case .confirmFollowUp? = state.open, let words = state.pending {
+                return await message(words, state: state, skipFollowUp: true)
+            }
+            return state.open == nil ? nothingOpen(state) : somethingElse(state)
+        case .somethingElse:
+            // Always a miss, open question or not: a second "something else" is "I still couldn't match that".
+            return somethingElse(state)
+        }
+    }
+
+    // MARK: The open question
+
+    private enum Pick {
+        case guess(ChatGuess)
+        case choice(AskBack.Choice, QuestionKind)
+    }
+
+    private static func choice(_ i: Int, in open: ChatTurn) -> Pick? {
+        switch open {
+        case .guesses(let list): return list.indices.contains(i) ? .guess(list[i]) : nil
+        case .askBack(let kind, let back): return back.choices.indices.contains(i) ? .choice(back.choices[i], kind) : nil
+        default: return nil
+        }
+    }
+
+    /// Words that are exactly a choice's label or a guess's sentence (case, spacing and end punctuation ignored).
+    private static func named(_ nq: String, _ text: String, in open: ChatTurn) -> Pick? {
+        let wanted = Set([plain(nq), plain(text)])
+        switch open {
+        case .guesses(let list):
+            return list.first { wanted.contains(plain($0.sentence)) }.map { .guess($0) }
+        case .askBack(let kind, let back):
+            return back.choices.first { wanted.contains(plain($0.label)) }.map { .choice($0, kind) }
+        default: return nil
+        }
+    }
+
+    private static func plain(_ s: String) -> String {
+        var t = s.lowercased().split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+        while let last = t.last, ".?!,;:".contains(last) { t.removeLast() }
+        return t
+    }
+
+    private func choose(_ pick: Pick, open: ChatTurn, state: ChatState) -> (ChatTurn, ChatState, learned: (normalized: String, kind: QuestionKind)?) {
+        switch pick {
+        case .guess(let g):
+            let out = finish(.answer(g.kind, g.reading, g.answer), state: state, pending: nil)
+            return (out.0, out.1, learned: state.pending.map { ($0.normalized, g.kind) })
+        case .choice(let c, let kind):
+            return finish(.answer(kind, c.reading, c.answer), state: state, pending: nil)
+        }
+    }
+
+    private func somethingElse(_ state: ChatState) -> (ChatTurn, ChatState, learned: (normalized: String, kind: QuestionKind)?) {
+        var next = state
+        next.open = nil
+        next.pending = nil
+        next.missesInARow += 1
+        return (.notMatched(again: state.missesInARow >= 1), next, learned: nil)
+    }
+
+    /// A pick, yes, no or "something else" with nothing open: shouldn't happen.
+    private func nothingOpen(_ state: ChatState) -> (ChatTurn, ChatState, learned: (normalized: String, kind: QuestionKind)?) {
+        var next = state
+        next.open = nil
+        next.pending = nil
+        return (.notMatched(again: false), next, learned: nil)
+    }
+
+    // MARK: A new message
+
+    private func message(_ words: ChatWords, state: ChatState, skipFollowUp: Bool) async -> (ChatTurn, ChatState, learned: (normalized: String, kind: QuestionKind)?) {
+        let (text, nq) = (words.text, words.normalized)
+        let qs = typed.questions
+        // Small talk and out of scope.
+        if let fixed = typed.fixedReply(text) { return finish(.reply(fixed), state: state, pending: nil) }
+        // A wording learned from a picked guess.
+        if let kind = learned.kind(for: nq) {
+            switch await typed.attempt(kind, text, normalized: nq, fill: false) {
+            case .answer(let r, let a): return finish(.answer(kind, r, a), state: state, pending: nil)
+            case .askBack(let back, _, _): return finish(.askBack(kind, back), state: state, pending: nil)
+            case .missing, .declined: break
+            }
+        }
+        // A change to the question above.
+        if !skipFollowUp, let above = state.above {
+            let best = await typed.ranked(text).first
+            switch await qs.followUp(nq, after: above.kind, above.reading, best: best, floor: Self.guessFloor) {
+            case .followUp(let r):
+                if let a = await qs.answer(above.kind, r) { return finish(.answer(above.kind, r, a), state: state, pending: nil) }
+            case .confirm(let r):
+                if let a = await qs.answer(above.kind, r) {
+                    let question = confirmQuestion(above, r)
+                    return finish(.confirmFollowUp(above.kind, r, a, question: question), state: state, pending: words)
+                }
+            case .newQuestion:
+                break
+            }
+        }
+        // Typed Ask.
+        switch await typed.ask(text, normalized: nq) {
+        case .reply(let s):
+            return finish(.reply(s), state: state, pending: nil)
+        case .answered(let k, let r, let a):
+            return finish(.answer(k, r, a), state: state, pending: nil)
+        case .askBack(let k, let b):
+            return finish(.askBack(k, b), state: state, pending: nil)
+        case .didYouMean(let k, _):
+            let guesses = await typed.guesses(text, normalized: nq, floor: Self.guessFloor, offered: k)
+            if !guesses.isEmpty { return finish(.guesses(guesses), state: state, pending: words) }
+            return finish(.cantAnswer(lead: "I'm not sure which question that is.", suggested: qs.declineParts(k)), state: state, pending: nil)
+        case .cantAnswer(_, let lead, let suggested):
+            // Only the general decline gets guesses; a specific reason is an honest answer that guesses would undercut.
+            if lead == "I can't answer that yet." {
+                let guesses = await typed.guesses(text, normalized: nq, floor: Self.guessFloor, offered: nil)
+                if !guesses.isEmpty { return finish(.guesses(guesses), state: state, pending: words) }
+            }
+            return finish(.cantAnswer(lead: lead, suggested: suggested), state: state, pending: nil)
+        }
+    }
+
+    /// "Same question for last month?": the blanks that differ from the question above.
+    private func confirmQuestion(_ above: ChatAbove, _ r: Reading) -> String {
+        let qs = typed.questions
+        let was = qs.sentence(above.kind, above.reading).compactMap { part -> Blank? in
+            if case .blank(let b) = part { return b } else { return nil }
+        }
+        let changed = qs.sentence(above.kind, r).compactMap { part -> String? in
+            guard case .blank(let b) = part else { return nil }
+            return was.contains { $0.slot == b.slot && $0.text == b.text } ? nil : b.text
+        }
+        guard !changed.isEmpty else { return "Same question as above?" }
+        return "Same question for " + changed.joined(separator: " and ") + "?"
+    }
+
+    // MARK: State
+
+    /// The state after `turn`: an answer sets `above` and clears the misses, a can't-answer clears `above`, and only
+    /// guesses, a question back or a follow-up check stay open.
+    private func finish(_ turn: ChatTurn, state: ChatState, pending: ChatWords?) -> (ChatTurn, ChatState, learned: (normalized: String, kind: QuestionKind)?) {
+        var next = state
+        next.open = nil
+        next.pending = nil
+        switch turn {
+        case .answer(let k, let r, _):
+            next.above = ChatAbove(kind: k, reading: r)
+            next.missesInARow = 0
+        case .cantAnswer:
+            next.above = nil
+        case .guesses, .confirmFollowUp:
+            next.open = turn
+            next.pending = pending
+        case .askBack:
+            next.open = turn
+        case .reply, .notMatched:
+            break
+        }
+        return (turn, next, learned: nil)
+    }
+}

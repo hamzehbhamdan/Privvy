@@ -1,0 +1,287 @@
+import Testing
+import Foundation
+@testable import MoneyCore
+
+/// `AskChat.reply`: the turn each message gets, in the spec's order.
+@Suite struct AskChatTests {
+    static let spend = "how much at greenleaf this month"
+
+    static func typed(_ list: [KindGuess]) async throws -> TypedAsk {
+        TypedAsk(questions: try await QuestionReadingTests.questions(), model: FakeModel(kind: nil),
+                 classifier: FakeRanked(list: list), mode: .classifierCutoff(0.8))
+    }
+
+    static func chat(_ list: [KindGuess], learned: LearnedWordings = LearnedWordings()) async throws -> AskChat {
+        AskChat(typed: try await typed(list), learned: learned)
+    }
+
+    static func words(_ s: String) -> ChatInput { .words(s, normalized: s) }
+
+    static func kind(_ id: String) throws -> QuestionKind { try #require(QuestionKind.named(id)) }
+
+    /// A state with `spend` answered above.
+    static func stateAbove(_ chat: AskChat) async -> ChatState {
+        let (_, s, _) = await chat.reply(to: words(spend), state: ChatState())
+        return s
+    }
+
+    static func answerKind(_ t: ChatTurn) -> String? {
+        if case .answer(let k, _, _) = t { return k.id } else { return nil }
+    }
+
+    static func guessKinds(_ t: ChatTurn) -> [String]? {
+        if case .guesses(let g) = t { return g.map(\.kind.id) } else { return nil }
+    }
+
+    // MARK: Typed Ask
+
+    @Test func sureAnswerIsAnswer() async throws {
+        let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.95)])
+        let (turn, state, learned) = await chat.reply(to: Self.words(Self.spend), state: ChatState())
+        #expect(Self.answerKind(turn) == "spendOn")
+        #expect(!turn.message.isEmpty)
+        #expect(state.above?.kind.id == "spendOn")
+        #expect(state.open == nil && state.pending == nil && state.missesInARow == 0)
+        #expect(learned == nil)
+    }
+
+    @Test func unsureGivesThreeGuesses() async throws {
+        let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.4), KindGuess(id: "spendTotal", confidence: 0.3),
+                                        KindGuess(id: "topStores", confidence: 0.2)])
+        let (turn, state, learned) = await chat.reply(to: Self.words(Self.spend), state: ChatState())
+        #expect(Self.guessKinds(turn) == ["spendOn", "spendTotal", "topStores"])
+        #expect(turn.message == "Did you mean one of these?")
+        #expect(state.open == turn)
+        #expect(state.pending == ChatWords(text: Self.spend, normalized: Self.spend))
+        #expect(state.above == nil)
+        #expect(learned == nil)
+    }
+
+    @Test func pickAnswersAndLearns() async throws {
+        let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.4), KindGuess(id: "spendTotal", confidence: 0.3)])
+        let (_, open, _) = await chat.reply(to: Self.words(Self.spend), state: ChatState())
+        let (turn, state, learned) = await chat.reply(to: .pick(1), state: open)
+        #expect(Self.answerKind(turn) == "spendTotal")
+        #expect(learned?.normalized == Self.spend)
+        #expect(learned?.kind.id == "spendTotal")
+        #expect(state.above?.kind.id == "spendTotal")
+        #expect(state.open == nil && state.pending == nil)
+    }
+
+    @Test func pickByTypingTheGuess() async throws {
+        let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.4), KindGuess(id: "spendTotal", confidence: 0.3)])
+        let (first, open, _) = await chat.reply(to: Self.words(Self.spend), state: ChatState())
+        guard case .guesses(let list) = first else { Issue.record("no guesses"); return }
+        let typed = list[1].sentence.uppercased()
+        let (turn, state, learned) = await chat.reply(to: .words(typed, normalized: typed.lowercased()), state: open)
+        #expect(Self.answerKind(turn) == "spendTotal")
+        #expect(learned?.kind.id == "spendTotal")
+        #expect(state.above?.kind.id == "spendTotal")
+    }
+
+    @Test func somethingElseThenAgain() async throws {
+        let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.4)])
+        let (_, open, _) = await chat.reply(to: Self.words(Self.spend), state: ChatState())
+        let (t1, s1, _) = await chat.reply(to: .somethingElse, state: open)
+        #expect(t1 == .notMatched(again: false))
+        #expect(t1.message == "I couldn't match that one. Could you put it another way?")
+        #expect(s1.missesInARow == 1 && s1.open == nil && s1.pending == nil)
+        let (t2, s2, _) = await chat.reply(to: .somethingElse, state: s1)
+        #expect(t2 == .notMatched(again: true))
+        #expect(t2.message == "I still couldn't match that. You can pick a question from the topics below.")
+        #expect(s2.missesInARow == 2)
+    }
+
+    @Test func answerResetsMisses() async throws {
+        let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.95)])
+        let state = ChatState(missesInARow: 2)
+        let (turn, next, _) = await chat.reply(to: Self.words(Self.spend), state: state)
+        #expect(Self.answerKind(turn) == "spendOn")
+        #expect(next.missesInARow == 0)
+    }
+
+    @Test func freeTextWhileGuessesOpenIsNew() async throws {
+        let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.4), KindGuess(id: "spendTotal", confidence: 0.3)])
+        let (_, open, _) = await chat.reply(to: Self.words(Self.spend), state: ChatState())
+        let (turn, state, learned) = await chat.reply(to: Self.words("thanks"), state: open)
+        guard case .reply = turn else { Issue.record("not a fixed reply: \(turn)"); return }
+        #expect(state.open == nil && state.pending == nil)
+        #expect(learned == nil)
+    }
+
+    // MARK: Follow-ups
+
+    @Test func followUpAfterAnswer() async throws {
+        let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.95)])
+        let above = await Self.stateAbove(chat)
+        let (turn, state, _) = await chat.reply(to: Self.words("and last month"), state: above)
+        guard case .answer(let k, let r, _) = turn else { Issue.record("not an answer: \(turn)"); return }
+        #expect(k.id == "spendOn")
+        #expect(r.period?.words == "in November")
+        #expect(r.period != above.above?.reading.period)
+        #expect(state.above?.reading == r)
+    }
+
+    @Test func noFollowUpWithoutAnswerAbove() async throws {
+        let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.4)])
+        let (turn, state, _) = await chat.reply(to: Self.words("and last month"), state: ChatState())
+        // No question above to change: typed Ask takes it, and isn't sure.
+        #expect(Self.answerKind(turn) == nil)
+        if case .confirmFollowUp = turn { Issue.record("a follow-up with nothing above") }
+        #expect(state.above == nil)
+    }
+
+    @Test func bareFollowUpAsksFirstAndYesShowsIt() async throws {
+        let first = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.95)])
+        let above = await Self.stateAbove(first)
+        #expect(above.above != nil)
+        let chat = try await Self.chat([KindGuess(id: "none", confidence: 0.9)])
+        let (turn, open, _) = await chat.reply(to: Self.words("last month"), state: above)
+        guard case .confirmFollowUp(let k, let r, _, let question) = turn else { Issue.record("no check: \(turn)"); return }
+        #expect(k.id == "spendOn")
+        #expect(question == "Same question for \(r.period?.words ?? "")?" || question.hasPrefix("Same question for "))
+        #expect(turn.message == question)
+        #expect(open.open == turn)
+        #expect(open.pending == ChatWords(text: "last month", normalized: "last month"))
+        #expect(open.above == above.above)
+        let (yes, state, _) = await chat.reply(to: .yes, state: open)
+        guard case .answer(_, let r2, _) = yes else { Issue.record("yes gave \(yes)"); return }
+        #expect(r2 == r)
+        #expect(state.above?.reading == r)
+        #expect(state.open == nil && state.pending == nil)
+    }
+
+    @Test func noToConfirmAsksAsNew() async throws {
+        // The classifier is sure "last month" is spendTotal when asked as a new question.
+        let chat = try await Self.chat([KindGuess(id: "spendTotal", confidence: 0.05)])
+        let first = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.95)])
+        let above = await Self.stateAbove(first)
+        let (turn, open, _) = await chat.reply(to: Self.words("last month"), state: above)
+        guard case .confirmFollowUp = turn else { Issue.record("no check: \(turn)"); return }
+        let (next, state, learned) = await chat.reply(to: .no, state: open)
+        // As a new question the classifier is only 5% sure (below the guess floor): no check again, no answer.
+        guard case .cantAnswer(let lead, _) = next else { Issue.record("not a decline: \(next)"); return }
+        #expect(lead == "I'm not sure which question that is.")
+        #expect(state.open == nil && state.pending == nil)
+        #expect(state.above == nil)
+        #expect(learned == nil)
+    }
+
+    // MARK: Learned wordings
+
+    @Test func learnedWordingGoesStraight() async throws {
+        var learned = LearnedWordings()
+        learned.learn(Self.spend, kind: try Self.kind("spendOn"), at: Date())
+        // The classifier isn't sure; the learned wording is.
+        let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.2)], learned: learned)
+        let (turn, state, out) = await chat.reply(to: Self.words(Self.spend), state: ChatState())
+        #expect(Self.answerKind(turn) == "spendOn")
+        #expect(state.above?.kind.id == "spendOn")
+        #expect(out == nil)
+    }
+
+    @Test func learnedKindThatCantAnswerFallsThrough() async throws {
+        var learned = LearnedWordings()
+        let words = "how much at greenleaf this month"
+        // "afford" needs an amount; none is in these words.
+        learned.learn(words, kind: try Self.kind("afford"), at: Date())
+        let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.95)], learned: learned)
+        let (turn, _, _) = await chat.reply(to: Self.words(words), state: ChatState())
+        #expect(Self.answerKind(turn) == "spendOn")
+    }
+
+    // MARK: Fixed replies and declines
+
+    @Test func smallTalkReplies() async throws {
+        let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.95)])
+        let (turn, state, _) = await chat.reply(to: Self.words("thanks"), state: ChatState(missesInARow: 1))
+        #expect(turn == .reply(SmallTalk.classify("thanks")?.reply ?? "?"))
+        #expect(state.missesInARow == 1)
+    }
+
+    @Test func smallTalkLeavesAboveAlone() async throws {
+        let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.95)])
+        let above = await Self.stateAbove(chat)
+        let (_, state, _) = await chat.reply(to: Self.words("hello"), state: above)
+        #expect(state.above == above.above)
+    }
+
+    @Test func outOfScopeReplies() async throws {
+        let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.95)])
+        let words = "what's my credit score"
+        let (turn, _, _) = await chat.reply(to: Self.words(words), state: ChatState())
+        #expect(turn == .reply(OutOfScope.creditScore.reply))
+    }
+
+    @Test func specificDeclineGetsNoGuesses() async throws {
+        // Something the app can't know: its own lead, not guesses, even with guesses to offer.
+        let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.95), KindGuess(id: "spendTotal", confidence: 0.3)])
+        let words = "why did my invoice client not pay me"
+        let (turn, _, _) = await chat.reply(to: Self.words(words), state: ChatState())
+        guard case .cantAnswer(let lead, let suggested) = turn else { Issue.record("not a decline: \(turn)"); return }
+        #expect(lead != "I can't answer that yet." && !lead.isEmpty)
+        #expect(!suggested.isEmpty)
+        #expect(turn.message == lead)
+    }
+
+    @Test func cantAnswerClearsAbove() async throws {
+        let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.95)])
+        let above = await Self.stateAbove(chat)
+        #expect(above.above != nil)
+        let (turn, state, _) = await chat.reply(to: Self.words("why did my invoice client not pay me"), state: above)
+        guard case .cantAnswer = turn else { Issue.record("not a decline: \(turn)"); return }
+        #expect(state.above == nil)
+    }
+
+    @Test func noKindWithNoGuessesIsCantAnswer() async throws {
+        let chat = try await Self.chat([KindGuess(id: "none", confidence: 0.9)])
+        let (turn, state, _) = await chat.reply(to: Self.words("blue ocean strategy"), state: ChatState())
+        guard case .cantAnswer(let lead, _) = turn else { Issue.record("not a decline: \(turn)"); return }
+        #expect(lead == "I can't answer that yet.")
+        #expect(state.above == nil && state.open == nil)
+    }
+
+    // MARK: A question back
+
+    @Test func askBackPickAnswersWithoutLearning() async throws {
+        let chat = try await Self.chat([KindGuess(id: "monthRank", confidence: 0.95)])
+        let words = "was december my most expensive month"
+        let (turn, open, _) = await chat.reply(to: Self.words(words), state: ChatState())
+        guard case .askBack(let k, let back) = turn else { Issue.record("no question back: \(turn)"); return }
+        #expect(k.id == "monthRank" && open.open == turn && open.pending == nil)
+        #expect(turn.message == back.question)
+        let (answer, state, learned) = await chat.reply(to: .pick(1), state: open)
+        #expect(Self.answerKind(answer) == "monthRank")
+        #expect(learned == nil)
+        #expect(state.above?.reading == back.choices[1].reading)
+        // Typing a choice's label picks it too.
+        let label = back.choices[0].label
+        let (byWords, _, _) = await chat.reply(to: Self.words(label), state: open)
+        #expect(Self.answerKind(byWords) == "monthRank")
+    }
+
+    // MARK: Never crash
+
+    @Test func inputsWithNothingOpenAreNotMatched() async throws {
+        let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.95)])
+        for input in [ChatInput.pick(0), .yes, .no] {
+            let (turn, state, learned) = await chat.reply(to: input, state: ChatState())
+            #expect(turn == .notMatched(again: false))
+            #expect(state.missesInARow == 0 && learned == nil)
+        }
+    }
+
+    @Test func somethingElseWithNothingOpenStillCountsAsAMiss() async throws {
+        let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.95)])
+        let (t, s, _) = await chat.reply(to: .somethingElse, state: ChatState())
+        #expect(t == .notMatched(again: false) && s.missesInARow == 1)
+    }
+
+    @Test func outOfRangePickIsSomethingElse() async throws {
+        let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.4)])
+        let (_, open, _) = await chat.reply(to: Self.words(Self.spend), state: ChatState())
+        let (turn, state, learned) = await chat.reply(to: .pick(7), state: open)
+        #expect(turn == .notMatched(again: false))
+        #expect(state.missesInARow == 1 && state.open == nil && learned == nil)
+    }
+}

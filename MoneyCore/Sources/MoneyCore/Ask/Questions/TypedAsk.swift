@@ -76,7 +76,7 @@ public enum TypedOutcome: Sendable, Equatable {
 /// adjusts the pick, declines what it can't know, reads the details (Apple fills a missing one), answers, and Apple
 /// checks the description (or the classifier's confidence decides).
 public struct TypedAsk: Sendable {
-    let questions: Questions
+    public let questions: Questions
     let model: any QuestionModel
     let classifier: (any KindClassifier)?
     let mode: TypedMode
@@ -106,19 +106,25 @@ public struct TypedAsk: Sendable {
     a forecast, or a different calculation.
     """
 
-    /// `text` as typed (Apple reads it); `normalized` from `TypoFixer` (code reads it).
-    public func ask(_ text: String, normalized nq: String) async -> TypedOutcome {
-        let qs = questions
-        // Small talk and out of scope get a fixed reply, before any model is asked. Markets is the exception when
-        // the question is about "my" money ("how is the market doing for my 401k").
-        if let talk = SmallTalk.classify(text) { return .reply(talk.reply) }
+    /// The fixed reply to small talk or out of scope, nil when the words ask something. Markets is the exception when
+    /// the question is about "my" money ("how is the market doing for my 401k").
+    public func fixedReply(_ text: String) -> String? {
+        if let talk = SmallTalk.classify(text) { return talk.reply }
         if let oos = OutOfScope.classify(text) {
             if case .markets = oos, (" " + text.lowercased() + " ").contains(" my ") {
                 // About the person's own money: carry on.
-            } else {
-                return .reply(oos.reply)
+                return nil
             }
+            return oos.reply
         }
+        return nil
+    }
+
+    /// `text` as typed (Apple reads it); `normalized` from `TypoFixer` (code reads it).
+    public func ask(_ text: String, normalized nq: String) async -> TypedOutcome {
+        let qs = questions
+        // Small talk and out of scope get a fixed reply, before any model is asked.
+        if let reply = fixedReply(text) { return .reply(reply) }
         let ids = QuestionKind.all.map(\.id)
         let mode = self.mode
         var appleID: String?
