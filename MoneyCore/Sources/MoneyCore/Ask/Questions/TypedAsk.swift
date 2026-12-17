@@ -131,51 +131,34 @@ public struct TypedAsk: Sendable {
         // The classifier was trained on the authors' types, details included, so its pick stands;
         // `fitted` only moves Apple's picks. A detail code can't read still ends in "did you mean".
         let kind = mode.asksApple ? qs.fitted(picked, nq) : picked
-        // Something the app can't know (why, how much it's used, a judgment): say so instead of showing figures.
-        if let cant = qs.k.unknowable(nq, skill: Questions.skill[kind.topic.rawValue] ?? kind.topic.rawValue),
-           !qs.statusAsked(nq, kind) {
-            return qs.declined(cant, kind)
-        }
-        // Kinds that only look ahead, asked about the past ("when did I last pay my card"): not something they show.
-        if ["upcoming", "cardPayment", "nextPaycheck"].contains(kind.id),
-           qs.k.has(nq, "did i", "did my", "have i paid", "i paid", "last paid", "last pay", "last time") {
-            return qs.declined("I can't answer that yet.", kind)
-        }
-        let model = self.model
-        let fill: @Sendable (String, [String]) async -> String? = { about, options in
-            guard let pick = await model.pick(text, about: about, from: options), options.contains(pick) else { return nil }
-            return pick
-        }
-        // Without Apple, code reads every detail on its own.
-        let reading = await qs.read(nq, for: kind, fill: mode.asksApple ? fill : nil)
-        // A period, month or span before the data starts: say so instead of showing nothing spent.
-        if let lead = qs.beforeData(kind, reading, nq) { return qs.declined(lead, kind) }
-        let missing = kind.slots.filter { !kind.optional.contains($0) && !qs.has(reading, $0) }
-        // Without Apple, a detail code can't read is a blank in the offered sentence, to tap from the person's list.
-        if !missing.isEmpty, !mode.asksApple { return .didYouMean(kind, reading) }
-        guard missing.isEmpty else { return qs.declined("I can't answer that yet.", kind) }
-        // No answer for a reason the person can fix (no paycheck found yet): say that reason.
-        guard let answer = await qs.answer(kind, reading) else {
-            return qs.declined(qs.unansweredLine(kind) ?? "I can't answer that yet.", kind)
+        let attempt = await attempt(kind, text, normalized: nq, fill: mode.asksApple)
+        let reading: Reading, answer: QuestionAnswer, back: AskBack?
+        switch attempt {
+        case .declined(let lead): return qs.declined(lead, kind)
+        case .missing(let r):
+            // Without Apple, a detail code can't read is a blank in the offered sentence, to tap from the person's list.
+            return mode.asksApple ? qs.declined("I can't answer that yet.", kind) : .didYouMean(kind, r)
+        case .answer(let r, let a): (reading, answer, back) = (r, a, nil)
+        case .askBack(let b, let r, let a): (reading, answer, back) = (r, a, b)
         }
         // An answer to show: first, a question back when the words left open something that changes it.
-        func shown() async -> TypedOutcome {
-            if let back = await qs.askBack(kind, reading, nq) { return .askBack(kind, back) }
+        func shown() -> TypedOutcome {
+            if let back { return .askBack(kind, back) }
             return .answered(kind, reading, answer)
         }
         switch mode {
         case .classifier:
-            return await shown()
+            return shown()
         case .classifierCutoff(let cutoff):
-            if (guess?.confidence ?? 0) >= cutoff { return await shown() }
+            if (guess?.confidence ?? 0) >= cutoff { return shown() }
             return .didYouMean(kind, reading)
         case .classifierRescue(let cutoff, let floor):
             let sure = guess?.confidence ?? 0
-            if sure >= cutoff { return await shown() }
+            if sure >= cutoff { return shown() }
             guard sure >= floor, await model.kind(of: text, instructions: Self.kindInstructions, ids: ids) == kind.id else {
                 return .didYouMean(kind, reading)
             }
-            return await shown()
+            return shown()
         case .agree:
             // The same kind as code fits each, or no figure.
             guard let g = guess, let theirs = QuestionKind.named(g.id), qs.fitted(theirs, nq).id == kind.id else {
@@ -188,9 +171,59 @@ public struct TypedAsk: Sendable {
         // Apple's safety filter sometimes stops the verdict ("may contain sensitive content" for a card debt or a
         // 401k): ask once more in plain text, under the filter Apple offers for working over text the person gave.
         if verdict == "failed" { verdict = await model.checkPlain(text, shows: answer.description) }
-        if verdict == "yes" { return await shown() }
+        if verdict == "yes" { return shown() }
         return .didYouMean(kind, reading)
     }
+
+    /// The classifier's kinds for these words, most likely first; empty without one.
+    public func ranked(_ text: String) async -> [KindGuess] {
+        await classifier?.kinds(of: text) ?? []
+    }
+
+    /// Asks one kind, whatever picked it: the checks `ask` makes once a kind is chosen, then the answer. `fill` lets
+    /// Apple fill one missing detail from the person's list; without it, code reads every detail on its own.
+    public func attempt(_ kind: QuestionKind, _ text: String, normalized nq: String, fill useApple: Bool) async -> TypedAttempt {
+        let qs = questions
+        // Something the app can't know (why, how much it's used, a judgment): say so instead of showing figures.
+        if let cant = qs.k.unknowable(nq, skill: Questions.skill[kind.topic.rawValue] ?? kind.topic.rawValue),
+           !qs.statusAsked(nq, kind) {
+            return .declined(cant)
+        }
+        // Kinds that only look ahead, asked about the past ("when did I last pay my card"): not something they show.
+        if ["upcoming", "cardPayment", "nextPaycheck"].contains(kind.id),
+           qs.k.has(nq, "did i", "did my", "have i paid", "i paid", "last paid", "last pay", "last time") {
+            return .declined("I can't answer that yet.")
+        }
+        let model = self.model
+        let fill: @Sendable (String, [String]) async -> String? = { about, options in
+            guard let pick = await model.pick(text, about: about, from: options), options.contains(pick) else { return nil }
+            return pick
+        }
+        let reading = await qs.read(nq, for: kind, fill: useApple ? fill : nil)
+        // A period, month or span before the data starts: say so instead of showing nothing spent.
+        if let lead = qs.beforeData(kind, reading, nq) { return .declined(lead) }
+        let missing = kind.slots.filter { !kind.optional.contains($0) && !qs.has(reading, $0) }
+        guard missing.isEmpty else { return .missing(reading) }
+        // No answer for a reason the person can fix (no paycheck found yet): say that reason.
+        guard let answer = await qs.answer(kind, reading) else {
+            return .declined(qs.unansweredLine(kind) ?? "I can't answer that yet.")
+        }
+        if let back = await qs.askBack(kind, reading, nq) { return .askBack(back, reading, answer) }
+        return .answer(reading, answer)
+    }
+}
+
+/// What asking one kind of the words came to.
+public enum TypedAttempt: Sendable, Equatable {
+    /// The kind answers: what was read, and the answer.
+    case answer(Reading, QuestionAnswer)
+    /// It answers, but the words left one thing open that changes the figures: the question back, with the reading and
+    /// answer as they stand without it.
+    case askBack(AskBack, Reading, QuestionAnswer)
+    /// A detail the kind needs couldn't be read.
+    case missing(Reading)
+    /// It can't, for this reason (the lead line of the decline).
+    case declined(String)
 }
 
 extension Questions {
