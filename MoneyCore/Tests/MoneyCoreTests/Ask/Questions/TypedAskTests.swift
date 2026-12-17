@@ -25,6 +25,20 @@ struct FakeModel: QuestionModel {
             #expect(qs.fitted(kind, g.normalized).id == kind.id, "\(g.id) is not idempotent under fitted")
             let model = FakeModel(kind: g.type, picks: QuestionReadingTests.fill(for: g), verdict: g.confirm ?? "failed")
             let outcome = await TypedAsk(questions: qs, model: model).ask(g.question, normalized: g.normalized)
+            // Changed since round 3: the amount is read now, so the purchases are offered (the recorded check failed);
+            // a request to set an alert is turned away as something the app can't do.
+            if ["n-spending-56", "n-spending-60"].contains(g.id) {
+                guard case .didYouMean(let k, let r) = outcome else { Issue.record("\(g.id): \(outcome)"); continue }
+                #expect(k.id == g.type && r.amount != nil, "\(g.id)")
+                didYouMean += 1
+                continue
+            }
+            if g.id == "n-outside-19" {
+                guard case .reply(let text) = outcome else { Issue.record("\(g.id): \(outcome)"); continue }
+                #expect(text == OutOfScope.actions.reply, "\(g.id)")
+                cant += 1
+                continue
+            }
             if let want = g.answer {
                 if g.shown {
                     guard case .answered(let k, _, let a) = outcome else { Issue.record("\(g.id): \(outcome)"); continue }
@@ -42,8 +56,8 @@ struct FakeModel: QuestionModel {
             }
         }
         #expect(answered == 147, "answered \(answered)")
-        #expect(didYouMean == 66, "didYouMean \(didYouMean)")
-        #expect(cant == 15, "cant \(cant)")
+        #expect(didYouMean == 68, "didYouMean \(didYouMean)")
+        #expect(cant == 13, "cant \(cant)")
     }
 
     @Test func failingModelNeverShowsAFigure() async throws {

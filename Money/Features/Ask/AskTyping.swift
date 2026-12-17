@@ -23,7 +23,8 @@ enum AskTyping {
 
     /// The question as code reads it.
     @MainActor static func normalized(_ question: String, _ qs: Questions) -> String {
-        TypoFixer.normalized(question, vocabulary: TypoFixer.vocabulary(qs), names: TypoFixer.names(qs), isWord: isWord)
+        TypoFixer.normalized(TypoFixer.readable(question, fullNames: TypoFixer.fullNames(qs)), vocabulary: TypoFixer.vocabulary(qs),
+                             names: TypoFixer.names(qs), isWord: isWord)
     }
 
     /// Typed words asked over `qs`: code reads them (`normalized`), the bundled type classifier (`KindModels`) picks

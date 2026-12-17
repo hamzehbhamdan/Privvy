@@ -31,6 +31,11 @@ import Testing
         #expect(OutOfScope.classify("Cancel my Netflix subscription") == .actions)
         #expect(OutOfScope.classify("can you pay my Granite card") == .actions)
         #expect(OutOfScope.classify("freeze my debit card") == .actions)
+        #expect(OutOfScope.classify("Can you set an alert for any purchase over 200 dollars?") == .actions)
+        #expect(OutOfScope.classify("remind me when rent is due") == .actions)
+        #expect(OutOfScope.classify("set up a reminder for my card payment") == .actions)
+        #expect(OutOfScope.classify("did I set a budget for groceries") == nil)
+        #expect(OutOfScope.classify("when is my rent due") == nil)
         #expect(OutOfScope.classify("tell me a joke") == .notMoney)
     }
 

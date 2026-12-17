@@ -53,11 +53,11 @@ struct QuestionWords: Sendable {
         return found.sorted { $0.0 < $1.0 }.map(\.1).filter { seen.insert($0).inserted }
     }
 
-    /// "$600", "$1,200", or a bare "for 120".
+    /// "$600", "$1,200", or a bare "for 120" or "bigger than 500".
     func amount(_ q: String) -> Cents? {
         if let a = AnswerCheck.amounts(in: q).first { return a }
         let l = lower(q)
-        guard let re = try? NSRegularExpression(pattern: #"(?:for|on|of|spend|costs?|is)\s+(\d{2,6}(?:\.\d{1,2})?)\b(?!\s*(?:%|percent|months?|weeks?|days?|years?))"#),
+        guard let re = try? NSRegularExpression(pattern: #"(?:for|on|of|spend|costs?|is|over|above|than|exceeding|least)\s+(\d{2,6}(?:\.\d{1,2})?)\b(?!\s*(?:%|percent|months?|weeks?|days?|years?))"#),
               let m = re.firstMatch(in: l, range: NSRange(l.startIndex..., in: l)),
               let r = Range(m.range(at: 1), in: l), let d = Double(l[r]) else { return nil }
         return Cents((d * 100).rounded())
@@ -142,6 +142,11 @@ struct QuestionWords: Sendable {
     func unknowable(_ q: String, skill: String) -> String? {
         if has(q, " sync", "synced", "last updated", "refreshed", "last refresh") { return "I can't see when your accounts last synced." }
         if has(q, "client", "customer", "invoice") { return "I can't tell who paid you or when a payment was due." }
+        // No question here reads a card's terms (the app keeps them; no answer shows them yet).
+        if lower(q).range(of: #"\b(aprs?|interest rates?|min(imum)? (payments?|due)|credit limits?|(credit )?utili[sz]ation)\b"#,
+                          options: .regularExpression) != nil {
+            return "I can't show a card's rate, minimum payment or limit; I can show what you owe and when it's due."
+        }
         // "Why was my spending so high": where the money went is what the figures can say (the answer says it can't
         // tell why). Any other why can't be answered.
         if has(q, " why ", "reason", "what caused", "a party", "because of", "what happened"), !(skill == "spending" && spendingWhyAsked(q)) {
@@ -266,8 +271,10 @@ struct QuestionWords: Sendable {
         if has(q, "half year", "half a year", "half-year", "6 months", "six months") { return 6 }
         if has(q, "last quarter", "past quarter", "3 months", "three months") { return 3 }
         let l = lower(q)
-        let words = ["two": 2, "four": 4, "five": 5, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12]
-        guard let m = l.range(of: #"\b(last|past|previous|over the|in the)\s+(\d{1,2}|two|four|five|seven|eight|nine|ten|eleven|twelve)\s+months?\b"#,
+        let words = ["one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+                     "eleven": 11, "twelve": 12]
+        // "the past 3 full months", "the last four complete months".
+        guard let m = l.range(of: #"\b(last|past|previous|over the|in the)\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+((full|complete|whole|calendar)\s+)?months?\b"#,
                               options: .regularExpression) else { return nil }
         let n = String(l[m]).split(separator: " ").compactMap { Int($0) ?? words[String($0)] }.first
         return n.map { min(max($0, 1), 12) }

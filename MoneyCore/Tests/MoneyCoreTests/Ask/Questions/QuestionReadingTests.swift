@@ -23,7 +23,8 @@ import Foundation
             guard let kind = QuestionKind.named(g.type) else { continue }
             if g.details.contains("unknowable") || g.details.contains("past") { continue }
             let r = await qs.read(g.normalized, for: kind, fill: Self.fill(for: g))
-            var want = g.details.filter { !$0.hasPrefix("missing:") && !["unknowable", "past", "beforeData"].contains($0) }
+            var want = Self.readSinceRound3[g.id]
+                ?? g.details.filter { !$0.hasPrefix("missing:") && !["unknowable", "past", "beforeData"].contains($0) }
             var got = qs.describe(r)
             // The reading holds spendByCategory's default period; the prototype's answer chose it later.
             if kind.id == "spendByCategory", !want.contains(where: { $0.hasPrefix("period=") }) {
@@ -36,6 +37,13 @@ import Foundation
         }
         #expect(checked >= 213, "checked \(checked)")
     }
+
+    /// Goldens read better since round 3: a bare amount after "over" or "bigger than" is read (`QuestionWords.amount`).
+    static let readSinceRound3: [String: [String]] = [
+        "n-spending-56": ["period=this month", "amount=$75.00"],
+        "n-spending-60": ["period=in October", "amount=$500.00"],
+        "n-outside-19": ["amount=$200.00"],
+    ]
 
     @Test func wordsTheAnswersReadAreInTheReading() async throws {
         let qs = try await Self.questions()

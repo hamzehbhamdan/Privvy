@@ -32,6 +32,168 @@ public enum TypoFixer {
         return out.joined(separator: " ")
     }
 
+    // MARK: Readable
+
+    /// The question with numbers, amounts, names and shorthand written the way the readers know them, before
+    /// `normalized`. For code only: the classifier reads the question as typed.
+    /// - Numbers in words: "a four hundred dollar purchase" is "a $400 purchase", "two hundred and fifty bucks" is
+    ///   "$250", "over two hundred" is "over 200", "twenty twenty five" is "2025".
+    /// - Amounts in digits: "500 dollars" is "$500", "5k" and "5 grand" are "$5000" ("401k" stays).
+    /// - Names typed apart or run together: "dash dine" is "DashDine", "fieldstonefoods" is "Fieldstone Foods".
+    /// - Shorthand: "MTD" is "this month", "acct" is "account", "txns" is "transactions", "last-month" is "last month".
+    public static func readable(_ question: String, fullNames: [String]) -> String {
+        var t = shorthand(question)
+        t = spelledNumbers(t)
+        t = digitAmounts(t)
+        return joinedNames(t, fullNames)
+    }
+
+    /// Names a question may type apart or run together: the places, bills and accounts.
+    public static func fullNames(_ q: Questions) -> [String] {
+        var out: [String] = []
+        for n in q.s.merchantCandidates(in: nil).map(\.name) + q.k.activeOut.map(\.merchant) + q.k.visibleAccounts.map(\.name)
+            where !out.contains(n) { out.append(n) }
+        return out
+    }
+
+    static let shorthandWords: [String: String] = [
+        "mtd": "this month", "acct": "account", "accts": "accounts", "pmt": "payment", "pmts": "payments",
+        "txn": "transaction", "txns": "transactions", "trx": "transactions", "bal": "balance", "bals": "balances",
+        "avg": "average", "yr": "year", "yrs": "years", "mo": "month", "mos": "months", "mnth": "month",
+        "mnths": "months", "w/o": "without", "approx": "about", "1y": "12 months", "1yr": "12 months",
+        "12m": "12 months", "6m": "6 months", "3m": "3 months",
+    ]
+
+    /// Shorthand words and hyphenated periods as plain words.
+    static func shorthand(_ q: String) -> String {
+        var t = q.replacingOccurrences(of: #"(?i)\b(month|year)[- ]to[- ]date\b"#, with: "this $1", options: .regularExpression)
+        t = t.replacingOccurrences(of: #"(?i)\b(last|this|next|past)-(week|month|year|quarter)\b"#, with: "$1 $2",
+                                   options: .regularExpression)
+        return t.split(separator: " ", omittingEmptySubsequences: false).map { raw -> String in
+            let w = String(raw)
+            let lead = w.prefix { !$0.isLetter && !$0.isNumber }
+            let trail = w.reversed().prefix { !$0.isLetter && !$0.isNumber && $0 != "/" }
+            guard lead.count + trail.count < w.count else { return w }
+            let core = String(w.dropFirst(lead.count).dropLast(trail.count))
+            guard let s = shorthandWords[core.lowercased()] else { return w }
+            return String(lead) + s + String(trail.reversed())
+        }.joined(separator: " ")
+    }
+
+    static let units: [String: Int] = [
+        "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
+        "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16,
+        "seventeen": 17, "eighteen": 18, "nineteen": 19,
+    ]
+    static let tens: [String: Int] = ["twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70,
+                                      "eighty": 80, "ninety": 90]
+    static let currency: Set<String> = ["dollar", "dollars", "bucks", "buck", "usd"]
+    static let amountLead: Set<String> = ["over", "above", "than", "under", "below", "least", "exceeding", "spend", "cost",
+                                          "costs", "for", "of"]
+
+    /// Numbers said in words, as digits, where they are an amount or a year (not "which one", "the two cards").
+    static func spelledNumbers(_ q: String) -> String {
+        // Words with their trailing punctuation apart; "twenty-five" is two words.
+        var words: [(core: String, trail: String)] = []
+        for raw in q.split(separator: " ", omittingEmptySubsequences: true).map(String.init) {
+            let trail = String(raw.reversed().prefix { !$0.isLetter && !$0.isNumber }.reversed())
+            let core = String(raw.dropLast(trail.count))
+            let parts = core.split(separator: "-").map(String.init)
+            if parts.count == 2, parts.allSatisfy({ units[$0.lowercased()] != nil || tens[$0.lowercased()] != nil }) {
+                words.append((parts[0], "")); words.append((parts[1], trail))
+            } else {
+                words.append((core, trail))
+            }
+        }
+        func low(_ i: Int) -> String { i < words.count ? words[i].core.lowercased() : "" }
+        func isNumber(_ w: String) -> Bool { units[w] != nil || tens[w] != nil || w == "hundred" || w == "thousand" }
+        var out: [String] = []
+        var i = 0
+        while i < words.count {
+            // A year said in two parts: "twenty twenty five", "nineteen ninety".
+            if ["twenty", "nineteen"].contains(low(i)), let t = tens[low(i + 1)], words[i].trail.isEmpty {
+                var year = (low(i) == "twenty" ? 2000 : 1900) + t
+                var end = i + 2
+                if let u = units[low(end)], u < 10, words[end - 1].trail.isEmpty { year += u; end += 1 }
+                out.append("\(year)" + words[end - 1].trail)
+                i = end
+                continue
+            }
+            guard isNumber(low(i)) || (low(i) == "a" && ["hundred", "thousand"].contains(low(i + 1))) else {
+                out.append(words[i].core + words[i].trail); i += 1; continue
+            }
+            var total = 0, current = 0, j = i, scaled = false
+            while j < words.count {
+                let w = low(j)
+                if let u = units[w] { current += u }
+                else if let t = tens[w] { current += t }
+                else if w == "hundred" { current = max(current, 1) * 100; scaled = true }
+                else if w == "thousand" { total += max(current, 1) * 1000; current = 0; scaled = true }
+                else if w == "a", ["hundred", "thousand"].contains(low(j + 1)) { current = 1 }
+                else if w == "and", scaled, j > i, isNumber(low(j + 1)) { }
+                else { break }
+                // Punctuation ends a number ("five, and ten").
+                if !words[j].trail.isEmpty { j += 1; break }
+                j += 1
+            }
+            let value = total + current
+            let next = low(j), prev = i > 0 ? low(i - 1) : ""
+            if currency.contains(next) || next == "grand" {
+                out.append("$\(next == "grand" ? value * 1000 : value)" + words[j].trail)
+                i = j + 1
+            } else if scaled || amountLead.contains(prev) {
+                out.append("\(value)" + words[j - 1].trail)
+                i = j
+            } else {
+                for k in i..<j { out.append(words[k].core + words[k].trail) }
+                i = j
+            }
+        }
+        return out.joined(separator: " ")
+    }
+
+    /// "500 dollars", "250 bucks" as "$500", "$250"; "5k", "$5k", "5 grand" as "$5000" ("401k" is an account).
+    static func digitAmounts(_ q: String) -> String {
+        var t = q.replacingOccurrences(of: #"(?i)(?<![\d$.,])(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?\s*(?:dollars?|bucks?|usd)\b"#,
+                                       with: #"\$$1$2"#, options: .regularExpression)
+        guard let re = try? NSRegularExpression(pattern: #"(?i)(?<![\d.])\$?(\d{1,3}(?:\.\d)?)\s*(k|grand)\b"#) else { return t }
+        for m in re.matches(in: t, range: NSRange(t.startIndex..., in: t)).reversed() {
+            guard let whole = Range(m.range, in: t), let num = Range(m.range(at: 1), in: t), let v = Double(t[num]),
+                  v != 401 else { continue }
+            t.replaceSubrange(whole, with: "$\(Int((v * 1000).rounded()))")
+        }
+        return t
+    }
+
+    /// A name typed as separate words or run together, as the name: "dash dine" is "DashDine".
+    static func joinedNames(_ q: String, _ names: [String]) -> String {
+        var words = q.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
+        func key(_ s: String) -> String { String(s.lowercased().filter { $0.isLetter || $0.isNumber }) }
+        for name in names.sorted(by: { $0.count > $1.count }) {
+            let k = key(name)
+            guard k.count >= 6 else { continue }
+            let parts = name.split(separator: " ").count
+            var i = 0
+            while i < words.count {
+                var done = false
+                for n in [3, 2, 1] where i + n <= words.count {
+                    let window = Array(words[i..<(i + n)])
+                    // Trailing punctuation stays on the last word only.
+                    guard window.dropLast().allSatisfy({ $0.last?.isLetter ?? false || $0.last?.isNumber ?? false }) else { continue }
+                    guard window.map(key).joined() == k, n != parts else { continue }
+                    let last = window.last ?? ""
+                    let trail = String(last.reversed().prefix { !$0.isLetter && !$0.isNumber }.reversed())
+                    words.replaceSubrange(i..<(i + n), with: [name + trail])
+                    done = true
+                    break
+                }
+                i += 1
+                _ = done
+            }
+        }
+        return words.joined(separator: " ")
+    }
+
     /// Optimal string alignment distance (a swap of two neighbours counts as one edit).
     static func distance(_ a: String, _ b: String) -> Int {
         let a = Array(a), b = Array(b)

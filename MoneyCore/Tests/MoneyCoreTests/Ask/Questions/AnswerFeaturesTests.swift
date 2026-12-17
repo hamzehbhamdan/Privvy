@@ -290,6 +290,18 @@ import Foundation
         #expect(try await Self.questions().unansweredLine(kind) == nil)
     }
 
+    @Test func cardTermsAreSaidToBeUnknown() async throws {
+        let qs = try await Self.questions()
+        for q in ["What APR am I paying on my cards?", "What is the minimum payment due on each credit card?",
+                  "whats my credit limit on granite", "what's my credit utilization", "min payment on harbor rewards"] {
+            #expect(qs.k.unknowable(q, skill: "debt") != nil, "\(q)")
+        }
+        for q in ["How much do I owe on my cards?", "When is my card payment due?", "spending in april",
+                  "how much interest did i earn this year"] {
+            #expect(qs.k.unknowable(q, skill: "debt") == nil, "\(q)")
+        }
+    }
+
     @Test func whyWasSpendingHighShowsWhereItWent() async throws {
         let qs = try await Self.questions()
         let words = "Why was my spending so high in September?"
