@@ -40,6 +40,26 @@ WRITERS = {
              '39, shares this account with a partner; asks about shared bills, subscriptions, who spent what where, and big purchases; casual spoken style, often asks two things at once.'),
 }
 
+# blind6, the overnight round's final check (Dec 16 night): six new writers, new leans and personas, the same counts
+# as blind5. Picked by `ASK_SET=6`.
+WRITERS6 = {
+    'b6g1': ('blind6', 'g', 'claude', 3, 24,
+             'follow-up style: questions that start with "and", "also", "what about", "ok so", but still make sense on their own; exact dates ("on the 3rd", "12/1") and amounts with cents mixed in.'),
+    'b6g2': ('blind6', 'g', 'openai', 3, 24,
+             'English as a second language: careful but unusual word order and word choice ("how much money I spent for food in last month"), articles dropped or added, British spellings.'),
+    'b6g3': ('blind6', 'g', 'claude', 3, 24,
+             'very precise: exact date ranges ("from Nov 3 to Nov 17"), accounts, cards, stores and bills named exactly, sometimes asking for a breakdown, a ranking or a count.'),
+    'b6h1': ('blind6', 'h', 'openai', 0, 110,
+             '27, works shifts and is paid every two weeks; checks spending after long shifts, asks about takeout, rides, forgotten subscriptions and whether the bills are covered; types tersely on the phone, with typos.'),
+    'b6h2': ('blind6', 'h', 'claude', 0, 110,
+             '50, owns a home and saves carefully; asks about net worth, savings, the investment accounts, the big fixed bills and how this year compares with last; writes like an email, sometimes in several sentences.'),
+    'b6h3': ('blind6', 'h', 'openai', 0, 110,
+             '35, just moved cities and is still learning what the app can do; asks what it can tell, mixes in questions it cannot answer, and names stores and bills loosely or slightly wrong.'),
+}
+SET = os.environ.get('ASK_SET', '5')
+if SET == '6':
+    WRITERS = WRITERS6
+
 
 def brief(wid):
     st, kind, _, per, n, lean = WRITERS[wid]
@@ -67,7 +87,7 @@ def brief(wid):
 
 def main():
     scratch = sys.argv[1]
-    base = os.path.join(scratch, 'set5')
+    base = os.path.join(scratch, f'set{SET}')
     os.makedirs(os.path.join(base, 'out'), exist_ok=True)
     src = os.path.join(scratch, 'guided4', 'briefs-src')
     for wid, (st, kind, who, per, n, lean) in WRITERS.items():

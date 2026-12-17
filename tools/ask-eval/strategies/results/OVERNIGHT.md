@@ -1,0 +1,41 @@
+# Overnight comparison (Dec 16-17)
+
+Every model part trained so far, every way of putting them together, and every showing rule, scored offline on dev5
+(settled labels, without the 10 questions v8's templates near-copied: 344 questions, 261 supported). Picked on dev
+only; blind5 is scored once with round 2's finalists (fixed before this), and a fresh sealed blind6 gives the
+overnight winner its number. Tools: `overnight.py` (the search), `overnight_final.py` (blind6), and three new
+`ask-eval` modes: `grade-all` (every question under every type, code only), `probs` (every type's confidence from a
+model folder, read as the app reads it) and `checks` (Apple's three checks for chosen pairs).
+
+Checks of the tools: the Python average of v8's three parts matches the app's (`AveragedClassifier`) to 1e-12 with
+the same first type on every question; `grade-all` agrees with the strategies run's code grades on all 1,233 shared
+(question, type) pairs; a plain 0.80 cutoff reproduces round 2's numbers.
+
+How a rule is judged: supported questions shown, and right of shown, with a 95% interval (Wilson). Because the search
+looks at hundreds of settings, the best dev number is optimistic; **nested** is the honest number for a whole search:
+dev split in five (each writer spread over the five), the search run on four fifths and its pick scored on the fifth.
+
+## Results (dev5, leak-free settled)
+
+| Rule | Supported shown | Right of shown | Wrong | Apple calls/q |
+|---|---|---|---|---|
+| v8 as is, cutoff 0.80 (round 2) | 88.9% | 95.0% (91.5-97.1) | 12 | 0 |
+| v8, Apple layered lo 0.6 hi 0.7 | 93.1% | 95.2% | 12 | 0.79 |
+| v8, layered 0.6/0.7 + unused-detail gate | 92.7% | 96.0% (92.7-97.8) | 10 | 0.79 |
+| letter pieces (c8) alone, layered 0.5/0.7 + gate | 93.9% | 96.4% (93.3-98.1) | 9 | 0.78 |
+| search over all v8-part mixes, layered + gate, nested | 92.7% | 96.4% (93.2-98.1) | 9 | 0.77 |
+
+What didn't help (nested, best of each family): reweighting v8's parts with a cutoff (89.3% / 93.4%); adding v7's
+parts (88.1% / 94.6%); agreement votes between parts (86.2% / 93.6%); plain instead of geometric averaging with a
+cutoff (90.0% / 93.9%); Create ML BERT (`kind-bert`) in the mix (89.3% / 94.2%); a gate on the chance of "none"
+(trades shown for right about one for one). Each single part alone at 0.80: the letter pieces are the best part
+(c8: 93.5% shown, 94.9% right; first type agrees with the label on 91.3%, the words model 88.4%, the head 82.8%).
+
+The **unused-detail gate** (code only): when the spending reader finds a category or store in the question and the
+shown type reads none, the answer would leave out part of what was asked, so it isn't shown. On dev it stops 2 wrong
+answers and 1 right one.
+
+Where the rest go wrong: mostly questions the app can't answer, read confidently as a near type (a month ranking or
+comparison of one category, a savings goal, a future month, a list of every transaction, what a charge is for).
+Apple's answer check says "yes" to all of them. By writer, the persona writers (h) are much harder than the
+type-balanced ones (g): d5h1 73% shown at 92.9%, d5h2 93% at 87.5%, against 94-99% at 98% for g.

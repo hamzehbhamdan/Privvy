@@ -15,7 +15,7 @@ import urllib.error
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'review'))
 import labelers as L  # noqa: E402  (its call() and MODELS)
-from make_briefs import WRITERS  # noqa: E402
+from make_briefs import SET, WRITERS  # noqa: E402
 
 PRICE = {'openai': (5.0, 30.0), 'gemini': (2.0, 12.0)}  # $ per million tokens in, out (list prices, Dec 2026)
 
@@ -24,7 +24,7 @@ def expected_ids(wid):
     st, kind, _, per, n, _ = WRITERS[wid]
     if kind == 'h':
         return {f'{wid}-{i:03d}' for i in range(1, n + 1)}
-    kinds = re.findall(r'^\d+\. (\w+) \(', open(os.path.join(SCR, 'set5', wid, 'kinds.txt'), encoding='utf-8').read(), re.M)
+    kinds = re.findall(r'^\d+\. (\w+) \(', open(os.path.join(SCR, f'set{SET}', wid, 'kinds.txt'), encoding='utf-8').read(), re.M)
     assert len(kinds) == 36, len(kinds)
     ids = {f'{wid}-{k}-{i:02d}' for k in kinds for i in range(1, per + 1)}
     return ids | {f'{wid}-outside-{i:02d}' for i in range(1, n + 1)}
@@ -32,8 +32,8 @@ def expected_ids(wid):
 
 def write(wid):
     st, kind, who, per, n, _ = WRITERS[wid]
-    d = os.path.join(SCR, 'set5', wid)
-    dest = os.path.join(SCR, 'set5', 'out', f'{wid}.json')
+    d = os.path.join(SCR, f'set{SET}', wid)
+    dest = os.path.join(SCR, f'set{SET}', 'out', f'{wid}.json')
     if os.path.exists(dest):
         print(wid, 'already written')
         return 0.0

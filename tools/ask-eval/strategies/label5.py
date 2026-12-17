@@ -40,7 +40,8 @@ import labelers as L  # noqa: E402  (call(), MODELS)
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..', '..'))
 FIX = os.path.join(ROOT, 'tools', 'ask-eval', 'Fixtures')
 EXPECT = os.environ.get('ASK_EVAL_BIN', os.path.join(ROOT, 'tools', 'ask-eval', '.build', 'ask-eval'))
-OUT = os.path.join(HERE, 'labels5')  # git-ignored (json), kept on disk
+SET = os.environ.get('ASK_SET', '5')  # 6: blind6, the overnight round's final check
+OUT = os.path.join(HERE, f'labels{SET}')  # git-ignored (json), kept on disk
 IN = os.path.join(OUT, 'in')
 BATCH = 48
 ALL_LABELERS = ['gemini', 'openai', 'opus']
@@ -54,6 +55,8 @@ def present():
 
 LABELERS = ALL_LABELERS
 SETS = {'dev5': ['d5g1', 'd5g2', 'd5h1', 'd5h2'], 'blind5': ['b5g1', 'b5g2', 'b5g3', 'b5h1', 'b5h2', 'b5h3']}
+if SET == '6':
+    SETS = {'blind6': ['b6g1', 'b6g2', 'b6g3', 'b6h1', 'b6h2', 'b6h3']}
 PRICE = {'openai': (5.0, 30.0), 'gemini': (2.0, 12.0)}  # $ per million tokens in, out
 
 
@@ -102,8 +105,8 @@ one entry for every question, with the ids exactly as given."""
 
 
 def prep(scratch):
-    base = os.path.join(scratch, 'set5')
-    src = os.path.join(base, 'd5g1')  # a type-balanced writer's folder holds every reference file
+    base = os.path.join(scratch, f'set{SET}')
+    src = os.path.join(base, next(w for ws in SETS.values() for w in ws if w[2] == 'g'))  # a type-balanced writer's folder holds every reference file
     items, idmap, n = [], {}, 0
     for st, writers in SETS.items():
         for w in writers:
@@ -114,7 +117,7 @@ def prep(scratch):
                 items.append({'id': x, 'question': q['question']})
     # Shuffle across sets and writers with a fixed seed, so a batch isn't one writer's run of one type.
     import random
-    random.Random(5).shuffle(items)
+    random.Random(int(SET)).shuffle(items)
     dump(idmap, os.path.join(OUT, 'idmap.json'))
     os.makedirs(IN, exist_ok=True)
     open(os.path.join(IN, 'prompt.txt'), 'w', encoding='utf-8').write(prompt(src))

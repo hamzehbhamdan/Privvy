@@ -116,6 +116,26 @@ struct AskEval {
                 try await StrategyEval.run(questions: try QuestionFile.load(), insights: ins, setup: try await setupFrom(dir),
                                            indexDir: URL(fileURLWithPath: index), apple: !args.contains("--no-apple"),
                                            tagger: tagger, out: out, only: only)
+            case "grade-all":
+                // Every question under every type, code only (tools/ask-eval/strategies/overnight).
+                guard let out = value("--out") else { throw HarnessError("usage: ask-eval grade-all --questions F --out O.jsonl") }
+                try await GradeAll.run(questions: try QuestionFile.load(), insights: try await World.insights(), out: out)
+            case "probs":
+                // Every type's confidence per question from a model folder (tools/ask-eval/strategies/overnight).
+                guard let dir = value("--model-dir"), let out = value("--out") else {
+                    throw HarnessError("usage: ask-eval probs --questions F --model-dir DIR --out O.jsonl")
+                }
+                try await GradeAll.probs(questions: try QuestionFile.load(), insights: try await World.insights(),
+                                         setup: try await setupFrom(dir), out: out)
+            case "checks":
+                // Apple's three checks for (question, type) pairs, one JSON object per line in --pairs.
+                guard let pairsPath = value("--pairs"), let index = value("--index"), let out = value("--out") else {
+                    throw HarnessError("usage: ask-eval checks --questions F --pairs P.jsonl --index DIR --out O.jsonl")
+                }
+                let pairs = try String(contentsOfFile: pairsPath, encoding: .utf8).split(separator: "\n")
+                    .map { try JSONDecoder().decode(GradeAll.Pair.self, from: Data($0.utf8)) }
+                try await GradeAll.checks(questions: try QuestionFile.load(), insights: try await World.insights(), pairs: pairs,
+                                          indexDir: URL(fileURLWithPath: index), out: out)
             case "trace":
                 // Each question step by step through the bundled model folder, no Apple (tools/ask-eval/explain).
                 guard let dir = value("--model-dir"), let out = value("--out") else {
