@@ -23,6 +23,12 @@ public struct AskChat: Sendable {
             if let open = state.open, let pick = Self.named(nq, text, in: open) {
                 return choose(pick, open: open, state: state)
             }
+            // A typed yes or no to a follow-up check is the button, before small talk can take it.
+            if case .confirmFollowUp? = state.open {
+                let said = Self.plain(nq)
+                if Self.yesWords.contains(said) { return await reply(to: .yes, state: state) }
+                if Self.noWords.contains(said) { return await reply(to: .no, state: state) }
+            }
             return await message(ChatWords(text: text, normalized: nq), state: state, skipFollowUp: false)
         case .pick(let i):
             guard let open = state.open else { return nothingOpen(state) }
@@ -39,12 +45,14 @@ public struct AskChat: Sendable {
             }
             return state.open == nil ? nothingOpen(state) : somethingElse(state)
         case .somethingElse:
-            // Always a miss, open question or not: a second "something else" is "I still couldn't match that".
-            return somethingElse(state)
+            return state.open == nil ? nothingOpen(state) : somethingElse(state)
         }
     }
 
     // MARK: The open question
+
+    private static let yesWords: Set<String> = ["yes", "yeah", "yep", "sure", "ok", "okay", "y", plain(ChatTurn.confirmYes)]
+    private static let noWords: Set<String> = ["no", "nope", "n", "new question", plain(ChatTurn.confirmNo)]
 
     private enum Pick {
         case guess(ChatGuess)
@@ -91,6 +99,7 @@ public struct AskChat: Sendable {
         var next = state
         next.open = nil
         next.pending = nil
+        next.above = nil
         next.missesInARow += 1
         return (.notMatched(again: state.missesInARow >= 1), next, learned: nil)
     }
@@ -123,8 +132,10 @@ public struct AskChat: Sendable {
             let best = await typed.ranked(text).first
             switch await qs.followUp(nq, after: above.kind, above.reading, best: best, floor: Self.guessFloor) {
             case .followUp(let r):
+                if let lead = qs.beforeData(above.kind, r, nq) { return finish(.cantAnswer(lead: lead, suggested: qs.declineParts(above.kind)), state: state, pending: nil) }
                 if let a = await qs.answer(above.kind, r) { return finish(.answer(above.kind, r, a), state: state, pending: nil) }
             case .confirm(let r):
+                if let lead = qs.beforeData(above.kind, r, nq) { return finish(.cantAnswer(lead: lead, suggested: qs.declineParts(above.kind)), state: state, pending: nil) }
                 if let a = await qs.answer(above.kind, r) {
                     let question = confirmQuestion(above, r)
                     return finish(.confirmFollowUp(above.kind, r, a, question: question), state: state, pending: words)
@@ -147,7 +158,7 @@ public struct AskChat: Sendable {
             return finish(.cantAnswer(lead: "I'm not sure which question that is.", suggested: qs.declineParts(k)), state: state, pending: nil)
         case .cantAnswer(_, let lead, let suggested):
             // Only the general decline gets guesses; a specific reason is an honest answer that guesses would undercut.
-            if lead == "I can't answer that yet." {
+            if lead == TypedAsk.generalDecline {
                 let guesses = await typed.guesses(text, normalized: nq, floor: Self.guessFloor, offered: nil)
                 if !guesses.isEmpty { return finish(.guesses(guesses), state: state, pending: words) }
             }
@@ -163,7 +174,9 @@ public struct AskChat: Sendable {
         }
         let changed = qs.sentence(above.kind, r).compactMap { part -> String? in
             guard case .blank(let b) = part else { return nil }
-            return was.contains { $0.slot == b.slot && $0.text == b.text } ? nil : b.text
+            guard !was.contains(where: { $0.slot == b.slot && $0.text == b.text }) else { return nil }
+            for lead in ["in ", "at ", "on ", "for "] where b.text.hasPrefix(lead) { return String(b.text.dropFirst(lead.count)) }
+            return b.text
         }
         guard !changed.isEmpty else { return "Same question as above?" }
         return "Same question for " + changed.joined(separator: " and ") + "?"
@@ -181,15 +194,22 @@ public struct AskChat: Sendable {
         case .answer(let k, let r, _):
             next.above = ChatAbove(kind: k, reading: r)
             next.missesInARow = 0
-        case .cantAnswer:
+        case .confirmFollowUp:
+            next.open = turn
+            next.pending = pending
+        case .guesses:
             next.above = nil
-        case .guesses, .confirmFollowUp:
             next.open = turn
             next.pending = pending
         case .askBack:
+            next.above = nil
             next.open = turn
-        case .reply, .notMatched:
+        case .cantAnswer:
+            next.above = nil
+        case .reply:
             break
+        case .notMatched:
+            next.above = nil
         }
         return (turn, next, learned: nil)
     }

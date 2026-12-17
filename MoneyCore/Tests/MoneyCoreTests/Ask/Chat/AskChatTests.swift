@@ -86,10 +86,14 @@ import Foundation
         #expect(t1 == .notMatched(again: false))
         #expect(t1.message == "I couldn't match that one. Could you put it another way?")
         #expect(s1.missesInARow == 1 && s1.open == nil && s1.pending == nil)
-        let (t2, s2, _) = await chat.reply(to: .somethingElse, state: s1)
-        #expect(t2 == .notMatched(again: true))
-        #expect(t2.message == "I still couldn't match that. You can pick a question from the topics below.")
-        #expect(s2.missesInARow == 2)
+        // New words get guesses again; Something else on those is the second miss in a row.
+        let (g2, s2, _) = await chat.reply(to: Self.words("greenleaf lately"), state: s1)
+        #expect(Self.guessKinds(g2) != nil)
+        #expect(s2.missesInARow == 1)
+        let (t3, s3, _) = await chat.reply(to: .somethingElse, state: s2)
+        #expect(t3 == .notMatched(again: true))
+        #expect(t3.message == "I still couldn't match that. You can pick a question from the topics below.")
+        #expect(s3.missesInARow == 2)
     }
 
     @Test func answerResetsMisses() async throws {
@@ -264,17 +268,88 @@ import Foundation
 
     @Test func inputsWithNothingOpenAreNotMatched() async throws {
         let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.95)])
-        for input in [ChatInput.pick(0), .yes, .no] {
+        for input in [ChatInput.pick(0), .yes, .no, .somethingElse] {
             let (turn, state, learned) = await chat.reply(to: input, state: ChatState())
             #expect(turn == .notMatched(again: false))
             #expect(state.missesInARow == 0 && learned == nil)
         }
     }
 
-    @Test func somethingElseWithNothingOpenStillCountsAsAMiss() async throws {
+    // MARK: Fix round 1
+
+    static let lookAhead = "when did i last pay my card"
+
+    @Test func generalDeclineGetsGuesses() async throws {
+        let chat = try await Self.chat([KindGuess(id: "none", confidence: 0.5), KindGuess(id: "spendOn", confidence: 0.3)])
+        let (turn, _, _) = await chat.reply(to: Self.words(Self.spend), state: ChatState())
+        #expect(Self.guessKinds(turn) == ["spendOn"])
+    }
+
+    @Test func lookAheadDeclineGetsNoGuesses() async throws {
+        let chat = try await Self.chat([KindGuess(id: "cardPayment", confidence: 0.95), KindGuess(id: "spendTotal", confidence: 0.5)])
+        let (turn, _, _) = await chat.reply(to: Self.words(Self.lookAhead), state: ChatState())
+        guard case .cantAnswer(let lead, _) = turn else { Issue.record("not a decline: \(turn)"); return }
+        #expect(lead == "I can only tell what's coming up, not what's already happened.")
+        #expect(lead != TypedAsk.generalDecline)
+    }
+
+    /// A confirm open: S answered, then "last month".
+    static func confirmOpen() async throws -> (AskChat, ChatState) {
+        let first = try await chat([KindGuess(id: "spendOn", confidence: 0.95)])
+        let above = await stateAbove(first)
+        let chat = try await chat([KindGuess(id: "none", confidence: 0.9)])
+        let (_, open, _) = await chat.reply(to: words("last month"), state: above)
+        return (chat, open)
+    }
+
+    @Test func typedYesAnswersTheCheck() async throws {
+        let (chat, open) = try await Self.confirmOpen()
+        for yes in ["yes", "yeah", "yep", "sure", "ok", "okay", "y", ChatTurn.confirmYes.lowercased()] {
+            let (turn, state, _) = await chat.reply(to: .words(yes, normalized: yes), state: open)
+            guard case .answer(let k, let r, _) = turn else { Issue.record("\(yes) gave \(turn)"); return }
+            #expect(k.id == "spendOn" && state.above?.reading == r)
+        }
+    }
+
+    @Test func typedNoAsksAsNew() async throws {
+        let (chat, open) = try await Self.confirmOpen()
+        for no in ["no", "nope", "n", "new question", ChatTurn.confirmNo.lowercased()] {
+            let (turn, state, _) = await chat.reply(to: .words(no, normalized: no), state: open)
+            guard case .cantAnswer(let lead, _) = turn else { Issue.record("\(no) gave \(turn)"); return }
+            #expect(lead == TypedAsk.generalDecline)
+            #expect(state.open == nil)
+        }
+        #expect(ChatTurn.confirmYes == "Yes" && ChatTurn.confirmNo == "No, a new question")
+    }
+
+    @Test func followUpBeforeTheDataDeclines() async throws {
         let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.95)])
-        let (t, s, _) = await chat.reply(to: .somethingElse, state: ChatState())
-        #expect(t == .notMatched(again: false) && s.missesInARow == 1)
+        let above = await Self.stateAbove(chat)
+        let (turn, state, _) = await chat.reply(to: Self.words("and in 2019"), state: above)
+        guard case .cantAnswer(let lead, let suggested) = turn else { Issue.record("not a decline: \(turn)"); return }
+        #expect(lead.hasPrefix("Your data starts"))
+        #expect(!suggested.isEmpty)
+        #expect(state.above == nil)
+    }
+
+    @Test func confirmCopyReadsPlainly() async throws {
+        let (_, open) = try await Self.confirmOpen()
+        guard case .confirmFollowUp(_, _, _, let q)? = open.open else { Issue.record("no check"); return }
+        #expect(q == "Same question for November?")
+    }
+
+    @Test func noFollowUpAfterGuesses() async throws {
+        let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.95)])
+        let above = await Self.stateAbove(chat)
+        let unsure = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.4), KindGuess(id: "spendTotal", confidence: 0.3)])
+        let (g, s1, _) = await unsure.reply(to: Self.words("greenleaf lately"), state: above)
+        #expect(Self.guessKinds(g) != nil)
+        #expect(s1.above == nil)
+        let (_, s2, _) = await unsure.reply(to: .somethingElse, state: s1)
+        #expect(s2.above == nil)
+        let (turn, _, _) = await unsure.reply(to: Self.words("and last month"), state: s2)
+        if case .answer = turn { Issue.record("read as a follow-up") }
+        if case .confirmFollowUp = turn { Issue.record("read as a follow-up") }
     }
 
     @Test func outOfRangePickIsSomethingElse() async throws {

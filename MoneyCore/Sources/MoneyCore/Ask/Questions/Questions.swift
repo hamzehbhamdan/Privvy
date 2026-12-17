@@ -392,7 +392,7 @@ public struct Questions: Sendable {
     /// What to say when a question can't be answered: the sentence, with a few questions that can be.
     func decline(_ type: QuestionKind?) -> String {
         let parts = declineParts(type)
-        return Self.declineText(lead: "I can't answer that yet.", suggested: parts)
+        return Self.declineText(lead: TypedAsk.generalDecline, suggested: parts)
     }
 
     /// The questions a decline offers, in the order it lists them.

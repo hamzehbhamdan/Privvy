@@ -19,6 +19,10 @@ public enum ChatTurn: Sendable, Equatable {
     /// Nothing matched. `again` is true when the one before didn't match either.
     case notMatched(again: Bool)
 
+    /// The button labels for a follow-up check; typed, they mean the same.
+    public static let confirmYes = "Yes"
+    public static let confirmNo = "No, a new question"
+
     /// Code's words for this turn.
     public var message: String {
         switch self {

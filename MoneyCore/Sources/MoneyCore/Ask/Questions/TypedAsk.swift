@@ -76,6 +76,9 @@ public enum TypedOutcome: Sendable, Equatable {
 /// adjusts the pick, declines what it can't know, reads the details (Apple fills a missing one), answers, and Apple
 /// checks the description (or the classifier's confidence decides).
 public struct TypedAsk: Sendable {
+    /// The lead of the general decline: no kind could be picked, or a detail was missing. Specific declines have their own.
+    public static let generalDecline = "I can't answer that yet."
+
     public let questions: Questions
     let model: any QuestionModel
     let classifier: (any KindClassifier)?
@@ -132,7 +135,7 @@ public struct TypedAsk: Sendable {
         var guess: KindGuess?
         if mode != .apple { guess = await classifier?.kinds(of: text).first }
         guard let id = mode.asksApple ? appleID : guess?.id, let picked = QuestionKind.named(id) else {
-            return qs.declined("I can't answer that yet.", nil)
+            return qs.declined(Self.generalDecline, nil)
         }
         // The classifier was trained on the authors' types, details included, so its pick stands;
         // `fitted` only moves Apple's picks. A detail code can't read still ends in "did you mean".
@@ -143,7 +146,7 @@ public struct TypedAsk: Sendable {
         case .declined(let lead): return qs.declined(lead, kind)
         case .missing(let r):
             // Without Apple, a detail code can't read is a blank in the offered sentence, to tap from the person's list.
-            return mode.asksApple ? qs.declined("I can't answer that yet.", kind) : .didYouMean(kind, r)
+            return mode.asksApple ? qs.declined(Self.generalDecline, kind) : .didYouMean(kind, r)
         case .answer(let r, let a): (reading, answer, back) = (r, a, nil)
         case .askBack(let b, let r, let a): (reading, answer, back) = (r, a, b)
         }
@@ -198,7 +201,7 @@ public struct TypedAsk: Sendable {
         // Kinds that only look ahead, asked about the past ("when did I last pay my card"): not something they show.
         if ["upcoming", "cardPayment", "nextPaycheck"].contains(kind.id),
            qs.k.has(nq, "did i", "did my", "have i paid", "i paid", "last paid", "last pay", "last time") {
-            return .declined("I can't answer that yet.")
+            return .declined("I can only tell what's coming up, not what's already happened.")
         }
         let model = self.model
         let fill: @Sendable (String, [String]) async -> String? = { about, options in
@@ -212,7 +215,7 @@ public struct TypedAsk: Sendable {
         guard missing.isEmpty else { return .missing(reading) }
         // No answer for a reason the person can fix (no paycheck found yet): say that reason.
         guard let answer = await qs.answer(kind, reading) else {
-            return .declined(qs.unansweredLine(kind) ?? "I can't answer that yet.")
+            return .declined(qs.unansweredLine(kind) ?? Self.generalDecline)
         }
         if let back = await qs.askBack(kind, reading, nq) { return .askBack(back, reading, answer) }
         return .answer(reading, answer)
