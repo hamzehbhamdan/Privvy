@@ -209,12 +209,13 @@ extension Questions {
                 return "\(b.merchant) \(money(k.monthly(b)))" + (notes.isEmpty ? "" : " (\(notes.joined(separator: ", ")))")
             }.joined(separator: ", ")
             guard !rare.isEmpty else {
-                let t = "You have \(subs.count) subscriptions, \(money(k.subsMonthly)) a month (\(money(k.subsMonthly * 12)) a year): " + list + "."
+                let t = (d.asksSaving ? "Cancelling all of them would save \(money(k.subsMonthly * 12)) a year. " : "")
+                    + "You have \(subs.count) subscriptions, \(money(k.subsMonthly)) a month (\(money(k.subsMonthly * 12)) a year): " + list + "."
                 return done("Your subscriptions and what they cost", t, [k.subsMonthly, k.subsMonthly * 12] + subs.map(k.monthly))
             }
             let monthly = often.reduce(Cents(0)) { $0 + k.monthly($1) }
             let yearly = monthly * 12 + rare.reduce(Cents(0)) { $0 + k.yearly($1) }
-            var t = "You have \(subs.count) subscriptions."
+            var t = (d.asksSaving ? "Cancelling all of them would save \(money(yearly)) a year. " : "") + "You have \(subs.count) subscriptions."
             if !often.isEmpty { t += " Paid monthly, \(money(monthly)) a month: " + list + "." }
             t += " Paid less often: " + rare.map { "\($0.merchant) \(money($0.typicalCents)) \(k.perCycle($0))" + next($0) }.joined(separator: ", ") + "."
             t += " In all \(money(yearly)) a year."
@@ -224,7 +225,8 @@ extension Questions {
         case "recurringOne":
             let b = d.streams[0]
             let m = k.monthly(b)
-            var t = "\(b.merchant) is \(money(b.typicalCents))" + (m != b.typicalCents ? ", about \(money(m)) a month" : " a month") + ", \(money(m * 12)) a year"
+            var t = (d.asksSaving ? "Dropping \(b.merchant) would save about \(money(m * 12)) a year. " : "")
+                + "\(b.merchant) is \(money(b.typicalCents))" + (m != b.typicalCents ? ", about \(money(m)) a month" : " a month") + ", \(money(m * 12)) a year"
             if let next = b.nextDay { t += "; the next one is due \(k.day(next))" }
             return done("What \(b.merchant) costs a month and a year, and when it's next due", t + ".", [b.typicalCents, m, m * 12])
 
@@ -242,7 +244,8 @@ extension Questions {
             if d.together {
                 let both = k.monthly(two[0]) + k.monthly(two[1])
                 figs += [both, both * 12]
-                return done("\(two[0].merchant) and \(two[1].merchant) together", t + " Together \(money(both)) a month, \(money(both * 12)) a year.", figs)
+                let lead = d.asksSaving ? "Dropping both would save about \(money(both * 12)) a year. " : ""
+                return done("\(two[0].merchant) and \(two[1].merchant) together", lead + t + " Together \(money(both)) a month, \(money(both * 12)) a year.", figs)
             }
             return done("\(two[0].merchant) and \(two[1].merchant) side by side", t, figs)
 

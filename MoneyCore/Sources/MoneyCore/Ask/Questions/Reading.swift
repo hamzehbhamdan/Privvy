@@ -55,6 +55,12 @@ public struct Reading: Sendable, Hashable {
     /// payFrom: a card's payment due rather than its whole balance. A card named is paid by its payment due unless the
     /// words say its balance ("pay off", "in full", "the whole balance").
     public var cardPaymentsOnly = false
+    /// incomeIn: the interest that came in is asked about ("how much interest did my savings earn"), and the accounts
+    /// named for it, by name (none: across accounts).
+    public var interestOnly = false
+    public var interestAccounts: [String] = []
+    /// recurringOne, recurringCompare, subscriptions, spendAverage: what dropping it would save is asked ("if I cancel …").
+    public var asksSaving = false
     /// bigPurchases: the biggest purchases asked for, with no amount ("my biggest purchase this month").
     public var biggest = false
     /// topStores: how many places to list (nil: 5).

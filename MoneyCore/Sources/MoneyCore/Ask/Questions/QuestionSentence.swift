@@ -113,6 +113,15 @@ extension Questions {
             return rankedMonths(r).current ? "Rank my months by spending {period}, {soFar}" : "Rank my months by spending {period}"
         case "budgetLeft" where r.amount != nil: return "How much is left in my budget this month after spending {amount}?"
         case "bigPurchases" where r.amount == nil && r.biggest: return "What were my biggest purchases {period}?"
+        // What dropping something would save, or what two come to together: the sentence says so, as the answer does.
+        case "recurringOne" where r.asksSaving: return "What would dropping my {stream} save a year?"
+        case "recurringCompare" where r.together && r.asksSaving: return "What would dropping my {stream} and my {stream2} save a year?"
+        case "recurringCompare" where r.together: return "What do my {stream} and my {stream2} come to together?"
+        case "subscriptions" where r.asksSaving: return "What would cancelling all my subscriptions save a year?"
+        case "spendAverage" where r.asksSaving && !r.things.isEmpty: return "What would I save by no longer spending {thing}, {overMonths}?"
+        case "incomeIn" where r.interestOnly:
+            return r.interestAccounts.isEmpty ? "How much interest came in {period}?"
+                : "How much interest came into " + r.interestAccounts.joined(separator: " and ") + " {period}?"
         default: return Self.templates[kind.id] ?? kind.suggestion
         }
     }

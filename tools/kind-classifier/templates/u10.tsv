@@ -1,0 +1,147 @@
+# u10: interest an account earned, and what dropping something saves (Dec 17).
+# incomeIn
+incomeIn	how much interest did my savings earn {period}
+incomeIn	What did {account} pay me in interest {period}?
+incomeIn	interest earned {period}
+incomeIn	How much interest have I made since {month}?
+incomeIn	I've had money sitting in {account} for a while now. How much interest has it actually paid me {period}?
+incomeIn	total interest paid to me over {span}
+incomeIn	Could you tell me how much interest came in {period}, please?
+incomeIn	did i get any interest {period}
+incomeIn	how much has my savings account earned in interest so far
+incomeIn	Interest from {account} in {month}?
+incomeIn	What does the interest on my savings come to {period}?
+incomeIn	Has {account} paid out any interest since {month}?
+incomeIn	how much interest income did i have over {span}
+incomeIn	My high-yield account is supposed to pay monthly. How much interest has actually landed {period}?
+incomeIn	sum of interest credited to my accounts {period}
+incomeIn	how much did i earn in interest {period}
+incomeIn	Show me the interest my savings paid me in {month}.
+incomeIn	What did I make off interest over {span}?
+incomeIn	how much free money did the bank give me in interest {period} lol
+incomeIn	Interest payments received since {month}, all accounts.
+incomeIn	I'm doing my taxes and need to know how much interest I earned {period}.
+incomeIn	how much interest hit my account {period}
+incomeIn	What has my savings earned me so far?
+incomeIn	interest {account} {period}
+incomeIn	How much have I been paid in interest across all my accounts over {span}?
+incomeIn	Did my savings make me anything {period}?
+incomeIn	Quick one: total interest from {account} since {month}?
+incomeIn	how much interest have i gotten from savings so far
+incomeIn	Can you add up the interest deposits {period}?
+incomeIn	What did my money earn sitting in savings in {month}?
+incomeIn	interest earned on {account} over {span}
+incomeIn	I moved my emergency fund into {account} in {month}. How much interest has it paid since then?
+incomeIn	how much did my savings grow from interest alone {period}
+incomeIn	Has any interest come in {period}?
+incomeIn	how much was the interest payment from {account} {period}
+incomeIn	What's my interest income {period}?
+incomeIn	tell me what my savings account has paid me in interest since {month}
+incomeIn	How much interest did I collect over {span}?
+incomeIn	so how much has {account} actually paid in interest {period}
+incomeIn	I'm curious whether keeping cash in savings is paying off. What did it earn in interest {period}?
+# recurringOne
+recurringOne	how much would i save if i cancelled {bill}
+recurringOne	If I got rid of {bill}, what would that save me a year?
+recurringOne	What do I save per month by dropping {bill}?
+recurringOne	thinking of cancelling {bill}. how much is that saving me
+recurringOne	How much money would I keep each year without {bill}?
+recurringOne	I barely use {bill} anymore. What would cancelling it free up?
+recurringOne	savings from stopping {bill}?
+recurringOne	what does cutting {bill} save annually
+recurringOne	If I stop paying for {bill}, how much do I get back each month?
+recurringOne	Would cancelling {bill} save much?
+recurringOne	How much would ditching {bill} save me in a year?
+recurringOne	Could you tell me what I'd save over a year if I unsubscribed from {bill}?
+recurringOne	cancel {bill} how much saved per year
+recurringOne	ditching {bill}, whats that worth per month
+recurringOne	My partner thinks we should drop {bill}. How much would we actually save?
+recurringOne	how much would i stop spending if i killed {bill}
+recurringOne	What's the yearly savings if {bill} goes?
+recurringOne	If I paused {bill} for a year, how much would that save?
+recurringOne	how much am i saving if i end {bill}
+recurringOne	Let's say I cancel {bill} today. What does that save me monthly?
+# recurringCompare
+recurringCompare	how much would i save if i cancelled {bill} and {bill2}
+recurringCompare	If I dropped both {bill} and {bill2}, what would that save me a year?
+recurringCompare	What would cutting {bill} and {bill2} together save each month?
+recurringCompare	getting rid of {bill} plus {bill2}, how much is that
+recurringCompare	Which saves me more to cancel, {bill} or {bill2}?
+recurringCompare	I'm thinking of dropping {bill} and {bill2}. How much would that add up to in savings?
+recurringCompare	combined savings from cancelling {bill} and {bill2}
+recurringCompare	If I stop {bill} and {bill2}, how much do I get back per year?
+recurringCompare	would i save more cutting {bill} or {bill2}
+recurringCompare	How much would I keep each month without {bill} and {bill2}?
+recurringCompare	Cancelling {bill} and {bill2}: what's the yearly total I'd save?
+recurringCompare	Could you work out what I'd save by ending both {bill} and {bill2}?
+# subscriptions
+subscriptions	how much would i save if i cancelled all my subscriptions
+subscriptions	If I dropped every subscription I have, what would I save a year?
+subscriptions	What would cutting all my subscriptions save me monthly?
+subscriptions	i want to go subscription free. how much would that save
+subscriptions	total savings if i cancel every subscription
+subscriptions	How much money would I free up by getting rid of all my subscriptions?
+subscriptions	Suppose I unsubscribed from everything. What does that come to per year?
+subscriptions	what do i save per month if all my subscriptions go
+subscriptions	I'm doing a no-subscriptions challenge. How much would I save over a year?
+subscriptions	Could you tell me how much I'd keep each year with zero subscriptions?
+# spendAverage
+spendAverage	how much would i save if i stopped going to {store}
+spendAverage	If I quit {store}, what would I save a month?
+spendAverage	What would I save in a year by cutting out {category}?
+spendAverage	thinking about giving up {category} completely. how much would that save
+spendAverage	How much money would I keep each month if I never went to {store} again?
+spendAverage	If I stopped spending on {category}, how much would that save me a year?
+spendAverage	savings from skipping {store} every month?
+spendAverage	What does quitting {store} save me annually?
+spendAverage	I keep going to {store} way too often. How much would I save if I stopped?
+spendAverage	how much would cutting {category} out of my life save per month
+spendAverage	If I gave up {store} for good, what's that worth a year?
+spendAverage	Could you tell me what I'd save monthly by not buying {category} anymore?
+spendAverage	no more {store}. how much saved per year
+spendAverage	How much would I save if I cut out {category} entirely for a year?
+spendAverage	What would dropping {category} save me each month?
+spendAverage	I want to cut {category} from my spending. What would that save a year?
+spendAverage	how much do i save if i stop shopping at {store}
+spendAverage	Swearing off {store}: how much money does that put back in my pocket each month?
+# none
+none	what's the interest rate on {account}
+none	What APR am I paying on my credit card?
+none	what rate does my savings account pay
+none	Is my savings APY any good?
+none	whats the apr on {account}
+none	What percentage does {account} pay in interest a year?
+none	What's the interest rate on my car loan?
+none	how much interest will i earn over the next {n} months if i keep {amount} in savings
+none	How much interest would I make if I moved {amount} into a high-yield savings account?
+none	What will my savings earn in interest if I leave everything where it is?
+none	If I put {amount} in a CD for {n} months, how much interest would I get?
+none	how much more interest would i earn at another bank
+none	Projected interest on {account} over the next {n} months?
+none	What would {amount} earn in a year in a money market account?
+none	how much interest am i going to make from here on
+none	how much interest did my credit card charge me {period}
+none	What have I paid in interest on my cards {period}?
+none	how much interest am i paying on my student loans
+none	Interest charges on {account} in {month}?
+none	How much did carrying a balance cost me in interest over {span}?
+none	what's my mortgage interest {period}
+none	which subscriptions should i cancel
+none	What should I cut back on to save more?
+none	how can i save more money each month
+none	Which of my bills could I get rid of?
+none	Any tips for spending less on {category}?
+none	What's the easiest thing to cut from my budget?
+none	should i cancel {bill}
+none	What expenses should I cut first?
+none	I need to save {amount} by {month}. What should I give up?
+none	how much would i save if i switched to a cheaper phone plan
+none	What would I save by downgrading {bill} to the basic plan?
+none	If I switched internet providers, how much would I save?
+none	how much would i save by going to the family plan on {bill}
+none	If I bought my groceries somewhere cheaper than {store}, how much would I save?
+none	How much could I save by refinancing my car loan?
+none	what would i save if i negotiated {bill} down
+none	If {bill} lowered its price, how much would I save a year?
+none	how much would i save buying generic instead of name brand
+none	Switching {bill} to annual billing, how much does that save?

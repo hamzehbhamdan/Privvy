@@ -566,5 +566,5 @@ none	add {category} to my budget
 none	median spending of people like me
 none	send {amount} to {store}
 none	set a savings goal
-none	interest I will earn on savings this year
+incomeIn	interest I will earn on savings this year
 none	average daily spending

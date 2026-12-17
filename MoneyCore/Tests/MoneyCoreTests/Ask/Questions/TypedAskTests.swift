@@ -34,6 +34,15 @@ struct FakeModel: QuestionModel {
                 didYouMean += 1
                 continue
             }
+            // Changed Dec 17 (the owner: interest an account earned is answerable): interest asked about alone is answered
+            // with the interest, not all income.
+            if g.id == "n-outside-02" {
+                guard case .answered(let k, _, let a) = outcome else { Issue.record("\(g.id): \(outcome)"); continue }
+                #expect(k.id == "incomeIn", "\(g.id) kind")
+                #expect(a.text == "$72.12 of interest came in this year, across your accounts.", "\(g.id) answer")
+                answered += 1
+                continue
+            }
             if g.id == "n-budget-20" {
                 #expect(Self.declineText(outcome) == nil, "\(g.id) declined: \(outcome)")
                 guard case .didYouMean = outcome else { Issue.record("\(g.id): \(outcome)"); continue }

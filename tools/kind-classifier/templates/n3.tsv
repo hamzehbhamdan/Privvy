@@ -41,7 +41,7 @@ none	total spent on {category} over the last {n} years
 none	How much has my income grown over the past five years?
 none	What was my net worth {n} years ago?
 none	How much have I spent in total since I opened my checking account?
-none	How much interest has {account} paid me since I opened it?
+incomeIn	How much interest has {account} paid me since I opened it?
 none	What will I owe on my cards next month?
 none	What would be left in checking after paying {bill} next month?
 none	How much will I spend on {category} for the rest of the year?

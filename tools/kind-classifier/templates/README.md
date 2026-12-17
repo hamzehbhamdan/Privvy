@@ -1,6 +1,6 @@
 # Templates for the type classifier
 
-Thirty-six authors (`t1` to `t20`, `h1`, `h2`, `n1` to `n5`, `u1` to `u9`): fresh Claude helpers, which the owner cleared on Dec 15. Each was told to read only its
+Thirty-seven authors (`t1` to `t20`, `h1`, `h2`, `n1` to `n5`, `u1` to `u10`): fresh Claude helpers, which the owner cleared on Dec 15. Each was told to read only its
 brief and a list of the 36 types (each type's description and one example sentence, the app's own), and never any
 other file: no question set, result, report or another author's files. They were separate from the helpers who wrote
 the blind set.
@@ -64,3 +64,9 @@ the blind set.
 - Dec 17: three templates that asked a 401k's balance were "none" (n4 "what's in my 401k", n5 "401k balance" and "hw
   much is my 401k rn"), as if the app didn't track a 401k. It does (an investment account), so they are `balance`
   now; with no such account, code finds none and the type isn't shown. v10 was trained before this change.
+- `u10.tsv` (Dec 17, after the owner decided that interest an account earned, and what dropping a bill, subscription
+  or store would save, count as answerable even when the answer is close rather than exact): 40 `incomeIn` (interest
+  earned), 60 what dropping something saves (`recurringOne`, `recurringCompare`, `subscriptions`, `spendAverage`), 40
+  close-but-"none" (rates, future interest, card interest, what to cut, a cheaper plan). Brief: `briefs/BRIEF-u10.md`.
+  With it, four older "none" templates about interest already earned are `incomeIn` now (n1 two, n3 one, t18 one);
+  interest rates, interest to come and interest charged stay "none".

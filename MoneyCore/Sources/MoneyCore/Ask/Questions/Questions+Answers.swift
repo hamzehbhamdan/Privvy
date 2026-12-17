@@ -273,8 +273,13 @@ extension Questions {
             let avg = per.reduce(Cents(0)) { $0 + $1.1 } / Cents(per.count)
             let lo = per.min { $0.1 < $1.1 }!, hi = per.max { $0.1 < $1.1 }!
             let on = t0.map { " " + k.onThing($0) } ?? ""
-            let t = "You spend about \(money(avg)) a month\(on), averaged over the last \(months.count) full months (\(k.monthName(months[0])) to \(k.monthName(months.last!)))."
+            var t = "You spend about \(money(avg)) a month\(on), averaged over the last \(months.count) full months (\(k.monthName(months[0])) to \(k.monthName(months.last!)))."
                 + " The lowest was \(k.monthName(lo.0)) at \(money(lo.1)) and the highest \(k.monthName(hi.0)) at \(money(hi.1))."
+            // "If I stopped going to …, how much would I save": the average, a month and a year, said as a guide.
+            if d.asksSaving, t0 != nil {
+                t = "Going by your average, stopping would save about \(money(avg)) a month, \(money(avg * 12)) a year. " + t
+                return done("What stopping spending\(on) would save, from its monthly average", t, [avg, avg * 12] + per.map(\.1))
+            }
             return done("Average monthly spending\(on) over the last \(months.count) full months", t, [avg] + per.map(\.1))
 
         case "monthCompare":
@@ -376,6 +381,24 @@ extension Questions {
 
         case "incomeIn":
             let p = d.period ?? Period(range: k.monthRange(today.monthKey.previous), words: "last month")
+            // Interest asked about: the interest, and the share paid into the accounts named when it can be told apart.
+            if d.interestOnly {
+                var tq = TransactionQuery(categoryIDs: [.interest], period: .between(p.range), direction: .income)
+                let all = TransactionFilter(query: tq).run(ins, today: today).incomeCents
+                var t = "\(money(all)) of interest came in \(p.words)"
+                var figs = [all]
+                let ids = k.visibleAccounts.filter { d.interestAccounts.contains($0.name) }.map(\.id)
+                if !ids.isEmpty, all > 0 {
+                    tq.accountIDs = ids
+                    let into = TransactionFilter(query: tq).run(ins, today: today).incomeCents
+                    if into == all { t += ", all of it into " + k.andList(d.interestAccounts) }
+                    else { t += ": \(money(into)) into " + k.andList(d.interestAccounts) + " and \(money(all - into)) into your other accounts" }
+                    figs.append(into)
+                } else if all > 0 {
+                    t += ", across your accounts"
+                }
+                return done("Interest that came in \(p.words)", t + ".", figs)
+            }
             let f = s.cashFlow(range: p.range)
             let types = s.income(range: p.range).filter { $0.cents > 0 }
             var t = "\(money(f.income)) came in \(p.words)"

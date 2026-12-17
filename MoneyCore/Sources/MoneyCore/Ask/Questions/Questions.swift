@@ -124,12 +124,34 @@ public struct Questions: Sendable {
 
     /// The words the prototype's answers read for themselves, now read here: months to average, the cards named,
     /// "together", a card's payments, a default period, and the lines said before an answer.
+    /// What dropping something would save is asked ("if I cancel …, how much would I save"); a savings account isn't.
+    private func asksSaving(_ q: String) -> Bool {
+        k.has(q, " save", "saving", "cancel", " drop", "stopped", "stop ", "quit", "cut out", "get rid", "got rid")
+            && !k.has(q, "savings account", "my savings")
+    }
+
     private func readWhatTheAnswersUse(_ q: String, _ kind: QuestionKind, into r: inout Reading) {
         switch kind.id {
-        case "spendAverage", "incomeAverage": r.overMonths = averageMonths(q)
+        case "spendAverage", "incomeAverage":
+            r.overMonths = averageMonths(q)
+            r.asksSaving = kind.id == "spendAverage" && asksSaving(q)
         case "cashFlow": r.overMonths = k.monthsSpan(q)
         case "cardPayment": r.cards = k.accountsNamed(q).filter { $0.kind == .credit }.map(\.name)
-        case "recurringCompare": r.together = k.has(q, "together", "combined", "both", "total", "in all", "save", "cancel", " cut ", "drop")
+        case "recurringCompare":
+            r.together = k.has(q, "together", "combined", "both", "total", "in all", "save", "cancel", " cut ", "drop")
+            r.asksSaving = asksSaving(q)
+        case "recurringOne", "subscriptions": r.asksSaving = asksSaving(q)
+        case "incomeIn":
+            // Interest alone: not pay and interest together ("everything from pay or interest").
+            r.interestOnly = k.has(q, "interest") && !k.has(q, " pay ", " pay,", "salary", "paycheck", "wage", "everything", "all my income")
+            if r.interestOnly {
+                // An account named ("Rainy Day Savings"), or "my savings": the savings accounts.
+                var named = k.accountsNamed(q).filter { $0.kind == .depository || $0.kind == .investment }
+                if named.isEmpty, k.has(q, "saving") {
+                    named = k.visibleAccounts.filter { $0.kind == .depository && ($0.subtype == "savings" || $0.name.lowercased().contains("saving")) }
+                }
+                r.interestAccounts = named.map(\.name)
+            }
         // "My biggest purchase this month", "the most expensive thing I bought": not "my biggest monthly spend" (a month).
         case "bigPurchases":
             r.biggest = k.lower(q).range(of: #"\b(biggest|largest|most expensive|priciest)\s+((single|one)\s+)?(thing|purchase|buy|item|charge|transaction)s?\b"#,

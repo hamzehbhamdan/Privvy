@@ -128,8 +128,8 @@ none	What did my business spend on supplies {period}?
 none	What's the average person's {category} spending?
 none	how much did my kids spend {period}
 none	How many miles do I have on my {account} card?
-none	How much interest did my {account} earn {period}?
-none	interest earned on {account} {span}
+incomeIn	How much interest did my {account} earn {period}?
+incomeIn	interest earned on {account} {span}
 none	How much did I pay in fees {period}?
 none	overdraft fees this year
 none	How much did I get back in refunds {period}?

@@ -58,11 +58,34 @@ import Foundation
             #expect(want != nil, "\(item.id) has an answer")
             var rebuilt = try #require(await qs.defaultReading(item.kind), "\(item.id): no default reading")
             for b in Self.blanks(qs, item.kind, item.reading) { rebuilt = qs.setting(rebuilt, b.slot, to: b.value, in: item.kind) }
+            // What the sentence's own words say rather than a blank ("How much interest came in…", "What would dropping
+            // … save"): the app keeps it when a blank changes, so it's carried over here too.
+            rebuilt.interestOnly = item.reading.interestOnly
+            rebuilt.interestAccounts = item.reading.interestAccounts
+            rebuilt.asksSaving = item.reading.asksSaving
+            rebuilt.biggest = item.reading.biggest
+            if item.kind.id == "recurringCompare" { rebuilt.together = item.reading.together }
             let got = await qs.answer(item.kind, rebuilt)?.text
             #expect(got == want, "\(item.id) \(item.kind.id): \(qs.sentence(item.kind, item.reading))")
             checked += 1
         }
         #expect(checked >= 400, "checked \(checked)")
+    }
+
+    /// A reading's words that aren't blanks show in its sentence.
+    @Test func sentenceSaysWhatItsWordsAsk() async throws {
+        let qs = try await Self.questionsWithLists()
+        for (q, kind, word) in [("how much interest did my savings earn this year", "incomeIn", "interest"),
+                                ("if I cancel Streamflix how much would I save", "recurringOne", "save"),
+                                ("if I stopped going to DashDine how much would I save a year", "spendAverage", "save"),
+                                ("if I cancel Streamflix and TuneBox what would I save", "recurringCompare", "save"),
+                                ("what's the biggest thing I bought this month", "bigPurchases", "biggest")] {
+            let k = try #require(QuestionKind.named(kind))
+            let r = await qs.read(q, for: k, fill: nil)
+            let text = SentencePart.plain(qs.sentence(k, r))
+            #expect(text.lowercased().contains(word), "\(q): \(text)")
+            #expect(await qs.answer(k, r) != nil, "\(q) has an answer")
+        }
     }
 
     @Test func everyBlankListHoldsItsValue() async throws {
