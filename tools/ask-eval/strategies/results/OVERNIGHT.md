@@ -40,7 +40,8 @@ comparison of one category, a savings goal, a future month, a list of every tran
 Apple's answer check says "yes" to all of them. By writer, the persona writers (h) are much harder than the
 type-balanced ones (g): d5h1 73% shown at 92.9%, d5h2 93% at 87.5%, against 94-99% at 98% for g.
 
-More that didn't help: another letter-piece model on fresh fills (seed 2), alone or bagged with c8 or v8
+More that didn't help: two more letter-piece models on fresh fills (seeds 2 and 3; they were generated after u5.tsv
+landed, so they're on v9's templates), alone or bagged with c8 or v8
 (every mix under layered + gate ends at the same 9 wrong on dev: the classifier mix has topped out); an "unused time"
 gate (a time named that the shown type records no detail for): several types use a time without recording it, so it
 stops 32 right answers for 3 wrong. The 9 that survive every mix: 5 questions the app can't answer (a whole past year,

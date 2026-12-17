@@ -20,12 +20,14 @@ from overnight import (Data, Ensemble, gated, jl, r_cut, r_layered, ranked, row,
 V8 = {'w8': 1, 'h8': 1, 'c8': 1}
 FINALISTS = {
     'PICK letter pieces (c8) alone, Apple layered 0.5/0.7, gate': ({'c8': 1}, 'layered', (0.5, 0.7, 'same'), True),
-    'letter-piece bag (c8 + seeds 2, 3), Apple layered 0.5/0.7, gate': ({'c8': 1, 'cs2': 1, 'cs3': 1}, 'layered',
+    'letter-piece bag (c8 + two on v9 templates, seeds 2, 3), Apple layered 0.5/0.7, gate': ({'c8': 1, 'cs2': 1, 'cs3': 1}, 'layered',
                                                                          (0.5, 0.7, 'same'), True),
     'v8, Apple layered 0.6/0.7, gate': (V8, 'layered', (0.6, 0.7, 'same'), True),
     'v8, Apple layered 0.5/0.95, gate (high precision)': (V8, 'layered', (0.5, 0.95, 'same'), True),
     'v8, cutoff 0.80, gate (no Apple)': (V8, 'cut', (0.8,), True),
     'v8, cutoff 0.80 (round 2 as is)': (V8, 'cut', (0.8,), False),
+    'v9 (u5 added), Apple layered 0.6/0.7, gate': ({'w9': 1, 'h9': 1, 'c9': 1}, 'layered', (0.6, 0.7, 'same'), True),
+    'v9 (u5 added), cutoff 0.80, gate (no Apple)': ({'w9': 1, 'h9': 1, 'c9': 1}, 'cut', (0.8,), True),
 }
 
 
