@@ -22,6 +22,12 @@ Claude Opus) label every question; a label stands as is when both agree. A dispu
 (high) and Claude Opus, each seeing the labels unnamed and in shuffled order (one labeler is GPT, so a named label
 could pull GPT's adjudicator). When the adjudicators agree the label is settled; when they don't, GPT's adjudicator's
 label is kept and marked `labelSettled: false`, and results are given on the settled questions and on all.
+
+blind6 (ASK_SET=6, Dec 16 night), changed before any blind6 label was merged or seen: the OpenAI key reached its spend
+limit after GPT-5.5 had labelled 14 of the 16 batches. Batches 15-16 (54 questions) get a second, independent Claude
+Opus labeler in GPT's place (its files sit in `openai/` and say so in `model`), and GPT's adjudicator is replaced by a
+second, independent Claude Opus adjudicator (`adjudicator/`, `model` says so). The rest of the rule is unchanged. If
+the key's limit is raised, GPT can label batches 15-16 and adjudicate again as a check.
 """
 import collections
 import json

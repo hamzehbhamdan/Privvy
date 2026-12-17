@@ -16,8 +16,17 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from overnight import (Data, Ensemble, gated, jl, r_cut, r_layered, ranked, row, score,  # noqa: E402
                        unused_thing)
 
-# name: (parts, rule, args, gate). Fixed from dev (OVERNIGHT.md) before any blind6 label existed.
-FINALISTS = {}
+# name: (parts, rule, args, gate). Fixed from dev (OVERNIGHT.md) before blind6 was scored; the first is the pick.
+V8 = {'w8': 1, 'h8': 1, 'c8': 1}
+FINALISTS = {
+    'PICK letter pieces (c8) alone, Apple layered 0.5/0.7, gate': ({'c8': 1}, 'layered', (0.5, 0.7, 'same'), True),
+    'letter-piece bag (c8 + seeds 2, 3), Apple layered 0.5/0.7, gate': ({'c8': 1, 'cs2': 1, 'cs3': 1}, 'layered',
+                                                                         (0.5, 0.7, 'same'), True),
+    'v8, Apple layered 0.6/0.7, gate': (V8, 'layered', (0.6, 0.7, 'same'), True),
+    'v8, Apple layered 0.5/0.95, gate (high precision)': (V8, 'layered', (0.5, 0.95, 'same'), True),
+    'v8, cutoff 0.80, gate (no Apple)': (V8, 'cut', (0.8,), True),
+    'v8, cutoff 0.80 (round 2 as is)': (V8, 'cut', (0.8,), False),
+}
 
 
 def build(data):

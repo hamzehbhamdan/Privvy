@@ -352,3 +352,17 @@ def gated(data, f, gate):
             return None, calls
         return k, calls
     return g
+
+
+def missing_pairs(data, ensembles, path, top=2, floor=0.2):
+    """(question, type) pairs some ensemble might show that have no Apple check yet, for `ask-eval checks`."""
+    need = set()
+    for e in ensembles:
+        for i in e.r:
+            for k, p in e.r[i][:top]:
+                if k != 'none' and p >= floor and data.showable(i, k) and (i, k) not in data.C:
+                    need.add((i, k))
+    with open(path, 'w') as fh:
+        for i, k in sorted(need):
+            fh.write(json.dumps({'id': i, 'kind': k}) + '\n')
+    return len(need)

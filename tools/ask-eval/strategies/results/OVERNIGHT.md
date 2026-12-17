@@ -39,3 +39,10 @@ Where the rest go wrong: mostly questions the app can't answer, read confidently
 comparison of one category, a savings goal, a future month, a list of every transaction, what a charge is for).
 Apple's answer check says "yes" to all of them. By writer, the persona writers (h) are much harder than the
 type-balanced ones (g): d5h1 73% shown at 92.9%, d5h2 93% at 87.5%, against 94-99% at 98% for g.
+
+More that didn't help: another letter-piece model on fresh fills (seed 2), alone or bagged with c8 or v8
+(every mix under layered + gate ends at the same 9 wrong on dev: the classifier mix has topped out); an "unused time"
+gate (a time named that the shown type records no detail for): several types use a time without recording it, so it
+stops 32 right answers for 3 wrong. The 9 that survive every mix: 5 questions the app can't answer (a whole past year,
+a month comparison by category, what a charge is for, a trip in a future month, every purchase listed), 2 close types
+(owed vs due, balances vs investments) and 2 misread details (a named year a ranking ignored, a three-way comparison).
