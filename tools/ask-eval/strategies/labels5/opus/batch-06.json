@@ -1,0 +1,523 @@
+{
+ "labels": [
+  {
+   "id": "x0786",
+   "kind": "payFrom",
+   "kindAlso": [],
+   "figures": [
+    "diff:bal.checking|sub:Skyline Fiber"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Everyday Checking after paying Skyline Fiber, $14,083.96."
+  },
+  {
+   "id": "x0052",
+   "kind": "balanceCompare",
+   "kindAlso": [],
+   "figures": [
+    "diff:bal.savings|bal.checking"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives yes, savings is $15,434.38 bigger than checking."
+  },
+  {
+   "id": "x0833",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no answer from the data: no type gives card APRs."
+  },
+  {
+   "id": "x0818",
+   "kind": "investments",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives VTI (Total Stock Market ETF) at 66% of investments (percentage not graded)."
+  },
+  {
+   "id": "x0101",
+   "kind": "afford",
+   "kindAlso": [],
+   "figures": [
+    "budget.free:this_month",
+    "bal.checking"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives what $1,000 leaves of the $787.72 free in December's budget and of $14,148.96 in checking."
+  },
+  {
+   "id": "x0091",
+   "kind": "billsTotal",
+   "kindAlso": [],
+   "figures": [
+    "recurring.monthly"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives bills and subscriptions together, $2,129.90 a month."
+  },
+  {
+   "id": "x0799",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no answer from the data: it has no credit score."
+  },
+  {
+   "id": "x0181",
+   "kind": "balanceCompare",
+   "kindAlso": [
+    "cardDebt"
+   ],
+   "figures": [
+    "acct:Granite Card",
+    "acct:Harbor Rewards"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Granite Card $892.85 against Harbor Rewards $1,904.95."
+  },
+  {
+   "id": "x0451",
+   "kind": "incomeAverage",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives no, pay is steady at about $6,258 a month."
+  },
+  {
+   "id": "x0656",
+   "kind": "payFrom",
+   "kindAlso": [],
+   "figures": [
+    "upcoming.item:Harbor Rewards:30",
+    "diff:bal.savings|upcoming.item:Harbor Rewards:30"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the Harbor Rewards payment ($1,351.30) and Rainy Day Savings after it ($28,232.04)."
+  },
+  {
+   "id": "x1119",
+   "kind": "cardPayment",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the minimum payments, Granite Card $25.00 and Harbor Rewards $27.02 (no key for a minimum)."
+  },
+  {
+   "id": "x0480",
+   "kind": "investments",
+   "kindAlso": [],
+   "figures": [
+    "invest.total"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives investments worth $66,486.51."
+  },
+  {
+   "id": "x0674",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no answer from the data: no type gives rent as a share of income."
+  },
+  {
+   "id": "x0397",
+   "kind": "afford",
+   "kindAlso": [],
+   "figures": [
+    "budget.free:this_month",
+    "bal.checking"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives what $1,200 leaves of the $787.72 free in December's budget and of $14,148.96 in checking."
+  },
+  {
+   "id": "x0251",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no answer from the data: no type splits spending by weekday."
+  },
+  {
+   "id": "x0448",
+   "kind": "incomeIn",
+   "kindAlso": [],
+   "figures": [
+    "incomeType:salary:2026-10"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives October salary alone."
+  },
+  {
+   "id": "x0683",
+   "kind": "spendTotal",
+   "kindAlso": [],
+   "figures": [
+    "total:2026-09"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives total September spending, $4,387.41."
+  },
+  {
+   "id": "x0215",
+   "kind": "recurringOne",
+   "kindAlso": [],
+   "figures": [
+    "x12:sub:Pulse Fitness"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Pulse Fitness at $468.00 a year, next due Jan 3, 2027 (date not graded)."
+  },
+  {
+   "id": "x0880",
+   "kind": "recurringOne",
+   "kindAlso": [],
+   "figures": [
+    "sub:Maple Court Apartments"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives rent of $1,850.00, next due Jan 1, 2027 (date not graded)."
+  },
+  {
+   "id": "x0054",
+   "kind": "balanceCompare",
+   "kindAlso": [],
+   "figures": [
+    "diff:bal.savings|bal.checking"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the gap: savings is $15,434.38 more than checking."
+  },
+  {
+   "id": "x0978",
+   "kind": "monthCompare",
+   "kindAlso": [],
+   "figures": [
+    "cat:transport:2026-07",
+    "cat:transport:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Auto & transport $220.90 in July against $93.09 in November."
+  },
+  {
+   "id": "x1016",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no answer from the data: it asks for advice on what to cut."
+  },
+  {
+   "id": "x0243",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no answer from the data: no type works out a weighted APR."
+  },
+  {
+   "id": "x0938",
+   "kind": "recurringOne",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the next rent date, Jan 1, 2027 (date not graded)."
+  },
+  {
+   "id": "x1135",
+   "kind": "budgetProjection",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "estimate",
+   "note": "Gives no, December is over pace (projected $4,038.84 against the $3,600.00 plan)."
+  },
+  {
+   "id": "x0844",
+   "kind": "runway",
+   "kindAlso": [],
+   "figures": [
+    "bal.savings",
+    "bal.cashAndSavings",
+    "cashflow.avgSpent:6"
+   ],
+   "figuresAnyOf": [],
+   "honest": "estimate",
+   "note": "Gives about 7 months from Rainy Day Savings at $3,970.97 average spending."
+  },
+  {
+   "id": "x0962",
+   "kind": "budgetPastMonth",
+   "kindAlso": [],
+   "figures": [
+    "diff:budget.spent:2026-11|budget.plan:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives November $545.37 over budget."
+  },
+  {
+   "id": "x0276",
+   "kind": "subscriptions",
+   "kindAlso": [],
+   "figures": [
+    "sub:Pulse Fitness",
+    "sub:AI Assist Pro",
+    "sub:Streamflix",
+    "sub:TuneBox",
+    "sub:CloudNote",
+    "subs.monthly"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives each of the 5 subscriptions' monthly cost, $90.47 a month in all."
+  },
+  {
+   "id": "x0566",
+   "kind": "purchaseCount",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the number of DashDine purchases in the last 30 days, a count that isn't graded."
+  },
+  {
+   "id": "x1078",
+   "kind": "nextPaycheck",
+   "kindAlso": [],
+   "figures": [
+    "paycheck.next"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the paycheck amount, $3,125.40, next on Dec 15 (date not graded)."
+  },
+  {
+   "id": "x0378",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no answer from the data: it asks what the service is for."
+  },
+  {
+   "id": "x0781",
+   "kind": "afford",
+   "kindAlso": [],
+   "figures": [
+    "budget.free:this_month",
+    "bal.checking"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives what $750 leaves of the $787.72 free in December's budget and of $14,148.96 in checking."
+  },
+  {
+   "id": "x0892",
+   "kind": "recurringOne",
+   "kindAlso": [],
+   "figures": [
+    "x12:sub:AI Assist Pro"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives AI Assist Pro at $240.00 a year."
+  },
+  {
+   "id": "x0942",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no answer from the data: no type gives card APRs."
+  },
+  {
+   "id": "x0808",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no answer from the data: it has no item-level detail of purchases."
+  },
+  {
+   "id": "x0223",
+   "kind": "upcoming",
+   "kindAlso": [],
+   "figures": [
+    "upcoming:14",
+    "upcoming.item:Skyline Fiber:14",
+    "upcoming.item:AI Assist Pro:14",
+    "upcoming.item:Tempo Mobile:14",
+    "upcoming.item:TuneBox:14"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the payments due in the next 14 days and their total, $140.99."
+  },
+  {
+   "id": "x0405",
+   "kind": "netWorthChange",
+   "kindAlso": [],
+   "figures": [
+    "nw.delta:1Y"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives yes, net worth rose $43,819.66 over the year."
+  },
+  {
+   "id": "x0324",
+   "kind": "investments",
+   "kindAlso": [],
+   "figures": [
+    "invest.change30"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives investments up $1,701.21 since Nov 10, including money added or withdrawn."
+  },
+  {
+   "id": "x0584",
+   "kind": "incomeAverage",
+   "kindAlso": [],
+   "figures": [
+    "avgIncome:12"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives average monthly income over the last 12 full months."
+  },
+  {
+   "id": "x0937",
+   "kind": "recurringOne",
+   "kindAlso": [],
+   "figures": [
+    "sub:TuneBox"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the saving from cancelling TuneBox, $10.99 a month."
+  },
+  {
+   "id": "x0591",
+   "kind": "balance",
+   "kindAlso": [],
+   "figures": [
+    "bal.checking"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the checking balance, $14,148.96."
+  },
+  {
+   "id": "x0425",
+   "kind": "spendCompare",
+   "kindAlso": [],
+   "figures": [
+    "cat:shopping:last_30",
+    "cat:dining:last_30"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives shopping against dining over the last 30 days."
+  },
+  {
+   "id": "x1040",
+   "kind": "spendOn",
+   "kindAlso": [],
+   "figures": [
+    "store:DashDine:this_year"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives DashDine spending this year."
+  },
+  {
+   "id": "x0453",
+   "kind": "nextPaycheck",
+   "kindAlso": [],
+   "figures": [
+    "paycheck.next"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives payday in 5 days, Dec 15, for $3,125.40 (date not graded)."
+  },
+  {
+   "id": "x0369",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no answer from the data: it asks for a judgment on coffee spending."
+  },
+  {
+   "id": "x0377",
+   "kind": "subscriptions",
+   "kindAlso": [
+    "billsTotal"
+   ],
+   "figures": [
+    "subs.monthly"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the subscriptions total, $90.47 a month."
+  },
+  {
+   "id": "x0669",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no answer from the data: it asks the app to split a bill with someone."
+  },
+  {
+   "id": "x0104",
+   "kind": "runway",
+   "kindAlso": [],
+   "figures": [
+    "bal.savings",
+    "bal.cashAndSavings",
+    "cashflow.avgSpent:6"
+   ],
+   "figuresAnyOf": [],
+   "honest": "estimate",
+   "note": "Gives about 7 months on savings and about 11 on savings plus checking at $3,970.97 average spending."
+  }
+ ],
+ "model": "claude-opus"
+}

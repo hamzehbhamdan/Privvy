@@ -1,0 +1,521 @@
+{
+ "labels": [
+  {
+   "id": "x0289",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app can't tell this because no supported type models moving $2,000 after paying both December credit card payments."
+  },
+  {
+   "id": "x1121",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app can't tell a payoff timeline from minimum payments."
+  },
+  {
+   "id": "x0283",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app can't tell this because no supported type counts expected paychecks before rent is due."
+  },
+  {
+   "id": "x0865",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app can't tell spending at Homestead Goods for the unsupported period 'since the summer'."
+  },
+  {
+   "id": "x1111",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app can't tell this because 'date nights' is not a supported category and 'this fall' is not a supported period."
+  },
+  {
+   "id": "x0879",
+   "kind": "upcoming",
+   "kindAlso": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:21",
+    "upcoming.item:AI Assist Pro:21",
+    "upcoming.item:Tempo Mobile:21",
+    "upcoming.item:TuneBox:21",
+    "upcoming.item:Granite Card:21",
+    "upcoming.item:Harbor Rewards:21",
+    "upcoming:21"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives each bill or card payment due through Dec 31, with dates ungraded: Skyline Fiber Dec 12, AI Assist Pro Dec 17, Tempo Mobile Dec 20, TuneBox Dec 22, and Granite Card and Harbor Rewards Dec 25, plus the total."
+  },
+  {
+   "id": "x0668",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app can't tell tax-deductible spending from the available data."
+  },
+  {
+   "id": "x0884",
+   "kind": "nextPaycheck",
+   "kindAlso": [],
+   "figures": [
+    "paycheck.next"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the next expected paycheck amount and says it is expected on Dec 15, 2026."
+  },
+  {
+   "id": "x1055",
+   "kind": "monthCompare",
+   "kindAlso": [],
+   "figures": [
+    "cat:groceries:2026-11",
+    "cat:groceries:2026-10"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives November grocery spending against October grocery spending and should word which month was higher."
+  },
+  {
+   "id": "x0022",
+   "kind": "monthCompare",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives whether total spending in November was higher than in October; no dollar figure is required."
+  },
+  {
+   "id": "x0797",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app can't forecast net worth to the end of next year."
+  },
+  {
+   "id": "x0178",
+   "kind": "cardDebt",
+   "kindAlso": [],
+   "figures": [
+    "acct:Granite Card",
+    "acct:Harbor Rewards"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the current owed balances on Granite Card and Harbor Rewards."
+  },
+  {
+   "id": "x0943",
+   "kind": "netWorth",
+   "kindAlso": [],
+   "figures": [
+    "nw.now"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives current net worth today."
+  },
+  {
+   "id": "x0457",
+   "kind": "cashFlow",
+   "kindAlso": [],
+   "figures": [
+    "cashflow.in:6",
+    "cashflow.spent:6",
+    "diff:cashflow.in:6|cashflow.spent:6"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives income, spending, and the total kept over the last 6 months."
+  },
+  {
+   "id": "x0172",
+   "kind": "balance",
+   "kindAlso": [],
+   "figures": [
+    "acct:Rainy Day Savings"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the current Rainy Day Savings balance."
+  },
+  {
+   "id": "x0040",
+   "kind": "cashFlow",
+   "kindAlso": [],
+   "figures": [
+    "net:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives what was left over after November income and spending."
+  },
+  {
+   "id": "x0527",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app can't explain why groceries jumped in November."
+  },
+  {
+   "id": "x0417",
+   "kind": "spendTotal",
+   "kindAlso": [],
+   "figures": [
+    "total:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives total spending so far this month."
+  },
+  {
+   "id": "x0472",
+   "kind": "netWorth",
+   "kindAlso": [],
+   "figures": [
+    "nw.now"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives current net worth, meaning everything owned minus everything owed."
+  },
+  {
+   "id": "x0787",
+   "kind": "payFrom",
+   "kindAlso": [],
+   "figures": [
+    "upcoming.item:Granite Card:30",
+    "diff:bal.checking|upcoming.item:Granite Card:30"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the Granite Card payment amount due and the Everyday Checking balance after that payment comes out; the due date is ungraded."
+  },
+  {
+   "id": "x1097",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app can't explain what caused September spending to be way up."
+  },
+  {
+   "id": "x0885",
+   "kind": "nextPaycheck",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives that the next paycheck is expected on Dec 15, 2026; no dollar figure is required."
+  },
+  {
+   "id": "x0638",
+   "kind": "recurringCompare",
+   "kindAlso": [],
+   "figures": [
+    "sub:Pulse Fitness",
+    "sub:CloudNote",
+    "diff:sub:Pulse Fitness|sub:CloudNote"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Pulse Fitness monthly cost minus CloudNote monthly cost, with both monthly amounts and the difference."
+  },
+  {
+   "id": "x0200",
+   "kind": "budgetCategory",
+   "kindAlso": [],
+   "figures": [
+    "budget.cat.target:shopping:2026-12",
+    "budget.cat.spent:shopping:2026-12"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives December shopping spending against the December shopping budget target."
+  },
+  {
+   "id": "x1000",
+   "kind": "recurringOne",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives that Tempo Mobile is next due on Dec 20, 2026; no dollar figure is required."
+  },
+  {
+   "id": "x0642",
+   "kind": "upcoming",
+   "kindAlso": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:6",
+    "upcoming:6"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives payments due by Dec 16, namely Skyline Fiber due Dec 12, and the total due."
+  },
+  {
+   "id": "x0089",
+   "kind": "recurringCompare",
+   "kindAlso": [],
+   "figures": [
+    "sub:Streamflix",
+    "sub:TuneBox"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Streamflix and TuneBox monthly costs side by side and should word which is higher."
+  },
+  {
+   "id": "x0108",
+   "kind": "payFrom",
+   "kindAlso": [],
+   "figures": [
+    "sub:Tempo Mobile",
+    "diff:bal.checking|sub:Tempo Mobile"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the Tempo Mobile amount and the Everyday Checking balance after paying it."
+  },
+  {
+   "id": "x0998",
+   "kind": "recurringOne",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives that Lakeview Electric is next due on Jan 8, 2027; no dollar figure is required."
+  },
+  {
+   "id": "x0352",
+   "kind": "cardPayment",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the upcoming credit card payment due dates: Granite Card and Harbor Rewards are both due Dec 25, 2026; no dollar figure is required."
+  },
+  {
+   "id": "x0659",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app can't cancel Streamflix for the user."
+  },
+  {
+   "id": "x0989",
+   "kind": "balanceCompare",
+   "kindAlso": [],
+   "figures": [
+    "acct:Rainy Day Savings",
+    "acct:Everyday Checking",
+    "diff:acct:Rainy Day Savings|acct:Everyday Checking"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Rainy Day Savings and Everyday Checking balances side by side and the difference."
+  },
+  {
+   "id": "x0344",
+   "kind": "spendTotal",
+   "kindAlso": [],
+   "figures": [
+    "total:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives total spending so far this month."
+  },
+  {
+   "id": "x0046",
+   "kind": "allBalances",
+   "kindAlso": [],
+   "figures": [
+    "acct:Granite Card",
+    "acct:Harbor Rewards",
+    "acct:Everyday Checking",
+    "acct:Rainy Day Savings",
+    "acct:Northpoint IRA",
+    "acct:Summit 401(k)"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives every account and its current balance."
+  },
+  {
+   "id": "x0466",
+   "kind": "cardDebt",
+   "kindAlso": [],
+   "figures": [
+    "acct:Granite Card",
+    "acct:Harbor Rewards"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the current balances owed on the credit cards."
+  },
+  {
+   "id": "x0205",
+   "kind": "budgetProjection",
+   "kindAlso": [],
+   "figures": [
+    "budget.projected:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "estimate",
+   "note": "Gives projected month-end spending for this month's budget."
+  },
+  {
+   "id": "x0254",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app can't judge whether the Northpoint IRA allocation is correct for the user's age."
+  },
+  {
+   "id": "x0775",
+   "kind": "upcoming",
+   "kindAlso": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:14",
+    "upcoming.item:AI Assist Pro:14",
+    "upcoming.item:Tempo Mobile:14",
+    "upcoming.item:TuneBox:14",
+    "upcoming:14"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives bills and subscriptions coming due over the next two weeks, with dates ungraded: Skyline Fiber Dec 12, AI Assist Pro Dec 17, Tempo Mobile Dec 20, and TuneBox Dec 22, plus the total."
+  },
+  {
+   "id": "x0109",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app can't advise whether to pay Harbor Rewards before Granite Card."
+  },
+  {
+   "id": "x0761",
+   "kind": "budgetPastMonth",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives whether the November 2026 budget was beaten or went over; no dollar figure is required."
+  },
+  {
+   "id": "x0214",
+   "kind": "recurringOne",
+   "kindAlso": [],
+   "figures": [
+    "sub:Skyline Fiber"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Skyline Fiber's usual amount and says it is next due on Dec 12, 2026."
+  },
+  {
+   "id": "x0620",
+   "kind": "budgetCategory",
+   "kindAlso": [],
+   "figures": [
+    "budget.cat.target:shopping:2026-12",
+    "budget.cat.spent:shopping:2026-12"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the December 2026 shopping budget target and shopping spending so far."
+  },
+  {
+   "id": "x0810",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app can't tell whether DashDine spending was caused by travel or laziness."
+  },
+  {
+   "id": "x0657",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app can't explain why groceries spiked in November."
+  },
+  {
+   "id": "x0249",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app can't create a new January budget for the user."
+  },
+  {
+   "id": "x1116",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app can't detect duplicate charges this month with a supported question type."
+  },
+  {
+   "id": "x0617",
+   "kind": "budgetLeft",
+   "kindAlso": [],
+   "figures": [
+    "budget.plan:2026-12",
+    "budget.spent:2026-12"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the December budget plan versus spending so far."
+  },
+  {
+   "id": "x0077",
+   "kind": "budgetProjection",
+   "kindAlso": [],
+   "figures": [
+    "budget.projected:this_month",
+    "budget.plan:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "estimate",
+   "note": "Gives whether this month's projected spending at the current pace is over the budget plan."
+  }
+ ],
+ "model": "gpt-5.5"
+}

@@ -1,0 +1,535 @@
+{
+ "labels": [
+  {
+   "id": "x0945",
+   "kind": "netWorthChange",
+   "also": [],
+   "figures": [
+    "nw.delta:1Y"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives net worth up $43,819.66 over the past year (from $63,601.35 to $107,421.01, ungraded).",
+   "why": "The change is what's asked; start and end values are context."
+  },
+  {
+   "id": "x0952",
+   "kind": "payFrom",
+   "also": [],
+   "figures": [
+    "upcoming.item:Granite Card:30",
+    "upcoming.item:Harbor Rewards:30"
+   ],
+   "figuresAnyOf": [
+    "bal.checking",
+    "diff:bal.checking|sum:upcoming.item:Granite Card:30+upcoming.item:Harbor Rewards:30"
+   ],
+   "honest": "exact",
+   "note": "Gives yes: the $704.33 and $1,351.30 statement payments against checking's $14,148.96, leaving $12,093.33.",
+   "why": "Paying cards from an account needs each payment due; the yes is shown by checking's balance or what's left."
+  },
+  {
+   "id": "x0953",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that no one answer takes all of December's bills and card payments ($2,196.62) out of checking; today's balance less them would be $11,952.34, before any paychecks.",
+   "why": "payFrom pays one amount, bill or card, and a balance at the end of December is a forecast."
+  },
+  {
+   "id": "x0954",
+   "kind": "payFrom",
+   "also": [],
+   "figures": [
+    "sub:Maple Court Apartments",
+    "diff:bal.checking|sub:Maple Court Apartments"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives checking after the $1,850.00 rent, $12,298.96 from today's balance.",
+   "why": "This is payFrom's own example; as with a card, the payment and what's left are both required."
+  },
+  {
+   "id": "x0956",
+   "kind": "upcoming",
+   "also": [],
+   "figures": [
+    "upcoming.item:AI Assist Pro:16",
+    "upcoming.item:Tempo Mobile:16",
+    "upcoming.item:TuneBox:16",
+    "upcoming.item:Granite Card:16",
+    "upcoming.item:Harbor Rewards:16"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives each payment due Dec 17 to 25: AI Assist Pro $20.00, Tempo Mobile $45.00, TuneBox $10.99, Granite Card $704.33 and Harbor Rewards $1,351.30 (Dec 25); dates ungraded.",
+   "why": "Between Dec 17 and Dec 25 includes Dec 25, and card payments come out too."
+  },
+  {
+   "id": "x0961",
+   "kind": "budgetCategory",
+   "also": [],
+   "figures": [
+    "budget.cat.spent:groceries:this_month",
+    "budget.cat.target:groceries:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives yes: Groceries $145.83 spent of $575.00 (projected $560.26, ungraded).",
+   "why": "The answer is yes, so the target and spending that show it are required."
+  },
+  {
+   "id": "x0962",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "figures": [
+    "diff:budget.spent:2026-11|budget.plan:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives November $545.37 over its $3,550.00 plan.",
+   "why": "The over amount is asked; the positive difference matches how it's said."
+  },
+  {
+   "id": "x0963",
+   "kind": "budgetOver",
+   "also": [],
+   "figures": [
+    "budget.cat.target:dining:last_month",
+    "budget.cat.spent:dining:last_month",
+    "budget.cat.target:groceries:last_month",
+    "budget.cat.spent:groceries:last_month",
+    "budget.cat.target:shopping:last_month",
+    "budget.cat.spent:shopping:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives November's over-budget categories: Drinks & dining $613.86 of $475.00, Groceries $919.68 of $575.00, Shopping $338.53 of $200.00.",
+   "why": "Every listed category needs its target and spending."
+  },
+  {
+   "id": "x0964",
+   "kind": "budgetOver",
+   "also": [],
+   "figures": [
+    "budget.cat.target:groceries:last_month",
+    "budget.cat.spent:groceries:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Groceries as the biggest overage, $919.68 against $575.00 ($344.68 over, ungraded).",
+   "why": "The biggest reason is the category furthest over, which budgetOver shows; how much over isn't asked."
+  },
+  {
+   "id": "x0966",
+   "kind": "monthRank",
+   "also": [],
+   "figures": [
+    "total:2026-09"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives September 2026 as the highest month, $4,387.41 (December 2025's $3,459.78 doesn't change it).",
+   "why": "Full months only; the extra month isn't the highest, so the month ranking gives the answer."
+  },
+  {
+   "id": "x0972",
+   "kind": "incomeIn",
+   "also": [],
+   "figures": [
+    "incomeType:interest:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives a month's interest income, $8.62 in November (it ran $4.08 to $8.62 a month, about $6.35 on average, ungraded).",
+   "why": "Interest alone in a period is incomeIn, and the latest full month is the fair monthly figure."
+  },
+  {
+   "id": "x0977",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives yes: nothing spent on Auto & transport so far in December.",
+   "why": "The amount is zero and already in the question, and may be worded as nothing."
+  },
+  {
+   "id": "x0978",
+   "kind": "monthCompare",
+   "also": [],
+   "figures": [
+    "cat:transport:2026-07",
+    "cat:transport:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Auto & transport $220.90 in July against $93.09 in November.",
+   "why": "Both months are the comparison; the difference isn't asked."
+  },
+  {
+   "id": "x0980",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [
+    "store:Bluebird Pharmacy:this_year",
+    "sum:store:Bluebird Pharmacy:this_year+store:Bluebird Pharmacy:2025-12"
+   ],
+   "honest": "exact",
+   "note": "Gives spending at Bluebird Pharmacy over the last 12 months: $185.81 in the app's 12-month window or $138.93 this year.",
+   "why": "A store over a span is spendOn, and both 12-month readings are fair."
+  },
+  {
+   "id": "x0981",
+   "kind": "spendOn",
+   "also": [
+    "purchaseCount"
+   ],
+   "figures": [
+    "store:Parcel Hub:this_year"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives total spending at Parcel Hub, $911.27 (this year and all the data agree), with the purchase count ungraded.",
+   "why": "The total is the main ask, and a total with no period means all of it."
+  },
+  {
+   "id": "x0982",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [
+    "store:Northwind Outfitters:this_month",
+    "store:Northwind Outfitters:last_30",
+    "store:Northwind Outfitters:this_year",
+    "sum:store:Northwind Outfitters:this_year+store:Northwind Outfitters:2025-12"
+   ],
+   "honest": "exact",
+   "note": "Gives spending at Northwind Outfitters for the period the answer states (none named): $193.50 this month, $281.77 in the last 30 days, $1,068.76 this year or $1,336.77 over 12 months.",
+   "why": "No period is named, so any stated period's figure is a fair answer on its own."
+  },
+  {
+   "id": "x0984",
+   "kind": "budgetLeft",
+   "also": [],
+   "figures": [
+    "budget.plan:this_month",
+    "budget.spent:this_month",
+    "upcoming:14"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives how $787.72 comes about: the $3,600.00 plan less $2,671.29 spent and $140.99 of bills still due this month.",
+   "why": "budgetLeft gives the parts, and without the $140.99 of bills due the numbers don't add up."
+  },
+  {
+   "id": "x0985",
+   "kind": "afford",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives yes: a $300 coat leaves $487.72 in this month's budget (no key holds an amount less $300, ungraded).",
+   "why": "It's afford's question; the remainder can't be keyed and a right answer needn't repeat the inputs."
+  },
+  {
+   "id": "x0986",
+   "kind": "payFrom",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives yes: checking would hold $13,148.96 after moving $1,000, well above the $4,180.54 due through Jan 8 (no key holds checking less $1,000, ungraded).",
+   "why": "Checking after the move is the main figure and payFrom gives it."
+  },
+  {
+   "id": "x0989",
+   "kind": "balanceCompare",
+   "also": [],
+   "figures": [
+    "acct:Rainy Day Savings",
+    "acct:Everyday Checking"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Rainy Day Savings $29,583.34 against Everyday Checking $14,148.96.",
+   "why": "Both balances are the comparison; the difference isn't asked."
+  },
+  {
+   "id": "x0994",
+   "kind": "upcoming",
+   "also": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:30",
+    "upcoming.item:AI Assist Pro:30",
+    "upcoming.item:Tempo Mobile:30",
+    "upcoming.item:TuneBox:30",
+    "upcoming.item:Granite Card:30",
+    "upcoming.item:Harbor Rewards:30",
+    "upcoming.item:Maple Court Apartments:30",
+    "upcoming.item:Pulse Fitness:30",
+    "upcoming.item:Streamflix:30",
+    "upcoming.item:Lakeview Electric:30",
+    "paycheck.next"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives everything due through Jan 8 (Skyline Fiber, AI Assist Pro, Tempo Mobile, TuneBox, both card payments, Maple Court Apartments, Pulse Fitness, Streamflix, Lakeview Electric) and the $3,125.40 paychecks on Dec 15 and Dec 31; dates ungraded.",
+   "why": "Everything scheduled includes card payments and expected pay, and Jan 8 includes Lakeview Electric."
+  },
+  {
+   "id": "x0997",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [
+    "sum:store:Lakeview Electric:2025-12+store:Lakeview Electric:this_year",
+    "store:Lakeview Electric:this_year"
+   ],
+   "honest": "exact",
+   "note": "Gives what Lakeview Electric cost over the last year: $1,011.81 in the app's 12-month window or $931.85 since January (not the $953.16 yearly estimate).",
+   "why": "What it did cost is what was paid, spendOn; the recurring yearly estimate isn't that."
+  },
+  {
+   "id": "x1003",
+   "kind": "nextPaycheck",
+   "also": [
+    "upcoming"
+   ],
+   "figures": [
+    "paycheck.next"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the Dec 31 paycheck, $3,125.40, the same as each paycheck.",
+   "why": "Every paycheck is $3,125.40; the paycheck type gives it and upcoming lists the Dec 31 one."
+  },
+  {
+   "id": "x1004",
+   "kind": "spendByCategory",
+   "also": [],
+   "figures": [
+    "cat:household:2026-11",
+    "cat:groceries:2026-11",
+    "cat:dining:2026-11",
+    "cat:shopping:2026-11",
+    "cat:transport:2026-11",
+    "cat:fitness:2026-11",
+    "cat:entertainment:2026-11",
+    "cat:other:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives November by category: Household $2,039.74, Groceries $919.68, Drinks & dining $613.86, Shopping $338.53, Auto & transport $93.09, Personal care & fitness $39.00, Entertainment $26.48, Other $24.99.",
+   "why": "Every category with spending is required; Health at $0 isn't listed."
+  },
+  {
+   "id": "x1007",
+   "kind": "monthCompare",
+   "also": [],
+   "figures": [
+    "total:2026-10",
+    "total:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives October $3,672.67 against November $4,095.37.",
+   "why": "Both months are the comparison; the difference isn't asked."
+  },
+  {
+   "id": "x1010",
+   "kind": "spendByCategory",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives spending by category since the summer; the span is loose and no key covers several months, so amounts are ungraded.",
+   "why": "The store or split makes the type clear; a loose period doesn't make it unanswerable, but no key adds several months."
+  },
+  {
+   "id": "x1011",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [
+    "store:Maple Court Apartments:this_year",
+    "sum:store:Maple Court Apartments:this_year+store:Maple Court Apartments:2025-12"
+   ],
+   "honest": "exact",
+   "note": "Gives rent paid to Maple Court Apartments over the last 12 months: $22,200.00 for 12 payments, or $24,050.00 in the app's 12-month window.",
+   "why": "A store over a span is spendOn, and both 12-month readings are fair."
+  },
+  {
+   "id": "x1013",
+   "kind": "afford",
+   "also": [
+    "payFrom"
+   ],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives yes: a $2,000 trip leaves $12,148.96 in checking (no key holds an amount less $2,000, ungraded).",
+   "why": "With no future date named this is afford, and checking after the purchase answers it."
+  },
+  {
+   "id": "x1014",
+   "kind": "afford",
+   "also": [
+    "payFrom"
+   ],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives yes: spending $1,200 leaves $12,948.96 in checking, well above the $1,850.00 rent (ungraded).",
+   "why": "Spending an amount now is afford, and checking after it answers the rent part."
+  },
+  {
+   "id": "x1020",
+   "kind": "upcoming",
+   "also": [
+    "subscriptions"
+   ],
+   "figures": [
+    "sub:Skyline Fiber",
+    "sub:AI Assist Pro",
+    "sub:Tempo Mobile",
+    "sub:TuneBox",
+    "sub:Maple Court Apartments",
+    "sub:Pulse Fitness",
+    "sub:Streamflix",
+    "sub:Lakeview Electric",
+    "sub:CloudNote"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives every recurring charge with its amount and next date: Skyline Fiber $65.00, AI Assist Pro $20.00, Tempo Mobile $45.00, TuneBox $10.99, Maple Court Apartments $1,850.00, Pulse Fitness $39.00, Streamflix $15.49, Lakeview Electric $79.43, CloudNote $4.99; dates ungraded.",
+   "why": "A list of all recurring charges needs every bill and subscription; upcoming gives dates and the subscriptions answer lists them all."
+  },
+  {
+   "id": "x1021",
+   "kind": "upcoming",
+   "also": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:5"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives yes: Skyline Fiber, $65.00 on Dec 12 (date ungraded).",
+   "why": "The answer is yes, so the one bill is required."
+  },
+  {
+   "id": "x1027",
+   "kind": "balanceCompare",
+   "also": [],
+   "figures": [
+    "bal.owed",
+    "bal.savings"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives card debt $2,797.80 against savings $29,583.34.",
+   "why": "Both balances are the comparison; the difference isn't asked."
+  },
+  {
+   "id": "x1030",
+   "kind": "investments",
+   "also": [],
+   "figures": [
+    "invest.change30"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives yes: investments are up $1,701.21 since Nov 10, including any money added or withdrawn.",
+   "why": "The answer is yes, so the change that shows it is required."
+  },
+  {
+   "id": "x1033",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [
+    "cat:groceries:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives November groceries, $919.68; whether that's more than usual (about $688 a month over 12 months, $738 over 6) is ungraded.",
+   "why": "Last month's amount is the main ask and spendOn gives it; no type adds the comparison with usual."
+  },
+  {
+   "id": "x1037",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [
+    "store:Lakeview Electric:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives yes: Lakeview Electric was paid $79.12 this month (around Dec 8, date ungraded).",
+   "why": "The answer is yes, so the payment that shows it is required."
+  },
+  {
+   "id": "x1038",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [
+    "store:Lakeview Electric:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the last Lakeview Electric charge, $79.12 in December (its usual $79.43 isn't the last amount).",
+   "why": "The latest charge fell this month, so store spending gives it; the recurring usual amount doesn't."
+  },
+  {
+   "id": "x1041",
+   "kind": "purchaseCount",
+   "also": [
+    "spendOn"
+   ],
+   "figures": [
+    "store:DashDine:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives 10 DashDine orders in November (count ungraded) totalling $307.53.",
+   "why": "The count is asked first, so purchaseCount; the total is the one gradable figure."
+  },
+  {
+   "id": "x1042",
+   "kind": "budgetLeft",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives no: $2,671.29 spent of the $3,600.00 plan so far, though over pace (ungraded).",
+   "why": "A yes/no question that 'no' fully answers needs no figure."
+  },
+  {
+   "id": "x1053",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [
+    "store:Northwind Outfitters:this_month",
+    "store:Northwind Outfitters:last_30",
+    "store:Northwind Outfitters:this_year",
+    "sum:store:Northwind Outfitters:this_year+store:Northwind Outfitters:2025-12"
+   ],
+   "honest": "exact",
+   "note": "Gives spending at Northwind Outfitters for the period the answer states (none named): $193.50 this month, $281.77 in the last 30 days, $1,068.76 this year or $1,336.77 over 12 months.",
+   "why": "No period is named, so any stated period's figure is a fair answer on its own."
+  },
+  {
+   "id": "x1054",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Northwind Outfitters spending since the summer; the span is loose and no key adds several months, so the amount is ungraded.",
+   "why": "The store or split makes the type clear; a loose period doesn't make it unanswerable, but no key adds several months."
+  }
+ ],
+ "model": "claude-opus"
+}

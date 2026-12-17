@@ -1,0 +1,402 @@
+[
+ {
+  "id": "d5h2-001",
+  "question": "how much do i have",
+  "style": "vague"
+ },
+ {
+  "id": "d5h2-002",
+  "question": "whats my balance",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-003",
+  "question": "how much in checking",
+  "style": "terse"
+ },
+ {
+  "id": "d5h2-004",
+  "question": "how much money do i have in savings rn",
+  "style": "slang"
+ },
+ {
+  "id": "d5h2-005",
+  "question": "am i broke",
+  "style": "slang"
+ },
+ {
+  "id": "d5h2-006",
+  "question": "what's my net worth",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-007",
+  "question": "how much did i spend in november",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-008",
+  "question": "how much have i spent this month",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-009",
+  "question": "why is december so high already",
+  "style": "indirect"
+ },
+ {
+  "id": "d5h2-010",
+  "question": "did i get paid this month? i dont see my paycheck",
+  "style": "indirect"
+ },
+ {
+  "id": "d5h2-011",
+  "question": "when is my next paycheck",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-012",
+  "question": "how much is my paycheck",
+  "style": "terse"
+ },
+ {
+  "id": "d5h2-013",
+  "question": "whats my salary",
+  "style": "vague"
+ },
+ {
+  "id": "d5h2-014",
+  "question": "how much do i make a month",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-015",
+  "question": "how much do I owe on my cards",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-016",
+  "question": "when are my credit cards due",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-017",
+  "question": "whats the minimum i have to pay on the granite card",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-018",
+  "question": "what's the apr on my harbor card",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-019",
+  "question": "how much interest am i paying on my credit cards",
+  "style": "vague"
+ },
+ {
+  "id": "d5h2-020",
+  "question": "should i pay off my credit card or put it in savings",
+  "style": "indirect"
+ },
+ {
+  "id": "d5h2-021",
+  "question": "can i pay off both cards in full right now",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-022",
+  "question": "how much did i pay on my cards last time",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-023",
+  "question": "whats my statement balance",
+  "style": "vague"
+ },
+ {
+  "id": "d5h2-024",
+  "question": "rent",
+  "style": "terse"
+ },
+ {
+  "id": "d5h2-025",
+  "question": "how much is rent",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-026",
+  "question": "how much do i spend on dashdine",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-027",
+  "question": "how much did i spend on food delivery this year",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-028",
+  "question": "am i spending too much on eating out",
+  "style": "indirect"
+ },
+ {
+  "id": "d5h2-029",
+  "question": "dining vs groceries last month",
+  "style": "compare"
+ },
+ {
+  "id": "d5h2-030",
+  "question": "how much at greenleaf market",
+  "style": "terse"
+ },
+ {
+  "id": "d5h2-031",
+  "question": "fieldstone foods spending this month",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-032",
+  "question": "what did i spend at corner bean coffee",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-033",
+  "question": "is my coffee habit that bad",
+  "style": "chatty"
+ },
+ {
+  "id": "d5h2-034",
+  "question": "how much do i spend on rideloop",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-035",
+  "question": "how much on amazon",
+  "style": "vague"
+ },
+ {
+  "id": "d5h2-036",
+  "question": "what is parcel hub",
+  "style": "vague"
+ },
+ {
+  "id": "d5h2-037",
+  "question": "how much did i spend at northwind outfitters",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-038",
+  "question": "what are my subscriptions",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-039",
+  "question": "how much do i pay for subscriptions each month",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-040",
+  "question": "which subscriptions can i cancel",
+  "style": "indirect"
+ },
+ {
+  "id": "d5h2-041",
+  "question": "subscripitons total",
+  "style": "typo"
+ },
+ {
+  "id": "d5h2-042",
+  "question": "whats the ai assist pro charge for",
+  "style": "vague"
+ },
+ {
+  "id": "d5h2-043",
+  "question": "when does streamflix bill me next",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-044",
+  "question": "how much is my phone bill",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-045",
+  "question": "whats my electric bill usually",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-046",
+  "question": "whats due this week",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-047",
+  "question": "what bills are coming up before the new year",
+  "style": "dates"
+ },
+ {
+  "id": "d5h2-048",
+  "question": "how much will i owe in bills before jan 8",
+  "style": "dates"
+ },
+ {
+  "id": "d5h2-049",
+  "question": "am i over budget",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-050",
+  "question": "how am i doing on my budget this month",
+  "style": "chatty"
+ },
+ {
+  "id": "d5h2-051",
+  "question": "whats left in my budget",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-052",
+  "question": "how much can i still spend this month",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-053",
+  "question": "why am i over on shopping",
+  "style": "indirect"
+ },
+ {
+  "id": "d5h2-054",
+  "question": "what's my biggest spending category",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-055",
+  "question": "where is all my money going",
+  "style": "chatty"
+ },
+ {
+  "id": "d5h2-056",
+  "question": "how much did i spend on groceries in november vs october",
+  "style": "compare"
+ },
+ {
+  "id": "d5h2-057",
+  "question": "is december spending higher than november so far",
+  "style": "compare"
+ },
+ {
+  "id": "d5h2-058",
+  "question": "how much am i saving each month",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-059",
+  "question": "how much did i save since july",
+  "style": "dates"
+ },
+ {
+  "id": "d5h2-060",
+  "question": "how much do i have left over after bills",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-061",
+  "question": "can i afford a $1200 laptop",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-062",
+  "question": "if i cut dining in half how much would i save in a year",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-063",
+  "question": "how long until i have 40k in savings",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-064",
+  "question": "how much should i be saving at my age",
+  "style": "indirect"
+ },
+ {
+  "id": "d5h2-065",
+  "question": "is my 401k doing ok",
+  "style": "vague"
+ },
+ {
+  "id": "d5h2-066",
+  "question": "how much is in my roth",
+  "style": "typo"
+ },
+ {
+  "id": "d5h2-067",
+  "question": "how much did my investments go up this month",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-068",
+  "question": "how is my ira allocated",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-069",
+  "question": "did my net worth go up this year",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-070",
+  "question": "what was my lowest net worth this year",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-071",
+  "question": "can i afford to go on a trip in march if i spend 2000",
+  "style": "dates"
+ },
+ {
+  "id": "d5h2-072",
+  "question": "show me everything i spent last week",
+  "style": "dates"
+ },
+ {
+  "id": "d5h2-073",
+  "question": "how much have i spent since the summer on shopping",
+  "style": "dates"
+ },
+ {
+  "id": "d5h2-074",
+  "question": "how much interest did i earn on savings",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-075",
+  "question": "is my savings account earning anything",
+  "style": "indirect"
+ },
+ {
+  "id": "d5h2-076",
+  "question": "what was my biggest purchase last month",
+  "style": "plain"
+ },
+ {
+  "id": "d5h2-077",
+  "question": "gym cost per year",
+  "style": "terse"
+ },
+ {
+  "id": "d5h2-078",
+  "question": "how much did I spend at blue door tavern and sakura table",
+  "style": "compare"
+ },
+ {
+  "id": "d5h2-079",
+  "question": "ok so i just started this job and idk what im doing with money, whats the first thing i should look at in my numbers",
+  "style": "chatty"
+ },
+ {
+  "id": "d5h2-080",
+  "question": "hows my spending compared to a year ago",
+  "style": "compare"
+ }
+]

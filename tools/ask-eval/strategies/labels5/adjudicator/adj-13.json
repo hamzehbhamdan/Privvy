@@ -1,0 +1,227 @@
+{
+ "labels": [
+  {
+   "id": "x1056",
+   "kind": "monthCompare",
+   "also": [],
+   "figures": [
+    "cat:dining:this_month",
+    "cat:dining:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Drinks & dining spending this month versus last month.",
+   "why": "The request compares the same category across two months and does not ask for the difference."
+  },
+  {
+   "id": "x1062",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives cantTell because transferring $5,000 and judging whether the remaining savings is a cushion are unsupported.",
+   "why": "This asks for an action and a judgment, not a supported balance-after-payment calculation."
+  },
+  {
+   "id": "x1064",
+   "kind": "spendCompare",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Greenleaf Market and Fieldstone Foods spending side by side; no period is named, so no specific dollar amount is fixed.",
+   "why": "The stores to compare are clear, but the spending period is not."
+  },
+  {
+   "id": "x1065",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives cantTell because ranking grocery stores by visit count is not a supported question type.",
+   "why": "Top stores ranks spending, not how often the user goes to a grocery store."
+  },
+  {
+   "id": "x1066",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives cantTell because the supported big-purchase type needs a dollar threshold and does not identify the single largest purchase for the year.",
+   "why": "There is no supported key or type for the one biggest purchase without a threshold."
+  },
+  {
+   "id": "x1067",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives cantTell because identifying the single largest purchase over the last three months is not a supported type or period.",
+   "why": "It asks for a biggest single transaction and a custom multi-month span."
+  },
+  {
+   "id": "x1073",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives cantTell because total paid to AI Assist Pro across all time is not a supported spending period.",
+   "why": "The question asks for an all-time merchant total, not a supported period or recurring cost."
+  },
+  {
+   "id": "x1074",
+   "kind": "upcoming",
+   "also": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:21",
+    "upcoming.item:AI Assist Pro:21",
+    "upcoming.item:Tempo Mobile:21",
+    "upcoming.item:TuneBox:21",
+    "upcoming.item:Granite Card:21",
+    "upcoming.item:Harbor Rewards:21"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives each bill and card payment due before the end of the year, with due dates ungraded.",
+   "why": "It asks for the outgoing upcoming payments through Dec 31 and does not ask for a total."
+  },
+  {
+   "id": "x1075",
+   "kind": "upcoming",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives upcoming bills and card payments, with due dates included but no fixed dollar figures because no time window is specified.",
+   "why": "The right type is upcoming, but the date range is left open."
+  },
+  {
+   "id": "x1077",
+   "kind": "upcoming",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives that no large payment is due before Christmas; smaller recurring bills and their due dates are ungraded.",
+   "why": "It is a yes/no upcoming-payments question, and the card payments fall on Christmas rather than before it."
+  },
+  {
+   "id": "x1084",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives spending at Parcel Hub; no period is named, so no specific dollar amount is fixed.",
+   "why": "The merchant is clear, but the question gives no spending period."
+  },
+  {
+   "id": "x1085",
+   "kind": "spendAverage",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives typical monthly spending at Corner Bean Coffee; the available figure keys do not cover a store-level average.",
+   "why": "The wording asks what the coffee habit is costing on an ongoing basis."
+  },
+  {
+   "id": "x1086",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives cantTell because a since-June total for coffee or Corner Bean Coffee is not a supported spending period.",
+   "why": "Spend-on questions use supported standard periods, not this custom multi-month span."
+  },
+  {
+   "id": "x1089",
+   "kind": "spendByCategory",
+   "also": [],
+   "figures": [
+    "cat:household:2026-11",
+    "cat:dining:2026-11",
+    "cat:groceries:2026-11",
+    "cat:shopping:2026-11",
+    "cat:fitness:2026-11",
+    "cat:entertainment:2026-11",
+    "cat:transport:2026-11",
+    "cat:health:2026-11",
+    "cat:other:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives November spending split by category, with each category amount; the overall total is not required.",
+   "why": "A breakdown asks for the category list rather than just the total."
+  },
+  {
+   "id": "x1096",
+   "kind": "monthRank",
+   "also": [],
+   "figures": [
+    "total:2026-09"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the highest-spending full month this year and its spending amount; the requested on-what detail is outside the month-rank type.",
+   "why": "The main request is the top spending month, and December is partial so full months point to September."
+  },
+  {
+   "id": "x1097",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives cantTell because explaining why September spending was up is a reason or diagnosis no supported type provides.",
+   "why": "A category breakdown would not answer the causal question."
+  },
+  {
+   "id": "x1098",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives cantTell because a three-month total for one category is not a supported spending period.",
+   "why": "There is no supported groceries total for the last three months."
+  },
+  {
+   "id": "x1103",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives cantTell because account-specific IRA performance or how it is doing is not supported by the balance or investment types.",
+   "why": "A current balance alone would not answer the performance-style wording."
+  },
+  {
+   "id": "x1108",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives cantTell because affordability for a future March trip is outside the current-month affordability type.",
+   "why": "The afford type only evaluates an amount against this month's budget and checking."
+  },
+  {
+   "id": "x1110",
+   "kind": "spendCompare",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Blue Door Tavern and Sakura Table spending side by side; no period is named, so no specific dollar amount is fixed.",
+   "why": "The two stores are clear, but the spending period is unspecified."
+  }
+ ],
+ "model": "gpt-5.5 (reasoning: high)"
+}

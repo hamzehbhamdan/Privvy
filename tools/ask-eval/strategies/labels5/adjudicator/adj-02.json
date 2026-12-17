@@ -1,0 +1,277 @@
+{
+ "labels": [
+  {
+   "id": "x0094",
+   "kind": "upcoming",
+   "also": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:10",
+    "upcoming.item:AI Assist Pro:10"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the payments due in the next ten days—Skyline Fiber and AI Assist Pro—with due dates ungraded.",
+   "why": "The question asks what needs to be paid, so the individual upcoming payments are required rather than just the total."
+  },
+  {
+   "id": "x0095",
+   "kind": "upcoming",
+   "also": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:21",
+    "upcoming.item:AI Assist Pro:21",
+    "upcoming.item:Tempo Mobile:21",
+    "upcoming.item:TuneBox:21",
+    "upcoming.item:Granite Card:21",
+    "upcoming.item:Harbor Rewards:21"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the bills and card payments due before Dec 31, excluding expected income, with due dates ungraded.",
+   "why": "Before Dec 31 is an upcoming-payments list, and the card payments due in that window are payments to make."
+  },
+  {
+   "id": "x0100",
+   "kind": "afford",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives whether a $400 purchase is affordable and the unkeyable leftovers of $387.72 in this month's budget and $13,748.96 in checking.",
+   "why": "The afford type answers this, but the after-purchase leftover amounts have no valid figure keys."
+  },
+  {
+   "id": "x0106",
+   "kind": "payFrom",
+   "also": [],
+   "figures": [
+    "diff:bal.checking|sub:Maple Court Apartments"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the checking balance left after paying rent.",
+   "why": "The user asks only for the remaining checking balance, not the rent amount separately."
+  },
+  {
+   "id": "x0108",
+   "kind": "payFrom",
+   "also": [],
+   "figures": [
+    "diff:bal.checking|sub:Tempo Mobile"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the Everyday Checking balance left after paying Tempo Mobile.",
+   "why": "The user asks what is left after the payment, so only the resulting balance is required."
+  },
+  {
+   "id": "x0138",
+   "kind": "spendByCategory",
+   "also": [],
+   "figures": [
+    "cat:household:last_month",
+    "cat:dining:last_month",
+    "cat:groceries:last_month",
+    "cat:shopping:last_month",
+    "cat:fitness:last_month",
+    "cat:entertainment:last_month",
+    "cat:transport:last_month",
+    "cat:health:last_month",
+    "cat:other:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives last month's spending split across all categories, including zero-spend categories.",
+   "why": "A category breakdown asks for every category's spending amount."
+  },
+  {
+   "id": "x0140",
+   "kind": "spendByCategory",
+   "also": [],
+   "figures": [
+    "cat:household:this_month",
+    "cat:dining:this_month",
+    "cat:groceries:this_month",
+    "cat:shopping:this_month",
+    "cat:fitness:this_month",
+    "cat:entertainment:this_month",
+    "cat:transport:this_month",
+    "cat:health:this_month",
+    "cat:other:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives month-to-date spending for December 1-10 split across all categories, including zero-spend categories.",
+   "why": "MTD by category means this month's spending split by every category."
+  },
+  {
+   "id": "x0143",
+   "kind": "topStores",
+   "also": [],
+   "figures": [
+    "store:Maple Court Apartments:last_month",
+    "store:Fieldstone Foods:last_month",
+    "store:Greenleaf Market:last_month",
+    "store:DashDine:last_month",
+    "store:Parcel Hub:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives last month's biggest merchants ranked by spending, with purchase counts ungraded.",
+   "why": "The top-merchants view for last month lists the five biggest stores and their spend amounts."
+  },
+  {
+   "id": "x0150",
+   "kind": "monthCompare",
+   "also": [],
+   "figures": [
+    "total:2026-09",
+    "total:2026-10",
+    "diff:total:2026-10|total:2026-09"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives September and October total spending and the change from September to October.",
+   "why": "The wording asks for a month-to-month total-spend comparison and what changed."
+  },
+  {
+   "id": "x0151",
+   "kind": "monthCompare",
+   "also": [],
+   "figures": [
+    "diff:cat:groceries:2026-11|cat:groceries:2026-10"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives that November groceries were higher than October groceries and by how much.",
+   "why": "Because the question asks a yes/no and by-how-much, the difference is the only required dollar figure."
+  },
+  {
+   "id": "x0152",
+   "kind": "monthCompare",
+   "also": [],
+   "figures": [
+    "cat:dining:2026-08",
+    "cat:dining:2026-09"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives August and September 2026 dining spending side by side.",
+   "why": "It asks for a month-over-month check, not an explicit dollar difference."
+  },
+  {
+   "id": "x0164",
+   "kind": "incomeAverage",
+   "also": [],
+   "figures": [
+    "avgIncome:3",
+    "income:2026-09",
+    "income:2026-10",
+    "income:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the average monthly income over the last three full months and the September-November monthly income amounts showing variation.",
+   "why": "The request explicitly includes both the three-month average and month-by-month variation."
+  },
+  {
+   "id": "x0179",
+   "kind": "cardDebt",
+   "also": [],
+   "figures": [
+    "bal.owed",
+    "acct:Granite Card",
+    "acct:Harbor Rewards"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives total credit card debt and the balance on each card.",
+   "why": "A credit cards payable summary is best read as balances owed, not upcoming statement payments."
+  },
+  {
+   "id": "x0180",
+   "kind": "balanceCompare",
+   "also": [],
+   "figures": [
+    "diff:bal.savings|bal.checking"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives how much more is in savings than checking.",
+   "why": "The question asks for the difference, so the individual balances are not required."
+  },
+  {
+   "id": "x0181",
+   "kind": "balanceCompare",
+   "also": [],
+   "figures": [
+    "acct:Granite Card",
+    "acct:Harbor Rewards",
+    "diff:acct:Harbor Rewards|acct:Granite Card"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the two card balances side by side and how much higher Harbor Rewards is.",
+   "why": "A balance comparison calls for both balances and the difference; cardDebt would not give the comparison difference."
+  },
+  {
+   "id": "x0182",
+   "kind": "balanceCompare",
+   "also": [],
+   "figures": [
+    "bal.cashAndSavings",
+    "bal.investments"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives cash-and-savings and investments side by side.",
+   "why": "The question explicitly asks for side-by-side totals, not a difference."
+  },
+  {
+   "id": "x0184",
+   "kind": "netWorth",
+   "also": [],
+   "figures": [
+    "nw.now",
+    "bal.cashAndSavings",
+    "bal.investments",
+    "bal.owed"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives current net worth with cash and savings, investments, and credit card debt.",
+   "why": "NW asks for net worth, and the requested components are cash, investments, and cards."
+  },
+  {
+   "id": "x0201",
+   "kind": "budgetOver",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Shopping as the only category over pace this month; category names are ungraded.",
+   "why": "The question asks which categories, not for budget dollar amounts."
+  },
+  {
+   "id": "x0202",
+   "kind": "budgetOver",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the November categories over budget—Drinks & dining, Groceries, and Shopping; category names are ungraded.",
+   "why": "It asks what went over budget, so no target or spending dollars are required."
+  },
+  {
+   "id": "x0203",
+   "kind": "budgetOver",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Shopping as the December budget line running hot; category names are ungraded.",
+   "why": "Flagging running-hot lines asks for category names rather than dollar figures."
+  }
+ ],
+ "model": "gpt-5.5 (reasoning: high)"
+}

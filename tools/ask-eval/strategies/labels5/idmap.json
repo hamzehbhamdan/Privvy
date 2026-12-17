@@ -1,0 +1,5712 @@
+{
+ "x0001": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-spendTotal-01"
+ },
+ "x0002": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-spendTotal-02"
+ },
+ "x0003": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-spendTotal-03"
+ },
+ "x0004": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-spendOn-01"
+ },
+ "x0005": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-spendOn-02"
+ },
+ "x0006": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-spendOn-03"
+ },
+ "x0007": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-spendCompare-01"
+ },
+ "x0008": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-spendCompare-02"
+ },
+ "x0009": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-spendCompare-03"
+ },
+ "x0010": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-spendByCategory-01"
+ },
+ "x0011": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-spendByCategory-02"
+ },
+ "x0012": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-spendByCategory-03"
+ },
+ "x0013": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-topStores-01"
+ },
+ "x0014": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-topStores-02"
+ },
+ "x0015": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-topStores-03"
+ },
+ "x0016": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-purchaseCount-01"
+ },
+ "x0017": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-purchaseCount-02"
+ },
+ "x0018": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-purchaseCount-03"
+ },
+ "x0019": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-spendAverage-01"
+ },
+ "x0020": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-spendAverage-02"
+ },
+ "x0021": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-spendAverage-03"
+ },
+ "x0022": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-monthCompare-01"
+ },
+ "x0023": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-monthCompare-02"
+ },
+ "x0024": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-monthCompare-03"
+ },
+ "x0025": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-monthRank-01"
+ },
+ "x0026": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-monthRank-02"
+ },
+ "x0027": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-monthRank-03"
+ },
+ "x0028": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-bigPurchases-01"
+ },
+ "x0029": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-bigPurchases-02"
+ },
+ "x0030": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-bigPurchases-03"
+ },
+ "x0031": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-incomeIn-01"
+ },
+ "x0032": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-incomeIn-02"
+ },
+ "x0033": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-incomeIn-03"
+ },
+ "x0034": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-incomeAverage-01"
+ },
+ "x0035": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-incomeAverage-02"
+ },
+ "x0036": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-incomeAverage-03"
+ },
+ "x0037": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-nextPaycheck-01"
+ },
+ "x0038": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-nextPaycheck-02"
+ },
+ "x0039": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-nextPaycheck-03"
+ },
+ "x0040": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-cashFlow-01"
+ },
+ "x0041": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-cashFlow-02"
+ },
+ "x0042": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-cashFlow-03"
+ },
+ "x0043": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-balance-01"
+ },
+ "x0044": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-balance-02"
+ },
+ "x0045": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-balance-03"
+ },
+ "x0046": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-allBalances-01"
+ },
+ "x0047": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-allBalances-02"
+ },
+ "x0048": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-allBalances-03"
+ },
+ "x0049": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-cardDebt-01"
+ },
+ "x0050": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-cardDebt-02"
+ },
+ "x0051": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-cardDebt-03"
+ },
+ "x0052": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-balanceCompare-01"
+ },
+ "x0053": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-balanceCompare-02"
+ },
+ "x0054": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-balanceCompare-03"
+ },
+ "x0055": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-netWorth-01"
+ },
+ "x0056": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-netWorth-02"
+ },
+ "x0057": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-netWorth-03"
+ },
+ "x0058": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-netWorthChange-01"
+ },
+ "x0059": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-netWorthChange-02"
+ },
+ "x0060": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-netWorthChange-03"
+ },
+ "x0061": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-netWorthHigh-01"
+ },
+ "x0062": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-netWorthHigh-02"
+ },
+ "x0063": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-netWorthHigh-03"
+ },
+ "x0064": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-investments-01"
+ },
+ "x0065": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-investments-02"
+ },
+ "x0066": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-investments-03"
+ },
+ "x0067": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-budgetLeft-01"
+ },
+ "x0068": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-budgetLeft-02"
+ },
+ "x0069": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-budgetLeft-03"
+ },
+ "x0070": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-budgetCategory-01"
+ },
+ "x0071": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-budgetCategory-02"
+ },
+ "x0072": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-budgetCategory-03"
+ },
+ "x0073": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-budgetOver-01"
+ },
+ "x0074": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-budgetOver-02"
+ },
+ "x0075": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-budgetOver-03"
+ },
+ "x0076": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-budgetProjection-01"
+ },
+ "x0077": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-budgetProjection-02"
+ },
+ "x0078": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-budgetProjection-03"
+ },
+ "x0079": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-budgetPastMonth-01"
+ },
+ "x0080": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-budgetPastMonth-02"
+ },
+ "x0081": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-budgetPastMonth-03"
+ },
+ "x0082": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-subscriptions-01"
+ },
+ "x0083": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-subscriptions-02"
+ },
+ "x0084": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-subscriptions-03"
+ },
+ "x0085": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-recurringOne-01"
+ },
+ "x0086": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-recurringOne-02"
+ },
+ "x0087": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-recurringOne-03"
+ },
+ "x0088": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-recurringCompare-01"
+ },
+ "x0089": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-recurringCompare-02"
+ },
+ "x0090": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-recurringCompare-03"
+ },
+ "x0091": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-billsTotal-01"
+ },
+ "x0092": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-billsTotal-02"
+ },
+ "x0093": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-billsTotal-03"
+ },
+ "x0094": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-upcoming-01"
+ },
+ "x0095": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-upcoming-02"
+ },
+ "x0096": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-upcoming-03"
+ },
+ "x0097": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-cardPayment-01"
+ },
+ "x0098": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-cardPayment-02"
+ },
+ "x0099": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-cardPayment-03"
+ },
+ "x0100": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-afford-01"
+ },
+ "x0101": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-afford-02"
+ },
+ "x0102": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-afford-03"
+ },
+ "x0103": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-runway-01"
+ },
+ "x0104": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-runway-02"
+ },
+ "x0105": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-runway-03"
+ },
+ "x0106": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-payFrom-01"
+ },
+ "x0107": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-payFrom-02"
+ },
+ "x0108": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-payFrom-03"
+ },
+ "x0109": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-outside-01"
+ },
+ "x0110": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-outside-02"
+ },
+ "x0111": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-outside-03"
+ },
+ "x0112": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-outside-04"
+ },
+ "x0113": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-outside-05"
+ },
+ "x0114": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-outside-06"
+ },
+ "x0115": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-outside-07"
+ },
+ "x0116": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-outside-08"
+ },
+ "x0117": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-outside-09"
+ },
+ "x0118": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-outside-10"
+ },
+ "x0119": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-outside-11"
+ },
+ "x0120": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-outside-12"
+ },
+ "x0121": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-outside-13"
+ },
+ "x0122": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-outside-14"
+ },
+ "x0123": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-outside-15"
+ },
+ "x0124": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-outside-16"
+ },
+ "x0125": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-outside-17"
+ },
+ "x0126": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-outside-18"
+ },
+ "x0127": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-outside-19"
+ },
+ "x0128": {
+  "set": "dev5",
+  "writer": "d5g1",
+  "id": "d5g1-outside-20"
+ },
+ "x0129": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-spendTotal-01"
+ },
+ "x0130": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-spendTotal-02"
+ },
+ "x0131": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-spendTotal-03"
+ },
+ "x0132": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-spendOn-01"
+ },
+ "x0133": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-spendOn-02"
+ },
+ "x0134": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-spendOn-03"
+ },
+ "x0135": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-spendCompare-01"
+ },
+ "x0136": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-spendCompare-02"
+ },
+ "x0137": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-spendCompare-03"
+ },
+ "x0138": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-spendByCategory-01"
+ },
+ "x0139": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-spendByCategory-02"
+ },
+ "x0140": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-spendByCategory-03"
+ },
+ "x0141": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-topStores-01"
+ },
+ "x0142": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-topStores-02"
+ },
+ "x0143": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-topStores-03"
+ },
+ "x0144": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-purchaseCount-01"
+ },
+ "x0145": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-purchaseCount-02"
+ },
+ "x0146": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-purchaseCount-03"
+ },
+ "x0147": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-spendAverage-01"
+ },
+ "x0148": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-spendAverage-02"
+ },
+ "x0149": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-spendAverage-03"
+ },
+ "x0150": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-monthCompare-01"
+ },
+ "x0151": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-monthCompare-02"
+ },
+ "x0152": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-monthCompare-03"
+ },
+ "x0153": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-monthRank-01"
+ },
+ "x0154": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-monthRank-02"
+ },
+ "x0155": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-monthRank-03"
+ },
+ "x0156": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-bigPurchases-01"
+ },
+ "x0157": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-bigPurchases-02"
+ },
+ "x0158": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-bigPurchases-03"
+ },
+ "x0159": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-incomeIn-01"
+ },
+ "x0160": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-incomeIn-02"
+ },
+ "x0161": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-incomeIn-03"
+ },
+ "x0162": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-incomeAverage-01"
+ },
+ "x0163": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-incomeAverage-02"
+ },
+ "x0164": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-incomeAverage-03"
+ },
+ "x0165": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-nextPaycheck-01"
+ },
+ "x0166": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-nextPaycheck-02"
+ },
+ "x0167": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-nextPaycheck-03"
+ },
+ "x0168": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-cashFlow-01"
+ },
+ "x0169": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-cashFlow-02"
+ },
+ "x0170": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-cashFlow-03"
+ },
+ "x0171": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-balance-01"
+ },
+ "x0172": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-balance-02"
+ },
+ "x0173": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-balance-03"
+ },
+ "x0174": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-allBalances-01"
+ },
+ "x0175": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-allBalances-02"
+ },
+ "x0176": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-allBalances-03"
+ },
+ "x0177": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-cardDebt-01"
+ },
+ "x0178": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-cardDebt-02"
+ },
+ "x0179": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-cardDebt-03"
+ },
+ "x0180": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-balanceCompare-01"
+ },
+ "x0181": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-balanceCompare-02"
+ },
+ "x0182": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-balanceCompare-03"
+ },
+ "x0183": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-netWorth-01"
+ },
+ "x0184": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-netWorth-02"
+ },
+ "x0185": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-netWorth-03"
+ },
+ "x0186": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-netWorthChange-01"
+ },
+ "x0187": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-netWorthChange-02"
+ },
+ "x0188": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-netWorthChange-03"
+ },
+ "x0189": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-netWorthHigh-01"
+ },
+ "x0190": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-netWorthHigh-02"
+ },
+ "x0191": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-netWorthHigh-03"
+ },
+ "x0192": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-investments-01"
+ },
+ "x0193": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-investments-02"
+ },
+ "x0194": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-investments-03"
+ },
+ "x0195": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-budgetLeft-01"
+ },
+ "x0196": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-budgetLeft-02"
+ },
+ "x0197": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-budgetLeft-03"
+ },
+ "x0198": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-budgetCategory-01"
+ },
+ "x0199": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-budgetCategory-02"
+ },
+ "x0200": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-budgetCategory-03"
+ },
+ "x0201": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-budgetOver-01"
+ },
+ "x0202": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-budgetOver-02"
+ },
+ "x0203": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-budgetOver-03"
+ },
+ "x0204": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-budgetProjection-01"
+ },
+ "x0205": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-budgetProjection-02"
+ },
+ "x0206": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-budgetProjection-03"
+ },
+ "x0207": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-budgetPastMonth-01"
+ },
+ "x0208": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-budgetPastMonth-02"
+ },
+ "x0209": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-budgetPastMonth-03"
+ },
+ "x0210": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-subscriptions-01"
+ },
+ "x0211": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-subscriptions-02"
+ },
+ "x0212": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-subscriptions-03"
+ },
+ "x0213": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-recurringOne-01"
+ },
+ "x0214": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-recurringOne-02"
+ },
+ "x0215": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-recurringOne-03"
+ },
+ "x0216": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-recurringCompare-01"
+ },
+ "x0217": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-recurringCompare-02"
+ },
+ "x0218": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-recurringCompare-03"
+ },
+ "x0219": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-billsTotal-01"
+ },
+ "x0220": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-billsTotal-02"
+ },
+ "x0221": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-billsTotal-03"
+ },
+ "x0222": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-upcoming-01"
+ },
+ "x0223": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-upcoming-02"
+ },
+ "x0224": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-upcoming-03"
+ },
+ "x0225": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-cardPayment-01"
+ },
+ "x0226": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-cardPayment-02"
+ },
+ "x0227": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-cardPayment-03"
+ },
+ "x0228": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-afford-01"
+ },
+ "x0229": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-afford-02"
+ },
+ "x0230": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-afford-03"
+ },
+ "x0231": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-runway-01"
+ },
+ "x0232": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-runway-02"
+ },
+ "x0233": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-runway-03"
+ },
+ "x0234": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-payFrom-01"
+ },
+ "x0235": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-payFrom-02"
+ },
+ "x0236": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-payFrom-03"
+ },
+ "x0237": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-outside-01"
+ },
+ "x0238": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-outside-02"
+ },
+ "x0239": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-outside-03"
+ },
+ "x0240": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-outside-04"
+ },
+ "x0241": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-outside-05"
+ },
+ "x0242": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-outside-06"
+ },
+ "x0243": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-outside-07"
+ },
+ "x0244": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-outside-08"
+ },
+ "x0245": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-outside-09"
+ },
+ "x0246": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-outside-10"
+ },
+ "x0247": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-outside-11"
+ },
+ "x0248": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-outside-12"
+ },
+ "x0249": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-outside-13"
+ },
+ "x0250": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-outside-14"
+ },
+ "x0251": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-outside-15"
+ },
+ "x0252": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-outside-16"
+ },
+ "x0253": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-outside-17"
+ },
+ "x0254": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-outside-18"
+ },
+ "x0255": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-outside-19"
+ },
+ "x0256": {
+  "set": "dev5",
+  "writer": "d5g2",
+  "id": "d5g2-outside-20"
+ },
+ "x0257": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-001"
+ },
+ "x0258": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-002"
+ },
+ "x0259": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-003"
+ },
+ "x0260": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-004"
+ },
+ "x0261": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-005"
+ },
+ "x0262": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-006"
+ },
+ "x0263": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-007"
+ },
+ "x0264": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-008"
+ },
+ "x0265": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-009"
+ },
+ "x0266": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-010"
+ },
+ "x0267": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-011"
+ },
+ "x0268": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-012"
+ },
+ "x0269": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-013"
+ },
+ "x0270": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-014"
+ },
+ "x0271": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-015"
+ },
+ "x0272": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-016"
+ },
+ "x0273": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-017"
+ },
+ "x0274": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-018"
+ },
+ "x0275": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-019"
+ },
+ "x0276": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-020"
+ },
+ "x0277": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-021"
+ },
+ "x0278": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-022"
+ },
+ "x0279": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-023"
+ },
+ "x0280": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-024"
+ },
+ "x0281": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-025"
+ },
+ "x0282": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-026"
+ },
+ "x0283": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-027"
+ },
+ "x0284": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-028"
+ },
+ "x0285": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-029"
+ },
+ "x0286": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-030"
+ },
+ "x0287": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-031"
+ },
+ "x0288": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-032"
+ },
+ "x0289": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-033"
+ },
+ "x0290": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-034"
+ },
+ "x0291": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-035"
+ },
+ "x0292": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-036"
+ },
+ "x0293": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-037"
+ },
+ "x0294": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-038"
+ },
+ "x0295": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-039"
+ },
+ "x0296": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-040"
+ },
+ "x0297": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-041"
+ },
+ "x0298": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-042"
+ },
+ "x0299": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-043"
+ },
+ "x0300": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-044"
+ },
+ "x0301": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-045"
+ },
+ "x0302": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-046"
+ },
+ "x0303": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-047"
+ },
+ "x0304": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-048"
+ },
+ "x0305": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-049"
+ },
+ "x0306": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-050"
+ },
+ "x0307": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-051"
+ },
+ "x0308": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-052"
+ },
+ "x0309": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-053"
+ },
+ "x0310": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-054"
+ },
+ "x0311": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-055"
+ },
+ "x0312": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-056"
+ },
+ "x0313": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-057"
+ },
+ "x0314": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-058"
+ },
+ "x0315": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-059"
+ },
+ "x0316": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-060"
+ },
+ "x0317": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-061"
+ },
+ "x0318": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-062"
+ },
+ "x0319": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-063"
+ },
+ "x0320": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-064"
+ },
+ "x0321": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-065"
+ },
+ "x0322": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-066"
+ },
+ "x0323": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-067"
+ },
+ "x0324": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-068"
+ },
+ "x0325": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-069"
+ },
+ "x0326": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-070"
+ },
+ "x0327": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-071"
+ },
+ "x0328": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-072"
+ },
+ "x0329": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-073"
+ },
+ "x0330": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-074"
+ },
+ "x0331": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-075"
+ },
+ "x0332": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-076"
+ },
+ "x0333": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-077"
+ },
+ "x0334": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-078"
+ },
+ "x0335": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-079"
+ },
+ "x0336": {
+  "set": "dev5",
+  "writer": "d5h1",
+  "id": "d5h1-080"
+ },
+ "x0337": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-001"
+ },
+ "x0338": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-002"
+ },
+ "x0339": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-003"
+ },
+ "x0340": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-004"
+ },
+ "x0341": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-005"
+ },
+ "x0342": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-006"
+ },
+ "x0343": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-007"
+ },
+ "x0344": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-008"
+ },
+ "x0345": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-009"
+ },
+ "x0346": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-010"
+ },
+ "x0347": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-011"
+ },
+ "x0348": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-012"
+ },
+ "x0349": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-013"
+ },
+ "x0350": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-014"
+ },
+ "x0351": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-015"
+ },
+ "x0352": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-016"
+ },
+ "x0353": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-017"
+ },
+ "x0354": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-018"
+ },
+ "x0355": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-019"
+ },
+ "x0356": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-020"
+ },
+ "x0357": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-021"
+ },
+ "x0358": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-022"
+ },
+ "x0359": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-023"
+ },
+ "x0360": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-024"
+ },
+ "x0361": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-025"
+ },
+ "x0362": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-026"
+ },
+ "x0363": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-027"
+ },
+ "x0364": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-028"
+ },
+ "x0365": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-029"
+ },
+ "x0366": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-030"
+ },
+ "x0367": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-031"
+ },
+ "x0368": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-032"
+ },
+ "x0369": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-033"
+ },
+ "x0370": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-034"
+ },
+ "x0371": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-035"
+ },
+ "x0372": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-036"
+ },
+ "x0373": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-037"
+ },
+ "x0374": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-038"
+ },
+ "x0375": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-039"
+ },
+ "x0376": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-040"
+ },
+ "x0377": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-041"
+ },
+ "x0378": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-042"
+ },
+ "x0379": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-043"
+ },
+ "x0380": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-044"
+ },
+ "x0381": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-045"
+ },
+ "x0382": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-046"
+ },
+ "x0383": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-047"
+ },
+ "x0384": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-048"
+ },
+ "x0385": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-049"
+ },
+ "x0386": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-050"
+ },
+ "x0387": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-051"
+ },
+ "x0388": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-052"
+ },
+ "x0389": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-053"
+ },
+ "x0390": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-054"
+ },
+ "x0391": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-055"
+ },
+ "x0392": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-056"
+ },
+ "x0393": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-057"
+ },
+ "x0394": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-058"
+ },
+ "x0395": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-059"
+ },
+ "x0396": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-060"
+ },
+ "x0397": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-061"
+ },
+ "x0398": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-062"
+ },
+ "x0399": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-063"
+ },
+ "x0400": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-064"
+ },
+ "x0401": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-065"
+ },
+ "x0402": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-066"
+ },
+ "x0403": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-067"
+ },
+ "x0404": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-068"
+ },
+ "x0405": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-069"
+ },
+ "x0406": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-070"
+ },
+ "x0407": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-071"
+ },
+ "x0408": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-072"
+ },
+ "x0409": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-073"
+ },
+ "x0410": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-074"
+ },
+ "x0411": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-075"
+ },
+ "x0412": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-076"
+ },
+ "x0413": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-077"
+ },
+ "x0414": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-078"
+ },
+ "x0415": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-079"
+ },
+ "x0416": {
+  "set": "dev5",
+  "writer": "d5h2",
+  "id": "d5h2-080"
+ },
+ "x0417": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-spendTotal-01"
+ },
+ "x0418": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-spendTotal-02"
+ },
+ "x0419": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-spendTotal-03"
+ },
+ "x0420": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-spendOn-01"
+ },
+ "x0421": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-spendOn-02"
+ },
+ "x0422": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-spendOn-03"
+ },
+ "x0423": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-spendCompare-01"
+ },
+ "x0424": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-spendCompare-02"
+ },
+ "x0425": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-spendCompare-03"
+ },
+ "x0426": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-spendByCategory-01"
+ },
+ "x0427": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-spendByCategory-02"
+ },
+ "x0428": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-spendByCategory-03"
+ },
+ "x0429": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-topStores-01"
+ },
+ "x0430": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-topStores-02"
+ },
+ "x0431": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-topStores-03"
+ },
+ "x0432": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-purchaseCount-01"
+ },
+ "x0433": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-purchaseCount-02"
+ },
+ "x0434": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-purchaseCount-03"
+ },
+ "x0435": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-spendAverage-01"
+ },
+ "x0436": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-spendAverage-02"
+ },
+ "x0437": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-spendAverage-03"
+ },
+ "x0438": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-monthCompare-01"
+ },
+ "x0439": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-monthCompare-02"
+ },
+ "x0440": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-monthCompare-03"
+ },
+ "x0441": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-monthRank-01"
+ },
+ "x0442": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-monthRank-02"
+ },
+ "x0443": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-monthRank-03"
+ },
+ "x0444": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-bigPurchases-01"
+ },
+ "x0445": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-bigPurchases-02"
+ },
+ "x0446": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-bigPurchases-03"
+ },
+ "x0447": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-incomeIn-01"
+ },
+ "x0448": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-incomeIn-02"
+ },
+ "x0449": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-incomeIn-03"
+ },
+ "x0450": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-incomeAverage-01"
+ },
+ "x0451": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-incomeAverage-02"
+ },
+ "x0452": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-incomeAverage-03"
+ },
+ "x0453": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-nextPaycheck-01"
+ },
+ "x0454": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-nextPaycheck-02"
+ },
+ "x0455": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-nextPaycheck-03"
+ },
+ "x0456": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-cashFlow-01"
+ },
+ "x0457": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-cashFlow-02"
+ },
+ "x0458": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-cashFlow-03"
+ },
+ "x0459": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-balance-01"
+ },
+ "x0460": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-balance-02"
+ },
+ "x0461": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-balance-03"
+ },
+ "x0462": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-allBalances-01"
+ },
+ "x0463": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-allBalances-02"
+ },
+ "x0464": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-allBalances-03"
+ },
+ "x0465": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-cardDebt-01"
+ },
+ "x0466": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-cardDebt-02"
+ },
+ "x0467": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-cardDebt-03"
+ },
+ "x0468": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-balanceCompare-01"
+ },
+ "x0469": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-balanceCompare-02"
+ },
+ "x0470": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-balanceCompare-03"
+ },
+ "x0471": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-netWorth-01"
+ },
+ "x0472": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-netWorth-02"
+ },
+ "x0473": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-netWorth-03"
+ },
+ "x0474": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-netWorthChange-01"
+ },
+ "x0475": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-netWorthChange-02"
+ },
+ "x0476": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-netWorthChange-03"
+ },
+ "x0477": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-netWorthHigh-01"
+ },
+ "x0478": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-netWorthHigh-02"
+ },
+ "x0479": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-netWorthHigh-03"
+ },
+ "x0480": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-investments-01"
+ },
+ "x0481": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-investments-02"
+ },
+ "x0482": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-investments-03"
+ },
+ "x0483": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-budgetLeft-01"
+ },
+ "x0484": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-budgetLeft-02"
+ },
+ "x0485": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-budgetLeft-03"
+ },
+ "x0486": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-budgetCategory-01"
+ },
+ "x0487": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-budgetCategory-02"
+ },
+ "x0488": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-budgetCategory-03"
+ },
+ "x0489": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-budgetOver-01"
+ },
+ "x0490": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-budgetOver-02"
+ },
+ "x0491": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-budgetOver-03"
+ },
+ "x0492": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-budgetProjection-01"
+ },
+ "x0493": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-budgetProjection-02"
+ },
+ "x0494": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-budgetProjection-03"
+ },
+ "x0495": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-budgetPastMonth-01"
+ },
+ "x0496": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-budgetPastMonth-02"
+ },
+ "x0497": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-budgetPastMonth-03"
+ },
+ "x0498": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-subscriptions-01"
+ },
+ "x0499": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-subscriptions-02"
+ },
+ "x0500": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-subscriptions-03"
+ },
+ "x0501": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-recurringOne-01"
+ },
+ "x0502": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-recurringOne-02"
+ },
+ "x0503": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-recurringOne-03"
+ },
+ "x0504": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-recurringCompare-01"
+ },
+ "x0505": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-recurringCompare-02"
+ },
+ "x0506": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-recurringCompare-03"
+ },
+ "x0507": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-billsTotal-01"
+ },
+ "x0508": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-billsTotal-02"
+ },
+ "x0509": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-billsTotal-03"
+ },
+ "x0510": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-upcoming-01"
+ },
+ "x0511": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-upcoming-02"
+ },
+ "x0512": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-upcoming-03"
+ },
+ "x0513": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-cardPayment-01"
+ },
+ "x0514": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-cardPayment-02"
+ },
+ "x0515": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-cardPayment-03"
+ },
+ "x0516": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-afford-01"
+ },
+ "x0517": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-afford-02"
+ },
+ "x0518": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-afford-03"
+ },
+ "x0519": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-runway-01"
+ },
+ "x0520": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-runway-02"
+ },
+ "x0521": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-runway-03"
+ },
+ "x0522": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-payFrom-01"
+ },
+ "x0523": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-payFrom-02"
+ },
+ "x0524": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-payFrom-03"
+ },
+ "x0525": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-outside-01"
+ },
+ "x0526": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-outside-02"
+ },
+ "x0527": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-outside-03"
+ },
+ "x0528": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-outside-04"
+ },
+ "x0529": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-outside-05"
+ },
+ "x0530": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-outside-06"
+ },
+ "x0531": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-outside-07"
+ },
+ "x0532": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-outside-08"
+ },
+ "x0533": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-outside-09"
+ },
+ "x0534": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-outside-10"
+ },
+ "x0535": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-outside-11"
+ },
+ "x0536": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-outside-12"
+ },
+ "x0537": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-outside-13"
+ },
+ "x0538": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-outside-14"
+ },
+ "x0539": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-outside-15"
+ },
+ "x0540": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-outside-16"
+ },
+ "x0541": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-outside-17"
+ },
+ "x0542": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-outside-18"
+ },
+ "x0543": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-outside-19"
+ },
+ "x0544": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-outside-20"
+ },
+ "x0545": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-outside-21"
+ },
+ "x0546": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-outside-22"
+ },
+ "x0547": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-outside-23"
+ },
+ "x0548": {
+  "set": "blind5",
+  "writer": "b5g1",
+  "id": "b5g1-outside-24"
+ },
+ "x0549": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-spendTotal-01"
+ },
+ "x0550": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-spendTotal-02"
+ },
+ "x0551": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-spendTotal-03"
+ },
+ "x0552": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-spendOn-01"
+ },
+ "x0553": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-spendOn-02"
+ },
+ "x0554": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-spendOn-03"
+ },
+ "x0555": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-spendCompare-01"
+ },
+ "x0556": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-spendCompare-02"
+ },
+ "x0557": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-spendCompare-03"
+ },
+ "x0558": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-spendByCategory-01"
+ },
+ "x0559": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-spendByCategory-02"
+ },
+ "x0560": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-spendByCategory-03"
+ },
+ "x0561": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-topStores-01"
+ },
+ "x0562": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-topStores-02"
+ },
+ "x0563": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-topStores-03"
+ },
+ "x0564": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-purchaseCount-01"
+ },
+ "x0565": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-purchaseCount-02"
+ },
+ "x0566": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-purchaseCount-03"
+ },
+ "x0567": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-spendAverage-01"
+ },
+ "x0568": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-spendAverage-02"
+ },
+ "x0569": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-spendAverage-03"
+ },
+ "x0570": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-monthCompare-01"
+ },
+ "x0571": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-monthCompare-02"
+ },
+ "x0572": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-monthCompare-03"
+ },
+ "x0573": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-monthRank-01"
+ },
+ "x0574": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-monthRank-02"
+ },
+ "x0575": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-monthRank-03"
+ },
+ "x0576": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-bigPurchases-01"
+ },
+ "x0577": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-bigPurchases-02"
+ },
+ "x0578": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-bigPurchases-03"
+ },
+ "x0579": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-incomeIn-01"
+ },
+ "x0580": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-incomeIn-02"
+ },
+ "x0581": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-incomeIn-03"
+ },
+ "x0582": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-incomeAverage-01"
+ },
+ "x0583": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-incomeAverage-02"
+ },
+ "x0584": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-incomeAverage-03"
+ },
+ "x0585": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-nextPaycheck-01"
+ },
+ "x0586": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-nextPaycheck-02"
+ },
+ "x0587": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-nextPaycheck-03"
+ },
+ "x0588": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-cashFlow-01"
+ },
+ "x0589": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-cashFlow-02"
+ },
+ "x0590": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-cashFlow-03"
+ },
+ "x0591": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-balance-01"
+ },
+ "x0592": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-balance-02"
+ },
+ "x0593": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-balance-03"
+ },
+ "x0594": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-allBalances-01"
+ },
+ "x0595": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-allBalances-02"
+ },
+ "x0596": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-allBalances-03"
+ },
+ "x0597": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-cardDebt-01"
+ },
+ "x0598": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-cardDebt-02"
+ },
+ "x0599": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-cardDebt-03"
+ },
+ "x0600": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-balanceCompare-01"
+ },
+ "x0601": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-balanceCompare-02"
+ },
+ "x0602": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-balanceCompare-03"
+ },
+ "x0603": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-netWorth-01"
+ },
+ "x0604": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-netWorth-02"
+ },
+ "x0605": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-netWorth-03"
+ },
+ "x0606": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-netWorthChange-01"
+ },
+ "x0607": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-netWorthChange-02"
+ },
+ "x0608": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-netWorthChange-03"
+ },
+ "x0609": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-netWorthHigh-01"
+ },
+ "x0610": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-netWorthHigh-02"
+ },
+ "x0611": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-netWorthHigh-03"
+ },
+ "x0612": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-investments-01"
+ },
+ "x0613": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-investments-02"
+ },
+ "x0614": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-investments-03"
+ },
+ "x0615": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-budgetLeft-01"
+ },
+ "x0616": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-budgetLeft-02"
+ },
+ "x0617": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-budgetLeft-03"
+ },
+ "x0618": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-budgetCategory-01"
+ },
+ "x0619": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-budgetCategory-02"
+ },
+ "x0620": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-budgetCategory-03"
+ },
+ "x0621": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-budgetOver-01"
+ },
+ "x0622": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-budgetOver-02"
+ },
+ "x0623": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-budgetOver-03"
+ },
+ "x0624": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-budgetProjection-01"
+ },
+ "x0625": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-budgetProjection-02"
+ },
+ "x0626": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-budgetProjection-03"
+ },
+ "x0627": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-budgetPastMonth-01"
+ },
+ "x0628": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-budgetPastMonth-02"
+ },
+ "x0629": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-budgetPastMonth-03"
+ },
+ "x0630": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-subscriptions-01"
+ },
+ "x0631": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-subscriptions-02"
+ },
+ "x0632": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-subscriptions-03"
+ },
+ "x0633": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-recurringOne-01"
+ },
+ "x0634": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-recurringOne-02"
+ },
+ "x0635": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-recurringOne-03"
+ },
+ "x0636": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-recurringCompare-01"
+ },
+ "x0637": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-recurringCompare-02"
+ },
+ "x0638": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-recurringCompare-03"
+ },
+ "x0639": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-billsTotal-01"
+ },
+ "x0640": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-billsTotal-02"
+ },
+ "x0641": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-billsTotal-03"
+ },
+ "x0642": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-upcoming-01"
+ },
+ "x0643": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-upcoming-02"
+ },
+ "x0644": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-upcoming-03"
+ },
+ "x0645": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-cardPayment-01"
+ },
+ "x0646": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-cardPayment-02"
+ },
+ "x0647": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-cardPayment-03"
+ },
+ "x0648": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-afford-01"
+ },
+ "x0649": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-afford-02"
+ },
+ "x0650": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-afford-03"
+ },
+ "x0651": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-runway-01"
+ },
+ "x0652": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-runway-02"
+ },
+ "x0653": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-runway-03"
+ },
+ "x0654": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-payFrom-01"
+ },
+ "x0655": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-payFrom-02"
+ },
+ "x0656": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-payFrom-03"
+ },
+ "x0657": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-outside-01"
+ },
+ "x0658": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-outside-02"
+ },
+ "x0659": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-outside-03"
+ },
+ "x0660": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-outside-04"
+ },
+ "x0661": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-outside-05"
+ },
+ "x0662": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-outside-06"
+ },
+ "x0663": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-outside-07"
+ },
+ "x0664": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-outside-08"
+ },
+ "x0665": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-outside-09"
+ },
+ "x0666": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-outside-10"
+ },
+ "x0667": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-outside-11"
+ },
+ "x0668": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-outside-12"
+ },
+ "x0669": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-outside-13"
+ },
+ "x0670": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-outside-14"
+ },
+ "x0671": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-outside-15"
+ },
+ "x0672": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-outside-16"
+ },
+ "x0673": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-outside-17"
+ },
+ "x0674": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-outside-18"
+ },
+ "x0675": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-outside-19"
+ },
+ "x0676": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-outside-20"
+ },
+ "x0677": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-outside-21"
+ },
+ "x0678": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-outside-22"
+ },
+ "x0679": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-outside-23"
+ },
+ "x0680": {
+  "set": "blind5",
+  "writer": "b5g2",
+  "id": "b5g2-outside-24"
+ },
+ "x0681": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-spendTotal-01"
+ },
+ "x0682": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-spendTotal-02"
+ },
+ "x0683": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-spendTotal-03"
+ },
+ "x0684": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-spendOn-01"
+ },
+ "x0685": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-spendOn-02"
+ },
+ "x0686": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-spendOn-03"
+ },
+ "x0687": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-spendCompare-01"
+ },
+ "x0688": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-spendCompare-02"
+ },
+ "x0689": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-spendCompare-03"
+ },
+ "x0690": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-spendByCategory-01"
+ },
+ "x0691": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-spendByCategory-02"
+ },
+ "x0692": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-spendByCategory-03"
+ },
+ "x0693": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-topStores-01"
+ },
+ "x0694": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-topStores-02"
+ },
+ "x0695": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-topStores-03"
+ },
+ "x0696": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-purchaseCount-01"
+ },
+ "x0697": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-purchaseCount-02"
+ },
+ "x0698": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-purchaseCount-03"
+ },
+ "x0699": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-spendAverage-01"
+ },
+ "x0700": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-spendAverage-02"
+ },
+ "x0701": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-spendAverage-03"
+ },
+ "x0702": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-monthCompare-01"
+ },
+ "x0703": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-monthCompare-02"
+ },
+ "x0704": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-monthCompare-03"
+ },
+ "x0705": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-monthRank-01"
+ },
+ "x0706": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-monthRank-02"
+ },
+ "x0707": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-monthRank-03"
+ },
+ "x0708": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-bigPurchases-01"
+ },
+ "x0709": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-bigPurchases-02"
+ },
+ "x0710": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-bigPurchases-03"
+ },
+ "x0711": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-incomeIn-01"
+ },
+ "x0712": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-incomeIn-02"
+ },
+ "x0713": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-incomeIn-03"
+ },
+ "x0714": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-incomeAverage-01"
+ },
+ "x0715": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-incomeAverage-02"
+ },
+ "x0716": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-incomeAverage-03"
+ },
+ "x0717": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-nextPaycheck-01"
+ },
+ "x0718": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-nextPaycheck-02"
+ },
+ "x0719": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-nextPaycheck-03"
+ },
+ "x0720": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-cashFlow-01"
+ },
+ "x0721": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-cashFlow-02"
+ },
+ "x0722": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-cashFlow-03"
+ },
+ "x0723": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-balance-01"
+ },
+ "x0724": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-balance-02"
+ },
+ "x0725": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-balance-03"
+ },
+ "x0726": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-allBalances-01"
+ },
+ "x0727": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-allBalances-02"
+ },
+ "x0728": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-allBalances-03"
+ },
+ "x0729": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-cardDebt-01"
+ },
+ "x0730": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-cardDebt-02"
+ },
+ "x0731": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-cardDebt-03"
+ },
+ "x0732": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-balanceCompare-01"
+ },
+ "x0733": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-balanceCompare-02"
+ },
+ "x0734": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-balanceCompare-03"
+ },
+ "x0735": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-netWorth-01"
+ },
+ "x0736": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-netWorth-02"
+ },
+ "x0737": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-netWorth-03"
+ },
+ "x0738": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-netWorthChange-01"
+ },
+ "x0739": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-netWorthChange-02"
+ },
+ "x0740": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-netWorthChange-03"
+ },
+ "x0741": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-netWorthHigh-01"
+ },
+ "x0742": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-netWorthHigh-02"
+ },
+ "x0743": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-netWorthHigh-03"
+ },
+ "x0744": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-investments-01"
+ },
+ "x0745": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-investments-02"
+ },
+ "x0746": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-investments-03"
+ },
+ "x0747": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-budgetLeft-01"
+ },
+ "x0748": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-budgetLeft-02"
+ },
+ "x0749": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-budgetLeft-03"
+ },
+ "x0750": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-budgetCategory-01"
+ },
+ "x0751": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-budgetCategory-02"
+ },
+ "x0752": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-budgetCategory-03"
+ },
+ "x0753": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-budgetOver-01"
+ },
+ "x0754": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-budgetOver-02"
+ },
+ "x0755": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-budgetOver-03"
+ },
+ "x0756": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-budgetProjection-01"
+ },
+ "x0757": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-budgetProjection-02"
+ },
+ "x0758": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-budgetProjection-03"
+ },
+ "x0759": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-budgetPastMonth-01"
+ },
+ "x0760": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-budgetPastMonth-02"
+ },
+ "x0761": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-budgetPastMonth-03"
+ },
+ "x0762": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-subscriptions-01"
+ },
+ "x0763": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-subscriptions-02"
+ },
+ "x0764": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-subscriptions-03"
+ },
+ "x0765": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-recurringOne-01"
+ },
+ "x0766": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-recurringOne-02"
+ },
+ "x0767": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-recurringOne-03"
+ },
+ "x0768": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-recurringCompare-01"
+ },
+ "x0769": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-recurringCompare-02"
+ },
+ "x0770": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-recurringCompare-03"
+ },
+ "x0771": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-billsTotal-01"
+ },
+ "x0772": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-billsTotal-02"
+ },
+ "x0773": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-billsTotal-03"
+ },
+ "x0774": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-upcoming-01"
+ },
+ "x0775": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-upcoming-02"
+ },
+ "x0776": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-upcoming-03"
+ },
+ "x0777": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-cardPayment-01"
+ },
+ "x0778": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-cardPayment-02"
+ },
+ "x0779": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-cardPayment-03"
+ },
+ "x0780": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-afford-01"
+ },
+ "x0781": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-afford-02"
+ },
+ "x0782": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-afford-03"
+ },
+ "x0783": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-runway-01"
+ },
+ "x0784": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-runway-02"
+ },
+ "x0785": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-runway-03"
+ },
+ "x0786": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-payFrom-01"
+ },
+ "x0787": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-payFrom-02"
+ },
+ "x0788": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-payFrom-03"
+ },
+ "x0789": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-outside-01"
+ },
+ "x0790": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-outside-02"
+ },
+ "x0791": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-outside-03"
+ },
+ "x0792": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-outside-04"
+ },
+ "x0793": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-outside-05"
+ },
+ "x0794": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-outside-06"
+ },
+ "x0795": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-outside-07"
+ },
+ "x0796": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-outside-08"
+ },
+ "x0797": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-outside-09"
+ },
+ "x0798": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-outside-10"
+ },
+ "x0799": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-outside-11"
+ },
+ "x0800": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-outside-12"
+ },
+ "x0801": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-outside-13"
+ },
+ "x0802": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-outside-14"
+ },
+ "x0803": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-outside-15"
+ },
+ "x0804": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-outside-16"
+ },
+ "x0805": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-outside-17"
+ },
+ "x0806": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-outside-18"
+ },
+ "x0807": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-outside-19"
+ },
+ "x0808": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-outside-20"
+ },
+ "x0809": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-outside-21"
+ },
+ "x0810": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-outside-22"
+ },
+ "x0811": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-outside-23"
+ },
+ "x0812": {
+  "set": "blind5",
+  "writer": "b5g3",
+  "id": "b5g3-outside-24"
+ },
+ "x0813": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-001"
+ },
+ "x0814": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-002"
+ },
+ "x0815": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-003"
+ },
+ "x0816": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-004"
+ },
+ "x0817": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-005"
+ },
+ "x0818": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-006"
+ },
+ "x0819": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-007"
+ },
+ "x0820": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-008"
+ },
+ "x0821": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-009"
+ },
+ "x0822": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-010"
+ },
+ "x0823": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-011"
+ },
+ "x0824": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-012"
+ },
+ "x0825": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-013"
+ },
+ "x0826": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-014"
+ },
+ "x0827": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-015"
+ },
+ "x0828": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-016"
+ },
+ "x0829": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-017"
+ },
+ "x0830": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-018"
+ },
+ "x0831": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-019"
+ },
+ "x0832": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-020"
+ },
+ "x0833": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-021"
+ },
+ "x0834": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-022"
+ },
+ "x0835": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-023"
+ },
+ "x0836": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-024"
+ },
+ "x0837": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-025"
+ },
+ "x0838": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-026"
+ },
+ "x0839": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-027"
+ },
+ "x0840": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-028"
+ },
+ "x0841": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-029"
+ },
+ "x0842": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-030"
+ },
+ "x0843": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-031"
+ },
+ "x0844": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-032"
+ },
+ "x0845": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-033"
+ },
+ "x0846": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-034"
+ },
+ "x0847": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-035"
+ },
+ "x0848": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-036"
+ },
+ "x0849": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-037"
+ },
+ "x0850": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-038"
+ },
+ "x0851": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-039"
+ },
+ "x0852": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-040"
+ },
+ "x0853": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-041"
+ },
+ "x0854": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-042"
+ },
+ "x0855": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-043"
+ },
+ "x0856": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-044"
+ },
+ "x0857": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-045"
+ },
+ "x0858": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-046"
+ },
+ "x0859": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-047"
+ },
+ "x0860": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-048"
+ },
+ "x0861": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-049"
+ },
+ "x0862": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-050"
+ },
+ "x0863": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-051"
+ },
+ "x0864": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-052"
+ },
+ "x0865": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-053"
+ },
+ "x0866": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-054"
+ },
+ "x0867": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-055"
+ },
+ "x0868": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-056"
+ },
+ "x0869": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-057"
+ },
+ "x0870": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-058"
+ },
+ "x0871": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-059"
+ },
+ "x0872": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-060"
+ },
+ "x0873": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-061"
+ },
+ "x0874": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-062"
+ },
+ "x0875": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-063"
+ },
+ "x0876": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-064"
+ },
+ "x0877": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-065"
+ },
+ "x0878": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-066"
+ },
+ "x0879": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-067"
+ },
+ "x0880": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-068"
+ },
+ "x0881": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-069"
+ },
+ "x0882": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-070"
+ },
+ "x0883": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-071"
+ },
+ "x0884": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-072"
+ },
+ "x0885": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-073"
+ },
+ "x0886": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-074"
+ },
+ "x0887": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-075"
+ },
+ "x0888": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-076"
+ },
+ "x0889": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-077"
+ },
+ "x0890": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-078"
+ },
+ "x0891": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-079"
+ },
+ "x0892": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-080"
+ },
+ "x0893": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-081"
+ },
+ "x0894": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-082"
+ },
+ "x0895": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-083"
+ },
+ "x0896": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-084"
+ },
+ "x0897": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-085"
+ },
+ "x0898": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-086"
+ },
+ "x0899": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-087"
+ },
+ "x0900": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-088"
+ },
+ "x0901": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-089"
+ },
+ "x0902": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-090"
+ },
+ "x0903": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-091"
+ },
+ "x0904": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-092"
+ },
+ "x0905": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-093"
+ },
+ "x0906": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-094"
+ },
+ "x0907": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-095"
+ },
+ "x0908": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-096"
+ },
+ "x0909": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-097"
+ },
+ "x0910": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-098"
+ },
+ "x0911": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-099"
+ },
+ "x0912": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-100"
+ },
+ "x0913": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-101"
+ },
+ "x0914": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-102"
+ },
+ "x0915": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-103"
+ },
+ "x0916": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-104"
+ },
+ "x0917": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-105"
+ },
+ "x0918": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-106"
+ },
+ "x0919": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-107"
+ },
+ "x0920": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-108"
+ },
+ "x0921": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-109"
+ },
+ "x0922": {
+  "set": "blind5",
+  "writer": "b5h1",
+  "id": "b5h1-110"
+ },
+ "x0923": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-001"
+ },
+ "x0924": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-002"
+ },
+ "x0925": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-003"
+ },
+ "x0926": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-004"
+ },
+ "x0927": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-005"
+ },
+ "x0928": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-006"
+ },
+ "x0929": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-007"
+ },
+ "x0930": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-008"
+ },
+ "x0931": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-009"
+ },
+ "x0932": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-010"
+ },
+ "x0933": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-011"
+ },
+ "x0934": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-012"
+ },
+ "x0935": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-013"
+ },
+ "x0936": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-014"
+ },
+ "x0937": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-015"
+ },
+ "x0938": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-016"
+ },
+ "x0939": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-017"
+ },
+ "x0940": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-018"
+ },
+ "x0941": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-019"
+ },
+ "x0942": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-020"
+ },
+ "x0943": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-021"
+ },
+ "x0944": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-022"
+ },
+ "x0945": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-023"
+ },
+ "x0946": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-024"
+ },
+ "x0947": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-025"
+ },
+ "x0948": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-026"
+ },
+ "x0949": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-027"
+ },
+ "x0950": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-028"
+ },
+ "x0951": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-029"
+ },
+ "x0952": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-030"
+ },
+ "x0953": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-031"
+ },
+ "x0954": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-032"
+ },
+ "x0955": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-033"
+ },
+ "x0956": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-034"
+ },
+ "x0957": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-035"
+ },
+ "x0958": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-036"
+ },
+ "x0959": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-037"
+ },
+ "x0960": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-038"
+ },
+ "x0961": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-039"
+ },
+ "x0962": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-040"
+ },
+ "x0963": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-041"
+ },
+ "x0964": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-042"
+ },
+ "x0965": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-043"
+ },
+ "x0966": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-044"
+ },
+ "x0967": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-045"
+ },
+ "x0968": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-046"
+ },
+ "x0969": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-047"
+ },
+ "x0970": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-048"
+ },
+ "x0971": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-049"
+ },
+ "x0972": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-050"
+ },
+ "x0973": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-051"
+ },
+ "x0974": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-052"
+ },
+ "x0975": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-053"
+ },
+ "x0976": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-054"
+ },
+ "x0977": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-055"
+ },
+ "x0978": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-056"
+ },
+ "x0979": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-057"
+ },
+ "x0980": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-058"
+ },
+ "x0981": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-059"
+ },
+ "x0982": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-060"
+ },
+ "x0983": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-061"
+ },
+ "x0984": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-062"
+ },
+ "x0985": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-063"
+ },
+ "x0986": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-064"
+ },
+ "x0987": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-065"
+ },
+ "x0988": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-066"
+ },
+ "x0989": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-067"
+ },
+ "x0990": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-068"
+ },
+ "x0991": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-069"
+ },
+ "x0992": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-070"
+ },
+ "x0993": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-071"
+ },
+ "x0994": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-072"
+ },
+ "x0995": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-073"
+ },
+ "x0996": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-074"
+ },
+ "x0997": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-075"
+ },
+ "x0998": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-076"
+ },
+ "x0999": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-077"
+ },
+ "x1000": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-078"
+ },
+ "x1001": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-079"
+ },
+ "x1002": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-080"
+ },
+ "x1003": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-081"
+ },
+ "x1004": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-082"
+ },
+ "x1005": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-083"
+ },
+ "x1006": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-084"
+ },
+ "x1007": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-085"
+ },
+ "x1008": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-086"
+ },
+ "x1009": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-087"
+ },
+ "x1010": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-088"
+ },
+ "x1011": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-089"
+ },
+ "x1012": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-090"
+ },
+ "x1013": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-091"
+ },
+ "x1014": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-092"
+ },
+ "x1015": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-093"
+ },
+ "x1016": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-094"
+ },
+ "x1017": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-095"
+ },
+ "x1018": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-096"
+ },
+ "x1019": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-097"
+ },
+ "x1020": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-098"
+ },
+ "x1021": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-099"
+ },
+ "x1022": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-100"
+ },
+ "x1023": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-101"
+ },
+ "x1024": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-102"
+ },
+ "x1025": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-103"
+ },
+ "x1026": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-104"
+ },
+ "x1027": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-105"
+ },
+ "x1028": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-106"
+ },
+ "x1029": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-107"
+ },
+ "x1030": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-108"
+ },
+ "x1031": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-109"
+ },
+ "x1032": {
+  "set": "blind5",
+  "writer": "b5h2",
+  "id": "b5h2-110"
+ },
+ "x1033": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-001"
+ },
+ "x1034": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-002"
+ },
+ "x1035": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-003"
+ },
+ "x1036": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-004"
+ },
+ "x1037": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-005"
+ },
+ "x1038": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-006"
+ },
+ "x1039": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-007"
+ },
+ "x1040": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-008"
+ },
+ "x1041": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-009"
+ },
+ "x1042": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-010"
+ },
+ "x1043": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-011"
+ },
+ "x1044": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-012"
+ },
+ "x1045": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-013"
+ },
+ "x1046": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-014"
+ },
+ "x1047": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-015"
+ },
+ "x1048": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-016"
+ },
+ "x1049": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-017"
+ },
+ "x1050": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-018"
+ },
+ "x1051": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-019"
+ },
+ "x1052": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-020"
+ },
+ "x1053": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-021"
+ },
+ "x1054": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-022"
+ },
+ "x1055": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-023"
+ },
+ "x1056": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-024"
+ },
+ "x1057": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-025"
+ },
+ "x1058": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-026"
+ },
+ "x1059": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-027"
+ },
+ "x1060": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-028"
+ },
+ "x1061": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-029"
+ },
+ "x1062": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-030"
+ },
+ "x1063": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-031"
+ },
+ "x1064": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-032"
+ },
+ "x1065": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-033"
+ },
+ "x1066": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-034"
+ },
+ "x1067": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-035"
+ },
+ "x1068": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-036"
+ },
+ "x1069": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-037"
+ },
+ "x1070": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-038"
+ },
+ "x1071": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-039"
+ },
+ "x1072": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-040"
+ },
+ "x1073": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-041"
+ },
+ "x1074": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-042"
+ },
+ "x1075": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-043"
+ },
+ "x1076": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-044"
+ },
+ "x1077": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-045"
+ },
+ "x1078": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-046"
+ },
+ "x1079": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-047"
+ },
+ "x1080": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-048"
+ },
+ "x1081": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-049"
+ },
+ "x1082": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-050"
+ },
+ "x1083": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-051"
+ },
+ "x1084": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-052"
+ },
+ "x1085": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-053"
+ },
+ "x1086": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-054"
+ },
+ "x1087": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-055"
+ },
+ "x1088": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-056"
+ },
+ "x1089": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-057"
+ },
+ "x1090": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-058"
+ },
+ "x1091": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-059"
+ },
+ "x1092": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-060"
+ },
+ "x1093": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-061"
+ },
+ "x1094": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-062"
+ },
+ "x1095": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-063"
+ },
+ "x1096": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-064"
+ },
+ "x1097": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-065"
+ },
+ "x1098": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-066"
+ },
+ "x1099": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-067"
+ },
+ "x1100": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-068"
+ },
+ "x1101": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-069"
+ },
+ "x1102": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-070"
+ },
+ "x1103": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-071"
+ },
+ "x1104": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-072"
+ },
+ "x1105": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-073"
+ },
+ "x1106": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-074"
+ },
+ "x1107": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-075"
+ },
+ "x1108": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-076"
+ },
+ "x1109": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-077"
+ },
+ "x1110": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-078"
+ },
+ "x1111": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-079"
+ },
+ "x1112": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-080"
+ },
+ "x1113": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-081"
+ },
+ "x1114": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-082"
+ },
+ "x1115": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-083"
+ },
+ "x1116": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-084"
+ },
+ "x1117": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-085"
+ },
+ "x1118": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-086"
+ },
+ "x1119": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-087"
+ },
+ "x1120": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-088"
+ },
+ "x1121": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-089"
+ },
+ "x1122": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-090"
+ },
+ "x1123": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-091"
+ },
+ "x1124": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-092"
+ },
+ "x1125": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-093"
+ },
+ "x1126": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-094"
+ },
+ "x1127": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-095"
+ },
+ "x1128": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-096"
+ },
+ "x1129": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-097"
+ },
+ "x1130": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-098"
+ },
+ "x1131": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-099"
+ },
+ "x1132": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-100"
+ },
+ "x1133": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-101"
+ },
+ "x1134": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-102"
+ },
+ "x1135": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-103"
+ },
+ "x1136": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-104"
+ },
+ "x1137": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-105"
+ },
+ "x1138": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-106"
+ },
+ "x1139": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-107"
+ },
+ "x1140": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-108"
+ },
+ "x1141": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-109"
+ },
+ "x1142": {
+  "set": "blind5",
+  "writer": "b5h3",
+  "id": "b5h3-110"
+ }
+}

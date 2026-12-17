@@ -104,6 +104,18 @@ struct AskEval {
                 try await PipelineEval.run(items: items, preds: preds, live: live, insights: ins, out: out,
                                            apple: value("--apple-cache").map { URL(fileURLWithPath: $0) },
                                            model: args.contains("--apple-cache-only") ? PipelineEval.Never() : AppleQuestionModel())
+            case "strategies":
+                // Every part of the strategies round per question, every candidate graded (tools/ask-eval/strategies).
+                guard let dir = value("--model-dir"), let index = value("--index"), let out = value("--out") else {
+                    throw HarnessError("usage: ask-eval strategies --questions F --model-dir DIR --index DIR --out O.jsonl [--no-apple] [--tagger M] [--only ids]")
+                }
+                let ins = try await World.insights()
+                var tagger: StrategyTagger?
+                if let t = value("--tagger") { tagger = try await StrategyTagger(modelAt: URL(fileURLWithPath: t)) }
+                let only = value("--only").map { Set($0.split(separator: ",").map(String.init)) }
+                try await StrategyEval.run(questions: try QuestionFile.load(), insights: ins, setup: try await setupFrom(dir),
+                                           indexDir: URL(fileURLWithPath: index), apple: !args.contains("--no-apple"),
+                                           tagger: tagger, out: out, only: only)
             case "trace":
                 // Each question step by step through the bundled model folder, no Apple (tools/ask-eval/explain).
                 guard let dir = value("--model-dir"), let out = value("--out") else {

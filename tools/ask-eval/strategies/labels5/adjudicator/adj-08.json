@@ -1,0 +1,280 @@
+{
+ "labels": [
+  {
+   "id": "x0638",
+   "kind": "recurringCompare",
+   "also": [],
+   "figures": [
+    "diff:sub:Pulse Fitness|sub:CloudNote"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the monthly difference between Pulse Fitness and CloudNote.",
+   "why": "The wording asks for Pulse Fitness minus CloudNote, so the required dollar figure is the difference."
+  },
+  {
+   "id": "x0642",
+   "kind": "upcoming",
+   "also": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:6",
+    "upcoming:6"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives payments due through Dec 16, including Skyline Fiber due Dec 12, and the total due.",
+   "why": "Dec 16 is six days from Dec 10, and Skyline Fiber is the only payment due by then."
+  },
+  {
+   "id": "x0648",
+   "kind": "afford",
+   "also": [],
+   "figures": [
+    "sub:Streamflix",
+    "diff:budget.free:this_month|sub:Streamflix"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives whether Streamflix's monthly cost fits in this month's budget and the budget left after it.",
+   "why": "The main request is an affordability check against this month's budget, not a recurring-bill detail question."
+  },
+  {
+   "id": "x0649",
+   "kind": "payFrom",
+   "also": [],
+   "figures": [
+    "sub:Maple Court Apartments",
+    "diff:bal.checking|sub:Maple Court Apartments"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives whether rent can be paid from checking and the checking balance left after the rent payment.",
+   "why": "Because the account is named, payFrom is the main type rather than a general budget affordability question."
+  },
+  {
+   "id": "x0650",
+   "kind": "afford",
+   "also": [],
+   "figures": [
+    "upcoming.item:Granite Card:30",
+    "diff:budget.free:this_month|upcoming.item:Granite Card:30"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives whether the upcoming Granite Card payment fits in the December budget and the budget left after it.",
+   "why": "The main request is an affordability check against December's budget using the upcoming card payment amount."
+  },
+  {
+   "id": "x0653",
+   "kind": "runway",
+   "also": [],
+   "figures": [
+    "bal.savings",
+    "bal.cashAndSavings",
+    "cashflow.avgSpent:6"
+   ],
+   "figuresAnyOf": [],
+   "honest": "estimate",
+   "note": "Gives the estimated runway in months at average spending, using savings, checking plus savings, and average monthly spending.",
+   "why": "Runway questions use the six-full-month average spend and report savings alone as well as cash plus savings."
+  },
+  {
+   "id": "x0654",
+   "kind": "payFrom",
+   "also": [],
+   "figures": [
+    "sub:Maple Court Apartments",
+    "diff:bal.checking|sub:Maple Court Apartments"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the rent amount and the checking balance left after paying it.",
+   "why": "It asks for the checking balance after a named bill, which is payFrom."
+  },
+  {
+   "id": "x0663",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app cannot tell whether dining spending is too high without a specified comparison, budget question, or standard.",
+   "why": "Too high is a subjective judgment as worded."
+  },
+  {
+   "id": "x0690",
+   "kind": "spendByCategory",
+   "also": [],
+   "figures": [
+    "cat:household:2026-11",
+    "cat:dining:2026-11",
+    "cat:groceries:2026-11",
+    "cat:shopping:2026-11",
+    "cat:fitness:2026-11",
+    "cat:entertainment:2026-11",
+    "cat:transport:2026-11",
+    "cat:health:2026-11",
+    "cat:other:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives November spending split across all categories, including zero-spend categories.",
+   "why": "It asks for a November category breakdown, so every category amount for that month is required."
+  },
+  {
+   "id": "x0692",
+   "kind": "spendByCategory",
+   "also": [],
+   "figures": [
+    "cat:household:this_month",
+    "cat:dining:this_month",
+    "cat:groceries:this_month",
+    "cat:shopping:this_month",
+    "cat:fitness:this_month",
+    "cat:entertainment:this_month",
+    "cat:transport:this_month",
+    "cat:health:this_month",
+    "cat:other:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives December-to-date spending split across all categories, including zero-spend categories.",
+   "why": "December so far is this_month, and a category split requires all category amounts."
+  },
+  {
+   "id": "x0695",
+   "kind": "topStores",
+   "also": [],
+   "figures": [
+    "store:Maple Court Apartments:this_year",
+    "store:Fieldstone Foods:this_year",
+    "store:Greenleaf Market:this_year",
+    "store:DashDine:this_year",
+    "store:RideLoop:this_year"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the top five stores or places by spending this year, ranked by amount.",
+   "why": "The question asks for the places that got the most money this year, and the topStores list uses the leading five when no count is specified."
+  },
+  {
+   "id": "x0700",
+   "kind": "spendAverage",
+   "also": [],
+   "figures": [
+    "cashflow.avgSpent:6"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives typical monthly spending lately as the average over recent full months.",
+   "why": "spendAverage uses the recent full-month average rather than an arbitrary alternative lookback."
+  },
+  {
+   "id": "x0702",
+   "kind": "monthCompare",
+   "also": [],
+   "figures": [
+    "diff:total:2026-11|total:2026-10"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives that November cost more than October and the dollar difference.",
+   "why": "The question asks whether November was higher and by how much, so the difference is the required figure."
+  },
+  {
+   "id": "x0712",
+   "kind": "incomeIn",
+   "also": [],
+   "figures": [
+    "income:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives income received so far this month, which is zero.",
+   "why": "It asks how much money arrived this month, so the zero income amount is the figure."
+  },
+  {
+   "id": "x0716",
+   "kind": "incomeAverage",
+   "also": [],
+   "figures": [
+    "avgIncome:6"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives average monthly income over recent full months.",
+   "why": "incomeAverage uses the recent full-month average, and the question does not ask for alternative lookback windows."
+  },
+  {
+   "id": "x0734",
+   "kind": "balanceCompare",
+   "also": [],
+   "figures": [
+    "acct:Summit 401(k)",
+    "acct:Northpoint IRA",
+    "diff:acct:Summit 401(k)|acct:Northpoint IRA"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the Summit 401(k) and Northpoint IRA balances side by side and their difference.",
+   "why": "balanceCompare is defined as side-by-side balances plus the difference."
+  },
+  {
+   "id": "x0736",
+   "kind": "netWorth",
+   "also": [],
+   "figures": [
+    "nw.now",
+    "bal.cashAndSavings",
+    "bal.investments",
+    "bal.owed"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives current net worth with cash and savings, investments, and credit-card debt owed.",
+   "why": "The question asks for the net worth picture and names the cash, investment, and debt components."
+  },
+  {
+   "id": "x0738",
+   "kind": "netWorthChange",
+   "also": [],
+   "figures": [
+    "nw.start:1M",
+    "nw.now",
+    "nw.delta:1M"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives starting net worth, current net worth, and the change over the past month.",
+   "why": "netWorthChange is defined to give the change from what to what."
+  },
+  {
+   "id": "x0745",
+   "kind": "investments",
+   "also": [],
+   "figures": [
+    "invest.total",
+    "invest.change30",
+    "invest.top"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the combined investment-account total, last-month change, and biggest holding.",
+   "why": "A summary of the two investment accounts is the investments type, which includes total, 30-day change, and top holding."
+  },
+  {
+   "id": "x0753",
+   "kind": "budgetOver",
+   "also": [],
+   "figures": [
+    "budget.cat.target:shopping:this_month",
+    "budget.cat.spent:shopping:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "estimate",
+   "note": "Gives Shopping as the category over budget or over pace this month, with its target and spending; over-pace status is based on projection.",
+   "why": "Shopping is the only December category flagged over budget or over pace."
+  }
+ ],
+ "model": "gpt-5.5 (reasoning: high)"
+}

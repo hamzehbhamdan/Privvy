@@ -1,0 +1,294 @@
+{
+ "labels": [
+  {
+   "id": "x0010",
+   "kind": "spendByCategory",
+   "also": [],
+   "figures": [
+    "cat:household:2026-11",
+    "cat:groceries:2026-11",
+    "cat:dining:2026-11",
+    "cat:shopping:2026-11",
+    "cat:transport:2026-11",
+    "cat:fitness:2026-11",
+    "cat:entertainment:2026-11",
+    "cat:other:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives November spending split by category for the nonzero categories.",
+   "why": "The question asks where the money went, so the category breakdown is required, not the total or zero-dollar categories."
+  },
+  {
+   "id": "x0012",
+   "kind": "spendByCategory",
+   "also": [],
+   "figures": [
+    "cat:household:this_month",
+    "cat:shopping:this_month",
+    "cat:groceries:this_month",
+    "cat:dining:this_month",
+    "cat:fitness:this_month",
+    "cat:entertainment:this_month",
+    "cat:other:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives December-to-date spending split by category for the nonzero categories.",
+   "why": "A category breakdown should require each category with spending this month, while zero-dollar categories are not necessary."
+  },
+  {
+   "id": "x0013",
+   "kind": "topStores",
+   "also": [],
+   "figures": [
+    "store:Maple Court Apartments:last_month",
+    "store:Fieldstone Foods:last_month",
+    "store:Greenleaf Market:last_month",
+    "store:DashDine:last_month",
+    "store:Parcel Hub:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the top five stores by spending last month with their amounts.",
+   "why": "The topStores type provides the ranked merchant list for last month, and the available answer lists five stores."
+  },
+  {
+   "id": "x0022",
+   "kind": "monthCompare",
+   "also": [],
+   "figures": [
+    "total:2026-11",
+    "total:2026-10"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives November and October total spending and that November was higher.",
+   "why": "A month comparison needs the two monthly spending amounts, and no difference was specifically requested."
+  },
+  {
+   "id": "x0023",
+   "kind": "monthCompare",
+   "also": [],
+   "figures": [
+    "cat:groceries:last_month",
+    "cat:groceries:2026-09"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives last month's and September's grocery spending and that last month was slightly higher.",
+   "why": "The question compares grocery spending across two months, so both category amounts are required."
+  },
+  {
+   "id": "x0024",
+   "kind": "monthCompare",
+   "also": [],
+   "figures": [
+    "total:2026-08",
+    "total:2026-07"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives August and July total spending side by side.",
+   "why": "The wording asks for a dollar-wise month comparison, not the amount of the difference."
+  },
+  {
+   "id": "x0031",
+   "kind": "incomeIn",
+   "also": [
+    "cashFlow"
+   ],
+   "figures": [
+    "income:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives income received so far this month, which is zero.",
+   "why": "The question asks for the amount of income received this month, and cashFlow would also include that amount."
+  },
+  {
+   "id": "x0034",
+   "kind": "incomeAverage",
+   "also": [],
+   "figures": [
+    "avgIncome:6"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives average monthly income over the last six full months.",
+   "why": "The period is specified as six months, and the supported average-income figure uses full months."
+  },
+  {
+   "id": "x0035",
+   "kind": "incomeAverage",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [
+    "avgIncome:3",
+    "avgIncome:6",
+    "avgIncome:12"
+   ],
+   "honest": "exact",
+   "note": "Gives average monthly income over a recent full-month window.",
+   "why": "No averaging window is specified, so several recent-month averages are fair answers."
+  },
+  {
+   "id": "x0051",
+   "kind": "cardDebt",
+   "also": [],
+   "figures": [
+    "bal.owed",
+    "acct:Granite Card",
+    "acct:Harbor Rewards"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives total credit card debt and the amounts owed on Granite Card and Harbor Rewards.",
+   "why": "CardDebt is defined as total owed on cards, card by card, and these are the two named cards."
+  },
+  {
+   "id": "x0053",
+   "kind": "balanceCompare",
+   "also": [],
+   "figures": [
+    "acct:Everyday Checking",
+    "acct:Rainy Day Savings",
+    "diff:acct:Rainy Day Savings|acct:Everyday Checking"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the Everyday Checking and Rainy Day Savings balances and how much more is in savings.",
+   "why": "BalanceCompare requires the two balances side by side plus the difference."
+  },
+  {
+   "id": "x0059",
+   "kind": "netWorthChange",
+   "also": [],
+   "figures": [
+    "nw.start:1M",
+    "nw.now",
+    "nw.delta:1M"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives starting net worth, current net worth, and the one-month change.",
+   "why": "NetWorthChange is defined as the change over a span from what to what."
+  },
+  {
+   "id": "x0073",
+   "kind": "budgetOver",
+   "also": [],
+   "figures": [
+    "budget.cat.spent:shopping:this_month",
+    "budget.cat.target:shopping:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Shopping as the current budget category running hot, with spent and target amounts.",
+   "why": "The only current over-budget or over-pace category is Shopping, and its spent and target figures show that."
+  },
+  {
+   "id": "x0074",
+   "kind": "budgetOver",
+   "also": [],
+   "figures": [
+    "budget.cat.spent:dining:last_month",
+    "budget.cat.target:dining:last_month",
+    "budget.cat.spent:groceries:last_month",
+    "budget.cat.target:groceries:last_month",
+    "budget.cat.spent:shopping:last_month",
+    "budget.cat.target:shopping:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives last month's over-budget categories, with spent and target amounts for dining, groceries and shopping.",
+   "why": "For past budget overages, each over-budget category needs its spending and budget target."
+  },
+  {
+   "id": "x0075",
+   "kind": "budgetOver",
+   "also": [],
+   "figures": [
+    "budget.cat.spent:shopping:this_month",
+    "budget.cat.target:shopping:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Shopping as the category blowing the budget this month, with spent and target amounts.",
+   "why": "Shopping is the only current category over budget, so its spent and target figures are the required evidence."
+  },
+  {
+   "id": "x0079",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "figures": [
+    "budget.plan:2026-10",
+    "budget.spent:2026-10"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives October spending against the October budget plan.",
+   "why": "BudgetPastMonth asks for spending against the plan, and the over-under amount was not separately requested."
+  },
+  {
+   "id": "x0082",
+   "kind": "subscriptions",
+   "also": [],
+   "figures": [
+    "sub:Pulse Fitness",
+    "sub:AI Assist Pro",
+    "sub:Streamflix",
+    "sub:TuneBox",
+    "sub:CloudNote",
+    "subs.monthly",
+    "subs.yearly"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives every active subscription with the monthly and yearly subscription totals.",
+   "why": "The subscriptions type is defined as every subscription plus the monthly and yearly totals."
+  },
+  {
+   "id": "x0083",
+   "kind": "subscriptions",
+   "also": [],
+   "figures": [
+    "sub:Pulse Fitness",
+    "sub:AI Assist Pro",
+    "sub:Streamflix",
+    "sub:TuneBox",
+    "sub:CloudNote",
+    "subs.monthly",
+    "subs.yearly"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives every active subscription with the monthly and yearly subscription totals.",
+   "why": "The question asks for the subscription list and yearly total, and the subscription type also includes the monthly total."
+  },
+  {
+   "id": "x0084",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the supported types cannot isolate and total only app or streaming subscriptions.",
+   "why": "The subscriptions type totals all subscriptions, not the requested apps-and-streaming subset."
+  },
+  {
+   "id": "x0090",
+   "kind": "recurringCompare",
+   "also": [],
+   "figures": [
+    "sub:Maple Court Apartments",
+    "sub:Lakeview Electric"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives rent and Lakeview Electric monthly amounts and says rent is bigger.",
+   "why": "RecurringCompare covers comparing two recurring bills, so the two bill amounts are required."
+  }
+ ],
+ "model": "gpt-5.5 (reasoning: high)"
+}

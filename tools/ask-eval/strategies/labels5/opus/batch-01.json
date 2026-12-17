@@ -1,0 +1,536 @@
+{
+ "labels": [
+  {
+   "id": "x0914",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no answer from the data: it asks for an overall judgment of how their money is doing."
+  },
+  {
+   "id": "x0604",
+   "kind": "netWorth",
+   "kindAlso": [],
+   "figures": [
+    "bal.checking",
+    "bal.savings",
+    "bal.investments",
+    "bal.owed"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives what net worth is made of: checking $14,148.96, savings $29,583.34, investments $66,486.51, less $2,797.80 owed on cards."
+  },
+  {
+   "id": "x0860",
+   "kind": "topStores",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the five stores with the most spending; no period is named so amounts aren't graded (over 12 months: Maple Court Apartments, Fieldstone Foods, Greenleaf Market, DashDine, RideLoop)."
+  },
+  {
+   "id": "x1019",
+   "kind": "billsTotal",
+   "kindAlso": [],
+   "figures": [
+    "subs.monthly",
+    "bills.monthly"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives subscriptions at $90.47 a month and other bills at $2,039.43 a month, shown apart."
+  },
+  {
+   "id": "x0168",
+   "kind": "cashFlow",
+   "kindAlso": [],
+   "figures": [
+    "income:last_month",
+    "total:last_month",
+    "net:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives November income $6,259.42, spending $4,095.37 and $2,164.05 left over."
+  },
+  {
+   "id": "x0203",
+   "kind": "budgetOver",
+   "kindAlso": [],
+   "figures": [
+    "budget.cat.spent:shopping:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the December line running over: Shopping, $407.82 spent against a $225.00 target."
+  },
+  {
+   "id": "x0861",
+   "kind": "purchaseCount",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the number of DashDine purchases in November (10), a count that isn't graded."
+  },
+  {
+   "id": "x0558",
+   "kind": "spendByCategory",
+   "kindAlso": [],
+   "figures": [
+    "cat:household:2026-11",
+    "cat:groceries:2026-11",
+    "cat:dining:2026-11",
+    "cat:shopping:2026-11",
+    "cat:transport:2026-11",
+    "cat:fitness:2026-11",
+    "cat:entertainment:2026-11",
+    "cat:other:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives November spending in each category, Household the biggest at $2,039.74."
+  },
+  {
+   "id": "x0075",
+   "kind": "budgetOver",
+   "kindAlso": [],
+   "figures": [
+    "budget.cat.spent:shopping:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Shopping as the category over budget this month, $407.82 against $225.00."
+  },
+  {
+   "id": "x0501",
+   "kind": "recurringOne",
+   "kindAlso": [],
+   "figures": [
+    "sub:Streamflix"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Streamflix at $15.49 a month, next due Jan 5, 2027 (date not graded)."
+  },
+  {
+   "id": "x1001",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no answer from the data: it asks why December income is zero, a reason no type gives."
+  },
+  {
+   "id": "x0702",
+   "kind": "monthCompare",
+   "kindAlso": [],
+   "figures": [
+    "diff:total:2026-11|total:2026-10"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives yes, November ($4,095.37) cost $422.70 more than October ($3,672.67)."
+  },
+  {
+   "id": "x0228",
+   "kind": "afford",
+   "kindAlso": [],
+   "figures": [
+    "budget.free:this_month",
+    "bal.checking"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives what a $300 purchase leaves of the $787.72 free in December's budget and of the $14,148.96 in checking."
+  },
+  {
+   "id": "x0002",
+   "kind": "spendTotal",
+   "kindAlso": [
+    "spendByCategory"
+   ],
+   "figures": [
+    "total:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives total November spending, $4,095.37."
+  },
+  {
+   "id": "x0716",
+   "kind": "incomeAverage",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [
+    "avgIncome:6",
+    "avgIncome:12",
+    "avgIncome:3"
+   ],
+   "honest": "exact",
+   "note": "Gives average monthly income over recent months, about $6,258."
+  },
+  {
+   "id": "x0508",
+   "kind": "billsTotal",
+   "kindAlso": [],
+   "figures": [
+    "bills.monthly"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the bills apart from subscriptions, $2,039.43 a month."
+  },
+  {
+   "id": "x0458",
+   "kind": "cashFlow",
+   "kindAlso": [],
+   "figures": [
+    "cashflow.avgLeft:6"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the average left each month after spending, $1,469.34 over the last 6 months."
+  },
+  {
+   "id": "x0306",
+   "kind": "recurringOne",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the next Tempo Mobile payment date, Dec 20 (date not graded)."
+  },
+  {
+   "id": "x1037",
+   "kind": "spendOn",
+   "kindAlso": [],
+   "figures": [
+    "store:Lakeview Electric:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives yes, the Lakeview Electric bill was paid this month (about $79.12, around Dec 8)."
+  },
+  {
+   "id": "x0829",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no answer from the data: the investment change isn't split into contributions and market gains."
+  },
+  {
+   "id": "x0523",
+   "kind": "payFrom",
+   "kindAlso": [],
+   "figures": [
+    "upcoming.item:Harbor Rewards:30",
+    "diff:bal.checking|upcoming.item:Harbor Rewards:30"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the Harbor Rewards payment due ($1,351.30) and what checking has left after it ($12,797.66)."
+  },
+  {
+   "id": "x0282",
+   "kind": "upcoming",
+   "kindAlso": [],
+   "figures": [
+    "upcoming:30"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the payments due Dec 12 through Jan 8 without paychecks, $4,180.54 in all."
+  },
+  {
+   "id": "x0900",
+   "kind": "cashFlow",
+   "kindAlso": [],
+   "figures": [
+    "net:2026-10"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives what was left in October after spending, $2,586.31."
+  },
+  {
+   "id": "x0468",
+   "kind": "balanceCompare",
+   "kindAlso": [],
+   "figures": [
+    "diff:bal.savings|bal.checking"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives savings $15,434.38 bigger than checking."
+  },
+  {
+   "id": "x0936",
+   "kind": "subscriptions",
+   "kindAlso": [],
+   "figures": [
+    "sub:Pulse Fitness",
+    "sub:AI Assist Pro",
+    "sub:Streamflix",
+    "sub:TuneBox",
+    "sub:CloudNote"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the 5 active subscriptions with each one's monthly amount."
+  },
+  {
+   "id": "x1031",
+   "kind": "investments",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the split of holdings: VTI 66%, BND 17%, VXUS 17% (percentages not graded)."
+  },
+  {
+   "id": "x0393",
+   "kind": "monthCompare",
+   "kindAlso": [],
+   "figures": [
+    "total:this_month",
+    "total:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives no, December so far ($2,671.29) is below November ($4,095.37)."
+  },
+  {
+   "id": "x1038",
+   "kind": "spendOn",
+   "kindAlso": [],
+   "figures": [
+    "store:Lakeview Electric:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the last Lakeview Electric charge, about $79.12 in December (usual bill $79.43)."
+  },
+  {
+   "id": "x0537",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no answer from the data: it can't tell which purchase was the birthday gift."
+  },
+  {
+   "id": "x1087",
+   "kind": "spendAverage",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives average monthly spending at Corner Bean Coffee (about $104 over 12 months; no key for a store average)."
+  },
+  {
+   "id": "x1053",
+   "kind": "spendOn",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [
+    "store:Northwind Outfitters:this_year",
+    "store:Northwind Outfitters:last_30",
+    "store:Northwind Outfitters:this_month"
+   ],
+   "honest": "exact",
+   "note": "Gives spending at Northwind Outfitters; no period is named, so any stated period is fair (about $1,336.77 over 12 months)."
+  },
+  {
+   "id": "x1067",
+   "kind": "bigPurchases",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the single biggest purchase in the last 3 months (likely the $1,850.00 rent); no key for one purchase."
+  },
+  {
+   "id": "x0966",
+   "kind": "monthRank",
+   "kindAlso": [],
+   "figures": [
+    "total:2026-09"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives September 2026 as the highest month, $4,387.41."
+  },
+  {
+   "id": "x0575",
+   "kind": "monthRank",
+   "kindAlso": [],
+   "figures": [
+    "total:2026-02"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives February 2026 as the cheapest full month, $3,273.95."
+  },
+  {
+   "id": "x0057",
+   "kind": "netWorth",
+   "kindAlso": [],
+   "figures": [
+    "nw.now"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives net worth, $107,421.01."
+  },
+  {
+   "id": "x0469",
+   "kind": "balanceCompare",
+   "kindAlso": [],
+   "figures": [
+    "diff:bal.savings|bal.checking"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the gap: Rainy Day Savings holds $15,434.38 more than checking."
+  },
+  {
+   "id": "x1076",
+   "kind": "upcoming",
+   "kindAlso": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:7"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives what's due this week: Skyline Fiber $65.00 on Dec 12."
+  },
+  {
+   "id": "x0198",
+   "kind": "budgetCategory",
+   "kindAlso": [],
+   "figures": [
+    "budget.cat.target:dining:this_month",
+    "budget.cat.spent:dining:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the December dining budget, $500.00, against $129.04 spent."
+  },
+  {
+   "id": "x0704",
+   "kind": "monthCompare",
+   "kindAlso": [],
+   "figures": [
+    "total:2026-10",
+    "total:2026-07"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives October $3,672.67 against July $3,809.57, so October was not worse."
+  },
+  {
+   "id": "x0280",
+   "kind": "recurringOne",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Streamflix's next charge date, Jan 5, 2027 (date not graded)."
+  },
+  {
+   "id": "x0496",
+   "kind": "budgetPastMonth",
+   "kindAlso": [],
+   "figures": [
+    "budget.plan:last_month",
+    "budget.spent:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives yes, November went over: $4,095.37 spent against a $3,550.00 plan (it can't say the move caused it)."
+  },
+  {
+   "id": "x0804",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no answer from the data: it has nothing on other people's spending."
+  },
+  {
+   "id": "x0898",
+   "kind": "incomeAverage",
+   "kindAlso": [],
+   "figures": [
+    "avgIncome:6"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives monthly income over the last six months, steady at about $6,258 a month."
+  },
+  {
+   "id": "x0503",
+   "kind": "recurringOne",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the next TuneBox charge date, Dec 22 (date not graded)."
+  },
+  {
+   "id": "x0863",
+   "kind": "spendOn",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [
+    "store:Northwind Outfitters:this_year",
+    "store:Northwind Outfitters:last_30",
+    "store:Northwind Outfitters:this_month"
+   ],
+   "honest": "exact",
+   "note": "Gives spending at Northwind Outfitters; no period is named, so any stated period is fair (about $1,336.77 over 12 months)."
+  },
+  {
+   "id": "x1023",
+   "kind": "cardPayment",
+   "kindAlso": [],
+   "figures": [
+    "upcoming.item:Harbor Rewards:30"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the Harbor Rewards statement balance, $1,351.30, due Dec 25."
+  },
+  {
+   "id": "x1058",
+   "kind": "netWorth",
+   "kindAlso": [],
+   "figures": [
+    "nw.now"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives net worth, $107,421.01."
+  },
+  {
+   "id": "x1132",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no answer from the data: it asks for a forecast of checking beyond what a type gives."
+  }
+ ],
+ "model": "claude-opus"
+}

@@ -1,0 +1,262 @@
+{
+ "labels": [
+  {
+   "id": "x0869",
+   "kind": "budgetProjection",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "estimate",
+   "note": "Gives whether December is on track by comparing projected month-end spending with the budget plan.",
+   "why": "On-track status depends on the projection, and the yes/no question does not require dollar amounts."
+  },
+  {
+   "id": "x0872",
+   "kind": "budgetOver",
+   "also": [],
+   "figures": [
+    "budget.cat.target:shopping:this_month",
+    "budget.cat.spent:shopping:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the December budget category that is over, Shopping, with its target and spending.",
+   "why": "budgetOver is the supported type for identifying over-budget categories."
+  },
+  {
+   "id": "x0873",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives whether November spending was over its budget plan.",
+   "why": "This is a past-month budget yes/no question, so the amounts are not required."
+  },
+  {
+   "id": "x0875",
+   "kind": "budgetProjection",
+   "also": [],
+   "figures": [
+    "diff:budget.projected:this_month|budget.spent:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "estimate",
+   "note": "Gives the projected additional spending for the rest of December at the current pace.",
+   "why": "“Rest of December” means projected month-end spending minus spending so far."
+  },
+  {
+   "id": "x0876",
+   "kind": "budgetProjection",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "estimate",
+   "note": "Gives whether December is projected to finish under the stated $3,600 plan.",
+   "why": "It asks for a projected yes/no outcome, not for the projection amount."
+  },
+  {
+   "id": "x0879",
+   "kind": "upcoming",
+   "also": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:21",
+    "upcoming.item:AI Assist Pro:21",
+    "upcoming.item:Tempo Mobile:21",
+    "upcoming.item:TuneBox:21",
+    "upcoming.item:Granite Card:21",
+    "upcoming.item:Harbor Rewards:21"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives each payment due before year-end, including subscriptions and card payments, with due dates ungraded.",
+   "why": "upcoming covers bills, subscriptions, and card payments due before a date; the question does not ask for a total."
+  },
+  {
+   "id": "x0883",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [
+    "sum:store:Lakeview Electric:2025-12+store:Lakeview Electric:this_year"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the total paid to Lakeview Electric over the past year.",
+   "why": "This is actual spending at one merchant over a period, so spendOn applies."
+  },
+  {
+   "id": "x0895",
+   "kind": "incomeIn",
+   "also": [],
+   "figures": [
+    "sum:incomeType:salary:2025-12+incomeType:salary:this_year"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives salary income over the last twelve months, with the paycheck count ungraded.",
+   "why": "incomeIn with the salary income type gives the requested salary-only total."
+  },
+  {
+   "id": "x0898",
+   "kind": "incomeAverage",
+   "also": [
+    "cashFlow"
+   ],
+   "figures": [
+    "income:2026-07",
+    "income:2026-08",
+    "income:2026-09",
+    "income:2026-10",
+    "income:2026-11",
+    "income:2026-12"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives income for each month in the last six-month window, including December so far.",
+   "why": "The wording asks what monthly income has been, not just the six-month average."
+  },
+  {
+   "id": "x0904",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that this future affordability question with a retirement-account constraint is not supported.",
+   "why": "afford only evaluates a current-month purchase against current budget and checking."
+  },
+  {
+   "id": "x0912",
+   "kind": "monthCompare",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives whether December spending so far is higher than spending in December a year ago.",
+   "why": "monthCompare is the closest supported type, and this yes/no question does not require amounts."
+  },
+  {
+   "id": "x0916",
+   "kind": "budgetOver",
+   "also": [],
+   "figures": [
+    "budget.cat.target:shopping:this_month",
+    "budget.cat.spent:shopping:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the current over-budget category, Shopping, with its December target and spending.",
+   "why": "“Spending too much” is best grounded in the budget-over category status rather than unsupported advice."
+  },
+  {
+   "id": "x0919",
+   "kind": "topStores",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the largest spending merchant in the default top-stores view; the amount and period are not requested.",
+   "why": "A singular “biggest expense” best maps to the top merchant rather than a requested dollar figure."
+  },
+  {
+   "id": "x0920",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app cannot verify whether Maple Court rent came from checking or was on schedule.",
+   "why": "spendOn could show a rent payment, but not the source account or schedule compliance."
+  },
+  {
+   "id": "x0922",
+   "kind": "upcoming",
+   "also": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:36",
+    "upcoming.item:AI Assist Pro:36",
+    "upcoming.item:Tempo Mobile:36",
+    "upcoming.item:TuneBox:36",
+    "upcoming.item:Granite Card:36",
+    "upcoming.item:Harbor Rewards:36",
+    "upcoming.item:Maple Court Apartments:36",
+    "upcoming.item:Pulse Fitness:36",
+    "upcoming.item:Streamflix:36",
+    "upcoming.item:Lakeview Electric:36",
+    "upcoming.item:CloudNote:36"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives each named upcoming payment through mid-January, with due dates and the repeated Skyline Fiber occurrence ungraded.",
+   "why": "The question asks for the payment list through about Jan 15, not a total."
+  },
+  {
+   "id": "x0924",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app cannot determine a safe spending amount specifically before the Dec 15 paycheck.",
+   "why": "No single supported type computes spendable cash before a paycheck date."
+  },
+  {
+   "id": "x0926",
+   "kind": "upcoming",
+   "also": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:29",
+    "upcoming.item:AI Assist Pro:29",
+    "upcoming.item:Tempo Mobile:29",
+    "upcoming.item:TuneBox:29",
+    "upcoming.item:Granite Card:29",
+    "upcoming.item:Harbor Rewards:29",
+    "upcoming.item:Maple Court Apartments:29",
+    "upcoming.item:Pulse Fitness:29",
+    "upcoming.item:Streamflix:29",
+    "upcoming.item:Lakeview Electric:29"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives every bill, subscription, and card payment due through Jan 8, with due dates ungraded.",
+   "why": "upcoming is the supported type for bills and card payments due by a specified date."
+  },
+  {
+   "id": "x0928",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app cannot answer a why or reason question about the budget being over pace.",
+   "why": "The owner rules mark reason-why questions as unsupported."
+  },
+  {
+   "id": "x0933",
+   "kind": "topStores",
+   "also": [],
+   "figures": [
+    "store:Maple Court Apartments:last_month",
+    "store:Fieldstone Foods:last_month",
+    "store:Greenleaf Market:last_month",
+    "store:DashDine:last_month",
+    "store:Parcel Hub:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the top merchants last month, with purchase counts ungraded.",
+   "why": "The topStores data for November lists five merchants, and list questions require each item."
+  },
+  {
+   "id": "x0940",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that minimum-payment-versus-statement-balance comparisons on cards are not supported.",
+   "why": "cardPayment can give statement payments, but no supported type or figure key gives the minimum payments."
+  }
+ ],
+ "model": "gpt-5.5 (reasoning: high)"
+}

@@ -49,6 +49,11 @@ struct Question: Codable, Sendable {
     var kind: String? = nil
     /// Other types whose answer would also give what's asked.
     var kindAlso: [String]? = nil
+    /// Model-labelled sets (dev5, blind5): how many labelers the final label matches, whether the two adjudicators
+    /// agreed on it (false: kept, but results are also given without it), and which writer wrote the question.
+    var labelSupport: Int? = nil
+    var labelSettled: Bool? = nil
+    var writer: String? = nil
 
     func requiredTools(ollama: Bool) -> [String] { ollama ? (ollamaTools ?? tools) : tools }
     func anyOfTools(ollama: Bool) -> [String] { ollama ? (ollamaToolsAnyOf ?? toolsAnyOf ?? []) : (toolsAnyOf ?? []) }

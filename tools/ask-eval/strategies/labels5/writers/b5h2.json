@@ -1,0 +1,552 @@
+[
+ {
+  "id": "b5h2-001",
+  "question": "checking balance?",
+  "style": "terse"
+ },
+ {
+  "id": "b5h2-002",
+  "question": "How much can I spend before my Dec 15 paycheck?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-003",
+  "question": "what's due before next payday",
+  "style": "vague"
+ },
+ {
+  "id": "b5h2-004",
+  "question": "Show me all upcoming bills through Jan 8.",
+  "style": "dates"
+ },
+ {
+  "id": "b5h2-005",
+  "question": "Did I get paid yet this month?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-006",
+  "question": "Why is my December budget over pace if most categories look ok?",
+  "style": "chatty"
+ },
+ {
+  "id": "b5h2-007",
+  "question": "How much do I have left in the December budget?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-008",
+  "question": "shopping spend this month",
+  "style": "terse"
+ },
+ {
+  "id": "b5h2-009",
+  "question": "Compare dining in November to December so far.",
+  "style": "compare"
+ },
+ {
+  "id": "b5h2-010",
+  "question": "How much did I spend on groceries in November?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-011",
+  "question": "Who were my top merchants last month?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-012",
+  "question": "How much did Fieldstone Foods get from me in November?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-013",
+  "question": "total subscriptions per month",
+  "style": "terse"
+ },
+ {
+  "id": "b5h2-014",
+  "question": "Which subscriptions are active right now?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-015",
+  "question": "If I cancel TuneBox, what does that save me monthly?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-016",
+  "question": "When is rent due next?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-017",
+  "question": "How much are the credit card payments due on Dec 25 combined?",
+  "style": "dates"
+ },
+ {
+  "id": "b5h2-018",
+  "question": "What are my minimum payments vs statement balances on the cards?",
+  "style": "compare"
+ },
+ {
+  "id": "b5h2-019",
+  "question": "Granite APR?",
+  "style": "terse"
+ },
+ {
+  "id": "b5h2-020",
+  "question": "Which card has the higher APR, Granite Card or Harbor Rewards?",
+  "style": "compare"
+ },
+ {
+  "id": "b5h2-021",
+  "question": "What's my net worth today?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-022",
+  "question": "How much has my net worth changed in the past month?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-023",
+  "question": "Show my net worth change over the past year.",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-024",
+  "question": "investment balance total",
+  "style": "terse"
+ },
+ {
+  "id": "b5h2-025",
+  "question": "What's my biggest investment holding?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-026",
+  "question": "How much is in my Summit 401(k)?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-027",
+  "question": "Northpoint IRA balance",
+  "style": "terse"
+ },
+ {
+  "id": "b5h2-028",
+  "question": "How much do I have in cash vs investments?",
+  "style": "compare"
+ },
+ {
+  "id": "b5h2-029",
+  "question": "total credit card debt",
+  "style": "terse"
+ },
+ {
+  "id": "b5h2-030",
+  "question": "Can I pay both card statements from checking right now?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-031",
+  "question": "What would my checking balance be after the Dec bills and card payments before Jan rent?",
+  "style": "dates"
+ },
+ {
+  "id": "b5h2-032",
+  "question": "How much will be left after rent on Jan 1?",
+  "style": "dates"
+ },
+ {
+  "id": "b5h2-033",
+  "question": "What recurring charges hit before Christmas?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-034",
+  "question": "What's coming out between Dec 17 and Dec 25?",
+  "style": "dates"
+ },
+ {
+  "id": "b5h2-035",
+  "question": "When does CloudNote charge me next?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-036",
+  "question": "Streamflix next date and amount",
+  "style": "terse"
+ },
+ {
+  "id": "b5h2-037",
+  "question": "How much am I paying Pulse Fitness every month?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-038",
+  "question": "What is my average dining spend for the last 6 months?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-039",
+  "question": "Are groceries on track for December?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-040",
+  "question": "How far over budget was November?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-041",
+  "question": "Which categories were over budget in November?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-042",
+  "question": "What was the biggest reason I missed the November budget?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-043",
+  "question": "September total spending",
+  "style": "terse"
+ },
+ {
+  "id": "b5h2-044",
+  "question": "Which month had the highest spending in the last 13 months?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-045",
+  "question": "What was my lowest spending month this year, not counting December so far?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-046",
+  "question": "How much have I spent total over the last 6 months?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-047",
+  "question": "Average left over per month since July?",
+  "style": "dates"
+ },
+ {
+  "id": "b5h2-048",
+  "question": "How much is each paycheck supposed to be?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-049",
+  "question": "What's my salary income for the year?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-050",
+  "question": "interest income monthly",
+  "style": "terse"
+ },
+ {
+  "id": "b5h2-051",
+  "question": "How much did I spend at Corner Bean Coffee in the last 12 months?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-052",
+  "question": "am i spending too much on coffee?",
+  "style": "slang"
+ },
+ {
+  "id": "b5h2-053",
+  "question": "DashDine total for the year",
+  "style": "terse"
+ },
+ {
+  "id": "b5h2-054",
+  "question": "Add up DashDine, Sakura Table, Juniper Kitchen, and Blue Door Tavern for the last 12 months.",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-055",
+  "question": "Have I really spent $0 on transport in December?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-056",
+  "question": "Compare Auto & transport in July and November.",
+  "style": "compare"
+ },
+ {
+  "id": "b5h2-057",
+  "question": "Any health spending this month?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-058",
+  "question": "How much went to Bluebird Pharmacy in the last 12 months?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-059",
+  "question": "Parcel Hub total and number of purchases if you have it",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-060",
+  "question": "What did I spend at Northwind Outfitters?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-061",
+  "question": "How much over the December shopping target am I?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-062",
+  "question": "Explain the $787.72 free to spend number.",
+  "style": "chatty"
+ },
+ {
+  "id": "b5h2-063",
+  "question": "Can I buy a $300 coat this week and stay under budget?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-064",
+  "question": "Can I move $1,000 to Rainy Day Savings and still cover bills?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-065",
+  "question": "How long would it take me to save a 6 month emergency fund?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-066",
+  "question": "Rainy Day Savings balance",
+  "style": "terse"
+ },
+ {
+  "id": "b5h2-067",
+  "question": "Compare my Rainy Day Savings and Everyday Checking balances.",
+  "style": "compare"
+ },
+ {
+  "id": "b5h2-068",
+  "question": "Should I pay Harbor Rewards in full this month?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-069",
+  "question": "If I can't pay both cards in full, which one should I prioritize?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-070",
+  "question": "Granite or Harbor first?",
+  "style": "vague"
+ },
+ {
+  "id": "b5h2-071",
+  "question": "what's happening through 12/16",
+  "style": "dates"
+ },
+ {
+  "id": "b5h2-072",
+  "question": "List everything scheduled between now and Jan 8.",
+  "style": "dates"
+ },
+ {
+  "id": "b5h2-073",
+  "question": "What percent of my monthly income goes to rent?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-074",
+  "question": "Is household basically rent, or is there other stuff in there?",
+  "style": "chatty"
+ },
+ {
+  "id": "b5h2-075",
+  "question": "How much did Lakeview Electric cost over the last year?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-076",
+  "question": "electric bill next due date",
+  "style": "terse"
+ },
+ {
+  "id": "b5h2-077",
+  "question": "When does Skyline Fiber hit?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-078",
+  "question": "Tempo Mobile due when?",
+  "style": "terse"
+ },
+ {
+  "id": "b5h2-079",
+  "question": "Why is December income showing zero?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-080",
+  "question": "When's my next paycheck?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-081",
+  "question": "How much is the Dec 31 paycheck expected to be?",
+  "style": "dates"
+ },
+ {
+  "id": "b5h2-082",
+  "question": "Give me the November category breakdown.",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-083",
+  "question": "What percent of November spending was groceries?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-084",
+  "question": "Were groceries unusually high in Nov?",
+  "style": "compare"
+ },
+ {
+  "id": "b5h2-085",
+  "question": "October vs November total spending",
+  "style": "compare"
+ },
+ {
+  "id": "b5h2-086",
+  "question": "Dining spend in September vs October",
+  "style": "compare"
+ },
+ {
+  "id": "b5h2-087",
+  "question": "Since July, which month did I spend the most?",
+  "style": "dates"
+ },
+ {
+  "id": "b5h2-088",
+  "question": "where did my money go since the summer",
+  "style": "vague"
+ },
+ {
+  "id": "b5h2-089",
+  "question": "How much did I pay Maple Court Apartments in the last 12 months?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-090",
+  "question": "rent total this year?",
+  "style": "terse"
+ },
+ {
+  "id": "b5h2-091",
+  "question": "Do I have enough cash for a $2k trip without touching credit cards?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-092",
+  "question": "Before my trip, can I spend $1,200 and still make rent?",
+  "style": "chatty"
+ },
+ {
+  "id": "b5h2-093",
+  "question": "Am I saving enough each month based on the last 6 months?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-094",
+  "question": "What should I cut this month?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-095",
+  "question": "Rank my expenses last month from biggest to smallest.",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-096",
+  "question": "total bills and subs monthly",
+  "style": "terse"
+ },
+ {
+  "id": "b5h2-097",
+  "question": "How much are bills vs subscriptions each month?",
+  "style": "compare"
+ },
+ {
+  "id": "b5h2-098",
+  "question": "List all recurring charges with dates and amounts.",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-099",
+  "question": "Any bills after Dec 10 but before Dec 15?",
+  "style": "dates"
+ },
+ {
+  "id": "b5h2-100",
+  "question": "Granite Card statement balance and due date",
+  "style": "terse"
+ },
+ {
+  "id": "b5h2-101",
+  "question": "Harbor Rewards statement balnce",
+  "style": "typo"
+ },
+ {
+  "id": "b5h2-102",
+  "question": "What were my last credit card payments?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-103",
+  "question": "current Granite Card balance",
+  "style": "terse"
+ },
+ {
+  "id": "b5h2-104",
+  "question": "current Harbor Rewards balance",
+  "style": "terse"
+ },
+ {
+  "id": "b5h2-105",
+  "question": "Compare total card debt to my savings.",
+  "style": "compare"
+ },
+ {
+  "id": "b5h2-106",
+  "question": "What were my net worth high and low over the past year?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-107",
+  "question": "How far below my net worth high am I right now?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-108",
+  "question": "Are investments up since Nov 10?",
+  "style": "dates"
+ },
+ {
+  "id": "b5h2-109",
+  "question": "What's my investment allocation between VTI, BND, and VXUS?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h2-110",
+  "question": "If I pay both card statements plus Jan rent, what is left in checking?",
+  "style": "plain"
+ }
+]

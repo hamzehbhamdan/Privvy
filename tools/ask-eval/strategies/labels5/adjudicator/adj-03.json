@@ -1,0 +1,259 @@
+{
+ "labels": [
+  {
+   "id": "x0206",
+   "kind": "budgetProjection",
+   "also": [],
+   "figures": [
+    "budget.projected:this_month",
+    "budget.plan:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "estimate",
+   "note": "Gives projected December spending at the current month-to-date pace against the December plan, and whether that is over budget.",
+   "why": "The question asks about the current-pace December projection versus the budget plan."
+  },
+  {
+   "id": "x0207",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "figures": [
+    "budget.plan:last_month",
+    "budget.spent:last_month",
+    "budget.free:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives November's budget plan, actual spending, and the over-or-under amount.",
+   "why": "Comparing actuals to budget requires the plan, spent amount, and resulting variance."
+  },
+  {
+   "id": "x0234",
+   "kind": "payFrom",
+   "also": [],
+   "figures": [
+    "diff:bal.checking|sub:Maple Court Apartments"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the checking balance after paying Maple Court Apartments rent.",
+   "why": "The question asks what checking would show after that named bill is paid."
+  },
+  {
+   "id": "x0261",
+   "kind": "upcoming",
+   "also": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:22",
+    "upcoming.item:AI Assist Pro:22",
+    "upcoming.item:Tempo Mobile:22",
+    "upcoming.item:TuneBox:22",
+    "upcoming.item:Granite Card:22",
+    "upcoming.item:Harbor Rewards:22"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives each bill, subscription, and card payment due before the end of December; due dates are ungraded.",
+   "why": "Upcoming covers bills and card payments due before a date, excluding paychecks."
+  },
+  {
+   "id": "x0266",
+   "kind": "budgetOver",
+   "also": [],
+   "figures": [
+    "budget.cat.target:dining:last_month",
+    "budget.cat.spent:dining:last_month",
+    "budget.cat.target:groceries:last_month",
+    "budget.cat.spent:groceries:last_month",
+    "budget.cat.target:shopping:last_month",
+    "budget.cat.spent:shopping:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the November over-budget categories—Drinks & dining, Groceries, and Shopping—with each target and actual spend.",
+   "why": "The over-budget category list is a budgetOver answer for last month."
+  },
+  {
+   "id": "x0267",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives cantTell because no supported single type gives both November grocery spend and whether it was higher than usual.",
+   "why": "The usual-month comparison for groceries is not available with the November spend in one supported answer."
+  },
+  {
+   "id": "x0269",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Fieldstone Foods spending over the last 12 months; no allowed figure key fixes that 12-month store total.",
+   "why": "SpendOn is the right store-period type, but the key set has no last-12-month store key."
+  },
+  {
+   "id": "x0270",
+   "kind": "spendCompare",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Fieldstone Foods and Greenleaf Market spending side by side over the past year; no allowed figure key fixes those 12-month store totals.",
+   "why": "SpendCompare is the two-store comparison type, but the key set lacks a past-year store period."
+  },
+  {
+   "id": "x0273",
+   "kind": "topStores",
+   "also": [],
+   "figures": [
+    "store:Maple Court Apartments:last_month",
+    "store:Fieldstone Foods:last_month",
+    "store:Greenleaf Market:last_month",
+    "store:DashDine:last_month",
+    "store:Parcel Hub:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the top November merchants and their spend amounts; purchase counts are ungraded.",
+   "why": "The topStores answer for November lists the five top merchants shown in the data."
+  },
+  {
+   "id": "x0274",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives actual rent paid to Maple Court Apartments over the last 12 months; no allowed figure key covers that actual 12-month store total.",
+   "why": "This asks for actual store spending over a last-12-month period, not the recurring bill's yearly cost."
+  },
+  {
+   "id": "x0278",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives cantTell because no supported type calculates monthly savings from canceling selected subscriptions.",
+   "why": "RecurringCompare can compare two bills, but it does not give the combined cancellation savings."
+  },
+  {
+   "id": "x0281",
+   "kind": "upcoming",
+   "also": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:30",
+    "upcoming.item:AI Assist Pro:30",
+    "upcoming.item:Tempo Mobile:30",
+    "upcoming.item:TuneBox:30",
+    "upcoming.item:Granite Card:30",
+    "upcoming.item:Harbor Rewards:30",
+    "upcoming.item:Maple Court Apartments:30",
+    "upcoming.item:Pulse Fitness:30",
+    "upcoming.item:Streamflix:30",
+    "upcoming.item:Lakeview Electric:30"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives each bill, subscription, and card payment due through Jan 8; due dates are ungraded.",
+   "why": "Upcoming covers the payments due before the specified date and Jan 8 is included."
+  },
+  {
+   "id": "x0282",
+   "kind": "upcoming",
+   "also": [],
+   "figures": [
+    "upcoming:30"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the total payments leaving accounts from Dec 12 through Jan 8, excluding paychecks.",
+   "why": "The question asks for the total outgoing upcoming payments through Jan 8."
+  },
+  {
+   "id": "x0283",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives cantTell because no supported type counts expected paychecks before a bill date.",
+   "why": "NextPaycheck only gives the next paycheck, and upcoming is not a paycheck-count type."
+  },
+  {
+   "id": "x0285",
+   "kind": "incomeAverage",
+   "also": [],
+   "figures": [
+    "avgIncome:12"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives usual monthly take-home income as the average over recent full months.",
+   "why": "IncomeAverage is the supported type for usual monthly income, using the 12-month average."
+  },
+  {
+   "id": "x0286",
+   "kind": "cashFlow",
+   "also": [],
+   "figures": [
+    "cashflow.in:6",
+    "cashflow.spent:6",
+    "diff:cashflow.in:6|cashflow.spent:6"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives total income, total spending, and total left over for the last six months.",
+   "why": "Cash flow over a period is income against spending and what was left."
+  },
+  {
+   "id": "x0287",
+   "kind": "cashFlow",
+   "also": [],
+   "figures": [
+    "net:2026-09"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives September as the weakest full month since July, with its cash flow; December is incomplete and excluded.",
+   "why": "The rules say month ranking uses full months only, so September is lowest among July through November."
+  },
+  {
+   "id": "x0290",
+   "kind": "payFrom",
+   "also": [],
+   "figures": [
+    "upcoming.item:Granite Card:30",
+    "upcoming.item:Harbor Rewards:30",
+    "diff:bal.checking|sum:upcoming.item:Granite Card:30+upcoming.item:Harbor Rewards:30"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives both card statement payments and the checking balance after paying them, before Jan 1 rent; dates are ungraded.",
+   "why": "The owner rule treats paying cards from checking as using the upcoming card payments due."
+  },
+  {
+   "id": "x0295",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives cantTell because the question asks for Shopping spend plus why it is over budget, and the reason why is unsupported.",
+   "why": "No supported type explains the cause of an over-budget category."
+  },
+  {
+   "id": "x0304",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives cantTell because no supported type compares electric spending against unspecified earlier months as a trend.",
+   "why": "MonthCompare needs a specific month-to-month comparison, while this asks vaguely about earlier months."
+  }
+ ],
+ "model": "gpt-5.5 (reasoning: high)"
+}

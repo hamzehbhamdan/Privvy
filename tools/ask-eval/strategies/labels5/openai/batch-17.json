@@ -1,0 +1,544 @@
+{
+ "labels": [
+  {
+   "id": "x0980",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives cantTell because the supported spending figure keys do not include a last-12-month total for one merchant."
+  },
+  {
+   "id": "x1018",
+   "kind": "billsTotal",
+   "kindAlso": [
+    "subscriptions"
+   ],
+   "figures": [
+    "recurring.monthly"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the combined monthly total for recurring bills and subscriptions."
+  },
+  {
+   "id": "x0906",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives cantTell because runway only covers savings or savings plus checking, not savings plus retirement accounts in years."
+  },
+  {
+   "id": "x0443",
+   "kind": "monthRank",
+   "kindAlso": [],
+   "figures": [
+    "total:2026-02"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the lowest full spending month this year and its amount; December is excluded because it is not a full month."
+  },
+  {
+   "id": "x0440",
+   "kind": "monthCompare",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives whether last month's total spending was less than October's; the amounts are not required for the yes/no answer."
+  },
+  {
+   "id": "x0385",
+   "kind": "budgetLeft",
+   "kindAlso": [],
+   "figures": [
+    "budget.plan:this_month",
+    "budget.spent:this_month",
+    "budget.free:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives December's budget plan, spending so far, and remaining budget room."
+  },
+  {
+   "id": "x0977",
+   "kind": "spendOn",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives confirmation that December transport spending is $0; the yes/no confirmation is the main answer."
+  },
+  {
+   "id": "x0645",
+   "kind": "cardPayment",
+   "kindAlso": [],
+   "figures": [
+    "upcoming.item:Granite Card:30"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the Granite Card payment amount due and its due date, with the date ungraded."
+  },
+  {
+   "id": "x0782",
+   "kind": "afford",
+   "kindAlso": [],
+   "figures": [
+    "budget.free:this_month",
+    "bal.checking"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives what a $1,000 purchase would leave in this month's budget room and in checking."
+  },
+  {
+   "id": "x0995",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives cantTell because no supported type calculates rent as a percent of monthly income."
+  },
+  {
+   "id": "x0553",
+   "kind": "spendOn",
+   "kindAlso": [],
+   "figures": [
+    "store:Corner Bean Coffee:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives spending at Corner Bean Coffee in November."
+  },
+  {
+   "id": "x0630",
+   "kind": "subscriptions",
+   "kindAlso": [],
+   "figures": [
+    "sub:Pulse Fitness",
+    "sub:AI Assist Pro",
+    "sub:Streamflix",
+    "sub:TuneBox",
+    "sub:CloudNote"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the active subscriptions list with each monthly amount."
+  },
+  {
+   "id": "x0580",
+   "kind": "incomeIn",
+   "kindAlso": [],
+   "figures": [
+    "income:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives income received in December so far."
+  },
+  {
+   "id": "x0922",
+   "kind": "upcoming",
+   "kindAlso": [],
+   "figures": [
+    "upcoming:36",
+    "upcoming.item:Skyline Fiber:36",
+    "upcoming.item:AI Assist Pro:36",
+    "upcoming.item:Tempo Mobile:36",
+    "upcoming.item:TuneBox:36",
+    "upcoming.item:Granite Card:36",
+    "upcoming.item:Harbor Rewards:36",
+    "upcoming.item:Maple Court Apartments:36",
+    "upcoming.item:Pulse Fitness:36",
+    "upcoming.item:Streamflix:36",
+    "upcoming.item:Lakeview Electric:36",
+    "upcoming.item:CloudNote:36"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives upcoming payments through about January 15 with due dates ungraded."
+  },
+  {
+   "id": "x0111",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives cantTell because the question asks why grocery spending was high, which no supported type explains."
+  },
+  {
+   "id": "x0869",
+   "kind": "budgetProjection",
+   "kindAlso": [],
+   "figures": [
+    "budget.plan:this_month",
+    "budget.projected:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "estimate",
+   "note": "Gives whether December is on track by comparing projected spending with the budget plan."
+  },
+  {
+   "id": "x0826",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives cantTell because the question asks for investment advice."
+  },
+  {
+   "id": "x0678",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives cantTell because overdraft forecasting is not a supported question type."
+  },
+  {
+   "id": "x1124",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives cantTell because no supported type lists all recurring bills by due date without an upcoming-payments date range."
+  },
+  {
+   "id": "x0094",
+   "kind": "upcoming",
+   "kindAlso": [],
+   "figures": [
+    "upcoming:10",
+    "upcoming.item:Skyline Fiber:10",
+    "upcoming.item:AI Assist Pro:10",
+    "upcoming.item:Tempo Mobile:10"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives payments due in the next ten days with due dates ungraded."
+  },
+  {
+   "id": "x0624",
+   "kind": "budgetProjection",
+   "kindAlso": [],
+   "figures": [
+    "budget.projected:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "estimate",
+   "note": "Gives projected December spending at the current pace."
+  },
+  {
+   "id": "x0846",
+   "kind": "spendTotal",
+   "kindAlso": [
+    "spendByCategory"
+   ],
+   "figures": [
+    "total:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives total spending in November."
+  },
+  {
+   "id": "x0901",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives cantTell because no supported type calculates a savings-rate percentage over six months."
+  },
+  {
+   "id": "x1052",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives cantTell because the question asks for debt payoff advice."
+  },
+  {
+   "id": "x0802",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives cantTell because the app cannot negotiate a bill."
+  },
+  {
+   "id": "x0392",
+   "kind": "monthCompare",
+   "kindAlso": [],
+   "figures": [
+    "cat:groceries:2026-11",
+    "cat:groceries:2026-10"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives grocery spending in November versus October."
+  },
+  {
+   "id": "x0611",
+   "kind": "netWorthHigh",
+   "kindAlso": [],
+   "figures": [
+    "nw.low:6M"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the lowest net worth over the past six months."
+  },
+  {
+   "id": "x1039",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives cantTell because the data does not split DashDine spending by person."
+  },
+  {
+   "id": "x0894",
+   "kind": "subscriptions",
+   "kindAlso": [],
+   "figures": [
+    "subs.yearly"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the combined annual cost of all subscriptions."
+  },
+  {
+   "id": "x0479",
+   "kind": "netWorthHigh",
+   "kindAlso": [],
+   "figures": [
+    "nw.low:1M"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the lowest net worth over the past month."
+  },
+  {
+   "id": "x1082",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives cantTell because no supported type calculates rent as a percent of income."
+  },
+  {
+   "id": "x0552",
+   "kind": "spendOn",
+   "kindAlso": [],
+   "figures": [
+    "cat:groceries:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives grocery spending in December so far."
+  },
+  {
+   "id": "x0658",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives cantTell because the app cannot move money between accounts."
+  },
+  {
+   "id": "x1011",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives cantTell because the supported spending figure keys do not include a last-12-month total for one merchant."
+  },
+  {
+   "id": "x0822",
+   "kind": "balance",
+   "kindAlso": [],
+   "figures": [
+    "acct:Northpoint IRA"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the current balance of the Northpoint IRA."
+  },
+  {
+   "id": "x0430",
+   "kind": "topStores",
+   "kindAlso": [],
+   "figures": [
+    "store:Maple Court Apartments:last_month",
+    "store:Fieldstone Foods:last_month",
+    "store:Greenleaf Market:last_month",
+    "store:DashDine:last_month",
+    "store:Parcel Hub:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the top 5 stores for November with purchase counts ungraded."
+  },
+  {
+   "id": "x0133",
+   "kind": "spendOn",
+   "kindAlso": [],
+   "figures": [
+    "store:Corner Bean Coffee:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives spending at Corner Bean Coffee last month."
+  },
+  {
+   "id": "x1079",
+   "kind": "incomeIn",
+   "kindAlso": [],
+   "figures": [
+    "income:this_year"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives total income received this year."
+  },
+  {
+   "id": "x0933",
+   "kind": "topStores",
+   "kindAlso": [],
+   "figures": [
+    "store:Maple Court Apartments:last_month",
+    "store:Fieldstone Foods:last_month",
+    "store:Greenleaf Market:last_month",
+    "store:DashDine:last_month",
+    "store:Parcel Hub:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the top merchants last month with purchase counts ungraded."
+  },
+  {
+   "id": "x0876",
+   "kind": "budgetProjection",
+   "kindAlso": [],
+   "figures": [
+    "budget.plan:this_month",
+    "budget.projected:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "estimate",
+   "note": "Gives whether December is projected to finish under the $3,600 plan."
+  },
+  {
+   "id": "x0348",
+   "kind": "nextPaycheck",
+   "kindAlso": [],
+   "figures": [
+    "paycheck.next"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the next expected paycheck amount; the pay date is ungraded."
+  },
+  {
+   "id": "x1077",
+   "kind": "upcoming",
+   "kindAlso": [],
+   "figures": [
+    "upcoming:14",
+    "upcoming.item:Skyline Fiber:14",
+    "upcoming.item:AI Assist Pro:14",
+    "upcoming.item:Tempo Mobile:14",
+    "upcoming.item:TuneBox:14"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives payments coming up before Christmas, with due dates ungraded."
+  },
+  {
+   "id": "x0559",
+   "kind": "spendByCategory",
+   "kindAlso": [],
+   "figures": [
+    "total:this_month",
+    "cat:household:this_month",
+    "cat:dining:this_month",
+    "cat:groceries:this_month",
+    "cat:shopping:this_month",
+    "cat:fitness:this_month",
+    "cat:entertainment:this_month",
+    "cat:transport:this_month",
+    "cat:health:this_month",
+    "cat:other:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives December spending so far broken down by category."
+  },
+  {
+   "id": "x0303",
+   "kind": "recurringOne",
+   "kindAlso": [],
+   "figures": [
+    "sub:Lakeview Electric"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Lakeview Electric's usual amount and its next due date, with the date ungraded."
+  },
+  {
+   "id": "x0098",
+   "kind": "cardPayment",
+   "kindAlso": [],
+   "figures": [
+    "upcoming.item:Harbor Rewards:30"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the upcoming Harbor Rewards payment amount."
+  },
+  {
+   "id": "x0309",
+   "kind": "spendOn",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives whether there has been any December transport spending; the yes/no answer is the main answer."
+  },
+  {
+   "id": "x0629",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives cantTell because the September budget plan is not available in the supported data."
+  },
+  {
+   "id": "x0564",
+   "kind": "purchaseCount",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the count of Corner Bean Coffee purchases this month; counts are ungraded."
+  }
+ ],
+ "model": "gpt-5.5"
+}

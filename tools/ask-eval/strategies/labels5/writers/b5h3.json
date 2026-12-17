@@ -1,0 +1,552 @@
+[
+ {
+  "id": "b5h3-001",
+  "question": "how much did we spend on groceries last month and is that more than usual",
+  "style": "chatty"
+ },
+ {
+  "id": "b5h3-002",
+  "question": "what are our subscriptions",
+  "style": "terse"
+ },
+ {
+  "id": "b5h3-003",
+  "question": "whats the total for all our subs per month",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-004",
+  "question": "how much is rent and when is it due next",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-005",
+  "question": "did we pay the electric bill yet this month",
+  "style": "vague"
+ },
+ {
+  "id": "b5h3-006",
+  "question": "how much was lakeview electric last time",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-007",
+  "question": "who spent more at DashDine",
+  "style": "indirect"
+ },
+ {
+  "id": "b5h3-008",
+  "question": "dashdine total this year",
+  "style": "terse"
+ },
+ {
+  "id": "b5h3-009",
+  "question": "how many times did we order dashdine in november and how much was it all together",
+  "style": "chatty"
+ },
+ {
+  "id": "b5h3-010",
+  "question": "are we over budget this month",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-011",
+  "question": "how much can we still spend in december",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-012",
+  "question": "why is shopping so high",
+  "style": "vague"
+ },
+ {
+  "id": "b5h3-013",
+  "question": "shopping budget december",
+  "style": "terse"
+ },
+ {
+  "id": "b5h3-014",
+  "question": "can we afford a $2,500 tv without touching savings",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-015",
+  "question": "if we buy a couch for 1800 on the harbor card how long to pay it off",
+  "style": "chatty"
+ },
+ {
+  "id": "b5h3-016",
+  "question": "how much is left on the granite card",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-017",
+  "question": "when are the credit card payments due and how much",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-018",
+  "question": "whats the apr on harbor rewards",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-019",
+  "question": "how much interest are we paying on the cards each month, roughly",
+  "style": "vague"
+ },
+ {
+  "id": "b5h3-020",
+  "question": "should we pay off harbor before granite",
+  "style": "indirect"
+ },
+ {
+  "id": "b5h3-021",
+  "question": "how much did we spend at northwind outfitters",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-022",
+  "question": "northwnd outfitters since the summer",
+  "style": "typo"
+ },
+ {
+  "id": "b5h3-023",
+  "question": "compare groceries november vs october",
+  "style": "compare"
+ },
+ {
+  "id": "b5h3-024",
+  "question": "dining out this month vs last month",
+  "style": "compare"
+ },
+ {
+  "id": "b5h3-025",
+  "question": "are we spending more on food than we did a year ago",
+  "style": "compare"
+ },
+ {
+  "id": "b5h3-026",
+  "question": "what's our net worth",
+  "style": "terse"
+ },
+ {
+  "id": "b5h3-027",
+  "question": "how much has our net worth gone up this year",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-028",
+  "question": "whats in rainy day savings",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-029",
+  "question": "how much cash do we have across checking and savings",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-030",
+  "question": "can I move 5k from savings to checking and still have a cushion",
+  "style": "chatty"
+ },
+ {
+  "id": "b5h3-031",
+  "question": "how many months of expenses is our savings",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-032",
+  "question": "what did we spend at greenleaf market vs fieldstone foods",
+  "style": "compare"
+ },
+ {
+  "id": "b5h3-033",
+  "question": "which grocery store do we go to most",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-034",
+  "question": "biggest purchase this year",
+  "style": "terse"
+ },
+ {
+  "id": "b5h3-035",
+  "question": "what was the biggest thing we bought in the last 3 months",
+  "style": "dates"
+ },
+ {
+  "id": "b5h3-036",
+  "question": "show me everything over $200 in november",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-037",
+  "question": "whats the most expensive subscription we have",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-038",
+  "question": "do we really need both streamflix and tunebox",
+  "style": "indirect"
+ },
+ {
+  "id": "b5h3-039",
+  "question": "cancel tunebox, how much would that save us a year",
+  "style": "chatty"
+ },
+ {
+  "id": "b5h3-040",
+  "question": "when does ai assist pro renew",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-041",
+  "question": "how much have we paid for ai assist pro total",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-042",
+  "question": "what comes out of checking before the end of the year",
+  "style": "dates"
+ },
+ {
+  "id": "b5h3-043",
+  "question": "upcoming bills",
+  "style": "terse"
+ },
+ {
+  "id": "b5h3-044",
+  "question": "whats due this week",
+  "style": "vague"
+ },
+ {
+  "id": "b5h3-045",
+  "question": "anything big coming up before christmas",
+  "style": "dates"
+ },
+ {
+  "id": "b5h3-046",
+  "question": "how much does the paycheck hit for and when's the next one",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-047",
+  "question": "how much did we make this year",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-048",
+  "question": "how much do we save a month on average",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-049",
+  "question": "are we saving enough",
+  "style": "vague"
+ },
+ {
+  "id": "b5h3-050",
+  "question": "what percent of our income goes to rent",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-051",
+  "question": "how much did parcel hub charge us in november, i dont remember ordering that much",
+  "style": "chatty"
+ },
+ {
+  "id": "b5h3-052",
+  "question": "parcel hub",
+  "style": "terse"
+ },
+ {
+  "id": "b5h3-053",
+  "question": "what is corner bean coffee costing us",
+  "style": "indirect"
+ },
+ {
+  "id": "b5h3-054",
+  "question": "coffee spending since june",
+  "style": "dates"
+ },
+ {
+  "id": "b5h3-055",
+  "question": "how much do we spend on coffee a month, seems like a lot",
+  "style": "chatty"
+ },
+ {
+  "id": "b5h3-056",
+  "question": "biggest category last month",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-057",
+  "question": "break down november spending",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-058",
+  "question": "whats household include, its like half of everything",
+  "style": "vague"
+ },
+ {
+  "id": "b5h3-059",
+  "question": "how much did we spend on transport in october",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-060",
+  "question": "rideloop rides this year how much",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-061",
+  "question": "how much do we spend on phone and internet combined",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-062",
+  "question": "skyline fiber bill coming up?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-063",
+  "question": "whats the cheapest month we've had in the last year",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-064",
+  "question": "which month did we spend the most and on what",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-065",
+  "question": "what happened in september, spending was way up",
+  "style": "chatty"
+ },
+ {
+  "id": "b5h3-066",
+  "question": "how much did we spend on groceries in the last 3 months total",
+  "style": "dates"
+ },
+ {
+  "id": "b5h3-067",
+  "question": "avg monthly dining over the past year",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-068",
+  "question": "how much is pulse fitness costing us per year",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-069",
+  "question": "do we use pulse fitness enough to keep it",
+  "style": "indirect"
+ },
+ {
+  "id": "b5h3-070",
+  "question": "what's our 401k at",
+  "style": "terse"
+ },
+ {
+  "id": "b5h3-071",
+  "question": "how's the ira doing",
+  "style": "vague"
+ },
+ {
+  "id": "b5h3-072",
+  "question": "how much is in vti",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-073",
+  "question": "how much did our investments go up last month",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-074",
+  "question": "if we put an extra 500 a month into the 401k how much would we have in 10 years",
+  "style": "chatty"
+ },
+ {
+  "id": "b5h3-075",
+  "question": "how much would we have saved by next june at this rate",
+  "style": "dates"
+ },
+ {
+  "id": "b5h3-076",
+  "question": "can we take a trip in march that costs about 4000",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-077",
+  "question": "what did we spend on dining before our last trip",
+  "style": "dates"
+ },
+ {
+  "id": "b5h3-078",
+  "question": "how much have we spent at blue door tavern and sakura table",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-079",
+  "question": "how much did we spend on date nights this fall",
+  "style": "indirect"
+ },
+ {
+  "id": "b5h3-080",
+  "question": "whats our health spending this year",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-081",
+  "question": "bluebird pharmacy how much total",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-082",
+  "question": "how much did we spend on stuff for the apartment",
+  "style": "vague"
+ },
+ {
+  "id": "b5h3-083",
+  "question": "homestead goods purchases",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-084",
+  "question": "did anything charge twice this month",
+  "style": "vague"
+ },
+ {
+  "id": "b5h3-085",
+  "question": "any charges i should look at",
+  "style": "vague"
+ },
+ {
+  "id": "b5h3-086",
+  "question": "how much of the harbor balance is from this month",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-087",
+  "question": "whats the minimum payment on both cards",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-088",
+  "question": "how long til the cards are paid off if we pay 1000 a month",
+  "style": "chatty"
+ },
+ {
+  "id": "b5h3-089",
+  "question": "how long to pay off granite if we only pay the minimum",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-090",
+  "question": "what did we pay on the cards last time",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-091",
+  "question": "how much do we pay for cloudnote and is it worth it",
+  "style": "chatty"
+ },
+ {
+  "id": "b5h3-092",
+  "question": "list our bills by due date",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-093",
+  "question": "which bills are the same every month",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-094",
+  "question": "has the electric bill gone up lately",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-095",
+  "question": "lakeview electric last 6 months",
+  "style": "dates"
+ },
+ {
+  "id": "b5h3-096",
+  "question": "how much do we spend per month on stuff we have to pay vs stuff we choose",
+  "style": "chatty"
+ },
+ {
+  "id": "b5h3-097",
+  "question": "tell me how much total went out this month and what we have left until the next paycheck",
+  "style": "chatty"
+ },
+ {
+  "id": "b5h3-098",
+  "question": "what's left after bills",
+  "style": "vague"
+ },
+ {
+  "id": "b5h3-099",
+  "question": "how much money do we have free after the dec 25 card payments",
+  "style": "dates"
+ },
+ {
+  "id": "b5h3-100",
+  "question": "will checking go below 10k this month",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-101",
+  "question": "what was our income in november",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-102",
+  "question": "how's december going so far",
+  "style": "vague"
+ },
+ {
+  "id": "b5h3-103",
+  "question": "are we on track for the month",
+  "style": "plain"
+ },
+ {
+  "id": "b5h3-104",
+  "question": "how much did we spend at fieldstone foods last month and how many trips was that",
+  "style": "chatty"
+ },
+ {
+  "id": "b5h3-105",
+  "question": "spent how much on groceries in dec so far",
+  "style": "slang"
+ },
+ {
+  "id": "b5h3-106",
+  "question": "wats the total of all subscriptions we have, and which one's the priciest",
+  "style": "typo"
+ },
+ {
+  "id": "b5h3-107",
+  "question": "is it a good idea to keep that much in checking",
+  "style": "indirect"
+ },
+ {
+  "id": "b5h3-108",
+  "question": "spending summary for the year",
+  "style": "formal"
+ },
+ {
+  "id": "b5h3-109",
+  "question": "how much we spend on shoping each month",
+  "style": "nonnative"
+ },
+ {
+  "id": "b5h3-110",
+  "question": "how much will we spend in january on bills only",
+  "style": "plain"
+ }
+]

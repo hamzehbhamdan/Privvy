@@ -1,0 +1,553 @@
+{
+ "labels": [
+  {
+   "id": "x0192",
+   "kind": "investments",
+   "kindAlso": [
+    "balance"
+   ],
+   "figures": [
+    "invest.total"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the current total value of investment accounts."
+  },
+  {
+   "id": "x0507",
+   "kind": "billsTotal",
+   "kindAlso": [],
+   "figures": [
+    "recurring.monthly"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the monthly total for regular bills and subscriptions together."
+  },
+  {
+   "id": "x0921",
+   "kind": "spendOn",
+   "kindAlso": [],
+   "figures": [
+    "cat:health:this_year"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives total Health spending this year, including pharmacy costs if they are categorized as Health."
+  },
+  {
+   "id": "x1106",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app cannot forecast a 10-year 401(k) balance from extra contributions."
+  },
+  {
+   "id": "x0581",
+   "kind": "incomeIn",
+   "kindAlso": [],
+   "figures": [
+    "incomeType:interest:2026-10"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives interest income received in October 2026."
+  },
+  {
+   "id": "x0253",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app cannot set reminders or take action for the user."
+  },
+  {
+   "id": "x0526",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app cannot forecast spending for February."
+  },
+  {
+   "id": "x1133",
+   "kind": "incomeIn",
+   "kindAlso": [],
+   "figures": [
+    "income:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives total income received in November."
+  },
+  {
+   "id": "x0824",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app cannot return the value of a specific holding like VXUS."
+  },
+  {
+   "id": "x0909",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app cannot calculate hypothetical yearly savings from cutting dining spending in half."
+  },
+  {
+   "id": "x0918",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app cannot summarize what changed across accounts this month."
+  },
+  {
+   "id": "x0220",
+   "kind": "billsTotal",
+   "kindAlso": [],
+   "figures": [
+    "recurring.monthly"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the monthly total for all regular bills, including subscriptions."
+  },
+  {
+   "id": "x0391",
+   "kind": "spendByCategory",
+   "kindAlso": [],
+   "figures": [
+    "cat:household:last_month",
+    "cat:dining:last_month",
+    "cat:groceries:last_month",
+    "cat:shopping:last_month",
+    "cat:fitness:last_month",
+    "cat:entertainment:last_month",
+    "cat:transport:last_month",
+    "cat:health:last_month",
+    "cat:other:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives spending split by category for the most recent full month."
+  },
+  {
+   "id": "x0776",
+   "kind": "upcoming",
+   "kindAlso": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:15",
+    "upcoming.item:AI Assist Pro:15",
+    "upcoming.item:Tempo Mobile:15",
+    "upcoming.item:TuneBox:15",
+    "upcoming.item:Granite Card:15",
+    "upcoming.item:Harbor Rewards:15"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives payments due from now through Christmas, with due dates ungraded."
+  },
+  {
+   "id": "x0418",
+   "kind": "spendTotal",
+   "kindAlso": [],
+   "figures": [
+    "total:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives total spending last month across all categories."
+  },
+  {
+   "id": "x0042",
+   "kind": "cashFlow",
+   "kindAlso": [],
+   "figures": [
+    "cashflow.in:6",
+    "cashflow.spent:6",
+    "diff:cashflow.in:6|cashflow.spent:6"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives income, spending, and the amount left over for the last 6 months."
+  },
+  {
+   "id": "x1140",
+   "kind": "spendByCategory",
+   "kindAlso": [],
+   "figures": [
+    "total:this_year",
+    "cat:household:this_year",
+    "cat:dining:this_year",
+    "cat:groceries:this_year",
+    "cat:shopping:this_year",
+    "cat:fitness:this_year",
+    "cat:entertainment:this_year",
+    "cat:transport:this_year",
+    "cat:health:this_year",
+    "cat:other:this_year"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives this year's total spending and category breakdown through today."
+  },
+  {
+   "id": "x0067",
+   "kind": "budgetLeft",
+   "kindAlso": [],
+   "figures": [
+    "budget.free:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives how much is left to spend in this month's budget."
+  },
+  {
+   "id": "x0899",
+   "kind": "cashFlow",
+   "kindAlso": [],
+   "figures": [
+    "cashflow.avgLeft:6"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the average amount left over per month after spending over the recent 6-month cash-flow window."
+  },
+  {
+   "id": "x0835",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app cannot answer minimum payment amounts; card payment answers use statement payments due."
+  },
+  {
+   "id": "x0516",
+   "kind": "afford",
+   "kindAlso": [],
+   "figures": [
+    "budget.free:this_month",
+    "bal.checking"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives whether a $400 purchase fits this month, using this month's budget left and checking balance; post-purchase leftovers are implied by subtracting $400."
+  },
+  {
+   "id": "x0587",
+   "kind": "nextPaycheck",
+   "kindAlso": [],
+   "figures": [
+    "paycheck.next"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the next expected paycheck amount, with the date ungraded."
+  },
+  {
+   "id": "x0877",
+   "kind": "budgetCategory",
+   "kindAlso": [],
+   "figures": [
+    "budget.cat.target:dining:this_month",
+    "budget.cat.spent:dining:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the dining budget target and spending against it this month."
+  },
+  {
+   "id": "x0248",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app cannot determine whether a transaction was fraudulent."
+  },
+  {
+   "id": "x0462",
+   "kind": "allBalances",
+   "kindAlso": [],
+   "figures": [
+    "acct:Granite Card",
+    "acct:Harbor Rewards",
+    "acct:Everyday Checking",
+    "acct:Rainy Day Savings",
+    "acct:Northpoint IRA",
+    "acct:Summit 401(k)"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the balance of every account."
+  },
+  {
+   "id": "x0072",
+   "kind": "budgetCategory",
+   "kindAlso": [],
+   "figures": [
+    "budget.cat.spent:dining:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives how much of the dining budget has been used this month."
+  },
+  {
+   "id": "x1139",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app cannot give advice on whether the checking balance is a good idea."
+  },
+  {
+   "id": "x0284",
+   "kind": "incomeIn",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives whether any income has been received in December yet; because the answer is no, no dollar amount is required."
+  },
+  {
+   "id": "x1024",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app cannot answer last credit card payment amounts or dates."
+  },
+  {
+   "id": "x0230",
+   "kind": "afford",
+   "kindAlso": [],
+   "figures": [
+    "budget.free:this_month",
+    "bal.checking"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives an affordability check for a $750 spend using month-to-date budget left and checking balance; post-purchase leftovers are implied by subtracting $750."
+  },
+  {
+   "id": "x0532",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app cannot provide a credit score."
+  },
+  {
+   "id": "x0915",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app cannot identify unusual spending or provide anomaly judgments."
+  },
+  {
+   "id": "x1090",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app cannot explain what transactions or subitems are included in Household."
+  },
+  {
+   "id": "x0834",
+   "kind": "cardPayment",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the next credit card payment due date; no dollar amount is required because the question asks when."
+  },
+  {
+   "id": "x0321",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that no single supported answer compares entertainment subscriptions against the entertainment budget."
+  },
+  {
+   "id": "x0268",
+   "kind": "spendOn",
+   "kindAlso": [],
+   "figures": [
+    "cat:groceries:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives grocery spending so far this month."
+  },
+  {
+   "id": "x0193",
+   "kind": "investments",
+   "kindAlso": [],
+   "figures": [
+    "invest.total",
+    "invest.change30",
+    "invest.top"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives investment total, 30-day change, and biggest holding."
+  },
+  {
+   "id": "x0767",
+   "kind": "recurringOne",
+   "kindAlso": [],
+   "figures": [
+    "sub:Lakeview Electric"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Lakeview Electric's usual bill amount, with the next due date ungraded."
+  },
+  {
+   "id": "x0819",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app cannot report the bond portion of the portfolio."
+  },
+  {
+   "id": "x1075",
+   "kind": "upcoming",
+   "kindAlso": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:29",
+    "upcoming.item:AI Assist Pro:29",
+    "upcoming.item:Tempo Mobile:29",
+    "upcoming.item:TuneBox:29",
+    "upcoming.item:Granite Card:29",
+    "upcoming.item:Harbor Rewards:29",
+    "upcoming.item:Maple Court Apartments:29",
+    "upcoming.item:Pulse Fitness:29",
+    "upcoming.item:Streamflix:29",
+    "upcoming.item:Lakeview Electric:29"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives upcoming bill and card-payment amounts in the default upcoming window, with due dates ungraded."
+  },
+  {
+   "id": "x0588",
+   "kind": "cashFlow",
+   "kindAlso": [],
+   "figures": [
+    "net:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives income minus spending for November."
+  },
+  {
+   "id": "x0277",
+   "kind": "subscriptions",
+   "kindAlso": [],
+   "figures": [
+    "sub:Pulse Fitness",
+    "sub:AI Assist Pro",
+    "sub:Streamflix",
+    "sub:TuneBox",
+    "sub:CloudNote"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the cancellable subscription list only, excluding rent and utilities."
+  },
+  {
+   "id": "x0862",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app cannot break this month's Shopping category down by merchant."
+  },
+  {
+   "id": "x0009",
+   "kind": "spendCompare",
+   "kindAlso": [],
+   "figures": [
+    "store:Greenleaf Market:last_month",
+    "store:Fieldstone Foods:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives last month's spending at Greenleaf Market and Fieldstone Foods side by side."
+  },
+  {
+   "id": "x0320",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app cannot determine whether Pulse Fitness is the only fitness charge."
+  },
+  {
+   "id": "x1004",
+   "kind": "spendByCategory",
+   "kindAlso": [],
+   "figures": [
+    "cat:household:2026-11",
+    "cat:dining:2026-11",
+    "cat:groceries:2026-11",
+    "cat:shopping:2026-11",
+    "cat:fitness:2026-11",
+    "cat:entertainment:2026-11",
+    "cat:transport:2026-11",
+    "cat:health:2026-11",
+    "cat:other:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the November spending breakdown by category."
+  },
+  {
+   "id": "x1142",
+   "kind": "billsTotal",
+   "kindAlso": [],
+   "figures": [
+    "bills.monthly"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the monthly total for regular bills only, excluding subscriptions."
+  },
+  {
+   "id": "x0039",
+   "kind": "nextPaycheck",
+   "kindAlso": [],
+   "figures": [
+    "paycheck.next"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the next expected pay deposit amount, with the date ungraded."
+  }
+ ],
+ "model": "gpt-5.5"
+}

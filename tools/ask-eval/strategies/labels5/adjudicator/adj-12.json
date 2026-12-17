@@ -1,0 +1,244 @@
+{
+ "labels": [
+  {
+   "id": "x0994",
+   "kind": "upcoming",
+   "also": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:29",
+    "paycheck.next",
+    "upcoming.item:AI Assist Pro:29",
+    "upcoming.item:Tempo Mobile:29",
+    "upcoming.item:TuneBox:29",
+    "upcoming.item:Granite Card:29",
+    "upcoming.item:Harbor Rewards:29",
+    "upcoming.item:Maple Court Apartments:29",
+    "upcoming.item:Pulse Fitness:29",
+    "upcoming.item:Streamflix:29",
+    "upcoming.item:Lakeview Electric:29"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives every scheduled bill, card payment, and expected paycheck through Jan 8, with dates and the two paycheck occurrences ungraded.",
+   "why": "The request is for the upcoming schedule through a date, and Jan 8 itself is included."
+  },
+  {
+   "id": "x0997",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [
+    "sum:store:Lakeview Electric:this_year+store:Lakeview Electric:2025-12"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the actual amount paid to Lakeview Electric over the last year.",
+   "why": "Past-tense cost over the last year asks for merchant spending, not the annualized usual bill."
+  },
+  {
+   "id": "x1003",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app can only answer the next expected paycheck, not the later Dec 31 paycheck.",
+   "why": "Dec 31 is not the next paycheck, and no supported type returns an arbitrary future paycheck amount."
+  },
+  {
+   "id": "x1004",
+   "kind": "spendByCategory",
+   "also": [],
+   "figures": [
+    "cat:household:2026-11",
+    "cat:groceries:2026-11",
+    "cat:dining:2026-11",
+    "cat:shopping:2026-11",
+    "cat:transport:2026-11",
+    "cat:fitness:2026-11",
+    "cat:entertainment:2026-11",
+    "cat:other:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives November spending split by each category that had spending.",
+   "why": "A category breakdown requires the category amounts, while zero-spend categories are not part of the shown breakdown."
+  },
+  {
+   "id": "x1007",
+   "kind": "monthCompare",
+   "also": [],
+   "figures": [
+    "total:2026-10",
+    "total:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives October and November total spending side by side.",
+   "why": "The question asks for a month-to-month total comparison, not specifically for the dollar difference."
+  },
+  {
+   "id": "x1010",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the period “since the summer” is too vague for a supported category breakdown.",
+   "why": "No supported spending period cleanly matches the vague span."
+  },
+  {
+   "id": "x1011",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [
+    "sum:store:Maple Court Apartments:this_year+store:Maple Court Apartments:2025-12"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the total paid to Maple Court Apartments over the last 12 months.",
+   "why": "This is actual merchant spending over a past span, not a recurring-bill estimate."
+  },
+  {
+   "id": "x1013",
+   "kind": "afford",
+   "also": [],
+   "figures": [
+    "budget.free:this_month",
+    "bal.checking"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives whether a $2,000 trip fits without credit cards, using this month’s budget room and checking balance.",
+   "why": "The afford type is the supported way to answer a hypothetical purchase against budget and checking."
+  },
+  {
+   "id": "x1014",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that no supported type combines a $1,200 hypothetical purchase with still making the rent payment.",
+   "why": "It requires two hypothetical outflows rather than one supported affordability or pay-from calculation."
+  },
+  {
+   "id": "x1020",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that no supported type lists all recurring charges with both next dates and amounts.",
+   "why": "Subscriptions gives amounts but not dates, while upcoming is date-limited and not all recurring charges."
+  },
+  {
+   "id": "x1021",
+   "kind": "upcoming",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives whether any bill is due after Dec 10 and before Dec 15, with the bill name and date ungraded.",
+   "why": "It is a yes/no upcoming-bill question and does not ask for the dollar amount."
+  },
+  {
+   "id": "x1027",
+   "kind": "balanceCompare",
+   "also": [],
+   "figures": [
+    "bal.owed",
+    "bal.savings",
+    "diff:bal.savings|bal.owed"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives total card debt and savings side by side, plus how much savings exceeds the card debt.",
+   "why": "The balanceCompare type includes both balances and their difference."
+  },
+  {
+   "id": "x1030",
+   "kind": "investments",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives whether investments are up since Nov 10, with the dollar increase optional.",
+   "why": "The question asks only whether they are up, not by how much."
+  },
+  {
+   "id": "x1033",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that no single supported type answers both last month’s grocery spending and whether it was more than usual.",
+   "why": "SpendOn gives the amount and spendAverage gives the usual level, but neither fully gives both."
+  },
+  {
+   "id": "x1037",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives whether Lakeview Electric was paid this month, with the payment amount and date ungraded.",
+   "why": "It is a yes/no merchant-spending question and does not ask how much."
+  },
+  {
+   "id": "x1038",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the last actual Lakeview Electric charge amount is not a supported recurring-bill or spend-period answer.",
+   "why": "A last transaction amount is different from the usual monthly bill or a period total."
+  },
+  {
+   "id": "x1041",
+   "kind": "purchaseCount",
+   "also": [],
+   "figures": [
+    "store:DashDine:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the November DashDine order count and total spending, with the count ungraded.",
+   "why": "The main request is the purchase count, and the asked total has a store-spending key."
+  },
+  {
+   "id": "x1042",
+   "kind": "budgetLeft",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives whether current spending has exceeded this month’s budget.",
+   "why": "It is a yes/no current-budget question, so the plan, spent, and left amounts are not required."
+  },
+  {
+   "id": "x1053",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [
+    "store:Northwind Outfitters:this_year"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Northwind Outfitters spending for the default current-year period.",
+   "why": "The question asks for spending at one store, and arbitrary alternative periods should not be accepted."
+  },
+  {
+   "id": "x1054",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no supported answer because the store query uses the vague period “since the summer.”",
+   "why": "Even with the recognizable store typo, the time span is not a supported period."
+  }
+ ],
+ "model": "gpt-5.5 (reasoning: high)"
+}

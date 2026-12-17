@@ -1,0 +1,37 @@
+353 questions, 83 unsupported (settled only)
+Frontier noapple
+  K7 thr=0.5                                     sup shown  87.8%  right  88.1% (83.6-91.6)  wrong 30  apple/q 0.00
+  K7 thr=0.6                                     sup shown  86.3%  right  89.1% (84.6-92.4)  wrong 27  apple/q 0.00
+  K0 cut=0.7                                     sup shown  85.9%  right  89.8% (85.4-93.0)  wrong 25  apple/q 0.00
+  K0 cut=0.75                                    sup shown  84.4%  right  90.1% (85.7-93.2)  wrong 24  apple/q 0.00
+  K1 cut=0.7 nearS margin=-0.05 noneShare<=0.5   sup shown  84.1%  right  90.4% (86.0-93.5)  wrong 23  apple/q 0.00
+  K0 cut=0.8                                     sup shown  83.3%  right  90.8% (86.4-93.8)  wrong 22  apple/q 0.00
+  K1 cut=0.8 nearS margin=-0.05 noneShare<=1.0   sup shown  82.2%  right  91.0% (86.7-94.1)  wrong 21  apple/q 0.00
+  K1 cut=0.8 nearS margin=-0.05 noneShare<=0.5   sup shown  81.9%  right  91.4% (87.1-94.4)  wrong 20  apple/q 0.00
+  K1 cut=0.8 nearS margin=0.0 noneShare<=1.0     sup shown  79.6%  right  91.6% (87.2-94.5)  wrong 19  apple/q 0.00
+  K1 cut=0.8 nearS margin=0.0 noneShare<=0.5     sup shown  79.3%  right  91.9% (87.6-94.8)  wrong 18  apple/q 0.00
+  K0 cut=0.9                                     sup shown  77.4%  right  92.2% (87.9-95.1)  wrong 17  apple/q 0.00
+  K1 cut=0.9 nearS margin=-0.05 noneShare<=0.5   sup shown  75.9%  right  92.5% (88.2-95.3)  wrong 16  apple/q 0.00
+  K1 cut=0.8 nearC margin=0.05 noneShare<=0.5    sup shown  74.4%  right  92.8% (88.5-95.6)  wrong 15  apple/q 0.00
+  K0 cut=0.95                                    sup shown  73.7%  right  93.2% (89.0-95.9)  wrong 14  apple/q 0.00
+  K1 cut=0.95 nearS margin=-0.05 noneShare<=0.5  sup shown  72.2%  right  93.6% (89.3-96.2)  wrong 13  apple/q 0.00
+  K1 cut=0.95 nearS margin=-0.05 noneShare<=0.3  sup shown  70.0%  right  93.8% (89.6-96.4)  wrong 12  apple/q 0.00
+  K1 cut=0.9 nearC margin=0.05 noneShare<=0.5    sup shown  69.6%  right  94.3% (90.1-96.8)  wrong 11  apple/q 0.00
+  K2 cut=0.9                                     sup shown  67.4%  right  94.7% (90.5-97.1)  wrong 10  apple/q 0.00
+  K1 cut=0.95 nearC margin=0.05 noneShare<=0.5   sup shown  66.3%  right  95.1% (91.0-97.4)  wrong  9  apple/q 0.00
+Frontier apple
+  K4band[answersPartly] lo=0.3 hi=0.95           sup shown  89.6%  right  89.8% (85.4-92.9)  wrong 26  apple/q 0.15
+  K4band[answersPartly] lo=0.3 hi=0.98           sup shown  89.3%  right  90.8% (86.6-93.8)  wrong 23  apple/q 0.23
+  K4band[answers] lo=0.3 hi=0.98                 sup shown  88.5%  right  91.6% (87.5-94.4)  wrong 21  apple/q 0.23
+  K4band[answersPartly] lo=0.6 hi=0.98           sup shown  88.1%  right  91.9% (87.8-94.7)  wrong 20  apple/q 0.22
+  K4band[answers] lo=0.6 hi=0.98                 sup shown  87.8%  right  92.3% (88.3-95.0)  wrong 19  apple/q 0.22
+  K4band[either] lo=0.6 hi=1.01                  sup shown  86.7%  right  93.0% (89.1-95.6)  wrong 17  apple/q 1.44
+  K7A thr=0.7                                    sup shown  84.1%  right  93.6% (89.7-96.1)  wrong 15  apple/q 2.95
+  K7A thr=0.75                                   sup shown  81.9%  right  93.9% (90.0-96.3)  wrong 14  apple/q 2.95
+  K7A thr=0.8                                    sup shown  79.3%  right  94.1% (90.2-96.5)  wrong 13  apple/q 2.95
+  K8 lo=0.3 hi=0.9 upper=answers band=same       sup shown  78.1%  right  95.0% (91.2-97.2)  wrong 11  apple/q 0.85
+  K8 lo=0.3 hi=0.95 upper=answers band=same      sup shown  75.9%  right  95.7% (92.1-97.7)  wrong  9  apple/q 0.88
+  K8 lo=0.3 hi=0.95 upper=answers band=same nearS>=0.0 sup shown  72.6%  right  96.0% (92.3-98.0)  wrong  8  apple/q 0.82
+  K4band lo=0.3 hi=0.98                          sup shown  71.9%  right  96.5% (92.9-98.3)  wrong  7  apple/q 0.23
+  K8 lo=0.3 hi=0.98 upper=answers band=same      sup shown  70.4%  right  97.4% (94.1-98.9)  wrong  5  apple/q 0.96
+  K8 lo=0.3 hi=0.98 upper=answers band=same nearS>=0.0 sup shown  67.0%  right  97.8% (94.6-99.2)  wrong  4  apple/q 0.90

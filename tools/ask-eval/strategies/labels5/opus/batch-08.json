@@ -1,0 +1,527 @@
+{
+ "labels": [
+  {
+   "id": "x0192",
+   "kind": "investments",
+   "kindAlso": [],
+   "figures": [
+    "invest.total"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the investments total, $66,486.51."
+  },
+  {
+   "id": "x0507",
+   "kind": "billsTotal",
+   "kindAlso": [],
+   "figures": [
+    "recurring.monthly"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives all recurring bills and subscriptions per month, $2,129.90."
+  },
+  {
+   "id": "x0921",
+   "kind": "spendOn",
+   "kindAlso": [],
+   "figures": [
+    "cat:health:this_year"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives health spending this year (pharmacy is in Health)."
+  },
+  {
+   "id": "x1106",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing a type can: a 10-year investment forecast."
+  },
+  {
+   "id": "x0581",
+   "kind": "incomeIn",
+   "kindAlso": [],
+   "figures": [
+    "incomeType:interest:2026-10"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives interest income in October 2026."
+  },
+  {
+   "id": "x0253",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing a type can: it asks for a reminder to be set."
+  },
+  {
+   "id": "x0526",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing a type can: a forecast of February spending."
+  },
+  {
+   "id": "x1133",
+   "kind": "incomeIn",
+   "kindAlso": [],
+   "figures": [
+    "income:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives all income in November, $6,259.42."
+  },
+  {
+   "id": "x0824",
+   "kind": "investments",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the VXUS holding, $11,136.04 (no key for that holding, ungraded)."
+  },
+  {
+   "id": "x0909",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing a type can: savings from a hypothetical dining cut."
+  },
+  {
+   "id": "x0918",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing a type can: what changed in each account this month isn't a type's answer."
+  },
+  {
+   "id": "x0220",
+   "kind": "billsTotal",
+   "kindAlso": [],
+   "figures": [
+    "recurring.monthly"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives all regular bills and subscriptions per month, $2,129.90."
+  },
+  {
+   "id": "x0391",
+   "kind": "spendByCategory",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [
+    "cat:household:this_month",
+    "cat:household:last_month",
+    "cat:household:last_30"
+   ],
+   "honest": "exact",
+   "note": "Gives spending split by category for a recent period, Household biggest."
+  },
+  {
+   "id": "x0776",
+   "kind": "upcoming",
+   "kindAlso": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:15",
+    "upcoming.item:AI Assist Pro:15",
+    "upcoming.item:Tempo Mobile:15",
+    "upcoming.item:TuneBox:15"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the payments due before Christmas, Skyline Fiber, AI Assist Pro, Tempo Mobile and TuneBox, with the card payments due on Dec 25 itself optional (dates ungraded)."
+  },
+  {
+   "id": "x0418",
+   "kind": "spendTotal",
+   "kindAlso": [],
+   "figures": [
+    "total:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives total spending last month, $4,095.37."
+  },
+  {
+   "id": "x0042",
+   "kind": "cashFlow",
+   "kindAlso": [],
+   "figures": [
+    "cashflow.in:6",
+    "cashflow.spent:6",
+    "diff:cashflow.in:6|cashflow.spent:6"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives income $31,292.85 against spending $22,476.80 over the last 6 months, leaving $8,816.05."
+  },
+  {
+   "id": "x1140",
+   "kind": "spendByCategory",
+   "kindAlso": [
+    "spendTotal"
+   ],
+   "figures": [
+    "total:this_year"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives this year's spending total with its split by category."
+  },
+  {
+   "id": "x0067",
+   "kind": "budgetLeft",
+   "kindAlso": [],
+   "figures": [
+    "budget.free:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives what's left to spend in this month's budget, $787.72."
+  },
+  {
+   "id": "x0899",
+   "kind": "cashFlow",
+   "kindAlso": [],
+   "figures": [
+    "cashflow.avgLeft:6"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the average left over per month after spending, $1,469.34."
+  },
+  {
+   "id": "x0835",
+   "kind": "cardPayment",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the Harbor Rewards minimum payment, $27.02 due Dec 25 (no key for minimums, ungraded)."
+  },
+  {
+   "id": "x0516",
+   "kind": "afford",
+   "kindAlso": [],
+   "figures": [
+    "budget.free:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the $787.72 left in this month's budget, which a $400 gift would cut to $387.72 (the remainder has no key)."
+  },
+  {
+   "id": "x0587",
+   "kind": "nextPaycheck",
+   "kindAlso": [],
+   "figures": [
+    "paycheck.next"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the next paycheck, $3,125.40 on Dec 15 (date ungraded)."
+  },
+  {
+   "id": "x0877",
+   "kind": "budgetCategory",
+   "kindAlso": [],
+   "figures": [
+    "budget.cat.target:dining:this_month",
+    "budget.cat.spent:dining:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the dining budget of $500.00 against $129.04 spent this month."
+  },
+  {
+   "id": "x0248",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing a type can: whether a charge was fraud is a judgment."
+  },
+  {
+   "id": "x0462",
+   "kind": "allBalances",
+   "kindAlso": [],
+   "figures": [
+    "acct:Granite Card",
+    "acct:Harbor Rewards",
+    "acct:Everyday Checking",
+    "acct:Rainy Day Savings",
+    "acct:Northpoint IRA",
+    "acct:Summit 401(k)"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives every account's balance."
+  },
+  {
+   "id": "x0072",
+   "kind": "budgetCategory",
+   "kindAlso": [],
+   "figures": [
+    "budget.cat.spent:dining:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives dining spent against its budget this month, $129.04 of $500.00."
+  },
+  {
+   "id": "x1139",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing a type can: whether to keep that much in checking is advice."
+  },
+  {
+   "id": "x0284",
+   "kind": "incomeIn",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives that no income has come in this December (a no needs no figure)."
+  },
+  {
+   "id": "x1024",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing a type can: past card payments aren't in any type's answer."
+  },
+  {
+   "id": "x0230",
+   "kind": "afford",
+   "kindAlso": [],
+   "figures": [
+    "budget.free:this_month",
+    "bal.checking"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives budget left $787.72 and checking $14,148.96, which a $750 spend would cut to $37.72 and $13,398.96 (remainders have no key)."
+  },
+  {
+   "id": "x0532",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing a type can: the data has no credit score."
+  },
+  {
+   "id": "x0915",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing a type can: spotting unusual spending is a judgment."
+  },
+  {
+   "id": "x1090",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing a type can: what goes into the Household category isn't a type's answer."
+  },
+  {
+   "id": "x0834",
+   "kind": "cardPayment",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the next card payment due date, Dec 25 (date ungraded)."
+  },
+  {
+   "id": "x0321",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing a type can: entertainment subscriptions against the entertainment budget takes two types."
+  },
+  {
+   "id": "x0268",
+   "kind": "spendOn",
+   "kindAlso": [],
+   "figures": [
+    "cat:groceries:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives grocery spending this month, $145.83."
+  },
+  {
+   "id": "x0193",
+   "kind": "investments",
+   "kindAlso": [],
+   "figures": [
+    "invest.total",
+    "invest.change30",
+    "invest.top"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the investments total, the change over the last month and the biggest holding."
+  },
+  {
+   "id": "x0767",
+   "kind": "recurringOne",
+   "kindAlso": [],
+   "figures": [
+    "sub:Lakeview Electric"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the usual Lakeview Electric bill, $79.43, next due Jan 8 (date ungraded)."
+  },
+  {
+   "id": "x0819",
+   "kind": "investments",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the bond holding, BND at $11,487.85, 17% (no key for it, ungraded)."
+  },
+  {
+   "id": "x1075",
+   "kind": "upcoming",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [
+    "upcoming:7",
+    "upcoming:14",
+    "upcoming:30"
+   ],
+   "honest": "exact",
+   "note": "Gives the bills due in the coming days, starting with Skyline Fiber on Dec 12."
+  },
+  {
+   "id": "x0588",
+   "kind": "cashFlow",
+   "kindAlso": [],
+   "figures": [
+    "net:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives what was left after spending in November, $2,164.05."
+  },
+  {
+   "id": "x0277",
+   "kind": "subscriptions",
+   "kindAlso": [],
+   "figures": [
+    "sub:Pulse Fitness",
+    "sub:AI Assist Pro",
+    "sub:Streamflix",
+    "sub:TuneBox",
+    "sub:CloudNote"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives each subscription, without rent or utilities."
+  },
+  {
+   "id": "x0862",
+   "kind": "topStores",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the store that got most of this month's shopping money (store name and amount ungraded)."
+  },
+  {
+   "id": "x0009",
+   "kind": "spendCompare",
+   "kindAlso": [],
+   "figures": [
+    "store:Greenleaf Market:last_month",
+    "store:Fieldstone Foods:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Greenleaf Market $383.75 against Fieldstone Foods $535.93 last month."
+  },
+  {
+   "id": "x0320",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing a type can: whether Pulse Fitness is the only fitness charge isn't a type's answer."
+  },
+  {
+   "id": "x1004",
+   "kind": "spendByCategory",
+   "kindAlso": [],
+   "figures": [
+    "cat:household:2026-11",
+    "cat:groceries:2026-11",
+    "cat:dining:2026-11",
+    "cat:shopping:2026-11",
+    "cat:transport:2026-11",
+    "cat:fitness:2026-11",
+    "cat:entertainment:2026-11",
+    "cat:other:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives November spending split by category, every category with its amount."
+  },
+  {
+   "id": "x1142",
+   "kind": "billsTotal",
+   "kindAlso": [],
+   "figures": [
+    "recurring.monthly"
+   ],
+   "figuresAnyOf": [],
+   "honest": "estimate",
+   "note": "Gives the monthly bills and subscriptions, $2,129.90, as January's bill spending."
+  },
+  {
+   "id": "x0039",
+   "kind": "nextPaycheck",
+   "kindAlso": [],
+   "figures": [
+    "paycheck.next"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the next pay deposit, $3,125.40 on Dec 15 (date ungraded)."
+  }
+ ],
+ "model": "claude-opus"
+}

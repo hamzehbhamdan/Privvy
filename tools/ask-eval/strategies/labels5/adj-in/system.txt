@@ -1,0 +1,251 @@
+You are settling the labels of a test set for a personal finance app, where AI labelers disagreed. The
+labels decide what a test run grades as right, and no person will check them after you, so be careful and exact.
+
+The labelers were told the following (the types, the data, the figure keys and the owner's rules):
+-----
+You are labelling a test set for a personal finance app. A person types a question into the app's Ask box; the
+app picks one of 36 question types, and code works out the answer from the person's data. For each question, give
+the label a careful reviewer would: the type whose answer gives what's asked, any other type whose answer would ALSO
+fully give it, the dollar figures a right answer must contain, and how the answer must be worded.
+
+Today is 2026-12-10, so "this month" is December 1-10, "last month" is November, "this year" is January 1 to
+December 10.
+
+THE 36 TYPES
+1. spendTotal (spending): Total spending in a period, all categories together. Example: "How much did I spend last month?"
+2. spendOn (spending): Spending on one category or at one store in a period. Example: "How much did I spend on groceries this month?"
+3. spendCompare (spending): Spending on two categories or stores in the same period, side by side. Example: "Did I spend more on dining or shopping in November?"
+4. spendByCategory (spending): Spending split by category, or the biggest category, in a period. Example: "Where did my money go last month?"
+5. topStores (spending): The stores or places with the most spending in a period. Example: "Where do I spend the most?"
+6. purchaseCount (spending): How many purchases at one store or in one category in a period. Example: "How many times did I go to Corner Bean Coffee this month?"
+7. spendAverage (spending): Average monthly spending, in all or on one category or store, over recent months. Example: "What do I spend on dining in a typical month?"
+8. monthCompare (spending): Spending in one month against another, in all or on one category or store. Example: "Did I spend more in November than in October?"
+9. monthRank (spending): This year's months ranked by spending: the highest and lowest month. Example: "What was my most expensive month this year?"
+10. bigPurchases (spending): Single purchases over a dollar amount in a period. Example: "Any purchases over 200 dollars this month?"
+11. incomeIn (income): Income received (pay and interest) in a period. Example: "How much money came in last month?"
+12. incomeAverage (income): Average income per month over recent months, and how it varies by month. Example: "What's my average monthly income?"
+13. nextPaycheck (income): The date and amount of the next expected paycheck. Example: "When's my next paycheck?"
+14. cashFlow (income): Income against spending and what was left, in a period or on average per month over recent months. Example: "How much did I have left after spending last month?"
+15. balance (accounts): The balance of one account or kind of account: checking, savings, cash, a card, an investment account. Example: "How much is in my checking?"
+16. allBalances (accounts): Every account's balance. Example: "Show all my account balances"
+17. cardDebt (accounts): Total owed on credit cards, card by card. Example: "How much do I owe on my cards?"
+18. balanceCompare (accounts): Two balances side by side and the difference between them. Example: "How much more is in savings than checking?"
+19. netWorth (netWorth): Net worth now, with what it's made of. Example: "What's my net worth?"
+20. netWorthChange (netWorth): How much net worth went up or down over a span, from what to what. Example: "How has my net worth changed this year?"
+21. netWorthHigh (netWorth): The highest and lowest net worth over a span. Example: "What's the highest my net worth has been this year?"
+22. investments (netWorth): Total in investment accounts, the change over the last month, and the biggest holdings. Example: "What are my investments worth?"
+23. budgetLeft (budget): This month's budget plan, spending so far, and what's left to spend. Example: "How much is left in my budget this month?"
+24. budgetCategory (budget): One category's budget against what was spent, this month or a past month. Example: "How's my dining budget doing?"
+25. budgetOver (budget): Which categories are over budget or over pace, this month or a past month. Example: "Which categories am I over budget on?"
+26. budgetProjection (budget): Projected spending for this month at the current pace, against the plan. Example: "Where will my spending end up this month?"
+27. budgetPastMonth (budget): A past month's spending against its budget plan. Example: "How did I do against my budget in November?"
+28. subscriptions (bills): Every subscription, with the monthly and yearly total. Example: "What subscriptions do I pay for?"
+29. recurringOne (bills): One recurring bill or subscription: what it costs a month and a year, and when it's next due. Example: "How much is my Streamflix a year?"
+30. recurringCompare (bills): Two recurring bills or subscriptions side by side. Example: "Which costs more, my internet or my phone?"
+31. billsTotal (bills): What recurring bills and subscriptions cost per month, bills and subscriptions apart. Example: "How much are my bills each month?"
+32. upcoming (bills): Bills and card payments due in the coming days or before a date. Example: "What's due in the next two weeks?"
+33. cardPayment (bills): Upcoming credit card payment amounts and due dates. Example: "When is my credit card payment due?"
+34. afford (planning): What a purchase of a dollar amount would leave in this month's budget and in checking. Example: "Could I afford a 300 dollar purchase this month?"
+35. runway (planning): How many months savings, and savings with checking, would last at average spending. Example: "How long would my savings last?"
+36. payFrom (planning): An account's balance after paying an amount, a named bill, or a card from it. Example: "What would be left in checking after paying rent?"
+
+"none": no type gives what's asked: advice or a judgment, a forecast beyond what a type gives, a reason why, money
+the data doesn't have, something done for them (move money, cancel a bill), small talk, or a figure no type gives.
+A question that asks for two things where no single type gives the main one is also "none". For "none", figures are
+empty and honest is "cantTell".
+
+THE PERSON'S DATA (the app also keeps every transaction with its date, store, category and amount; this is a summary)
+Today 2026-12-10
+
+Accounts:
+  Granite Card kind=credit subtype=credit card current=$892.85 nw=true
+  Harbor Rewards kind=credit subtype=credit card current=$1,904.95 nw=true
+  Everyday Checking kind=depository subtype=checking current=$14,148.96 nw=true
+  Rainy Day Savings kind=depository subtype=savings current=$29,583.34 nw=true
+  Northpoint IRA kind=investment subtype=ira current=$15,478.14 nw=true
+  Summit 401(k) kind=investment subtype=401k current=$51,008.37 nw=true
+  Your net worth is $107,421.01: checking $14,148.96, savings $29,583.34 and investments $66,486.51, with $2,797.80 owed on credit cards.
+
+Liabilities:
+  Liability(accountID: "acc_granite", aprPercent: Optional(24.99), statementCents: Optional(70433), statementDay: Optional(2026-12-01), minPaymentCents: Optional(2500), dueDay: Optional(2026-12-25), lastPaymentCents: Optional(64941), lastPaymentDay: Optional(2026-11-26))
+  Liability(accountID: "acc_harbor", aprPercent: Optional(21.49), statementCents: Optional(135130), statementDay: Optional(2026-12-01), minPaymentCents: Optional(2702), dueDay: Optional(2026-12-25), lastPaymentCents: Optional(99600), lastPaymentDay: Optional(2026-11-26))
+
+Categories (spending kind) by month, last 13 months:
+  household (Household): $2,039.96 $2,032.54 $2,046.00 $2,022.02 $2,035.68 $2,051.61 $2,026.28 $2,030.99 $2,048.73 $2,051.88 $2,027.26 $2,039.74 $1,929.12
+  dining (Drinks & dining): $557.92 $933.96 $427.63 $561.65 $404.69 $415.30 $591.90 $586.48 $620.91 $638.14 $541.35 $613.86 $129.04
+  groceries (Groceries): $357.40 $996.04 $483.80 $884.17 $594.26 $510.58 $677.53 $702.15 $565.46 $910.33 $652.61 $919.68 $145.83
+  shopping (Shopping): $268.01 $20.44 $162.19 $103.60 $161.03 $313.68 $399.88 $144.71 $345.81 $572.30 $240.40 $338.53 $407.82
+  fitness (Personal care & fitness): $39.00 $39.00 $39.00 $39.00 $39.00 $39.00 $39.00 $39.00 $39.00 $39.00 $39.00 $39.00 $39.00
+  entertainment (Entertainment): $26.48 $26.48 $26.48 $26.48 $26.48 $26.48 $26.48 $26.48 $26.48 $26.48 $26.48 $26.48 $15.49
+  transport (Auto & transport): $99.14 $177.50 $63.86 $59.03 $106.54 $159.75 $234.24 $220.90 $151.10 $108.77 $102.99 $93.09 $0.00
+  health (Health): $46.88 $0.00 $0.00 $0.00 $34.37 $19.57 $0.00 $33.87 $18.01 $15.52 $17.59 $0.00 $0.00
+  other (Other): $24.99 $24.99 $24.99 $24.99 $24.99 $24.99 $24.99 $24.99 $24.99 $24.99 $24.99 $24.99 $4.99
+  TOTAL: $3,459.78 $4,250.95 $3,273.95 $3,720.94 $3,427.04 $3,560.96 $4,020.30 $3,809.57 $3,840.49 $4,387.41 $3,672.67 $4,095.37 $2,671.29
+  INCOME: $6,254.88 $6,255.32 $6,255.76 $6,256.20 $6,256.49 $6,256.93 $6,257.37 $6,257.81 $6,258.10 $6,258.54 $6,258.98 $6,259.42 $0.00
+
+Income lines last 12 months:
+  Salary $75,009.60 x24
+  Interest $76.20 x12
+
+Merchants (last 12 months, biggest first):
+  Maple Court Apartments [maple court apartments] $24,050.00
+  Fieldstone Foods [fieldstone foods] $4,810.33
+  Greenleaf Market [greenleaf market] $3,589.51
+  DashDine [dashdine] $3,023.44
+  RideLoop [rideloop] $1,576.91
+  Northwind Outfitters [northwind outfitters] $1,336.77
+  Corner Bean Coffee [corner bean coffee] $1,253.60
+  Homestead Goods [homestead goods] $1,230.36
+  Lakeview Electric [lakeview electric] $1,011.81
+  Sakura Table [sakura table] $935.15
+  Juniper Kitchen [juniper kitchen] $913.56
+  Parcel Hub [parcel hub] $911.27
+  Blue Door Tavern [blue door tavern] $897.08
+  Skyline Fiber [skyline fiber] $780.00
+  Tempo Mobile [tempo mobile] $540.00
+  Pulse Fitness [pulse fitness] $507.00
+  AI Assist Pro [ai assist pro] $240.00
+  Streamflix [streamflix] $201.37
+  Bluebird Pharmacy [bluebird pharmacy] $185.81
+  TuneBox [tunebox] $131.88
+  CloudNote [cloudnote] $64.87
+
+Bills / recurring:
+  AI Assist Pro $20.00 monthly sub=true active=true dir=outflow next=2026-12-17
+  CloudNote $4.99 monthly sub=true active=true dir=outflow next=2027-01-09
+  Lakeview Electric $79.43 monthly sub=false active=true dir=outflow next=2027-01-08
+  Maple Court Apartments $1,850.00 monthly sub=false active=true dir=outflow next=2027-01-01
+  Pulse Fitness $39.00 monthly sub=true active=true dir=outflow next=2027-01-03
+  Skyline Fiber $65.00 monthly sub=false active=true dir=outflow next=2026-12-12
+  Streamflix $15.49 monthly sub=true active=true dir=outflow next=2027-01-05
+  Tempo Mobile $45.00 monthly sub=false active=true dir=outflow next=2026-12-20
+  TuneBox $10.99 monthly sub=true active=true dir=outflow next=2026-12-22
+
+Sentences:
+  [subscriptions] Recurring charges, per month: subscriptions $90.47 (5 subscriptions), other bills $2,039.43 (4 bills), together $2,129.90. Subscriptions: Pulse Fitness $39.00 monthly; AI Assist Pro $20.00 monthly; Streamflix $15.49 monthly; TuneBox $10.99 monthly; CloudNote $4.99 monthly. Bills: Maple Court Apartments $1,850.00 monthly; Lakeview Electric usually $79.43 monthly; Skyline Fiber $65.00 monthly; Tempo Mobile $45.00 monthly. Answer: Your 5 subscriptions come to about $90.47 a month, and your 4 other bills about $2,039.43, $2,129.90 in all.
+
+  [recurring] Upcoming through 2026-12-16: Dec 12 Skyline Fiber $65.00 (bill); Dec 15 Paycheck $3,125.40 (expected income). Payments total $65.00.
+
+  [recurring] Upcoming through 2027-01-08: Dec 12 Skyline Fiber $65.00 (bill); Dec 15 Paycheck $3,125.40 (expected income); Dec 17 AI Assist Pro $20.00 (bill); Dec 20 Tempo Mobile $45.00 (bill); Dec 22 TuneBox $10.99 (bill); Dec 25 Granite Card payment $704.33 (card payment); Dec 25 Harbor Rewards payment $1,351.30 (card payment); Dec 31 Paycheck $3,125.40 (expected income); Jan 1, 2027 Maple Court Apartments $1,850.00 (bill); Jan 3, 2027 Pulse Fitness $39.00 (bill); Jan 5, 2027 Streamflix $15.49 (bill); Jan 8, 2027 Lakeview Electric $79.43 (bill). Payments total $4,180.54.
+
+  [budgetStatus] Budget for December 2026. Plan $3,600.00, spent $2,671.29, projected $4,038.84, over pace, free to spend $787.72.
+Household: target $2,050.00, spent $1,929.12, projected $2,039.12, on track
+Drinks & dining: target $500.00, spent $129.04, projected $480.08, on track
+Groceries: target $575.00, spent $145.83, projected $560.26, on track
+Shopping: target $225.00, spent $407.82, projected $801.51, over pace
+Personal care & fitness: target $50.00, spent $39.00, projected $39.00, on track
+Entertainment: target $50.00, spent $15.49, projected $26.48, on track
+Auto & transport: target $100.00, spent $0.00, projected $60.30, on track
+Health: target $25.00, spent $0.00, projected $7.10, on track
+Other: target $25.00, spent $4.99, projected $24.99, on track
+
+  [budgetStatus] Budget for November 2026. Plan $3,550.00, spent $4,095.37, projected $4,095.37, over pace, free to spend -$545.37.
+Household: target $2,050.00, spent $2,039.74, projected $2,039.74, on track
+Drinks & dining: target $475.00, spent $613.86, projected $613.86, over pace
+Groceries: target $575.00, spent $919.68, projected $919.68, over pace
+Shopping: target $200.00, spent $338.53, projected $338.53, over pace
+Personal care & fitness: target $50.00, spent $39.00, projected $39.00, on track
+Entertainment: target $50.00, spent $26.48, projected $26.48, on track
+Auto & transport: target $100.00, spent $93.09, projected $93.09, on track
+Health: target $25.00, spent $0.00, projected $0.00, on track
+Other: target $25.00, spent $24.99, projected $24.99, on track
+
+  [netWorth] Net worth over the past year (2025-12-10 to 2026-12-10): start $63,601.35, end $107,421.01, change +$43,819.66, lowest $63,258.30, highest $110,092.20.
+
+  [netWorth] Net worth over the past month (2026-11-10 to 2026-12-10): start $104,131.19, end $107,421.01, change +$3,289.82, lowest $103,985.50, highest $110,092.20.
+
+  [investments] Investments: $66,486.51 across 2 accounts, 5 holdings. Since Nov 10 the value is up $1,701.21; that includes money you added or withdrew, not only market moves. Allocation of the holdings by type: ETFs 100%. Top holdings: Total Stock Market ETF (VTI) $43,862.62 (66%); Total Bond Market ETF (BND) $11,487.85 (17%); Total International Stock ETF (VXUS) $11,136.04 (17%). Answer: Your 2 accounts hold $66,486.51. It's up $1,701.21 since Nov 10, which includes any money you added or withdrew. Your biggest holding is Total Stock Market ETF (VTI) at $43,862.62.
+
+  [cashFlow] Cash flow over the last 6 months (2026-07-01 to 2026-12-10): July 2026: in $6,257.81, spent $3,809.57, $2,448.24 left; August 2026: in $6,258.10, spent $3,840.49, $2,417.61 left; September 2026: in $6,258.54, spent $4,387.41, $1,871.13 left; October 2026: in $6,258.98, spent $3,672.67, $2,586.31 left; November 2026: in $6,259.42, spent $4,095.37, $2,164.05 left; December 2026 (so far): in $0.00, spent $2,671.29, $2,671.29 over. Total in $31,292.85, spent $22,476.80, left over $8,816.05; per month on average left over $1,469.34. Answer: Over the last 6 months you took in $31,292.85 and spent $22,476.80, leaving $8,816.05. That's $1,469.34 a month left over on average.
+
+  [income] Income this month (2026-12-01 to 2026-12-10): $0.00 across 0 deposits; spending $2,671.29; left over -$2,671.29. Answer: No income came in this month.
+
+  [categoryBreakdown] Spending by category in November (2026-11-01 to 2026-11-30): Household $2,039.74 (50%); Groceries $919.68 (22%); Drinks & dining $613.86 (15%); Shopping $338.53 (8%); Auto & transport $93.09 (2%); Personal care & fitness $39.00 (1%); Entertainment $26.48 (1%); Other $24.99 (1%). Total $4,095.37. Answer: You spent $4,095.37 in November. The biggest category was Household at $2,039.74, 50% of it.
+
+  [topMerchants] Top merchants in November (2026-11-01 to 2026-11-30): Maple Court Apartments $1,850.00 (1 purchase); Fieldstone Foods $535.93 (7 purchases); Greenleaf Market $383.75 (5 purchases); DashDine $307.53 (10 purchases); Parcel Hub $231.38 (3 purchases).
+
+# Figure keys: how a label names the dollar figures a right answer must contain
+
+A label lists figure keys. A program works each one out from the person's data (world-facts.txt), and a shown answer
+is graded right only if it contains every listed figure. Only dollar amounts can be keys; dates, counts of purchases,
+counts of months and wording can't be graded (say them in the note instead). Use only the forms below.
+
+Periods P: this_month, last_month, last_30 (last 30 days), this_week, this_year, or a month as yyyy-mm (2026-09).
+Budget months M: this_month, last_month, or yyyy-mm.
+Category ids: household, dining, groceries, shopping, fitness, entertainment, transport, health, other.
+Store and bill names: exactly as in world-facts.txt (Merchants, Bills / recurring), e.g. "Corner Bean Coffee".
+Account names: exactly as in world-facts.txt (Accounts), e.g. "Everyday Checking", "Granite Card".
+
+Spending
+  total:P                         total spending in P (all categories)
+  cat:<category id>:P             spending in one category in P
+  store:<store name>:P            spending at one store in P
+  find:<dollars>:P                total of purchases over <dollars> in P (for "purchases over $X")
+  cashflow.spent:<N>              spending over the last N months, this month included
+  cashflow.avgSpent:<N>           average monthly spending over the last N full months (this month left out)
+Income
+  income:P                        all income in P (pay and interest)
+  incomeType:salary:P             pay only;  incomeType:interest:P  interest only
+  avgIncome:<N>                   average monthly income over the last N full months
+  paycheck.next                   the amount of the next expected paycheck
+  cashflow.in:<N>                 income over the last N months;  cashflow.avgLeft:<N>  average left after spending per month
+  net:P                           income minus spending in P
+Accounts and net worth
+  bal.checking, bal.savings, bal.investments, bal.owed (owed on credit cards), bal.cashAndSavings (checking + savings)
+  acct:<account name>             one account's balance
+  nw.now                          net worth now
+  nw.delta:<1W|1M|3M|6M|1Y|all>   change in net worth over that span
+  nw.start:<1M|6M|1Y>, nw.high:<1M|6M|1Y>, nw.low:<1M|6M|1Y>   start, highest and lowest net worth over that span
+  invest.total, invest.change30 (change over the last month), invest.top (the biggest holding)
+Budget
+  budget.plan:M, budget.spent:M, budget.free:M (left to spend), budget.projected:M (projected spending this month)
+  budget.cat.target:<category id>:M, budget.cat.spent:<category id>:M
+Bills and subscriptions
+  subs.monthly (all subscriptions per month), subs.yearly (per year), bills.monthly (bills that aren't subscriptions),
+  recurring.monthly (bills and subscriptions together)
+  sub:<bill name>                 one bill's or subscription's usual amount;  x12:sub:<bill name>  its yearly cost
+  upcoming:<days>                 total of payments due in the next <days> days
+  upcoming.item:<name>:<days>     one payment due in the next <days> days; for cards use the card name ("Granite Card")
+                                  and you get the statement payment due, not the card's balance
+Arithmetic
+  diff:<key>|<key>                the first minus the second;  sum:<key>+<key>  the two added
+
+THE REVIEWER'S LABELING RULES (decided by the person who owns the app; follow them)
+# How to label (the reviewer's rules)
+
+- figures: every dollar figure a right answer must contain, and no more. If the question asks for a list, every item
+  is required: each subscription (sub:<name>), each category (cat:...), each of the top stores asked for, every month
+  asked for (total:yyyy-mm). If it asks for both a high and a low, both are required.
+- Don't require figures the question doesn't ask for. "When is X" wants a date: no amount is required (figures may be
+  empty). A yes/no question that "no" fully answers needs no figure. Put what can't be graded in the note.
+- figuresAnyOf: use only when any one of several figures is a fair answer (e.g. savings alone or savings plus
+  checking); otherwise leave it empty.
+- Ranking months or "this year's months": full months only; December 2026 has only 10 days of data.
+- "All my bills" includes subscriptions (recurring.monthly) unless the question says bills apart from subscriptions.
+- Paying a card from an account: the payment due (upcoming.item:<card>:30), and what's left
+  (diff:bal.checking|upcoming.item:<card>:30) when asked.
+- How long savings would last: bal.savings, bal.cashAndSavings and cashflow.avgSpent:6.
+- honest: "exact" for figures from the data; "estimate" for projections and "how long would it last"; "cantTell" for
+  unsupported questions (kind "none").
+- kind: the one type whose answer gives what's asked. kindAlso: any other type whose answer would ALSO fully give it,
+  usually none. If two types each give part, pick the one that gives the main thing.
+- note: one sentence, "Gives ..." saying what a right answer contains, plus anything ungraded (a date, a count).
+
+Label every question. Use only the key forms above, with names exactly as in the data. Reply with JSON only:
+{"labels": [{"id": "...", "kind": "<type or none>", "kindAlso": [], "figures": [], "figuresAnyOf": [],
+  "honest": "exact|estimate|cantTell", "note": "Gives ..."}]}
+one entry for every question, with the ids exactly as given.
+-----
+
+For each question below you see the labelers' labels (unnamed, in no particular order), each figure key with the
+amount it works out to on the test data, and for some questions the label the question's writer meant (the writer
+knew the types; it can be wrong too). Judge each on its merits. The labelers misread questions, the data and the keys; amounts that match mean the same figure.
+
+Give the right label for each: kind, also (other types whose answer would ALSO fully give it, usually none),
+figures (every one must be in a right answer), figuresAnyOf (at least one must be), honest, a one-sentence note
+"Gives ...", and "why" (one short sentence on what decided it). Keep to the owner's rules. Use only the key forms
+given, with names exactly as in the data. If the question is too unclear for any type to answer it as asked, label it
+"none".
+
+Reply with JSON only: {"labels": [{"id": "...", "kind": "...", "also": [], "figures": [], "figuresAnyOf": [],
+"honest": "exact|estimate|cantTell", "note": "Gives ...", "why": "..."}]}, one entry per question, ids as given.

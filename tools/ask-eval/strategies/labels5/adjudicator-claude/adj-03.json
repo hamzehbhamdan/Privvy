@@ -1,0 +1,531 @@
+{
+ "labels": [
+  {
+   "id": "x0366",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [
+    "store:Greenleaf Market:this_month",
+    "store:Greenleaf Market:last_30",
+    "store:Greenleaf Market:last_month",
+    "store:Greenleaf Market:this_year",
+    "sum:store:Greenleaf Market:2025-12+store:Greenleaf Market:this_year"
+   ],
+   "honest": "exact",
+   "note": "Gives spending at Greenleaf Market for whatever recent period the answer uses (no period named).",
+   "why": "No period is named, so any common window is fair; the amounts still pin the store."
+  },
+  {
+   "id": "x0368",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [
+    "store:Corner Bean Coffee:this_month",
+    "store:Corner Bean Coffee:last_30",
+    "store:Corner Bean Coffee:last_month",
+    "store:Corner Bean Coffee:this_year",
+    "sum:store:Corner Bean Coffee:2025-12+store:Corner Bean Coffee:this_year"
+   ],
+   "honest": "exact",
+   "note": "Gives spending at Corner Bean Coffee for whatever recent period the answer uses (no period named).",
+   "why": "No period is named, so any common window is fair; the amounts still pin the store."
+  },
+  {
+   "id": "x0370",
+   "kind": "spendOn",
+   "also": [
+    "spendAverage"
+   ],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives spending at RideLoop for a recent period or as a monthly average; no period is named, so no figure is fixed.",
+   "why": "'Do I spend' fits a recent total or a typical month, and a store's monthly average has no key."
+  },
+  {
+   "id": "x0371",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing a type can: Amazon isn't a store in the data.",
+   "why": "Store names come from the data and there's no Amazon to look up."
+  },
+  {
+   "id": "x0373",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [
+    "store:Northwind Outfitters:this_month",
+    "store:Northwind Outfitters:last_30",
+    "store:Northwind Outfitters:last_month",
+    "store:Northwind Outfitters:this_year",
+    "sum:store:Northwind Outfitters:2025-12+store:Northwind Outfitters:this_year"
+   ],
+   "honest": "exact",
+   "note": "Gives spending at Northwind Outfitters for whatever recent period the answer uses (no period named).",
+   "why": "No period is named, so any common window is fair; the amounts still pin the store."
+  },
+  {
+   "id": "x0383",
+   "kind": "upcoming",
+   "also": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:22",
+    "upcoming.item:AI Assist Pro:22",
+    "upcoming.item:Tempo Mobile:22",
+    "upcoming.item:TuneBox:22"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the bills due before the new year: Skyline Fiber $65, AI Assist Pro $20, Tempo Mobile $45 and TuneBox $10.99 (the Dec 25 card payments may be listed too); dates ungraded.",
+   "why": "Each bill is a list item; card payments are optional since 'bills' may or may not include them."
+  },
+  {
+   "id": "x0385",
+   "kind": "budgetLeft",
+   "also": [
+    "budgetOver"
+   ],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives no overall, $2,671.29 spent of the $3,600 plan, though over pace with Shopping over its target.",
+   "why": "A 'no' needs no figure; the overall budget or the over-category list both answer it."
+  },
+  {
+   "id": "x0386",
+   "kind": "budgetLeft",
+   "also": [],
+   "figures": [
+    "budget.plan:this_month",
+    "budget.spent:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives this month's $2,671.29 spent against the $3,600.00 plan, with $787.72 free to spend (not required).",
+   "why": "How it's going is spent against plan; the free-to-spend figure differs from plan less spent, so it isn't forced."
+  },
+  {
+   "id": "x0390",
+   "kind": "spendByCategory",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [
+    "cat:household:this_month",
+    "cat:household:last_month",
+    "cat:household:last_30",
+    "cat:household:this_year"
+   ],
+   "honest": "exact",
+   "note": "Gives the biggest category, Household, with its amount for whatever period the answer uses.",
+   "why": "No period is named; Household leads in every one, and its amount stands in for the name."
+  },
+  {
+   "id": "x0391",
+   "kind": "spendByCategory",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [
+    "cat:household:this_month",
+    "cat:household:last_month",
+    "cat:household:last_30",
+    "cat:household:this_year"
+   ],
+   "honest": "exact",
+   "note": "Gives spending by category for a recent period, Household the biggest.",
+   "why": "No period is named, so the full list can't be fixed; the lead category's amount is checked."
+  },
+  {
+   "id": "x0393",
+   "kind": "monthCompare",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives no, December so far ($2,671.29) is below November ($4,095.37).",
+   "why": "A 'no' needs no figure."
+  },
+  {
+   "id": "x0394",
+   "kind": "cashFlow",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [
+    "cashflow.avgLeft:6",
+    "cashflow.avgLeft:3",
+    "cashflow.avgLeft:12"
+   ],
+   "honest": "exact",
+   "note": "Gives the average left over per month, $1,469.34 over six months (another recent span is fair).",
+   "why": "Saving per month is the average left after spending, and no span is named."
+  },
+  {
+   "id": "x0396",
+   "kind": "cashFlow",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [
+    "cashflow.avgLeft:6",
+    "cashflow.avgLeft:3",
+    "cashflow.avgLeft:12",
+    "net:last_month"
+   ],
+   "honest": "exact",
+   "note": "Gives what's left after spending, $1,469.34 a month on average over six months (or another recent span, or last month's $2,164.05).",
+   "why": "Left over after bills is what's left after spending, per month or for last month."
+  },
+  {
+   "id": "x0402",
+   "kind": "balance",
+   "also": [],
+   "figures": [
+    "acct:Northpoint IRA"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the Northpoint IRA, $15,478.14, the only IRA, and should say the data doesn't mark it as a Roth (ungraded).",
+   "why": "The one IRA is the account 'my roth' points to."
+  },
+  {
+   "id": "x0403",
+   "kind": "investments",
+   "also": [],
+   "figures": [
+    "invest.change30"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives investments up $1,701.21 over the past month since Nov 10, including money added or withdrawn.",
+   "why": "The investments type's change over the last month is the closest figure to this month's gain."
+  },
+  {
+   "id": "x0405",
+   "kind": "netWorthChange",
+   "also": [],
+   "figures": [
+    "nw.delta:1Y"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives yes, net worth rose $43,819.66 over the past year.",
+   "why": "The answer is yes, shown by the change; 1Y is the key form for this year."
+  },
+  {
+   "id": "x0407",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing a type can: affording a March trip needs March's budget and balances, which are forecasts.",
+   "why": "afford works on this month's budget, and a future month is beyond any type."
+  },
+  {
+   "id": "x0408",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing a type can: no type lists every purchase from last week.",
+   "why": "It asks for all transactions, not a total, and no type lists them."
+  },
+  {
+   "id": "x0409",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives shopping spending since the summer; the start (June or September) is unclear and no key holds the span, so no figure is fixed.",
+   "why": "One category over a span is spendOn, but the span can't be keyed."
+  },
+  {
+   "id": "x0410",
+   "kind": "incomeIn",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [
+    "incomeType:interest:this_year",
+    "incomeType:interest:last_month",
+    "sum:incomeType:interest:2025-12+incomeType:interest:this_year"
+   ],
+   "honest": "exact",
+   "note": "Gives interest earned, $72.12 this year, $8.62 last month or $76.20 over 12 months (no period named).",
+   "why": "Interest is an income type; no period is named, so any of these is fair."
+  },
+  {
+   "id": "x0411",
+   "kind": "incomeIn",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [
+    "incomeType:interest:this_year",
+    "incomeType:interest:last_month",
+    "sum:incomeType:interest:2025-12+incomeType:interest:this_year"
+   ],
+   "honest": "exact",
+   "note": "Gives yes, interest comes in, about $6 to $9 a month ($72.12 this year).",
+   "why": "The answer is yes, shown by the interest received."
+  },
+  {
+   "id": "x0412",
+   "kind": "bigPurchases",
+   "also": [],
+   "figures": [
+    "store:Maple Court Apartments:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives last month's biggest single purchase, the $1,850.00 rent at Maple Court Apartments.",
+   "why": "bigPurchases lists single purchases, and the biggest in November was rent."
+  },
+  {
+   "id": "x0414",
+   "kind": "spendCompare",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives spending at Blue Door Tavern and at Sakura Table; no period is named, so no figure is fixed.",
+   "why": "Two stores side by side is spendCompare; with no period, no pair of amounts can be fixed."
+  },
+  {
+   "id": "x0416",
+   "kind": "monthCompare",
+   "also": [],
+   "figures": [
+    "total:2025-12"
+   ],
+   "figuresAnyOf": [
+    "total:this_month",
+    "total:last_month"
+   ],
+   "honest": "exact",
+   "note": "Gives December 2025 spending, $3,459.78, against a recent month (December so far $2,671.29 or November $4,095.37).",
+   "why": "December 2025 is the only month a year back; the recent side may be this month or the last full month."
+  },
+  {
+   "id": "x0425",
+   "kind": "spendCompare",
+   "also": [],
+   "figures": [
+    "cat:shopping:last_30",
+    "cat:dining:last_30"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives shopping $646.85 against dining $593.90 over the last 30 days.",
+   "why": "Two categories side by side; a difference isn't asked."
+  },
+  {
+   "id": "x0426",
+   "kind": "spendByCategory",
+   "also": [],
+   "figures": [
+    "cat:household:2026-11",
+    "cat:groceries:2026-11",
+    "cat:dining:2026-11",
+    "cat:shopping:2026-11",
+    "cat:transport:2026-11",
+    "cat:fitness:2026-11",
+    "cat:entertainment:2026-11",
+    "cat:other:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives November spending by category, Household $2,039.74 largest down to Other $24.99 (Health was $0); the events are context only.",
+   "why": "Every category with spending is required; the total isn't asked."
+  },
+  {
+   "id": "x0428",
+   "kind": "spendByCategory",
+   "also": [],
+   "figures": [
+    "cat:household:this_month",
+    "cat:shopping:this_month",
+    "cat:groceries:this_month",
+    "cat:dining:this_month",
+    "cat:fitness:this_month",
+    "cat:entertainment:this_month",
+    "cat:other:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives this month's spending by category, Household $1,929.12 and Shopping $407.82 leading (transport and health are $0).",
+   "why": "Every category with spending this month is a list item."
+  },
+  {
+   "id": "x0449",
+   "kind": "incomeIn",
+   "also": [
+    "cashFlow"
+   ],
+   "figures": [],
+   "figuresAnyOf": [
+    "income:this_year",
+    "incomeType:salary:this_year"
+   ],
+   "honest": "exact",
+   "note": "Gives income this year so far, $68,830.92 with interest or $68,758.80 in pay alone.",
+   "why": "'Counting every payday' makes pay alone a fair reading next to all income; cashFlow for this year also gives it."
+  },
+  {
+   "id": "x0470",
+   "kind": "balanceCompare",
+   "also": [],
+   "figures": [
+    "diff:acct:Summit 401(k)|acct:Northpoint IRA"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives that the Summit 401(k) holds $35,530.23 more than the Northpoint IRA ($51,008.37 against $15,478.14).",
+   "why": "'By how much' is the difference; the balances are optional once it is given."
+  },
+  {
+   "id": "x0475",
+   "kind": "netWorthChange",
+   "also": [],
+   "figures": [
+    "nw.delta:1M"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives that net worth is up $3,289.82 over the past month.",
+   "why": "The answer is up, shown by the change."
+  },
+  {
+   "id": "x0481",
+   "kind": "investments",
+   "also": [],
+   "figures": [
+    "invest.change30"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the investment (retirement) accounts up $1,701.21 over the last month, including money added.",
+   "why": "How they've done over the month is the change; the total isn't asked."
+  },
+  {
+   "id": "x0490",
+   "kind": "budgetOver",
+   "also": [],
+   "figures": [
+    "budget.cat.spent:dining:2026-11",
+    "budget.cat.target:dining:2026-11",
+    "budget.cat.spent:groceries:2026-11",
+    "budget.cat.target:groceries:2026-11",
+    "budget.cat.spent:shopping:2026-11",
+    "budget.cat.target:shopping:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives November's over-budget categories: Drinks & dining $613.86 of $475, Groceries $919.68 of $575 and Shopping $338.53 of $200.",
+   "why": "Each over category is a list item, shown by spending against target."
+  },
+  {
+   "id": "x0494",
+   "kind": "budgetProjection",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "estimate",
+   "note": "Gives no: at this pace December is projected at $4,038.84 against the $3,600 plan.",
+   "why": "A 'no' needs no figure; it rests on a projection, so it's an estimate."
+  },
+  {
+   "id": "x0495",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "figures": [
+    "budget.plan:2026-11",
+    "budget.spent:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives November's $4,095.37 spent against its $3,550.00 plan ($545.37 over, not required).",
+   "why": "How it went against budget is spent against plan."
+  },
+  {
+   "id": "x0496",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "figures": [
+    "budget.plan:last_month",
+    "budget.spent:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives yes, November went over: $4,095.37 spent against a $3,550.00 plan; it can't say the move caused it.",
+   "why": "Whether last month went over plan is the measurable part, and the answer is yes."
+  },
+  {
+   "id": "x0497",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "figures": [
+    "budget.plan:2026-10",
+    "budget.spent:2026-10"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives a miss: October's $3,672.67 spent against its $3,350.00 plan.",
+   "why": "Hit or miss is shown by spent against plan."
+  },
+  {
+   "id": "x0498",
+   "kind": "subscriptions",
+   "also": [],
+   "figures": [
+    "sub:Pulse Fitness",
+    "sub:AI Assist Pro",
+    "sub:Streamflix",
+    "sub:TuneBox",
+    "sub:CloudNote"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the five subscriptions with monthly amounts: Pulse Fitness $39.00, AI Assist Pro $20.00, Streamflix $15.49, TuneBox $10.99 and CloudNote $4.99.",
+   "why": "It asks which subscriptions, so each is a list item; totals aren't asked."
+  },
+  {
+   "id": "x0509",
+   "kind": "billsTotal",
+   "also": [],
+   "figures": [
+    "bills.monthly",
+    "subs.monthly"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives recurring costs split into bills, $2,039.43 a month, and subscriptions, $90.47.",
+   "why": "The split is the two parts; the combined total isn't asked."
+  },
+  {
+   "id": "x0516",
+   "kind": "afford",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives yes: a $400 gift leaves about $387.72 of this month's budget and $13,748.96 in checking (no key holds an amount less $400).",
+   "why": "The afford answer's leftovers can't be keyed and the before-amounts may not be shown."
+  },
+  {
+   "id": "x0518",
+   "kind": "afford",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives what a $250 coat leaves: about $537.72 of this month's budget and $13,898.96 in checking (no key holds an amount less $250).",
+   "why": "The afford answer's leftovers can't be keyed and the before-amounts may not be shown."
+  }
+ ],
+ "model": "claude-opus"
+}

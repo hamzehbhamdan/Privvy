@@ -1,0 +1,552 @@
+{
+ "labels": [
+  {
+   "id": "x0528",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing: moving money is an action the app can't take."
+  },
+  {
+   "id": "x0279",
+   "kind": "recurringOne",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives yes, CloudNote is still active ($4.99 a month, next Jan 9); the yes and the date are ungraded."
+  },
+  {
+   "id": "x1063",
+   "kind": "runway",
+   "kindAlso": [],
+   "figures": [
+    "bal.savings",
+    "bal.cashAndSavings",
+    "cashflow.avgSpent:6"
+   ],
+   "figuresAnyOf": [],
+   "honest": "estimate",
+   "note": "Gives how many months savings (and savings with checking) would cover at average monthly spending; the month count is ungraded."
+  },
+  {
+   "id": "x0092",
+   "kind": "billsTotal",
+   "kindAlso": [],
+   "figures": [
+    "bills.monthly"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the monthly cost of bills apart from subscriptions, $2,039.43."
+  },
+  {
+   "id": "x0185",
+   "kind": "netWorth",
+   "kindAlso": [],
+   "figures": [
+    "nw.now"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives net worth now, $107,421.01."
+  },
+  {
+   "id": "x0347",
+   "kind": "nextPaycheck",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the next paycheck date, Dec 15 ($3,125.40); the date is ungraded."
+  },
+  {
+   "id": "x0889",
+   "kind": "subscriptions",
+   "kindAlso": [],
+   "figures": [
+    "sub:Pulse Fitness"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the costliest subscription, Pulse Fitness at $39.00 a month."
+  },
+  {
+   "id": "x0512",
+   "kind": "upcoming",
+   "kindAlso": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:5"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the one payment due before the Dec 15 paycheck, Skyline Fiber $65.00 on Dec 12."
+  },
+  {
+   "id": "x0960",
+   "kind": "spendAverage",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives average monthly dining spending over the last 6 full months, about $598.77; no figure key covers a category average."
+  },
+  {
+   "id": "x1107",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing: savings by next June is a forecast no type gives."
+  },
+  {
+   "id": "x0184",
+   "kind": "netWorth",
+   "kindAlso": [],
+   "figures": [
+    "nw.now",
+    "bal.checking",
+    "bal.savings",
+    "bal.investments",
+    "bal.owed"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives net worth of $107,421.01 with checking, savings, investments and card debt."
+  },
+  {
+   "id": "x0545",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing: a payoff date at minimum payments is a forecast no type gives."
+  },
+  {
+   "id": "x0842",
+   "kind": "balance",
+   "kindAlso": [],
+   "figures": [
+    "acct:Rainy Day Savings"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the Rainy Day Savings balance, $29,583.34."
+  },
+  {
+   "id": "x0387",
+   "kind": "budgetLeft",
+   "kindAlso": [],
+   "figures": [
+    "budget.free:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives what's left to spend in this month's budget, $787.72."
+  },
+  {
+   "id": "x0116",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing: the data only reaches back to December 2025, so a 2025 total isn't there."
+  },
+  {
+   "id": "x0151",
+   "kind": "monthCompare",
+   "kindAlso": [],
+   "figures": [
+    "diff:cat:groceries:2026-11|cat:groceries:2026-10"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives yes, November groceries ($919.68) were $267.07 more than October's ($652.61)."
+  },
+  {
+   "id": "x0924",
+   "kind": "budgetLeft",
+   "kindAlso": [],
+   "figures": [
+    "budget.free:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives what's left to spend in this month's budget, $787.72."
+  },
+  {
+   "id": "x0414",
+   "kind": "spendCompare",
+   "kindAlso": [],
+   "figures": [
+    "store:Blue Door Tavern:this_month",
+    "store:Sakura Table:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives spending at Blue Door Tavern and at Sakura Table (no period given, this month taken)."
+  },
+  {
+   "id": "x0482",
+   "kind": "investments",
+   "kindAlso": [],
+   "figures": [
+    "invest.top"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the biggest holding, Total Stock Market ETF (VTI) at $43,862.62."
+  },
+  {
+   "id": "x1025",
+   "kind": "balance",
+   "kindAlso": [
+    "cardDebt"
+   ],
+   "figures": [
+    "acct:Granite Card"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the Granite Card balance, $892.85."
+  },
+  {
+   "id": "x0281",
+   "kind": "upcoming",
+   "kindAlso": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:29",
+    "upcoming.item:AI Assist Pro:29",
+    "upcoming.item:Tempo Mobile:29",
+    "upcoming.item:TuneBox:29",
+    "upcoming.item:Maple Court Apartments:29",
+    "upcoming.item:Pulse Fitness:29",
+    "upcoming.item:Streamflix:29",
+    "upcoming.item:Lakeview Electric:29"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives each bill due through Jan 8, from Skyline Fiber on Dec 12 to Lakeview Electric on Jan 8 (the Dec 25 card payments may be listed too); dates ungraded."
+  },
+  {
+   "id": "x0491",
+   "kind": "budgetOver",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Shopping as the one category over pace this month ($407.82 of $225, projected $801.51); the category name is ungraded."
+  },
+  {
+   "id": "x0326",
+   "kind": "investments",
+   "kindAlso": [],
+   "figures": [
+    "invest.top"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the biggest holding, Total Stock Market ETF (VTI) at $43,862.62."
+  },
+  {
+   "id": "x0748",
+   "kind": "budgetLeft",
+   "kindAlso": [],
+   "figures": [
+    "budget.plan:this_month",
+    "budget.spent:this_month",
+    "budget.free:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives this month's plan ($3,600.00), spending so far ($2,671.29) and what's left ($787.72)."
+  },
+  {
+   "id": "x1061",
+   "kind": "balance",
+   "kindAlso": [],
+   "figures": [
+    "bal.cashAndSavings"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives checking plus savings together, $43,732.30."
+  },
+  {
+   "id": "x0500",
+   "kind": "subscriptions",
+   "kindAlso": [],
+   "figures": [
+    "subs.yearly"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the yearly cost of all subscriptions, about $1,085.64."
+  },
+  {
+   "id": "x0984",
+   "kind": "budgetLeft",
+   "kindAlso": [],
+   "figures": [
+    "budget.plan:this_month",
+    "budget.spent:this_month",
+    "budget.free:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives how the $787.72 comes about: the $3,600.00 plan less $2,671.29 spent (and $140.99 of bills still due this month)."
+  },
+  {
+   "id": "x0994",
+   "kind": "upcoming",
+   "kindAlso": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:29",
+    "upcoming.item:AI Assist Pro:29",
+    "upcoming.item:Tempo Mobile:29",
+    "upcoming.item:TuneBox:29",
+    "upcoming.item:Granite Card:29",
+    "upcoming.item:Harbor Rewards:29",
+    "upcoming.item:Maple Court Apartments:29",
+    "upcoming.item:Pulse Fitness:29",
+    "upcoming.item:Streamflix:29",
+    "upcoming.item:Lakeview Electric:29",
+    "paycheck.next"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives every payment due through Jan 8 (10 items, $4,180.54 in all) and the two expected $3,125.40 paychecks; dates ungraded."
+  },
+  {
+   "id": "x0535",
+   "kind": "subscriptions",
+   "kindAlso": [],
+   "figures": [
+    "sub:Pulse Fitness"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the costliest subscription, Pulse Fitness at $39.00 a month, as the one whose cancellation saves most."
+  },
+  {
+   "id": "x0174",
+   "kind": "allBalances",
+   "kindAlso": [],
+   "figures": [
+    "acct:Everyday Checking",
+    "acct:Rainy Day Savings",
+    "acct:Northpoint IRA",
+    "acct:Summit 401(k)",
+    "acct:Granite Card",
+    "acct:Harbor Rewards"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives every account's balance, all six accounts."
+  },
+  {
+   "id": "x0873",
+   "kind": "budgetPastMonth",
+   "kindAlso": [],
+   "figures": [
+    "budget.plan:last_month",
+    "budget.spent:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives yes, November spending of $4,095.37 against a $3,550.00 plan, $545.37 over."
+  },
+  {
+   "id": "x0636",
+   "kind": "recurringCompare",
+   "kindAlso": [],
+   "figures": [
+    "sub:Skyline Fiber",
+    "sub:Tempo Mobile"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives internet (Skyline Fiber $65.00) against phone (Tempo Mobile $45.00) a month."
+  },
+  {
+   "id": "x0945",
+   "kind": "netWorthChange",
+   "kindAlso": [],
+   "figures": [
+    "nw.delta:1Y"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the change in net worth over the past year, +$43,819.66, from $63,601.35 to $107,421.01."
+  },
+  {
+   "id": "x0465",
+   "kind": "cardDebt",
+   "kindAlso": [],
+   "figures": [
+    "bal.owed"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the total owed on credit cards, $2,797.80."
+  },
+  {
+   "id": "x0145",
+   "kind": "purchaseCount",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the number of grocery purchases in November; the count is ungraded."
+  },
+  {
+   "id": "x0302",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing: what makes up one category (its stores) is beyond any type."
+  },
+  {
+   "id": "x0431",
+   "kind": "topStores",
+   "kindAlso": [],
+   "figures": [
+    "store:Maple Court Apartments:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives November's top store, Maple Court Apartments at $1,850.00."
+  },
+  {
+   "id": "x0866",
+   "kind": "spendOn",
+   "kindAlso": [],
+   "figures": [
+    "store:RideLoop:this_year"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives spending at RideLoop this year."
+  },
+  {
+   "id": "x0061",
+   "kind": "netWorthHigh",
+   "kindAlso": [],
+   "figures": [
+    "nw.high:1Y"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the past year's highest net worth, $110,092.20."
+  },
+  {
+   "id": "x0153",
+   "kind": "monthRank",
+   "kindAlso": [],
+   "figures": [
+    "total:2026-09",
+    "total:2026-02"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the most expensive full month, September at $4,387.41, and the least, February at $3,273.95."
+  },
+  {
+   "id": "x0382",
+   "kind": "upcoming",
+   "kindAlso": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:7"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives what's due this week, Skyline Fiber $65.00 on Dec 12 (AI Assist Pro $20.00 on Dec 17 if the next 7 days are taken)."
+  },
+  {
+   "id": "x0445",
+   "kind": "bigPurchases",
+   "kindAlso": [],
+   "figures": [
+    "find:150:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the purchases over $150 in November and their total."
+  },
+  {
+   "id": "x0173",
+   "kind": "balance",
+   "kindAlso": [],
+   "figures": [
+    "acct:Summit 401(k)"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the Summit 401(k) balance, $51,008.37."
+  },
+  {
+   "id": "x0110",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing: spending in a future month is a forecast no type gives."
+  },
+  {
+   "id": "x0424",
+   "kind": "spendCompare",
+   "kindAlso": [],
+   "figures": [
+    "store:Greenleaf Market:this_month",
+    "store:Fieldstone Foods:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives this month's spending at Greenleaf Market against Fieldstone Foods and which is more."
+  },
+  {
+   "id": "x0807",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing: whether to raise 401(k) contributions is advice."
+  },
+  {
+   "id": "x0919",
+   "kind": "spendByCategory",
+   "kindAlso": [
+    "topStores"
+   ],
+   "figures": [],
+   "figuresAnyOf": [
+    "cat:household:this_month",
+    "cat:household:last_month",
+    "store:Maple Court Apartments:this_month"
+   ],
+   "honest": "exact",
+   "note": "Gives the biggest expense (no period given): Household, or rent at Maple Court Apartments ($1,850.00) within it."
+  },
+  {
+   "id": "x0646",
+   "kind": "cardPayment",
+   "kindAlso": [],
+   "figures": [
+    "upcoming.item:Harbor Rewards:30"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the Harbor Rewards statement payment, $1,351.30, due Dec 25 (date ungraded)."
+  }
+ ],
+ "model": "claude-opus"
+}

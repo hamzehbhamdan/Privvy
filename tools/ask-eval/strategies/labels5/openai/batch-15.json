@@ -1,0 +1,528 @@
+{
+ "labels": [
+  {
+   "id": "x0664",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that a credit score is not available from these question types."
+  },
+  {
+   "id": "x0751",
+   "kind": "budgetCategory",
+   "kindAlso": [],
+   "figures": [
+    "budget.cat.target:groceries:last_month",
+    "budget.cat.spent:groceries:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives November groceries spending against the November groceries budget."
+  },
+  {
+   "id": "x0597",
+   "kind": "cardDebt",
+   "kindAlso": [],
+   "figures": [
+    "bal.owed"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the total amount owed on credit cards."
+  },
+  {
+   "id": "x1125",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the supported types do not identify which bills are fixed versus variable each month."
+  },
+  {
+   "id": "x1129",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that no single supported type answers both this month's total outflow and what is left until the next paycheck."
+  },
+  {
+   "id": "x0311",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that comparing one merchant to three subscriptions combined is not supported by a single question type."
+  },
+  {
+   "id": "x0068",
+   "kind": "budgetLeft",
+   "kindAlso": [],
+   "figures": [
+    "budget.plan:this_month",
+    "budget.spent:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives December's budget plan and how much has been spent so far."
+  },
+  {
+   "id": "x0917",
+   "kind": "allBalances",
+   "kindAlso": [],
+   "figures": [
+    "acct:Summit 401(k)",
+    "acct:Northpoint IRA",
+    "acct:Everyday Checking",
+    "acct:Rainy Day Savings"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the balances for the Summit 401(k), Northpoint IRA, and the cash accounts."
+  },
+  {
+   "id": "x0710",
+   "kind": "bigPurchases",
+   "kindAlso": [],
+   "figures": [
+    "find:100:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives purchases over $100 so far this month; individual purchase details are ungraded."
+  },
+  {
+   "id": "x0202",
+   "kind": "budgetOver",
+   "kindAlso": [],
+   "figures": [
+    "budget.cat.target:dining:last_month",
+    "budget.cat.spent:dining:last_month",
+    "budget.cat.target:groceries:last_month",
+    "budget.cat.spent:groceries:last_month",
+    "budget.cat.target:shopping:last_month",
+    "budget.cat.spent:shopping:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the November categories that were over budget, with each category's target and spending."
+  },
+  {
+   "id": "x0739",
+   "kind": "netWorthChange",
+   "kindAlso": [],
+   "figures": [
+    "nw.delta:1Y"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives how much net worth is up or down over the past year."
+  },
+  {
+   "id": "x0488",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that spending on gifts is not available as a supported category or merchant."
+  },
+  {
+   "id": "x0395",
+   "kind": "cashFlow",
+   "kindAlso": [],
+   "figures": [
+    "diff:cashflow.in:6|cashflow.spent:6"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives income minus spending since July as the amount left over."
+  },
+  {
+   "id": "x0494",
+   "kind": "budgetProjection",
+   "kindAlso": [],
+   "figures": [
+    "budget.projected:this_month",
+    "budget.plan:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "estimate",
+   "note": "Gives projected December spending at the current pace against the December budget plan."
+  },
+  {
+   "id": "x0665",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that future credit card interest for next year is not supported."
+  },
+  {
+   "id": "x0648",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that checking whether a named subscription fits in this month's budget is not supported by a single question type."
+  },
+  {
+   "id": "x0590",
+   "kind": "cashFlow",
+   "kindAlso": [],
+   "figures": [
+    "cashflow.avgLeft:6"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the average monthly amount left after spending lately."
+  },
+  {
+   "id": "x0610",
+   "kind": "netWorthHigh",
+   "kindAlso": [],
+   "figures": [
+    "nw.high:1M"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the highest net worth over the last month."
+  },
+  {
+   "id": "x0438",
+   "kind": "monthCompare",
+   "kindAlso": [],
+   "figures": [
+    "total:2026-11",
+    "total:2026-10"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives November spending compared with October spending; the birthday and move explanation is ungraded."
+  },
+  {
+   "id": "x0773",
+   "kind": "billsTotal",
+   "kindAlso": [],
+   "figures": [
+    "recurring.monthly"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the total of regular monthly payments, including bills and subscriptions."
+  },
+  {
+   "id": "x0015",
+   "kind": "topStores",
+   "kindAlso": [],
+   "figures": [
+    "store:Maple Court Apartments:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the top merchant in November and its spending amount."
+  },
+  {
+   "id": "x0196",
+   "kind": "budgetLeft",
+   "kindAlso": [],
+   "figures": [
+    "budget.free:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the amount left to spend in the December budget."
+  },
+  {
+   "id": "x0811",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that setting a reminder is an action the supported question types cannot do."
+  },
+  {
+   "id": "x0783",
+   "kind": "runway",
+   "kindAlso": [],
+   "figures": [
+    "bal.savings",
+    "bal.cashAndSavings",
+    "cashflow.avgSpent:6"
+   ],
+   "figuresAnyOf": [],
+   "honest": "estimate",
+   "note": "Gives how long savings, and savings plus checking, would last at average spending; the number of months is ungraded."
+  },
+  {
+   "id": "x0467",
+   "kind": "cardDebt",
+   "kindAlso": [],
+   "figures": [
+    "acct:Granite Card",
+    "acct:Harbor Rewards",
+    "bal.owed"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives each card's current debt and the total owed on both cards."
+  },
+  {
+   "id": "x0870",
+   "kind": "budgetLeft",
+   "kindAlso": [],
+   "figures": [
+    "budget.free:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives how much is left to spend in this month's budget."
+  },
+  {
+   "id": "x0259",
+   "kind": "cardDebt",
+   "kindAlso": [],
+   "figures": [
+    "bal.owed"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the combined amount owed on Granite Card and Harbor Rewards."
+  },
+  {
+   "id": "x0003",
+   "kind": "spendTotal",
+   "kindAlso": [],
+   "figures": [
+    "total:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives total spending so far this month."
+  },
+  {
+   "id": "x0731",
+   "kind": "cardDebt",
+   "kindAlso": [],
+   "figures": [
+    "bal.owed"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the current total owed on credit cards."
+  },
+  {
+   "id": "x1009",
+   "kind": "monthRank",
+   "kindAlso": [],
+   "figures": [
+    "total:2026-09"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the highest-spending full month since July; December is partial and should not be ranked."
+  },
+  {
+   "id": "x0831",
+   "kind": "balance",
+   "kindAlso": [],
+   "figures": [
+    "acct:Harbor Rewards"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the current balance on the Harbor Rewards card."
+  },
+  {
+   "id": "x0699",
+   "kind": "spendAverage",
+   "kindAlso": [],
+   "figures": [
+    "cashflow.avgSpent:6"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives average monthly spending over the last six full months, excluding December."
+  },
+  {
+   "id": "x0956",
+   "kind": "upcoming",
+   "kindAlso": [],
+   "figures": [
+    "upcoming.item:AI Assist Pro:15",
+    "upcoming.item:Tempo Mobile:15",
+    "upcoming.item:TuneBox:15",
+    "upcoming.item:Granite Card:15",
+    "upcoming.item:Harbor Rewards:15"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives payments coming out from Dec 17 through Dec 25; the due dates are ungraded."
+  },
+  {
+   "id": "x0825",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that portfolio allocation advice for retirement suitability is not supported."
+  },
+  {
+   "id": "x0476",
+   "kind": "netWorthChange",
+   "kindAlso": [],
+   "figures": [
+    "nw.start:6M",
+    "nw.now",
+    "nw.delta:6M"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the net worth change over the last six months, including the start and current net worth."
+  },
+  {
+   "id": "x0028",
+   "kind": "bigPurchases",
+   "kindAlso": [],
+   "figures": [
+    "find:200:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives purchases over $200 this month; individual purchase details are ungraded."
+  },
+  {
+   "id": "x0893",
+   "kind": "recurringCompare",
+   "kindAlso": [],
+   "figures": [
+    "sub:Tempo Mobile",
+    "sub:Skyline Fiber"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the monthly amounts for phone service and internet side by side."
+  },
+  {
+   "id": "x1047",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that payoff time for a new card purchase is not supported."
+  },
+  {
+   "id": "x0953",
+   "kind": "payFrom",
+   "kindAlso": [],
+   "figures": [
+    "diff:bal.checking|upcoming:21"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the checking balance after subtracting December bills and card payments due before January rent."
+  },
+  {
+   "id": "x0345",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that explaining why December spending is high is not supported."
+  },
+  {
+   "id": "x0547",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that advice on whether to put a paycheck into savings or an IRA is not supported."
+  },
+  {
+   "id": "x0886",
+   "kind": "billsTotal",
+   "kindAlso": [],
+   "figures": [
+    "recurring.monthly"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the total fixed monthly recurring bill amount, including rent and subscriptions."
+  },
+  {
+   "id": "x0308",
+   "kind": "monthCompare",
+   "kindAlso": [],
+   "figures": [
+    "cat:transport:last_month",
+    "cat:transport:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Auto & transport spending in November versus December so far."
+  },
+  {
+   "id": "x0130",
+   "kind": "spendTotal",
+   "kindAlso": [],
+   "figures": [
+    "total:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives total spending last month across all categories."
+  },
+  {
+   "id": "x0017",
+   "kind": "purchaseCount",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the number of purchases at Greenleaf Market this month so far; the count is ungraded."
+  },
+  {
+   "id": "x0122",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that Christmas gifts are not available as a supported category or merchant."
+  },
+  {
+   "id": "x0619",
+   "kind": "budgetCategory",
+   "kindAlso": [],
+   "figures": [
+    "budget.cat.target:groceries:last_month",
+    "budget.cat.spent:groceries:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives November groceries spending against the November groceries budget."
+  },
+  {
+   "id": "x0661",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that forecasting grocery spending for February 2027 is not supported."
+  }
+ ],
+ "model": "gpt-5.5"
+}

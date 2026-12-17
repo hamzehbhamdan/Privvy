@@ -1,0 +1,402 @@
+[
+ {
+  "id": "d5h1-001",
+  "question": "How much cash do I have available right now between Everyday Checking and Rainy Day Savings?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-002",
+  "question": "What is my current net worth?",
+  "style": "terse"
+ },
+ {
+  "id": "d5h1-003",
+  "question": "How much do I owe on the Granite Card and Harbor Rewards combined?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-004",
+  "question": "When are my credit card payments due this month, and how much are the statement balances?",
+  "style": "dates"
+ },
+ {
+  "id": "d5h1-005",
+  "question": "Show me what bills are coming before the end of December.",
+  "style": "dates"
+ },
+ {
+  "id": "d5h1-006",
+  "question": "Do I have enough in checking to cover Skyline Fiber, Tempo Mobile, TuneBox, both card payments, and rent on January 1?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-007",
+  "question": "How much is left to spend in my December budget?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-008",
+  "question": "Why does December say I am over pace if I still have money free to spend?",
+  "style": "chatty"
+ },
+ {
+  "id": "d5h1-009",
+  "question": "Compare my November spending to October by category.",
+  "style": "compare"
+ },
+ {
+  "id": "d5h1-010",
+  "question": "Which categories blew the budget in November?",
+  "style": "slang"
+ },
+ {
+  "id": "d5h1-011",
+  "question": "How much did we spend on groceries in November, and was that higher than usual?",
+  "style": "compare"
+ },
+ {
+  "id": "d5h1-012",
+  "question": "Groceries this month so far",
+  "style": "terse"
+ },
+ {
+  "id": "d5h1-013",
+  "question": "How much have I spent at Fieldstone Foods in the last 12 months?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-014",
+  "question": "Fieldstone Foods vs Greenleaf Market over the last year, please.",
+  "style": "compare"
+ },
+ {
+  "id": "d5h1-015",
+  "question": "How much did DashDine cost us in November?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-016",
+  "question": "I feel like takeout got out of hand last month; what did we spend on DashDine and dining in November?",
+  "style": "chatty"
+ },
+ {
+  "id": "d5h1-017",
+  "question": "What were my top merchants in November?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-018",
+  "question": "How much rent have I paid Maple Court Apartments over the last 12 months?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-019",
+  "question": "Is Maple Court Apartments exactly $1,850 every month?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-020",
+  "question": "What are all my subscriptions, and what do they cost per month?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-021",
+  "question": "Can you list only the subscriptions I could cancel, not rent or utilities?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-022",
+  "question": "If I cancel AI Assist Pro and TuneBox, how much would that save each month?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-023",
+  "question": "Do we still pay for CloudNote?",
+  "style": "vague"
+ },
+ {
+  "id": "d5h1-024",
+  "question": "When is Streamflix charging next?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-025",
+  "question": "What bills hit between now and Jan 8?",
+  "style": "dates"
+ },
+ {
+  "id": "d5h1-026",
+  "question": "How much will leave my accounts from Dec 12 through Jan 8, ignoring paychecks?",
+  "style": "dates"
+ },
+ {
+  "id": "d5h1-027",
+  "question": "How many paychecks are expected before rent is due?",
+  "style": "dates"
+ },
+ {
+  "id": "d5h1-028",
+  "question": "Have I received any income in December yet?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-029",
+  "question": "What is my usual monthly take-home income?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-030",
+  "question": "Show cash flow for the last six months.",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-031",
+  "question": "Which month since July had the worst cash flow?",
+  "style": "dates"
+ },
+ {
+  "id": "d5h1-032",
+  "question": "How much did I have left over on average each month for the last 6 months?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-033",
+  "question": "Can I move $2,000 from checking to Rainy Day Savings after paying the December credit cards?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-034",
+  "question": "If I pay both credit cards in full on Dec 25, what will my checking balance look like before the Jan 1 rent?",
+  "style": "dates"
+ },
+ {
+  "id": "d5h1-035",
+  "question": "Which card has the higher APR, Granite Card or Harbor Rewards?",
+  "style": "compare"
+ },
+ {
+  "id": "d5h1-036",
+  "question": "Should I pay extra on Harbor Rewards or Granite Card first?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-037",
+  "question": "What is the minimum payment due on each credit card?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-038",
+  "question": "Did my last card payments go through in November?",
+  "style": "dates"
+ },
+ {
+  "id": "d5h1-039",
+  "question": "What did I spend in Shopping in December so far, and why is it over budget already?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-040",
+  "question": "shopping is bad this month?",
+  "style": "slang"
+ },
+ {
+  "id": "d5h1-041",
+  "question": "How does December shopping compare with November shopping?",
+  "style": "compare"
+ },
+ {
+  "id": "d5h1-042",
+  "question": "What was our highest shopping month in the last year?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-043",
+  "question": "How much did Northwind Outfitters cost in the past 12 months?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-044",
+  "question": "How much have we spent at Homestead Goods this year in the app data?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-045",
+  "question": "Show me household spending without rent if you can.",
+  "style": "indirect"
+ },
+ {
+  "id": "d5h1-046",
+  "question": "What does the Household category include that makes it about $2,000 every month?",
+  "style": "vague"
+ },
+ {
+  "id": "d5h1-047",
+  "question": "How much is Lakeview Electric usually, and when is the next one?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-048",
+  "question": "Did electric go up compared with earlier months?",
+  "style": "compare"
+ },
+ {
+  "id": "d5h1-049",
+  "question": "What am I paying for phone and internet together each month?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-050",
+  "question": "Tempo Mobile next payment date",
+  "style": "terse"
+ },
+ {
+  "id": "d5h1-051",
+  "question": "How much did RideLoop cost us over the last 12 months?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-052",
+  "question": "Auto & transport in November vs December so far",
+  "style": "compare"
+ },
+ {
+  "id": "d5h1-053",
+  "question": "Have we spent anything on transport in December yet?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-054",
+  "question": "How much are we spending on coffee at Corner Bean Coffee?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-055",
+  "question": "Is Corner Bean Coffee bigger than Streamflix, TuneBox, and CloudNote combined?",
+  "style": "compare"
+ },
+ {
+  "id": "d5h1-056",
+  "question": "How much did we spend at Sakura Table and Juniper Kitchen over the last year?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-057",
+  "question": "dining in Sept compared to Nov",
+  "style": "terse"
+ },
+ {
+  "id": "d5h1-058",
+  "question": "Which month had the most dining spending in the last 13 months?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-059",
+  "question": "Were groceries unusually high in September and November?",
+  "style": "compare"
+ },
+ {
+  "id": "d5h1-060",
+  "question": "What is my grocery budget for December and what am I projected to spend?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-061",
+  "question": "If we keep groceries under $575 in December, how much room is left?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-062",
+  "question": "How much have I spent on health expenses this year?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-063",
+  "question": "Bluebird Pharmacy total",
+  "style": "terse"
+ },
+ {
+  "id": "d5h1-064",
+  "question": "Is Pulse Fitness the only fitness charge?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-065",
+  "question": "How much do our entertainment subscriptions cost compared with the entertainment budget?",
+  "style": "compare"
+ },
+ {
+  "id": "d5h1-066",
+  "question": "What is included in Other every month?",
+  "style": "vague"
+ },
+ {
+  "id": "d5h1-067",
+  "question": "CloudNote is $4.99, right? when does it renew?",
+  "style": "chatty"
+ },
+ {
+  "id": "d5h1-068",
+  "question": "How are my investments doing since Nov 10?",
+  "style": "dates"
+ },
+ {
+  "id": "d5h1-069",
+  "question": "What are my investment balances in Northpoint IRA and Summit 401(k)?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-070",
+  "question": "What is my biggest holding?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-071",
+  "question": "How much of my investments are in VTI versus bonds and international?",
+  "style": "compare"
+ },
+ {
+  "id": "d5h1-072",
+  "question": "Is my net worth up or down over the past month?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-073",
+  "question": "How much has my net worth grown over the past year?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-074",
+  "question": "Was $110,092.20 my high point for net worth?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-075",
+  "question": "How much of my net worth is cash versus investments?",
+  "style": "compare"
+ },
+ {
+  "id": "d5h1-076",
+  "question": "If I put $500 more into Rainy Day Savings every month, about how long until it reaches $35,000?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-077",
+  "question": "Can we afford a $1,200 family trip in January without touching Rainy Day Savings?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-078",
+  "question": "What would my December total spending be projected at if I stop shopping for the rest of the month?",
+  "style": "plain"
+ },
+ {
+  "id": "d5h1-079",
+  "question": "Please summarize the main reason November was over budget in a way I can explain to my spouse.",
+  "style": "formal"
+ },
+ {
+  "id": "d5h1-080",
+  "question": "I want to save more for the kids and still cover rent, groceries, and cards; based on the last 6 months, what monthly amount seems safe?",
+  "style": "chatty"
+ }
+]

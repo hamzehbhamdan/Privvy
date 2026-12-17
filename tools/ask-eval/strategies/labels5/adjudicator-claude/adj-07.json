@@ -1,0 +1,444 @@
+{
+ "labels": [
+  {
+   "id": "x1056",
+   "kind": "monthCompare",
+   "also": [],
+   "figures": [
+    "cat:dining:this_month",
+    "cat:dining:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives dining $129.04 so far this month against $613.86 last month.",
+   "why": "Both months are the comparison; the difference isn't asked."
+  },
+  {
+   "id": "x1062",
+   "kind": "payFrom",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives savings after moving $5,000, $24,583.34 (no key holds a balance less $5,000, ungraded); whether that's a cushion is the person's call.",
+   "why": "Savings after the move is the data part, which payFrom gives; the cushion is judged from it."
+  },
+  {
+   "id": "x1064",
+   "kind": "spendCompare",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Greenleaf Market beside Fieldstone Foods for the period the answer states; none is named, so amounts aren't fixed (12 months: $3,589.51 against $4,810.33).",
+   "why": "No period is named, and one store's figure alone isn't a fair answer to a pair."
+  },
+  {
+   "id": "x1065",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app can't rank grocery stores by visits (in November Fieldstone Foods had 7 purchases to Greenleaf Market's 5).",
+   "why": "No type ranks stores within one category or by visit count."
+  },
+  {
+   "id": "x1066",
+   "kind": "bigPurchases",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the biggest single purchase this year; the largest charge is the $1,850.00 rent, but whether rent counts as a purchase is open, so it's ungraded.",
+   "why": "Single big purchases are bigPurchases; the amount depends on whether bills count."
+  },
+  {
+   "id": "x1067",
+   "kind": "bigPurchases",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the biggest single purchase in the last 3 months; the largest charge is the $1,850.00 rent, but whether rent counts as a purchase is open, so it's ungraded.",
+   "why": "Single big purchases are bigPurchases; the amount depends on whether bills count."
+  },
+  {
+   "id": "x1073",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [
+    "store:AI Assist Pro:this_year",
+    "sum:store:AI Assist Pro:this_year+store:AI Assist Pro:2025-12"
+   ],
+   "honest": "exact",
+   "note": "Gives the total paid to AI Assist Pro: $220.00 this year or $240.00 over all the data.",
+   "why": "A total with no period means all of it, so this year or all the data are fair."
+  },
+  {
+   "id": "x1074",
+   "kind": "upcoming",
+   "also": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:21",
+    "upcoming.item:AI Assist Pro:21",
+    "upcoming.item:Tempo Mobile:21",
+    "upcoming.item:TuneBox:21",
+    "upcoming.item:Granite Card:21",
+    "upcoming.item:Harbor Rewards:21"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the payments due by Dec 31: Skyline Fiber $65.00, AI Assist Pro $20.00, Tempo Mobile $45.00, TuneBox $10.99, Granite Card $704.33 and Harbor Rewards $1,351.30; dates ungraded.",
+   "why": "What comes out includes card payments; no total is asked."
+  },
+  {
+   "id": "x1075",
+   "kind": "upcoming",
+   "also": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:7"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the bills due in the coming days, starting with Skyline Fiber $65.00 on Dec 12; no window is named, so later items are ungraded.",
+   "why": "With no window named, only the first bill, which every window holds, is required."
+  },
+  {
+   "id": "x1077",
+   "kind": "upcoming",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives no: before Dec 25 only Skyline Fiber $65.00, AI Assist Pro $20.00, Tempo Mobile $45.00 and TuneBox $10.99 are due; the card payments ($704.33 and $1,351.30) fall on Dec 25 itself.",
+   "why": "A yes/no question that 'no' fully answers needs no figure."
+  },
+  {
+   "id": "x1084",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [
+    "store:Parcel Hub:this_month",
+    "store:Parcel Hub:last_30",
+    "store:Parcel Hub:this_year"
+   ],
+   "honest": "exact",
+   "note": "Gives spending at Parcel Hub for the period the answer states (none named): $104.81 this month, $255.57 in the last 30 days or $911.27 this year (also all the data).",
+   "why": "No period is named, so any stated period's figure is a fair answer on its own."
+  },
+  {
+   "id": "x1085",
+   "kind": "spendAverage",
+   "also": [
+    "spendOn"
+   ],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives what Corner Bean Coffee costs, roughly $100 a month ($1,253.60 over the app's 12-month window); no key holds a store's monthly average, so ungraded.",
+   "why": "An ongoing cost reads as a typical month, though a stated period's spending is fair too."
+  },
+  {
+   "id": "x1086",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives spending at Corner Bean Coffee since June 1; no key adds several months, so the amount is ungraded.",
+   "why": "One store over a named span is spendOn; only the key is missing."
+  },
+  {
+   "id": "x1089",
+   "kind": "spendByCategory",
+   "also": [],
+   "figures": [
+    "cat:household:2026-11",
+    "cat:groceries:2026-11",
+    "cat:dining:2026-11",
+    "cat:shopping:2026-11",
+    "cat:transport:2026-11",
+    "cat:fitness:2026-11",
+    "cat:entertainment:2026-11",
+    "cat:other:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives November by category: Household $2,039.74, Groceries $919.68, Drinks & dining $613.86, Shopping $338.53, Auto & transport $93.09, Personal care & fitness $39.00, Entertainment $26.48, Other $24.99.",
+   "why": "Every category with spending is required; the total isn't asked and Health at $0 isn't listed."
+  },
+  {
+   "id": "x1096",
+   "kind": "monthRank",
+   "also": [],
+   "figures": [
+    "total:2026-09"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives September 2026 as the highest full month, $4,387.41; what it went on (Household $2,051.88, Groceries $910.33, Drinks & dining $638.14, Shopping $572.30) is ungraded.",
+   "why": "The month is the main ask and monthRank gives it; the split is the lesser part."
+  },
+  {
+   "id": "x1097",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app can't say what made September high; its $4,387.41 split by category doesn't show what rose.",
+   "why": "A reason why needs a comparison across months that no type gives."
+  },
+  {
+   "id": "x1098",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives grocery spending over the last three months ($2,482.62 for September to November, or $1,718.12 for October to December so far); no key adds three months, so ungraded.",
+   "why": "One category over a span is spendOn; only the key is missing."
+  },
+  {
+   "id": "x1103",
+   "kind": "balance",
+   "also": [],
+   "figures": [
+    "acct:Northpoint IRA"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the Northpoint IRA balance, $15,478.14 (the app has no per-account performance).",
+   "why": "The account's balance is all the data holds for one account, and balance gives it."
+  },
+  {
+   "id": "x1108",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app can't judge a trip in March; afford covers only this month's budget and today's checking.",
+   "why": "A purchase in a future month is a forecast beyond what afford gives."
+  },
+  {
+   "id": "x1110",
+   "kind": "spendCompare",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Blue Door Tavern beside Sakura Table for the period the answer states; none is named (12 months: $897.08 and $935.15; nothing at either this month).",
+   "why": "No period is named, and one store's figure alone isn't a fair answer to a pair."
+  },
+  {
+   "id": "x1113",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [
+    "store:Bluebird Pharmacy:this_year",
+    "sum:store:Bluebird Pharmacy:this_year+store:Bluebird Pharmacy:2025-12"
+   ],
+   "honest": "exact",
+   "note": "Gives the total spent at Bluebird Pharmacy: $138.93 this year or $185.81 over all the data.",
+   "why": "A total with no period means all of it, so this year or all the data are fair."
+  },
+  {
+   "id": "x1114",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [
+    "store:Homestead Goods:this_month",
+    "store:Homestead Goods:last_30",
+    "store:Homestead Goods:this_year",
+    "cat:household:this_month",
+    "cat:household:last_30",
+    "cat:household:this_year",
+    "sum:cat:household:this_year+cat:household:2025-12"
+   ],
+   "honest": "exact",
+   "note": "Gives spending on things for the apartment for the period the answer states, read as Homestead Goods ($109.51 this month, $1,230.36 this year) or the Household category ($1,929.12 this month).",
+   "why": "Both readings are answerable by spendOn and no period is named, so any of these figures is fair."
+  },
+  {
+   "id": "x1115",
+   "kind": "spendOn",
+   "also": [
+    "purchaseCount"
+   ],
+   "figures": [],
+   "figuresAnyOf": [
+    "store:Homestead Goods:this_month",
+    "store:Homestead Goods:last_30",
+    "store:Homestead Goods:this_year"
+   ],
+   "honest": "exact",
+   "note": "Gives spending at Homestead Goods for the period the answer states (none named): $109.51 this month or in the last 30 days, $1,230.36 this year (also all the data); the count is ungraded.",
+   "why": "No period is named, so any stated period's figure is a fair answer on its own."
+  },
+  {
+   "id": "x1119",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app's answers don't show card minimum payments (card answers give the $704.33 and $1,351.30 statement payments).",
+   "why": "No type or key gives a minimum payment."
+  },
+  {
+   "id": "x1123",
+   "kind": "recurringOne",
+   "also": [],
+   "figures": [
+    "sub:CloudNote"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives CloudNote's cost, $4.99 a month; whether it's worth it is a judgment the answer can't give.",
+   "why": "The cost is the part a type gives; the worth is left to the person."
+  },
+  {
+   "id": "x1124",
+   "kind": "upcoming",
+   "also": [],
+   "figures": [
+    "sub:Skyline Fiber",
+    "sub:AI Assist Pro",
+    "sub:Tempo Mobile",
+    "sub:TuneBox",
+    "sub:Maple Court Apartments",
+    "sub:Pulse Fitness",
+    "sub:Streamflix",
+    "sub:Lakeview Electric",
+    "sub:CloudNote"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives every bill and subscription in due-date order: Skyline Fiber $65.00 (Dec 12) to CloudNote $4.99 (Jan 9), with Maple Court Apartments $1,850.00, Lakeview Electric $79.43 and the rest; dates and order ungraded.",
+   "why": "Bills include subscriptions, and ordering by due date is upcoming's job; every bill is required."
+  },
+  {
+   "id": "x1126",
+   "kind": "monthCompare",
+   "also": [],
+   "figures": [
+    "store:Lakeview Electric:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives recent Lakeview Electric charges month against month: $79.74 in November, up from $67.26 in October, and $79.12 in December.",
+   "why": "November's charge sits in every recent comparison; which neighbour month is used varies."
+  },
+  {
+   "id": "x1127",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Lakeview Electric spending over the last 6 months; no key adds six months, so the amount is ungraded.",
+   "why": "One store over a span is spendOn; only the key is missing."
+  },
+  {
+   "id": "x1128",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app can't split spending into must-pay and chosen; bills against subscriptions ($2,039.43 against $90.47) isn't that split.",
+   "why": "Fixed against discretionary spending is not a type's answer."
+  },
+  {
+   "id": "x1129",
+   "kind": "budgetLeft",
+   "also": [],
+   "figures": [
+    "budget.spent:this_month"
+   ],
+   "figuresAnyOf": [
+    "budget.free:this_month",
+    "bal.checking"
+   ],
+   "honest": "exact",
+   "note": "Gives spending so far this month, $2,671.29, and what's left, $787.72 in the budget or $14,148.96 in checking; the next paycheck date (Dec 15) is ungraded.",
+   "why": "budgetLeft gives both parts, and either the budget room or checking is a fair reading of what's left."
+  },
+  {
+   "id": "x1131",
+   "kind": "payFrom",
+   "also": [],
+   "figures": [
+    "upcoming.item:Granite Card:30",
+    "upcoming.item:Harbor Rewards:30",
+    "diff:bal.checking|sum:upcoming.item:Granite Card:30+upcoming.item:Harbor Rewards:30"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the Dec 25 card payments, $704.33 and $1,351.30, and the $12,093.33 left in checking after them.",
+   "why": "Paying cards from an account needs each payment due, and what's left is asked."
+  },
+  {
+   "id": "x1134",
+   "kind": "budgetLeft",
+   "also": [
+    "budgetProjection",
+    "spendTotal"
+   ],
+   "figures": [
+    "budget.spent:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives December so far: $2,671.29 spent of the $3,600.00 plan, over pace (plan and pace ungraded).",
+   "why": "A loose status question; the budget or spending answers all give the spending so far."
+  },
+  {
+   "id": "x1136",
+   "kind": "spendOn",
+   "also": [
+    "purchaseCount"
+   ],
+   "figures": [
+    "store:Fieldstone Foods:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Fieldstone Foods spending last month, $535.93, over 7 purchases (count ungraded).",
+   "why": "The amount is asked first, so spendOn; the count is ungraded."
+  },
+  {
+   "id": "x1140",
+   "kind": "spendByCategory",
+   "also": [
+    "spendTotal"
+   ],
+   "figures": [
+    "total:this_year"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives this year's spending, $44,730.94, with its split by category (categories ungraded).",
+   "why": "The year's total is what any summary must hold; the split is welcome but not required."
+  },
+  {
+   "id": "x1142",
+   "kind": "billsTotal",
+   "also": [],
+   "figures": [
+    "recurring.monthly"
+   ],
+   "figuresAnyOf": [],
+   "honest": "estimate",
+   "note": "Gives January's bills and subscriptions, about $2,129.90.",
+   "why": "Bills include subscriptions unless excluded, and a future month's bills are an estimate."
+  }
+ ],
+ "model": "claude-opus"
+}

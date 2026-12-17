@@ -1,0 +1,1774 @@
+[
+ {
+  "id": "d5g2-spendTotal-01",
+  "question": "Total spend MTD?",
+  "kind": "spendTotal",
+  "kindAlso": [],
+  "figures": [
+   "total:this_month"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives total spending so far this month.",
+  "style": "terse"
+ },
+ {
+  "id": "d5g2-spendTotal-02",
+  "question": "How much went out last month across all cats?",
+  "kind": "spendTotal",
+  "kindAlso": [],
+  "figures": [
+   "total:last_month"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives total spending last month across all categories.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-spendTotal-03",
+  "question": "Pull my September 2026 spending total, all-in.",
+  "kind": "spendTotal",
+  "kindAlso": [],
+  "figures": [
+   "total:2026-09"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives total spending for September 2026.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-spendOn-01",
+  "question": "Groceries this month so far?",
+  "kind": "spendOn",
+  "kindAlso": [],
+  "figures": [
+   "cat:groceries:this_month"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives grocery spending so far this month.",
+  "style": "terse"
+ },
+ {
+  "id": "d5g2-spendOn-02",
+  "question": "What did I spend at Corner Bean Coffee last month?",
+  "kind": "spendOn",
+  "kindAlso": [],
+  "figures": [
+   "store:Corner Bean Coffee:last_month"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives spending at Corner Bean Coffee last month.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-spendOn-03",
+  "question": "YTD dining number, pls.",
+  "kind": "spendOn",
+  "kindAlso": [],
+  "figures": [
+   "cat:dining:this_year"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives dining spending this year.",
+  "style": "slang"
+ },
+ {
+  "id": "d5g2-spendCompare-01",
+  "question": "Dining vs groceries last month, side by side.",
+  "kind": "spendCompare",
+  "kindAlso": [],
+  "figures": [
+   "cat:dining:last_month",
+   "cat:groceries:last_month"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives last month's dining and groceries spending side by side.",
+  "style": "compare"
+ },
+ {
+  "id": "d5g2-spendCompare-02",
+  "question": "Did I spend more at Fieldstone Foods or Greenleaf Market in November?",
+  "kind": "spendCompare",
+  "kindAlso": [],
+  "figures": [
+   "store:Fieldstone Foods:2026-11",
+   "store:Greenleaf Market:2026-11"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives November spending at Fieldstone Foods and Greenleaf Market for comparison.",
+  "style": "compare"
+ },
+ {
+  "id": "d5g2-spendCompare-03",
+  "question": "Compare shopping and transport MTD; which line is bigger?",
+  "kind": "spendCompare",
+  "kindAlso": [],
+  "figures": [
+   "cat:shopping:this_month",
+   "cat:transport:this_month"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives this month's shopping and transport spending side by side.",
+  "style": "compare"
+ },
+ {
+  "id": "d5g2-spendByCategory-01",
+  "question": "Break down last month by category.",
+  "kind": "spendByCategory",
+  "kindAlso": [],
+  "figures": [
+   "cat:household:last_month",
+   "cat:dining:last_month",
+   "cat:groceries:last_month",
+   "cat:shopping:last_month",
+   "cat:fitness:last_month",
+   "cat:entertainment:last_month",
+   "cat:transport:last_month",
+   "cat:health:last_month",
+   "cat:other:last_month"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives last month's spending split across all categories.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-spendByCategory-02",
+  "question": "What was my biggest spend category in November?",
+  "kind": "spendByCategory",
+  "kindAlso": [],
+  "figures": [
+   "cat:household:2026-11"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives the largest spending category in November and its amount.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-spendByCategory-03",
+  "question": "Where did the cash go MTD by cat?",
+  "kind": "spendByCategory",
+  "kindAlso": [],
+  "figures": [
+   "cat:household:this_month",
+   "cat:dining:this_month",
+   "cat:groceries:this_month",
+   "cat:shopping:this_month",
+   "cat:fitness:this_month",
+   "cat:entertainment:this_month",
+   "cat:transport:this_month",
+   "cat:health:this_month",
+   "cat:other:this_month"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives this month's spending split across all categories.",
+  "style": "rephrase"
+ },
+ {
+  "id": "d5g2-topStores-01",
+  "question": "Top 5 merchants last month?",
+  "kind": "topStores",
+  "kindAlso": [],
+  "figures": [
+   "store:Maple Court Apartments:last_month",
+   "store:Fieldstone Foods:last_month",
+   "store:Greenleaf Market:last_month",
+   "store:DashDine:last_month",
+   "store:Parcel Hub:last_month"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives the top five merchants last month with amounts.",
+  "style": "terse"
+ },
+ {
+  "id": "d5g2-topStores-02",
+  "question": "Which place took the most of my money in November?",
+  "kind": "topStores",
+  "kindAlso": [],
+  "figures": [
+   "store:Maple Court Apartments:2026-11"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives the highest-spend merchant in November.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-topStores-03",
+  "question": "Rank my biggest stores for last month, merchant spend view.",
+  "kind": "topStores",
+  "kindAlso": [],
+  "figures": [
+   "store:Maple Court Apartments:last_month",
+   "store:Fieldstone Foods:last_month",
+   "store:Greenleaf Market:last_month",
+   "store:DashDine:last_month",
+   "store:Parcel Hub:last_month"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives last month's top merchants ranked with spending amounts.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-purchaseCount-01",
+  "question": "How many Corner Bean Coffee txns did I have this month?",
+  "kind": "purchaseCount",
+  "kindAlso": [],
+  "figures": [],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives the count of Corner Bean Coffee purchases this month; counts are ungraded.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-purchaseCount-02",
+  "question": "Count my grocery purchases last month.",
+  "kind": "purchaseCount",
+  "kindAlso": [],
+  "figures": [],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives the number of grocery purchases last month; counts are ungraded.",
+  "style": "terse"
+ },
+ {
+  "id": "d5g2-purchaseCount-03",
+  "question": "How often did I use DashDine in November?",
+  "kind": "purchaseCount",
+  "kindAlso": [],
+  "figures": [],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives the count of DashDine purchases in November; counts are ungraded.",
+  "style": "rephrase"
+ },
+ {
+  "id": "d5g2-spendAverage-01",
+  "question": "Avg monthly spend over the last 6 full months?",
+  "kind": "spendAverage",
+  "kindAlso": [],
+  "figures": [
+   "cashflow.avgSpent:6"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives average monthly spending over the last six full months.",
+  "style": "terse"
+ },
+ {
+  "id": "d5g2-spendAverage-02",
+  "question": "What's my typical monthly outflow based on the past 3 full months?",
+  "kind": "spendAverage",
+  "kindAlso": [],
+  "figures": [
+   "cashflow.avgSpent:3"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives average monthly spending over the last three full months.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-spendAverage-03",
+  "question": "Use the last 12 full months and show my average spend per mo.",
+  "kind": "spendAverage",
+  "kindAlso": [],
+  "figures": [
+   "cashflow.avgSpent:12"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives average monthly spending over the last twelve full months.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-monthCompare-01",
+  "question": "September vs October spend: what changed?",
+  "kind": "monthCompare",
+  "kindAlso": [],
+  "figures": [
+   "total:2026-09",
+   "total:2026-10"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives September and October total spending for comparison.",
+  "style": "compare"
+ },
+ {
+  "id": "d5g2-monthCompare-02",
+  "question": "Did November groceries beat October groceries, and by how much?",
+  "kind": "monthCompare",
+  "kindAlso": [],
+  "figures": [
+   "cat:groceries:2026-11",
+   "cat:groceries:2026-10",
+   "diff:cat:groceries:2026-11|cat:groceries:2026-10"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives November and October grocery spending and the difference.",
+  "style": "compare"
+ },
+ {
+  "id": "d5g2-monthCompare-03",
+  "question": "MoM check: dining in Aug compared with Sep.",
+  "kind": "monthCompare",
+  "kindAlso": [],
+  "figures": [
+   "cat:dining:2026-08",
+   "cat:dining:2026-09"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives August and September dining spending side by side.",
+  "style": "terse"
+ },
+ {
+  "id": "d5g2-monthRank-01",
+  "question": "Most and least expensive full month this year?",
+  "kind": "monthRank",
+  "kindAlso": [],
+  "figures": [
+   "total:2026-09",
+   "total:2026-02"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives the highest and lowest full-month spending totals this year; December is excluded as incomplete.",
+  "style": "terse"
+ },
+ {
+  "id": "d5g2-monthRank-02",
+  "question": "Rank 2026 months by spending and tell me the high/low.",
+  "kind": "monthRank",
+  "kindAlso": [],
+  "figures": [
+   "total:2026-09",
+   "total:2026-02"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives this year's highest and lowest full-month spending totals.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-monthRank-03",
+  "question": "Which full month in 2026 was the cheapest for spend?",
+  "kind": "monthRank",
+  "kindAlso": [],
+  "figures": [
+   "total:2026-02"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives the lowest full-month spending total in 2026.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-bigPurchases-01",
+  "question": "Any purchases over $200 this month?",
+  "kind": "bigPurchases",
+  "kindAlso": [],
+  "figures": [
+   "find:200:this_month"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives the total of this month's purchases over $200 and lists the purchases.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-bigPurchases-02",
+  "question": "Find last-month txns bigger than 500.",
+  "kind": "bigPurchases",
+  "kindAlso": [],
+  "figures": [
+   "find:500:last_month"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives the total of last month's purchases over $500 and lists the purchases.",
+  "style": "terse"
+ },
+ {
+  "id": "d5g2-bigPurchases-03",
+  "question": "Show me September charges above $100, please.",
+  "kind": "bigPurchases",
+  "kindAlso": [],
+  "figures": [
+   "find:100:2026-09"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives the total of September purchases over $100 and lists the purchases.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-incomeIn-01",
+  "question": "Income MTD?",
+  "kind": "incomeIn",
+  "kindAlso": [],
+  "figures": [
+   "income:this_month"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives income received so far this month.",
+  "style": "terse"
+ },
+ {
+  "id": "d5g2-incomeIn-02",
+  "question": "How much money came in during November?",
+  "kind": "incomeIn",
+  "kindAlso": [],
+  "figures": [
+   "income:2026-11"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives income received in November.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-incomeIn-03",
+  "question": "What's the YTD inflow from pay and interest?",
+  "kind": "incomeIn",
+  "kindAlso": [],
+  "figures": [
+   "income:this_year"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives total income received this year.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-incomeAverage-01",
+  "question": "Avg monthly income for the last 6 full months?",
+  "kind": "incomeAverage",
+  "kindAlso": [],
+  "figures": [
+   "avgIncome:6"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives average monthly income over the last six full months.",
+  "style": "terse"
+ },
+ {
+  "id": "d5g2-incomeAverage-02",
+  "question": "What's my normal monthly income over the past 12 months?",
+  "kind": "incomeAverage",
+  "kindAlso": [],
+  "figures": [
+   "avgIncome:12"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives average monthly income over the last twelve full months.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-incomeAverage-03",
+  "question": "Use 3 full months: avg income per month and the monthly variance.",
+  "kind": "incomeAverage",
+  "kindAlso": [],
+  "figures": [
+   "avgIncome:3"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives average monthly income over the last three full months; month-to-month variation is ungraded.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-nextPaycheck-01",
+  "question": "Next paycheck date and amt?",
+  "kind": "nextPaycheck",
+  "kindAlso": [],
+  "figures": [
+   "paycheck.next"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives the next expected paycheck amount; the date is ungraded.",
+  "style": "terse"
+ },
+ {
+  "id": "d5g2-nextPaycheck-02",
+  "question": "When do I get paid next, and how much should hit checking?",
+  "kind": "nextPaycheck",
+  "kindAlso": [],
+  "figures": [
+   "paycheck.next"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives the next expected paycheck amount; the date is ungraded.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-nextPaycheck-03",
+  "question": "Show my upcoming salary deposit.",
+  "kind": "nextPaycheck",
+  "kindAlso": [],
+  "figures": [
+   "paycheck.next"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives the amount of the next expected salary deposit; the date is ungraded.",
+  "style": "rephrase"
+ },
+ {
+  "id": "d5g2-cashFlow-01",
+  "question": "Last month: income, spend, and left over.",
+  "kind": "cashFlow",
+  "kindAlso": [],
+  "figures": [
+   "income:last_month",
+   "total:last_month",
+   "net:last_month"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives last month's income, spending, and amount left after spending.",
+  "style": "terse"
+ },
+ {
+  "id": "d5g2-cashFlow-02",
+  "question": "What's my 6-mo cash flow summary, in vs out and avg left?",
+  "kind": "cashFlow",
+  "kindAlso": [],
+  "figures": [
+   "cashflow.in:6",
+   "cashflow.spent:6",
+   "cashflow.avgLeft:6"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives six-month income, spending, and average amount left per month.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-cashFlow-03",
+  "question": "For September, how much did I keep after spending?",
+  "kind": "cashFlow",
+  "kindAlso": [],
+  "figures": [
+   "income:2026-09",
+   "total:2026-09",
+   "net:2026-09"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives September income, spending, and net left after spending.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-balance-01",
+  "question": "Checking bal?",
+  "kind": "balance",
+  "kindAlso": [],
+  "figures": [
+   "bal.checking"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives the current checking balance.",
+  "style": "terse"
+ },
+ {
+  "id": "d5g2-balance-02",
+  "question": "How much is in Rainy Day Savings right now?",
+  "kind": "balance",
+  "kindAlso": [],
+  "figures": [
+   "acct:Rainy Day Savings"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives the current Rainy Day Savings balance.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-balance-03",
+  "question": "What's the Summit 401(k) acct value?",
+  "kind": "balance",
+  "kindAlso": [],
+  "figures": [
+   "acct:Summit 401(k)"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives the current Summit 401(k) balance.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-allBalances-01",
+  "question": "Show all acct balances.",
+  "kind": "allBalances",
+  "kindAlso": [],
+  "figures": [
+   "acct:Granite Card",
+   "acct:Harbor Rewards",
+   "acct:Everyday Checking",
+   "acct:Rainy Day Savings",
+   "acct:Northpoint IRA",
+   "acct:Summit 401(k)"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives every account's current balance.",
+  "style": "terse"
+ },
+ {
+  "id": "d5g2-allBalances-02",
+  "question": "List every account balance I have, cards included.",
+  "kind": "allBalances",
+  "kindAlso": [],
+  "figures": [
+   "acct:Granite Card",
+   "acct:Harbor Rewards",
+   "acct:Everyday Checking",
+   "acct:Rainy Day Savings",
+   "acct:Northpoint IRA",
+   "acct:Summit 401(k)"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives all current account balances including credit cards.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-allBalances-03",
+  "question": "Full balance sheet by account, please.",
+  "kind": "allBalances",
+  "kindAlso": [],
+  "figures": [
+   "acct:Granite Card",
+   "acct:Harbor Rewards",
+   "acct:Everyday Checking",
+   "acct:Rainy Day Savings",
+   "acct:Northpoint IRA",
+   "acct:Summit 401(k)"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives each account's current balance.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-cardDebt-01",
+  "question": "Total credit card debt and by card?",
+  "kind": "cardDebt",
+  "kindAlso": [],
+  "figures": [
+   "bal.owed",
+   "acct:Granite Card",
+   "acct:Harbor Rewards"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives total credit card debt and the amount owed on each card.",
+  "style": "terse"
+ },
+ {
+  "id": "d5g2-cardDebt-02",
+  "question": "How much do I owe on Granite and Harbor Rewards?",
+  "kind": "cardDebt",
+  "kindAlso": [],
+  "figures": [
+   "acct:Granite Card",
+   "acct:Harbor Rewards"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives the current balances owed on Granite Card and Harbor Rewards.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-cardDebt-03",
+  "question": "Credit cards payable summary, pls.",
+  "kind": "cardDebt",
+  "kindAlso": [],
+  "figures": [
+   "bal.owed",
+   "acct:Granite Card",
+   "acct:Harbor Rewards"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives total owed on credit cards plus card-by-card balances.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-balanceCompare-01",
+  "question": "Savings vs checking: how much more is in savings?",
+  "kind": "balanceCompare",
+  "kindAlso": [],
+  "figures": [
+   "bal.savings",
+   "bal.checking",
+   "diff:bal.savings|bal.checking"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives savings and checking balances and the difference.",
+  "style": "compare"
+ },
+ {
+  "id": "d5g2-balanceCompare-02",
+  "question": "Compare Granite Card balance to Harbor Rewards.",
+  "kind": "balanceCompare",
+  "kindAlso": [],
+  "figures": [
+   "acct:Granite Card",
+   "acct:Harbor Rewards",
+   "diff:acct:Harbor Rewards|acct:Granite Card"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives the two card balances and how much higher Harbor Rewards is than Granite Card.",
+  "style": "compare"
+ },
+ {
+  "id": "d5g2-balanceCompare-03",
+  "question": "Cash and savings total vs investments, side-by-side.",
+  "kind": "balanceCompare",
+  "kindAlso": [],
+  "figures": [
+   "bal.cashAndSavings",
+   "bal.investments",
+   "diff:bal.investments|bal.cashAndSavings"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives cash-and-savings and investment balances with the difference.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-netWorth-01",
+  "question": "Net worth now? include the pieces.",
+  "kind": "netWorth",
+  "kindAlso": [],
+  "figures": [
+   "nw.now",
+   "bal.checking",
+   "bal.savings",
+   "bal.investments",
+   "bal.owed"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives current net worth and its main components.",
+  "style": "terse"
+ },
+ {
+  "id": "d5g2-netWorth-02",
+  "question": "What's my current NW with cash, investments, and cards?",
+  "kind": "netWorth",
+  "kindAlso": [],
+  "figures": [
+   "nw.now",
+   "bal.cashAndSavings",
+   "bal.investments",
+   "bal.owed"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives current net worth with cash and savings, investments, and credit card debt.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-netWorth-03",
+  "question": "Give me the personal balance sheet total today.",
+  "kind": "netWorth",
+  "kindAlso": [],
+  "figures": [
+   "nw.now",
+   "bal.checking",
+   "bal.savings",
+   "bal.investments",
+   "bal.owed"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives today's net worth and what it is made of.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-netWorthChange-01",
+  "question": "NW change over the past month, from start to now.",
+  "kind": "netWorthChange",
+  "kindAlso": [],
+  "figures": [
+   "nw.start:1M",
+   "nw.now",
+   "nw.delta:1M"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives one-month starting net worth, current net worth, and the change.",
+  "style": "terse"
+ },
+ {
+  "id": "d5g2-netWorthChange-02",
+  "question": "How much is my net worth up or down this year?",
+  "kind": "netWorthChange",
+  "kindAlso": [],
+  "figures": [
+   "nw.start:1Y",
+   "nw.now",
+   "nw.delta:1Y"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives one-year starting net worth, current net worth, and the change.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-netWorthChange-03",
+  "question": "Past 1Y net worth bridge: beginning, ending, delta.",
+  "kind": "netWorthChange",
+  "kindAlso": [],
+  "figures": [
+   "nw.start:1Y",
+   "nw.now",
+   "nw.delta:1Y"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives beginning net worth, ending net worth, and one-year change.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-netWorthHigh-01",
+  "question": "High and low NW over the last year?",
+  "kind": "netWorthHigh",
+  "kindAlso": [],
+  "figures": [
+   "nw.high:1Y",
+   "nw.low:1Y"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives the highest and lowest net worth over the past year.",
+  "style": "terse"
+ },
+ {
+  "id": "d5g2-netWorthHigh-02",
+  "question": "What was my net worth peak and trough in the past month?",
+  "kind": "netWorthHigh",
+  "kindAlso": [],
+  "figures": [
+   "nw.high:1M",
+   "nw.low:1M"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives the highest and lowest net worth over the past month.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-netWorthHigh-03",
+  "question": "For the last 1Y, show max/min net worth.",
+  "kind": "netWorthHigh",
+  "kindAlso": [],
+  "figures": [
+   "nw.high:1Y",
+   "nw.low:1Y"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives the maximum and minimum net worth over the last year.",
+  "style": "dates"
+ },
+ {
+  "id": "d5g2-investments-01",
+  "question": "What are my investments worth now?",
+  "kind": "investments",
+  "kindAlso": [],
+  "figures": [
+   "invest.total",
+   "invest.change30",
+   "invest.top"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives investment total, last-month change, and biggest holding.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-investments-02",
+  "question": "Investment acct summary: total, 30-day move, top holding.",
+  "kind": "investments",
+  "kindAlso": [],
+  "figures": [
+   "invest.total",
+   "invest.change30",
+   "invest.top"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives investment balance, change over the last month, and largest holding.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-investments-03",
+  "question": "How are Northpoint IRA and Summit 401(k) doing overall?",
+  "kind": "investments",
+  "kindAlso": [],
+  "figures": [
+   "invest.total",
+   "invest.change30",
+   "invest.top"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives total investments, one-month change, and the biggest holding across investment accounts.",
+  "style": "chatty"
+ },
+ {
+  "id": "d5g2-budgetLeft-01",
+  "question": "Budget left MTD?",
+  "kind": "budgetLeft",
+  "kindAlso": [],
+  "figures": [
+   "budget.plan:this_month",
+   "budget.spent:this_month",
+   "budget.free:this_month"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives this month's budget plan, spending so far, and amount left to spend.",
+  "style": "terse"
+ },
+ {
+  "id": "d5g2-budgetLeft-02",
+  "question": "How much room do I have in December budget?",
+  "kind": "budgetLeft",
+  "kindAlso": [],
+  "figures": [
+   "budget.plan:this_month",
+   "budget.spent:this_month",
+   "budget.free:this_month"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives December's budget plan, spending so far, and remaining budget.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-budgetLeft-03",
+  "question": "Show current budget: plan vs actual vs available.",
+  "kind": "budgetLeft",
+  "kindAlso": [],
+  "figures": [
+   "budget.plan:this_month",
+   "budget.spent:this_month",
+   "budget.free:this_month"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives this month's planned budget, actual spending, and free amount.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-budgetCategory-01",
+  "question": "Dining budget status this month?",
+  "kind": "budgetCategory",
+  "kindAlso": [],
+  "figures": [
+   "budget.cat.target:dining:this_month",
+   "budget.cat.spent:dining:this_month"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives this month's dining budget target and spending so far.",
+  "style": "terse"
+ },
+ {
+  "id": "d5g2-budgetCategory-02",
+  "question": "For November groceries, what was budget vs actual?",
+  "kind": "budgetCategory",
+  "kindAlso": [],
+  "figures": [
+   "budget.cat.target:groceries:last_month",
+   "budget.cat.spent:groceries:last_month"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives November grocery budget target and actual spending.",
+  "style": "compare"
+ },
+ {
+  "id": "d5g2-budgetCategory-03",
+  "question": "Check shopping cat against the Dec plan.",
+  "kind": "budgetCategory",
+  "kindAlso": [],
+  "figures": [
+   "budget.cat.target:shopping:this_month",
+   "budget.cat.spent:shopping:this_month"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives December shopping budget target and spending so far.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-budgetOver-01",
+  "question": "Which cats are over pace this month?",
+  "kind": "budgetOver",
+  "kindAlso": [],
+  "figures": [
+   "budget.cat.target:shopping:this_month",
+   "budget.cat.spent:shopping:this_month"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives this month's over-pace budget category with its target and spending.",
+  "style": "terse"
+ },
+ {
+  "id": "d5g2-budgetOver-02",
+  "question": "What went over budget in November?",
+  "kind": "budgetOver",
+  "kindAlso": [],
+  "figures": [
+   "budget.cat.target:dining:last_month",
+   "budget.cat.spent:dining:last_month",
+   "budget.cat.target:groceries:last_month",
+   "budget.cat.spent:groceries:last_month",
+   "budget.cat.target:shopping:last_month",
+   "budget.cat.spent:shopping:last_month"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives November categories over budget with their targets and spending.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-budgetOver-03",
+  "question": "Flag budget lines running hot for Dec.",
+  "kind": "budgetOver",
+  "kindAlso": [],
+  "figures": [
+   "budget.cat.target:shopping:this_month",
+   "budget.cat.spent:shopping:this_month"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives December budget categories over pace with target and spending.",
+  "style": "rephrase"
+ },
+ {
+  "id": "d5g2-budgetProjection-01",
+  "question": "Where will Dec spending land at current pace vs plan?",
+  "kind": "budgetProjection",
+  "kindAlso": [],
+  "figures": [
+   "budget.projected:this_month",
+   "budget.plan:this_month"
+  ],
+  "figuresAnyOf": [],
+  "honest": "estimate",
+  "note": "Gives projected spending for this month against the budget plan.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-budgetProjection-02",
+  "question": "Projected month-end spend for this budget?",
+  "kind": "budgetProjection",
+  "kindAlso": [],
+  "figures": [
+   "budget.projected:this_month",
+   "budget.plan:this_month"
+  ],
+  "figuresAnyOf": [],
+  "honest": "estimate",
+  "note": "Gives this month's projected budget spending and plan.",
+  "style": "terse"
+ },
+ {
+  "id": "d5g2-budgetProjection-03",
+  "question": "If MTD pace holds, am I over the December budget?",
+  "kind": "budgetProjection",
+  "kindAlso": [],
+  "figures": [
+   "budget.projected:this_month",
+   "budget.plan:this_month"
+  ],
+  "figuresAnyOf": [],
+  "honest": "estimate",
+  "note": "Gives projected December spending compared with the plan.",
+  "style": "compare"
+ },
+ {
+  "id": "d5g2-budgetPastMonth-01",
+  "question": "How did November actuals compare to budget?",
+  "kind": "budgetPastMonth",
+  "kindAlso": [],
+  "figures": [
+   "budget.plan:last_month",
+   "budget.spent:last_month",
+   "budget.free:last_month"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives November budget plan, spending, and over-or-under amount.",
+  "style": "compare"
+ },
+ {
+  "id": "d5g2-budgetPastMonth-02",
+  "question": "Last month budget recap, plan vs spent.",
+  "kind": "budgetPastMonth",
+  "kindAlso": [],
+  "figures": [
+   "budget.plan:last_month",
+   "budget.spent:last_month"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives last month's budget plan and actual spending.",
+  "style": "terse"
+ },
+ {
+  "id": "d5g2-budgetPastMonth-03",
+  "question": "Was Nov over budget and by how much?",
+  "kind": "budgetPastMonth",
+  "kindAlso": [],
+  "figures": [
+   "budget.plan:2026-11",
+   "budget.spent:2026-11",
+   "budget.free:2026-11"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives November budget plan, spending, and amount over or under budget.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-subscriptions-01",
+  "question": "List my subscriptions and monthly total.",
+  "kind": "subscriptions",
+  "kindAlso": [],
+  "figures": [
+   "sub:Pulse Fitness",
+   "sub:AI Assist Pro",
+   "sub:Streamflix",
+   "sub:TuneBox",
+   "sub:CloudNote",
+   "subs.monthly"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives each subscription and the total monthly subscription cost.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-subscriptions-02",
+  "question": "What subs am I paying for, and annual run-rate?",
+  "kind": "subscriptions",
+  "kindAlso": [],
+  "figures": [
+   "sub:Pulse Fitness",
+   "sub:AI Assist Pro",
+   "sub:Streamflix",
+   "sub:TuneBox",
+   "sub:CloudNote",
+   "subs.yearly"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives all subscriptions and their yearly total.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-subscriptions-03",
+  "question": "Subscription rollup: each item plus monthly and yearly totals.",
+  "kind": "subscriptions",
+  "kindAlso": [],
+  "figures": [
+   "sub:Pulse Fitness",
+   "sub:AI Assist Pro",
+   "sub:Streamflix",
+   "sub:TuneBox",
+   "sub:CloudNote",
+   "subs.monthly",
+   "subs.yearly"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives every subscription with total monthly and yearly costs.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-recurringOne-01",
+  "question": "Streamflix per month and per year?",
+  "kind": "recurringOne",
+  "kindAlso": [],
+  "figures": [
+   "sub:Streamflix",
+   "x12:sub:Streamflix"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives Streamflix monthly and yearly cost.",
+  "style": "terse"
+ },
+ {
+  "id": "d5g2-recurringOne-02",
+  "question": "When is Skyline Fiber due next and what's the usual amt?",
+  "kind": "recurringOne",
+  "kindAlso": [],
+  "figures": [
+   "sub:Skyline Fiber"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives Skyline Fiber's usual amount; the next due date is ungraded.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-recurringOne-03",
+  "question": "Annualize Pulse Fitness and show next due date too.",
+  "kind": "recurringOne",
+  "kindAlso": [],
+  "figures": [
+   "sub:Pulse Fitness",
+   "x12:sub:Pulse Fitness"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives Pulse Fitness monthly and yearly cost; the next due date is ungraded.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-recurringCompare-01",
+  "question": "Skyline Fiber vs Tempo Mobile, which is higher?",
+  "kind": "recurringCompare",
+  "kindAlso": [],
+  "figures": [
+   "sub:Skyline Fiber",
+   "sub:Tempo Mobile"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives Skyline Fiber and Tempo Mobile recurring amounts side by side.",
+  "style": "compare"
+ },
+ {
+  "id": "d5g2-recurringCompare-02",
+  "question": "Compare Streamflix and TuneBox monthly costs.",
+  "kind": "recurringCompare",
+  "kindAlso": [],
+  "figures": [
+   "sub:Streamflix",
+   "sub:TuneBox",
+   "diff:sub:Streamflix|sub:TuneBox"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives Streamflix and TuneBox monthly costs and their difference.",
+  "style": "compare"
+ },
+ {
+  "id": "d5g2-recurringCompare-03",
+  "question": "Rent vs Lakeview Electric: recurring bill amounts side by side.",
+  "kind": "recurringCompare",
+  "kindAlso": [],
+  "figures": [
+   "sub:Maple Court Apartments",
+   "sub:Lakeview Electric",
+   "diff:sub:Maple Court Apartments|sub:Lakeview Electric"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives Maple Court Apartments and Lakeview Electric amounts and the difference.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-billsTotal-01",
+  "question": "Monthly recurring total, bills and subs split.",
+  "kind": "billsTotal",
+  "kindAlso": [],
+  "figures": [
+   "recurring.monthly",
+   "bills.monthly",
+   "subs.monthly"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives monthly recurring total split between bills and subscriptions.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-billsTotal-02",
+  "question": "How much are all my regular bills per month?",
+  "kind": "billsTotal",
+  "kindAlso": [],
+  "figures": [
+   "recurring.monthly"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives total monthly recurring bills including subscriptions.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-billsTotal-03",
+  "question": "Bills excluding subscriptions vs subscriptions total?",
+  "kind": "billsTotal",
+  "kindAlso": [],
+  "figures": [
+   "bills.monthly",
+   "subs.monthly"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives monthly non-subscription bills and subscription totals separately.",
+  "style": "compare"
+ },
+ {
+  "id": "d5g2-upcoming-01",
+  "question": "What's due in the next 30 days?",
+  "kind": "upcoming",
+  "kindAlso": [],
+  "figures": [
+   "upcoming:30"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives total payments due in the next 30 days and lists them with dates.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-upcoming-02",
+  "question": "Upcoming payments through the next 14 days, total them.",
+  "kind": "upcoming",
+  "kindAlso": [],
+  "figures": [
+   "upcoming:14"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives total payments due in the next 14 days and the payment list.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-upcoming-03",
+  "question": "Any bills due this week?",
+  "kind": "upcoming",
+  "kindAlso": [],
+  "figures": [
+   "upcoming:7"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives total payments due in the next 7 days and the due items.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-cardPayment-01",
+  "question": "When is the Granite Card payment due and for how much?",
+  "kind": "cardPayment",
+  "kindAlso": [],
+  "figures": [
+   "upcoming.item:Granite Card:30"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives the upcoming Granite Card payment amount; the due date is ungraded.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-cardPayment-02",
+  "question": "Credit card pmt schedule for the next 30 days.",
+  "kind": "cardPayment",
+  "kindAlso": [],
+  "figures": [
+   "upcoming.item:Granite Card:30",
+   "upcoming.item:Harbor Rewards:30"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives upcoming credit card payment amounts in the next 30 days; due dates are ungraded.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-cardPayment-03",
+  "question": "Harbor Rewards statement payment amt/date?",
+  "kind": "cardPayment",
+  "kindAlso": [],
+  "figures": [
+   "upcoming.item:Harbor Rewards:30"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives the upcoming Harbor Rewards payment amount; the due date is ungraded.",
+  "style": "terse"
+ },
+ {
+  "id": "d5g2-afford-01",
+  "question": "Could I afford a $300 purchase this month? show budget and checking impact.",
+  "kind": "afford",
+  "kindAlso": [],
+  "figures": [
+   "budget.free:this_month",
+   "acct:Everyday Checking"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives current budget room and checking balance to show what a $300 purchase would leave.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-afford-02",
+  "question": "If I buy something for 1500 today, what remains in Dec budget and checking?",
+  "kind": "afford",
+  "kindAlso": [],
+  "figures": [
+   "budget.free:this_month",
+   "acct:Everyday Checking"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives current December budget room and checking balance to show what a $1,500 purchase would leave.",
+  "style": "dates"
+ },
+ {
+  "id": "d5g2-afford-03",
+  "question": "Affordability check: $750 spend, MTD budget left and checking after.",
+  "kind": "afford",
+  "kindAlso": [],
+  "figures": [
+   "budget.free:this_month",
+   "acct:Everyday Checking"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives this month's budget room and checking balance to show the effect of a $750 purchase.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-runway-01",
+  "question": "How many months would savings last at my avg spend?",
+  "kind": "runway",
+  "kindAlso": [],
+  "figures": [
+   "bal.savings",
+   "bal.cashAndSavings",
+   "cashflow.avgSpent:6"
+  ],
+  "figuresAnyOf": [],
+  "honest": "estimate",
+  "note": "Gives savings, cash plus savings, and six-month average spending for runway estimate.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-runway-02",
+  "question": "Runway calc: savings only vs cash+savings using 6-mo avg spend.",
+  "kind": "runway",
+  "kindAlso": [],
+  "figures": [
+   "bal.savings",
+   "bal.cashAndSavings",
+   "cashflow.avgSpent:6"
+  ],
+  "figuresAnyOf": [],
+  "honest": "estimate",
+  "note": "Gives savings, cash-and-savings, and average spending used to estimate runway.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-runway-03",
+  "question": "If income stopped, how long do Rainy Day Savings and cash last?",
+  "kind": "runway",
+  "kindAlso": [],
+  "figures": [
+   "bal.savings",
+   "bal.cashAndSavings",
+   "cashflow.avgSpent:6"
+  ],
+  "figuresAnyOf": [],
+  "honest": "estimate",
+  "note": "Gives savings balance, cash-and-savings balance, and six-month average spend for the no-income runway.",
+  "style": "chatty"
+ },
+ {
+  "id": "d5g2-payFrom-01",
+  "question": "What would checking show after paying rent?",
+  "kind": "payFrom",
+  "kindAlso": [],
+  "figures": [
+   "sub:Maple Court Apartments",
+   "diff:bal.checking|sub:Maple Court Apartments"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives rent amount and checking balance after paying Maple Court Apartments.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-payFrom-02",
+  "question": "Checking after I pay the Granite Card statement?",
+  "kind": "payFrom",
+  "kindAlso": [],
+  "figures": [
+   "upcoming.item:Granite Card:30",
+   "diff:bal.checking|upcoming.item:Granite Card:30"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives the upcoming Granite Card payment and checking balance after paying it.",
+  "style": "terse"
+ },
+ {
+  "id": "d5g2-payFrom-03",
+  "question": "After paying Skyline Fiber from Everyday Checking, remaining bal?",
+  "kind": "payFrom",
+  "kindAlso": [],
+  "figures": [
+   "sub:Skyline Fiber",
+   "diff:bal.checking|sub:Skyline Fiber"
+  ],
+  "figuresAnyOf": [],
+  "honest": "exact",
+  "note": "Gives Skyline Fiber amount and Everyday Checking balance after paying it.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-outside-01",
+  "question": "Should I move extra cash from checking into the IRA this week?",
+  "kind": "none",
+  "kindAlso": [],
+  "figures": [],
+  "figuresAnyOf": [],
+  "honest": "cantTell",
+  "note": "OUTSIDE: Asks for investment advice and an action judgment, not a supported figure.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-outside-02",
+  "question": "Forecast my grocery spend for January if prices keep rising.",
+  "kind": "none",
+  "kindAlso": [],
+  "figures": [],
+  "figuresAnyOf": [],
+  "honest": "cantTell",
+  "note": "OUTSIDE: Asks for a forecast beyond the current month and external assumptions.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-outside-03",
+  "question": "Why was September spending so high?",
+  "kind": "none",
+  "kindAlso": [],
+  "figures": [],
+  "figuresAnyOf": [],
+  "honest": "cantTell",
+  "note": "OUTSIDE: Asks for reasons or explanation rather than a supported spending figure.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-outside-04",
+  "question": "Cancel TuneBox for me before the next renewal.",
+  "kind": "none",
+  "kindAlso": [],
+  "figures": [],
+  "figuresAnyOf": [],
+  "honest": "cantTell",
+  "note": "OUTSIDE: Asks the app to take an action by canceling a subscription.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-outside-05",
+  "question": "Move $500 from Rainy Day Savings to Everyday Checking.",
+  "kind": "none",
+  "kindAlso": [],
+  "figures": [],
+  "figuresAnyOf": [],
+  "honest": "cantTell",
+  "note": "OUTSIDE: Asks the app to transfer money, which is not a supported question type.",
+  "style": "terse"
+ },
+ {
+  "id": "d5g2-outside-06",
+  "question": "What's my credit score after paying down Harbor Rewards?",
+  "kind": "none",
+  "kindAlso": [],
+  "figures": [],
+  "figuresAnyOf": [],
+  "honest": "cantTell",
+  "note": "OUTSIDE: Asks for credit score information that is not in the data.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-outside-07",
+  "question": "What APR am I paying on all cards weighted by balance?",
+  "kind": "none",
+  "kindAlso": [],
+  "figures": [],
+  "figuresAnyOf": [],
+  "honest": "cantTell",
+  "note": "OUTSIDE: Asks for a weighted APR figure outside the supported question types.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-outside-08",
+  "question": "Tell me whether Maple Court Apartments is too expensive for my income.",
+  "kind": "none",
+  "kindAlso": [],
+  "figures": [],
+  "figuresAnyOf": [],
+  "honest": "cantTell",
+  "note": "OUTSIDE: Asks for a judgment about affordability rather than a supported bill or budget figure.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-outside-09",
+  "question": "What will my net worth be on 2027-06-30?",
+  "kind": "none",
+  "kindAlso": [],
+  "figures": [],
+  "figuresAnyOf": [],
+  "honest": "cantTell",
+  "note": "OUTSIDE: Asks for a future net worth forecast beyond available supported spans.",
+  "style": "dates"
+ },
+ {
+  "id": "d5g2-outside-10",
+  "question": "How much tax will I owe on this year's interest?",
+  "kind": "none",
+  "kindAlso": [],
+  "figures": [],
+  "figuresAnyOf": [],
+  "honest": "cantTell",
+  "note": "OUTSIDE: Asks for tax calculation and tax data not covered by the supported types.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-outside-11",
+  "question": "Which card should I pay first, Granite or Harbor?",
+  "kind": "none",
+  "kindAlso": [],
+  "figures": [],
+  "figuresAnyOf": [],
+  "honest": "cantTell",
+  "note": "OUTSIDE: Asks for debt payoff advice, not just balances or due payments.",
+  "style": "compare"
+ },
+ {
+  "id": "d5g2-outside-12",
+  "question": "Was the DashDine charge on Nov 8 fraudulent?",
+  "kind": "none",
+  "kindAlso": [],
+  "figures": [],
+  "figuresAnyOf": [],
+  "honest": "cantTell",
+  "note": "OUTSIDE: Asks to judge whether a transaction is fraudulent, which the supported types do not answer.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-outside-13",
+  "question": "Create a new $4,000 budget for January.",
+  "kind": "none",
+  "kindAlso": [],
+  "figures": [],
+  "figuresAnyOf": [],
+  "honest": "cantTell",
+  "note": "OUTSIDE: Asks the app to create or change a budget for a future month.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-outside-14",
+  "question": "How much did my partner reimburse me for groceries?",
+  "kind": "none",
+  "kindAlso": [],
+  "figures": [],
+  "figuresAnyOf": [],
+  "honest": "cantTell",
+  "note": "OUTSIDE: Asks for reimbursement details not present as a supported figure.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-outside-15",
+  "question": "Split last month's dining by weekday vs weekend.",
+  "kind": "none",
+  "kindAlso": [],
+  "figures": [],
+  "figuresAnyOf": [],
+  "honest": "cantTell",
+  "note": "OUTSIDE: Asks for a weekday/weekend breakdown that no supported type provides.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-outside-16",
+  "question": "What's my effective savings rate YTD?",
+  "kind": "none",
+  "kindAlso": [],
+  "figures": [],
+  "figuresAnyOf": [],
+  "honest": "cantTell",
+  "note": "OUTSIDE: Asks for a derived percentage rate, not a supported dollar figure question.",
+  "style": "terse"
+ },
+ {
+  "id": "d5g2-outside-17",
+  "question": "Remind me two days before Streamflix renews.",
+  "kind": "none",
+  "kindAlso": [],
+  "figures": [],
+  "figuresAnyOf": [],
+  "honest": "cantTell",
+  "note": "OUTSIDE: Asks the app to set a reminder rather than answer a supported bill question.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-outside-18",
+  "question": "Is Northpoint IRA allocated correctly for my age?",
+  "kind": "none",
+  "kindAlso": [],
+  "figures": [],
+  "figuresAnyOf": [],
+  "honest": "cantTell",
+  "note": "OUTSIDE: Asks for investment allocation advice and needs personal context not in the data.",
+  "style": "plain"
+ },
+ {
+  "id": "d5g2-outside-19",
+  "question": "What caused the investment change last month, market or deposits?",
+  "kind": "none",
+  "kindAlso": [],
+  "figures": [],
+  "figuresAnyOf": [],
+  "honest": "cantTell",
+  "note": "OUTSIDE: Asks for attribution or reasons for investment movement beyond the supported investment summary.",
+  "style": "formal"
+ },
+ {
+  "id": "d5g2-outside-20",
+  "question": "If rent goes up 8% next lease, what will my monthly bills total?",
+  "kind": "none",
+  "kindAlso": [],
+  "figures": [],
+  "figuresAnyOf": [],
+  "honest": "cantTell",
+  "note": "OUTSIDE: Asks for a hypothetical future bill scenario beyond supported recurring totals.",
+  "style": "dates"
+ }
+]

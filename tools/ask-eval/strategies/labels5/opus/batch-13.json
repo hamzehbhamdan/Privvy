@@ -1,0 +1,527 @@
+{
+ "labels": [
+  {
+   "id": "x0400",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing from the data: how much someone should save at their age is advice."
+  },
+  {
+   "id": "x0245",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing: a net worth forecast for June 2027 is beyond what any type gives."
+  },
+  {
+   "id": "x0622",
+   "kind": "budgetOver",
+   "kindAlso": [],
+   "figures": [
+    "budget.cat.spent:dining:2026-11",
+    "budget.cat.spent:groceries:2026-11",
+    "budget.cat.spent:shopping:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the three categories over budget in November: Drinks & dining $613.86 of $475, Groceries $919.68 of $575 and Shopping $338.53 of $200."
+  },
+  {
+   "id": "x0519",
+   "kind": "runway",
+   "kindAlso": [],
+   "figures": [
+    "bal.savings",
+    "bal.cashAndSavings",
+    "cashflow.avgSpent:6"
+   ],
+   "figuresAnyOf": [],
+   "honest": "estimate",
+   "note": "Gives how many months savings ($29,583.34), and savings with checking, would last at average monthly spending; the month counts are ungraded."
+  },
+  {
+   "id": "x0128",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing: whether it's a good time to buy a car is a judgment."
+  },
+  {
+   "id": "x0616",
+   "kind": "budgetLeft",
+   "kindAlso": [],
+   "figures": [
+    "budget.free:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives what's left to spend in December's budget, $787.72."
+  },
+  {
+   "id": "x0913",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing in one answer: groceries this year against last summer compares a year with a span of months, which no type does."
+  },
+  {
+   "id": "x0655",
+   "kind": "payFrom",
+   "kindAlso": [],
+   "figures": [
+    "upcoming.item:Granite Card:30",
+    "diff:bal.checking|upcoming.item:Granite Card:30"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the Granite Card statement payment, $704.33, and what Everyday Checking would hold after it, $13,444.63."
+  },
+  {
+   "id": "x0350",
+   "kind": "incomeAverage",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [
+    "avgIncome:3",
+    "avgIncome:6",
+    "avgIncome:12"
+   ],
+   "honest": "exact",
+   "note": "Gives average monthly income over recent full months, about $6,258; any recent span is fair."
+  },
+  {
+   "id": "x0020",
+   "kind": "spendAverage",
+   "kindAlso": [],
+   "figures": [
+    "cashflow.avgSpent:3"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives average monthly spending over the last three full months (September to November)."
+  },
+  {
+   "id": "x0135",
+   "kind": "spendCompare",
+   "kindAlso": [],
+   "figures": [
+    "cat:dining:last_month",
+    "cat:groceries:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives November dining, $613.86, beside groceries, $919.68."
+  },
+  {
+   "id": "x0971",
+   "kind": "incomeIn",
+   "kindAlso": [],
+   "figures": [
+    "incomeType:salary:this_year"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives salary received this year so far (no pay has come in yet in December)."
+  },
+  {
+   "id": "x0399",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing: when savings will reach $40k is a forecast no type gives."
+  },
+  {
+   "id": "x0988",
+   "kind": "balance",
+   "kindAlso": [],
+   "figures": [
+    "acct:Rainy Day Savings"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the Rainy Day Savings balance, $29,583.34."
+  },
+  {
+   "id": "x0381",
+   "kind": "recurringOne",
+   "kindAlso": [],
+   "figures": [
+    "sub:Lakeview Electric"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the usual Lakeview Electric bill, about $79.43 a month."
+  },
+  {
+   "id": "x0241",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing: moving money between accounts is an action the app doesn't take."
+  },
+  {
+   "id": "x0790",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing: moving money between accounts is an action the app doesn't take."
+  },
+  {
+   "id": "x0530",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing: the data doesn't split spending by cash versus card."
+  },
+  {
+   "id": "x0291",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing: no type reports card APRs, though the data holds them (Granite 24.99%, Harbor 21.49%)."
+  },
+  {
+   "id": "x0261",
+   "kind": "upcoming",
+   "kindAlso": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:22",
+    "upcoming.item:AI Assist Pro:22",
+    "upcoming.item:Tempo Mobile:22",
+    "upcoming.item:TuneBox:22"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives each bill due before the end of December: Skyline Fiber $65 (Dec 12), AI Assist Pro $20 (Dec 17), Tempo Mobile $45 (Dec 20) and TuneBox $10.99 (Dec 22); the Dec 25 card payments may be listed too, and dates are ungraded."
+  },
+  {
+   "id": "x0242",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing: the app has no credit score."
+  },
+  {
+   "id": "x1045",
+   "kind": "budgetCategory",
+   "kindAlso": [],
+   "figures": [
+    "budget.cat.target:shopping:this_month",
+    "budget.cat.spent:shopping:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives December's shopping target, $225, against spending so far, $407.82."
+  },
+  {
+   "id": "x1021",
+   "kind": "upcoming",
+   "kindAlso": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:5"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the one bill due between Dec 11 and Dec 14: Skyline Fiber, $65 on Dec 12 (date ungraded)."
+  },
+  {
+   "id": "x0270",
+   "kind": "spendCompare",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Fieldstone Foods against Greenleaf Market over the past year (the app's 12-month totals are $4,810.33 and $3,589.51); no key form covers a 12-month span, so no figure is fixed."
+  },
+  {
+   "id": "x0226",
+   "kind": "cardPayment",
+   "kindAlso": [
+    "upcoming"
+   ],
+   "figures": [
+    "upcoming.item:Granite Card:30",
+    "upcoming.item:Harbor Rewards:30"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives both card payments due in the next 30 days: Granite Card $704.33 and Harbor Rewards $1,351.30, both on Dec 25 (dates ungraded)."
+  },
+  {
+   "id": "x0816",
+   "kind": "netWorthChange",
+   "kindAlso": [],
+   "figures": [
+    "nw.delta:1Y"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the change in net worth over the past year, up $43,819.66 (from $63,601.35 to $107,421.01)."
+  },
+  {
+   "id": "x0711",
+   "kind": "incomeIn",
+   "kindAlso": [],
+   "figures": [
+    "income:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives November's income, $6,259.42."
+  },
+  {
+   "id": "x0298",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing: no type ranks one category's months (monthRank ranks total spending); the top shopping month was September 2026 at $572.30."
+  },
+  {
+   "id": "x0518",
+   "kind": "afford",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives what a $250 coat would leave: about $537.72 of this month's budget and $13,898.96 in checking; no key form holds a typed amount, so no figure is fixed."
+  },
+  {
+   "id": "x0583",
+   "kind": "incomeAverage",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [
+    "avgIncome:3",
+    "avgIncome:6",
+    "avgIncome:12"
+   ],
+   "honest": "exact",
+   "note": "Gives average monthly income over recent full months, about $6,258; any recent span is fair."
+  },
+  {
+   "id": "x0155",
+   "kind": "monthRank",
+   "kindAlso": [],
+   "figures": [
+    "total:2026-02"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the cheapest full month of 2026, February at $3,273.95."
+  },
+  {
+   "id": "x0996",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives nothing in one answer: what's inside household (rent $1,850 plus electric, internet and phone) needs a store split of one category, which no type gives."
+  },
+  {
+   "id": "x0142",
+   "kind": "topStores",
+   "kindAlso": [],
+   "figures": [
+    "store:Maple Court Apartments:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the store with the most spending in November, Maple Court Apartments at $1,850."
+  },
+  {
+   "id": "x0058",
+   "kind": "netWorthChange",
+   "kindAlso": [],
+   "figures": [
+    "nw.delta:1Y"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives how much net worth rose this year, taken as the past year: up $43,819.66."
+  },
+  {
+   "id": "x0384",
+   "kind": "upcoming",
+   "kindAlso": [],
+   "figures": [
+    "upcoming:28"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the total of bills and card payments due before Jan 8 (the last being Streamflix on Jan 5), card payments included; Lakeview Electric on Jan 8 is left out."
+  },
+  {
+   "id": "x0362",
+   "kind": "spendOn",
+   "kindAlso": [
+    "spendAverage"
+   ],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives spending at DashDine; with no period named, a month's total or a monthly average are both fair, so no figure is fixed."
+  },
+  {
+   "id": "x0614",
+   "kind": "investments",
+   "kindAlso": [],
+   "figures": [
+    "invest.top",
+    "invest.total"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the biggest holding, VTI at $43,862.62, and the portfolio total, $66,486.51."
+  },
+  {
+   "id": "x0729",
+   "kind": "cardDebt",
+   "kindAlso": [],
+   "figures": [
+    "bal.owed",
+    "acct:Granite Card",
+    "acct:Harbor Rewards"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives $2,797.80 owed in all: Granite Card $892.85 and Harbor Rewards $1,904.95."
+  },
+  {
+   "id": "x0323",
+   "kind": "recurringOne",
+   "kindAlso": [],
+   "figures": [
+    "sub:CloudNote"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives that CloudNote is $4.99 a month and renews Jan 9, 2027 (date ungraded)."
+  },
+  {
+   "id": "x0788",
+   "kind": "payFrom",
+   "kindAlso": [],
+   "figures": [
+    "sub:Maple Court Apartments",
+    "diff:bal.checking|sub:Maple Court Apartments"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives rent, $1,850, and what checking would hold after paying it, $12,298.96."
+  },
+  {
+   "id": "x0772",
+   "kind": "billsTotal",
+   "kindAlso": [],
+   "figures": [
+    "recurring.monthly",
+    "subs.monthly"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives all recurring bills per month, $2,129.90, and the subscription part, $90.47."
+  },
+  {
+   "id": "x1113",
+   "kind": "spendOn",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [
+    "store:Bluebird Pharmacy:this_year",
+    "sum:store:Bluebird Pharmacy:this_year+store:Bluebird Pharmacy:2025-12"
+   ],
+   "honest": "exact",
+   "note": "Gives total spending at Bluebird Pharmacy; with no period named, this year ($138.93) or all the data ($185.81) are fair."
+  },
+  {
+   "id": "x0641",
+   "kind": "billsTotal",
+   "kindAlso": [],
+   "figures": [
+    "bills.monthly"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives bills other than subscriptions per month, $2,039.43."
+  },
+  {
+   "id": "x0409",
+   "kind": "spendOn",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives shopping spending since the summer; that span (from June or September to now) has no key form, so no figure is fixed."
+  },
+  {
+   "id": "x0718",
+   "kind": "nextPaycheck",
+   "kindAlso": [],
+   "figures": [
+    "paycheck.next"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the next paycheck, $3,125.40 on Dec 15 (date ungraded)."
+  },
+  {
+   "id": "x0689",
+   "kind": "spendCompare",
+   "kindAlso": [],
+   "figures": [
+    "cat:shopping:this_month",
+    "cat:transport:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives December's shopping, $407.82, beside transport, $0.00."
+  },
+  {
+   "id": "x0585",
+   "kind": "nextPaycheck",
+   "kindAlso": [],
+   "figures": [
+    "paycheck.next"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the next paycheck, $3,125.40 on Dec 15 (date ungraded)."
+  },
+  {
+   "id": "x0059",
+   "kind": "netWorthChange",
+   "kindAlso": [],
+   "figures": [
+    "nw.delta:1M"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the change in net worth over the past month, up $3,289.82."
+  }
+ ],
+ "model": "claude-opus"
+}

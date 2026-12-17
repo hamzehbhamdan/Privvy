@@ -1,0 +1,523 @@
+{
+ "labels": [
+  {
+   "id": "x0289",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no single answer: checking after both card payments and a $2,000 move ($10,093.33) is a figure no type gives."
+  },
+  {
+   "id": "x1121",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no answer from the data: no type works out a payoff time at minimum payments."
+  },
+  {
+   "id": "x0283",
+   "kind": "upcoming",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives two paychecks (Dec 15 and Dec 31) before rent on Jan 1, dates and a count that aren't graded."
+  },
+  {
+   "id": "x0865",
+   "kind": "spendOn",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Homestead Goods spending since the summer; the span is vague so the amount isn't graded."
+  },
+  {
+   "id": "x1111",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no answer from the data: it can't tell which spending was date nights."
+  },
+  {
+   "id": "x0879",
+   "kind": "upcoming",
+   "kindAlso": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:21",
+    "upcoming.item:AI Assist Pro:21",
+    "upcoming.item:Tempo Mobile:21",
+    "upcoming.item:TuneBox:21",
+    "upcoming.item:Granite Card:21",
+    "upcoming.item:Harbor Rewards:21"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives what's due by Dec 31: Skyline Fiber, AI Assist Pro, Tempo Mobile, TuneBox and both card payments (Dec 25)."
+  },
+  {
+   "id": "x0668",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no answer from the data: it doesn't know what is tax deductible."
+  },
+  {
+   "id": "x0884",
+   "kind": "nextPaycheck",
+   "kindAlso": [],
+   "figures": [
+    "paycheck.next"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the next paycheck, $3,125.40 on Dec 15 (date not graded)."
+  },
+  {
+   "id": "x1055",
+   "kind": "monthCompare",
+   "kindAlso": [],
+   "figures": [
+    "cat:groceries:2026-11",
+    "cat:groceries:2026-10"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives groceries $919.68 in November against $652.61 in October."
+  },
+  {
+   "id": "x0022",
+   "kind": "monthCompare",
+   "kindAlso": [],
+   "figures": [
+    "total:2026-11",
+    "total:2026-10"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives yes, November $4,095.37 against October $3,672.67."
+  },
+  {
+   "id": "x0797",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no answer from the data: it asks for a net worth forecast no type gives."
+  },
+  {
+   "id": "x0178",
+   "kind": "cardDebt",
+   "kindAlso": [],
+   "figures": [
+    "acct:Granite Card",
+    "acct:Harbor Rewards"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Granite Card $892.85 and Harbor Rewards $1,904.95 owed."
+  },
+  {
+   "id": "x0943",
+   "kind": "netWorth",
+   "kindAlso": [],
+   "figures": [
+    "nw.now"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives net worth today, $107,421.01."
+  },
+  {
+   "id": "x0457",
+   "kind": "cashFlow",
+   "kindAlso": [],
+   "figures": [
+    "cashflow.in:6",
+    "cashflow.spent:6",
+    "diff:cashflow.in:6|cashflow.spent:6"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives 6 months in $31,292.85, spent $22,476.80 and $8,816.05 kept."
+  },
+  {
+   "id": "x0172",
+   "kind": "balance",
+   "kindAlso": [],
+   "figures": [
+    "acct:Rainy Day Savings"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the Rainy Day Savings balance, $29,583.34."
+  },
+  {
+   "id": "x0040",
+   "kind": "cashFlow",
+   "kindAlso": [],
+   "figures": [
+    "net:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives $2,164.05 left in November after spending."
+  },
+  {
+   "id": "x0527",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no answer from the data: it asks why groceries rose, a reason no type gives."
+  },
+  {
+   "id": "x0417",
+   "kind": "spendTotal",
+   "kindAlso": [],
+   "figures": [
+    "total:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives spending so far this month, $2,671.29."
+  },
+  {
+   "id": "x0472",
+   "kind": "netWorth",
+   "kindAlso": [],
+   "figures": [
+    "nw.now"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives net worth, $107,421.01."
+  },
+  {
+   "id": "x0787",
+   "kind": "payFrom",
+   "kindAlso": [],
+   "figures": [
+    "upcoming.item:Granite Card:30",
+    "diff:bal.checking|upcoming.item:Granite Card:30"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the Granite Card payment ($704.33) and checking after it ($13,444.63)."
+  },
+  {
+   "id": "x1097",
+   "kind": "spendByCategory",
+   "kindAlso": [],
+   "figures": [
+    "total:2026-09"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives September's spending, $4,387.41, by category (it can't give a reason for the rise)."
+  },
+  {
+   "id": "x0885",
+   "kind": "nextPaycheck",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the next paycheck date, Dec 15 (date not graded)."
+  },
+  {
+   "id": "x0638",
+   "kind": "recurringCompare",
+   "kindAlso": [],
+   "figures": [
+    "diff:sub:Pulse Fitness|sub:CloudNote"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Pulse Fitness $34.01 a month more than CloudNote ($39.00 less $4.99)."
+  },
+  {
+   "id": "x0200",
+   "kind": "budgetCategory",
+   "kindAlso": [],
+   "figures": [
+    "budget.cat.target:shopping:this_month",
+    "budget.cat.spent:shopping:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the December shopping target, $225.00, against $407.82 spent."
+  },
+  {
+   "id": "x1000",
+   "kind": "recurringOne",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the Tempo Mobile due date, Dec 20 (date not graded)."
+  },
+  {
+   "id": "x0642",
+   "kind": "upcoming",
+   "kindAlso": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:7"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives what's due by Dec 16: Skyline Fiber $65.00 on Dec 12."
+  },
+  {
+   "id": "x0089",
+   "kind": "recurringCompare",
+   "kindAlso": [],
+   "figures": [
+    "sub:Streamflix",
+    "sub:TuneBox"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Streamflix $15.49 against TuneBox $10.99 a month."
+  },
+  {
+   "id": "x0108",
+   "kind": "payFrom",
+   "kindAlso": [],
+   "figures": [
+    "diff:bal.checking|sub:Tempo Mobile"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives checking after paying Tempo Mobile, $14,103.96."
+  },
+  {
+   "id": "x0998",
+   "kind": "recurringOne",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the next electric bill date, Jan 8, 2027 (date not graded)."
+  },
+  {
+   "id": "x0352",
+   "kind": "cardPayment",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives both card payments due Dec 25 (dates not graded)."
+  },
+  {
+   "id": "x0659",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no answer from the data: it asks the app to cancel a subscription."
+  },
+  {
+   "id": "x0989",
+   "kind": "balanceCompare",
+   "kindAlso": [],
+   "figures": [
+    "acct:Rainy Day Savings",
+    "acct:Everyday Checking"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Rainy Day Savings $29,583.34 against Everyday Checking $14,148.96."
+  },
+  {
+   "id": "x0344",
+   "kind": "spendTotal",
+   "kindAlso": [],
+   "figures": [
+    "total:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives spending this month, $2,671.29."
+  },
+  {
+   "id": "x0046",
+   "kind": "allBalances",
+   "kindAlso": [],
+   "figures": [
+    "acct:Granite Card",
+    "acct:Harbor Rewards",
+    "acct:Everyday Checking",
+    "acct:Rainy Day Savings",
+    "acct:Northpoint IRA",
+    "acct:Summit 401(k)"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives every account's balance."
+  },
+  {
+   "id": "x0466",
+   "kind": "cardDebt",
+   "kindAlso": [],
+   "figures": [
+    "acct:Granite Card",
+    "acct:Harbor Rewards"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the card balances, Granite Card $892.85 and Harbor Rewards $1,904.95."
+  },
+  {
+   "id": "x0205",
+   "kind": "budgetProjection",
+   "kindAlso": [],
+   "figures": [
+    "budget.projected:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "estimate",
+   "note": "Gives December's projected spending, $4,038.84."
+  },
+  {
+   "id": "x0254",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no answer from the data: it asks for investment advice."
+  },
+  {
+   "id": "x0775",
+   "kind": "upcoming",
+   "kindAlso": [],
+   "figures": [
+    "upcoming:14",
+    "upcoming.item:Skyline Fiber:14",
+    "upcoming.item:AI Assist Pro:14",
+    "upcoming.item:Tempo Mobile:14",
+    "upcoming.item:TuneBox:14"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the four bills due in two weeks and their total, $140.99."
+  },
+  {
+   "id": "x0109",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no answer from the data: it asks for advice on which card to pay first."
+  },
+  {
+   "id": "x0761",
+   "kind": "budgetPastMonth",
+   "kindAlso": [],
+   "figures": [
+    "budget.plan:2026-11",
+    "budget.spent:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives that November went over: $4,095.37 spent against a $3,550.00 plan."
+  },
+  {
+   "id": "x0214",
+   "kind": "recurringOne",
+   "kindAlso": [],
+   "figures": [
+    "sub:Skyline Fiber"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Skyline Fiber at $65.00, next due Dec 12 (date not graded)."
+  },
+  {
+   "id": "x0620",
+   "kind": "budgetCategory",
+   "kindAlso": [],
+   "figures": [
+    "budget.cat.target:shopping:this_month",
+    "budget.cat.spent:shopping:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the December shopping target, $225.00, and $407.82 spent."
+  },
+  {
+   "id": "x0810",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no answer from the data: it asks why they spent at DashDine."
+  },
+  {
+   "id": "x0657",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no answer from the data: it asks why groceries rose, a reason no type gives."
+  },
+  {
+   "id": "x0249",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no answer from the data: it asks the app to create a budget."
+  },
+  {
+   "id": "x1116",
+   "kind": "none",
+   "kindAlso": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives no answer from the data: no type checks for duplicate charges."
+  },
+  {
+   "id": "x0617",
+   "kind": "budgetLeft",
+   "kindAlso": [],
+   "figures": [
+    "budget.plan:this_month",
+    "budget.spent:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives December's plan, $3,600.00, against $2,671.29 spent so far."
+  },
+  {
+   "id": "x0077",
+   "kind": "budgetProjection",
+   "kindAlso": [],
+   "figures": [
+    "budget.projected:this_month",
+    "budget.plan:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "estimate",
+   "note": "Gives yes, at this pace December ends near $4,038.84, above the $3,600.00 plan."
+  }
+ ],
+ "model": "claude-opus"
+}

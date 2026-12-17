@@ -1,0 +1,552 @@
+[
+ {
+  "id": "b5h1-001",
+  "question": "What is the current balance of my Summit 401(k)?",
+  "style": "formal"
+ },
+ {
+  "id": "b5h1-002",
+  "question": "How much is in my Northpoint IRA right now?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-003",
+  "question": "What is my net worth today?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-004",
+  "question": "How has my net worth changed over the past year?",
+  "style": "dates"
+ },
+ {
+  "id": "b5h1-005",
+  "question": "Could you tell me how much my investments have grown since the 10th of November?",
+  "style": "dates"
+ },
+ {
+  "id": "b5h1-006",
+  "question": "What percentage of my investments is held in the Total Stock Market ETF?",
+  "style": "formal"
+ },
+ {
+  "id": "b5h1-007",
+  "question": "How much of my portfolio is in bonds?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-008",
+  "question": "Please show me my asset allocation across all retirement accounts.",
+  "style": "formal"
+ },
+ {
+  "id": "b5h1-009",
+  "question": "401k balance",
+  "style": "terse"
+ },
+ {
+  "id": "b5h1-010",
+  "question": "IRA value",
+  "style": "terse"
+ },
+ {
+  "id": "b5h1-011",
+  "question": "What are my top holdings?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-012",
+  "question": "How much do I hold in VXUS?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-013",
+  "question": "Is my portfolio too heavily weighted toward stocks for someone who plans to retire in a few years?",
+  "style": "indirect"
+ },
+ {
+  "id": "b5h1-014",
+  "question": "Do you think I should shift more of my retirement money into the Total Bond Market ETF before I retire?",
+  "style": "indirect"
+ },
+ {
+  "id": "b5h1-015",
+  "question": "What was my net worth at its lowest point this past year, and when did that occur?",
+  "style": "dates"
+ },
+ {
+  "id": "b5h1-016",
+  "question": "What was the highest my net worth reached in the last twelve months?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-017",
+  "question": "How much of the recent increase in my investments came from contributions rather than market gains?",
+  "style": "formal"
+ },
+ {
+  "id": "b5h1-018",
+  "question": "How much do I owe on my credit cards in total?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-019",
+  "question": "What is the balance on my Harbor Rewards card?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-020",
+  "question": "What is the interest rate on my Granite Card?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-021",
+  "question": "Which of my two credit cards carries the higher APR?",
+  "style": "compare"
+ },
+ {
+  "id": "b5h1-022",
+  "question": "When is my next credit card payment due?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-023",
+  "question": "What is the minimum payment on the Harbor Rewards card this month?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-024",
+  "question": "How much was my last payment on the Granite Card and when did I make it?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-025",
+  "question": "If I only pay the minimum on my credit cards, how long will it take to pay them off?",
+  "style": "indirect"
+ },
+ {
+  "id": "b5h1-026",
+  "question": "How much interest am I paying each month on my credit cards?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-027",
+  "question": "Should I pay off the Granite Card in full this month?",
+  "style": "indirect"
+ },
+ {
+  "id": "b5h1-028",
+  "question": "What was my statement balance on Harbor Rewards on December 1?",
+  "style": "dates"
+ },
+ {
+  "id": "b5h1-029",
+  "question": "How much do I have in checking?",
+  "style": "terse"
+ },
+ {
+  "id": "b5h1-030",
+  "question": "What is the balance of my Rainy Day Savings account?",
+  "style": "formal"
+ },
+ {
+  "id": "b5h1-031",
+  "question": "How much cash do I have in total across checking and savings?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-032",
+  "question": "How many months of expenses does my Rainy Day Savings account cover?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-033",
+  "question": "Is my emergency fund large enough?",
+  "style": "vague"
+ },
+ {
+  "id": "b5h1-034",
+  "question": "What is the total amount I spent in November?",
+  "style": "dates"
+ },
+ {
+  "id": "b5h1-035",
+  "question": "How much have I spent so far this month?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-036",
+  "question": "How does my December spending compare with November so far?",
+  "style": "compare"
+ },
+ {
+  "id": "b5h1-037",
+  "question": "What was my biggest spending category last month?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-038",
+  "question": "Please break down my spending by category for November.",
+  "style": "formal"
+ },
+ {
+  "id": "b5h1-039",
+  "question": "How much did I spend on groceries in November?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-040",
+  "question": "How much did I spend on dining out last month, and was that more than usual?",
+  "style": "compare"
+ },
+ {
+  "id": "b5h1-041",
+  "question": "What is my average monthly spending over the last twelve months?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-042",
+  "question": "Has my spending been trending up or down over the past year?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-043",
+  "question": "Which month this past year did I spend the most?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-044",
+  "question": "Which month was my spending the lowest in the past year?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-045",
+  "question": "How much have I spent at Fieldstone Foods this year?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-046",
+  "question": "What did I spend at Greenleaf Market in November?",
+  "style": "dates"
+ },
+ {
+  "id": "b5h1-047",
+  "question": "How much have I paid DashDine over the past year?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-048",
+  "question": "What are my five largest merchants by spending?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-049",
+  "question": "How many times did I go to DashDine in November?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-050",
+  "question": "Where did most of my shopping money go this month?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-051",
+  "question": "How much have I spent at Northwind Outfitters?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-052",
+  "question": "How much do I spend at Corner Bean Coffee per month, roughly?",
+  "style": "vague"
+ },
+ {
+  "id": "b5h1-053",
+  "question": "How much did I spend at Homestead Goods since the summer?",
+  "style": "dates"
+ },
+ {
+  "id": "b5h1-054",
+  "question": "How much did I spend on rideloop this year",
+  "style": "typo"
+ },
+ {
+  "id": "b5h1-055",
+  "question": "how much have i spent on shoping in december",
+  "style": "typo"
+ },
+ {
+  "id": "b5h1-056",
+  "question": "Why is my shopping so high this month?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-057",
+  "question": "Am I on track with my December budget?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-058",
+  "question": "How much do I have left to spend in my budget this month?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-059",
+  "question": "What is my budget for groceries this month, and how much of it have I used?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-060",
+  "question": "Which budget categories am I over in for December?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-061",
+  "question": "Was I over budget in November?",
+  "style": "dates"
+ },
+ {
+  "id": "b5h1-062",
+  "question": "By how much did I exceed my November budget?",
+  "style": "dates"
+ },
+ {
+  "id": "b5h1-063",
+  "question": "What is my projected spending for the rest of December?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-064",
+  "question": "Will I finish December under my plan of $3,600?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-065",
+  "question": "How much is my dining budget, and what have I spent against it?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-066",
+  "question": "What bills are coming up in the next two weeks?",
+  "style": "dates"
+ },
+ {
+  "id": "b5h1-067",
+  "question": "What bills do I have due before the end of the year?",
+  "style": "dates"
+ },
+ {
+  "id": "b5h1-068",
+  "question": "When is my rent due next, and for how much?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-069",
+  "question": "How much do I pay in rent each month?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-070",
+  "question": "How much is my electric bill, typically?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-071",
+  "question": "What did I pay Lakeview Electric over the past year in total?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-072",
+  "question": "When is my next paycheck expected, and for what amount?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-073",
+  "question": "When will my next paycheck arrive?",
+  "style": "terse"
+ },
+ {
+  "id": "b5h1-074",
+  "question": "What is my total fixed monthly bill amount, including rent?",
+  "style": "formal"
+ },
+ {
+  "id": "b5h1-075",
+  "question": "How much do I pay each month for subscriptions?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-076",
+  "question": "List all of my subscriptions, please.",
+  "style": "formal"
+ },
+ {
+  "id": "b5h1-077",
+  "question": "Which subscription costs me the most?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-078",
+  "question": "When does my Streamflix subscription renew?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-079",
+  "question": "Are there any subscriptions I could cancel to save money?",
+  "style": "indirect"
+ },
+ {
+  "id": "b5h1-080",
+  "question": "how much am i paying for AI Assist Pro per year",
+  "style": "slang"
+ },
+ {
+  "id": "b5h1-081",
+  "question": "What do I pay for my phone service and my internet each month?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-082",
+  "question": "What is my annual cost for all subscriptions combined?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-083",
+  "question": "How much did I earn in salary over the last twelve months?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-084",
+  "question": "What is my take-home pay per paycheck?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-085",
+  "question": "How much interest income did I receive this year?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-086",
+  "question": "What has my monthly income been over the last six months?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-087",
+  "question": "How much do I have left over each month after expenses, on average?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-088",
+  "question": "How much did I save in October?",
+  "style": "dates"
+ },
+ {
+  "id": "b5h1-089",
+  "question": "What is my savings rate over the past six months?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-090",
+  "question": "If I keep saving at the current rate, how much will I have saved by the end of next year?",
+  "style": "indirect"
+ },
+ {
+  "id": "b5h1-091",
+  "question": "How much more would I need to save each month to add another $10,000 to my retirement accounts by next December?",
+  "style": "indirect"
+ },
+ {
+  "id": "b5h1-092",
+  "question": "Can I afford to take a $3,000 trip in the spring without touching my retirement accounts?",
+  "style": "indirect"
+ },
+ {
+  "id": "b5h1-093",
+  "question": "Can I afford to retire in three years at my current rate of spending?",
+  "style": "indirect"
+ },
+ {
+  "id": "b5h1-094",
+  "question": "If my expenses stay the same, how many years could my savings and retirement accounts cover me?",
+  "style": "indirect"
+ },
+ {
+  "id": "b5h1-095",
+  "question": "What would happen to my budget if my rent increased by $100 per month?",
+  "style": "indirect"
+ },
+ {
+  "id": "b5h1-096",
+  "question": "How long would it take me to reach a net worth of $150,000?",
+  "style": "indirect"
+ },
+ {
+  "id": "b5h1-097",
+  "question": "If I cut my dining spending in half, how much would I save over a year?",
+  "style": "indirect"
+ },
+ {
+  "id": "b5h1-098",
+  "question": "What if I contributed an additional $500 per month to my IRA?",
+  "style": "indirect"
+ },
+ {
+  "id": "b5h1-099",
+  "question": "Is it wise to keep $29,000 in a savings account, or should I invest part of it?",
+  "style": "indirect"
+ },
+ {
+  "id": "b5h1-100",
+  "question": "Am I spending more than I did a year ago?",
+  "style": "compare"
+ },
+ {
+  "id": "b5h1-101",
+  "question": "Compare my groceries spending this year to last summer.",
+  "style": "compare"
+ },
+ {
+  "id": "b5h1-102",
+  "question": "how's my money doing lately, honestly",
+  "style": "chatty"
+ },
+ {
+  "id": "b5h1-103",
+  "question": "Anything unusual in my spending recently that I should know about?",
+  "style": "vague"
+ },
+ {
+  "id": "b5h1-104",
+  "question": "Tell me what I'm spending too much on.",
+  "style": "vague"
+ },
+ {
+  "id": "b5h1-105",
+  "question": "I've been worried about my retirement; could you give me a quick overview of where I stand with the Summit 401(k), the IRA and my cash?",
+  "style": "chatty"
+ },
+ {
+  "id": "b5h1-106",
+  "question": "What changed in my accounts this month?",
+  "style": "vague"
+ },
+ {
+  "id": "b5h1-107",
+  "question": "Whats my biggest expense",
+  "style": "typo"
+ },
+ {
+  "id": "b5h1-108",
+  "question": "Did the Maple Court rent come out of checking on schedule last month?",
+  "style": "dates"
+ },
+ {
+  "id": "b5h1-109",
+  "question": "How much have I spent on health and pharmacy costs this year?",
+  "style": "plain"
+ },
+ {
+  "id": "b5h1-110",
+  "question": "Show me my upcoming payments through the middle of January.",
+  "style": "dates"
+ }
+]

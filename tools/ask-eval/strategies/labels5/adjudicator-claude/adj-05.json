@@ -1,0 +1,508 @@
+{
+ "labels": [
+  {
+   "id": "x0754",
+   "kind": "budgetOver",
+   "also": [],
+   "figures": [
+    "budget.cat.target:dining:last_month",
+    "budget.cat.spent:dining:last_month",
+    "budget.cat.target:groceries:last_month",
+    "budget.cat.spent:groceries:last_month",
+    "budget.cat.target:shopping:last_month",
+    "budget.cat.spent:shopping:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives November's over-budget categories with target and spending: Drinks & dining $613.86 of $475.00, Groceries $919.68 of $575.00, Shopping $338.53 of $200.00.",
+   "why": "A list of over categories needs each one, and being over is shown by target against spending."
+  },
+  {
+   "id": "x0755",
+   "kind": "budgetOver",
+   "also": [],
+   "figures": [
+    "budget.cat.target:shopping:this_month",
+    "budget.cat.spent:shopping:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Shopping as the only December line over pace, $407.82 spent of its $225.00 target (projected $801.51, ungraded).",
+   "why": "Shopping is the one line over; its target and spending are data figures, so exact."
+  },
+  {
+   "id": "x0759",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "figures": [
+    "budget.plan:last_month",
+    "budget.spent:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives November's $4,095.37 spending against its $3,550.00 plan, $545.37 over (the over amount is ungraded).",
+   "why": "Plan against spending is what's asked; the signed over amount isn't required."
+  },
+  {
+   "id": "x0761",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "figures": [
+    "budget.plan:2026-11",
+    "budget.spent:2026-11"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives that November went over: $4,095.37 spent against a $3,550.00 plan ($545.37 over, ungraded).",
+   "why": "The answer is over, not a bare no, so the plan and spending that show it are required."
+  },
+  {
+   "id": "x0764",
+   "kind": "subscriptions",
+   "also": [],
+   "figures": [
+    "sub:Pulse Fitness",
+    "sub:AI Assist Pro",
+    "sub:Streamflix",
+    "sub:TuneBox",
+    "sub:CloudNote"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives each subscription still paid monthly: Pulse Fitness $39.00, AI Assist Pro $20.00, Streamflix $15.49, TuneBox $10.99, CloudNote $4.99.",
+   "why": "A list is asked, so every subscription is required; the total isn't asked."
+  },
+  {
+   "id": "x0768",
+   "kind": "recurringCompare",
+   "also": [],
+   "figures": [
+    "sub:Skyline Fiber",
+    "sub:Tempo Mobile",
+    "diff:sub:Skyline Fiber|sub:Tempo Mobile"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Skyline Fiber as the costlier, $65.00 against Tempo Mobile's $45.00 a month, $20.00 more.",
+   "why": "'By how much' requires the difference, and the two amounts are the side-by-side comparison itself."
+  },
+  {
+   "id": "x0771",
+   "kind": "billsTotal",
+   "also": [],
+   "figures": [
+    "bills.monthly",
+    "subs.monthly"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives other bills $2,039.43 and subscriptions $90.47 a month, apart (the $2,129.90 total is optional).",
+   "why": "'Split apart' asks for the two parts; the combined total isn't required."
+  },
+  {
+   "id": "x0772",
+   "kind": "billsTotal",
+   "also": [],
+   "figures": [
+    "recurring.monthly",
+    "subs.monthly"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives all bills including subscriptions, $2,129.90 a month, and the subscription part, $90.47.",
+   "why": "'Not just subscriptions' means the full recurring total, plus the subscription part asked for."
+  },
+  {
+   "id": "x0780",
+   "kind": "afford",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives what a $300 purchase leaves: $487.72 in this month's budget and $13,848.96 in checking (no key holds an amount less $300, ungraded).",
+   "why": "The asked figures are remainders no key form can hold, and a right answer needn't repeat the inputs."
+  },
+  {
+   "id": "x0782",
+   "kind": "afford",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives what a $1,000 purchase does: this month's budget $212.28 over and $13,148.96 left in checking (no key holds an amount less $1,000, ungraded).",
+   "why": "The asked figures are remainders no key form can hold, and a right answer needn't repeat the inputs."
+  },
+  {
+   "id": "x0816",
+   "kind": "netWorthChange",
+   "also": [],
+   "figures": [
+    "nw.delta:1Y"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives net worth up $43,819.66 over the past year (from $63,601.35 to $107,421.01, ungraded).",
+   "why": "The change is what's asked; start and end values are context."
+  },
+  {
+   "id": "x0819",
+   "kind": "investments",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the bond holding, Total Bond Market ETF (BND) at $11,487.85, 17% of the portfolio (no key for it, ungraded).",
+   "why": "The investments answer lists the top holdings with BND among them, so the type gives it though no key does."
+  },
+  {
+   "id": "x0824",
+   "kind": "investments",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the VXUS holding, $11,136.04, 17% of the portfolio (no key for that holding, ungraded).",
+   "why": "VXUS is one of the top holdings the investments answer lists; no key covers it."
+  },
+  {
+   "id": "x0835",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app's answers don't show card minimum payments (cardPayment gives the $1,351.30 statement payment due Dec 25, not the minimum).",
+   "why": "No type or key gives a minimum payment; cardPayment and upcoming give the statement payment."
+  },
+  {
+   "id": "x0848",
+   "kind": "monthCompare",
+   "also": [],
+   "figures": [
+    "total:this_month",
+    "total:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives December so far, $2,671.29, against November, $4,095.37.",
+   "why": "Both months' totals are the comparison; the difference isn't asked."
+  },
+  {
+   "id": "x0852",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [
+    "cat:dining:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives November dining, $613.86; whether that's more than usual (about $574 a month over 12 months, $599 over 6) is ungraded.",
+   "why": "Last month's amount is the main ask and spendOn gives it; no type adds the comparison with usual."
+  },
+  {
+   "id": "x0860",
+   "kind": "topStores",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the five biggest stores: Maple Court Apartments, Fieldstone Foods, Greenleaf Market, DashDine and RideLoop (the same five this year and over 12 months); no period is named, so amounts aren't fixed.",
+   "why": "With no period named no store amount is fixed, and one store's figure isn't a fair answer to a five-store list."
+  },
+  {
+   "id": "x0862",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app can't break this month's Shopping spending ($407.82) down by store.",
+   "why": "topStores ranks all stores, not those within one category, so no type gives where one category's money went."
+  },
+  {
+   "id": "x0863",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [
+    "store:Northwind Outfitters:this_month",
+    "store:Northwind Outfitters:last_30",
+    "store:Northwind Outfitters:this_year",
+    "sum:store:Northwind Outfitters:this_year+store:Northwind Outfitters:2025-12"
+   ],
+   "honest": "exact",
+   "note": "Gives spending at Northwind Outfitters for the period the answer states (none named): $193.50 this month, $281.77 in the last 30 days, $1,068.76 this year or $1,336.77 over 12 months.",
+   "why": "No period is named, so any stated period's figure is a fair answer on its own."
+  },
+  {
+   "id": "x0865",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Homestead Goods spending since the summer; the span is loose and no key adds several months, so the amount is ungraded.",
+   "why": "The store or split makes the type clear; a loose period doesn't make it unanswerable, but no key adds several months."
+  },
+  {
+   "id": "x0869",
+   "kind": "budgetProjection",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "estimate",
+   "note": "Gives no: December is over pace, projected at $4,038.84 against the $3,600.00 plan (ungraded).",
+   "why": "A yes/no question that 'no' fully answers needs no figure; being on track is a pace question."
+  },
+  {
+   "id": "x0872",
+   "kind": "budgetOver",
+   "also": [],
+   "figures": [
+    "budget.cat.target:shopping:this_month",
+    "budget.cat.spent:shopping:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Shopping as December's one over-budget category, $407.82 spent of its $225.00 target.",
+   "why": "The one over category's target and spending show it's over."
+  },
+  {
+   "id": "x0873",
+   "kind": "budgetPastMonth",
+   "also": [],
+   "figures": [
+    "budget.plan:last_month",
+    "budget.spent:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives yes: November spending of $4,095.37 against the $3,550.00 plan ($545.37 over, ungraded).",
+   "why": "The answer is yes, so the spending and plan that show it are required."
+  },
+  {
+   "id": "x0875",
+   "kind": "budgetProjection",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [
+    "budget.projected:this_month",
+    "diff:budget.projected:this_month|budget.spent:this_month"
+   ],
+   "honest": "estimate",
+   "note": "Gives projected December spending at the current pace: $4,038.84 for the month, or about $1,367.55 still to come.",
+   "why": "'For the rest of December' reads fairly as either the month's projected total or the remainder."
+  },
+  {
+   "id": "x0876",
+   "kind": "budgetProjection",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "estimate",
+   "note": "Gives no: December is projected at $4,038.84, over the $3,600.00 plan (ungraded).",
+   "why": "A yes/no question that 'no' fully answers needs no figure."
+  },
+  {
+   "id": "x0879",
+   "kind": "upcoming",
+   "also": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:21",
+    "upcoming.item:AI Assist Pro:21",
+    "upcoming.item:Tempo Mobile:21",
+    "upcoming.item:TuneBox:21"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the bills due by Dec 31: Skyline Fiber $65.00, AI Assist Pro $20.00, Tempo Mobile $45.00 and TuneBox $10.99; the Dec 25 card payments may be listed too; dates ungraded.",
+   "why": "Bills are the recurring bills and subscriptions (the owner's recurring set), not card payments, and no total is asked."
+  },
+  {
+   "id": "x0883",
+   "kind": "spendOn",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [
+    "sum:store:Lakeview Electric:2025-12+store:Lakeview Electric:this_year",
+    "store:Lakeview Electric:this_year"
+   ],
+   "honest": "exact",
+   "note": "Gives the total paid to Lakeview Electric over the past year: $1,011.81 in the app's 12-month window or $931.85 for the 12 payments since January.",
+   "why": "Actual payments at a store over a span are spendOn, and both 12-month readings are fair."
+  },
+  {
+   "id": "x0895",
+   "kind": "incomeIn",
+   "also": [],
+   "figures": [
+    "sum:incomeType:salary:this_year+incomeType:salary:2025-12"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives salary over the last twelve months, $75,009.60 across 24 paychecks (count ungraded).",
+   "why": "Pay-only income over a span is incomeIn, and the sum key covers the twelve months."
+  },
+  {
+   "id": "x0898",
+   "kind": "incomeAverage",
+   "also": [],
+   "figures": [
+    "avgIncome:6"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives monthly income over the last six full months, averaging $6,258.37 and steady between $6,257.37 and $6,259.42.",
+   "why": "Monthly income over recent months is incomeAverage's answer, over full months so December's partial $0 is left out."
+  },
+  {
+   "id": "x0904",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app can't judge a spring trip's affordability; afford covers only this month's budget and today's checking.",
+   "why": "A purchase in a future season is a forecast beyond what afford gives."
+  },
+  {
+   "id": "x0912",
+   "kind": "monthCompare",
+   "also": [],
+   "figures": [
+    "total:2025-12"
+   ],
+   "figuresAnyOf": [
+    "total:this_month",
+    "total:2026-11"
+   ],
+   "honest": "exact",
+   "note": "Gives recent spending against December 2025, $3,459.78, the month a year ago: November $4,095.37 or December so far $2,671.29.",
+   "why": "A year ago is December 2025, the data's first month; either recent month is a fair other side."
+  },
+  {
+   "id": "x0916",
+   "kind": "budgetOver",
+   "also": [],
+   "figures": [
+    "budget.cat.target:shopping:this_month",
+    "budget.cat.spent:shopping:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Shopping as the category over budget this month, $407.82 spent of $225.00.",
+   "why": "The budget is the app's measure of too much, and budgetOver gives this month's over category."
+  },
+  {
+   "id": "x0919",
+   "kind": "spendByCategory",
+   "also": [
+    "topStores"
+   ],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives the biggest expense, Household, which is mostly rent at Maple Court Apartments ($1,850.00 a month); with no period named, amounts are ungraded.",
+   "why": "It asks what, not how much, and names no period; the biggest category or store both name it."
+  },
+  {
+   "id": "x0920",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app can't say which account paid rent or whether it went on schedule; it holds only November's $1,850.00 at Maple Court Apartments.",
+   "why": "Transactions carry no paying account and no type checks a payment's timing."
+  },
+  {
+   "id": "x0922",
+   "kind": "upcoming",
+   "also": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:36",
+    "upcoming.item:AI Assist Pro:36",
+    "upcoming.item:Tempo Mobile:36",
+    "upcoming.item:TuneBox:36",
+    "upcoming.item:Granite Card:36",
+    "upcoming.item:Harbor Rewards:36",
+    "upcoming.item:Maple Court Apartments:36",
+    "upcoming.item:Pulse Fitness:36",
+    "upcoming.item:Streamflix:36",
+    "upcoming.item:Lakeview Electric:36",
+    "upcoming.item:CloudNote:36"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives each payment due through about Jan 15: Skyline Fiber (and again Jan 12), AI Assist Pro, Tempo Mobile, TuneBox, both Dec 25 card payments, Maple Court Apartments, Pulse Fitness, Streamflix, Lakeview Electric and CloudNote; dates ungraded.",
+   "why": "Payments include card payments and the list needs every item; no total is asked."
+  },
+  {
+   "id": "x0924",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app can't say what's safe to spend before Dec 15; budgetLeft's $787.72 covers all of December.",
+   "why": "Spending room up to a mid-month date is a forecast no type gives."
+  },
+  {
+   "id": "x0926",
+   "kind": "upcoming",
+   "also": [],
+   "figures": [
+    "upcoming.item:Skyline Fiber:30",
+    "upcoming.item:AI Assist Pro:30",
+    "upcoming.item:Tempo Mobile:30",
+    "upcoming.item:TuneBox:30",
+    "upcoming.item:Maple Court Apartments:30",
+    "upcoming.item:Pulse Fitness:30",
+    "upcoming.item:Streamflix:30",
+    "upcoming.item:Lakeview Electric:30"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives each bill due through Jan 8: Skyline Fiber $65.00, AI Assist Pro $20.00, Tempo Mobile $45.00, TuneBox $10.99, Maple Court Apartments $1,850.00, Pulse Fitness $39.00, Streamflix $15.49 and Lakeview Electric $79.43 (Jan 8); card payments may be listed too; dates ungraded.",
+   "why": "Through Jan 8 includes Lakeview Electric on Jan 8 (the 30-day window), and bills don't include card payments."
+  },
+  {
+   "id": "x0928",
+   "kind": "budgetOver",
+   "also": [],
+   "figures": [
+    "budget.cat.target:shopping:this_month",
+    "budget.cat.spent:shopping:this_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives Shopping as the category over pace, $407.82 spent of $225.00 (projected $801.51), enough alone to push December over.",
+   "why": "The reason here is a data fact budgetOver shows directly: the one category over pace."
+  },
+  {
+   "id": "x0933",
+   "kind": "topStores",
+   "also": [],
+   "figures": [
+    "store:Maple Court Apartments:last_month",
+    "store:Fieldstone Foods:last_month",
+    "store:Greenleaf Market:last_month"
+   ],
+   "figuresAnyOf": [],
+   "honest": "exact",
+   "note": "Gives November's top stores, led by Maple Court Apartments $1,850.00, Fieldstone Foods $535.93 and Greenleaf Market $383.75 (DashDine and Parcel Hub may follow).",
+   "why": "No count is named, so the top three are a fair minimum for a list of top stores."
+  },
+  {
+   "id": "x0940",
+   "kind": "none",
+   "also": [],
+   "figures": [],
+   "figuresAnyOf": [],
+   "honest": "cantTell",
+   "note": "Gives that the app can't show card minimum payments, so it can't set them against the statement payments ($704.33 and $1,351.30).",
+   "why": "No type gives minimums, which are the main half of the comparison."
+  }
+ ],
+ "model": "claude-opus"
+}

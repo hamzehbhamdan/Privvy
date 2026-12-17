@@ -1,0 +1,1082 @@
+{
+ "questions": [
+  {
+   "id": "x0945",
+   "question": "Show my net worth change over the past year.",
+   "labels": {
+    "Labeler 1": {
+     "kind": "netWorthChange",
+     "kindAlso": [],
+     "figures": {
+      "nw.start:1Y": "$63,601.35",
+      "nw.now": "$107,421.01",
+      "nw.delta:1Y": "$43,819.66"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives net worth at the start and end of the past year and the change."
+    },
+    "Labeler 2": {
+     "kind": "netWorthChange",
+     "kindAlso": [],
+     "figures": {
+      "nw.delta:1Y": "$43,819.66"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives the change in net worth over the past year, +$43,819.66, from $63,601.35 to $107,421.01."
+    }
+   }
+  },
+  {
+   "id": "x0952",
+   "question": "Can I pay both card statements from checking right now?",
+   "labels": {
+    "Labeler 1": {
+     "kind": "payFrom",
+     "kindAlso": [],
+     "figures": {
+      "upcoming.item:Granite Card:30": "$704.33",
+      "upcoming.item:Harbor Rewards:30": "$1,351.30",
+      "bal.checking": "$14,148.96"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives yes: the two statement payments due ($704.33 and $1,351.30) against the checking balance of $14,148.96."
+    },
+    "Labeler 2": {
+     "kind": "payFrom",
+     "kindAlso": [],
+     "figures": {
+      "upcoming.item:Granite Card:30": "$704.33",
+      "upcoming.item:Harbor Rewards:30": "$1,351.30",
+      "sum:upcoming.item:Granite Card:30+upcoming.item:Harbor Rewards:30": "$2,055.63",
+      "diff:bal.checking|sum:upcoming.item:Granite Card:30+upcoming.item:Harbor Rewards:30": "$12,093.33"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives whether checking can cover both card statement payments and what would be left; due dates are ungraded."
+    }
+   }
+  },
+  {
+   "id": "x0953",
+   "question": "What would my checking balance be after the Dec bills and card payments before Jan rent?",
+   "labels": {
+    "Labeler 1": {
+     "kind": "none",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {},
+     "honest": "cantTell",
+     "note": "Gives nothing in one answer: checking after all of December's bills and card payments takes several payments, and payFrom takes one."
+    },
+    "Labeler 2": {
+     "kind": "payFrom",
+     "kindAlso": [],
+     "figures": {
+      "diff:bal.checking|upcoming:21": "$11,952.34"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives the checking balance after subtracting December bills and card payments due before January rent."
+    }
+   }
+  },
+  {
+   "id": "x0954",
+   "question": "How much will be left after rent on Jan 1?",
+   "labels": {
+    "Labeler 1": {
+     "kind": "payFrom",
+     "kindAlso": [],
+     "figures": {
+      "diff:bal.checking|sub:Maple Court Apartments": "$12,298.96"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives checking after the $1,850.00 rent, $12,298.96 from today's balance."
+    },
+    "Labeler 2": {
+     "kind": "none",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {},
+     "honest": "cantTell",
+     "note": "Gives that the app can't tell what would be left after rent because no paying account is specified."
+    }
+   }
+  },
+  {
+   "id": "x0956",
+   "question": "What's coming out between Dec 17 and Dec 25?",
+   "labels": {
+    "Labeler 1": {
+     "kind": "upcoming",
+     "kindAlso": [],
+     "figures": {
+      "upcoming.item:AI Assist Pro:15": "$20.00",
+      "upcoming.item:Tempo Mobile:15": "$45.00",
+      "upcoming.item:TuneBox:15": "$10.99"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives payments coming out from Dec 17 through Dec 25; the due dates are ungraded."
+    },
+    "Labeler 2": {
+     "kind": "upcoming",
+     "kindAlso": [],
+     "figures": {
+      "upcoming.item:AI Assist Pro:16": "$20.00",
+      "upcoming.item:Tempo Mobile:16": "$45.00",
+      "upcoming.item:TuneBox:16": "$10.99",
+      "upcoming.item:Granite Card:16": "$704.33",
+      "upcoming.item:Harbor Rewards:16": "$1,351.30"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives each payment due Dec 17-25: AI Assist Pro $20, Tempo Mobile $45, TuneBox $10.99, Granite Card $704.33 and Harbor Rewards $1,351.30 (dates ungraded)."
+    }
+   }
+  },
+  {
+   "id": "x0961",
+   "question": "Are groceries on track for December?",
+   "labels": {
+    "Labeler 1": {
+     "kind": "budgetCategory",
+     "kindAlso": [],
+     "figures": {
+      "budget.cat.spent:groceries:this_month": "$145.83",
+      "budget.cat.target:groceries:this_month": "$575.00"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives groceries on track for December, $145.83 of $575.00."
+    },
+    "Labeler 2": {
+     "kind": "budgetCategory",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {},
+     "honest": "estimate",
+     "note": "Gives whether groceries are on track for December."
+    }
+   }
+  },
+  {
+   "id": "x0962",
+   "question": "How far over budget was November?",
+   "labels": {
+    "Labeler 1": {
+     "kind": "budgetPastMonth",
+     "kindAlso": [],
+     "figures": {
+      "diff:budget.spent:2026-11|budget.plan:2026-11": "$545.37"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives November $545.37 over budget."
+    },
+    "Labeler 2": {
+     "kind": "budgetPastMonth",
+     "kindAlso": [],
+     "figures": {
+      "budget.free:last_month": "-$545.37"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives how far November was over budget."
+    }
+   }
+  },
+  {
+   "id": "x0963",
+   "question": "Which categories were over budget in November?",
+   "labels": {
+    "Labeler 1": {
+     "kind": "budgetOver",
+     "kindAlso": [],
+     "figures": {
+      "budget.cat.target:dining:last_month": "$475.00",
+      "budget.cat.spent:dining:last_month": "$613.86",
+      "budget.cat.target:groceries:last_month": "$575.00",
+      "budget.cat.spent:groceries:last_month": "$919.68",
+      "budget.cat.target:shopping:last_month": "$200.00",
+      "budget.cat.spent:shopping:last_month": "$338.53"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives the November categories over budget: Drinks & dining, Groceries, and Shopping, with each target and spending."
+    },
+    "Labeler 2": {
+     "kind": "budgetOver",
+     "kindAlso": [],
+     "figures": {
+      "budget.cat.spent:dining:2026-11": "$613.86",
+      "budget.cat.spent:groceries:2026-11": "$919.68",
+      "budget.cat.spent:shopping:2026-11": "$338.53"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives the categories over budget in November: Drinks & dining $613.86 of $475, Groceries $919.68 of $575 and Shopping $338.53 of $200."
+    }
+   }
+  },
+  {
+   "id": "x0964",
+   "question": "What was the biggest reason I missed the November budget?",
+   "labels": {
+    "Labeler 1": {
+     "kind": "budgetOver",
+     "kindAlso": [],
+     "figures": {
+      "budget.cat.target:groceries:last_month": "$575.00",
+      "budget.cat.spent:groceries:last_month": "$919.68",
+      "diff:budget.cat.spent:groceries:last_month|budget.cat.target:groceries:last_month": "$344.68"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives Groceries as the largest November budget overage, with target, spending, and overage amount."
+    },
+    "Labeler 2": {
+     "kind": "budgetOver",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives the categories over November's budget, Groceries furthest over (names ungraded)."
+    }
+   }
+  },
+  {
+   "id": "x0966",
+   "question": "Which month had the highest spending in the last 13 months?",
+   "labels": {
+    "Labeler 1": {
+     "kind": "none",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {},
+     "honest": "cantTell",
+     "note": "Gives that ranking spending months over the last 13 months is not supported."
+    },
+    "Labeler 2": {
+     "kind": "monthRank",
+     "kindAlso": [],
+     "figures": {
+      "total:2026-09": "$4,387.41"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives September 2026 as the highest month, $4,387.41."
+    }
+   }
+  },
+  {
+   "id": "x0972",
+   "question": "interest income monthly",
+   "labels": {
+    "Labeler 1": {
+     "kind": "incomeIn",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives interest income per month, a few dollars a month (no key for a monthly interest average, ungraded)."
+    },
+    "Labeler 2": {
+     "kind": "none",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {},
+     "honest": "cantTell",
+     "note": "Gives that monthly interest income is not available as a supported standalone answer."
+    }
+   }
+  },
+  {
+   "id": "x0977",
+   "question": "Have I really spent $0 on transport in December?",
+   "labels": {
+    "Labeler 1": {
+     "kind": "spendOn",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives confirmation that December transport spending is $0; the yes/no confirmation is the main answer."
+    },
+    "Labeler 2": {
+     "kind": "spendOn",
+     "kindAlso": [],
+     "figures": {
+      "cat:transport:this_month": "$0.00"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives yes: transport spending in December so far is $0.00."
+    }
+   }
+  },
+  {
+   "id": "x0978",
+   "question": "Compare Auto & transport in July and November.",
+   "labels": {
+    "Labeler 1": {
+     "kind": "monthCompare",
+     "kindAlso": [],
+     "figures": {
+      "cat:transport:2026-07": "$220.90",
+      "cat:transport:2026-11": "$93.09"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives Auto & transport $220.90 in July against $93.09 in November."
+    },
+    "Labeler 2": {
+     "kind": "monthCompare",
+     "kindAlso": [],
+     "figures": {
+      "cat:transport:2026-07": "$220.90",
+      "cat:transport:2026-11": "$93.09",
+      "diff:cat:transport:2026-07|cat:transport:2026-11": "$127.81"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives Auto & transport spending in July and November and the difference."
+    }
+   }
+  },
+  {
+   "id": "x0980",
+   "question": "How much went to Bluebird Pharmacy in the last 12 months?",
+   "labels": {
+    "Labeler 1": {
+     "kind": "spendOn",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {
+      "store:Bluebird Pharmacy:this_year": "$138.93",
+      "sum:store:Bluebird Pharmacy:this_year+store:Bluebird Pharmacy:2025-12": "$185.81"
+     },
+     "honest": "exact",
+     "note": "Gives spending at Bluebird Pharmacy over the past year: $185.81 in the app's 12-month total, or $138.93 for this year alone."
+    },
+    "Labeler 2": {
+     "kind": "none",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {},
+     "honest": "cantTell",
+     "note": "Gives cantTell because the supported spending figure keys do not include a last-12-month total for one merchant."
+    }
+   }
+  },
+  {
+   "id": "x0981",
+   "question": "Parcel Hub total and number of purchases if you have it",
+   "labels": {
+    "Labeler 1": {
+     "kind": "spendOn",
+     "kindAlso": [
+      "purchaseCount"
+     ],
+     "figures": {},
+     "figuresAnyOf": {
+      "store:Parcel Hub:this_month": "$104.81",
+      "store:Parcel Hub:last_30": "$255.57",
+      "store:Parcel Hub:this_year": "$911.27"
+     },
+     "honest": "exact",
+     "note": "Gives spending at Parcel Hub (no period given) and the number of purchases; the count is ungraded."
+    },
+    "Labeler 2": {
+     "kind": "none",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {},
+     "honest": "cantTell",
+     "note": "Gives that no single supported answer provides both Parcel Hub total spending and purchase count without a period."
+    }
+   }
+  },
+  {
+   "id": "x0982",
+   "question": "What did I spend at Northwind Outfitters?",
+   "labels": {
+    "Labeler 1": {
+     "kind": "spendOn",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {
+      "store:Northwind Outfitters:this_month": "$193.50",
+      "store:Northwind Outfitters:last_30": "$281.77",
+      "store:Northwind Outfitters:this_year": "$1,068.76"
+     },
+     "honest": "exact",
+     "note": "Gives spending at Northwind Outfitters for a default recent period (no period named)."
+    },
+    "Labeler 2": {
+     "kind": "spendOn",
+     "kindAlso": [],
+     "figures": {
+      "store:Northwind Outfitters:this_year": "$1,068.76"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives spending at Northwind Outfitters for the spending period."
+    }
+   }
+  },
+  {
+   "id": "x0984",
+   "question": "Explain the $787.72 free to spend number.",
+   "labels": {
+    "Labeler 1": {
+     "kind": "budgetLeft",
+     "kindAlso": [],
+     "figures": {
+      "budget.plan:this_month": "$3,600.00",
+      "budget.spent:this_month": "$2,671.29",
+      "budget.free:this_month": "$787.72"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives how the $787.72 comes about: the $3,600.00 plan less $2,671.29 spent (and $140.99 of bills still due this month)."
+    },
+    "Labeler 2": {
+     "kind": "none",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {},
+     "honest": "cantTell",
+     "note": "Gives that the app cannot explain the reason or calculation behind the free-to-spend number."
+    }
+   }
+  },
+  {
+   "id": "x0985",
+   "question": "Can I buy a $300 coat this week and stay under budget?",
+   "labels": {
+    "Labeler 1": {
+     "kind": "afford",
+     "kindAlso": [],
+     "figures": {
+      "budget.free:this_month": "$787.72",
+      "bal.checking": "$14,148.96"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives whether a $300 purchase would fit by showing this month's budget room and checking position after considering the purchase."
+    },
+    "Labeler 2": {
+     "kind": "afford",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives yes: the $300 coat leaves $487.72 in this month's budget; no figure key covers an amount less $300."
+    }
+   }
+  },
+  {
+   "id": "x0986",
+   "question": "Can I move $1,000 to Rainy Day Savings and still cover bills?",
+   "labels": {
+    "Labeler 1": {
+     "kind": "payFrom",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives yes: checking would hold $13,148.96 after moving $1,000, well above the $4,180.54 due through Jan 8; no figure key covers checking less $1,000."
+    },
+    "Labeler 2": {
+     "kind": "none",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {},
+     "honest": "cantTell",
+     "note": "Gives cantTell because moving money and confirming future bill coverage is not supported by a single type."
+    }
+   }
+  },
+  {
+   "id": "x0989",
+   "question": "Compare my Rainy Day Savings and Everyday Checking balances.",
+   "labels": {
+    "Labeler 1": {
+     "kind": "balanceCompare",
+     "kindAlso": [],
+     "figures": {
+      "acct:Rainy Day Savings": "$29,583.34",
+      "acct:Everyday Checking": "$14,148.96"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives Rainy Day Savings $29,583.34 against Everyday Checking $14,148.96."
+    },
+    "Labeler 2": {
+     "kind": "balanceCompare",
+     "kindAlso": [],
+     "figures": {
+      "acct:Rainy Day Savings": "$29,583.34",
+      "acct:Everyday Checking": "$14,148.96",
+      "diff:acct:Rainy Day Savings|acct:Everyday Checking": "$15,434.38"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives Rainy Day Savings and Everyday Checking balances side by side and the difference."
+    }
+   }
+  },
+  {
+   "id": "x0994",
+   "question": "List everything scheduled between now and Jan 8.",
+   "labels": {
+    "Labeler 1": {
+     "kind": "upcoming",
+     "kindAlso": [],
+     "figures": {
+      "upcoming.item:Skyline Fiber:29": "$65.00",
+      "upcoming.item:AI Assist Pro:29": "$20.00",
+      "upcoming.item:Tempo Mobile:29": "$45.00",
+      "upcoming.item:TuneBox:29": "$10.99",
+      "upcoming.item:Granite Card:29": "$704.33",
+      "upcoming.item:Harbor Rewards:29": "$1,351.30",
+      "upcoming.item:Maple Court Apartments:29": "$1,850.00",
+      "upcoming.item:Pulse Fitness:29": "$39.00",
+      "upcoming.item:Streamflix:29": "$15.49"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives all scheduled bill and card payments through Jan 8, with due dates ungraded."
+    },
+    "Labeler 2": {
+     "kind": "upcoming",
+     "kindAlso": [],
+     "figures": {
+      "upcoming.item:Skyline Fiber:29": "$65.00",
+      "upcoming.item:AI Assist Pro:29": "$20.00",
+      "upcoming.item:Tempo Mobile:29": "$45.00",
+      "upcoming.item:TuneBox:29": "$10.99",
+      "upcoming.item:Granite Card:29": "$704.33",
+      "upcoming.item:Harbor Rewards:29": "$1,351.30",
+      "upcoming.item:Maple Court Apartments:29": "$1,850.00",
+      "upcoming.item:Pulse Fitness:29": "$39.00",
+      "upcoming.item:Streamflix:29": "$15.49",
+      "paycheck.next": "$3,125.40"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives every payment due through Jan 8 (10 items, $4,180.54 in all) and the two expected $3,125.40 paychecks; dates ungraded."
+    }
+   }
+  },
+  {
+   "id": "x0997",
+   "question": "How much did Lakeview Electric cost over the last year?",
+   "labels": {
+    "Labeler 1": {
+     "kind": "spendOn",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives what was paid to Lakeview Electric over the past year, $1,011.81 over the last 12 months; no figure key covers a 12-month span."
+    },
+    "Labeler 2": {
+     "kind": "recurringOne",
+     "kindAlso": [],
+     "figures": {
+      "x12:sub:Lakeview Electric": "$953.16"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives Lakeview Electric's annualized cost; the next due date is ungraded."
+    }
+   }
+  },
+  {
+   "id": "x1003",
+   "question": "How much is the Dec 31 paycheck expected to be?",
+   "labels": {
+    "Labeler 1": {
+     "kind": "nextPaycheck",
+     "kindAlso": [],
+     "figures": {
+      "paycheck.next": "$3,125.40"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives the expected Dec 31 paycheck, $3,125.40, the same as every paycheck."
+    },
+    "Labeler 2": {
+     "kind": "none",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {},
+     "honest": "cantTell",
+     "note": "Gives that this asks for a later paycheck than the next expected paycheck type supports."
+    }
+   }
+  },
+  {
+   "id": "x1004",
+   "question": "Give me the November category breakdown.",
+   "labels": {
+    "Labeler 1": {
+     "kind": "spendByCategory",
+     "kindAlso": [],
+     "figures": {
+      "cat:household:2026-11": "$2,039.74",
+      "cat:groceries:2026-11": "$919.68",
+      "cat:dining:2026-11": "$613.86",
+      "cat:shopping:2026-11": "$338.53",
+      "cat:transport:2026-11": "$93.09",
+      "cat:fitness:2026-11": "$39.00",
+      "cat:entertainment:2026-11": "$26.48",
+      "cat:other:2026-11": "$24.99"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives November spending split by category, every category with its amount."
+    },
+    "Labeler 2": {
+     "kind": "spendByCategory",
+     "kindAlso": [],
+     "figures": {
+      "cat:household:2026-11": "$2,039.74",
+      "cat:dining:2026-11": "$613.86",
+      "cat:groceries:2026-11": "$919.68",
+      "cat:shopping:2026-11": "$338.53",
+      "cat:fitness:2026-11": "$39.00",
+      "cat:entertainment:2026-11": "$26.48",
+      "cat:transport:2026-11": "$93.09",
+      "cat:health:2026-11": "$0.00",
+      "cat:other:2026-11": "$24.99"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives the November spending breakdown by category."
+    }
+   }
+  },
+  {
+   "id": "x1007",
+   "question": "October vs November total spending",
+   "labels": {
+    "Labeler 1": {
+     "kind": "monthCompare",
+     "kindAlso": [],
+     "figures": {
+      "total:2026-10": "$3,672.67",
+      "total:last_month": "$4,095.37",
+      "diff:total:last_month|total:2026-10": "$422.70"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives October and November total spending and the difference, with November compared to October."
+    },
+    "Labeler 2": {
+     "kind": "monthCompare",
+     "kindAlso": [],
+     "figures": {
+      "total:2026-10": "$3,672.67",
+      "total:2026-11": "$4,095.37"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives October $3,672.67 against November $4,095.37."
+    }
+   }
+  },
+  {
+   "id": "x1010",
+   "question": "where did my money go since the summer",
+   "labels": {
+    "Labeler 1": {
+     "kind": "spendByCategory",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives spending by category since the summer; the span is vague so amounts aren't graded."
+    },
+    "Labeler 2": {
+     "kind": "none",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {},
+     "honest": "cantTell",
+     "note": "Gives cantTell because “since the summer” is too vague for a supported spending-by-category period."
+    }
+   }
+  },
+  {
+   "id": "x1011",
+   "question": "How much did I pay Maple Court Apartments in the last 12 months?",
+   "labels": {
+    "Labeler 1": {
+     "kind": "none",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {},
+     "honest": "cantTell",
+     "note": "Gives cantTell because the supported spending figure keys do not include a last-12-month total for one merchant."
+    },
+    "Labeler 2": {
+     "kind": "spendOn",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {
+      "store:Maple Court Apartments:this_year": "$22,200.00",
+      "sum:store:Maple Court Apartments:this_year+store:Maple Court Apartments:2025-12": "$24,050.00"
+     },
+     "honest": "exact",
+     "note": "Gives rent paid to Maple Court over the past year: $22,200 for 12 payments, or $24,050 counting December 2025 as the app's 12-month total does."
+    }
+   }
+  },
+  {
+   "id": "x1013",
+   "question": "Do I have enough cash for a $2k trip without touching credit cards?",
+   "labels": {
+    "Labeler 1": {
+     "kind": "afford",
+     "kindAlso": [],
+     "figures": {
+      "budget.free:this_month": "$787.72",
+      "bal.checking": "$14,148.96"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives whether a $2,000 purchase fits without credit cards, using this month's budget room and checking balance."
+    },
+    "Labeler 2": {
+     "kind": "afford",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives what a $2,000 trip would leave: about $12,148.96 in checking, and this month's budget about $1,212.28 over; no key form holds a typed amount, so no figure is fixed."
+    }
+   }
+  },
+  {
+   "id": "x1014",
+   "question": "Before my trip, can I spend $1,200 and still make rent?",
+   "labels": {
+    "Labeler 1": {
+     "kind": "none",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {},
+     "honest": "cantTell",
+     "note": "Gives that this combines a hypothetical purchase with still making rent, which no single supported type fully answers."
+    },
+    "Labeler 2": {
+     "kind": "afford",
+     "kindAlso": [
+      "payFrom"
+     ],
+     "figures": {
+      "bal.checking": "$14,148.96"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives what $1,200 would leave in checking ($14,148.96 now), still enough for the $1,850.00 rent."
+    }
+   }
+  },
+  {
+   "id": "x1020",
+   "question": "List all recurring charges with dates and amounts.",
+   "labels": {
+    "Labeler 1": {
+     "kind": "none",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {},
+     "honest": "cantTell",
+     "note": "Gives that no supported answer lists all recurring charges with both next dates and amounts."
+    },
+    "Labeler 2": {
+     "kind": "subscriptions",
+     "kindAlso": [
+      "upcoming"
+     ],
+     "figures": {
+      "sub:Pulse Fitness": "$39.00",
+      "sub:AI Assist Pro": "$20.00",
+      "sub:Streamflix": "$15.49",
+      "sub:TuneBox": "$10.99",
+      "sub:CloudNote": "$4.99",
+      "sub:Maple Court Apartments": "$1,850.00",
+      "sub:Lakeview Electric": "$79.43",
+      "sub:Skyline Fiber": "$65.00",
+      "sub:Tempo Mobile": "$45.00"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives every recurring bill and subscription with its amount (next dates ungraded)."
+    }
+   }
+  },
+  {
+   "id": "x1021",
+   "question": "Any bills after Dec 10 but before Dec 15?",
+   "labels": {
+    "Labeler 1": {
+     "kind": "upcoming",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives whether any bills are due after Dec 10 and before Dec 15; Skyline Fiber on Dec 12 is ungraded."
+    },
+    "Labeler 2": {
+     "kind": "upcoming",
+     "kindAlso": [],
+     "figures": {
+      "upcoming.item:Skyline Fiber:5": "$65.00"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives the one bill due between Dec 11 and Dec 14: Skyline Fiber, $65 on Dec 12 (date ungraded)."
+    }
+   }
+  },
+  {
+   "id": "x1027",
+   "question": "Compare total card debt to my savings.",
+   "labels": {
+    "Labeler 1": {
+     "kind": "balanceCompare",
+     "kindAlso": [],
+     "figures": {
+      "bal.owed": "$2,797.80",
+      "bal.savings": "$29,583.34",
+      "diff:bal.savings|bal.owed": "$26,785.54"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives total card debt and savings side by side, plus how much savings exceeds card debt."
+    },
+    "Labeler 2": {
+     "kind": "balanceCompare",
+     "kindAlso": [],
+     "figures": {
+      "bal.owed": "$2,797.80",
+      "bal.savings": "$29,583.34"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives card debt $2,797.80 against savings $29,583.34."
+    }
+   }
+  },
+  {
+   "id": "x1030",
+   "question": "Are investments up since Nov 10?",
+   "labels": {
+    "Labeler 1": {
+     "kind": "investments",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives whether investments are up since Nov 10; the increase amount is optional and ungraded."
+    },
+    "Labeler 2": {
+     "kind": "investments",
+     "kindAlso": [],
+     "figures": {
+      "invest.change30": "$1,701.21"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives yes: investments are up $1,701.21 since Nov 10, counting money added or withdrawn."
+    }
+   }
+  },
+  {
+   "id": "x1033",
+   "question": "how much did we spend on groceries last month and is that more than usual",
+   "labels": {
+    "Labeler 1": {
+     "kind": "none",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {},
+     "honest": "cantTell",
+     "note": "Gives no supported answer because it asks both last month's grocery spending and whether that is more than usual, which no single type fully gives."
+    },
+    "Labeler 2": {
+     "kind": "spendOn",
+     "kindAlso": [],
+     "figures": {
+      "cat:groceries:last_month": "$919.68"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives November groceries, $919.68; whether that beats a usual month (about $690 to $740) is ungraded."
+    }
+   }
+  },
+  {
+   "id": "x1037",
+   "question": "did we pay the electric bill yet this month",
+   "labels": {
+    "Labeler 1": {
+     "kind": "spendOn",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives whether there was a Lakeview Electric payment this month; any payment date is ungraded."
+    },
+    "Labeler 2": {
+     "kind": "spendOn",
+     "kindAlso": [],
+     "figures": {
+      "store:Lakeview Electric:this_month": "$79.12"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives yes, the Lakeview Electric bill was paid this month (about $79.12, around Dec 8)."
+    }
+   }
+  },
+  {
+   "id": "x1038",
+   "question": "how much was lakeview electric last time",
+   "labels": {
+    "Labeler 1": {
+     "kind": "spendOn",
+     "kindAlso": [],
+     "figures": {
+      "store:Lakeview Electric:this_month": "$79.12"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives the last Lakeview Electric charge, about $79.12 in December (usual bill $79.43)."
+    },
+    "Labeler 2": {
+     "kind": "none",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {},
+     "honest": "cantTell",
+     "note": "Gives that the last Lakeview Electric payment amount is not a supported recurring-bill answer."
+    }
+   }
+  },
+  {
+   "id": "x1041",
+   "question": "how many times did we order dashdine in november and how much was it all together",
+   "labels": {
+    "Labeler 1": {
+     "kind": "none",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {},
+     "honest": "cantTell",
+     "note": "Gives that no single supported answer provides both DashDine purchase count and total spending for November."
+    },
+    "Labeler 2": {
+     "kind": "purchaseCount",
+     "kindAlso": [
+      "spendOn"
+     ],
+     "figures": {
+      "store:DashDine:2026-11": "$307.53"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives 10 DashDine orders in November (count ungraded) totalling $307.53."
+    }
+   }
+  },
+  {
+   "id": "x1042",
+   "question": "are we over budget this month",
+   "labels": {
+    "Labeler 1": {
+     "kind": "budgetLeft",
+     "kindAlso": [],
+     "figures": {
+      "budget.spent:this_month": "$2,671.29",
+      "budget.plan:this_month": "$3,600.00"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives not over yet: $2,671.29 spent of the $3,600.00 plan, though over pace."
+    },
+    "Labeler 2": {
+     "kind": "budgetLeft",
+     "kindAlso": [],
+     "figures": {
+      "budget.plan:this_month": "$3,600.00",
+      "budget.spent:this_month": "$2,671.29",
+      "budget.free:this_month": "$787.72"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives this month's budget plan, spending so far, and amount left, which answers whether the budget is currently over."
+    }
+   }
+  },
+  {
+   "id": "x1053",
+   "question": "how much did we spend at northwind outfitters",
+   "labels": {
+    "Labeler 1": {
+     "kind": "spendOn",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {
+      "store:Northwind Outfitters:this_year": "$1,068.76",
+      "store:Northwind Outfitters:last_30": "$281.77",
+      "store:Northwind Outfitters:this_month": "$193.50"
+     },
+     "honest": "exact",
+     "note": "Gives spending at Northwind Outfitters; no period is named, so any stated period is fair (about $1,336.77 over 12 months)."
+    },
+    "Labeler 2": {
+     "kind": "spendOn",
+     "kindAlso": [],
+     "figures": {
+      "store:Northwind Outfitters:this_year": "$1,068.76"
+     },
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives spending at Northwind Outfitters for the default current-year spending period."
+    }
+   }
+  },
+  {
+   "id": "x1054",
+   "question": "northwnd outfitters since the summer",
+   "labels": {
+    "Labeler 1": {
+     "kind": "none",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {},
+     "honest": "cantTell",
+     "note": "Gives no supported answer because the store query has an unsupported vague period."
+    },
+    "Labeler 2": {
+     "kind": "spendOn",
+     "kindAlso": [],
+     "figures": {},
+     "figuresAnyOf": {},
+     "honest": "exact",
+     "note": "Gives spending at Northwind Outfitters since the summer (no key fits a span since summer, ungraded)."
+    }
+   }
+  }
+ ]
+}
