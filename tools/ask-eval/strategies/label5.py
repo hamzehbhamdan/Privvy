@@ -28,6 +28,10 @@ limit after GPT-5.5 had labelled 14 of the 16 batches. Batches 15-16 (54 questio
 Opus labeler in GPT's place (its files sit in `openai/` and say so in `model`), and GPT's adjudicator is replaced by a
 second, independent Claude Opus adjudicator (`adjudicator/`, `model` says so). The rest of the rule is unchanged. If
 the key's limit is raised, GPT can label batches 15-16 and adjudicate again as a check.
+
+Set 7 (ASK_SET=7: dev6, readable, and blind7, sealed; Dec 16 late night), fixed before any of it was written: GPT's key
+is at its limit, so two independent Claude Opus labelers label every question (the second's files sit in `openai/` and
+say so in `model`) and two independent Claude Opus adjudicators settle disputes, as for blind6's last batches.
 """
 import collections
 import json
@@ -63,6 +67,8 @@ LABELERS = ALL_LABELERS
 SETS = {'dev5': ['d5g1', 'd5g2', 'd5h1', 'd5h2'], 'blind5': ['b5g1', 'b5g2', 'b5g3', 'b5h1', 'b5h2', 'b5h3']}
 if SET == '6':
     SETS = {'blind6': ['b6g1', 'b6g2', 'b6g3', 'b6h1', 'b6h2', 'b6h3']}
+if SET == '7':
+    SETS = {'dev6': ['d6h1', 'd6h2', 'd6h3', 'd6h4', 'd6h5', 'd6h6'], 'blind7': ['b7h1', 'b7h2', 'b7h3', 'b7h4']}
 PRICE = {'openai': (5.0, 30.0), 'gemini': (2.0, 12.0)}  # $ per million tokens in, out
 
 
@@ -112,7 +118,9 @@ one entry for every question, with the ids exactly as given."""
 
 def prep(scratch):
     base = os.path.join(scratch, f'set{SET}')
-    src = os.path.join(base, next(w for ws in SETS.values() for w in ws if w[2] == 'g'))  # a type-balanced writer's folder holds every reference file
+    g = [w for ws in SETS.values() for w in ws if w[2] == 'g']
+    # A type-balanced writer's folder holds every reference file; set 7 has none, so it borrows blind6's (the same files).
+    src = os.path.join(base, g[0]) if g else os.path.join(scratch, 'set6', 'b6g1')
     items, idmap, n = [], {}, 0
     for st, writers in SETS.items():
         for w in writers:

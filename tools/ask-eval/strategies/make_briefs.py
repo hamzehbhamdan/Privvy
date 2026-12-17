@@ -56,9 +56,36 @@ WRITERS6 = {
     'b6h3': ('blind6', 'h', 'openai', 0, 110,
              '35, just moved cities and is still learning what the app can do; asks what it can tell, mixes in questions it cannot answer, and names stores and bills loosely or slightly wrong.'),
 }
+# Set 7 (Dec 16, late night, after blind6 showed personas are the gap): dev6, a readable dev set of six varied
+# personas, and blind7, a sealed check by four other personas. All written by Claude helpers (GPT's key is at its
+# spend limit). Picked by `ASK_SET=7`.
+WRITERS7 = {
+    'd6h1': ('dev6', 'h', 'claude', 0, 80,
+             '19, a college student with a first account of their own; short lowercase texts, slang and shorthand; asks basic things and sometimes things no money app can answer.'),
+    'd6h2': ('dev6', 'h', 'claude', 0, 80,
+             '42, a freelancer whose income comes in unevenly; asks what came in and when, whether the bills are covered, cash flow and spending by month; mixes in business words.'),
+    'd6h3': ('dev6', 'h', 'claude', 0, 80,
+             '55, anxious about money; long worried questions with background and reassurance-seeking, several sentences, sometimes asks the same thing two ways in one message.'),
+    'd6h4': ('dev6', 'h', 'claude', 0, 80,
+             '33, dictates to a voice assistant: no punctuation, numbers and dates spoken in words, filler words, and the odd store or bill name misheard.'),
+    'd6h5': ('dev6', 'h', 'claude', 0, 80,
+             '47, a careful planner; forward-looking questions (what is due, budget pace, how long savings last), month-to-month comparisons, wants exact figures and exact periods.'),
+    'd6h6': ('dev6', 'h', 'claude', 0, 80,
+             '28, English is a second language; simple words, literal phrasing from another language, mixed tenses, articles dropped or added.'),
+    'b7h1': ('blind7', 'h', 'claude', 0, 80,
+             '72, retired; polite and formal, writes like a letter; asks about the bills, savings, the investment accounts and what is coming up.'),
+    'b7h2': ('blind7', 'h', 'claude', 0, 80,
+             '24, does gig work; terse phone typing with typos and abbreviations; asks about rides, food delivery, what is left this month and whether rent is covered.'),
+    'b7h3': ('blind7', 'h', 'claude', 0, 80,
+             '38, a busy parent of three; often asks two things at once; family costs, groceries, kids things, subscriptions, how this month compares.'),
+    'b7h4': ('blind7', 'h', 'claude', 0, 80,
+             '45, runs a small business on the side from this personal account; money in and out, big purchases, card balances, comparisons with last month; uses accounting words loosely.'),
+}
 SET = os.environ.get('ASK_SET', '5')
 if SET == '6':
     WRITERS = WRITERS6
+if SET == '7':
+    WRITERS = WRITERS7
 
 
 def brief(wid):
