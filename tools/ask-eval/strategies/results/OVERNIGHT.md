@@ -82,3 +82,20 @@ What blind6 says:
   a detail misread 7, wrong type 6, unsupported answered 4. Mixing models moves none of the first two, which are most
   of the gap: what's left is the classifier's recall on natural phrasing and the reading code, measured on a dev set
   whose personas are as varied as real people's (dev5's two personas lose only 5 this way).
+
+## Model variants trained tonight (dev5 leak-free settled, after blind6; information for the next round)
+
+All on v8's templates, 6 questions each unless noted, Create ML, Apple frameworks only:
+
+| Part | First type agrees | cutoff 0.80: shown / right / wrong | layered 0.6/0.7 + gate |
+|---|---|---|---|
+| BERT transfer (words, placeholders) | 86.3% | 91.2% / 92.0% / 20 | 89.7% / 94.6% / 13 |
+| dynamic embedding | 82.6% | 91.6% / 89.1% / 28 | 89.3% / 92.6% / 18 |
+| static embedding | 82.6% | 87.4% / 90.0% / 24 | 86.6% / 94.0% / 14 |
+| letter pieces, 6 a template | 90.4% | 93.5% / 95.2% / 12 | 92.3% / 96.7% / 8 |
+| v8 + BERT part (four parts) | 91.3% | 91.2% / 96.3% / 9 | 92.3% / 96.3% / 9 |
+| v8 + dynamic part | 89.2% | 92.3% / 93.7% / 16 | 90.4% / 95.9% / 10 |
+
+v8 with the BERT part added is the best no-Apple rule seen on dev (9 wrong at 0.80, against v8's 12), but that's
+within dev's noise; it's carried into the dev6 comparison, not decided here. (The 48-a-template runs were stopped: the
+generator's "skipped template" check is quadratic and would have taken hours.)
