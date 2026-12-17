@@ -1,0 +1,43 @@
+
+== settled: 621 questions, 152 unsupported
+K8 lo=0.5 hi=0.95 upper=answers band=same      right  95.5% (92.8-97.2)  shown  56.8%  supported shown  74.2%  wrong  16  apple/q 0.89   [PLAN.md's rule (97%+ on dev): 81.6% shown at 97.2%]
+                                               wrong by cause: {'figures (a detail misread)': 8, 'wrong type': 3, 'unsupported answered': 5}; Apple s/question median 1.46, p90 3.62, max 9.14
+                                               wrong ids: b5g1-bigPurchases-03, b5g1-payFrom-02, b5g1-spendTotal-01, b5g2-topStores-03, b5h1-050, b5h1-081, b5h1-083, b5h1-110, b5h2-046, b5h2-047, b5h2-054, b5h2-070, b5h3-010, b5h3-033, b5h3-063, b5h3-096
+K8 lo=0.5 hi=0.8 upper=answers band=same       right  94.7% (92.0-96.5)  shown  63.8%  supported shown  82.9%  wrong  21  apple/q 0.78   [best at 96%+ on dev: 88.9% shown at 96.2%]
+                                               wrong by cause: {'figures (a detail misread)': 9, 'wrong type': 5, 'unsupported answered': 7}; Apple s/question median 1.35, p90 3.28, max 9.14
+                                               wrong ids: b5g1-bigPurchases-03, b5g1-payFrom-02, b5g1-spendTotal-01, b5g2-topStores-03, b5g3-purchaseCount-02, b5h1-050, b5h1-081, b5h1-083, b5h1-110, b5h2-028, b5h2-046, b5h2-047, b5h2-054, b5h2-070, b5h2-071, b5h2-102, b5h3-010, b5h3-033, b5h3-063, b5h3-093, b5h3-096
+K4band[answersPartly] lo=0.6 hi=0.98           right  92.5% (89.6-94.6)  shown  68.8%  supported shown  88.5%  wrong  32  apple/q 0.25   [best at 95%+ on dev: 95.0% shown at 95.3%]
+                                               wrong by cause: {'figures (a detail misread)': 12, 'unsupported answered': 12, 'wrong type': 8}; Apple s/question median 0.00, p90 1.69, max 4.33
+                                               wrong ids: b5g1-bigPurchases-03, b5g1-budgetCategory-03, b5g1-payFrom-02, b5g1-spendTotal-01, b5g2-incomeIn-03, b5g2-purchaseCount-03, b5g2-topStores-03, b5g3-incomeAverage-02, b5g3-purchaseCount-02, b5h1-008, b5h1-040, b5h1-042, b5h1-050, b5h1-081, b5h1-083, b5h1-106, b5h1-110, b5h2-028, b5h2-046, b5h2-047, b5h2-054, b5h2-065, b5h2-070, b5h2-071, b5h2-102, b5h2-107, b5h3-010, b5h3-033, b5h3-063, b5h3-077, b5h3-093, b5h3-096
+K1 cut=0.85 nearS margin=-0.05 noneShare<=0.5  right  92.2% (89.0-94.5)  shown  61.7%  supported shown  79.1%  wrong  30  apple/q 0.00   [best no-Apple at 96%+ on dev: 86.2% at 96.1%]
+                                               wrong by cause: {'figures (a detail misread)': 11, 'unsupported answered': 12, 'wrong type': 7}; Apple s/question median 0.00, p90 0.00, max 0.00
+                                               wrong ids: b5g1-bigPurchases-03, b5g1-budgetCategory-03, b5g1-payFrom-02, b5g1-spendTotal-01, b5g2-allBalances-03, b5g2-topStores-03, b5g3-allBalances-03, b5g3-incomeAverage-02, b5h1-008, b5h1-042, b5h1-050, b5h1-081, b5h1-083, b5h1-110, b5h2-046, b5h2-047, b5h2-054, b5h2-070, b5h2-071, b5h2-074, b5h2-090, b5h2-095, b5h2-102, b5h3-010, b5h3-033, b5h3-038, b5h3-063, b5h3-086, b5h3-093, b5h3-096
+K0 cut=0.8                                     right  91.8% (88.8-94.1)  shown  66.8%  supported shown  85.9%  wrong  34  apple/q 0.00   [v8 with the cutoff alone]
+                                               wrong by cause: {'figures (a detail misread)': 11, 'unsupported answered': 12, 'wrong type': 11}; Apple s/question median 0.00, p90 0.00, max 0.00
+                                               wrong ids: b5g1-bigPurchases-03, b5g1-budgetCategory-03, b5g1-payFrom-02, b5g1-purchaseCount-02, b5g1-spendTotal-01, b5g2-allBalances-03, b5g2-topStores-03, b5g3-allBalances-03, b5g3-incomeAverage-02, b5g3-purchaseCount-02, b5h1-008, b5h1-040, b5h1-042, b5h1-050, b5h1-081, b5h1-083, b5h1-110, b5h2-028, b5h2-046, b5h2-047, b5h2-054, b5h2-070, b5h2-071, b5h2-074, b5h2-090, b5h2-095, b5h2-102, b5h3-010, b5h3-033, b5h3-038, b5h3-063, b5h3-086, b5h3-093, b5h3-096
+
+== all: 726 questions, 185 unsupported
+K8 lo=0.5 hi=0.95 upper=answers band=same      right  92.1% (89.0-94.3)  shown  55.6%  supported shown  72.1%  wrong  32  apple/q 0.91   [PLAN.md's rule (97%+ on dev): 81.6% shown at 97.2%]
+                                               wrong by cause: {'figures (a detail misread)': 15, 'wrong type': 3, 'unsupported answered': 14}; Apple s/question median 1.48, p90 3.66, max 9.14
+K8 lo=0.5 hi=0.8 upper=answers band=same       right  90.0% (86.9-92.4)  shown  63.4%  supported shown  81.0%  wrong  46  apple/q 0.80   [best at 96%+ on dev: 88.9% shown at 96.2%]
+                                               wrong by cause: {'figures (a detail misread)': 18, 'wrong type': 6, 'unsupported answered': 22}; Apple s/question median 1.36, p90 3.42, max 9.14
+K4band[answersPartly] lo=0.6 hi=0.98           right  87.1% (83.9-89.8)  shown  68.6%  supported shown  86.1%  wrong  64  apple/q 0.26   [best at 95%+ on dev: 95.0% shown at 95.3%]
+                                               wrong by cause: {'figures (a detail misread)': 21, 'unsupported answered': 32, 'wrong type': 11}; Apple s/question median 0.00, p90 1.77, max 4.33
+K1 cut=0.85 nearS margin=-0.05 noneShare<=0.5  right  89.3% (86.0-91.8)  shown  60.3%  supported shown  76.7%  wrong  47  apple/q 0.00   [best no-Apple at 96%+ on dev: 86.2% at 96.1%]
+                                               wrong by cause: {'figures (a detail misread)': 16, 'unsupported answered': 23, 'wrong type': 8}; Apple s/question median 0.00, p90 0.00, max 0.00
+K0 cut=0.8                                     right  87.5% (84.2-90.2)  shown  66.1%  supported shown  83.7%  wrong  60  apple/q 0.00   [v8 with the cutoff alone]
+                                               wrong by cause: {'figures (a detail misread)': 19, 'unsupported answered': 27, 'wrong type': 14}; Apple s/question median 0.00, p90 0.00, max 0.00
+
+== settled, general writers: 264 questions, 80 unsupported
+K8 lo=0.5 hi=0.95 upper=answers band=same      right  90.2% (83.6-94.3)  shown  46.2%  supported shown  63.6%  wrong  12  apple/q 0.93   [PLAN.md's rule (97%+ on dev): 81.6% shown at 97.2%]
+K8 lo=0.5 hi=0.8 upper=answers band=same       right  89.3% (83.4-93.3)  shown  56.8%  supported shown  77.7%  wrong  16  apple/q 0.78   [best at 96%+ on dev: 88.9% shown at 96.2%]
+K4band[answersPartly] lo=0.6 hi=0.98           right  86.1% (80.1-90.6)  shown  62.9%  supported shown  84.2%  wrong  23  apple/q 0.34   [best at 95%+ on dev: 95.0% shown at 95.3%]
+K1 cut=0.85 nearS margin=-0.05 noneShare<=0.5  right  84.7% (78.0-89.7)  shown  54.5%  supported shown  72.3%  wrong  22  apple/q 0.00   [best no-Apple at 96%+ on dev: 86.2% at 96.1%]
+K0 cut=0.8                                     right  85.2% (78.9-89.8)  shown  61.4%  supported shown  82.1%  wrong  24  apple/q 0.00   [v8 with the cutoff alone]
+
+== settled, type-balanced writers: 357 questions, 72 unsupported
+K8 lo=0.5 hi=0.95 upper=answers band=same      right  98.3% (95.6-99.3)  shown  64.7%  supported shown  81.1%  wrong   4  apple/q 0.86   [PLAN.md's rule (97%+ on dev): 81.6% shown at 97.2%]
+K8 lo=0.5 hi=0.8 upper=answers band=same       right  98.0% (95.3-99.1)  shown  68.9%  supported shown  86.3%  wrong   5  apple/q 0.79   [best at 96%+ on dev: 88.9% shown at 96.2%]
+K4band[answersPartly] lo=0.6 hi=0.98           right  96.6% (93.6-98.2)  shown  73.1%  supported shown  91.2%  wrong   9  apple/q 0.18   [best at 95%+ on dev: 95.0% shown at 95.3%]
+K1 cut=0.85 nearS margin=-0.05 noneShare<=0.5  right  96.7% (93.5-98.3)  shown  66.9%  supported shown  83.5%  wrong   8  apple/q 0.00   [best no-Apple at 96%+ on dev: 86.2% at 96.1%]
+K0 cut=0.8                                     right  96.0% (92.9-97.8)  shown  70.9%  supported shown  88.4%  wrong  10  apple/q 0.00   [v8 with the cutoff alone]

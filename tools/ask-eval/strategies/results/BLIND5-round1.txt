@@ -1,0 +1,43 @@
+
+== settled: 621 questions, 152 unsupported
+K8 lo=0.3 hi=0.98 upper=answers band=same      right  94.7% (91.7-96.7)  shown  52.0%  supported shown  67.8%  wrong  17  apple/q 1.00   [winner with Apple (the rule)]
+                                               wrong by cause: {'figures (a detail misread)': 8, 'wrong type': 4, 'unsupported answered': 5}; Apple s/question median 1.72, p90 3.77, max 9.14
+                                               wrong ids: b5g1-bigPurchases-03, b5g1-payFrom-02, b5g1-spendTotal-01, b5g2-topStores-03, b5h1-010, b5h1-083, b5h1-110, b5h2-018, b5h2-020, b5h2-046, b5h2-047, b5h2-070, b5h2-101, b5h3-010, b5h3-033, b5h3-063, b5h3-087
+K8 lo=0.3 hi=0.9 upper=answers band=same       right  93.5% (90.5-95.6)  shown  59.3%  supported shown  76.8%  wrong  24  apple/q 0.86   [same design at the goal coverage]
+                                               wrong by cause: {'figures (a detail misread)': 9, 'wrong type': 7, 'unsupported answered': 8}; Apple s/question median 1.45, p90 3.49, max 9.14
+                                               wrong ids: b5g1-bigPurchases-03, b5g1-payFrom-02, b5g1-spendTotal-01, b5g2-incomeIn-03, b5g2-topStores-03, b5h1-010, b5h1-050, b5h1-081, b5h1-083, b5h1-110, b5h2-018, b5h2-020, b5h2-028, b5h2-046, b5h2-047, b5h2-070, b5h2-101, b5h3-010, b5h3-033, b5h3-063, b5h3-078, b5h3-087, b5h3-093, b5h3-096
+K1 cut=0.95 nearC margin=0.05 noneShare<=0.5   right  92.2% (88.6-94.8)  shown  47.7%  supported shown  61.0%  wrong  23  apple/q 0.00   [best no-Apple at 95%+ on dev]
+                                               wrong by cause: {'figures (a detail misread)': 9, 'unsupported answered': 10, 'wrong type': 4}; Apple s/question median 0.00, p90 0.00, max 0.00
+                                               wrong ids: b5g1-bigPurchases-03, b5g1-budgetCategory-03, b5g1-payFrom-02, b5g1-spendTotal-01, b5g2-spendAverage-03, b5g2-topStores-03, b5h1-008, b5h1-023, b5h1-050, b5h1-083, b5h1-110, b5h2-018, b5h2-020, b5h2-046, b5h2-047, b5h2-070, b5h2-095, b5h3-010, b5h3-033, b5h3-038, b5h3-063, b5h3-087, b5h3-093
+K3 cut=0.7 simS>=0.6                           right  96.2% (90.5-98.5)  shown  16.7%  supported shown  22.0%  wrong   4  apple/q 0.00   [the rule's no-Apple pick]
+                                               wrong by cause: {'figures (a detail misread)': 3, 'unsupported answered': 1}; Apple s/question median 0.00, p90 0.00, max 0.00
+                                               wrong ids: b5g1-payFrom-02, b5h1-050, b5h1-083, b5h2-046
+K0 cut=0.8                                     right  89.7% (86.4-92.3)  shown  67.1%  supported shown  84.9%  wrong  43  apple/q 0.00   [today (v3), baseline]
+                                               wrong by cause: {'figures (a detail misread)': 13, 'unsupported answered': 19, 'wrong type': 11}; Apple s/question median 0.00, p90 0.00, max 0.00
+                                               wrong ids: b5g1-bigPurchases-03, b5g1-budgetCategory-03, b5g1-payFrom-02, b5g1-spendTotal-01, b5g2-incomeIn-03, b5g2-spendAverage-03, b5g2-topStores-03, b5g3-allBalances-03, b5g3-incomeAverage-02, b5g3-purchaseCount-02, b5h1-008, b5h1-017, b5h1-023, b5h1-040, b5h1-042, b5h1-050, b5h1-081, b5h1-083, b5h1-106, b5h1-110, b5h2-018, b5h2-020, b5h2-028, b5h2-046, b5h2-047, b5h2-049, b5h2-054, b5h2-070, b5h2-074, b5h2-090, b5h2-095, b5h2-101, b5h2-102, b5h3-010, b5h3-019, b5h3-033, b5h3-038, b5h3-063, b5h3-078, b5h3-086, b5h3-087, b5h3-093, b5h3-096
+
+== all: 726 questions, 185 unsupported
+K8 lo=0.3 hi=0.98 upper=answers band=same      right  91.3% (88.0-93.8)  shown  50.8%  supported shown  65.6%  wrong  32  apple/q 1.02   [winner with Apple (the rule)]
+                                               wrong by cause: {'figures (a detail misread)': 14, 'wrong type': 4, 'unsupported answered': 14}; Apple s/question median 1.88, p90 4.00, max 9.14
+K8 lo=0.3 hi=0.9 upper=answers band=same       right  89.9% (86.6-92.4)  shown  58.5%  supported shown  74.9%  wrong  43  apple/q 0.88   [same design at the goal coverage]
+                                               wrong by cause: {'figures (a detail misread)': 16, 'wrong type': 7, 'unsupported answered': 20}; Apple s/question median 1.47, p90 3.54, max 9.14
+K1 cut=0.95 nearC margin=0.05 noneShare<=0.5   right  89.9% (86.2-92.7)  shown  46.4%  supported shown  59.0%  wrong  34  apple/q 0.00   [best no-Apple at 95%+ on dev]
+                                               wrong by cause: {'figures (a detail misread)': 12, 'unsupported answered': 18, 'wrong type': 4}; Apple s/question median 0.00, p90 0.00, max 0.00
+K3 cut=0.7 simS>=0.6                           right  91.5% (85.1-95.3)  shown  16.3%  supported shown  21.1%  wrong  10  apple/q 0.00   [the rule's no-Apple pick]
+                                               wrong by cause: {'figures (a detail misread)': 6, 'unsupported answered': 4}; Apple s/question median 0.00, p90 0.00, max 0.00
+K0 cut=0.8                                     right  86.4% (83.0-89.2)  shown  65.7%  supported shown  82.1%  wrong  65  apple/q 0.00   [today (v3), baseline]
+                                               wrong by cause: {'figures (a detail misread)': 20, 'unsupported answered': 33, 'wrong type': 12}; Apple s/question median 0.00, p90 0.00, max 0.00
+
+== settled, general writers: 264 questions, 80 unsupported
+K8 lo=0.3 hi=0.98 upper=answers band=same      right  88.1% (80.7-92.9)  shown  41.3%  supported shown  56.5%  wrong  13  apple/q 1.07   [winner with Apple (the rule)]
+K8 lo=0.3 hi=0.9 upper=answers band=same       right  86.1% (79.4-90.9)  shown  51.9%  supported shown  70.1%  wrong  19  apple/q 0.88   [same design at the goal coverage]
+K1 cut=0.95 nearC margin=0.05 noneShare<=0.5   right  83.8% (75.6-89.6)  shown  39.8%  supported shown  52.2%  wrong  17  apple/q 0.00   [best no-Apple at 95%+ on dev]
+K3 cut=0.7 simS>=0.6                           right  93.2% (81.8-97.7)  shown  16.7%  supported shown  23.4%  wrong   3  apple/q 0.00   [the rule's no-Apple pick]
+K0 cut=0.8                                     right  80.2% (73.5-85.6)  shown  63.3%  supported shown  81.0%  wrong  33  apple/q 0.00   [today (v3), baseline]
+
+== settled, type-balanced writers: 357 questions, 72 unsupported
+K8 lo=0.3 hi=0.98 upper=answers band=same      right  98.1% (95.3-99.3)  shown  59.9%  supported shown  75.1%  wrong   4  apple/q 0.95   [winner with Apple (the rule)]
+K8 lo=0.3 hi=0.9 upper=answers band=same       right  97.8% (95.0-99.1)  shown  64.7%  supported shown  81.1%  wrong   5  apple/q 0.85   [same design at the goal coverage]
+K1 cut=0.95 nearC margin=0.05 noneShare<=0.5   right  96.9% (93.3-98.6)  shown  53.5%  supported shown  66.7%  wrong   6  apple/q 0.00   [best no-Apple at 95%+ on dev]
+K3 cut=0.7 simS>=0.6                           right  98.3% (91.1-99.7)  shown  16.8%  supported shown  21.1%  wrong   1  apple/q 0.00   [the rule's no-Apple pick]
+K0 cut=0.8                                     right  96.0% (92.8-97.8)  shown  70.0%  supported shown  87.4%  wrong  10  apple/q 0.00   [today (v3), baseline]
