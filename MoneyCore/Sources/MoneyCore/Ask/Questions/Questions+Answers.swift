@@ -343,6 +343,19 @@ extension Questions {
             return done("\(k.capitalized(these)) ranked by spending, highest first", t, figs)
 
         case "bigPurchases":
+            if d.amount == nil, d.biggest {
+                let p = d.period ?? thisMonth
+                var tq = TransactionQuery()
+                tq.period = .between(p.range)
+                let rows = TransactionFilter(query: tq).run(ins, today: today).rows
+                    .filter { $0.flow == .spending && $0.txn.amountCents > 0 }
+                    .sorted { $0.txn.amountCents > $1.txn.amountCents }
+                let when = p.range.phrase(today: today)
+                guard let top = rows.first else { return done("Your biggest purchases \(p.words)", "I found no purchases \(when).", []) }
+                let list = rows.prefix(3).map { "- \(k.data.short($0.txn.day)) \($0.txn.displayMerchant) \(MoneyFormat.transaction($0.txn.amountCents))" }
+                let t = "Your biggest purchase \(when) was \(MoneyFormat.transaction(top.txn.amountCents)) at \(top.txn.displayMerchant). The biggest:\n" + list.joined(separator: "\n")
+                return done("Your biggest purchases \(p.words)", t, rows.prefix(3).map(\.txn.amountCents))
+            }
             guard let amt = d.amount else { return nil }
             let p = d.period ?? thisMonth
             // Purchases only: payroll, card payments, transfers and refunds are not purchases, so the count, the list

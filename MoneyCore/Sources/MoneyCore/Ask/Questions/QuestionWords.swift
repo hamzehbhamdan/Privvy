@@ -357,6 +357,11 @@ struct QuestionWords: Sendable {
             return Period(range: monthRange(m), words: "in \(name)")
         }
         if let p = summer(q) { return p }
+        // "Total expenses for the year", "for the whole year": this year so far.
+        if lower(q).range(of: #"\bfor the (whole |entire |full )?year\b"#, options: .regularExpression) != nil,
+           !has(q, "last year", "next year", "a year ago") {
+            return Period(range: thisYear, words: "this year")
+        }
         // "Over the holidays", "at christmas": that December; "last year" says which.
         if lower(q).range(of: #"\b(the holidays|holiday season|christmas|xmas)\b"#, options: .regularExpression) != nil {
             let y = has(q, "last year", "a year ago") || today.month < 12 ? today.year - 1 : today.year

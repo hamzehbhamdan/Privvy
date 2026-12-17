@@ -34,7 +34,7 @@ public struct Questions: Sendable {
         case .accounts2: return r.accounts.count >= 2
         case .stream: return !r.streams.isEmpty
         case .streams2: return r.streams.count >= 2
-        case .amount: return r.amount != nil
+        case .amount: return r.amount != nil || r.biggest
         case .monthPair: return r.months.count == 2
         case .span: return r.span != nil
         case .window: return r.days != nil
@@ -129,6 +129,11 @@ public struct Questions: Sendable {
         case "spendAverage", "incomeAverage": r.overMonths = averageMonths(q)
         case "cashFlow": r.overMonths = k.monthsSpan(q)
         case "cardPayment": r.cards = k.accountsNamed(q).filter { $0.kind == .credit }.map(\.name)
+        case "recurringCompare": r.together = k.has(q, "together", "combined", "both", "total", "in all", "save", "cancel", " cut ", "drop")
+        // "My biggest purchase this month", "the most expensive thing I bought": not "my biggest monthly spend" (a month).
+        case "bigPurchases":
+            r.biggest = k.lower(q).range(of: #"\b(biggest|largest|most expensive|priciest)\s+((single|one)\s+)?(thing|purchase|buy|item|charge|transaction)s?\b"#,
+                                         options: .regularExpression) != nil
         case "payFrom":
             r.cards = k.accountsNamed(q).filter { $0.kind == .credit }.map(\.name)
             r.together = k.has(q, "together", "combined", "both", "total")

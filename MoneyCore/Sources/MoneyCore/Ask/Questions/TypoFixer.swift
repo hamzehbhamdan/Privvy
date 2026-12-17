@@ -71,6 +71,7 @@ public enum TypoFixer {
         t = t.replacingOccurrences(of: #"(?i)\bfour[- ](oh|o|zero)[- ]one[- ]?k\b"#, with: "401k", options: .regularExpression)
         t = t.replacingOccurrences(of: #"(?i)\b(last|this|next|past)-(week|month|year|quarter)\b"#, with: "$1 $2",
                                    options: .regularExpression)
+        t = ordinalDays(t)
         return t.split(separator: " ", omittingEmptySubsequences: false).map { raw -> String in
             let w = String(raw)
             let lead = w.prefix { !$0.isLetter && !$0.isNumber }
@@ -80,6 +81,32 @@ public enum TypoFixer {
             guard let s = shorthandWords[core.lowercased()] else { return w }
             return String(lead) + s + String(trail.reversed())
         }.joined(separator: " ")
+    }
+
+    /// A day said in words after a month name or "the": "december twenty fifth" is "december 25th", "the first" "the 1st".
+    static func ordinalDays(_ q: String) -> String {
+        let ones = ["first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6, "seventh": 7, "eighth": 8,
+                    "ninth": 9, "tenth": 10, "eleventh": 11, "twelfth": 12, "thirteenth": 13, "fourteenth": 14,
+                    "fifteenth": 15, "sixteenth": 16, "seventeenth": 17, "eighteenth": 18, "nineteenth": 19, "twentieth": 20,
+                    "thirtieth": 30]
+        let months = "january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec|the"
+        let words = ones.keys.sorted { $0.count > $1.count }.joined(separator: "|")
+        guard let re = try? NSRegularExpression(pattern: #"(?i)\b("# + months + #")\s+(?:(twenty|thirty)[- ])?("# + words + #")\b"#) else { return q }
+        var t = q
+        for m in re.matches(in: q, range: NSRange(q.startIndex..., in: q)).reversed() {
+            guard let all = Range(m.range, in: t), let lead = Range(m.range(at: 1), in: t), let one = Range(m.range(at: 3), in: t),
+                  var n = ones[t[one].lowercased()] else { continue }
+            if let r = Range(m.range(at: 2), in: t) {
+                guard n < 10 else { continue }
+                n += t[r].lowercased() == "twenty" ? 20 : 30
+            }
+            // "the first" alone is often "the first time", "the first of": only a day after a month name, or 2+ words.
+            if t[lead].lowercased() == "the", m.range(at: 2).location == NSNotFound, n < 10 { continue }
+            guard n <= 31 else { continue }
+            let suffix = (11...13).contains(n % 100) ? "th" : n % 10 == 1 ? "st" : n % 10 == 2 ? "nd" : n % 10 == 3 ? "rd" : "th"
+            t.replaceSubrange(all, with: "\(t[lead]) \(n)\(suffix)")
+        }
+        return t
     }
 
     static let units: [String: Int] = [

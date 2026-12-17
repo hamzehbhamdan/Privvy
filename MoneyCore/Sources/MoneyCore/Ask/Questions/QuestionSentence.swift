@@ -112,6 +112,7 @@ extension Questions {
             // Months that don't run up to this one: this month so far isn't a choice.
             return rankedMonths(r).current ? "Rank my months by spending {period}, {soFar}" : "Rank my months by spending {period}"
         case "budgetLeft" where r.amount != nil: return "How much is left in my budget this month after spending {amount}?"
+        case "bigPurchases" where r.amount == nil && r.biggest: return "What were my biggest purchases {period}?"
         default: return Self.templates[kind.id] ?? kind.suggestion
         }
     }

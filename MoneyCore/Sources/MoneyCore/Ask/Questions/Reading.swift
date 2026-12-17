@@ -50,11 +50,13 @@ public struct Reading: Sendable, Hashable {
     public var overMonths: Int?
     /// cardPayment, payFrom: credit cards named, by account name.
     public var cards: [String] = []
-    /// payFrom: "together", "combined", "both", "total".
+    /// payFrom: "together", "combined", "both", "total"; recurringCompare: also "save", "cancel", "cut".
     public var together = false
     /// payFrom: a card's payment due rather than its whole balance. A card named is paid by its payment due unless the
     /// words say its balance ("pay off", "in full", "the whole balance").
     public var cardPaymentsOnly = false
+    /// bigPurchases: the biggest purchases asked for, with no amount ("my biggest purchase this month").
+    public var biggest = false
     /// topStores: how many places to list (nil: 5).
     public var count: Int?
     /// monthRank: this month so far is ranked with the full months (it's left out unless the question says otherwise).

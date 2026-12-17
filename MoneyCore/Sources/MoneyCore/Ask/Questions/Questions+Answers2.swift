@@ -237,7 +237,13 @@ extension Questions {
                     + (b.nextDay.map { ", next due \(k.day($0))" } ?? "")
             }.joined(separator: "; ") + "."
                 + k.biggest(two.map { ($0.merchant, k.monthly($0)) }, mixed ? "is the bigger one a month" : "is the bigger one")
-            let figs = two.map(\.typicalCents) + (mixed ? two.map(k.monthly) : []) + [abs(k.monthly(two[0]) - k.monthly(two[1]))]
+            var figs = two.map(\.typicalCents) + (mixed ? two.map(k.monthly) : []) + [abs(k.monthly(two[0]) - k.monthly(two[1]))]
+            // Asked what they come to together, or what dropping them saves: the two a month and a year.
+            if d.together {
+                let both = k.monthly(two[0]) + k.monthly(two[1])
+                figs += [both, both * 12]
+                return done("\(two[0].merchant) and \(two[1].merchant) together", t + " Together \(money(both)) a month, \(money(both * 12)) a year.", figs)
+            }
             return done("\(two[0].merchant) and \(two[1].merchant) side by side", t, figs)
 
         case "billsTotal":
