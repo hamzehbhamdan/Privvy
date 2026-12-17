@@ -12,7 +12,8 @@
 # the app's stores, its App Group or the Keychain.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-OUT=tools/ask-eval/.build
+# ASK_EVAL_OUT builds elsewhere, without replacing a binary a run is using.
+OUT=${ASK_EVAL_OUT:-tools/ask-eval/.build}
 mkdir -p "$OUT"
 
 # -enable-testing lets the harness call the Ask tools' internal functions (`@testable import MoneyCore`), as the tests do.

@@ -1,0 +1,12 @@
+# Dev questions with a near-copy (token Jaccard >= 0.75) among the u1-u4 templates and none among the older ones.
+# Left out when round 2 picks on dev (v8 trained on those templates).
+d5g1-billsTotal-02
+d5g2-budgetLeft-01
+d5g2-budgetLeft-03
+d5g2-incomeIn-01
+d5g2-spendTotal-01
+d5h1-023
+d5h1-040
+d5h1-068
+d5h2-037
+d5h2-048

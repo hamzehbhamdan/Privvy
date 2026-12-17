@@ -143,3 +143,33 @@ question.
 
 Apple's model is only called after the final run has finished. Only Apple frameworks ship; nothing is downloaded.
 Disk is checked before training (stop below 1.5 GB).
+
+## Round 2: toward 90-95% of supported questions shown (written before the dev rerun)
+
+The owner's new bar: of the questions the app can answer, show 90-95%, with more than 95% of what's shown right. Round
+1's best (K8) showed 70% at 97.4% on settled dev. The dev misses fell in four groups, and each gets a general fix
+(none copies a dev or blind question):
+
+1. **Reading** (MoneyCore). `TypoFixer.readable` runs before the typo fixer, for code only: numbers in words as
+   digits ("a four hundred dollar", "two hundred and fifty bucks", "twenty twenty five"), amounts in digits with
+   "$" ("500 dollars", "5k", "3 grand"), names typed apart or run together as the name ("dash dine" is DashDine),
+   and shorthand (MTD, acct, pmt, txns, bal, avg, mo, 1Y, "last-month", "year-to-date"). `amount` reads a bare
+   number after "over", "above", "than", "exceeding", "at least"; `monthsSpan` reads "the past 3 full months" and
+   number words one to twelve. "Set an alert" and "remind me" are turned away as actions the app can't take.
+2. **Classifier v8** (tools/kind-classifier): four new template authors (u1-u4) written from general patterns:
+   supported questions said as a check or a judgment ("do we still pay for {bill}", "is {category} bad this
+   month"), spreadsheet shorthand, the confused pairs written to show their difference, and people who don't know
+   what the app can do, each with "none" templates of the same shapes. Same recipe as v7 otherwise.
+3. **A date-aware check of the answer** (V3, `match`): round 1's strict check saw only the restated question, without
+   today's date, so "last month" against "in November" or a named card against "my cards" read as different (it
+   called 136 of 238 right answers different). `match` sees today's date, the question, the restatement and the
+   answer, and says same or different.
+4. **A chooser for close calls** (K9): when the classifier's top pick is unsure, or its top is "none" without much
+   confidence, the first two types are each checked and the first that passes is shown. The harness now runs the
+   checks on the classifier's second type too.
+
+Combinations: K8 and K9 with `match`, `matchOrSame`, `same` or `both` as the strict check and `answers`,
+`answersPartly` or `match` as the lenient one. The pick rule is unchanged (at least 97% right of shown on settled
+dev, then the most supported shown, then fewer Apple calls), and a finalist list is fixed from the dev results
+before blind5 is scored. blind5 stays sealed until then; its round-1 run (v7, round-1 reading) is scored at the same
+time, as the before.

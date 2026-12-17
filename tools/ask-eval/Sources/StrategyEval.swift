@@ -28,6 +28,8 @@ enum StrategyEval {
         var verify: StrategyApple.Verify?
         /// Apple's check of the answer itself against the question (yes, partly or no in `verdict`).
         var answerCheck: StrategyApple.Verify?
+        /// Apple's check of the restated question and the answer together, read by today's date (same or different).
+        var match: StrategyApple.Verify?
         /// Cosine of question and restatement: contextual, sentence.
         var simC: Float?
         var simS: Float?
@@ -175,11 +177,16 @@ enum StrategyEval {
                         if let answer = g.answer {
                             g.answerCheck = await StrategyApple.answerCheck(question: q.question, answer: answer)
                             l.seconds["answerCheck", default: 0] += g.answerCheck?.seconds ?? 0
+                            g.match = await StrategyApple.match(question: q.question, restated: restated, answer: answer,
+                                                                today: lists.todayText)
+                            l.seconds["match", default: 0] += g.match?.seconds ?? 0
                         }
                     }
                     return g
                 }
-                c.code = await checked(c.code, worth: via.contains("clf1") || via.contains("apple"))
+                // The classifier's second choice too: a close call can then keep whichever answer Apple says gives what
+                // was asked.
+                c.code = await checked(c.code, worth: via.contains("clf1") || via.contains("clf2") || via.contains("apple"))
                 if let r = c.rewritten { c.rewritten = await checked(r, worth: true) }
                 l.cands.append(c)
             }

@@ -69,7 +69,8 @@ enum NarrowEval {
 
     /// The question as code reads it: typos and slang read as words the readers know.
     @MainActor static func normalized(_ question: String, _ qs: Questions) -> String {
-        TypoFixer.normalized(question, vocabulary: TypoFixer.vocabulary(qs), names: TypoFixer.names(qs), isWord: isWord)
+        TypoFixer.normalized(TypoFixer.readable(question, fullNames: TypoFixer.fullNames(qs)), vocabulary: TypoFixer.vocabulary(qs),
+                             names: TypoFixer.names(qs), isWord: isWord)
     }
 
     @MainActor
@@ -91,7 +92,8 @@ enum NarrowEval {
                 return o
             }
             let pre: String? = SmallTalk.classify(q.question) != nil ? "smallTalk" : oos != nil ? "outOfScope" : nil
-            let nq = TypoFixer.normalized(q.question, vocabulary: vocabulary, names: names, isWord: isWord)
+            let nq = TypoFixer.normalized(TypoFixer.readable(q.question, fullNames: TypoFixer.fullNames(qs)), vocabulary: vocabulary,
+                                          names: names, isWord: isWord)
             var line = Line(id: q.id, question: q.question, skill: q.skill, style: q.style, honest: q.honesty(ollama: true),
                             outside: (q.note ?? "").hasPrefix("OUTSIDE"), pre: pre, normalized: nq, details: [], shown: false,
                             text: "", seconds: 0)

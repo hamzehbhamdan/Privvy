@@ -52,8 +52,16 @@ def answers(g, partly=False):
     return bool(v) and (v['verdict'] == 'yes' or (partly and v['verdict'] == 'partly'))
 
 
+def match(g):
+    """Apple's check of the restated question and the answer together, read by today's date."""
+    v = g.get('match') if g else None
+    return bool(v) and v['verdict'] == 'same'
+
+
 CHECKS = {
     'same': same,
+    'match': match,
+    'matchOrSame': lambda g: match(g) or same(g),
     'answers': lambda g: answers(g),
     'answersPartly': lambda g: answers(g, True),
     'both': lambda g: same(g) and answers(g),
@@ -149,7 +157,7 @@ def kf(cut):
 def k4band(lo, hi, check='same'):
     """Shown without Apple at `hi` and up; between `lo` and `hi` only if Apple's check passes."""
     ok = CHECKS[check]
-    n = 2 if check in ('both', 'either') else 1
+    n = 2 if check in ('both', 'either', 'matchOrSame') else 1
     def f(l):
         c = cand(l, 'clf1')
         conf = top_conf(l)
@@ -198,7 +206,7 @@ def k8(lo, hi, upper, band, which=None, margin=None):
     """Layered: at `hi` and up, shown unless the lenient check (`upper`) fails; between `lo` and `hi`, shown only if
     the strict check (`band`) passes. Optionally R's nearness guard first (no Apple)."""
     up, mid = CHECKS[upper], CHECKS[band]
-    n_mid = 2 if band in ('both', 'either') else 1
+    n_mid = 2 if band in ('both', 'either', 'matchOrSame') else 1
     def f(l):
         c = cand(l, 'clf1')
         conf = top_conf(l)
@@ -210,6 +218,43 @@ def k8(lo, hi, upper, band, which=None, margin=None):
         if conf >= hi:
             return (g, 1) if up(g) else (None, 1)
         return (g, n_mid + 1) if (mid(g) and (band == 'both' or up(g))) else (None, n_mid + 1)
+    return f
+
+
+def k9(lo, hi, upper, band, lo2, none_hi):
+    """K8 plus a chooser for close calls. At `hi` and up the classifier's pick is shown unless the lenient check fails.
+    Below it (down to `lo`), or when its top is "none" at under `none_hi`, the first two types are each checked
+    (strict `band`, plus `upper`) and the first that passes is shown; the second needs `lo2` or more. Apple calls:
+    the checks run on each candidate looked at."""
+    up, mid = CHECKS[upper], CHECKS[band]
+    n_mid = 2 if band in ('both', 'either', 'matchOrSame') else 1
+    def passes(g):
+        return showable(g) and mid(g) and (band == 'both' or up(g))
+    def f(l):
+        if l.get('pre') or not l['clf']:
+            return None, 0
+        first = l['clf'][0]
+        second = l['clf'][1] if len(l['clf']) > 1 else None
+        c1, c2 = cand(l, 'clf1'), cand(l, 'clf2')
+        calls = 0
+        if first['id'] == 'none':
+            if first['confidence'] >= none_hi or not second or second['confidence'] < lo2 or not c2:
+                return None, 0
+            return ((c2['code'], n_mid + 1) if passes(c2['code']) else (None, n_mid + 1))
+        conf = first['confidence']
+        if conf >= hi and c1 and showable(c1['code']):
+            return (c1['code'], 1) if up(c1['code']) else (None, 1)
+        if conf < lo:
+            return None, 0
+        if c1 and showable(c1['code']):
+            calls += n_mid + 1
+            if passes(c1['code']):
+                return c1['code'], calls
+        if second and second['id'] != 'none' and second['confidence'] >= lo2 and c2 and showable(c2['code']):
+            calls += n_mid + 1
+            if passes(c2['code']):
+                return c2['code'], calls
+        return None, calls
     return f
 
 
@@ -233,13 +278,23 @@ for cut in (0.7, 0.75, 0.8, 0.85, 0.9, 0.95):
                     name = ('K6' if rw else 'K5') + ('F' if uf else '')
                     COMBOS[f'{name} cut={cut} floor={floor} within3={within3}'] = k5(cut, floor, within3, rw, uf)
 for lo in (0.3, 0.5, 0.7):
-    for hi in (0.9, 0.95, 0.98):
-        for upper in ('answers', 'answersPartly'):
-            for band in ('same', 'both'):
+    for hi in (0.75, 0.8, 0.85, 0.9, 0.95, 0.98):
+        if hi <= lo:
+            continue
+        for upper in ('answers', 'answersPartly', 'match'):
+            for band in ('same', 'both', 'match', 'matchOrSame'):
                 COMBOS[f'K8 lo={lo} hi={hi} upper={upper} band={band}'] = k8(lo, hi, upper, band)
                 for which, margin in (('nearS', -0.05), ('nearS', 0.0), ('nearC', 0.0)):
                     COMBOS[f'K8 lo={lo} hi={hi} upper={upper} band={band} {which}>={margin}'] = \
                         k8(lo, hi, upper, band, which, margin)
+for lo in (0.3, 0.5):
+    for hi in (0.9, 0.95, 0.98):
+        for upper in ('answers', 'answersPartly', 'match'):
+            for band in ('same', 'both', 'match', 'matchOrSame'):
+                for lo2 in (0.1, 0.2, 0.3):
+                    for none_hi in (0.0, 0.6, 0.8, 1.01):
+                        COMBOS[f'K9 lo={lo} hi={hi} upper={upper} band={band} lo2={lo2} noneBelow={none_hi}'] = \
+                            k9(lo, hi, upper, band, lo2, none_hi)
 for check in CHECKS:
     for lo in (0.3, 0.5, 0.6, 0.7, 0.8):
         for hi in (0.9, 0.95, 0.98, 0.99, 1.01):

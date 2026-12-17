@@ -52,6 +52,48 @@ enum StrategyApple {
     numbers are correct; you can't see the data.
     """
 
+    static let matchInstructions = """
+    A person typed a question about their own money. The app restated it as a question it can answer and answered \
+    it from their data. Decide whether the app's answer gives exactly what the person asked: the same figure or list, \
+    for the same period, store or category, account or bill. Read periods by today's date: "this month", "last \
+    month", "this year" and month names are the same period when they name the same days. Wording doesn't matter. \
+    Where the person names no period, store or account, the app picking one is fine, and extra details are fine; so \
+    is a total over several accounts or cards that lists each one the person named. It is different if the person \
+    wants something the answer doesn't give: another figure or calculation, a rate or limit, a list instead of a \
+    total, a reason why, advice, a judgment, a forecast, or a different period, place, account, bill or amount. \
+    Don't judge whether the numbers are correct; you can't see the data.
+    """
+
+    /// Do the app's restated question and its answer, read by today's date, give exactly what was asked?
+    static func matchLive(question: String, restated: String, answer: String, today: String) async -> Verify? {
+        let clock = ContinuousClock(), t0 = clock.now
+        do {
+            let properties = [
+                DynamicGenerationSchema.Property(name: "asks", description: "In a few words, exactly what the person asks for",
+                                                 schema: DynamicGenerationSchema(type: String.self), isOptional: false),
+                DynamicGenerationSchema.Property(name: "gives", description: "In a few words, what the app's answer gives",
+                                                 schema: DynamicGenerationSchema(type: String.self), isOptional: false),
+                DynamicGenerationSchema.Property(name: "verdict", description: "same or different",
+                                                 schema: DynamicGenerationSchema(type: String.self, guides: [.anyOf(["same", "different"])]),
+                                                 isOptional: false),
+                DynamicGenerationSchema.Property(name: "differs", description: "What differs, or nothing",
+                                                 schema: DynamicGenerationSchema(type: String.self, guides: [.anyOf(differences)]),
+                                                 isOptional: false),
+            ]
+            let schema = try GenerationSchema(root: DynamicGenerationSchema(name: "Match", properties: properties), dependencies: [])
+            let session = LanguageModelSession(instructions: matchInstructions)
+            let prompt = "Today is \(today).\n\nThe person asked: \(question)\n\nThe app's question: \(restated)\n\nThe app's answer: \(answer)"
+            let r = try await session.respond(to: prompt, schema: schema, options: GenerationOptions(temperature: 0))
+            return Verify(asks: try r.content.value(String.self, forProperty: "asks"),
+                          app: try r.content.value(String.self, forProperty: "gives"),
+                          verdict: try r.content.value(String.self, forProperty: "verdict"),
+                          differs: try r.content.value(String.self, forProperty: "differs"),
+                          seconds: (clock.now - t0).seconds)
+        } catch {
+            return Verify(asks: "", app: "", verdict: "failed", differs: "", seconds: (clock.now - t0).seconds, error: "\(error)")
+        }
+    }
+
     /// Does the app's answer give what was asked? Asked of the answer text rather than the restated question.
     static func answerCheckLive(question: String, answer: String) async -> Verify? {
         let clock = ContinuousClock(), t0 = clock.now
@@ -190,9 +232,13 @@ enum StrategyApple {
         if let d = try? Data(contentsOf: url), let c = try? JSONDecoder().decode([String: Data].self, from: d) { lock.withLock { cache = c } }
     }
 
+    /// Merged with what's on disk first, so two runs sharing the file keep each other's answers.
     static func saveCache() {
         guard let url = cacheURL else { return }
-        let snapshot = lock.withLock { () -> [String: Data] in unsaved = 0; return cache }
+        var snapshot = lock.withLock { () -> [String: Data] in unsaved = 0; return cache }
+        if let d = try? Data(contentsOf: url), let disk = try? JSONDecoder().decode([String: Data].self, from: d) {
+            snapshot.merge(disk) { mine, _ in mine }
+        }
         try? JSONEncoder().encode(snapshot).write(to: url, options: .atomic)
     }
 
@@ -210,6 +256,12 @@ enum StrategyApple {
     static func verify(question: String, restated: String) async -> Verify? {
         await cached("verify2\u{1}\(question)\u{1}\(restated)", failed: { $0.error != nil }) {
             await verifyLive(question: question, restated: restated)
+        }
+    }
+
+    static func match(question: String, restated: String, answer: String, today: String) async -> Verify? {
+        await cached("match1\u{1}\(today)\u{1}\(question)\u{1}\(restated)\u{1}\(answer)", failed: { $0.error != nil }) {
+            await matchLive(question: question, restated: restated, answer: answer, today: today)
         }
     }
 
