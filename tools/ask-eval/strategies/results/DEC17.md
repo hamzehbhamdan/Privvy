@@ -190,3 +190,25 @@ card interest charged, advice on what to cut, or forecasts, and stay "none".
 
 Not adopted yet: v11 shows what the owner asked for, at 94.6% right on dev6 against the pick's 97.3%; whether a v11 BERT
 closes that is the next number.
+
+### The v11 BERT (Dec 17, evening)
+
+A BERT trained on v11's templates (u10 included), mixed with v11's three classifiers, against the pick (shown, right
+of shown, wrong; layered .6/.7 + gate unless named):
+
+| | dev6 | dev5 |
+|---|---|---|
+| The pick (v8 + BERT) | 69.5%, 97.3%, 7 | 92.6%, 96.5%, 9 |
+| v11 + v11 BERT | 72.3%, 95.1%, 13 | 91.5%, 96.4%, 9 |
+| v11 + v11 BERT, .5/.95 | 67.6%, 96.8%, 8 | 88.9%, 96.7%, 8 |
+| v8 + v11 BERT | 70.3%, 95.0%, 13 | 91.9%, 96.8%, 8 |
+
+- On the interest and dropping questions it does what the v8 BERT didn't: dev6 shows 10 of the 30 that say interest
+  or dropping (9 right), against the pick's 1. The wrong one is the rolling-year interest reading above (d6h5-039).
+- dev5: 7 shown, 5 right. One "wrong" is d5h1-022, right under the new call (its label is out of date). The other is
+  real: "if I cut dining in half, how much would I save in a year" shows what dropping dining entirely saves. Code
+  reads "cut" as dropping and doesn't see "in half".
+- Beyond them it costs right-of-shown on dev6: 13 wrong against 7, at 95.1%, on the gate's edge. dev5 is level.
+
+Not adopted: the pick stays. The interest and dropping questions it misses now reach the chat's guesses instead, where the right kind is one tap away. Open: "cut X in half"
+should save half (a reading fix, separate from the classifier).
