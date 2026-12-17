@@ -111,9 +111,50 @@ import Foundation
         }
     }
 
-    @Test func aWholeQuestionAfterAnOpenerIsNew() async throws {
-        let (f, _) = try await Self.run("and how much did I spend at dashdine in march", kind: "spendOn", above: Self.spend)
-        #expect(f == .newQuestion)
+    /// A question frame is filler: a whole spending question after an opener is the same change (changed from the
+    /// first version, which sent it to a new question).
+    @Test func aWholeQuestionAfterAnOpenerIsTheSameChange() async throws {
+        let (f, above) = try await Self.run("and how much did I spend at dashdine in march", kind: "spendOn", above: Self.spend)
+        let r = try #require(Self.reading(f))
+        #expect(Self.isFollowUp(f))
+        #expect(r.things == [.store("DashDine")] && r.period?.words.contains("March") == true && r.period != above.period)
+    }
+
+    // MARK: Words the question can't use
+
+    @Test func wordsThatChangeTheQuestionAreNew() async throws {
+        let phrases = ["and in total last month", "what about everywhere last month", "and overall last month",
+                       "and the average last month", "and my budget last month", "and the biggest purchase last month",
+                       "and income last month", "and compared to last month", "and excluding groceries last month",
+                       "and without groceries", "and not at greenleaf", "in total last month"]
+        for words in phrases {
+            let (f, _) = try await Self.run(words, kind: "spendOn", above: Self.spend)
+            #expect(f == .newQuestion, "\(words)")
+        }
+        let (g, _) = try await Self.run("and the average last month", kind: "spendOn", above: Self.spend,
+                                        best: KindGuess(id: "spendAverage", confidence: 0.79))
+        #expect(g == .newQuestion)
+    }
+
+    @Test func questionFramesAreFiller() async throws {
+        let (a, above) = try await Self.run("and how much last month?", kind: "spendOn", above: Self.spend,
+                                            best: KindGuess(id: "spendOn", confidence: 0.9))
+        let r = try #require(Self.reading(a))
+        #expect(Self.isFollowUp(a) && r.period?.words == "in November" && r.things == above.things)
+        let (b, _) = try await Self.run("and how much at corner bean", kind: "spendOn", above: Self.spend)
+        #expect(Self.isFollowUp(b) && Self.reading(b)?.things == [.store("Corner Bean Coffee")])
+        let (c, _) = try await Self.run("and how much did i spend there last month", kind: "spendOn", above: Self.spend)
+        let rc = try #require(Self.reading(c))
+        #expect(Self.isFollowUp(c) && rc.period?.words == "in November" && rc.things == above.things)
+        let (d, _) = try await Self.run("and last month too?", kind: "spendOn", above: Self.spend)
+        #expect(Self.isFollowUp(d) && Self.reading(d)?.period?.words == "in November")
+    }
+
+    @Test func chainedOpenersAreAllStripped() async throws {
+        let (a, _) = try await Self.run("and what about corner bean over the last three months", kind: "spendOn", above: Self.spend)
+        let r = try #require(Self.reading(a))
+        #expect(Self.isFollowUp(a) && r.things == [.store("Corner Bean Coffee")])
+        #expect(r.period?.words == "over the last 3 months", "\(String(describing: r.period))")
     }
 
     @Test func detailTheQuestionHasNoBlankForIsNew() async throws {
