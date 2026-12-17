@@ -56,11 +56,18 @@ public struct LearnedWordings: Codable, Sendable, Equatable {
         entries[k] = Entry(kindID: kind.id, learned: at, uses: uses)
     }
 
-    /// Per key, the later `learned` wins; on a tie keep this one's.
+    /// Per key, keep the greatest entry by (learned, uses, kindID), so the
+    /// result is the same whichever device merges.
     public mutating func merge(_ other: LearnedWordings) {
         for (k, theirs) in other.entries {
-            if let mine = entries[k], mine.learned >= theirs.learned { continue }
+            if let mine = entries[k], !Self.precedes(mine, theirs) { continue }
             entries[k] = theirs
         }
+    }
+
+    private static func precedes(_ a: Entry, _ b: Entry) -> Bool {
+        if a.learned != b.learned { return a.learned < b.learned }
+        if a.uses != b.uses { return a.uses < b.uses }
+        return a.kindID < b.kindID
     }
 }

@@ -29,9 +29,29 @@ import Foundation
         a.merge(b)
         #expect(a.entries["x"]?.kindID == "other")
         #expect(a.entries["y"] != nil)
-        var c = LearnedWordings(entries: ["x": .init(kindID: "mine", learned: t0, uses: 1)])
-        c.merge(LearnedWordings(entries: ["x": .init(kindID: "theirs", learned: t0, uses: 1)]))
-        #expect(c.entries["x"]?.kindID == "mine")
+        // Tie on learned: larger uses wins, then larger kindID.
+        var c = LearnedWordings(entries: ["x": .init(kindID: "a", learned: t0, uses: 1)])
+        c.merge(LearnedWordings(entries: ["x": .init(kindID: "b", learned: t0, uses: 2)]))
+        #expect(c.entries["x"]?.kindID == "b")
+        var d = LearnedWordings(entries: ["x": .init(kindID: "a", learned: t0, uses: 1)])
+        d.merge(LearnedWordings(entries: ["x": .init(kindID: "b", learned: t0, uses: 1)]))
+        #expect(d.entries["x"]?.kindID == "b")
+    }
+
+    @Test func mergeIsTheSameEitherWay() {
+        func e(_ k: String, _ t: Date, _ u: Int) -> LearnedWordings {
+            LearnedWordings(entries: ["x": .init(kindID: k, learned: t, uses: u)])
+        }
+        let pairs: [(LearnedWordings, LearnedWordings)] = [
+            (e("a", t0, 1), e("b", t0, 1)),
+            (e("a", t0, 1), e("a", t0, 3)),
+            (e("a", t0, 5), e("b", t1, 1)),
+        ]
+        for (a, b) in pairs {
+            var ab = a; ab.merge(b)
+            var ba = b; ba.merge(a)
+            #expect(ab == ba)
+        }
     }
 
     @Test func unknownKindIDIsIgnored() {
