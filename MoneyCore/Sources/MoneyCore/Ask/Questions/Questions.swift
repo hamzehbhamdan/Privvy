@@ -50,6 +50,10 @@ public struct Questions: Sendable {
         var r = Reading()
         let need = Set(kind.slots)
         if need.contains(.period) { r.period = k.periodNamed(q) }
+        // Two places compared as a habit ("do I spend more at…"), with no period named: this year.
+        if kind.id == "spendCompare", r.period == nil, k.has(q, "do i spend", "do i usually", "do i normally", "do i tend to") {
+            r.period = Period(range: k.thisYear, words: "this year")
+        }
         if need.contains(.thing) || need.contains(.things2) {
             let n = k.thingsNamed(q)
             r.things = n.things
@@ -440,11 +444,16 @@ public struct Questions: Sendable {
 
     func netWorthSpan(_ q: String) -> NetWorthRange? {
         let h = { (w: String...) in w.contains { k.lower(q).contains($0) } }
+        // "Since last December", "since June": the span back to that month.
+        if h(" since "), let m = k.monthsNamed(q).first, m < today.monthKey {
+            let n = (today.year - m.year) * 12 + (today.month - m.month)
+            return n <= 1 ? .oneMonth : n <= 3 ? .threeMonths : n <= 6 ? .sixMonths : n <= 12 ? .oneYear : .all
+        }
         if h("week", " wk ") { return .oneWeek }
         if h("6 month", "six month", "half a year", "half year") { return .sixMonths }
         if h("3 month", "three month", "quarter") { return .threeMonths }
         if h("year", "12 month", "ytd", " yr ") { return .oneYear }
-        if h("all time", "ever", "since i started") { return .all }
+        if h("all time", "ever", "since i started", " overall") { return .all }
         if h("month", " mnth", " mo ") { return .oneMonth }
         return nil
     }

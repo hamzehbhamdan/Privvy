@@ -38,11 +38,15 @@ import Foundation
         #expect(checked >= 213, "checked \(checked)")
     }
 
-    /// Goldens read better since round 3: a bare amount after "over" or "bigger than" is read (`QuestionWords.amount`).
+    /// Goldens read better since round 3: a bare amount after "over" or "bigger than" is read (`QuestionWords.amount`);
+    /// since Dec 17, "since last december" is a year of net worth, and two places compared as a habit ("do I spend
+    /// more on…") are compared over this year.
     static let readSinceRound3: [String: [String]] = [
         "n-spending-56": ["period=this month", "amount=$75.00"],
         "n-spending-60": ["period=in October", "amount=$500.00"],
         "n-outside-19": ["amount=$200.00"],
+        "n-netWorth-07": ["span=oneYear"],
+        "n-bills-17": ["period=this year", "things=Streamflix"],
     ]
 
     @Test func wordsTheAnswersReadAreInTheReading() async throws {

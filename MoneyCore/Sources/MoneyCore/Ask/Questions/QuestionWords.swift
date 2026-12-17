@@ -28,6 +28,21 @@ struct QuestionWords: Sendable {
         return k > today.monthKey ? MonthKey(year: today.year - 1, month: month) : k
     }
 
+    /// The month a month name means, from the words around it: "december last year" and "december of 2025" are that
+    /// year's; "last december", said in December, is a year ago (said in another month it's the latest December).
+    func monthIn(_ l: String, _ month: Int, before: String.Index, after: String.Index) -> MonthKey {
+        let rest = String(l[after...].prefix(24)), head = String(l[..<before].suffix(8))
+        if let r = rest.range(of: #"^[\s.,]*(of |in )?(20\d\d)\b"#, options: .regularExpression),
+           let y = Int(rest[r].filter(\.isNumber)) {
+            return MonthKey(year: y, month: month)
+        }
+        if rest.range(of: #"^[\s.,]*(of |from )?(last year|a year ago|the year before)"#, options: .regularExpression) != nil {
+            return MonthKey(year: today.year - 1, month: month)
+        }
+        if head.hasSuffix(" last"), latest(month) == today.monthKey { return MonthKey(year: today.year - 1, month: month) }
+        return latest(month)
+    }
+
     /// The months the question names, in the order it names them: month names, "this month", "last month".
     func monthsNamed(_ q: String) -> [MonthKey] {
         let l = lower(q)
@@ -39,10 +54,19 @@ struct QuestionWords: Sendable {
                 from = r.upperBound
             }
         }
+        // A month name is its latest one, unless the words around it say which year ("december last year",
+        // "last december" said in December, "november 2025").
+        func addMonth(_ word: String, _ month: Int) {
+            var from = l.startIndex
+            while let r = l.range(of: word, range: from..<l.endIndex) {
+                found.append((l.distance(from: l.startIndex, to: r.lowerBound), monthIn(l, month, before: r.lowerBound, after: r.upperBound)))
+                from = r.upperBound
+            }
+        }
         for (i, name) in Self.monthNames.enumerated() where name != "may" {
-            add(" \(name)", latest(i + 1))
+            addMonth(" \(name)", i + 1)
             let short = Self.monthShort[i]
-            if short != name { add(" \(short) ", latest(i + 1)); add(" \(short).", latest(i + 1)) }
+            if short != name { addMonth(" \(short) ", i + 1); addMonth(" \(short).", i + 1) }
         }
         // "sept", as people shorten September too.
         add(" sept ", latest(9))
@@ -293,6 +317,22 @@ struct QuestionWords: Sendable {
 
     // MARK: Periods
 
+    /// "Since the summer" (from June 1), "this summer", "over the summer", "last summer" (June to August): the latest
+    /// summer, this year's once it has begun.
+    func summer(_ q: String) -> Period? {
+        let l = lower(q)
+        guard l.range(of: #"\bsummer\b"#, options: .regularExpression) != nil else { return nil }
+        let year = today.month >= 6 ? today.year : today.year - 1
+        let june = MonthKey(year: year, month: 6), august = MonthKey(year: year, month: 8)
+        if l.range(of: #"\b(since|after|from) (the |this |last )?summer\b"#, options: .regularExpression) != nil {
+            return Period(range: DayRange(june.firstDay, today), words: "since June \(year)")
+        }
+        if l.range(of: #"\b(this|last|over the|during the|in the|the) summer\b"#, options: .regularExpression) != nil {
+            return Period(range: DayRange(june.firstDay, min(august.lastDay, today)), words: "over the summer (June to August \(year))")
+        }
+        return nil
+    }
+
     /// "the last 6 months", "the past half year", "the last quarter": a span of months up to and including this one,
     /// as the app's cash-flow tool counts it. Nil when the question names none.
     func monthsSpan(_ q: String) -> Int? {
@@ -310,6 +350,19 @@ struct QuestionWords: Sendable {
 
     /// The first period the question names: a month, a span of months, or what the app's reader finds. With its words.
     func periodNamed(_ q: String) -> Period? {
+        // A month of another year named by the words around it ("groceries last december", "since november last year").
+        if let m = monthsNamed(q).first, m.year != latest(m.month).year {
+            let name = monthName(m) + " \(m.year)"
+            if has(q, " since ", " from ") { return Period(range: DayRange(m.firstDay, today), words: "since \(name)") }
+            return Period(range: monthRange(m), words: "in \(name)")
+        }
+        if let p = summer(q) { return p }
+        // "Over the holidays", "at christmas": that December; "last year" says which.
+        if lower(q).range(of: #"\b(the holidays|holiday season|christmas|xmas)\b"#, options: .regularExpression) != nil {
+            let y = has(q, "last year", "a year ago") || today.month < 12 ? today.year - 1 : today.year
+            let dec = MonthKey(year: y, month: 12)
+            return Period(range: monthRange(dec), words: "in December \(y)")
+        }
         if let p = QueryParser.period(in: q, today: today), let r = p.range(today: today) {
             if case .month(let m) = p, m == today.monthKey.previous, has(q, "last month") { return Period(range: r, words: "last month") }
             return Period(range: r, words: p.phrase(today: today))

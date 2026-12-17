@@ -207,8 +207,13 @@ extension Questions {
                         "You spent \(money(m.cents)) \(k.onThing(t0)) this month and \(money(y.cents)) this year (\(purchases(y.count))).", [m.cents, y.cents])
 
         case "spendCompare":
-            let p = d.period ?? thisMonth
-            let rows = d.things.map { ($0, spent($0, p.range).cents) }
+            var p = d.period ?? thisMonth
+            var rows = d.things.map { ($0, spent($0, p.range).cents) }
+            // No period named and nothing spent at any of them this month: this year, where there is something to compare.
+            if d.period == nil, rows.allSatisfy({ $0.1 == 0 }) {
+                p = Period(range: k.thisYear, words: "this year")
+                rows = d.things.map { ($0, spent($0, p.range).cents) }
+            }
             let sum = rows.reduce(Cents(0)) { $0 + $1.1 }
             // Purchases counted in both things are counted twice: no sum then.
             let shared = overlap(d.things, in: [p.range]).sentence
