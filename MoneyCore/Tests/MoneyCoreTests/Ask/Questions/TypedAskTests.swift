@@ -20,11 +20,28 @@ struct FakeModel: QuestionModel {
         let qs = try await QuestionReadingTests.questions()
         var answered = 0, didYouMean = 0, cant = 0
         for g in Golden.typed {
-            // The golden's kind is already fitted: fitting it again must leave it alone.
             let kind = try #require(QuestionKind.named(g.type), "no kind \(g.type)")
-            #expect(qs.fitted(kind, g.normalized).id == kind.id, "\(g.id) is not idempotent under fitted")
             let model = FakeModel(kind: g.type, picks: QuestionReadingTests.fill(for: g), verdict: g.confirm ?? "failed")
             let outcome = await TypedAsk(questions: qs, model: model).ask(g.question, normalized: g.normalized)
+            // Changed Dec 17 (reading fixes after the persona dev set): two words of a longer store's name in a row
+            // are the store ("corner bean" is Corner Bean Coffee), so this asks what was spent there, offered as
+            // spendOn; and "over budget by the 31st" no longer reads as the judgment "get by" (inside "budget by"),
+            // so the projection asked for is offered, not declined.
+            if g.id == "n-spending-32" {
+                #expect(qs.fitted(kind, g.normalized).id == "spendOn", "\(g.id) fitted")
+                guard case .didYouMean(let k, _) = outcome else { Issue.record("\(g.id): \(outcome)"); continue }
+                #expect(k.id == "spendOn", "\(g.id) kind")
+                didYouMean += 1
+                continue
+            }
+            if g.id == "n-budget-20" {
+                #expect(Self.declineText(outcome) == nil, "\(g.id) declined: \(outcome)")
+                guard case .didYouMean = outcome else { Issue.record("\(g.id): \(outcome)"); continue }
+                didYouMean += 1
+                continue
+            }
+            // The golden's kind is already fitted: fitting it again must leave it alone.
+            #expect(qs.fitted(kind, g.normalized).id == kind.id, "\(g.id) is not idempotent under fitted")
             // Changed since round 3: the amount is read now, so the purchases are offered (the recorded check failed);
             // a request to set an alert is turned away as something the app can't do.
             if ["n-spending-56", "n-spending-60"].contains(g.id) {
@@ -56,8 +73,8 @@ struct FakeModel: QuestionModel {
             }
         }
         #expect(answered == 147, "answered \(answered)")
-        #expect(didYouMean == 68, "didYouMean \(didYouMean)")
-        #expect(cant == 13, "cant \(cant)")
+        #expect(didYouMean == 69, "didYouMean \(didYouMean)")
+        #expect(cant == 12, "cant \(cant)")
     }
 
     @Test func failingModelNeverShowsAFigure() async throws {

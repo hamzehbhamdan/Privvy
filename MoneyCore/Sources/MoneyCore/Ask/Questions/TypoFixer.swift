@@ -7,7 +7,7 @@ public enum TypoFixer {
     static let slang: [String: String] = [
         "enuf": "enough", "ytd": "this year", "tmrw": "tomorrow", "tmr": "tomorrow", "rn": "right now", "cc": "credit card",
         "thx": "thanks", "u": "you", "ur": "your", "pls": "", "plz": "", "nite": "night", "tonite": "tonight", "wat": "what",
-        "whyd": "why did", "whats": "what's", "hows": "how's", "im": "i'm", "dont": "don't", "cant": "can't",
+        "whyd": "why did", "whats": "what's", "checkin": "checking", "chking": "checking", "chkg": "checking", "hows": "how's", "im": "i'm", "dont": "don't", "cant": "can't",
     ]
 
     /// The question with typos and slang read as words code knows. Numbers, amounts and words it can't place stay as
@@ -67,6 +67,8 @@ public enum TypoFixer {
     /// Shorthand words and hyphenated periods as plain words.
     static func shorthand(_ q: String) -> String {
         var t = q.replacingOccurrences(of: #"(?i)\b(month|year)[- ]to[- ]date\b"#, with: "this $1", options: .regularExpression)
+        // "four oh one k", said to a voice assistant, is the 401(k).
+        t = t.replacingOccurrences(of: #"(?i)\bfour[- ](oh|o|zero)[- ]one[- ]?k\b"#, with: "401k", options: .regularExpression)
         t = t.replacingOccurrences(of: #"(?i)\b(last|this|next|past)-(week|month|year|quarter)\b"#, with: "$1 $2",
                                    options: .regularExpression)
         return t.split(separator: " ", omittingEmptySubsequences: false).map { raw -> String in
@@ -165,30 +167,56 @@ public enum TypoFixer {
         return t
     }
 
-    /// A name typed as separate words or run together, as the name: "dash dine" is "DashDine".
+    /// A name typed as separate words or run together, as the name: "dash dine" is "DashDine". Also, for code to find
+    /// them: a long name one letter off once its words are joined ("sky line fibre" is "Skyline Fiber", "dash diner" is
+    /// "DashDine"), one long word of a name typed apart ("north point" is "Northpoint"), and a name's short word spelled
+    /// out letter by letter ("i r a" is "IRA").
     static func joinedNames(_ q: String, _ names: [String]) -> String {
         var words = q.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
         func key(_ s: String) -> String { String(s.lowercased().filter { $0.isLetter || $0.isNumber }) }
+        // Whole names first (longest first), then the words of names.
+        var targets: [(text: String, key: String, parts: Int, fuzzy: Bool, letters: Bool)] = []
         for name in names.sorted(by: { $0.count > $1.count }) {
             let k = key(name)
             guard k.count >= 6 else { continue }
-            let parts = name.split(separator: " ").count
+            targets.append((name, k, name.split(separator: " ").count, k.count >= 8, false))
+        }
+        for name in names {
+            let parts = name.split(separator: " ").map(String.init)
+            guard parts.count >= 2 else { continue }
+            for w in parts {
+                let k = key(w)
+                if k.count >= 6, !targets.contains(where: { $0.key == k }) { targets.append((w, k, 1, false, false)) }
+                else if k.count >= 2, k.count <= 4, k.allSatisfy(\.isLetter), !targets.contains(where: { $0.key == k }) {
+                    targets.append((w, k, 1, false, true))
+                }
+            }
+        }
+        for t in targets {
             var i = 0
             while i < words.count {
-                var done = false
-                for n in [3, 2, 1] where i + n <= words.count {
+                for n in [5, 4, 3, 2, 1] where i + n <= words.count {
                     let window = Array(words[i..<(i + n)])
                     // Trailing punctuation stays on the last word only.
                     guard window.dropLast().allSatisfy({ $0.last?.isLetter ?? false || $0.last?.isNumber ?? false }) else { continue }
-                    guard window.map(key).joined() == k, n != parts else { continue }
+                    let joined = window.map(key).joined()
+                    if t.letters {
+                        // Spelled out: every word a single letter ("i r a").
+                        guard n >= 2, window.allSatisfy({ key($0).count == 1 }), joined == t.key else { continue }
+                    } else if joined == t.key {
+                        // Typed as the name already: nothing to do (a word of a name typed whole stays as typed).
+                        guard n != t.parts, !(t.parts == 1 && n == 1) else { continue }
+                    } else {
+                        // One letter off, the whole name only, and only over words that aren't the name already.
+                        guard t.fuzzy, n >= 1, abs(joined.count - t.key.count) <= 1, distance(joined, t.key) == 1,
+                              !(n == 1 && joined.count < 8) else { continue }
+                    }
                     let last = window.last ?? ""
                     let trail = String(last.reversed().prefix { !$0.isLetter && !$0.isNumber }.reversed())
-                    words.replaceSubrange(i..<(i + n), with: [name + trail])
-                    done = true
+                    words.replaceSubrange(i..<(i + n), with: [t.text + trail])
                     break
                 }
                 i += 1
-                _ = done
             }
         }
         return words.joined(separator: " ")

@@ -162,8 +162,12 @@ public struct Questions: Sendable {
                 r.notes.append("I can't tell which of it is \(w) income; here's everything that came in.")
             }
         }
+        // "Wants" as spending ("needs vs wants", "on wants"), not "my accountant wants".
+        let wantsNoun = k.lower(q).range(of: #"\b(on|for|vs\.?|versus|and|or|my|the|of)\s+wants\b|\bwants\s+(vs\.?|versus|and|or)\b"#,
+                                       options: .regularExpression) != nil
         if ["spendTotal", "spendByCategory"].contains(kind.id),
-           let w = ["essentials", "essential", "needs", "wants", "necessities", "discretionary", "fixed costs", "fun money"].first(where: { k.has(q, $0) }) {
+           let w = ["essentials", "essential", "needs", "wants", "necessities", "discretionary", "fixed costs", "fun money"]
+               .first(where: { k.has(q, $0) && ($0 != "wants" || wantsNoun) }) {
             r.notes.append("I can't tell which spending counts as \(w); here it is by category.")
         }
         // "Why was my spending so high in September": no reason, but where it went.

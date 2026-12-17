@@ -160,9 +160,15 @@ struct QuestionWords: Sendable {
             return "I can't separate market moves from money you added or withdrew."
         }
         let l = lower(q)
-        let enough = l.range(of: #"\b(enough|enuf)\b(?!\s+(to|for)\b)"#, options: .regularExpression) != nil
-        if enough || has(q, "doing ok", "doing okay", "doing alright", "doing well", "doing good", "doing fine", "am i ok", "am i okay",
-                         "good shape", "bad shape", "killing me", "worried", "stressed", "freaking out", "get by", "for a while",
+        // "Enough to", "enough for", "enough in checking to cover": what a figure answers.
+        let enough = l.range(of: #"\b(enough|enuf)\b(?!\s+(to|for)\b)(?!\s+(money\s+|cash\s+)?(in|on|left|saved up to)\b)"#,
+                             options: .regularExpression) != nil
+        // A feeling or a judgment around a figure asked for ("how much did I spend there, is that bad?"): the figure
+        // answers what was asked, and the judgment stays the person's.
+        let figure = l.range(of: #"\b(how much|how many|how long|what's|whats|what is|what are|what was|what were|when is|when does|when's|total|tell me|show me)\b"#,
+                             options: .regularExpression) != nil && !has(q, "how much should", "how many should", "what should")
+        if !figure, enough || has(q, "doing ok", "doing okay", "doing alright", "doing well", "doing good", "doing fine", "am i ok", "am i okay",
+                         "good shape", "bad shape", "killing me", "worried", "stressed", "freaking out", " get by ", "for a while",
                          "sideways", "is that a lot", "is that bad", "is that good", "is that normal", "too much", "what should",
                          "should i") {
             return "I can't judge that for you; I can only show the figures."
@@ -195,6 +201,15 @@ struct QuestionWords: Sendable {
                     if let r = key.range(of: " \(w) ") { at = r; break }
                 }
             }
+            // Two words of a longer name in a row ("corner bean" for Corner Bean Coffee).
+            if at == nil {
+                let ws = k.split(separator: " ").map(String.init)
+                if ws.count >= 3 {
+                    for j in 0..<(ws.count - 1) where ws[j].count >= 3 && ws[j + 1].count >= 3 && ws[j].count + ws[j + 1].count >= 8 {
+                        if let r = key.range(of: " \(ws[j]) \(ws[j + 1]) ") { at = r; break }
+                    }
+                }
+            }
             if let at { hits.append((key.distance(from: key.startIndex, to: at.lowerBound), m.name)) }
         }
         return hits.sorted { $0.0 < $1.0 }.map(\.1)
@@ -213,9 +228,13 @@ struct QuestionWords: Sendable {
         let l = lower(q)
         let cats = ins.ledger.categories.filter { $0.kind == .spending }
         var hits: [(at: Int, id: CategoryID, loose: Bool)] = []
-        func at(_ w: String) -> Int? {
-            l.range(of: #"\b"# + NSRegularExpression.escapedPattern(for: w) + #"(s|es)?\b"#, options: .regularExpression)
-                .map { l.distance(from: l.startIndex, to: $0.lowerBound) }
+        func at(_ w: String, singularToo: Bool = false) -> Int? {
+            for form in singularToo ? [w, MerchantMatch.singular(w)] : [w] {
+                if let r = l.range(of: #"\b"# + NSRegularExpression.escapedPattern(for: form) + #"(s|es)?\b"#, options: .regularExpression) {
+                    return l.distance(from: l.startIndex, to: r.lowerBound)
+                }
+            }
+            return nil
         }
         func add(_ id: CategoryID, _ p: Int, loose: Bool) {
             guard cats.contains(where: { $0.id == id }), !hits.contains(where: { $0.id == id }) else { return }
@@ -224,7 +243,9 @@ struct QuestionWords: Sendable {
         for c in cats where c.id.rawValue != "other" {
             let words = [c.id.rawValue] + c.name.lowercased().split(whereSeparator: { !$0.isLetter }).map(String.init)
                 .filter { $0.count >= 4 && !["care", "personal", "other"].contains($0) }
-            for w in words { if let p = at(w) { add(c.id, p, loose: false); break } }
+            // A category's own plural word also in the singular, as `thingsNamed` passes `MerchantMatch.key`'s words
+            // ("drinks" is "drink" there). Not the aliases: "bills" and "trips" mean something else in the singular.
+            for w in words { if let p = at(w, singularToo: true) { add(c.id, p, loose: false); break } }
         }
         for (w, id) in QueryParser.aliases { if let p = at(w) { add(id, p, loose: false) } }
         for e in Self.categoryWords { if let p = at(e.word) { e.ids.forEach { add(CategoryID(rawValue: $0), p, loose: e.loose) } } }
@@ -246,7 +267,14 @@ struct QuestionWords: Sendable {
 
     /// Stores, then categories, as the question names them; and the loose words it took as a guess.
     func thingsNamed(_ q: String) -> (things: [Thing], loose: [CategoryID]) {
-        let stores = storesNamed(q)
+        var stores = storesNamed(q)
+        // A bill named by what it is ("my electric bill", "the phone bill", "rent"): the place it's paid to, when the
+        // person has one such bill.
+        if stores.isEmpty, has(q, " bill", " rent ", " landlord") {
+            let known = Set(s.merchantCandidates(in: nil).map(\.name))
+            let bills = streamsNamed(q).map(\.merchant).filter { known.contains($0) }
+            if bills.count == 1 { stores = bills }
+        }
         // A store's name isn't read for categories too ("Fieldstone Foods" isn't food).
         var rest = " " + MerchantMatch.key(q) + " "
         for st in stores { rest = rest.replacingOccurrences(of: " " + MerchantMatch.key(st) + " ", with: "  ") }

@@ -12,6 +12,8 @@ enum GradeAll {
         var outside: Bool
         var pre: String?
         var kinds: [String: StrategyEval.Graded]
+        /// The question as code reads it (`TypoFixer`), for reading the misses.
+        var nq: String?
     }
 
     struct Pair: Codable {
@@ -55,7 +57,7 @@ enum GradeAll {
             let nq = NarrowEval.normalized(q.question, qs)
             var kinds: [String: StrategyEval.Graded] = [:]
             for kind in QuestionKind.all { kinds[kind.id] = await StrategyEval.grade(kind, nq, qs, q, figures) }
-            let line = Line(id: q.id, outside: (q.note ?? "").hasPrefix("OUTSIDE"), pre: pre(q), kinds: kinds)
+            let line = Line(id: q.id, outside: (q.note ?? "").hasPrefix("OUTSIDE"), pre: pre(q), kinds: kinds, nq: nq)
             lines.append(String(decoding: try enc.encode(line), as: UTF8.self))
             if lines.count % 50 == 0 { print("graded \(lines.count)"); fflush(stdout) }
         }

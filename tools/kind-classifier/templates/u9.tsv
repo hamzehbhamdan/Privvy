@@ -1,0 +1,350 @@
+# u9: what-ifs and everyday money talk that a type does answer (Dec 16, late night, for v10).
+# spendTotal
+spendTotal	What did I blow through altogether {period}?
+spendTotal	How much went out the door over the holidays, all in?
+spendTotal	What did the whole summer end up costing me?
+spendTotal	Add up every dollar I spent from {month} through {month2}.
+spendTotal	All categories together, how much did I burn {period}?
+spendTotal	What was my total damage over spring break?
+spendTotal	If I count everything, how much did I go through between {month} and {month2}?
+spendTotal	Since New Year's, what has my spending come to in total?
+# spendOn
+spendOn	How much did I blow at {store} {period}?
+spendOn	What did {category} set me back over the holidays?
+spendOn	If I'd skipped {store} {period}, how much would I have kept?
+spendOn	How much of my money went on {category} from {month} through {month2}?
+spendOn	What did I sink into {category} over the winter?
+spendOn	What's my running total at {store} {period}?
+spendOn	How much did {store} take off me this summer?
+spendOn	If I hadn't bought any {category} {period}, how much would I have saved?
+spendOn	Tally up what {category} cost me around Thanksgiving.
+# spendCompare
+spendCompare	Was it {store} or {store2} that got more of my money {period}?
+spendCompare	Over the summer, did {category} or {category2} eat up more?
+spendCompare	Which hit my wallet harder {period}: {category} or {category2}?
+spendCompare	If I had to cut {category} or {category2}, which one cost me more {period}?
+spendCompare	Put what I spent at {store} next to {store2} for {period}.
+spendCompare	Around the holidays, did more go to {store} or {store2}?
+spendCompare	From {month} through {month2}, did I burn more on {category} than on {category2}?
+# spendByCategory
+spendByCategory	What kind of spending ate most of my money {period}?
+spendByCategory	Break down by category where my cash went over the holidays.
+spendByCategory	Which category took the biggest bite out of my pay {period}?
+spendByCategory	If I wanted to cut back, which type of spending is costing me the most {period}?
+spendByCategory	Split everything I spent from {month} through {month2} into categories.
+spendByCategory	What were my biggest money sinks by category this summer?
+spendByCategory	Sort what I spent {period} by category, largest first.
+# topStores
+topStores	Which places got the most of my money over the holidays?
+topStores	Who have I been paying the most {period}?
+topStores	Where does most of my cash end up, store by store, {period}?
+topStores	Which shops do I blow the most at?
+topStores	Which merchants did I feed the most from {month} through {month2}?
+topStores	If I had to stop going somewhere, which stores take the most from me {period}?
+topStores	What were my top spots for dropping money this summer?
+# purchaseCount
+purchaseCount	How many runs to {store} did I make {period}?
+purchaseCount	How often did I end up at {store} over the holidays?
+purchaseCount	How many separate {category} charges were there {period}?
+purchaseCount	Count my trips to {store} from {month} through {month2}.
+purchaseCount	How many times did I swipe my card for {category} this summer?
+purchaseCount	How many visits to {store} did I rack up {period}?
+purchaseCount	How many {category} orders did I place {period}?
+# spendAverage
+spendAverage	What's my monthly burn?
+spendAverage	What do I usually blow on {category} in a month?
+spendAverage	In a normal month, how much goes to {store}?
+spendAverage	Roughly what does a month of living cost me?
+spendAverage	If I stopped going to {store}, how much would I save each month?
+spendAverage	If I gave up {category}, how much a month would that free up?
+spendAverage	Over the last {n} months, what does an average month of spending look like?
+spendAverage	How much do I go through on {category} monthly, give or take?
+spendAverage	What's my usual monthly spend when nothing special is going on?
+# monthCompare
+monthCompare	Was {month} pricier for me than {month2}?
+monthCompare	Did my {category} bill come in higher in {month} than in {month2}?
+monthCompare	Did {store} charge me more in {month} than it did in {month2}?
+monthCompare	Did I burn through more in {month} or in {month2}?
+monthCompare	Stack {month} against {month2}: did my spending go up or down?
+monthCompare	Did my {category} costs creep up from {month} to {month2}?
+monthCompare	Was I easier on {store} in {month} than in {month2}?
+monthCompare	Has what I pay {store} changed between {month2} and {month}?
+# monthRank
+monthRank	Which month this year did I blow the most?
+monthRank	What was my leanest month so far this year?
+monthRank	Line up this year's months from priciest to cheapest.
+monthRank	Which month this year was my splurge month?
+monthRank	When this year did I spend the least in a single month?
+monthRank	Rank the months of this year by how much went out.
+# bigPurchases
+bigPurchases	Did I drop more than {amount} on anything in one go {period}?
+bigPurchases	Any single charges bigger than {amount} over the holidays?
+bigPurchases	What were my big-ticket buys over {amount} {period}?
+bigPurchases	Show me anything I splurged more than {amount} on {period}.
+bigPurchases	Were there any one-off hits above {amount} from {month} through {month2}?
+bigPurchases	Which purchases topped {amount} each this summer?
+bigPurchases	Did any one thing I bought {period} cost over {amount}?
+# incomeIn
+incomeIn	What did I take home {period}?
+incomeIn	How much did I bring in over the summer?
+incomeIn	Did I earn any interest {period}?
+incomeIn	Besides my paycheck, did anything else come in {period}?
+incomeIn	How much did my savings pay me in interest {period}?
+incomeIn	What did I make from {month} through {month2}?
+incomeIn	How much did work pay me over the holidays?
+incomeIn	How much income landed in my accounts {period}?
+incomeIn	What did I pull in, pay plus interest, {period}?
+# incomeAverage
+incomeAverage	What do I make in a typical month?
+incomeAverage	How much do I bring in monthly, on average?
+incomeAverage	Does my take-home swing a lot from month to month?
+incomeAverage	If I plan around a normal month, how much should I count on coming in?
+incomeAverage	Over the last {n} months, what's my average take-home?
+incomeAverage	How steady is my monthly income?
+incomeAverage	What does a usual month of pay look like for me?
+# nextPaycheck
+nextPaycheck	When do I get paid next?
+nextPaycheck	How many days until payday?
+nextPaycheck	How much is landing on my next payday, and when?
+nextPaycheck	When does my next check from work come in?
+nextPaycheck	When will my next pay hit, and for how much?
+nextPaycheck	What's my next deposit from work going to be?
+# cashFlow
+cashFlow	Did I come out ahead {period}?
+cashFlow	What did I net after all my spending {period}?
+cashFlow	In a typical month, am I bringing in more than I burn?
+cashFlow	How much did I keep after spending over the summer?
+cashFlow	Was I in the red {period}?
+cashFlow	What was left of my pay after everything from {month} through {month2}?
+cashFlow	On an average month, how much do I have left over once spending's done?
+cashFlow	Did I spend more than I took in over the holidays?
+# balance
+balance	How much do I have stashed in {account}?
+balance	What's sitting in {account} right now?
+balance	If I cashed out {account} today, how much would I get?
+balance	How much have I squirreled away in savings?
+balance	How flush is my {account} at the moment?
+balance	How much cash do I have on hand?
+balance	What do I owe on {account} right now?
+# allBalances
+allBalances	How much is in each of my accounts?
+allBalances	Where's all my money sitting right now, account by account?
+allBalances	Give me a rundown of every account and what's in it.
+allBalances	What does each of my accounts have today?
+allBalances	Can I see every balance in one go?
+allBalances	Walk me through what's in all my accounts.
+# cardDebt
+cardDebt	How deep in the hole am I on my credit cards?
+cardDebt	How much do I still owe across all my cards?
+cardDebt	If I wanted to clear every card today, how much would it take?
+cardDebt	What's riding on my credit cards right now?
+cardDebt	What do I owe on each of my cards?
+cardDebt	How much card debt am I carrying, card by card?
+cardDebt	What's the total damage on my plastic?
+# balanceCompare
+balanceCompare	How much more do I have in {account} than in {account2}?
+balanceCompare	Which is fatter right now, {account} or {account2}?
+balanceCompare	What's the gap between {account} and {account2}?
+balanceCompare	How do {account} and {account2} stack up against each other?
+balanceCompare	Is there more in {account2} or {account}, and by how much?
+balanceCompare	Put {account} and {account2} side by side for me.
+# netWorth
+netWorth	What am I worth on paper right now?
+netWorth	If I sold everything and paid off everything, what would I have?
+netWorth	What's everything I own minus everything I owe?
+netWorth	How much am I actually worth today?
+netWorth	What's my bottom line, assets less debts?
+netWorth	Where do I stand overall once you net out what I owe?
+netWorth	Add up all I have and take away my debts; what does that come to?
+# netWorthChange
+netWorthChange	Over {span}, have I gotten richer or poorer overall?
+netWorthChange	How much has my overall worth moved since {month}?
+netWorthChange	Did my net worth climb over the summer?
+netWorthChange	From {month} to {month2}, how much did my net worth go up or down?
+netWorthChange	Have I gained or lost ground overall {span}?
+netWorthChange	Compared with {month}, how much more am I worth now?
+netWorthChange	Did the holidays knock my net worth down?
+# netWorthHigh
+netWorthHigh	When was I worth the most {span}?
+netWorthHigh	What's the lowest my overall worth dipped {span}?
+netWorthHigh	What was my peak net worth over the summer?
+netWorthHigh	What were the high and low points of my net worth {span}?
+netWorthHigh	How low did my net worth sink around the holidays?
+netWorthHigh	What's the most I've been worth on paper {span}?
+# investments
+investments	How are my investments doing?
+investments	What's my portfolio sitting at right now?
+investments	How much do I have in the market, all in?
+investments	If I sold all my investments, about how much would I get?
+investments	Are my investments up or down lately?
+investments	Which holdings make up most of my portfolio?
+investments	What did my investments gain or lose over the past month?
+# budgetLeft
+budgetLeft	How much more can I spend this month?
+budgetLeft	What's left to play with this month?
+budgetLeft	How much room do I have before I hit my budget?
+budgetLeft	Am I tapped out for the month or is there still room?
+budgetLeft	How much wiggle room is left in this month's budget?
+budgetLeft	If I stopped spending today, how much of the budget would go unused?
+budgetLeft	What's still on the table for spending before the month ends?
+# budgetCategory
+budgetCategory	How much {category} money do I have left this month?
+budgetCategory	Am I on track with {category}?
+budgetCategory	How much more can I put toward {category} before I'm over?
+budgetCategory	Did I stay within my {category} budget in {month}?
+budgetCategory	What's left in the {category} pot?
+budgetCategory	Have I already blown my {category} budget?
+budgetCategory	How's {category} looking against what I set aside for it?
+# budgetOver
+budgetOver	Where am I overspending this month?
+budgetOver	Which parts of my budget have I already blown?
+budgetOver	What am I going over on?
+budgetOver	Which categories are running hot right now?
+budgetOver	Did I bust any category budgets in {month}?
+budgetOver	Where am I ahead of pace on my spending plan?
+# budgetProjection
+budgetProjection	If I keep spending like this, where will I land by month's end?
+budgetProjection	At this rate, will I go over budget this month?
+budgetProjection	What's this month on track to cost me?
+budgetProjection	Am I on pace to stay under my plan?
+budgetProjection	If nothing changes, how much will I overshoot this month?
+budgetProjection	Will I finish the month under or over plan?
+budgetProjection	What'll my total spending be at month's end if I keep this pace?
+# budgetPastMonth
+budgetPastMonth	How did I do on my budget in {month}?
+budgetPastMonth	Did I stick to the plan in {month}?
+budgetPastMonth	Was {month} over or under budget overall?
+budgetPastMonth	Looking back at {month}, did I stay on budget?
+budgetPastMonth	How close did I come to my spending plan in {month}?
+budgetPastMonth	Grade my {month} spending against the budget.
+# subscriptions
+subscriptions	What am I paying for every month that I might've forgotten about?
+subscriptions	List all the services I'm signed up for.
+subscriptions	How much do my subscriptions add up to over a year?
+subscriptions	If I cancelled every subscription, how much would I save a year?
+subscriptions	Which subscriptions am I still being charged for?
+subscriptions	What's the yearly hit from all my subscriptions?
+subscriptions	What do all my memberships and subscriptions cost a month?
+subscriptions	Run me through my subscriptions and what they cost.
+# recurringOne
+recurringOne	If I dropped {bill}, how much would I save a year?
+recurringOne	What would cancelling {bill} free up each month?
+recurringOne	What does {bill} run me over a whole year?
+recurringOne	When does {bill} come out next, and for how much?
+recurringOne	How much am I paying for {bill} these days?
+recurringOne	If I paused {bill} for a year, how much would I keep?
+recurringOne	What does {bill} cost me a month?
+recurringOne	What's {bill} set me back yearly?
+recurringOne	When's {bill} due next?
+recurringOne	How much would I have extra every month without {bill}?
+# recurringCompare
+recurringCompare	Is {bill} or {bill2} the bigger drain?
+recurringCompare	If I had to drop {bill} or {bill2}, which would save more?
+recurringCompare	Which costs me more over a year, {bill} or {bill2}?
+recurringCompare	Put {bill} and {bill2} side by side.
+recurringCompare	Does {bill} cost more than {bill2} these days?
+recurringCompare	Which eats more each month, {bill} or {bill2}?
+recurringCompare	Between {bill} and {bill2}, which one hurts more?
+# billsTotal
+billsTotal	What do my fixed costs come to each month?
+billsTotal	How much goes out on bills every month before I spend a dime?
+billsTotal	What's my monthly nut for bills and subscriptions?
+billsTotal	If I lost all income, how much would I still owe in bills each month?
+billsTotal	How much of my month is already spoken for by recurring bills?
+billsTotal	Add up everything that renews every month.
+billsTotal	What's the baseline I pay in bills monthly, subscriptions separate?
+# upcoming
+upcoming	What's coming out of my account in the next {days} days?
+upcoming	What do I have to pay {window}?
+upcoming	Which bills hit {window}?
+upcoming	Is anything set to charge me {window}?
+upcoming	What payments are lined up {window}?
+upcoming	Before {month} is out, what still has to be paid?
+upcoming	Anything due over the holidays I should plan for?
+# cardPayment
+cardPayment	How much do I need to pay on my card this time, and by when?
+cardPayment	When's my {account} bill due?
+cardPayment	What's my next credit card bill going to be?
+cardPayment	When do I have to pay my card by?
+cardPayment	How much is my card statement asking for?
+cardPayment	What do I owe on my card this cycle, and when's it due?
+# afford
+afford	If I spent {amount} on something today, would I be okay?
+afford	Can I swing a {amount} purchase this month?
+afford	What would a {amount} splurge do to my budget this month?
+afford	If I buy something for {amount}, how much would I have left in checking and in the budget?
+afford	Do I have room for a {amount} expense this month?
+afford	Could I cover {amount} out of pocket this month without going over?
+afford	Is a {amount} weekend trip doable right now?
+afford	If I treat myself to a {amount} gift, does the month still work?
+# runway
+runway	If I lost my job, how long could I last?
+runway	How many months could I live off my savings?
+runway	If my income stopped tomorrow, how long would my money hold out?
+runway	How long is my cushion at the rate I spend?
+runway	If I quit, how many months could I coast on what I've saved?
+runway	How long would savings plus checking carry me?
+runway	If I took time off work, how long would my savings stretch?
+runway	How many months of expenses do I have socked away?
+# payFrom
+payFrom	If I paid {bill} out of {account}, what would be left?
+payFrom	What would {account} look like after {amount} leaves it?
+payFrom	If I paid off my card from {account}, how much would remain?
+payFrom	After {bill} comes out, how much stays in {account}?
+payFrom	If {account} picks up a {amount} repair, what's left in it?
+payFrom	Could {account} cover {bill}, and what would it have after?
+payFrom	If I moved {amount} out of {account}, where would that leave it?
+payFrom	Pay {amount} from {account}: how much does that leave me?
+payFrom	If I wiped out my {account2} card using {account}, what's left there?
+payFrom	How much would {account} still hold if the {bill} payment came from it?
+# none
+none	If I got a {amount} raise, how much more would I take home each month?
+none	How much would I save if I moved somewhere with cheaper rent?
+none	What would my monthly payment be on a {amount} car loan?
+none	At this rate, when will I have {amount} saved?
+none	Should I pay down my cards or build up savings first?
+none	Is it smart to cancel {bill}?
+none	How much should I be putting away each month?
+none	If I refinanced my loan, how much would I save?
+none	What happens to my budget if rent goes up by {amount}?
+none	If I pay {amount} a month, when will my card be paid off?
+none	If I put {amount} a month into savings, how much will I have by {month}?
+none	Could I retire early?
+none	How much house could I afford?
+none	What would my taxes be if I made {amount}?
+none	Should I switch banks?
+none	Is {store} cheaper than {store2} for the same stuff?
+none	If I picked up a side gig paying {amount} a month, how fast could I get out of debt?
+none	How would a new baby change my budget?
+none	How much interest will I pay if I only make the minimum card payment?
+none	How big should my emergency fund be?
+none	If I quit eating out, when could I buy a car?
+none	How much interest would a {amount} personal loan cost me?
+none	Should I put {amount} into investments or leave it in {account}?
+none	How much more would I make if I switched jobs?
+none	If I got a roommate, how much would I save on rent?
+none	Am I saving enough?
+none	What will my net worth be in five years?
+none	If the market dropped, how much would I lose?
+none	How much should I budget for {category}?
+none	When could I afford a real vacation?
+none	If I sold my car, how would my monthly costs change?
+none	How much would I need to earn to cover everything and still have {amount} left?
+none	Is now a good time to buy stocks?
+none	How many months until I'm debt-free if I keep going like this?
+none	How much will my tax refund be?
+none	Which of my subscriptions should I get rid of?
+none	What if I worked {n} extra hours a week?
+none	How much would I save by switching to a cheaper phone plan?
+none	If I got a {amount} bonus, where should it go?
+none	What would a {amount} mortgage cost me each month?
+none	How long would it take to save {amount} for a trip?
+none	Will I be able to retire by {n}?
+none	If interest rates go up, what happens to my card payments?
+none	Can I afford to move out on my own?
+none	How much do I need to save each month to hit {amount} by {month}?
+none	What's my credit score?
+none	If I took a {amount} pay cut, could I still cover my bills?
+none	Did I get any refunds from {store} {period}?
+none	How much did friends pay me back {period}?
+none	If I leased instead of bought, what would I save?
