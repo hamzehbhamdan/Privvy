@@ -11,7 +11,7 @@ struct AskChartView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(chart.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.ink)
+                Text(chart.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.ink)
                 Text(chart.subtitle).font(Typography.tiny).foregroundStyle(Theme.muted)
             }
             switch chart.style {
@@ -23,7 +23,7 @@ struct AskChartView: View {
                 Text(note).font(Typography.tiny).foregroundStyle(Theme.muted)
             }
         }
-        .padding(12)
+        .padding(.vertical, 10).padding(.horizontal, 12)
         .background(Theme.page, in: .rect(cornerRadius: 12))
     }
 
@@ -58,7 +58,7 @@ struct AskChartView: View {
             AxisGridLine().foregroundStyle(Theme.line)
             AxisValueLabel { if let d = v.as(Double.self) { Text(Fmt.compact(Cents(d * 100))) } }
         } }
-        .frame(height: 170)
+        .frame(height: 130)
     }
 
     private var line: some View {
@@ -78,7 +78,7 @@ struct AskChartView: View {
             run.append(p)
         }
         flush(nil)
-        return TrendChart(series: series, height: 170, fitToData: true, readoutFormat: .utcDay)
+        return TrendChart(series: series, height: 130, fitToData: true, readoutFormat: .utcDay)
     }
 
     /// Name, bar and amount per row. Plain views rather than a chart so long names never collide with bars.

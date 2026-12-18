@@ -41,12 +41,12 @@ struct AskAnswerView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             question
             Divider().overlay(Theme.line)
             answer
         }
-        .padding(16)
+        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.card, in: .rect(cornerRadius: Theme.cardRadius))
         .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).stroke(Theme.line))
@@ -67,15 +67,17 @@ struct AskAnswerView: View {
 
     // MARK: The question
 
-    private var sentenceSize: CGFloat { (Device.isMac ? 15 : 18) * scale }
+    private var sentenceSize: CGFloat { (Device.isMac ? 15 : 16) * scale }
+    /// The answer's words and rows.
+    private var answerSize: CGFloat { (Device.isMac ? 14 : 16) * scale }
 
     private var question: some View {
         let parts = questions.sentence(kind, reading)
         let blanks = parts.compactMap { part -> Blank? in if case .blank(let b) = part { b } else { nil } }
-        return VStack(alignment: .leading, spacing: 8) {
+        return VStack(alignment: .leading, spacing: 5) {
             if answering {
                 Text("Answering:")
-                    .askFont(12, mac: 11.5)
+                    .askFont(11.5, mac: 11)
                     .foregroundStyle(Theme.muted)
             }
             SentenceFlow(spacing: sentenceSize * 0.27, lineSpacing: 6) {
@@ -101,7 +103,7 @@ struct AskAnswerView: View {
             if !blanks.isEmpty, editable {
                 Text(answering ? "Not what you asked? \(Device.Tap) a green word to change it."
                                : "\(Device.Tap) a green word to change it.")
-                    .askFont(12, mac: 11.5)
+                    .askFont(11.5, mac: 11)
                     .foregroundStyle(Theme.muted)
             }
         }
@@ -141,24 +143,26 @@ struct AskAnswerView: View {
     // MARK: The answer
 
     private var answer: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             switch outcome {
             case .working:
                 LoadingRow(text: "Looking at your numbers")
             case .unanswered:
                 // Why, when it's something the person can see to (no paycheck found yet).
                 Text(questions.unansweredLine(kind) ?? "This question can't be answered with your data.")
-                    .font(.system(size: (Device.isMac ? 14 : 17) * scale))
+                    .font(.system(size: answerSize))
                     .foregroundStyle(Theme.ink)
                     .fixedSize(horizontal: false, vertical: true)
             case .answered(let a):
-                // An answer that names several things shows them as rows; the sentence otherwise.
+                // An answer that names several things shows them as rows; the sentence otherwise. A ranked chart of
+                // just those rows says nothing more, so the rows get share bars instead.
+                let repeated = a.list?.repeats(a.chart) ?? false
                 if let list = a.list {
-                    AskAnswerListView(list: list, size: (Device.isMac ? 14 : 17) * scale)
+                    AskAnswerListView(list: list, size: answerSize, shares: repeated)
                 } else {
-                    AskAnswerText(text: a.text, font: .system(size: (Device.isMac ? 14 : 17) * scale))
+                    AskAnswerText(text: a.text, font: .system(size: answerSize))
                 }
-                if let chart = a.chart { AskChartView(chart: chart) }
+                if let chart = a.chart, !repeated { AskChartView(chart: chart) }
                 ForEach(a.places, id: \.review.phrase) { p in places(p, named: a.places.count > 1) }
             }
         }
@@ -173,7 +177,7 @@ struct AskAnswerView: View {
                     .foregroundStyle(Theme.accent)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(minHeight: Device.isMac ? 24 : 44)
+                    .frame(minHeight: Device.isMac ? 24 : 40)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

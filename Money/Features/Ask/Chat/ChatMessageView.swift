@@ -77,7 +77,7 @@ struct ChatMessageView: View {
                 .askFont(13, mac: 12, weight: .medium)
                 .foregroundStyle(Theme.ink)
                 .padding(.horizontal, 12).padding(.vertical, 5)
-                .frame(minHeight: Device.isMac ? 24 : 36)
+                .frame(minHeight: Device.isMac ? 24 : 30)
                 .background(Theme.card, in: .capsule)
                 .overlay(Capsule().stroke(Theme.line))
                 .contentShape(.capsule)
@@ -98,7 +98,7 @@ struct ChatMessageView: View {
     @ViewBuilder private var buttons: some View {
         let choices = message.choices
         if !choices.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
                 ForEach(Array(choices.enumerated()), id: \.offset) { i, label in
                     switch message.turn {
                     case "guesses" where i == choices.count - 1, "confirm" where i == 1:
@@ -123,8 +123,8 @@ struct ChatMessageView: View {
                 .foregroundStyle(Theme.accent)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 12).padding(.vertical, 8)
-                .frame(maxWidth: .infinity, minHeight: Device.isMac ? 28 : 44, alignment: .leading)
+                .padding(.horizontal, 12).padding(.vertical, 7)
+                .frame(maxWidth: .infinity, minHeight: Device.isMac ? 28 : 40, alignment: .leading)
                 .background(Theme.accentSoft, in: .rect(cornerRadius: 12))
                 .contentShape(.rect(cornerRadius: 12))
         }
@@ -138,7 +138,7 @@ struct ChatMessageView: View {
                 .askFont(14, mac: 12.5, weight: .medium)
                 .foregroundStyle(Theme.ink)
                 .padding(.horizontal, 14).padding(.vertical, 7)
-                .frame(minHeight: Device.isMac ? 28 : 44)
+                .frame(minHeight: Device.isMac ? 28 : 36)
                 .background(Theme.card, in: .capsule)
                 .overlay(Capsule().stroke(Theme.line))
                 .contentShape(.capsule)
@@ -155,7 +155,7 @@ struct ChatMessageView: View {
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 12).padding(.vertical, 7)
-                .frame(minHeight: Device.isMac ? 28 : 44)
+                .frame(minHeight: Device.isMac ? 28 : 36)
                 .background(Theme.card, in: .capsule)
                 .overlay(Capsule().stroke(Theme.line))
                 .contentShape(.capsule)
