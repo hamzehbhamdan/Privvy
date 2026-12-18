@@ -84,6 +84,8 @@ enum ChatEval {
         var typed: String
         var typedShown: Bool
         var typedRight: Bool?
+        /// The kind of the typed outcome (answered, asked back, or offered as "did you mean"); nil for a reply or a decline.
+        var typedKind: String?
         var typedSeconds: Double
     }
 
@@ -104,7 +106,7 @@ enum ChatEval {
             let labels = [q.kind].compactMap { $0 } + (q.kindAlso ?? [])
             var line = ChatLineOut(id: q.id, settled: q.labelSettled ?? true, kind: q.kind, pre: pre, turn: "", kinds: [], shown: false,
                                    right: nil, guessKindIn: [], guessRight: [], seconds: 0, typed: "", typedShown: false,
-                                   typedRight: nil, typedSeconds: 0)
+                                   typedRight: nil, typedKind: nil, typedSeconds: 0)
             // Chat, from a fresh state.
             let t0 = clock.now
             let (turn, _, _) = await env.chat.reply(to: .words(q.question, normalized: nq), state: ChatState())
@@ -135,11 +137,15 @@ enum ChatEval {
             case .reply: line.typed = "reply"
             case .answered(let k, let r, let a):
                 line.typed = "answered"
+                line.typedKind = k.id
                 line.typedShown = true
                 line.typedRight = grade(q, figures, kind: k, reading: r, answer: a)
-            case .didYouMean: line.typed = "didYouMean"
+            case .didYouMean(let k, _):
+                line.typed = "didYouMean"
+                line.typedKind = k.id
             case .askBack(let k, let back):
                 line.typed = "askBack"
+                line.typedKind = k.id
                 if let first = back.choices.first {
                     line.typedShown = true
                     line.typedRight = grade(q, figures, kind: k, reading: first.reading, answer: first.answer)
