@@ -17,7 +17,12 @@ import Foundation
 ///
 /// Every value is canonical JSON, byte-exact both ways like the other folders. The app hands over every value it holds
 /// and names the conversations that don't travel (`askKeptBack`): only those updated in the last 90 days, at most 100
-/// of them, sync. A forgotten wording or a conversation's messages are stamped deletions; ageing out never is.
+/// of them, sync, and every tombstone, however old. A forgotten wording or a conversation's messages are stamped
+/// deletions; ageing out never is.
+///
+/// Whenever `AskChatMessage` (or `AskFields`, `LearnedWordings.Entry`) gains a field, bump the sync format version
+/// (`DeviceSyncBundle.currentVersion`): an older build would decode a message without the field, encode it differently, take that
+/// for an edit and send it back without the field, stripping it on the newer device.
 extension DeviceSyncExtrasCodec {
     public static let askPrefix = "ask/"
     public static let askConversationPrefix = "ask/conv/"
@@ -28,7 +33,8 @@ extension DeviceSyncExtrasCodec {
     /// Conversations updated within this many days sync; older ones stay on the device they're on.
     public static let askSyncDays = 90
     /// Of those, at most this many conversations not deleted sync, the most recently updated first. A deleted one (a
-    /// tombstone, a few bytes) always goes while it's within the days, so a delete reaches the other device.
+    /// tombstone, a few bytes) always goes, however old, and isn't counted: a delete reaches a device that syncs months
+    /// later, and an old copy elsewhere never brings it back.
     public static let askSyncMost = 100
 
     /// A conversation's own fields, as its key holds them.
@@ -111,10 +117,10 @@ extension DeviceSyncExtrasCodec {
 
     // MARK: What travels
 
-    /// The keys of the conversations that don't travel from here as of `now`: any updated more than 90 days ago, and
-    /// any beyond the 100 most recently updated that aren't deleted. Sync leaves them out of what it observes, so they're
-    /// neither sent nor marked deleted (the other device keeps its copy), while what the other device sends of them is
-    /// still taken (`SyncExtras.keptBack`).
+    /// The keys of the conversations that don't travel from here as of `now`: those not deleted that were updated more
+    /// than 90 days ago or are beyond the 100 most recently updated. Tombstones always travel. Sync leaves the kept-back
+    /// keys out of what it observes, so they're neither sent nor marked deleted (the other device keeps its copy), while
+    /// what the other device sends of them is still taken (`SyncExtras.keptBack`).
     public static func askKeptBack(_ a: AskConversations, now: Date) -> Set<String> {
         let since = now.addingTimeInterval(-Double(askSyncDays) * 86_400)
         let open = a.all.filter { !$0.deleted && $0.updated >= since }
@@ -122,7 +128,7 @@ extension DeviceSyncExtrasCodec {
         let travelling = Set(open.prefix(askSyncMost).map(\.id))
         var out = Set<String>()
         for c in a.all {
-            let travels = c.deleted ? c.updated >= since : travelling.contains(c.id)
+            let travels = c.deleted || travelling.contains(c.id)
             guard !travels else { continue }
             let id = c.id.uuidString
             out.insert(askConversationPrefix + id)

@@ -91,6 +91,13 @@ extension SyncExtras {
     public static func mayLetGo(_ folder: String, after saved: DeviceSyncState) -> Bool {
         !saved.stamps.stamps.keys.contains { $0.hasPrefix(folder) }
     }
+
+    /// Whether a folder kept unknown on purpose (Ask's while its switch was off) may be read again: as `mayLetGo`, and
+    /// the saved state comes from a look that found it unknown (`DeviceSyncState.unknownAtLastLook`), so the next look
+    /// that reads it takes its values as a baseline (`EditKeys.baselineOnReturn`), never as edits made now.
+    public static func mayReturn(_ folder: String, after saved: DeviceSyncState) -> Bool {
+        mayLetGo(folder, after: saved) && saved.unknownAtLastLook?.contains(folder) == true
+    }
 }
 
 /// How one folder of extras (the place lists, the saved statement layouts) read on this device.

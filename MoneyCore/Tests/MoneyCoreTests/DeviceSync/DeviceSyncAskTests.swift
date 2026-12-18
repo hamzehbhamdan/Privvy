@@ -278,6 +278,36 @@ import Testing
         #expect(await Self.same(phone, mac))
     }
 
+    /// The switch turned off and on again with no sync in between (a burst of changes, a bank refresh holding the
+    /// send): what was deleted and forgotten here meanwhile still doesn't reach the other device, and comes back.
+    @Test func deletesMadeWhileOffStayHereEvenWithNoSyncBeforeItsOnAgain() async throws {
+        let (c1, m1) = Self.conversation(1, at: 0)
+        let (c2, m2) = Self.conversation(2, at: 10)
+        var start = Self.store([(c1, m1), (c2, m2)])
+        start.learned.learn("greenleaf since halloween", kind: QuestionKind.named("spendOn")!, at: Self.at(2))
+        start.learned.reject("coffee last month", kind: QuestionKind.named("spendTotal")!, at: Self.at(3))
+        let (phone, mac) = try await Self.paired(phone: start)
+
+        await mac.setSwitch(false)
+        await mac.change { a in
+            a.delete(c1, at: Self.at(100))
+            a.learned = LearnedWordings()
+        }
+        await mac.setSwitch(true)
+
+        // The Mac looks first: nothing of Ask goes, not even a deletion.
+        let first = try await Self.send(mac, to: phone, at: Self.at(200))
+        #expect(Self.askKeys(first).isEmpty)
+        try await Self.exchange(mac, phone, at: Self.at(300))
+        #expect(await phone.ask.live(c1)?.messages.count == 2)
+        #expect(await phone.ask.learned.kind(for: "greenleaf since halloween")?.id == "spendOn")
+        #expect(await phone.ask.learned.rejectedKinds("coffee last month") == ["spendTotal"])
+        // And the iPhone's copies come back to the Mac.
+        #expect(await mac.ask.live(c1)?.messages.count == 2)
+        #expect(await mac.ask.learned.kind(for: "greenleaf since halloween")?.id == "spendOn")
+        #expect(await Self.same(phone, mac))
+    }
+
     // MARK: Size
 
     @Test func aConversationAgingOutOnOneDeviceIsNotDeletedOnTheOther() async throws {
@@ -318,6 +348,78 @@ import Testing
         let conversationKeys = Self.askKeys(sent).filter { $0.key.hasPrefix(DeviceSyncExtrasCodec.askConversationPrefix) }
         #expect(conversationKeys.count == 100)
         // The oldest is the one left out.
+        #expect(!conversationKeys.contains { $0.key.hasSuffix(Self.id(900_001).uuidString) })
+    }
+
+    /// A deleted conversation's tombstone always travels, however old: a delete reaches a device that syncs more than
+    /// 90 days later, whether the conversation was inside the window when it was deleted or already outside it.
+    @Test func aDeleteReachesADeviceThatSyncsMoreThan90DaysLater() async throws {
+        let (c1, m1) = Self.conversation(1, at: 0)
+        let (c2, m2) = Self.conversation(2, at: 10)
+        let (phone, mac) = try await Self.paired(phone: Self.store([(c1, m1), (c2, m2)]))
+
+        // Deleted while recent; the iPhone's bundle never reaches the Mac (closed, or not opened).
+        await phone.change { $0.delete(c1, at: Self.at(100)) }
+        _ = try await phone.prepare(now: Self.at(200))
+        // Deleted once already outside the window.
+        await phone.setClock(Self.at(91 * Self.day))
+        await phone.change { $0.delete(c2, at: Self.at(91 * Self.day)) }
+        _ = try await phone.prepare(now: Self.at(91 * Self.day))
+
+        let later = Self.at(182 * Self.day)
+        await phone.setClock(later)
+        await mac.setClock(later)
+        try await Self.exchange(phone, mac, at: later)
+        for c in [c1, c2] {
+            #expect(await mac.ask.live(c) == nil)
+            #expect(await mac.ask.all.first { $0.id == c }?.deleted == true)
+            #expect(await phone.ask.live(c) == nil)
+        }
+    }
+
+    /// A device whose switch was off for more than 90 days, and that carried on in a conversation the other device
+    /// deleted meanwhile, can't bring it back when it's turned on.
+    @Test func aDeviceOffForMoreThan90DaysCantBringADeletedConversationBack() async throws {
+        let (c1, m1) = Self.conversation(1, at: 0)
+        let (phone, mac) = try await Self.paired(phone: Self.store([(c1, m1)]))
+        await mac.setSwitch(false)
+        _ = try await Self.send(mac, to: phone, at: Self.at(50))
+        await phone.change { $0.delete(c1, at: Self.at(100)) }
+        try await Self.exchange(phone, mac, at: Self.at(200))
+        #expect(await mac.ask.live(c1) != nil)
+
+        let back = Self.at(120 * Self.day)
+        await mac.change { $0.append(Self.person(11, "and in November?", at: 119 * Self.day), to: c1) }
+        await phone.setClock(back)
+        await mac.setClock(back)
+        await mac.setSwitch(true)
+        try await Self.exchange(phone, mac, at: back)
+        #expect(await phone.ask.live(c1) == nil)
+        #expect(await mac.ask.live(c1) == nil)
+        #expect(await Self.same(phone, mac))
+    }
+
+    /// Tombstones go however old, and the 100 counts only conversations not deleted.
+    @Test func tombstonesTravelAndArentCountedInTheHundred() async throws {
+        var many: [(UUID, [AskChatMessage])] = []
+        for n in 1...101 { many.append(Self.conversation(n, at: Double(n) * 10)) }
+        var a = Self.store(many)
+        let (old, mOld) = Self.conversation(200, at: -100 * Self.day)
+        let (recent, mRecent) = Self.conversation(201, at: 1)
+        for m in mOld { a.append(m, to: old) }
+        for m in mRecent { a.append(m, to: recent) }
+        a.delete(old, at: Self.at(-95 * Self.day))
+        a.delete(recent, at: Self.at(2))
+
+        let back = DeviceSyncExtrasCodec.askKeptBack(a, now: Self.at(5_000))
+        #expect(!back.contains { $0.contains(old.uuidString) || $0.contains(recent.uuidString) })
+        let phone = AskSyncDevice(id: "phone-1", role: .phone, ask: a)
+        await phone.setClock(Self.at(5_000))
+        let sent = try await phone.prepare(now: Self.at(5_000))
+        let conversationKeys = Self.askKeys(sent).filter { $0.key.hasPrefix(DeviceSyncExtrasCodec.askConversationPrefix) }
+        #expect(conversationKeys.count == 102)
+        #expect(conversationKeys.contains { $0.key.hasSuffix(old.uuidString) })
+        #expect(conversationKeys.contains { $0.key.hasSuffix(recent.uuidString) })
         #expect(!conversationKeys.contains { $0.key.hasSuffix(Self.id(900_001).uuidString) })
     }
 
@@ -423,7 +525,8 @@ actor AskSyncDevice {
     let deviceID: String
     private(set) var ask: AskConversations
     private(set) var state: DeviceSyncState
-    private var switchOn = true
+    /// The switch as the app keeps it (`AskChatStore.syncSwitch`): turning it off is remembered until sync lets go.
+    private var sw = AskSyncSwitch()
     private var clock = DeviceSyncAskTests.t0
     private var store = BackupPayload(exportedAt: DeviceSyncAskTests.t0)
     private var saves: UInt64 = 0
@@ -439,31 +542,36 @@ actor AskSyncDevice {
     }
 
     func change(_ edit: (inout AskConversations) -> Void) { edit(&ask) }
-    func setSwitch(_ on: Bool) { switchOn = on }
+    func setSwitch(_ on: Bool) { sw.set(on) }
     func setClock(_ now: Date) { clock = now }
 
+    /// As the app: once the bundle's state is saved, sync may let go of a time the switch was off.
     func prepare(now: Date) async throws -> DeviceSyncBundle {
         let prepared = try await DeviceSyncApply.prepare(state, io: io, now: now)
         state = prepared.state
+        _ = sw.letGo(after: state)
         return prepared.bundle
     }
 
     func merge(_ bundle: DeviceSyncBundle, now: Date) async throws {
         for _ in 0..<3 {
-            if case .merged = try await DeviceSyncApply.mergeAndApply(bundle, state: state, io: io, now: now) { return }
+            if case .merged(let merged) = try await DeviceSyncApply.mergeAndApply(bundle, state: state, io: io, now: now) {
+                _ = sw.letGo(after: merged.state)
+                return
+            }
         }
         Issue.record("the merge kept retrying")
     }
 
     private func readExtras() -> SyncExtras {
-        guard switchOn else { return SyncExtras([:], unknownFolders: [DeviceSyncExtrasCodec.askPrefix]) }
+        guard sw.readsAsk else { return SyncExtras([:], unknownFolders: [DeviceSyncExtrasCodec.askPrefix]) }
         let values = DeviceSyncExtrasCodec.encode(.init(ask: ask))
         collected = values
         return SyncExtras(values, keptBack: DeviceSyncExtrasCodec.askKeptBack(ask, now: clock))
     }
 
     private func writeExtras(_ e: SyncExtras) {
-        guard switchOn, !e.unknownFolders.contains(DeviceSyncExtrasCodec.askPrefix) else { return }
+        guard sw.on, !e.unknownFolders.contains(DeviceSyncExtrasCodec.askPrefix) else { return }
         ask = DeviceSyncExtrasCodec.askApplied(e.values, collected: collected, to: ask)
     }
 
