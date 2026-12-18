@@ -410,6 +410,28 @@ import Testing
         #expect(await Self.same(phone, mac))
     }
 
+    /// Sync starts over (turned off and on) after the look that let go of the time the switch was off, before one that
+    /// reads Ask: the next look is a first sync, and still a return, so what was deleted here meanwhile stays here and
+    /// comes back from the Mac.
+    @Test func aStartOverBeforeAskIsReadAgainKeepsDeletesMadeWhileOffHere() async throws {
+        var list: [(UUID, [AskChatMessage])] = []
+        for n in 1...8 { list.append(Self.conversation(n, at: Double(n) * 10)) }
+        let ids = list.map(\.0)
+        let (phone, mac) = try await Self.paired(mac: Self.store(list))
+        await phone.setSwitch(false)
+        _ = try await Self.send(phone, to: mac, at: Self.at(100))
+        await phone.change { a in for c in ids { a.delete(c, at: Self.at(150)) } }
+        await phone.startOver()
+        await phone.setSwitch(true)
+        #expect(!(await phone.carriesDeletes()))
+        try await Self.exchange(phone, mac, at: Self.at(300))
+        for c in ids {
+            #expect(await mac.ask.live(c)?.messages.count == 2)
+            #expect(await phone.ask.live(c)?.messages.count == 2)
+        }
+        #expect(await Self.same(phone, mac))
+    }
+
     // MARK: Size
 
     @Test func aConversationAgingOutOnOneDeviceIsNotDeletedOnTheOther() async throws {
@@ -440,6 +462,84 @@ import Testing
         await phone.change { $0.append(Self.person(9, "and in November?", at: 91 * Self.day + 30), to: old) }
         try await Self.exchange(phone, mac, at: later.addingTimeInterval(60))
         #expect(await mac.ask.live(old)?.messages.count == 3)
+    }
+
+    /// Conversations both devices hold from more than 90 days ago are kept back on both: no stamp anywhere. Deleted on
+    /// the iPhone while its switch is off, their tombstones travel once it's on, with return stamps, and those never
+    /// take the place of a copy the Mac holds: the Mac keeps all eight. They stay deleted on the iPhone (the Mac doesn't
+    /// send what it keeps back) until the Mac picks one up again. A conversation made on the iPhone while off is new to
+    /// the Mac, so it still goes.
+    @Test func deletesWhileOffOfConversationsOlderThan90DaysStayOnTheOtherDevice() async throws {
+        var list: [(UUID, [AskChatMessage])] = []
+        for n in 1...8 { list.append(Self.conversation(n, at: Double(n) * 10)) }
+        let ids = list.map(\.0)
+        let (phone, mac) = try await Self.paired(phone: Self.store(list))
+        let later = Self.at(100 * Self.day)
+        await phone.setClock(later)
+        await mac.setClock(later)
+        try await Self.exchange(phone, mac, at: later)
+
+        await phone.setSwitch(false)
+        _ = try await Self.send(phone, to: mac, at: later.addingTimeInterval(100))
+        let (c9, m9) = Self.conversation(9, at: 100 * Self.day + 160)
+        await phone.change { a in
+            for c in ids { a.delete(c, at: later.addingTimeInterval(150)) }
+            for m in m9 { a.append(m, to: c9) }
+        }
+        try await Self.exchange(phone, mac, at: later.addingTimeInterval(200))
+        await phone.setSwitch(true)
+        try await Self.exchange(phone, mac, at: later.addingTimeInterval(300))
+        for c in ids {
+            #expect(await mac.ask.live(c)?.messages.count == 2)
+            #expect(await phone.ask.live(c) == nil)
+        }
+        #expect(await mac.ask.live(c9)?.messages.count == 2)
+        #expect(await phone.ask.live(c9)?.messages.count == 2)
+
+        // Picked up again on the Mac: it syncs again, and comes back to the iPhone with its earlier messages.
+        await mac.change { $0.append(Self.person(7, "and in November?", at: 100 * Self.day + 400), to: ids[0]) }
+        try await Self.exchange(mac, phone, at: later.addingTimeInterval(500))
+        #expect(await phone.ask.live(ids[0])?.messages.count == 3)
+    }
+
+    /// The same with the newest 100 instead of the 90 days: a conversation beyond both devices' newest 100, deleted on
+    /// the iPhone while off, stays on the Mac.
+    @Test func aDeleteWhileOffOfAConversationBeyondTheHundredStaysOnTheOtherDevice() async throws {
+        let (first, mFirst) = Self.conversation(1, at: 10)
+        let (phone, mac) = try await Self.paired(phone: Self.store([(first, mFirst)]))
+        await phone.change { a in
+            for n in 2...101 {
+                let (c, ms) = Self.conversation(n, at: Double(n) * 10)
+                for m in ms { a.append(m, to: c) }
+            }
+        }
+        await phone.setClock(Self.at(5_000))
+        await mac.setClock(Self.at(5_000))
+        try await Self.exchange(phone, mac, at: Self.at(5_000))
+        #expect(await mac.ask.all.count == 101)
+
+        await phone.setSwitch(false)
+        _ = try await Self.send(phone, to: mac, at: Self.at(5_100))
+        await phone.change { a in a.delete(first, at: Self.at(5_150)) }
+        await phone.setSwitch(true)
+        try await Self.exchange(phone, mac, at: Self.at(5_300))
+        #expect(await mac.ask.live(first)?.messages.count == 2)
+    }
+
+    /// A return stamp never takes the place of a value held here, stamped or kept back, but still fills a key never
+    /// seen here. Any other stamp meeting a kept-back copy is taken as before (a real delete reaches it).
+    @Test func aReturnStampTakesNoValueHeldHereButFillsAKeyNeverSeen() {
+        let back = SyncStamp(editedAt: DeviceSyncApply.returnDate(Self.at(100)), deviceID: "phone-1", valueHash: "b")
+        let real = SyncStamp(editedAt: Self.at(100), deviceID: "phone-1", deleted: true, valueHash: "")
+        let base = SyncStamp(editedAt: SyncStamp.baselineDate, deviceID: "mac-1", valueHash: "a")
+        let w = { (local: SyncStamp?, localHash: String?, remote: SyncStamp, remoteHash: String?) in
+            DeviceSyncMerge.winner(local: local, localHash: localHash, remote: remote, remoteHash: remoteHash,
+                                   phoneDeviceID: "phone-1")
+        }
+        #expect(w(nil, "a", back, "b") == .local)
+        #expect(w(nil, nil, back, "b") == .remote)
+        #expect(w(base, "a", back, "b") == .local)
+        #expect(w(nil, "a", real, nil) == .remote)
     }
 
     @Test func onlyTheNewestHundredConversationsTravel() async throws {
@@ -648,6 +748,8 @@ actor AskSyncDevice {
     func change(_ edit: (inout AskConversations) -> Void) { edit(&ask) }
     func setSwitch(_ on: Bool) { sw.set(on) }
     func setClock(_ now: Date) { clock = now }
+    /// Sync turned off and on here: fresh records, as the app makes them.
+    func startOver() { state = state.startingOver() }
     /// What this device's Settings would say a delete made now reaches.
     func carriesDeletes() -> Bool { sw.carriesDeletes(after: state) }
 

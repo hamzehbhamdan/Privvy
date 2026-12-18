@@ -238,10 +238,13 @@ public enum DeviceSyncApply {
     ///
     /// A folder in `EditKeys.yieldOnReturn` (Ask's) that was unknown at the last look and reads again now gets
     /// return stamps for what it holds rather than new ones (`returnDate`): its values are new to sync, not edits made
-    /// just now. They lose every tie to the other device's stamps, so whatever the other device holds wins (what it
-    /// changed or deleted while the folder was unknown here, and its copy of what both held from the first sync), and
-    /// what only this device holds still goes. (Its stamps were forgotten while it was unknown, so this device's
-    /// deletions from then come back.)
+    /// just now. They lose every tie to the other device's stamps, and never take the place of a value it holds
+    /// without one (one it keeps back, an Ask conversation older than 90 days, say: `DeviceSyncMerge.winner`). So
+    /// whatever the other device holds wins (what it changed or deleted while the folder was unknown here, its copy of
+    /// what both held from the first sync, and what it keeps back), and what only this device holds still goes. (Its
+    /// stamps were forgotten while it was unknown, so this device's deletions from then come back, or for what the other
+    /// device keeps back, stay here only.) A start-over in between keeps the folder away (`startingOver`): the first
+    /// sync that follows is still its return.
     ///
     /// Keys in `keptBack` (`SyncExtras.keptBack`) are left out like an unknown folder's: their stamps are forgotten and
     /// none is marked deleted.

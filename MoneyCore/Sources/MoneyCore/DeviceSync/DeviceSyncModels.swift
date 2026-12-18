@@ -170,7 +170,7 @@ public struct DeviceSyncState: Codable, Sendable {
     public var recoverySealsSaved: String?
     /// The extras folders that were unknown at the last look (`DeviceSyncApply.observe`), so one that reads again can be
     /// told from one read all along (`EditKeys.yieldOnReturn`). Nil when none, and in a state saved before it was
-    /// kept.
+    /// kept. Its `yieldOnReturn` folders are kept through a start-over (`startingOver`).
     public var unknownAtLastLook: Set<String>?
 
     /// The iCloud deletes this device still owes (recovery seals, its own bundles), until the server confirms each.
@@ -226,6 +226,10 @@ public struct DeviceSyncState: Codable, Sendable {
         fresh.iCloudOwed = iCloudOwed
         // So does what iCloud confirmed of the group's recovery seals: the group outlives a start-over.
         fresh.recoverySealsSaved = recoverySealsSaved
+        // A folder away for its switch (Ask's) is still away: the first look that reads it, a first sync now, is still
+        // its return, so what was deleted there meanwhile yields (`EditKeys.yieldOnReturn`).
+        let away = (unknownAtLastLook ?? []).intersection(EditKeys.yieldOnReturn)
+        fresh.unknownAtLastLook = away.isEmpty ? nil : away
         return fresh
     }
 
