@@ -771,15 +771,15 @@
 <div class="ts-card">
 <h4>On your device, beside two cloud models</h4>
 <table class="ref ts-t">
-<thead><tr><th>Model</th><th>Answered correctly</th><th>Answered wrong</th><th>Median time</th></tr></thead>
+<thead><tr><th>Model</th><th>Answered correctly</th><th>Answered wrong</th><th>Average time</th></tr></thead>
 <tbody>
-<tr class="ship"><td><b>Ask, on your device</b><span>Four small models, Apple’s checks, the gate and three guards</span></td><td data-l="Answered correctly">82.7%<small>249 of 301</small></td><td data-l="Answered wrong">7.3%<small>22 of 301</small></td><td data-l="Median time">1.00 s</td></tr>
+<tr class="ship"><td><b>Ask, on your device</b><span>Four small models, Apple’s checks, the gate and three guards</span></td><td data-l="Answered correctly">82.7%<small>249 of 301</small></td><td data-l="Answered wrong">7.3%<small>22 of 301</small></td><td data-l="Average time">0.86 s</td></tr>
 <tr class="grp"><td colspan="4">For comparison only: cloud models, on the same questions</td></tr>
-<tr><td><b>Claude Sonnet</b><span>Anthropic’s cloud model</span></td><td data-l="Answered correctly">87.4%<small>263 of 301</small></td><td data-l="Answered wrong">12.6%<small>38 of 301</small></td><td data-l="Median time">3.01 s</td></tr>
-<tr><td><b>Claude Haiku</b><span>Anthropic’s cloud model</span></td><td data-l="Answered correctly">85.0%<small>256 of 301</small></td><td data-l="Answered wrong">14.3%<small>43 of 301</small></td><td data-l="Median time">2.69 s</td></tr>
+<tr><td><b>Claude Sonnet</b><span>Anthropic’s cloud model</span></td><td data-l="Answered correctly">87.4%<small>263 of 301</small></td><td data-l="Answered wrong">12.6%<small>38 of 301</small></td><td data-l="Average time">3.61 s</td></tr>
+<tr><td><b>Claude Haiku</b><span>Anthropic’s cloud model</span></td><td data-l="Answered correctly">85.0%<small>256 of 301</small></td><td data-l="Answered wrong">14.3%<small>43 of 301</small></td><td data-l="Average time">3.38 s</td></tr>
 </tbody>
 </table>
-<p class="ts-fn">Out of all 301. “Answered correctly” means a right answer to a question that fits a type, at once or with the right one among its top 3 suggestions, or saying it can’t, or offering its top 3, to a question that fits none. “Answered wrong” means a wrong answer shown. The cloud models never offer a top 3, so theirs are right at once. Times are to the first reply, on a Mac: on your device with Apple Intelligence on and other work running, and the cloud models over the internet. They’re Anthropic’s <code>claude-sonnet-5-5</code> and <code>claude-haiku-5-5</code>, tested only to compare: Ask doesn’t use them, and nothing you ask leaves your device.</p>
+<p class="ts-fn">Out of all 301. “Answered correctly” means a right answer to a question that fits a type, at once or with the right one among its top 3 suggestions, or saying it can’t, or offering its top 3, to a question that fits none. “Answered wrong” means a wrong answer shown. The cloud models never offer a top 3, so theirs are right at once. Times are the average to the first reply, on a Mac: on your device with Apple Intelligence on and other work running, and the cloud models over the internet. On your device, a question that needs no Apple check is answered in about 0.02 s. They’re Anthropic’s <code>claude-sonnet-5-5</code> and <code>claude-haiku-5-5</code>, tested only to compare: Ask doesn’t use them, and nothing you ask leaves your device.</p>
 </div>
 </div>
 <div class="ts-notes">
@@ -788,7 +788,7 @@
 <li><b>It isn’t where it should be yet.</b><span>The goals are to answer 90–95% of the questions that fit a type at once, and be right on over 95% of what it shows. Questions in personas’ own voices still keep it under both.</span></li>
 <li><b>It holds back rather than guess.</b><span>It answered wrong on 7.3%, less often than either cloud model. The other 10.0% got no answer where one was possible: it said it can’t, or none of its top 3 was right.</span></li>
 <li><b>The guards removed nothing this time.</b><span>They were built against earlier sets’ wrong answers. On blind8, a set they had never seen, they removed none.</span></li>
-<li><b>The cloud models get more right.</b><span>They’re correct on 85.0–87.4%, to 82.7% on your device. But they answer nearly everything, so they’re wrong more often too. They take a median 2.69–3.01 s to its 1.00 s, and every question would have to leave your device.</span></li>
+<li><b>The cloud models get more right.</b><span>They’re correct on 85.0–87.4%, to 82.7% on your device. But they answer nearly everything, so they’re wrong more often too. They take 3.38–3.61 s on average to its 0.86 s, and every question would have to leave your device.</span></li>
 </ul>
 </div>
 </div>
