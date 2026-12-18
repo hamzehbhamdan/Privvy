@@ -152,7 +152,12 @@ struct AskAnswerView: View {
                     .foregroundStyle(Theme.ink)
                     .fixedSize(horizontal: false, vertical: true)
             case .answered(let a):
-                AskAnswerText(text: a.text, font: .system(size: (Device.isMac ? 14 : 17) * scale))
+                // An answer that names several things shows them as rows; the sentence otherwise.
+                if let list = a.list {
+                    AskAnswerListView(list: list, size: (Device.isMac ? 14 : 17) * scale)
+                } else {
+                    AskAnswerText(text: a.text, font: .system(size: (Device.isMac ? 14 : 17) * scale))
+                }
                 if let chart = a.chart { AskChartView(chart: chart) }
                 ForEach(a.places, id: \.review.phrase) { p in places(p, named: a.places.count > 1) }
             }
