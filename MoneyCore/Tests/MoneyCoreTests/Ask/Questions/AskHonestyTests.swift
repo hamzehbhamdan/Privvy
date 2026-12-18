@@ -379,7 +379,7 @@ import Foundation
         #expect(Self.declined(flow)?.hasPrefix("Your data starts Oct 1, 2026, so I only have 3 months, not 6.") == true, "\(flow)")
         // Not named: it takes the months there are, and says how many.
         let typical = try await Self.typed("what do I spend in a typical month", kind: "spendAverage")
-        guard case .answered(_, _, let a) = typical else { Issue.record("\(typical)"); return }
+        guard case .answered(_, _, let a, _) = typical else { Issue.record("\(typical)"); return }
         #expect(a.text.contains("averaged over the last 2 full months"), "\(a.text)")
         // As many as it has is fine.
         let two = try await Self.typed("what do I spend on average over the last 2 months", kind: "spendAverage")
@@ -681,7 +681,7 @@ import Foundation
         let byAI = try #require(await model.answer(kind, r))
         #expect(byAI.text.contains("These places were picked by AI. Check places to change them."))
         // The CLI and Siri have no such button: they say where places are chosen.
-        let outcome = TypedOutcome.answered(kind, r, byWords)
+        let outcome = TypedOutcome.answered(kind, r, byWords, unsure: false)
         for said in [outcome.printed(words), outcome.spoken(words)] {
             #expect(!said.contains("Check places"), "\(said)")
             #expect(said.contains(AskResult.choosePlaces), "\(said)")

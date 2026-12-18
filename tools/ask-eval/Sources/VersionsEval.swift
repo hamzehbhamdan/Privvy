@@ -143,7 +143,7 @@ enum VersionsEval {
                 switch outcome {
                 case .reply:
                     r.outcome = "reply"
-                case .answered(let kind, let reading, let answer):
+                case .answered(let kind, let reading, let answer, _):
                     r.outcome = "answered"
                     r.type = kind.id
                     r.details = qs.describe(reading)

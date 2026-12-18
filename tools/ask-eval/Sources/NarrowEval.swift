@@ -114,7 +114,7 @@ enum NarrowEval {
                 switch outcome {
                 case .reply(let text):
                     line.text = text
-                case .answered(let kind, let reading, let answer):
+                case .answered(let kind, let reading, let answer, _):
                     line.type = kind.id
                     line.details = qs.describe(reading)
                     line.interpretation = answer.description

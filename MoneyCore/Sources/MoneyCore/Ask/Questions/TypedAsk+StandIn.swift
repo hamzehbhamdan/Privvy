@@ -29,7 +29,7 @@ extension TypedAsk {
                 return .didYouMean(kind, reading)
             }
             if let back { return .askBack(kind, back) }
-            return .answered(kind, reading, answer)
+            return .answered(kind, reading, answer, unsure: true)
         }
         return nil
     }

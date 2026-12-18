@@ -87,6 +87,8 @@ enum ChatEval {
         /// The kind of the typed outcome (answered, asked back, or offered as "did you mean"); nil for a reply or a decline.
         var typedKind: String?
         var typedSeconds: Double
+        /// The chat's first turn is an answer with the "How did I do?" row under it (shown while unsure).
+        var asksHowDidIDo = false
     }
 
     @MainActor
@@ -109,11 +111,11 @@ enum ChatEval {
                                    typedRight: nil, typedKind: nil, typedSeconds: 0)
             // Chat, from a fresh state.
             let t0 = clock.now
-            let (turn, _, _) = await env.chat.reply(to: .words(q.question, normalized: nq), state: ChatState())
+            let (turn, _, _, _) = await env.chat.reply(to: .words(q.question, normalized: nq), state: ChatState())
             line.seconds = (clock.now - t0).seconds
             line.turn = name(turn)
             switch turn {
-            case .answer(let k, let r, let a):
+            case .answer(let k, let r, let a, _):
                 line.kinds = [k.id]
                 line.shown = true
                 line.right = grade(q, figures, kind: k, reading: r, answer: a)
@@ -135,7 +137,7 @@ enum ChatEval {
             line.typedSeconds = (clock.now - t1).seconds
             switch outcome {
             case .reply: line.typed = "reply"
-            case .answered(let k, let r, let a):
+            case .answered(let k, let r, let a, _):
                 line.typed = "answered"
                 line.typedKind = k.id
                 line.typedShown = true
@@ -169,6 +171,7 @@ enum ChatEval {
             let tshown = set.filter { $0.typedShown }
             print("\n== chat, \(title): \(n) questions ==")
             print("answered at once (answer or question back): \(pct(shown.count, n))   [answer \(count("answer")), askBack \(count("askBack"))]")
+            print("\"How did I do?\" row shown: \(pct(set.filter { $0.asksHowDidIDo }.count, n))   [of those, right \(pct(set.filter { $0.asksHowDidIDo && $0.right == true }.count, set.filter { $0.asksHowDidIDo }.count))]")
             print("guesses: \(pct(count("guesses"), n))")
             print("can't answer: \(pct(count("cantAnswer"), n))   not matched: \(pct(count("notMatched"), n))   fixed reply: \(pct(count("reply"), n))")
             print("chat right of shown: \(pct(shown.filter { $0.right == true }.count, shown.count))   right of all questions: \(pct(shown.filter { $0.right == true }.count, n))")
@@ -253,8 +256,8 @@ enum ChatEval {
             // Turn 1, fresh.
             var state = ChatState()
             let nq0 = env.normalized(c.turns[0])
-            let (t1, s1, _) = await env.chat.reply(to: .words(c.turns[0], normalized: nq0), state: state)
-            guard case .answer(let k1, let r1, let a1) = t1, ok(c.expect[0], k1, r1, a1) else {
+            let (t1, s1, _, _) = await env.chat.reply(to: .words(c.turns[0], normalized: nq0), state: state)
+            guard case .answer(let k1, let r1, let a1, _) = t1, ok(c.expect[0], k1, r1, a1) else {
                 rec.skipped = true
                 outs.append(rec)
                 print("\(c.id) skipped")
@@ -276,11 +279,11 @@ enum ChatEval {
                     }
                 }
                 let t0 = clock.now
-                let (turn, next, _) = await env.chat.reply(to: .words(text, normalized: nq), state: state)
+                let (turn, next, _, _) = await env.chat.reply(to: .words(text, normalized: nq), state: state)
                 let secs = (clock.now - t0).seconds
                 var held: (QuestionKind, Reading, QuestionAnswer)?
                 switch turn {
-                case .answer(let k, let r, let a): held = (k, r, a)
+                case .answer(let k, let r, let a, _): held = (k, r, a)
                 case .confirmFollowUp(let k, let r, let a, _): held = (k, r, a)
                 default: break
                 }
@@ -366,7 +369,7 @@ enum ChatEval {
         for q in questions {
             if rows.count >= n { break }
             let nq = env.normalized(q.question)
-            let (turn, _, _) = await env.chat.reply(to: .words(q.question, normalized: nq), state: ChatState())
+            let (turn, _, _, _) = await env.chat.reply(to: .words(q.question, normalized: nq), state: ChatState())
             let t = name(turn)
             guard wanted.contains(t) else { continue }
             let message = turn.message

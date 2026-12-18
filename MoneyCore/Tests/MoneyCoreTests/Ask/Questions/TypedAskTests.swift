@@ -41,7 +41,7 @@ struct FakeModel: QuestionModel {
             // Changed Dec 17 (the owner: interest an account earned is answerable): interest asked about alone is answered
             // with the interest, not all income.
             if g.id == "n-outside-02" {
-                guard case .answered(let k, _, let a) = outcome else { Issue.record("\(g.id): \(outcome)"); continue }
+                guard case .answered(let k, _, let a, _) = outcome else { Issue.record("\(g.id): \(outcome)"); continue }
                 #expect(k.id == "incomeIn", "\(g.id) kind")
                 #expect(a.text == "$72.12 of interest came in this year, across your accounts.", "\(g.id) answer")
                 answered += 1
@@ -71,7 +71,7 @@ struct FakeModel: QuestionModel {
             }
             if let want = g.answer {
                 if g.shown {
-                    guard case .answered(let k, _, let a) = outcome else { Issue.record("\(g.id): \(outcome)"); continue }
+                    guard case .answered(let k, _, let a, _) = outcome else { Issue.record("\(g.id): \(outcome)"); continue }
                     #expect(k.id == g.type, "\(g.id) kind")
                     #expect(a.text == want, "\(g.id) answer")
                     answered += 1

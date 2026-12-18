@@ -24,7 +24,7 @@ extension TypedOutcome {
         switch self {
         case .reply(let text), .cantAnswer(let text, _, _):
             return text
-        case .answered(let kind, let r, let answer):
+        case .answered(let kind, let r, let answer, _):
             // The pointer to the Check places button is for the app's screen; here, say where places are chosen.
             let said = answer.text.replacingOccurrences(of: Questions.checkPlacesPointer, with: AskResult.choosePlaces)
             return "Answering: " + Self.ended(SentencePart.plain(qs.sentence(kind, r))) + "\n" + said
@@ -34,7 +34,7 @@ extension TypedOutcome {
             // Nothing here can be tapped: the first answer, then the others as questions to ask instead.
             guard let first = back.choices.first else { return "I can't answer that yet." }
             let others = back.choices.dropFirst().map { "\u{201C}" + Self.ended(SentencePart.plain(qs.sentence(kind, $0.reading))) + "\u{201D}" }
-            return TypedOutcome.answered(kind, first.reading, first.answer).printed(qs)
+            return TypedOutcome.answered(kind, first.reading, first.answer, unsure: false).printed(qs)
                 + (others.isEmpty ? "" : "\nOr ask: " + others.joined(separator: " or "))
         }
     }

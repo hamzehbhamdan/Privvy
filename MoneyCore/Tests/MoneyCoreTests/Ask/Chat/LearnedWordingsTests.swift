@@ -85,4 +85,66 @@ import Foundation
         let keys = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(some)) as? [String: Any])
         #expect(Set(keys.keys) == ["entries"])
     }
+
+    // MARK: Rejections
+
+    @Test func rejectThenFind() throws {
+        var w = LearnedWordings()
+        let kind = try #require(QuestionKind.named("spendOn"))
+        let other = try #require(QuestionKind.named("spendTotal"))
+        #expect(!w.isRejected("How much on coffee?", kind: kind))
+        w.reject("How much on coffee?", kind: kind, at: t0)
+        #expect(w.isRejected("how much on coffee", kind: kind))
+        #expect(!w.isRejected("how much on coffee", kind: other))
+        #expect(!w.isRejected("something else", kind: kind))
+        // Rejecting is not learning.
+        #expect(w.entries.isEmpty)
+    }
+
+    @Test func rejectionsMergeAsAUnionAndRoundTrip() throws {
+        let kind = try #require(QuestionKind.named("spendOn"))
+        let other = try #require(QuestionKind.named("spendTotal"))
+        var a = LearnedWordings(), b = LearnedWordings()
+        a.reject("x y", kind: kind, at: t0)
+        b.reject("x y", kind: other, at: t1)
+        b.reject("z", kind: kind, at: t0)
+        var ab = a, ba = b
+        ab.merge(b)
+        ba.merge(a)
+        #expect(ab == ba)
+        #expect(ab.isRejected("x y", kind: kind) && ab.isRejected("x y", kind: other) && ab.isRejected("z", kind: kind))
+        #expect(try JSONDecoder().decode(LearnedWordings.self, from: JSONEncoder().encode(ab)) == ab)
+    }
+
+    /// Data saved before rejections existed still reads, and a file without any still encodes as it did.
+    @Test func oldDataWithoutRejectionsDecodes() throws {
+        let kind = try #require(QuestionKind.named("spendOn"))
+        let json = #"{"entries":{"how much":{"kindID":"spendOn","learned":1000,"uses":2}}}"#
+        let old = try JSONDecoder().decode(LearnedWordings.self, from: Data(json.utf8))
+        #expect(old.entries.count == 1 && !old.isRejected("how much", kind: kind))
+        let conversations = try JSONDecoder().decode(AskConversations.self, from: Data(#"{"all":[],"learned":\#(json)}"#.utf8))
+        #expect(conversations.learned == old)
+    }
+
+    /// A fresh `LearnedWordings` (what "Forget learned wordings" and "Delete everything" leave) has no rejections.
+    @Test func forgettingClearsRejections() throws {
+        let kind = try #require(QuestionKind.named("spendOn"))
+        var data = AskConversations()
+        data.learned.reject("x", kind: kind, at: t0)
+        data.learned = LearnedWordings()
+        #expect(!data.learned.isRejected("x", kind: kind))
+        #expect(data.learned == LearnedWordings())
+    }
+
+    @Test func theStoreRejectsOnlyWhileTheConversationIsThere() throws {
+        let kind = try #require(QuestionKind.named("spendOn"))
+        let id = UUID()
+        var data = AskConversations()
+        data.append(AskChatMessage(from: .person, at: t0, text: "hi", turn: "person"), to: id)
+        data.reject("x", kind: kind, in: id, at: t1)
+        #expect(data.learned.isRejected("x", kind: kind))
+        data.delete(id, at: t1)
+        data.reject("y", kind: kind, in: id, at: t1)
+        #expect(!data.learned.isRejected("y", kind: kind))
+    }
 }

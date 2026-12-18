@@ -19,7 +19,7 @@ struct CLITypedAnswerTests {
     /// spendTotal last month, let through by the check: the question it answered, as the app shows it, then the answer.
     @Test func answeredSaysWhichQuestionItAnswered() async throws {
         let (qs, outcome) = try await Self.ask(Self.lastMonth, FakeModel(kind: "spendTotal"))
-        guard case .answered(_, _, let answer) = outcome else { Issue.record("\(outcome)"); return }
+        guard case .answered(_, _, let answer, _) = outcome else { Issue.record("\(outcome)"); return }
         #expect(answer.text == Self.spent)
         #expect(outcome.printed(qs) == "Answering: How much did I spend in November?\n" + Self.spent)
         #expect(outcome.spoken(qs) == "Answering: How much did I spend in November? " + Self.spent)

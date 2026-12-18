@@ -72,8 +72,9 @@ public enum TypedMode: Sendable, Equatable {
 public enum TypedOutcome: Sendable, Equatable {
     /// Small talk or out of scope: the fixed reply.
     case reply(String)
-    /// Apple said yes: the figure is shown.
-    case answered(QuestionKind, Reading, QuestionAnswer)
+    /// Apple said yes: the figure is shown. `unsure` is true when it was shown while unsure: from the classifier's
+    /// unsure band (past both of Apple's checks) or as Guard B's stand-in. The chat asks "How did I do?" under those.
+    case answered(QuestionKind, Reading, QuestionAnswer, unsure: Bool)
     /// The check said no or failed: offer the sentence, with no figure.
     case didYouMean(QuestionKind, Reading)
     /// No kind, can't know, past, before the data, missing details: say so, with questions to try. `text` is the whole
@@ -201,9 +202,9 @@ public struct TypedAsk: Sendable {
         case .askBack(let b, let r, let a): (reading, answer, back) = (r, a, b)
         }
         // An answer to show: first, a question back when the words left open something that changes it.
-        func shown() -> TypedOutcome {
+        func shown(unsure: Bool = false) -> TypedOutcome {
             if let back { return .askBack(kind, back) }
-            return .answered(kind, reading, answer)
+            return .answered(kind, reading, answer, unsure: unsure)
         }
         // What `StrategyEval.grade` sends and gates on: for an ask-back, the first choice's reading and answer.
         let (graded, gradedAnswer) = back?.choices.first.map { ($0.reading, $0.answer) } ?? (reading, answer)
@@ -238,7 +239,7 @@ public struct TypedAsk: Sendable {
                   await model.answerCheck(text, answer: gradedAnswer.text) == "yes" else {
                 return .didYouMean(kind, reading)
             }
-            return shown()
+            return shown(unsure: true)
         case .agree:
             // The same kind as code fits each, or no figure.
             guard let g = guess, let theirs = QuestionKind.named(g.id), qs.fitted(theirs, nq).id == kind.id else {

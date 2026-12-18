@@ -3,8 +3,10 @@ import Foundation
 /// What the chat says back to one message: an answer, a question back, guesses to tap, a check before a follow-up's
 /// figure, a decline with questions to try, a fixed reply, or "I couldn't match that". Code decides which.
 public enum ChatTurn: Sendable, Equatable {
-    /// The question that was answered (as a kind and how it was read), and its answer.
-    case answer(QuestionKind, Reading, QuestionAnswer)
+    /// The question that was answered (as a kind and how it was read), and its answer. `asksHowDidIDo` is true for an
+    /// answer shown at once while the reader was unsure (typed Ask's unsure band, or a stand-in type): the chat shows a
+    /// small "How did I do?" row, Yes or No, answered with `ChatInput.feedback`.
+    case answer(QuestionKind, Reading, QuestionAnswer, asksHowDidIDo: Bool)
     /// Answered, but the words left one thing open: the question back, with a tap for each answer.
     case askBack(QuestionKind, AskBack)
     /// Typed Ask isn't sure what was asked: up to three questions that answer the words, to tap.
@@ -20,6 +22,12 @@ public enum ChatTurn: Sendable, Equatable {
     /// Nothing matched. `again` is true when the one before didn't match either.
     case notMatched(again: Bool)
 
+    /// Whether this turn is an answer with the "How did I do?" row under it.
+    public var asksHowDidIDo: Bool {
+        if case .answer(_, _, _, let asks) = self { return asks }
+        return false
+    }
+
     /// The button labels for a follow-up check; typed, they mean the same.
     public static let confirmYes = "Yes"
     public static let confirmNo = "No, a new question"
@@ -27,7 +35,7 @@ public enum ChatTurn: Sendable, Equatable {
     /// Code's words for this turn.
     public var message: String {
         switch self {
-        case .answer(_, _, let answer): return answer.text
+        case .answer(_, _, let answer, _): return answer.text
         case .askBack(_, let back): return back.question
         case .guesses: return "Did you mean one of these?"
         case .confirmFollowUp(_, _, _, let question): return question
@@ -60,6 +68,16 @@ public struct ChatWords: Sendable, Equatable {
     }
 }
 
+/// What "How did I do?" is about: the words that were answered, and the kind they were answered as.
+public struct ChatFeedback: Sendable, Equatable {
+    public var words: ChatWords
+    public var kind: QuestionKind
+    public init(words: ChatWords, kind: QuestionKind) {
+        self.words = words
+        self.kind = kind
+    }
+}
+
 /// Where a conversation stands between messages.
 public struct ChatState: Sendable, Equatable {
     /// The last answered question, which a follow-up changes. Cleared by a can't-answer.
@@ -70,12 +88,16 @@ public struct ChatState: Sendable, Equatable {
     public var pending: ChatWords?
     /// Messages in a row that matched nothing.
     public var missesInARow: Int
+    /// The unsure answer just shown, while its "How did I do?" row is still unanswered; nil once anything else happens.
+    public var feedback: ChatFeedback?
 
-    public init(above: ChatAbove? = nil, open: ChatTurn? = nil, pending: ChatWords? = nil, missesInARow: Int = 0) {
+    public init(above: ChatAbove? = nil, open: ChatTurn? = nil, pending: ChatWords? = nil, missesInARow: Int = 0,
+                feedback: ChatFeedback? = nil) {
         self.above = above
         self.open = open
         self.pending = pending
         self.missesInARow = missesInARow
+        self.feedback = feedback
     }
 }
 
@@ -88,4 +110,7 @@ public enum ChatInput: Sendable {
     case somethingElse
     case yes
     case no
+    /// Yes (true) or No (false) to the "How did I do?" row under an unsure answer. Yes learns the words for the shown
+    /// type; No offers the other guesses and remembers the words are not that type.
+    case feedback(Bool)
 }

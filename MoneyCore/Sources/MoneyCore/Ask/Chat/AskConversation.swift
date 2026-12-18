@@ -183,6 +183,12 @@ public struct AskConversations: Codable, Sendable, Equatable {
         learned.learn(normalized, kind: kind, at: at)
     }
 
+    /// The person said these words are not this kind. Only while conversation `id` is still there, like `learn`.
+    public mutating func reject(_ normalized: String, kind: QuestionKind, in id: UUID, at: Date) {
+        guard live(id) != nil else { return }
+        learned.reject(normalized, kind: kind, at: at)
+    }
+
     /// Leaves a tombstone: the id, the dates and `deleted`; nothing the person wrote (not even the title).
     public mutating func delete(_ id: UUID, at: Date) {
         guard let i = all.firstIndex(where: { $0.id == id }) else { return }

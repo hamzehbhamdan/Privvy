@@ -106,7 +106,7 @@ enum PipelineEval {
     static func result(_ o: TypedOutcome) -> Result {
         switch o {
         case .reply: Result(outcome: "reply")
-        case .answered(let k, _, _): Result(outcome: "answered", type: k.id)
+        case .answered(let k, _, _, _): Result(outcome: "answered", type: k.id)
         case .didYouMean(let k, _): Result(outcome: "didYouMean", type: k.id)
         case .cantAnswer: Result(outcome: "cantAnswer")
         // Asked back: graded as what's shown when nobody taps, the first choice.

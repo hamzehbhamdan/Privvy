@@ -5,8 +5,10 @@ import Foundation
 /// learned wording (so a learned wording never beats a change to the answer above), then typed Ask (guesses where it
 /// isn't sure).
 public struct AskChat: Sendable {
-    /// The turn for a message, the state after it, and a wording to learn (a guess was picked) for the caller to save.
-    public typealias Reply = (ChatTurn, ChatState, learned: (normalized: String, kind: QuestionKind)?)
+    /// The turn for a message, the state after it, a wording to learn (a guess was picked, or Yes to "How did I do?") and
+    /// a wording to reject (No to it), for the caller to save.
+    public typealias Reply = (ChatTurn, ChatState, learned: (normalized: String, kind: QuestionKind)?,
+                              rejected: (normalized: String, kind: QuestionKind)?)
 
     let typed: TypedAsk
     let learned: LearnedWordings
@@ -46,7 +48,7 @@ public struct AskChat: Sendable {
             return choose(pick, state: state)
         case .yes:
             if case .confirmFollowUp(let kind, let r, let a, _)? = state.open {
-                return finish(.answer(kind, r, a), state: state, pending: nil)
+                return finish(.answer(kind, r, a, asksHowDidIDo: false), state: state, pending: nil)
             }
             return state.open == nil ? nothingOpen(state) : somethingElse(state)
         case .no:
@@ -56,7 +58,42 @@ public struct AskChat: Sendable {
             return state.open == nil ? nothingOpen(state) : somethingElse(state)
         case .somethingElse:
             return state.open == nil ? nothingOpen(state) : somethingElse(state)
+        case .feedback(let yes):
+            guard let feedback = state.feedback else {
+                var next = state
+                next.feedback = nil
+                return (.notMatched(again: false), next, learned: nil, rejected: nil)
+            }
+            return yes ? feedbackYes(feedback, state: state) : await feedbackNo(feedback, state: state)
         }
+    }
+
+    // MARK: "How did I do?"
+
+    /// The words are right as the shown type: learned, under the rules of a picked guess. Nothing is asked again.
+    private func feedbackYes(_ feedback: ChatFeedback, state: ChatState) -> Reply {
+        let words = feedback.words
+        let out = finish(.reply("Thanks, I'll remember that.", topics: false), state: state, pending: nil)
+        let learn = Self.learnable(words) && !learned.isRejected(words.normalized, kind: feedback.kind)
+            ? (words.normalized, feedback.kind) : nil
+        return (out.0, out.1, learned: learn, rejected: nil)
+    }
+
+    /// The words are not the shown type: the other guesses (never that type), and the words remembered as not it.
+    private func feedbackNo(_ feedback: ChatFeedback, state: ChatState) async -> Reply {
+        let out = await withoutRejected(feedback.words, state: state, shown: feedback.kind)
+        return (out.0, out.1, learned: nil, rejected: (feedback.words.normalized, feedback.kind))
+    }
+
+    /// Guesses for `words` that leave out `shown` and every type already rejected for them, with the usual "Something
+    /// else" left to the view; with none left, the general "not sure" decline.
+    private func withoutRejected(_ words: ChatWords, state: ChatState, shown: QuestionKind) async -> Reply {
+        let nq = words.normalized
+        let all = await typed.guesses(words.text, normalized: nq, floor: Self.guessFloor, offered: nil, limit: 8)
+        let guesses = Array(all.filter { $0.kind.id != shown.id && !learned.isRejected(nq, kind: $0.kind) }.prefix(3))
+        if !guesses.isEmpty { return finish(.guesses(guesses), state: state, pending: words) }
+        return finish(.cantAnswer(lead: "I'm not sure which question that is.", suggested: typed.questions.declineParts(shown)),
+                      state: state, pending: nil)
     }
 
     // MARK: The open question
@@ -100,14 +137,14 @@ public struct AskChat: Sendable {
     private func choose(_ pick: Pick, state: ChatState) -> Reply {
         switch pick {
         case .guess(let g):
-            let out = finish(.answer(g.kind, g.reading, g.answer), state: state, pending: nil)
+            let out = finish(.answer(g.kind, g.reading, g.answer, asksHowDidIDo: false), state: state, pending: nil)
             // Only words that stood alone are learned: not a follow-up's ("what about groceries"). Words typed after an
             // answer are learned too: the follow-up check runs before a learned wording, so a learned bare detail
             // still asks "Same question for ...?" when it is a change to the answer above.
-            let learn = state.pending.flatMap { Self.learnable($0) ? ($0.normalized, g.kind) : nil }
-            return (out.0, out.1, learned: learn)
+            let learn = state.pending.flatMap { Self.learnable($0) && !learned.isRejected($0.normalized, kind: g.kind) ? ($0.normalized, g.kind) : nil }
+            return (out.0, out.1, learned: learn, rejected: nil)
         case .choice(let c, let kind):
-            return finish(.answer(kind, c.reading, c.answer), state: state, pending: nil)
+            return finish(.answer(kind, c.reading, c.answer, asksHowDidIDo: false), state: state, pending: nil)
         }
     }
 
@@ -122,7 +159,7 @@ public struct AskChat: Sendable {
         next.pending = nil
         next.above = nil
         next.missesInARow += 1
-        return (.notMatched(again: state.missesInARow >= 1), next, learned: nil)
+        return (.notMatched(again: state.missesInARow >= 1), next, learned: nil, rejected: nil)
     }
 
     /// A pick, yes, no or "something else" with nothing open: shouldn't happen.
@@ -130,7 +167,7 @@ public struct AskChat: Sendable {
         var next = state
         next.open = nil
         next.pending = nil
-        return (.notMatched(again: false), next, learned: nil)
+        return (.notMatched(again: false), next, learned: nil, rejected: nil)
     }
 
     // MARK: A new message
@@ -146,7 +183,7 @@ public struct AskChat: Sendable {
             switch await qs.followUp(nq, after: above.kind, above.reading, best: best, floor: Self.ownQuestionSure) {
             case .followUp(let r):
                 if let lead = qs.beforeData(above.kind, r, nq) { return finish(.cantAnswer(lead: lead, suggested: qs.declineParts(above.kind)), state: state, pending: nil) }
-                if let a = await qs.answer(above.kind, r) { return finish(.answer(above.kind, r, a), state: state, pending: nil) }
+                if let a = await qs.answer(above.kind, r) { return finish(.answer(above.kind, r, a, asksHowDidIDo: false), state: state, pending: nil) }
             case .confirm(let r):
                 if let lead = qs.beforeData(above.kind, r, nq) { return finish(.cantAnswer(lead: lead, suggested: qs.declineParts(above.kind)), state: state, pending: nil) }
                 if let a = await qs.answer(above.kind, r) {
@@ -158,9 +195,9 @@ public struct AskChat: Sendable {
             }
         }
         // A wording learned from a picked guess (after the follow-up check, which decides first when an answer is above).
-        if let kind = learned.kind(for: nq) {
+        if let kind = learned.kind(for: nq), !learned.isRejected(nq, kind: kind) {
             switch await typed.attempt(kind, text, normalized: nq, fill: false) {
-            case .answer(let r, let a): return finish(.answer(kind, r, a), state: state, pending: nil)
+            case .answer(let r, let a): return finish(.answer(kind, r, a, asksHowDidIDo: false), state: state, pending: nil)
             case .askBack(let back, _, _): return finish(.askBack(kind, back), state: state, pending: nil)
             case .missing, .declined: break
             }
@@ -169,9 +206,12 @@ public struct AskChat: Sendable {
         switch await typed.ask(text, normalized: nq) {
         case .reply(let s):
             return finish(replyTurn(s, for: text), state: state, pending: nil)
-        case .answered(let k, let r, let a):
-            return finish(.answer(k, r, a), state: state, pending: nil)
+        case .answered(let k, let r, let a, let unsure):
+            if learned.isRejected(nq, kind: k) { return await withoutRejected(words, state: state, shown: k) }
+            // An unsure answer keeps its words, for the "How did I do?" row under it.
+            return finish(.answer(k, r, a, asksHowDidIDo: unsure), state: state, pending: unsure ? words : nil)
         case .askBack(let k, let b):
+            if learned.isRejected(nq, kind: k) { return await withoutRejected(words, state: state, shown: k) }
             return finish(.askBack(k, b), state: state, pending: nil)
         case .didYouMean(let k, _):
             let guesses = await typed.guesses(text, normalized: nq, floor: Self.guessFloor, offered: k)
@@ -216,10 +256,12 @@ public struct AskChat: Sendable {
         var next = state
         next.open = nil
         next.pending = nil
+        next.feedback = nil
         switch turn {
-        case .answer(let k, let r, _):
+        case .answer(let k, let r, _, let asks):
             next.above = ChatAbove(kind: k, reading: r)
             next.missesInARow = 0
+            if asks, let pending { next.feedback = ChatFeedback(words: pending, kind: k) }
         case .confirmFollowUp:
             next.open = turn
             next.pending = pending
@@ -237,6 +279,6 @@ public struct AskChat: Sendable {
         case .notMatched:
             next.above = nil
         }
-        return (turn, next, learned: nil)
+        return (turn, next, learned: nil, rejected: nil)
     }
 }

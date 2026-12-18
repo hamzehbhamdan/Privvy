@@ -67,7 +67,7 @@ final class CountingModel: QuestionModel, @unchecked Sendable {
         let qs = try await QuestionReadingTests.questions()
         let apple = CountingModel(FakeModel(kind: "netWorth", picks: { _, o in o.first }, verdict: "no"))
         let ask = TypedAsk(questions: qs, model: apple, classifier: FakeClassifier(id: "spendTotal"), mode: .classifier)
-        guard case .answered(let k, _, let a) = await ask.ask(Self.lastMonth, normalized: Self.lastMonth) else {
+        guard case .answered(let k, _, let a, _) = await ask.ask(Self.lastMonth, normalized: Self.lastMonth) else {
             Issue.record("the classifier's kind wasn't answered"); return
         }
         #expect(k.id == "spendTotal")
@@ -113,7 +113,7 @@ final class CountingModel: QuestionModel, @unchecked Sendable {
         // Same kind, and Apple says yes: shown.
         let yes = CountingModel(FakeModel(kind: "spendTotal", verdict: "yes"))
         let same = TypedAsk(questions: qs, model: yes, classifier: FakeClassifier(id: "spendTotal"), mode: .agree)
-        guard case .answered(let k, _, _) = await same.ask(Self.lastMonth, normalized: Self.lastMonth) else {
+        guard case .answered(let k, _, _, _) = await same.ask(Self.lastMonth, normalized: Self.lastMonth) else {
             Issue.record("agreeing kinds weren't shown"); return
         }
         #expect(k.id == "spendTotal")
@@ -147,7 +147,7 @@ final class CountingModel: QuestionModel, @unchecked Sendable {
         }
         // Sure: shown, Apple never asked.
         var (o, calls) = await run(0.9, apple: "netWorth")
-        if case .answered(let k, _, _) = o { #expect(k.id == "spendTotal") } else { Issue.record("a sure kind wasn't shown") }
+        if case .answered(let k, _, _, _) = o { #expect(k.id == "spendTotal") } else { Issue.record("a sure kind wasn't shown") }
         #expect(calls == 0)
         // Unsure, and Apple picks the same kind: shown, after one call (Apple's pick, no fill or check).
         (o, calls) = await run(0.6, apple: "spendTotal")
@@ -166,7 +166,7 @@ final class CountingModel: QuestionModel, @unchecked Sendable {
     @Test func appleModeIgnoresTheClassifier() async throws {
         let qs = try await QuestionReadingTests.questions()
         let ask = TypedAsk(questions: qs, model: FakeModel(kind: "spendTotal"), classifier: FakeClassifier(id: "netWorth"))
-        guard case .answered(let k, _, _) = await ask.ask(Self.lastMonth, normalized: Self.lastMonth) else {
+        guard case .answered(let k, _, _, _) = await ask.ask(Self.lastMonth, normalized: Self.lastMonth) else {
             Issue.record("apple mode changed"); return
         }
         #expect(k.id == "spendTotal")
@@ -360,10 +360,31 @@ final class CountingModel: QuestionModel, @unchecked Sendable {
 
     static let cardWords = "How much is on my Granite card right now?"
 
+    static func isUnsure(_ o: TypedOutcome) -> Bool? { if case .answered(_, _, _, let u) = o { return u } else { return nil } }
+
+    /// Only the unsure band and a stand-in mark an answer unsure: the chat asks "How did I do?" under those.
+    @Test func onlyTheUnsureBandAndAStandInAreMarkedUnsure() async throws {
+        let (band, _) = try await layered(0.65)
+        #expect(Self.isUnsure(band) == true)
+        let (sure, _) = try await layered(0.75)
+        #expect(Self.isUnsure(sure) == false)
+        let (exactlySure, _) = try await layered(0.7)
+        #expect(Self.isUnsure(exactlySure) == false)
+        let (standIn, _) = try await ranked([("spendTotal", 0.8), ("balance", 0.15), ("netWorth", 0.05)], words: Self.cardWords)
+        #expect(Self.isUnsure(standIn) == true)
+        // The other modes never mark one.
+        let qs = try await QuestionReadingTests.questions()
+        for mode: TypedMode in [.classifier, .classifierCutoff(0.5), .classifierRescue(cutoff: 0.8, floor: 0.4)] {
+            let ask = TypedAsk(questions: qs, model: FakeModel(kind: "spendTotal"),
+                               classifier: FakeClassifier(id: "spendTotal", confidence: 0.9), mode: mode)
+            #expect(Self.isUnsure(await ask.ask(Self.lastMonth, normalized: Self.lastMonth)) == false, "\(mode)")
+        }
+    }
+
     @Test func aNamedAccountLetsTheBalanceTypeStandInAfterSameAndYes() async throws {
         let qs = try await QuestionReadingTests.questions()
         let (o, m) = try await ranked([("spendTotal", 0.8), ("balance", 0.15), ("netWorth", 0.05)], words: Self.cardWords)
-        guard case .answered(let k, let r, _) = o else { Issue.record("\(o)"); return }
+        guard case .answered(let k, let r, _, _) = o else { Issue.record("\(o)"); return }
         #expect(k.id == "balance" && !r.accounts.isEmpty)
         // Apple read the stand-in's own sentence, and both checks ran (a stand-in is never "sure").
         let balance = try #require(QuestionKind.named("balance"))
@@ -382,18 +403,18 @@ final class CountingModel: QuestionModel, @unchecked Sendable {
     @Test func thanUsualLetsTheAverageTypeStandIn() async throws {
         let words = "Did I spend more than usual on dining this month?"
         let (o, m) = try await ranked([("spendOn", 0.7), ("spendAverage", 0.25)], words: words)
-        guard case .answered(let k, _, _) = o else { Issue.record("\(o)"); return }
+        guard case .answered(let k, _, _, _) = o else { Issue.record("\(o)"); return }
         #expect(k.id == "spendAverage"); #expect(m.calls == 2)
         // The type that answers it is not second-guessed, and the cue changes nothing for it.
         let (o2, m2) = try await ranked([("spendAverage", 0.75), ("spendOn", 0.2)], words: words)
-        guard case .answered(let k2, _, _) = o2 else { Issue.record("\(o2)"); return }
+        guard case .answered(let k2, _, _, _) = o2 else { Issue.record("\(o2)"); return }
         #expect(k2.id == "spendAverage"); #expect(m2.calls == 1)
     }
 
     @Test func higherThanAgoLetsTheChangeTypeStandIn() async throws {
         let words = "Is my net worth higher than it was three months ago?"
         let (o, _) = try await ranked([("allBalances", 0.7), ("netWorthChange", 0.25)], words: words)
-        guard case .answered(let k, _, _) = o else { Issue.record("\(o)"); return }
+        guard case .answered(let k, _, _, _) = o else { Issue.record("\(o)"); return }
         #expect(k.id == "netWorthChange")
         // Without the second type in the top three, the top type is offered.
         let (o2, m2) = try await ranked([("allBalances", 0.7), ("spendTotal", 0.2), ("topStores", 0.06), ("netWorthChange", 0.04)],
@@ -415,11 +436,11 @@ final class CountingModel: QuestionModel, @unchecked Sendable {
     @Test func aStandInThatCantBeShownIsSkipped() async throws {
         // recurringOne can't read a bill from these words (a missing part), so the third type stands in.
         let (o, _) = try await ranked([("spendTotal", 0.7), ("recurringOne", 0.2), ("balance", 0.1)], words: Self.cardWords)
-        guard case .answered(let k, _, _) = o else { Issue.record("\(o)"); return }
+        guard case .answered(let k, _, _, _) = o else { Issue.record("\(o)"); return }
         #expect(k.id == "balance")
         // A neighbour that ignores the same thing doesn't stand in either.
         let (o2, _) = try await ranked([("spendTotal", 0.7), ("topStores", 0.2), ("balance", 0.1)], words: Self.cardWords)
-        guard case .answered(let k2, _, _) = o2 else { Issue.record("\(o2)"); return }
+        guard case .answered(let k2, _, _, _) = o2 else { Issue.record("\(o2)"); return }
         #expect(k2.id == "balance")
     }
 
@@ -432,12 +453,12 @@ final class CountingModel: QuestionModel, @unchecked Sendable {
     @Test func aQuestionNamingNothingIsUnchangedByNeighbours() async throws {
         for (top, mode, calls) in [(0.75, TypedMode.layered(unsure: 0.6, sure: 0.7), 1), (0.65, .layered(unsure: 0.6, sure: 0.7), 2)] {
             let (o, m) = try await ranked([("spendTotal", top), ("balance", 0.2), ("netWorthChange", 0.05)], words: Self.lastMonth, mode: mode)
-            guard case .answered(let k, _, _) = o else { Issue.record("\(o)"); continue }
+            guard case .answered(let k, _, _, _) = o else { Issue.record("\(o)"); continue }
             #expect(k.id == "spendTotal"); #expect(m.calls == calls)
         }
         // One word of an account's name ("day" in Rainy Day Savings) doesn't name the account.
         let (o3, m3) = try await ranked([("upcoming", 0.75), ("balance", 0.2)], words: "What's due in the next 30 days?")
-        guard case .answered(let k3, _, _) = o3 else { Issue.record("\(o3)"); return }
+        guard case .answered(let k3, _, _, _) = o3 else { Issue.record("\(o3)"); return }
         #expect(k3.id == "upcoming"); #expect(m3.calls == 1)
         // A named store with a type that reads it: untouched too.
         let (o, m) = try await ranked([("spendOn", 0.75), ("balance", 0.2)], words: Self.storeWords)

@@ -143,7 +143,7 @@ enum TraceEval {
             case .reply(let text):
                 l.outcome = "reply"
                 l.reply = text
-            case .answered(let kind, let r, let answer):
+            case .answered(let kind, let r, let answer, _):
                 l.outcome = "answered"
                 l.type = kind.id
                 l.sentence = SentencePart.plain(qs.sentence(kind, r))

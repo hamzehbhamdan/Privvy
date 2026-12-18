@@ -163,3 +163,22 @@ through the yearly figures. The since-holiday reading moved nothing: three dev6 
 "since Halloween" or "since Thanksgiving", and they read the same period, range and words, as before (the date parser
 already read those two); dev5 has none. The period's words became "since <date>" after the runs, to match the older
 wording; for these four questions the words are identical, so the sets were not run again.
+
+## 5. "How did I do?" (Task 8)
+
+An answer shown while the reader was unsure gets a small Yes/No row: an answer from the unsure band (0.6 to under 0.7,
+passed by both of Apple's checks) or a Guard B stand-in. `TypedOutcome.answered` carries `unsure`; the chat turn
+carries `asksHowDidIDo`. Sure answers, classifier-mode answers, follow-ups, learned wordings, picked guesses and fixed
+replies never ask. Run through the app's code path (`ask-eval chat`, which now writes `asksHowDidIDo` per line), dev6
+and dev5 each once, against the Task 7 final runs.
+
+| set | questions | row would show | of those right | shown / right / wrong |
+|---|---|---|---|---|
+| dev6 | 480 (461 settled) | 0 of 480, 0.0% | n/a | identical to Task 7 on every line |
+| dev5 | 416 (353 settled) | 0 of 416, 0.0% | n/a | identical to Task 7 on every line |
+
+Far under the 10% line. It is 0 because the unsure band is almost empty with the pick (section 1: two questions per
+set make two Apple calls, and both were hidden) and no stand-in is shown on either set (section 3). So the row is
+measured at 0 and its behaviour rests on the unit tests, not on a dev-set case. Every field of the chat run (turn,
+shown, right, kinds, typed outcome, guesses) matches Task 7's dev6 and dev5 files line for line, so adding the flag
+moved no eval number.
