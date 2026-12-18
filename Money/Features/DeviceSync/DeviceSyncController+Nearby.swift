@@ -6,7 +6,7 @@ import os
 import AppKit
 #endif
 
-private let log = Logger(subsystem: "com.example.money", category: "devicesync")
+private let log = Logger(subsystem: AppIdentity.main.baseID, category: "devicesync")
 
 /// Nearby, on the group's keys: the Mac listens (Bonjour, under the group's service name for this epoch); the iPhone
 /// connects and the two swap bundles inside the inner layer. Only devices that joined exchange; a hello must be a
@@ -130,7 +130,7 @@ extension DeviceSyncController: DeviceSyncTransports {
             let usable = DeviceSyncListenerPolicy.isUsable(path.status, interfaces: path.availableInterfaces.map(\.type))
             Task { @MainActor in self?.pathChanged(usable: usable) }
         }
-        monitor.start(queue: DispatchQueue(label: "com.example.money.devicesync.path"))
+        monitor.start(queue: DispatchQueue(label: AppIdentity.main.named("devicesync.path")))
         pathMonitor = monitor
     }
 

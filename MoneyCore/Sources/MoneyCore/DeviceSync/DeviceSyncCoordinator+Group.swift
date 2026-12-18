@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-private let log = Logger(subsystem: "com.example.money", category: "devicesync")
+private let log = Logger(subsystem: AppIdentity.main.baseID, category: "devicesync")
 
 /// The group: the keyring as last read or written, where this device stands, the group a device that may lead starts,
 /// the main's rekey, what the group says to this device (its epoch records, and the notice that stops sync), and Off's

@@ -3,7 +3,7 @@ import Network
 import os
 import Synchronization
 
-private let log = Logger(subsystem: "com.example.money", category: "devicesync")
+private let log = Logger(subsystem: AppIdentity.main.baseID, category: "devicesync")
 
 // MARK: - Channel
 
@@ -70,7 +70,7 @@ public final class JoinListener: @unchecked Sendable {
     private let onResult: @Sendable (Result<JoinResult, Error>) -> Void
     private let handshakeTimeout: Duration
     private let sessionTimeout: Duration
-    private let queue = DispatchQueue(label: "com.example.money.devicesync.join")
+    private let queue = DispatchQueue(label: AppIdentity.main.named("devicesync.join"))
     /// Connections that finished their handshake, in order, for the one task that runs sessions.
     private let handshaken: AsyncStream<UUID>
     private let handshakenQueue: AsyncStream<UUID>.Continuation

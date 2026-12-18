@@ -3,7 +3,7 @@ import MoneyCore
 import Network
 import os
 
-private let log = Logger(subsystem: "com.example.money", category: "devicesync")
+private let log = Logger(subsystem: AppIdentity.main.baseID, category: "devicesync")
 
 /// The group: the keyring, where this device stands, the epochs the main makes (each saved before it's sent), Remove
 /// and Leave, and how Off's close goes out. The keyring as last read or written, where this device stands, the group a

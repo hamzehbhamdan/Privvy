@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-private let log = Logger(subsystem: "com.example.money", category: "devicesync")
+private let log = Logger(subsystem: AppIdentity.main.baseID, category: "devicesync")
 
 /// Nearby's steps: what the iPhone and the Mac take from each other. Only devices that joined exchange; a hello must be
 /// a member's, as the roster lists it.

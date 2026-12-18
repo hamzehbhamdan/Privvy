@@ -8,7 +8,7 @@ import MoneyCore
 import os
 import Synchronization
 
-private let log = Logger(subsystem: "com.example.money", category: "cli")
+private let log = Logger(subsystem: AppIdentity.main.baseID, category: "cli")
 
 struct CLIRequestHandler: CLIRequestHandling {
     let app: AppModel

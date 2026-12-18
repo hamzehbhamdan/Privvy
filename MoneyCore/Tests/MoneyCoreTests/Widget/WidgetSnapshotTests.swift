@@ -70,11 +70,11 @@ import Testing
         }
         for mac in ["MoneyMac/Resources/Finances.entitlements", "MoneyMac/Widgets/FinancesWidgets.entitlements"] {
             let g = try groups(mac)
-            #expect(g.contains("$(TeamIdentifierPrefix)com.example.money"), "\(mac)")
+            #expect(g.contains("$(TeamIdentifierPrefix)$(APP_BASE_ID)"), "\(mac)")
             #expect(!g.contains { $0.hasPrefix("group.") }, "\(mac) claims a group. container macOS refuses")
         }
         for phone in ["Money/Resources/Money.entitlements", "MoneyWidgets/MoneyWidgets.entitlements"] {
-            #expect(try groups(phone) == ["group.com.example.money"], "\(phone)")
+            #expect(try groups(phone) == ["group.$(APP_BASE_ID)"], "\(phone)")
         }
     }
 

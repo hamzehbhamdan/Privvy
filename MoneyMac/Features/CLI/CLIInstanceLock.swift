@@ -7,7 +7,7 @@ import Foundation
 import MoneyCore
 import os
 
-private let log = Logger(subsystem: "com.example.money", category: "cli")
+private let log = Logger(subsystem: AppIdentity.main.baseID, category: "cli")
 
 @MainActor
 enum CLIInstanceLock {

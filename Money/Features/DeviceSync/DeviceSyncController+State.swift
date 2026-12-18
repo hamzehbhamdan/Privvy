@@ -2,7 +2,7 @@ import Foundation
 import MoneyCore
 import os
 
-private let log = Logger(subsystem: "com.example.money", category: "devicesync")
+private let log = Logger(subsystem: AppIdentity.main.baseID, category: "devicesync")
 
 /// Sync's records on this device: the state file, its saves, and what Settings shows from it. The state itself is
 /// read and kept by `core` (`DeviceSyncCoordinator.loadState`).

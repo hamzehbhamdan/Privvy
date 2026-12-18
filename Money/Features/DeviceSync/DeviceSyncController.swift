@@ -9,7 +9,7 @@ import UIKit
 import AppKit
 #endif
 
-private let log = Logger(subsystem: "com.example.money", category: "devicesync")
+private let log = Logger(subsystem: AppIdentity.main.baseID, category: "devicesync")
 
 /// Connects MoneyCore's sync engine and its two transports to the app. The iPhone owns the banks; the Mac gets them
 /// from it, through iCloud (CloudKit `encryptedValues`: end-to-end encrypted only with Advanced Data Protection on; otherwise Apple holds the keys) or Nearby (the local network, on the group's keys).

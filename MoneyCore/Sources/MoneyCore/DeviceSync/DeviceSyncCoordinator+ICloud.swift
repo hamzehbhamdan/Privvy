@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-private let log = Logger(subsystem: "com.example.money", category: "devicesync")
+private let log = Logger(subsystem: AppIdentity.main.baseID, category: "devicesync")
 
 /// What one iCloud transport did since it started (`DeviceSyncCoordinator.iCloudRun`), each as
 /// `DeviceSyncCoordinator.epochName` names a group and epoch.

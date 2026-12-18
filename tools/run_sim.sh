@@ -12,8 +12,10 @@ if [[ $UDID == booted ]]; then
 fi
 [[ -d Money.xcodeproj ]] || xcodegen generate >/dev/null
 xcodebuild -project Money.xcodeproj -scheme Money -destination "id=$UDID" -derivedDataPath .build/DerivedData build 2>&1 | grep -E "error:|BUILD" | head -40
+APP=.build/DerivedData/Build/Products/Debug-iphonesimulator/Money.app
+BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")  # from Config/*.xcconfig
 xcrun simctl boot $UDID 2>/dev/null || true
-xcrun simctl terminate $UDID com.example.money 2>/dev/null || true
-xcrun simctl install $UDID .build/DerivedData/Build/Products/Debug-iphonesimulator/Money.app
-xcrun simctl launch $UDID com.example.money -skipLock ${=EXTRA_ARGS:-}
+xcrun simctl terminate $UDID $BUNDLE_ID 2>/dev/null || true
+xcrun simctl install $UDID $APP
+xcrun simctl launch $UDID $BUNDLE_ID -skipLock ${=EXTRA_ARGS:-}
 if [[ -n "$1" ]]; then sleep ${WAIT:-8}; xcrun simctl io $UDID screenshot "$1" >/dev/null 2>&1; echo "shot: $1"; fi

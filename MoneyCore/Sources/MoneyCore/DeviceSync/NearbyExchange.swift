@@ -3,7 +3,7 @@ import Network
 import os
 import Synchronization
 
-private let log = Logger(subsystem: "com.example.money", category: "devicesync")
+private let log = Logger(subsystem: AppIdentity.main.baseID, category: "devicesync")
 
 /// A frame is a 4-byte big-endian length followed by that many bytes, at most 64 MiB. The length is checked before
 /// anything is read or allocated for the payload.
@@ -38,7 +38,7 @@ final class NearbyChannel: Sendable {
     private let ending = Mutex<NWError?>(nil)
 
     init(_ connection: NWConnection) {
-        let queue = DispatchQueue(label: "com.example.money.devicesync.nearby")
+        let queue = DispatchQueue(label: AppIdentity.main.named("devicesync.nearby"))
         self.connection = connection
         self.queue = queue
         self.gate = StartGate(queue: queue)
@@ -397,7 +397,7 @@ public final class NearbyListener: @unchecked Sendable {
     private let readyTimeout: Duration
     private let onSessionEnd: @Sendable (SessionOutcome) -> Void
     private let onFailure: @Sendable () -> Void
-    private let queue = DispatchQueue(label: "com.example.money.devicesync.listener")
+    private let queue = DispatchQueue(label: AppIdentity.main.named("devicesync.listener"))
     private let state = Mutex(Running())
 
     private struct Session {
@@ -909,7 +909,7 @@ final class NearbySighting: Sendable {
             }
             if found { self?.saw.withLock { $0 = true } }
         }
-        browser.start(queue: DispatchQueue(label: "com.example.money.devicesync.sighting"))
+        browser.start(queue: DispatchQueue(label: AppIdentity.main.named("devicesync.sighting")))
     }
 
     /// The service was seen since this started.

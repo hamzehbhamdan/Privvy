@@ -4,7 +4,7 @@ import Foundation
 import MoneyCore
 import os
 
-private let log = Logger(subsystem: "com.example.money", category: "cli")
+private let log = Logger(subsystem: AppIdentity.main.baseID, category: "cli")
 
 @MainActor
 @Observable
@@ -33,7 +33,8 @@ final class CLIAccess {
     @ObservationIgnored private var expiry: (at: ContinuousClock.Instant, task: Task<Void, Never>)?
 
     private init() {
-        let store = KeychainCLISettingsStore(service: AppProfile.isSyncTest ? "com.example.money.synctest" : "com.example.money")
+        let service = AppProfile.isSyncTest ? AppIdentity.main.named("synctest") : AppIdentity.main.baseID
+        let store = KeychainCLISettingsStore(service: service)
         let stored = CLISettingsPersistence(store: store)
         if !stored.writesBack { log.error("settings.read failed; changes stay in memory code=\(-1, privacy: .public)") }
         self.stored = stored

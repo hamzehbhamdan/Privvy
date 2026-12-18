@@ -12,8 +12,8 @@ public struct DeviceSyncTestProfile: Equatable, Sendable {
     /// The real store's folder and file name (`MoneyContainer.defaultStoreURL`).
     static let realDirectoryName = "Money"
     static let storeFileName = "Money.store"
-    static let keychainService = "com.example.money.devicesync.synctest"
-    static let defaultsSuite = "com.example.money.synctest"
+    static let keychainService = AppIdentity.main.named("devicesync.synctest")
+    static let defaultsSuite = AppIdentity.main.named("synctest")
 
     /// Running in the test profile.
     public let isActive: Bool

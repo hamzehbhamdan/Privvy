@@ -121,11 +121,11 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
 public enum WidgetSnapshotFile {
     /// macOS lets a sandboxed app into a `group.` container only when its provisioning profile lists the group, and
     /// the team's Mac profiles don't: TCC refuses the app without a prompt and the write fails. A team-prefixed group
-    /// needs no profile, so the Mac app and its widgets use one. Matches `$(TeamIdentifierPrefix)com.example.money`.
+    /// needs no profile, so the Mac app and its widgets use one (`AppIdentity.macAppGroup`).
     #if os(macOS)
-    public static let appGroup = "ABCDE12345.com.example.money"
+    public static let appGroup = AppIdentity.main.macAppGroup
     #else
-    public static let appGroup = "group.com.example.money"
+    public static let appGroup = AppIdentity.main.phoneAppGroup
     #endif
     public static let fileName = "widget-snapshot.json"
 

@@ -2,13 +2,14 @@
 import Foundation
 
 public enum CLINames {
-    public static let teamID = "ABCDE12345"
+    /// The team both sides are signed by (`AppIdentity`, from the build).
+    public static let teamID = AppIdentity.main.teamID
     /// The Mac app's signing identifier (its bundle ID).
-    public static let appIdentifier = "com.example.money.mac"
+    public static let appIdentifier = AppIdentity.main.macAppID
     /// The command-line tool's signing identifier.
-    public static let cliIdentifier = "com.example.money.cli"
+    public static let cliIdentifier = AppIdentity.main.cliID
     /// The App Group both sides are in; the socket lives in its container.
-    public static let group = "\(teamID).com.example.money.cli"
+    public static let group = AppIdentity.main.cliAppGroup
     /// `sockaddr_un.sun_path` holds 104 bytes, the closing NUL included.
     public static let maxSocketPathBytes = 103
 
