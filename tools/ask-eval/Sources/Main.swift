@@ -10,6 +10,7 @@ import CoreML
 ///   ask-eval expect                      works out every question's expected figures and writes them into the set
 ///   ask-eval narrow [--out F] [--only a,b]  N: the typed Ask over the set with Apple Intelligence (`narrow_summary.py` reads F)
 ///   ask-eval tap-answers --in F --out F  the tap-only answers for {key, type, question} items, no model
+///   ask-eval cards --out F.json          every question type's answer card (words, green words, rows, chart), free
 ///   ask-eval search-agent --model ID --questions F --out O.jsonl [--only a,b] [--max-dollars D] [--effort E] [--jobs N]
 ///                                        PAID: Claude with one tool, none of Ask's: --tool search (transactions) or
 ///                                        all (AllDataTool: every transaction, account, bill, budget, holding, history)
@@ -99,6 +100,9 @@ struct AskEval {
                                               maxDollars: Double(value("--max-dollars") ?? "5") ?? 5,
                                               effort: value("--effort") ?? "low", jobs: Int(value("--jobs") ?? "4") ?? 4,
                                               toolSet: value("--tool") ?? "search")
+            case "cards":
+                guard let output = value("--out") else { throw HarnessError("usage: ask-eval cards --out F.json") }
+                try await Cards.run(output: output, insights: try await World.insights())
             case "tap-answers":
                 let ins = try await World.insights()
                 guard let input = value("--in"), let output = value("--out") else { throw HarnessError("usage: ask-eval tap-answers --in F --out F") }
