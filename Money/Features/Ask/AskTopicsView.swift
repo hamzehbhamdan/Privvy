@@ -1,42 +1,17 @@
 import MoneyCore
 import SwiftUI
 
-/// Ask's first step: the seven topics, each with how many of its questions this person's data can answer.
+/// An empty conversation's suggestions: the seven topics, each with how many of its questions this person's data can
+/// answer. Tapping one lists its questions in place.
 struct AskTopicsView: View {
     /// Each topic's questions. Nil while they're being worked out.
     let shown: [QuestionTopic: [AskView.Shown]]?
-    var close: (() -> Void)?
-    /// The field for typing a question, when typing is on.
-    var typing: AskTypedView?
     var pick: (QuestionTopic) -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                HStack(alignment: .top, spacing: 8) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Ask")
-                            .askFont(30, mac: 24, weight: .medium, design: .serif)
-                            .foregroundStyle(Theme.ink)
-                            .accessibilityAddTraits(.isHeader)
-                        Text("What would you like to know about?")
-                            .askFont(15, mac: 13.5)
-                            .foregroundStyle(Theme.muted)
-                    }
-                    Spacer(minLength: 0)
-                    if let close { AskCloseButton(action: close) }
-                }
-                if let typing { typing }
-                topics
-                Text("Every answer is worked out on this \(Device.model) from your own numbers.")
-                    .askFont(12, mac: 11.5)
-                    .foregroundStyle(Theme.muted)
-                    .padding(.horizontal, 4)
-            }
-            .padding(.horizontal, 20).padding(.top, 22).padding(.bottom, 24)
-        }
+        topics
     }
 
     /// Two to a row, with Planning across the bottom; one to a row at the largest text sizes.

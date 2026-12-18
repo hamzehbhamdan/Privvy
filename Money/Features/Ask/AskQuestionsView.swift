@@ -1,41 +1,32 @@
 import MoneyCore
 import SwiftUI
 
-/// Ask's second step: a topic's questions, each as its sentence with its green words at their defaults.
+/// A topic's questions in an empty conversation, each as its sentence with its green words at their defaults.
+/// Tapping one asks it.
 struct AskQuestionsView: View {
     let topic: QuestionTopic
     let questions: [AskView.Shown]
-    var close: (() -> Void)?
     var back: () -> Void
     var open: (AskView.Shown) -> Void
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 8) {
-                    AskBackButton(title: "Topics", action: back)
-                    Spacer(minLength: 0)
-                    if let close { AskCloseButton(action: close) }
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(topic.title)
-                        .askFont(28, mac: 22, weight: .medium, design: .serif)
-                        .foregroundStyle(Theme.ink)
-                        .accessibilityAddTraits(.isHeader)
-                    Text("Pick a question. You can change any green word after.")
-                        .askFont(13.5, mac: 12.5)
-                        .foregroundStyle(Theme.muted)
-                }
-                VStack(spacing: 0) {
-                    ForEach(Array(questions.enumerated()), id: \.element.kind.id) { i, q in
-                        if i > 0 { Divider().overlay(Theme.line) }
-                        row(q)
-                    }
-                }
-                .background(Theme.card, in: .rect(cornerRadius: Theme.cardRadius))
-                .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).stroke(Theme.line))
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                AskBackButton(title: "Topics", action: back)
+                Spacer(minLength: 0)
             }
-            .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 24)
+            Text(topic.title)
+                .askFont(20, mac: 17, weight: .medium, design: .serif)
+                .foregroundStyle(Theme.ink)
+                .accessibilityAddTraits(.isHeader)
+            VStack(spacing: 0) {
+                ForEach(Array(questions.enumerated()), id: \.element.kind.id) { i, q in
+                    if i > 0 { Divider().overlay(Theme.line) }
+                    row(q)
+                }
+            }
+            .background(Theme.card, in: .rect(cornerRadius: Theme.cardRadius))
+            .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).stroke(Theme.line))
         }
     }
 

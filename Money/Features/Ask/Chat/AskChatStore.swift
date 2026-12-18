@@ -1,0 +1,108 @@
+import Foundation
+import MoneyCore
+import Observation
+
+/// Ask's conversations and learned wordings on this device, in one protected file beside the store. Kept until the
+/// person deletes them (a conversation's own delete, or Settings). Deletions are kept as tombstones (`deleted`, messages
+/// emptied) so sync can carry them later. The demo's store is in memory only: nothing it says is kept.
+@MainActor @Observable
+final class AskChatStore {
+    private(set) var data: AskConversations
+    /// Nil for the demo: nothing is written.
+    private let file: URL?
+
+    init(file: URL?) {
+        self.file = file
+        if let file, let saved = try? Data(contentsOf: file),
+           let decoded = try? JSONDecoder().decode(AskConversations.self, from: saved) {
+            data = decoded
+        } else {
+            data = AskConversations(all: [], learned: LearnedWordings())
+        }
+    }
+
+    /// The real store's file. Never the old `ask-history.json` (OldChats).
+    static var defaultFile: URL? { AppProfile.supportFile("ask-conversations.json") }
+
+    /// The conversations not deleted, newest first.
+    var conversations: [AskConversation] {
+        data.all.filter { !$0.deleted }.sorted { $0.updated > $1.updated }
+    }
+
+    func conversation(_ id: UUID) -> AskConversation? {
+        data.all.first { $0.id == id && !$0.deleted }
+    }
+
+    var learned: LearnedWordings { data.learned }
+
+    /// Adds a message to conversation `id`, starting it (titled by the person's first words) if it isn't stored yet.
+    func append(_ m: AskChatMessage, to id: UUID) {
+        if let i = data.all.firstIndex(where: { $0.id == id }) {
+            guard !data.all[i].deleted else { return }
+            data.all[i].messages.append(m)
+            data.all[i].updated = max(data.all[i].updated, m.at)
+        } else {
+            let title = m.from == .person ? AskConversation.titled(m.text) : "Conversation"
+            data.all.append(AskConversation(id: id, created: m.at, updated: m.at, title: title, messages: [m], deleted: false))
+        }
+        save()
+    }
+
+    /// Changes a stored message in place (a friendly line arriving, a green word changed on an answer).
+    func update(_ messageID: UUID, in id: UUID, _ change: (inout AskChatMessage) -> Void) {
+        guard let i = data.all.firstIndex(where: { $0.id == id && !$0.deleted }),
+              let j = data.all[i].messages.firstIndex(where: { $0.id == messageID }) else { return }
+        change(&data.all[i].messages[j])
+        save()
+    }
+
+    /// A guess the person picked: these exact words (typos fixed) ask that question next time. (In the demo, only
+    /// while it runs.)
+    func learn(_ normalized: String, kind: QuestionKind, at: Date = Date()) {
+        data.learned.learn(normalized, kind: kind, at: at)
+        save()
+    }
+
+    func delete(_ id: UUID, at: Date = Date()) {
+        guard let i = data.all.firstIndex(where: { $0.id == id }) else { return }
+        data.all[i].deleted = true
+        data.all[i].messages = []
+        data.all[i].updated = max(data.all[i].updated, at)
+        save()
+    }
+
+    func deleteAll(at: Date = Date()) {
+        for c in data.all where !c.deleted { delete(c.id, at: at) }
+        save()
+    }
+
+    func forgetWordings() {
+        data.learned = LearnedWordings()
+        save()
+    }
+
+    private func save() {
+        guard let file, let encoded = try? JSONEncoder().encode(data) else { return }
+        try? encoded.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+}
+
+extension AskChatStore {
+    /// Whether conversation `id` was deleted (from the list, or Settings), so nothing more is added to it.
+    func isDeleted(_ id: UUID) -> Bool {
+        data.all.contains { $0.id == id && $0.deleted }
+    }
+
+    /// Delete everything: the file goes, with every conversation and learned wording in it.
+    func wipe() {
+        data = AskConversations(all: [], learned: LearnedWordings())
+        if let file { try? FileManager.default.removeItem(at: file) }
+    }
+}
+
+/// What Settings says about what Ask keeps.
+enum AskConversationsNote {
+    static var text: String {
+        "Ask keeps your conversations on this \(Device.model) until you delete them. When you pick one of its guesses, it remembers those words for next time. Nothing leaves this \(Device.model)."
+    }
+}

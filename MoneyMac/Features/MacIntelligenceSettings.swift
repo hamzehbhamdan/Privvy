@@ -7,12 +7,27 @@ struct MacIntelligenceSettings: View {
     @Environment(\.openURL) private var openURL
     @State private var checking = false
     @State private var confirmDeleteOldChats = false
+    @State private var confirmDeleteConversations = false
+    @State private var confirmForgetWordings = false
 
     var body: some View {
         @Bindable var ollama = app.ollama
         Form {
-            Section("How you ask") {
-                AskModeChoice()
+            if !app.isDemo {
+                Section {
+                    LabeledContent("Conversations") {
+                        Button("Delete All…") { confirmDeleteConversations = true }
+                            .disabled(app.askChats.conversations.isEmpty)
+                    }
+                    LabeledContent("Learned wordings") {
+                        Button("Forget…") { confirmForgetWordings = true }
+                            .disabled(app.askChats.learned.entries.isEmpty)
+                    }
+                } header: {
+                    Text("Ask")
+                } footer: {
+                    Text(AskConversationsNote.text).settingsFooter()
+                }
             }
 
             Section {
@@ -25,13 +40,13 @@ struct MacIntelligenceSettings: View {
                 }
             } footer: {
                 Text(ollama.enabled
-                     ? "Apple Intelligence still sorts new merchants as they arrive and makes the first picks for a new list. Typed questions and Siri use it too."
-                     : "Typed questions, Siri and sorting use Apple Intelligence on this Mac.")
+                     ? "Apple Intelligence still sorts new merchants as they arrive and makes the first picks for a new list. Ask and Siri use it too."
+                     : "Ask's friendly lines, Siri and sorting use Apple Intelligence on this Mac.")
                     .settingsFooter()
             }
 
             if app.oldChats.exist && !app.isDemo {
-                Section("Ask") {
+                Section("Old chats") {
                     LabeledContent("Saved chats") {
                         Button("Delete old chats") { confirmDeleteOldChats = true }
                     }
@@ -80,6 +95,16 @@ struct MacIntelligenceSettings: View {
             }
         }
         .formStyle(.grouped)
+        .confirmationDialog("Delete all conversations?", isPresented: $confirmDeleteConversations, titleVisibility: .visible) {
+            Button("Delete All Conversations", role: .destructive) { app.askChats.deleteAll() }
+        } message: {
+            Text("Every Ask conversation on this Mac is deleted. This can't be undone.")
+        }
+        .confirmationDialog("Forget learned wordings?", isPresented: $confirmForgetWordings, titleVisibility: .visible) {
+            Button("Forget Wordings", role: .destructive) { app.askChats.forgetWordings() }
+        } message: {
+            Text("Ask forgets the wordings it learned from the guesses you picked. Your conversations stay.")
+        }
         .confirmationDialog("Delete old chats?", isPresented: $confirmDeleteOldChats, titleVisibility: .visible) {
             Button("Delete Old Chats", role: .destructive) { app.oldChats.delete() }
         } message: {

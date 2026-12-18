@@ -27,10 +27,11 @@ enum AskTyping {
                              names: TypoFixer.names(qs), isWord: isWord)
     }
 
-    /// Typed words asked over `qs`: code reads them (`normalized`), the bundled type classifier (`KindModels`) picks
-    /// which of the questions they ask and how sure it is, and code answers (`TypedAsk`). Below the manifest's cutoff
-    /// Ask offers the type as "did you mean" (Apple Intelligence may confirm it, when the manifest says so). Without a
-    /// classifier, Apple Intelligence picks. The words aren't kept or logged.
+    /// Typed words asked over `qs`, for Siri and `finances ask`: code reads them (`normalized`), the bundled type
+    /// classifier (`KindModels`) picks which of the questions they ask and how sure it is, and code answers
+    /// (`TypedAsk`). Below the manifest's cutoff it offers the type as "did you mean" (Apple Intelligence may confirm
+    /// it, when the manifest says so). Without a classifier, Apple Intelligence picks. These words aren't kept or
+    /// logged; Ask's own conversations are (`AskChatStore`).
     @MainActor static func ask(_ text: String, _ qs: Questions) async -> TypedOutcome {
         let nq = normalized(text, qs)
         let setup = await KindModels.shared.current()
@@ -38,12 +39,10 @@ enum AskTyping {
     }
 
     /// Siri and `finances ask` ask typed words only when Ask would show its field (`typingAvailable`). Otherwise this
-    /// is their reply, which says why: typing is off, or it's on and Apple Intelligence can't read the question. Nil
-    /// when they may ask. Checked before the questions are built, so a question that isn't asked costs nothing.
+    /// is their reply, which says why: nothing on this device can read the question. Nil when they may ask. Checked
+    /// before the questions are built, so a question that isn't asked costs nothing.
     @MainActor static func notAsked(_ app: AppModel) -> String? {
         guard !app.typingAvailable else { return nil }
-        let reply: TypedOutcome = app.askMode == .type ? .needsAppleIntelligence(AIAvailability.unavailableReason)
-            : .typingOff(onMac: Device.isMac)
-        return reply.words
+        return TypedOutcome.needsAppleIntelligence(AIAvailability.unavailableReason).words
     }
 }

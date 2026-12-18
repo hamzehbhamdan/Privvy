@@ -15,6 +15,8 @@ struct SettingsView: View {
     @State private var showDelete = false
     @State private var showResync = false
     @State private var confirmDeleteOldChats = false
+    @State private var confirmDeleteConversations = false
+    @State private var confirmForgetWordings = false
     @AppStorage(SyncedSetting.backfillPrices.rawValue) private var backfillPrices = false
 
     var body: some View {
@@ -91,17 +93,36 @@ struct SettingsView: View {
                     #endif
                 }
             }
-            Card("Ask", info: "Pick a question to ask, or type one if you turn that on. Every figure is worked out on this phone from your own numbers.") {
+            Card("Ask", info: "Type a question or pick one. Every figure is worked out on this phone from your own numbers. Apple Intelligence may add a short friendly line to a reply; it never adds a figure.") {
                 EmptyView()
             } content: {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("How you ask").font(Typography.sub).foregroundStyle(Theme.muted)
-                    AskModeChoice()
+                    Text(AskConversationsNote.text)
+                        .font(Typography.sub).foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !app.isDemo {
+                        Button("Delete all conversations") { confirmDeleteConversations = true }
+                            .buttonStyle(.pillGhost)
+                            .disabled(app.askChats.conversations.isEmpty)
+                        Button("Forget learned wordings") { confirmForgetWordings = true }
+                            .buttonStyle(.pillGhost)
+                            .disabled(app.askChats.learned.entries.isEmpty)
+                    }
                     if app.oldChats.exist && !app.isDemo {
                         Button("Delete old chats") { confirmDeleteOldChats = true }
                             .buttonStyle(.pillGhost)
                     }
                 }
+            }
+            .confirmationDialog("Delete all conversations?", isPresented: $confirmDeleteConversations, titleVisibility: .visible) {
+                Button("Delete All Conversations", role: .destructive) { app.askChats.deleteAll() }
+            } message: {
+                Text("Every Ask conversation on this phone is deleted. This can't be undone.")
+            }
+            .confirmationDialog("Forget learned wordings?", isPresented: $confirmForgetWordings, titleVisibility: .visible) {
+                Button("Forget Wordings", role: .destructive) { app.askChats.forgetWordings() }
+            } message: {
+                Text("Ask forgets the wordings it learned from the guesses you picked. Your conversations stay.")
             }
             .confirmationDialog("Delete old chats?", isPresented: $confirmDeleteOldChats, titleVisibility: .visible) {
                 Button("Delete Old Chats", role: .destructive) { app.oldChats.delete() }

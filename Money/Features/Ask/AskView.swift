@@ -1,19 +1,13 @@
 import MoneyCore
 import SwiftUI
 
-/// Ask: pick a topic, then one of its questions, then change the question's green words from lists. Code works out
-/// every answer from the person's own numbers. A sheet on iPhone; on the Mac, a panel beside the page.
+/// Ask: a conversation about the person's money. Type a question, or tap one of today's questions; code works out
+/// every answer from their own numbers, and asks back, offers a few guesses or says why when it can't. Apple
+/// Intelligence may add a short friendly line, never a figure. A sheet on iPhone; on the Mac, a panel beside the page.
 struct AskView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @Environment(\.isPresented) private var isPresented
-
-    enum Step: Hashable {
-        case topics
-        case topic(QuestionTopic)
-        /// A question open with its answer.
-        case answer(QuestionKind)
-    }
 
     /// A question as its topic lists it: its kind, its default choices and its sentence.
     struct Shown: Hashable {
@@ -22,27 +16,35 @@ struct AskView: View {
         var sentence: [SentencePart]
     }
 
-    @State private var step: Step = .topics
-    /// The open question's choices.
-    @State private var reading = Reading()
+    /// "Something else", the last button under guesses.
+    static let somethingElse = "Something else"
+
     @State private var questions: Questions?
-    /// Bumps each time `questions` is built again, so the open answer is worked out again.
+    /// Bumps each time `questions` is built again, so the answers are worked out again.
     @State private var version = 0
     /// Each topic's questions that this person's data can answer. Nil while they're being worked out.
     @State private var shown: [QuestionTopic: [Shown]]?
     /// Bumps when a place list is saved or forgotten.
     @State private var listChanges = 0
-    /// Typing: the words in the field, whether Apple Intelligence is working, and what came of the last question.
-    @State private var typedText = ""
-    @State private var typedBusy = false
-    @State private var typedResult: AskTypedResult?
-    @State private var typedTask: Task<Void, Never>?
-    /// The words being matched, put back in the field if the match is stopped by new numbers or by closing Ask.
-    @State private var typedPending = ""
-    /// The open answer came from typing: Back goes to Topics, where the field is.
-    @State private var fromTyping = false
-    /// The open answer is the question a typed one was read as ("Answering:").
-    @State private var answering = false
+    /// The demo's conversations: in memory while the demo runs, never written.
+    @State private var demoStore = AskChatStore(file: nil)
+    /// The conversation open now. A new one isn't stored until its first message.
+    @State private var conversationID = UUID()
+    @State private var opened = false
+    /// Where the conversation stands: the answer just above, and what's open.
+    @State private var chat = ChatState()
+    /// Each answer's question as read, by message. Changing a green word changes it and answers again in place.
+    @State private var cards: [UUID: ChatAbove] = [:]
+    /// The questions a can't-answer suggested, by message.
+    @State private var suggested: [UUID: [QuestionKind]] = [:]
+    /// The reply whose buttons work: the latest, while it's open.
+    @State private var liveID: UUID?
+    /// The topic opened from the suggestions.
+    @State private var topic: QuestionTopic?
+    @State private var text = ""
+    @State private var busy = false
+    @State private var showList = false
+    @FocusState private var focused: Bool
 
     private struct BuildKey: Hashable {
         var insights: Int
@@ -50,137 +52,345 @@ struct AskView: View {
         var lists: Int
     }
 
+    private var store: AskChatStore { app.isDemo ? demoStore : app.askChats }
+    private var messages: [AskChatMessage] { store.conversation(conversationID)?.messages ?? [] }
+
     var body: some View {
-        Group {
-            switch step {
-            case .topics:
-                AskTopicsView(shown: shown, close: close, typing: typingView) { step = .topic($0) }
-            case .topic(let topic):
-                AskQuestionsView(topic: topic, questions: shown?[topic] ?? [], close: close) {
-                    step = .topics
-                } open: { q in
-                    reading = q.reading
-                    fromTyping = false
-                    answering = false
-                    step = .answer(q.kind)
-                }
-            case .answer(let kind):
-                if let questions {
-                    AskAnswerView(kind: kind, questions: questions, version: version, reading: $reading, close: close,
-                                  answering: answering, backTitle: fromTyping ? "Topics" : nil) {
-                        step = fromTyping ? .topics : .topic(kind.topic)
-                    } listsChanged: {
-                        listChanges += 1
+        VStack(spacing: 0) {
+            header
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        if messages.isEmpty { welcome }
+                        ForEach(messages) { m in
+                            ChatMessageView(message: m, card: cardBinding(m), questions: questions, version: version,
+                                            live: m.id == liveID && !busy) { tap($0, on: m) } listsChanged: {
+                                listChanges += 1
+                            }
+                            .id(m.id)
+                            .task(id: version) { await reread(m) }
+                        }
+                        if let last = messages.last, last.id == liveID, !busy,
+                           last.text == ChatTurn.notMatched(again: true).message {
+                            suggestions
+                        }
+                        if busy {
+                            LoadingRow(text: "Looking at your numbers").id("busy")
+                        }
+                        Color.clear.frame(height: 1).id("end")
                     }
-                } else {
-                    ProgressView().controlSize(.small).padding(.top, 40)
+                    .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 16)
                 }
+                .scrollDismissesKeyboard(.interactively)
+                .onChange(of: messages.count) { withAnimation { proxy.scrollTo("end", anchor: .bottom) } }
+                .onChange(of: busy) { withAnimation { proxy.scrollTo("end", anchor: .bottom) } }
+                .onChange(of: conversationID) { proxy.scrollTo("end", anchor: .bottom) }
             }
+            if app.typingAvailable { field }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Theme.page)
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
+        #if os(iOS)
+        .sheet(isPresented: $showList) { list.presentationDetents([.medium, .large]) }
+        #endif
         // Built when Ask opens, again on new numbers (a sync, an edit, the demo starting) and after a list changes.
         .task(id: BuildKey(insights: app.insightsVersion, demo: app.isDemo, lists: listChanges)) { await build() }
-        // Starting or ending the demo: its numbers and lists and the real ones never mix.
+        // Starting or ending the demo: its numbers, lists and conversations and the real ones never mix.
         .onChange(of: app.isDemo) {
-            step = .topics
-            reading = Reading()
-            shown = nil
             questions = nil
-            resetTyping()
-        }
-        // Typing turned off, or Apple Intelligence gone: no field, and nothing left of the last question.
-        .onChange(of: app.typingAvailable) { if !app.typingAvailable { resetTyping() } }
-        // New numbers: a match in progress stops, its words go back in the field, and no card keeps old numbers.
-        .onChange(of: app.insightsVersion) {
-            stopTyping(keepingWords: true)
-            typedResult = nil
-        }
-        // Closing Ask stops a match; opening a topic while it works doesn't (this view stays, only its step changes).
-        .background { Color.clear.onDisappear { stopTyping(keepingWords: true) } }
-    }
-
-    // MARK: Typing
-
-    /// The field over Topics, when typing is on and Apple Intelligence can read the question.
-    private var typingView: AskTypedView? {
-        guard app.typingAvailable else { return nil }
-        return AskTypedView(text: $typedText, busy: typedBusy, result: typedResult, send: sendTyped) { s, answered in
-            reading = s.reading
-            fromTyping = true
-            answering = answered
-            if answered { typedResult = nil }
-            step = .answer(s.kind)
+            shown = nil
+            demoStore = AskChatStore(file: nil)
+            opened = false
+            open(UUID())
         }
     }
 
-    /// Stops a match in progress. `keepingWords` puts the words being matched back in the field.
-    private func stopTyping(keepingWords: Bool) {
-        typedTask?.cancel()
-        typedTask = nil
-        if typedBusy && keepingWords { typedText = typedPending }
-        typedBusy = false
-        typedPending = ""
+    // MARK: Header, welcome, field
+
+    private var header: some View {
+        HStack(spacing: 10) {
+            Button { showList = true } label: {
+                Image(systemName: "list.bullet")
+                    .font(.system(size: Device.isMac ? 14 : 17, weight: .medium))
+                    .foregroundStyle(Theme.accent)
+                    .frame(width: Device.isMac ? 28 : 40, height: Device.isMac ? 28 : 40)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(busy)
+            .accessibilityLabel("Conversations")
+            #if os(macOS)
+            .popover(isPresented: $showList, arrowEdge: .bottom) { list.frame(width: 300, height: 420) }
+            #endif
+            Spacer(minLength: 0)
+            Text("Ask")
+                .askFont(17, mac: 14, weight: .semibold)
+                .foregroundStyle(Theme.ink)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            Button { open(UUID()) } label: {
+                Image(systemName: "square.and.pencil")
+                    .font(.system(size: Device.isMac ? 14 : 17, weight: .medium))
+                    .foregroundStyle(Theme.accent)
+                    .frame(width: Device.isMac ? 28 : 40, height: Device.isMac ? 28 : 40)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(busy || messages.isEmpty)
+            .accessibilityLabel("New conversation")
+            if let close { AskCloseButton(action: close) }
+        }
+        .padding(.horizontal, 14).padding(.top, Device.isMac ? 8 : 12).padding(.bottom, 4)
     }
 
-    private func resetTyping() {
-        stopTyping(keepingWords: false)
-        typedResult = nil
-        typedText = ""
-        fromTyping = false
-        answering = false
+    private var list: some View {
+        ConversationListView(store: store, current: conversationID) { open($0) } new: {
+            open(UUID())
+        } delete: { id in
+            store.delete(id)
+            if id == conversationID { open(UUID()) }
+        }
     }
 
-    /// Asks the words in the field: Apple Intelligence picks which of the questions it was, and code answers. The
-    /// words aren't kept; they're gone from the field as soon as they're sent.
-    private func sendTyped() {
-        let text = typedText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, !typedBusy, app.typingAvailable, let questions else { return }
-        typedPending = text
-        typedText = ""
-        typedResult = nil
-        typedBusy = true
-        // Same calls as the measured eval (tools/ask-eval NarrowEval), and as Siri and `finances ask`: TypoFixer reads
-        // the words, TypedAsk answers.
-        typedTask = Task {
-            let outcome = await AskTyping.ask(text, questions)
-            var result: AskTypedResult?
-            var open: (QuestionKind, Reading)?
-            switch outcome {
-            case .answered(let kind, let r, _):
-                open = (kind, r)
-                result = .answered(Shown(kind: kind, reading: r, sentence: questions.sentence(kind, r)))
-            case .reply(let words):
-                result = .reply(words)
-            case .didYouMean(let kind, let r):
-                result = .didYouMean(Shown(kind: kind, reading: r, sentence: questions.sentence(kind, r)))
-            case .askBack(let kind, let back):
-                // Asked back: the answers to tap wait here; nothing opens until one is picked.
-                result = .askBack(back.question, back.choices.map { c in
-                    AskBackChoice(label: c.label, shown: Shown(kind: kind, reading: c.reading, sentence: questions.sentence(kind, c.reading)))
-                })
-            case .cantAnswer(_, let lead, let suggested):
-                var suggestions: [Shown] = []
-                for kind in suggested {
-                    guard let r = await questions.defaultReading(kind) else { continue }
-                    suggestions.append(Shown(kind: kind, reading: r, sentence: questions.sentence(kind, r)))
+    /// An empty conversation: what Ask is for, and today's questions to tap.
+    private var welcome: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("What would you like to know?")
+                    .askFont(26, mac: 21, weight: .medium, design: .serif)
+                    .foregroundStyle(Theme.ink)
+                Text(app.typingAvailable ? "Type a question below, or pick one." : "Pick a question.")
+                    .askFont(15, mac: 13.5)
+                    .foregroundStyle(Theme.muted)
+            }
+            suggestions
+            Text("Every answer is worked out on this \(Device.model) from your own numbers. Conversations stay on this \(Device.model) until you delete them.")
+                .askFont(12, mac: 11.5)
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.top, 8)
+    }
+
+    /// Today's topics, or one topic's questions.
+    @ViewBuilder private var suggestions: some View {
+        if let topic {
+            AskQuestionsView(topic: topic, questions: shown?[topic] ?? []) { self.topic = nil } open: { ask($0) }
+        } else {
+            AskTopicsView(shown: shown) { topic = $0 }
+        }
+    }
+
+    private var canSend: Bool { !busy && questions != nil && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    private var field: some View {
+        HStack(spacing: 8) {
+            TextField("Ask about your money", text: $text)
+                .askFont(15, mac: 13.5)
+                .focused($focused)
+                .submitLabel(.send)
+                // The keyboard stays up after a send, ready for a follow-up.
+                .onSubmit {
+                    if canSend { send() }
+                    focused = true
                 }
-                result = .cantAnswer(lead, suggestions)
+                .textFieldStyle(.plain)
+                .padding(.horizontal, 16)
+                .frame(minHeight: Device.isMac ? 34 : 44)
+                .background(Theme.card, in: .capsule)
+                .overlay(Capsule().stroke(Theme.line))
+            Button(action: send) {
+                Image(systemName: "arrow.up").font(.system(size: Device.isMac ? 13 : 17, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: Device.isMac ? 34 : 44, height: Device.isMac ? 34 : 44)
+                    .background(canSend ? Theme.accent : Theme.control, in: .circle)
             }
-            guard !Task.isCancelled else { return }
-            typedBusy = false
-            typedPending = ""
-            typedResult = result
-            // Still on Topics: open the answer. Anywhere else the screen stays; the result waits on Topics.
-            if let (kind, r) = open, step == .topics {
-                typedResult = nil
-                reading = r
-                fromTyping = true
-                answering = true
-                step = .answer(kind)
+            .buttonStyle(.plain)
+            .disabled(!canSend)
+            .accessibilityLabel("Send")
+        }
+        .padding(.horizontal, 16).padding(.vertical, 10)
+        .background(Theme.page)
+        .overlay(alignment: .top) { Divider().overlay(Theme.line) }
+    }
+
+    // MARK: Conversations
+
+    /// Opens conversation `id` (a new one when it isn't stored). Nothing open carries over; the answer just above is
+    /// read again from its sentence, so a follow-up can build on it.
+    private func open(_ id: UUID) {
+        conversationID = id
+        chat = ChatState()
+        cards = [:]
+        suggested = [:]
+        liveID = nil
+        topic = nil
+        if let last = store.conversation(id)?.messages.last, last.from == .app, last.turn == "answer", let questions {
+            Task {
+                guard let above = await questions.above(from: last), conversationID == id else { return }
+                cards[last.id] = above
+                chat.above = above
             }
+        }
+    }
+
+    /// Reads an old answer's sentence again, so its card shows (on today's numbers).
+    private func reread(_ m: AskChatMessage) async {
+        guard m.from == .app, m.turn == "answer", cards[m.id] == nil, let questions,
+              let above = await questions.above(from: m) else { return }
+        cards[m.id] = above
+    }
+
+    private func cardBinding(_ m: AskChatMessage) -> Binding<ChatAbove>? {
+        guard m.turn == "answer", let now = cards[m.id] else { return nil }
+        let id = conversationID
+        return Binding {
+            cards[m.id] ?? now
+        } set: { new in
+            cards[m.id] = new
+            if let questions {
+                store.update(m.id, in: id) { $0.sentence = SentencePart.plain(questions.sentence(new.kind, new.reading)) }
+            }
+            // The answer just above changed: a follow-up builds on it as it is now.
+            if messages.last(where: { $0.from == .app })?.id == m.id { chat.above = new }
+        }
+    }
+
+    // MARK: Asking
+
+    /// The person's words, as a message in the conversation.
+    private func say(_ words: String) {
+        if store.isDeleted(conversationID) { open(UUID()) }
+        store.append(AskChatMessage(from: .person, at: Date(), text: words, turn: "person"), to: conversationID)
+    }
+
+    private func send() {
+        let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !words.isEmpty, !busy, let questions else { return }
+        text = ""
+        topic = nil
+        say(words)
+        reply(to: .words(words, normalized: AskTyping.normalized(words, questions)), words: words)
+    }
+
+    /// A button under reply `m`: a guess, Something else, an answer to a question back, Yes or No, or a question
+    /// suggested instead.
+    private func tap(_ i: Int, on m: AskChatMessage) {
+        guard !busy, m.id == liveID, m.choices.indices.contains(i) else { return }
+        let label = m.choices[i]
+        switch m.turn {
+        case "guesses":
+            say(label)
+            reply(to: i == m.choices.count - 1 ? .somethingElse : .pick(i), words: label)
+        case "askBack":
+            say(label)
+            reply(to: .pick(i), words: label)
+        case "confirm":
+            say(label)
+            reply(to: i == 0 ? .yes : .no, words: label)
+        case "cantAnswer":
+            guard let kinds = suggested[m.id], kinds.indices.contains(i), let questions else { return }
+            let kind = kinds[i]
+            Task {
+                guard let r = await questions.defaultReading(kind) else { return }
+                ask(Shown(kind: kind, reading: r, sentence: questions.sentence(kind, r)))
+            }
+        default:
+            break
+        }
+    }
+
+    /// The engine's turn for `input`, added to the conversation. Code decides; the friendly line comes after.
+    private func reply(to input: ChatInput, words: String) {
+        guard let questions else { return }
+        busy = true
+        liveID = nil
+        let id = conversationID
+        let store = store
+        let state = chat
+        Task {
+            let setup = await KindModels.shared.current()
+            let typed = KindModels.typedAsk(setup, questions, model: AppleQuestionModel(), appleRescue: AIAvailability.isAvailable)
+            let (turn, next, learned) = await AskChat(typed: typed, learned: store.learned).reply(to: input, state: state)
+            if let learned { store.learn(learned.normalized, kind: learned.kind) }
+            let m = Self.message(for: turn, questions)
+            store.append(m, to: id)
+            busy = false
+            guard conversationID == id else { return }
+            chat = next
+            switch turn {
+            case .answer(let kind, let r, _): cards[m.id] = ChatAbove(kind: kind, reading: r)
+            case .cantAnswer(_, let kinds): suggested[m.id] = kinds
+            default: break
+            }
+            liveID = m.id
+            friendly(m, words: words, in: id)
+        }
+    }
+
+    /// A question tapped from the suggestions: asked as if typed, and answered at once.
+    private func ask(_ s: Shown) {
+        guard !busy, let questions else { return }
+        topic = nil
+        say(SentencePart.plain(s.sentence))
+        busy = true
+        liveID = nil
+        let id = conversationID
+        let store = store
+        Task {
+            let a = await questions.answer(s.kind, s.reading)
+            let text = a?.text ?? questions.unansweredLine(s.kind) ?? "This question can't be answered with your data."
+            let m = AskChatMessage(from: .app, at: Date(), text: text, turn: "answer", kindID: s.kind.id,
+                                   sentence: SentencePart.plain(s.sentence))
+            store.append(m, to: id)
+            busy = false
+            guard conversationID == id else { return }
+            cards[m.id] = ChatAbove(kind: s.kind, reading: s.reading)
+            chat = ChatState(above: a == nil ? nil : ChatAbove(kind: s.kind, reading: s.reading))
+            liveID = m.id
+        }
+    }
+
+    /// Apple Intelligence's short line before code's message, kept only if it passes `ChatLine`'s checks within the
+    /// deadline. Not on answers (the card speaks) or fixed replies.
+    private func friendly(_ m: AskChatMessage, words: String, in id: UUID) {
+        guard AIAvailability.isAvailable, ["guesses", "askBack", "cantAnswer"].contains(m.turn),
+              let questions else { return }
+        let names = Set(TypoFixer.fullNames(questions))
+        let store = store
+        Task {
+            guard let line = await ChatLine.friendly(AppleChatPhrasing(), turn: m.turn, message: m.text, words: words,
+                                                     names: names) else { return }
+            store.update(m.id, in: id) { $0.line = line }
+        }
+    }
+
+    /// The stored message for an engine turn: code's words, the question an answer was read as, and the buttons'
+    /// labels.
+    static func message(for turn: ChatTurn, _ qs: Questions) -> AskChatMessage {
+        let now = Date()
+        switch turn {
+        case .answer(let kind, let r, let a):
+            return AskChatMessage(from: .app, at: now, text: a.text, turn: "answer", kindID: kind.id,
+                                  sentence: SentencePart.plain(qs.sentence(kind, r)))
+        case .askBack(let kind, let back):
+            return AskChatMessage(from: .app, at: now, text: back.question, turn: "askBack", kindID: kind.id,
+                                  choices: back.choices.map(\.label))
+        case .guesses(let list):
+            return AskChatMessage(from: .app, at: now, text: turn.message, turn: "guesses",
+                                  choices: list.map(\.sentence) + [somethingElse])
+        case .confirmFollowUp(let kind, let r, _, let question):
+            return AskChatMessage(from: .app, at: now, text: question, turn: "confirm", kindID: kind.id,
+                                  sentence: SentencePart.plain(qs.sentence(kind, r)),
+                                  choices: [ChatTurn.confirmYes, ChatTurn.confirmNo])
+        case .cantAnswer(let lead, let kinds):
+            return AskChatMessage(from: .app, at: now, text: lead, turn: "cantAnswer", choices: kinds.map(\.suggestion))
+        case .reply(let words):
+            return AskChatMessage(from: .app, at: now, text: words, turn: "reply")
+        case .notMatched:
+            return AskChatMessage(from: .app, at: now, text: turn.message, turn: "notMatched")
         }
     }
 
@@ -189,14 +399,19 @@ struct AskView: View {
         isPresented && !Device.isMac ? { dismiss() } : nil
     }
 
-    /// The questions on the numbers as they are now. An open question keeps its choices, taken again from the new
-    /// lists, so its answer is worked out from the new numbers (a balance as it is now, not as it was).
+    /// The questions on the numbers as they are now. Each answer keeps its choices, taken again from the new lists, so
+    /// it's worked out from the new numbers (a balance as it is now, not as it was).
     private func build() async {
         let q = await app.questions()
         guard !Task.isCancelled else { return }
-        if case .answer(let kind) = step { reading = Self.refreshed(reading, kind, in: q) }
+        cards = cards.mapValues { ChatAbove(kind: $0.kind, reading: Self.refreshed($0.reading, $0.kind, in: q)) }
+        if let above = chat.above { chat.above = ChatAbove(kind: above.kind, reading: Self.refreshed(above.reading, above.kind, in: q)) }
         questions = q
         version += 1
+        if !opened {
+            opened = true
+            open(store.conversations.first?.id ?? UUID())
+        }
         let list = await Self.shownQuestions(q)
         guard !Task.isCancelled else { return }
         shown = list

@@ -1,20 +1,16 @@
 import MoneyCore
 import SwiftUI
 
-/// Ask's third step: the question, whose green words open their lists, and its answer, worked out again at once
-/// whenever a word changes. An answer by a list of places names them and offers Check places.
+/// An answer in Ask's conversation: the question, whose green words open their lists, and its answer, worked out
+/// again at once whenever a word changes. An answer by a list of places names them and offers Check places.
 struct AskAnswerView: View {
     let kind: QuestionKind
     let questions: Questions
     /// Bumps when `questions` is built again (new numbers, a list changed), so the answer is worked out again.
     let version: Int
     @Binding var reading: Reading
-    var close: (() -> Void)?
     /// A typed question's answer: says it's the question that was answered, and where to tap to fix a misread.
     var answering = false
-    /// What the way back is called, when it isn't the question's topic (Topics, for a typed question).
-    var backTitle: String?
-    var back: () -> Void
     /// A place list was saved or forgotten.
     var listsChanged: () -> Void
 
@@ -43,21 +39,18 @@ struct AskAnswerView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 8) {
-                    AskBackButton(title: backTitle ?? kind.topic.title, action: back)
-                    Spacer(minLength: 0)
-                    if let close { AskCloseButton(action: close) }
-                }
-                question
-                answer
-            }
-            .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 24)
-            .sheet(item: $reviewing) { review in
-                PlaceListView(review: review) { listsChanged() }
-                    .macSheet(width: 520, height: 640)
-            }
+        VStack(alignment: .leading, spacing: 12) {
+            question
+            Divider().overlay(Theme.line)
+            answer
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.card, in: .rect(cornerRadius: Theme.cardRadius))
+        .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).stroke(Theme.line))
+        .sheet(item: $reviewing) { review in
+            PlaceListView(review: review) { listsChanged() }
+                .macSheet(width: 520, height: 640)
         }
         #if os(iOS)
         .sheet(item: $picking) { p in picker(p.slot) }
@@ -72,7 +65,7 @@ struct AskAnswerView: View {
 
     // MARK: The question
 
-    private var sentenceSize: CGFloat { (Device.isMac ? 17 : 21) * scale }
+    private var sentenceSize: CGFloat { (Device.isMac ? 15 : 18) * scale }
 
     private var question: some View {
         let parts = questions.sentence(kind, reading)
@@ -110,10 +103,6 @@ struct AskAnswerView: View {
                     .foregroundStyle(Theme.muted)
             }
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.card, in: .rect(cornerRadius: Theme.cardRadius))
-        .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).stroke(Theme.line))
     }
 
     private func blankButton(_ b: Blank) -> some View {
@@ -166,10 +155,6 @@ struct AskAnswerView: View {
                 ForEach(a.places, id: \.review.phrase) { p in places(p, named: a.places.count > 1) }
             }
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.card, in: .rect(cornerRadius: Theme.cardRadius))
-        .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).stroke(Theme.line))
     }
 
     /// Check places for a list the answer counted, and whether the person has checked it (saved it as theirs).

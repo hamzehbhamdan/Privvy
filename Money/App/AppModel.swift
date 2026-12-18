@@ -36,6 +36,9 @@ final class AppModel {
     var merchantMatcher: MerchantMatcher { isDemo ? demoMatcher : realMatcher }
     /// Chats an earlier Ask saved. Settings offers to delete them while they're there; the demo never touches them.
     let oldChats = OldChats()
+    /// Ask's conversations and learned wordings, kept on this device until the person deletes them. The demo keeps its
+    /// own in memory (AskView).
+    let askChats = AskChatStore(file: AskChatStore.defaultFile)
 
     /// Ask's questions, on the numbers as they are now and the place lists the person has saved. Ask builds them
     /// again when it opens, when the numbers change and when a list changes.
@@ -425,17 +428,11 @@ final class AppModel {
         }
     }
 
-    // MARK: How you ask
+    // MARK: Typing in Ask
 
-    nonisolated static let askModeKey = "askMode"
-
-    /// Settings: how the person asks. Pick a question until they choose to type.
-    var askMode: AskMode = AskMode(rawValue: AppProfile.defaults.string(forKey: AppModel.askModeKey) ?? "") ?? .pick {
-        didSet { AppProfile.defaults.set(askMode.rawValue, forKey: Self.askModeKey) }
-    }
-
-    /// Whether Ask shows its field: typing is chosen and Apple Intelligence can read the question.
-    var typingAvailable: Bool { askMode == .type && AIAvailability.isAvailable }
+    /// Whether typed questions can be read: by the bundled question classifier, or else by Apple Intelligence. Ask's
+    /// field, Siri and `finances ask` all go by this.
+    var typingAvailable: Bool { KindModels.bundledFolder != nil || AIAvailability.isAvailable }
 
     // MARK: Widgets
 
@@ -1169,6 +1166,7 @@ final class AppModel {
         if !AppProfile.isSyncTest { await PriceHistory.shared.clear() }
         await realMatcher.removeAll()
         oldChats.delete()
+        askChats.wipe()
         let defaults = AppProfile.defaults
         defaults.removeObject(forKey: Self.dismissedSuggestionsKey)
         defaults.removeObject(forKey: LedgerPipeline.versionKey)
@@ -1197,9 +1195,4 @@ final class AppModel {
             if toast == current { toast = nil }
         }
     }
-}
-
-/// How the person asks: by picking a question, or by typing one (needs Apple Intelligence).
-enum AskMode: String {
-    case pick, type
 }
