@@ -57,6 +57,12 @@ public enum TypedMode: Sendable, Equatable {
     /// ask, and the answer is shown when Apple's own pick is the classifier's. Apple never fills a detail or checks an
     /// answer, and isn't asked at all when the classifier is sure, so most questions cost no Apple call.
     case classifierRescue(cutoff: Double, floor: Double)
+    /// The classifier picks the kind, and Apple only checks, in bands by the classifier's confidence `p` (as
+    /// `r_layered` in tools/ask-eval/strategies/overnight.py measured it). At or above `sure`, Apple's answer check is
+    /// asked once and the answer is shown unless it says "no" or "partly" (a failed check shows). From `unsure` up to
+    /// `sure`, Apple's restatement check must say "same" and then its answer check "yes". Below `unsure`, no figure
+    /// and no Apple call. Apple never picks the kind, fills a detail or writes an answer.
+    case layered(unsure: Double, sure: Double)
 
     /// Apple picks the kind, fills and checks.
     var asksApple: Bool { self == .apple || self == .agree }
@@ -89,13 +95,19 @@ public struct TypedAsk: Sendable {
     let model: any QuestionModel
     let classifier: (any KindClassifier)?
     let mode: TypedMode
+    /// The gate: code only, in every mode, before Apple is asked. When the question names a category or store (the
+    /// spending reader finds `things`) and the shown type reads no store, stream or account, the answer would leave
+    /// out part of what was asked, so no figure is shown (`unused_thing` in tools/ask-eval/strategies/overnight.py).
+    let gate: Bool
 
     /// `classifier` is needed by every mode but `apple`; without one, those modes pick no kind.
-    public init(questions: Questions, model: any QuestionModel, classifier: (any KindClassifier)? = nil, mode: TypedMode = .apple) {
+    public init(questions: Questions, model: any QuestionModel, classifier: (any KindClassifier)? = nil, mode: TypedMode = .apple,
+                gate: Bool = false) {
         self.questions = questions
         self.model = model
         self.classifier = classifier
         self.mode = mode
+        self.gate = gate
     }
 
     /// What Apple reads when it picks the kind.
@@ -183,6 +195,16 @@ public struct TypedAsk: Sendable {
             if let back { return .askBack(kind, back) }
             return .answered(kind, reading, answer)
         }
+        // What `StrategyEval.grade` sends and gates on: for an ask-back, the first choice's reading and answer.
+        let (graded, gradedAnswer) = back?.choices.first.map { ($0.reading, $0.answer) } ?? (reading, answer)
+        // The gate, code only, before any Apple call: a named category or store the shown type ignores.
+        if gate, let spendOn = QuestionKind.named("spendOn"),
+           !(qs.k.unknowable(nq, skill: Questions.skill[spendOn.topic.rawValue] ?? spendOn.topic.rawValue) != nil
+             && !qs.statusAsked(nq, spendOn)),
+           !(await qs.read(nq, for: spendOn, fill: nil).things.isEmpty),
+           graded.things.isEmpty, graded.streams.isEmpty, graded.accounts.isEmpty {
+            return .didYouMean(kind, reading)
+        }
         switch mode {
         case .classifier:
             return shown()
@@ -193,6 +215,19 @@ public struct TypedAsk: Sendable {
             let sure = guess?.confidence ?? 0
             if sure >= cutoff { return shown() }
             guard sure >= floor, await model.kind(of: text, instructions: Self.kindInstructions, ids: ids) == kind.id else {
+                return .didYouMean(kind, reading)
+            }
+            return shown()
+        case .layered(let unsure, let sure):
+            let p = guess?.confidence ?? 0
+            if p < unsure { return .didYouMean(kind, reading) }
+            if p >= sure {
+                let v = await model.answerCheck(text, answer: gradedAnswer.text)
+                return v == "no" || v == "partly" ? .didYouMean(kind, reading) : shown()
+            }
+            let restated = SentencePart.plain(qs.sentence(kind, graded))
+            guard await model.restatementCheck(text, restated: restated) == "same",
+                  await model.answerCheck(text, answer: gradedAnswer.text) == "yes" else {
                 return .didYouMean(kind, reading)
             }
             return shown()

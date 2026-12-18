@@ -14,6 +14,7 @@ final class CountingModel: QuestionModel, @unchecked Sendable {
     private let inner: FakeModel
     private let lock = NSLock()
     private var _kinds = 0, _picks = 0, _checks = 0, _answerChecks = 0, _restatementChecks = 0
+    private var _lastAnswer: String?, _lastRestated: String?, _lastQuestion: String?
     init(_ inner: FakeModel) { self.inner = inner }
     var kinds: Int { lock.withLock { _kinds } }
     var picks: Int { lock.withLock { _picks } }
@@ -21,6 +22,10 @@ final class CountingModel: QuestionModel, @unchecked Sendable {
     /// Answer checks asked so far (`answerCheck`), and the restatement checks (`restatementCheck`).
     var answerChecks: Int { lock.withLock { _answerChecks } }
     var restatementChecks: Int { lock.withLock { _restatementChecks } }
+    /// What the last answer check read (the answer's text) and the last restatement check read, and the words asked.
+    var lastAnswer: String? { lock.withLock { _lastAnswer } }
+    var lastRestated: String? { lock.withLock { _lastRestated } }
+    var lastQuestion: String? { lock.withLock { _lastQuestion } }
     var calls: Int { kinds + picks + checks + answerChecks + restatementChecks }
 
     func kind(of question: String, instructions: String, ids: [String]) async -> String? {
@@ -40,11 +45,11 @@ final class CountingModel: QuestionModel, @unchecked Sendable {
         return await inner.checkPlain(question, shows: shows)
     }
     func answerCheck(_ question: String, answer: String) async -> String {
-        lock.withLock { _answerChecks += 1 }
+        lock.withLock { _answerChecks += 1; _lastAnswer = answer; _lastQuestion = question }
         return await inner.answerCheck(question, answer: answer)
     }
     func restatementCheck(_ question: String, restated: String) async -> String {
-        lock.withLock { _restatementChecks += 1 }
+        lock.withLock { _restatementChecks += 1; _lastRestated = restated; _lastQuestion = question }
         return await inner.restatementCheck(question, restated: restated)
     }
 }
@@ -159,5 +164,126 @@ final class CountingModel: QuestionModel, @unchecked Sendable {
             Issue.record("apple mode changed"); return
         }
         #expect(k.id == "spendTotal")
+    }
+
+    // MARK: Layered and the gate
+
+    /// One layered run: the outcome and the Apple calls it cost.
+    func layered(_ confidence: Double, answer: String = "yes", restatement: String = "same", kind: String = "spendTotal",
+                 words: String = lastMonth, gate: Bool = false,
+                 mode: TypedMode = .layered(unsure: 0.6, sure: 0.7)) async throws -> (TypedOutcome, CountingModel) {
+        let qs = try await QuestionReadingTests.questions()
+        let model = CountingModel(FakeModel(kind: "netWorth", answerVerdict: answer, restatementVerdict: restatement))
+        let ask = TypedAsk(questions: qs, model: model, classifier: FakeClassifier(id: kind, confidence: confidence),
+                           mode: mode, gate: gate)
+        return (await ask.ask(words, normalized: words), model)
+    }
+
+    static func isShown(_ o: TypedOutcome) -> Bool { if case .answered = o { return true } else { return false } }
+    static func isHidden(_ o: TypedOutcome) -> Bool { if case .didYouMean = o { return true } else { return false } }
+
+    @Test func layeredSureShowsUnlessTheAnswerCheckSaysNo() async throws {
+        for (verdict, shows) in [("yes", true), ("failed", true), ("no", false), ("partly", false)] {
+            let (o, m) = try await layered(0.75, answer: verdict)
+            #expect(Self.isShown(o) == shows, "sure, \(verdict)")
+            #expect(Self.isHidden(o) == !shows, "sure, \(verdict)")
+            #expect(m.calls == 1 && m.answerChecks == 1, "sure, \(verdict): \(m.calls) calls")
+        }
+        // Exactly at `sure` is sure.
+        let (o, m) = try await layered(0.7)
+        #expect(Self.isShown(o) && m.calls == 1 && m.restatementChecks == 0)
+    }
+
+    @Test func layeredUnsureNeedsSameAndYes() async throws {
+        var (o, m) = try await layered(0.65, answer: "yes", restatement: "same")
+        #expect(Self.isShown(o)); #expect(m.calls == 2 && m.restatementChecks == 1 && m.answerChecks == 1)
+        (o, m) = try await layered(0.65, answer: "partly", restatement: "same")
+        #expect(Self.isHidden(o)); #expect(m.calls == 2)
+        (o, m) = try await layered(0.65, answer: "failed", restatement: "same")
+        #expect(Self.isHidden(o))
+        (o, m) = try await layered(0.65, answer: "yes", restatement: "different")
+        #expect(Self.isHidden(o)); #expect(m.calls == 1 && m.answerChecks == 0)
+        (o, m) = try await layered(0.65, answer: "yes", restatement: "failed")
+        #expect(Self.isHidden(o)); #expect(m.calls == 1 && m.answerChecks == 0)
+        // Exactly at `unsure` is unsure, not below it.
+        (o, m) = try await layered(0.6)
+        #expect(Self.isShown(o)); #expect(m.calls == 2)
+    }
+
+    @Test func layeredBelowUnsureAsksNothing() async throws {
+        let (o, m) = try await layered(0.55)
+        guard case .didYouMean(let k, _) = o else { Issue.record("\(o)"); return }
+        #expect(k.id == "spendTotal")
+        #expect(m.calls == 0)
+    }
+
+    /// "how much at X" asked of a kind that reads no store: the answer would leave out what was named.
+    static let storeWords = "How much did I spend at DashDine last month?"
+
+    @Test func gateHidesAnAnswerThatIgnoresANamedStore() async throws {
+        var (o, m) = try await layered(0.75, kind: "spendTotal", words: Self.storeWords, gate: true)
+        #expect(Self.isHidden(o), "\(o)"); #expect(m.calls == 0)
+        // The same question with a type that reads the store shows (Apple says yes).
+        (o, m) = try await layered(0.75, kind: "spendOn", words: Self.storeWords, gate: true)
+        #expect(Self.isShown(o), "\(o)"); #expect(m.calls == 1)
+        // In the no-Apple fallback too, and before any Apple call in the unsure band.
+        (o, m) = try await layered(0.9, kind: "spendTotal", words: Self.storeWords, gate: true, mode: .classifierCutoff(0.8))
+        #expect(Self.isHidden(o)); #expect(m.calls == 0)
+        (o, m) = try await layered(0.65, kind: "spendTotal", words: Self.storeWords, gate: true)
+        #expect(Self.isHidden(o)); #expect(m.calls == 0)
+    }
+
+    @Test func gateIsOffByDefault() async throws {
+        let (o, m) = try await layered(0.75, kind: "spendTotal", words: Self.storeWords, gate: false)
+        #expect(Self.isShown(o), "\(o)"); #expect(m.calls == 1)
+        // A question that names no store is never gated.
+        let (o2, _) = try await layered(0.9, gate: true, mode: .classifierCutoff(0.8))
+        #expect(Self.isShown(o2))
+    }
+
+    @Test func layeredReadsTheFirstChoiceOfAnAskBack() async throws {
+        let qs = try await QuestionReadingTests.questions()
+        let words = "was december my most expensive month?"
+        let kind = try #require(QuestionKind.named("monthRank"))
+        let back = try #require(await qs.askBack(kind, await qs.read(words, for: kind, fill: nil), words))
+        let first = try #require(back.choices.first)
+        let model = CountingModel(FakeModel(kind: nil, answerVerdict: "yes", restatementVerdict: "same"))
+        let ask = TypedAsk(questions: qs, model: model, classifier: FakeClassifier(id: "monthRank", confidence: 0.65),
+                           mode: .layered(unsure: 0.6, sure: 0.7))
+        guard case .askBack(let k, _) = await ask.ask(words, normalized: words) else { Issue.record("not shown as an ask-back"); return }
+        #expect(k.id == "monthRank")
+        #expect(model.lastAnswer == first.answer.text)
+        #expect(model.lastRestated == SentencePart.plain(qs.sentence(kind, first.reading)))
+        #expect(model.lastQuestion == words)
+        #expect(model.restatementChecks == 1 && model.answerChecks == 1)
+    }
+
+    @Test func missingPartScalesIntoTheBands() async throws {
+        // 0.75 with a part missing is scaled by cutoff / cutoffWithMissingPart, to about 0.65: the unsure path.
+        let scaled = 0.75 * 0.8 / 0.92
+        #expect(scaled >= 0.6 && scaled < 0.7)
+        let (o, m) = try await layered(scaled)
+        #expect(Self.isShown(o)); #expect(m.restatementChecks == 1 && m.answerChecks == 1)
+        let (o2, m2) = try await layered(scaled, restatement: "different")
+        #expect(Self.isHidden(o2)); #expect(m2.answerChecks == 0)
+    }
+
+    @Test func manifestModeLayeredOnlyWithApple() throws {
+        let json = """
+        {"name": "t", "geometric": true, "cutoff": 0.8, "cutoffWithMissingPart": 0.92, "appleRescueFloor": 0.5,
+         "appleLayered": {"unsure": 0.6, "sure": 0.7}, "gate": true, "parts": []}
+        """
+        let m = try JSONDecoder().decode(KindModelManifest.self, from: Data(json.utf8))
+        #expect(m.mode(apple: true) == .layered(unsure: 0.6, sure: 0.7))
+        #expect(m.mode(apple: false) == .classifierCutoff(0.8))
+        #expect(m.gates)
+        // An old manifest has neither key: it loads, with the gate off and the rescue as before.
+        let old = try JSONDecoder().decode(KindModelManifest.self, from: Data("""
+        {"name": "t", "geometric": true, "cutoff": 0.8, "appleRescueFloor": 0.5, "parts": []}
+        """.utf8))
+        #expect(old.appleLayered == nil && old.gate == nil && !old.gates)
+        #expect(old.mode(apple: true) == .classifierRescue(cutoff: 0.8, floor: 0.5))
+        let plain = try JSONDecoder().decode(KindModelManifest.self, from: Data(#"{"name": "t", "geometric": true, "cutoff": 0.8, "parts": []}"#.utf8))
+        #expect(plain.mode(apple: true) == .classifierCutoff(0.8))
     }
 }

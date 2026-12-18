@@ -27,7 +27,7 @@ enum ChatEval {
         let day = insights.today
         await matcher.prepare(insights.summary.merchantCandidates(in: DayRange(day.adding(days: -364), day)))
         let qs = Questions(data: AskData(insights: insights, matcher: matcher))
-        let typed = KindModels.typedAsk(setup, qs, model: AppleQuestionModel(), appleRescue: true)
+        let typed = KindModels.typedAsk(setup, qs, model: AppleQuestionModel(), apple: true)
         return Env(qs: qs, typed: typed, chat: AskChat(typed: typed, learned: LearnedWordings()), expected: Expected(ins: insights),
                    nameSet: Set(TypoFixer.fullNames(qs)))
     }

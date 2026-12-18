@@ -331,7 +331,7 @@ struct AskView: View {
         let state = chat
         Task {
             let setup = await KindModels.shared.current()
-            let typed = KindModels.typedAsk(setup, questions, model: AppleQuestionModel(), appleRescue: AIAvailability.isAvailable)
+            let typed = KindModels.typedAsk(setup, questions, model: AppleQuestionModel(), apple: AIAvailability.isAvailable)
             let (turn, next, learned) = await AskChat(typed: typed, learned: store.learned).reply(to: input, state: state)
             if let learned { store.learn(learned.normalized, kind: learned.kind, in: id) }
             let m = Self.message(for: turn, questions)

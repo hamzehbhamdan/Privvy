@@ -48,20 +48,39 @@ public struct KindModelManifest: Codable, Sendable, Equatable {
     /// (`TypedMode.classifierRescue`). Nil: Apple is never asked.
     public var appleRescueFloor: Double?
 
+    /// The bands of `TypedMode.layered`: Apple checks the answer alone from `sure` up, and the restatement then the
+    /// answer from `unsure` up to `sure`. Nil: no layered mode.
+    public struct Layered: Codable, Sendable, Equatable {
+        public var unsure: Double
+        public var sure: Double
+        public init(unsure: Double, sure: Double) {
+            self.unsure = unsure
+            self.sure = sure
+        }
+    }
+    /// With Apple available, the mode is `.layered` when this is set. Nil in older manifests.
+    public var appleLayered: Layered?
+    /// Whether the gate (`TypedAsk.gate`) is on. Nil in older manifests: off.
+    public var gate: Bool?
+    public var gates: Bool { gate ?? false }
+
     public init(name: String, parts: [Part], geometric: Bool, cutoff: Double, cutoffWithMissingPart: Double? = nil,
-                appleRescueFloor: Double? = nil) {
+                appleRescueFloor: Double? = nil, appleLayered: Layered? = nil, gate: Bool? = nil) {
         self.name = name
         self.parts = parts
         self.geometric = geometric
         self.cutoff = cutoff
         self.cutoffWithMissingPart = cutoffWithMissingPart
         self.appleRescueFloor = appleRescueFloor
+        self.appleLayered = appleLayered
+        self.gate = gate
     }
 
-    /// The typed Ask mode this setup runs in. `appleRescue` false keeps Apple out even when the manifest has a floor
+    /// The typed Ask mode this setup runs in. `apple` false keeps Apple out even when the manifest has bands or a floor
     /// (a device without Apple Intelligence, or the eval's classifier-only version).
-    public func mode(appleRescue: Bool = true) -> TypedMode {
-        if appleRescue, let floor = appleRescueFloor { return .classifierRescue(cutoff: cutoff, floor: floor) }
+    public func mode(apple: Bool = true) -> TypedMode {
+        if apple, let l = appleLayered { return .layered(unsure: l.unsure, sure: l.sure) }
+        if apple, let floor = appleRescueFloor { return .classifierRescue(cutoff: cutoff, floor: floor) }
         return .classifierCutoff(cutoff)
     }
 

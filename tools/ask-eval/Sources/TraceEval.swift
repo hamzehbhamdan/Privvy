@@ -70,7 +70,7 @@ enum TraceEval {
         func top(_ g: [KindGuess]) -> [Guess] { g.prefix(3).map { Guess(id: $0.id, confidence: $0.confidence) } }
         // Apple is never asked: the classifier with the manifest's cutoff, and a model that answers nothing.
         let ask = TypedAsk(questions: qs, model: PipelineEval.Never(), classifier: classifier,
-                           mode: setup.manifest.mode(appleRescue: false))
+                           mode: setup.manifest.mode(apple: false))
         var lines: [String] = []
         let enc = JSONEncoder()
         enc.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]

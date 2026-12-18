@@ -108,7 +108,7 @@ final class ReadingClassifier: KindClassifier, @unchecked Sendable {
         #expect(m.parts.map(\.reads) == [.words, .plain, .chars])
         #expect(m.parts[2].sha256 == "abc")
         #expect(m.mode() == .classifierRescue(cutoff: 0.8, floor: 0.5))
-        #expect(m.mode(appleRescue: false) == .classifierCutoff(0.8))
+        #expect(m.mode(apple: false) == .classifierCutoff(0.8))
         let w = ReadingClassifier([KindGuess(id: "spendOn", confidence: 0.9), KindGuess(id: "spendTotal", confidence: 0.1)])
         let h = ReadingClassifier([KindGuess(id: "spendOn", confidence: 0.7), KindGuess(id: "spendTotal", confidence: 0.3)])
         let c = ReadingClassifier([KindGuess(id: "spendOn", confidence: 0.8), KindGuess(id: "spendTotal", confidence: 0.2)])
