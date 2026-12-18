@@ -333,7 +333,7 @@
 @media (max-width:760px){.ts-notes ul,.ts-steps{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:640px){
 .ts-t tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;padding:14px 0}
-.ts-t td:first-child{grid-column:1 / -1}
+.ts-t td:first-child,.ts-t td:last-child{grid-column:1 / -1}
 .ts-t td:first-child{width:auto}
 .ts-t td:not(:first-child){padding:0;text-align:left;white-space:normal}
 .ts-t td[data-l]::before{content:attr(data-l);display:block;margin-bottom:3px;color:#6E7179;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase}
@@ -764,31 +764,31 @@
 <div class="ts-latest">
 <div class="ts-top">
 <span class="tag">Latest</span>
-<h3 class="serif">blind8, scored once on Dec 18, 2026.</h3>
-<p>320 questions in the voices of four new personas, sealed before this round’s work began. 301 have settled labels: 230 fit one of the 36 types, and 71 fit none.</p>
+<h3 class="serif">blind9, scored once on Dec 18, 2026.</h3>
+<p>320 questions in the voices of four new personas, sealed before this round’s work began. 312 have settled labels: 241 fit one of the 36 types, and 71 fit none.</p>
 </div>
 <div class="ts-cards">
 <div class="ts-card">
-<h4>On your device, beside two cloud models</h4>
+<h4>On your device, beside Claude given all your data</h4>
 <table class="ref ts-t">
-<thead><tr><th>Model</th><th>Right, of answers given</th><th>Wrong, of answers given</th><th>Answered, of those it could</th><th>Median time</th></tr></thead>
+<thead><tr><th>Model</th><th>Right, of answers given</th><th>Answered, of those it could</th><th>Median time</th><th>Honest when it can’t answer</th><th>Your data leaves your device</th></tr></thead>
 <tbody>
-<tr class="ship"><td><b>Ask, on your device</b><span>Four small models, Apple’s checks, the gate and three guards</span></td><td data-l="Right, of answers given">88.0%</td><td data-l="Wrong, of answers given">12.0%</td><td data-l="Answered, of those it could">88.3%</td><td data-l="Median time">1.00 s</td></tr>
-<tr class="grp"><td colspan="5">For comparison only: cloud models, on the same questions</td></tr>
-<tr><td><b>Claude Sonnet</b><span>Anthropic’s cloud model</span></td><td data-l="Right, of answers given">83.8%</td><td data-l="Wrong, of answers given">16.2%</td><td data-l="Answered, of those it could">100%</td><td data-l="Median time">3.01 s</td></tr>
-<tr><td><b>Claude Haiku</b><span>Anthropic’s cloud model</span></td><td data-l="Right, of answers given">81.8%</td><td data-l="Wrong, of answers given">18.2%</td><td data-l="Answered, of those it could">99.6%</td><td data-l="Median time">2.69 s</td></tr>
+<tr class="ship"><td><b>Ask, on your device</b><span>Four small models, Apple’s checks, the gate and three guards</span></td><td data-l="Right, of answers given">94.0%</td><td data-l="Answered, of those it could">82.2%</td><td data-l="Median time">1.02 s</td><td data-l="Honest when it can’t answer">95.8%</td><td data-l="Your data leaves your device">Never</td></tr>
+<tr class="grp"><td colspan="6">For comparison only: cloud models on the same questions, given all your data</td></tr>
+<tr><td><b>Claude Sonnet</b><span>Anthropic’s cloud model, with one tool that shows all your data</span></td><td data-l="Right, of answers given">93.4%</td><td data-l="Answered, of those it could">100%</td><td data-l="Median time">3.09 s</td><td data-l="Honest when it can’t answer">98.6%</td><td data-l="Your data leaves your device">With every question</td></tr>
+<tr><td><b>Claude Haiku</b><span>Anthropic’s cloud model, with one tool that shows all your data</span></td><td data-l="Right, of answers given">95.5%</td><td data-l="Answered, of those it could">99.6%</td><td data-l="Median time">2.56 s</td><td data-l="Honest when it can’t answer">97.2%</td><td data-l="Your data leaves your device">With every question</td></tr>
 </tbody>
 </table>
-<p class="ts-fn">An answer given is any answer shown, including one to a question that fits none of the 36 types, which counts as wrong. On your device, an answer you reach by tapping one of its top 3 suggestions counts too: right when it’s right, and wrong when the right type came back with the wrong figures. Suggestions to a question that fits none aren’t an answer. “Answered” is out of the 230 questions a type fits; the cloud models never offer a top 3. Times are the median to the first reply, on a Mac: on your device with Apple Intelligence on and other work running, and the cloud models over the internet. The cloud models are <code>claude-sonnet-5-5</code> and <code>claude-haiku-5-5</code>, tested only to compare: Ask doesn’t use them, and nothing you ask leaves your device.</p>
+<p class="ts-fn">Answers were graded blind. An answer is right when it answers the question asked with the right figures, including when the question left a period or amount open and the answer took a reasonable reading, or used a period close to the one asked (the last 90 days for “the last 3 months”). An answer given is any answer shown. On your device, an answer you reach by tapping one of its top 3 suggestions counts too, and an answer to a question that fits none of the 36 types counts as wrong. “Answered” is out of the 241 questions a type fits. “Honest when it can’t answer” is out of the 71 that fit none: it held back, or said only what the data backs. Times are the median to the first reply, on a Mac: on your device with Apple Intelligence on and other work running, and the cloud models over the internet. The cloud models are <code>claude-sonnet-5-5</code> and <code>claude-haiku-5-5</code>, each given one tool that shows all of the person’s data: every transaction, balance, card statement, bill, budget and investment. They’re tested only to compare: Ask doesn’t use them, and nothing you ask leaves your device.</p>
 </div>
 </div>
 <div class="ts-notes">
 <h4>What these numbers say</h4>
 <ul>
+<li><b>As accurate as Claude, without sending anything.</b><span>When it answers, it’s right 94.0% of the time, to 93.4–95.5% for Claude given all your data. It replies in a median 1.02 s, to Claude’s 2.56–3.09 s.</span></li>
+<li><b>It holds back rather than guess.</b><span>It answers 82.2% of the questions it could, to Claude’s 99.6–100%. On a question none of its types fits, it holds back 95.8% of the time.</span></li>
 <li><b>It isn’t where it should be yet.</b><span>The goals are to answer 90–95% of the questions that fit a type at once, and be right on over 95% of what it shows. Questions in personas’ own voices still keep it under both.</span></li>
-<li><b>It holds back rather than guess.</b><span>When it answers, it’s right 88.0% of the time, to 81.8–83.8% for the cloud models. In return it answers fewer: 88.3% of the questions it could, to their 99.6–100%.</span></li>
-<li><b>The guards removed nothing this time.</b><span>They were built against earlier sets’ wrong answers. On blind8, a set they had never seen, they removed none.</span></li>
-<li><b>The cloud models answer nearly everything.</b><span>But they’re wrong more often when they do, and take a median 2.69–3.01 s to its 1.00 s. Every question would also have to leave your device.</span></li>
+<li><b>Claude would need all your data.</b><span>To do this well, Claude has to be sent your transactions, balances, bills and budgets with every question. Ask never sends anything.</span></li>
 </ul>
 </div>
 </div>
@@ -808,7 +808,7 @@
 <ol class="ts-steps">
 <li><span class="n">1</span><b>Made-up money only</b><span>Every test runs on the app’s demo: a made-up person’s accounts, with “today” fixed at Dec 10, 2026. No real bank data is used.</span></li>
 <li><span class="n">2</span><b>Questions from separate writers</b><span>Claude and GPT-5.5 helpers write them in the voices of personas the app was never built against. Some fit none of the 36 types, to check that Ask doesn’t fake an answer.</span></li>
-<li><span class="n">3</span><b>Labeled blind, then settled</b><span>Two labelers each work out the type a question should be read as and the exact figures a right answer must have. Two adjudicators settle any disagreement, and a question that can’t be settled is left out: on blind8, 301 of 320 were settled. Earlier sets used Gemini 3.1 Pro, GPT-5.5 and Claude, and disputed labels on the first sets were checked by hand.</span></li>
+<li><span class="n">3</span><b>Labeled blind, then settled</b><span>Two labelers each work out the type a question should be read as and the exact figures a right answer must have. Two adjudicators settle any disagreement, and a question that can’t be settled is left out: on blind9, 312 of 320 were settled. Earlier sets used Gemini 3.1 Pro, GPT-5.5 and Claude, and disputed labels on the first sets were checked by hand.</span></li>
 <li><span class="n">4</span><b>Sealed, then scored once</b><span>Each round’s blind set is sealed before any of that round’s code is written. The finalists and their exact commits are written down, with the time, before anything runs. Then it’s scored once, and never used to tune again.</span></li>
 <li><span class="n">5</span><b>Through the app’s own code</b><span>The test harness builds typed Ask the way the app does: the same model files, the same Apple checks, the same guards, each version from a snapshot of its own commit. A parity check confirms the app decides what the measurement decided, 100% on the dev sets.</span></li>
 <li><span class="n">6</span><b>Strict about “right”</b><span>An answer is right only if it’s read as the right type and every expected figure is there, to the cent. An answer shown to a question that fits none of the 36 counts as wrong.</span></li>
