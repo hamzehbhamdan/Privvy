@@ -208,6 +208,13 @@ extension Questions {
         case "spendTotal":
             let p = d.period ?? thisMonth
             let total = s.totalSpending(range: p.range), n = s.spending(on: .all, in: p.range).count
+            // No purchases (n counts charges, not refunds): nothing was spent, so no "$0.00, across 0 purchases".
+            if n == 0 {
+                let back = -total
+                return back > 0
+                    ? done("Total spending \(p.words)", "You didn't spend anything \(p.words), and got \(money(back)) back in refunds.", [back])
+                    : done("Total spending \(p.words)", "You didn't spend anything \(p.words).", [])
+            }
             let top = s.spendingByCategory(range: p.range).filter { $0.value > 0 }.sorted { $0.value > $1.value }.prefix(3)
             var t = "You spent \(money(total)) \(p.words), across \(purchases(n))."
             if !top.isEmpty { t += " Most went to " + top.map { "\(ins.category($0.key).name) (\(money($0.value)))" }.joined(separator: ", ") + "." }

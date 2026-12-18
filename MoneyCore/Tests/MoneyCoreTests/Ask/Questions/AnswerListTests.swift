@@ -150,13 +150,18 @@ import Foundation
 
     static let november = DayRange(DayKey(2026, 11, 1), DayKey(2026, 11, 30))
 
-    /// spendByCategory in November, with November's transactions replaced by `added`.
-    static func byCategoryInNovember(_ added: [Transaction]) async throws -> QuestionAnswer {
+    /// A $250 Entertainment refund in November.
+    static let novemberRefund = Transaction(id: "tx_refund_nov", accountID: "acc_granite", day: DayKey(2026, 11, 12), amountCents: -25_000,
+                                            name: "Lakeside Theater Refund", merchantName: "Lakeside Theater",
+                                            pfcPrimary: "ENTERTAINMENT", categoryID: "entertainment", categorySource: .rule)
+
+    /// A kind's answer for November, with November's transactions replaced by `added`.
+    static func inNovember(_ id: String, _ added: [Transaction]) async throws -> QuestionAnswer {
         let qs = try await Self.questions { l in
             l.transactions.removeAll { november.contains($0.day) }
             l.transactions += added
         }
-        let kind = try #require(QuestionKind.named("spendByCategory"))
+        let kind = try #require(QuestionKind.named(id))
         var r = Reading()
         r.period = Period(range: november, words: "in November")
         return try #require(await qs.answer(kind, r))
@@ -164,18 +169,30 @@ import Foundation
 
     @Test func spendByCategoryInAMonthWithNothingSpentSaysSo() async throws {
         // A fresh install, or a month with nothing in it: no "By category: ." and no list.
-        let a = try await Self.byCategoryInNovember([])
+        let a = try await Self.inNovember("spendByCategory", [])
         #expect(a.text == "You didn't spend anything in November.")
         #expect(a.list == nil)
     }
 
     @Test func spendByCategoryWithOnlyRefundsSaysTheyWereMoreThanSpending() async throws {
         // A refund and no purchases: the category nets below zero and none is left to list.
-        let refund = Transaction(id: "tx_refund_nov", accountID: "acc_granite", day: DayKey(2026, 11, 12), amountCents: -25_000,
-                                 name: "Lakeside Theater Refund", merchantName: "Lakeside Theater",
-                                 pfcPrimary: "ENTERTAINMENT", categoryID: "entertainment", categorySource: .rule)
-        let a = try await Self.byCategoryInNovember([refund])
+        let a = try await Self.inNovember("spendByCategory", [Self.novemberRefund])
         #expect(a.text == "Refunds were more than spending in November: you got back $250.00 more than you spent, in Entertainment.")
+        #expect(a.list == nil)
+        #expect(a.figures == [25_000])
+    }
+
+    @Test func spendTotalInAMonthWithNothingSpentSaysSo() async throws {
+        // Not "You spent $0.00 in November, across 0 purchases."
+        let a = try await Self.inNovember("spendTotal", [])
+        #expect(a.text == "You didn't spend anything in November.")
+        #expect(a.list == nil)
+    }
+
+    @Test func spendTotalWithOnlyRefundsSaysWhatCameBack() async throws {
+        // No purchases, so nothing was spent; not "You spent -$250.00 in November, across 0 purchases."
+        let a = try await Self.inNovember("spendTotal", [Self.novemberRefund])
+        #expect(a.text == "You didn't spend anything in November, and got $250.00 back in refunds.")
         #expect(a.list == nil)
         #expect(a.figures == [25_000])
     }
