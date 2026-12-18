@@ -148,14 +148,22 @@ enum SearchAgentEval {
         ],
     ]
 
-    static func body(model: String, effort: String, messages: [JSONValue], last: Bool) -> JSONValue {
+    /// Which one tool Claude gets: `search` (transactions only, the first baseline) or `all` (AllDataTool, all data).
+    struct ToolSet: Sendable {
+        var system: String
+        var tool: JSONValue
+        var call: @Sendable (JSONValue) -> String
+        var name: String { tool["name"]?.string ?? "" }
+    }
+
+    static func body(model: String, effort: String, messages: [JSONValue], last: Bool, tools: ToolSet) -> JSONValue {
         let cache: JSONValue = ["type": "ephemeral"]
-        guard case .object(var t) = tool else { fatalError() }
+        guard case .object(var t) = tools.tool else { fatalError() }
         t["cache_control"] = cache
         var b: [String: JSONValue] = [
             "model": .string(model), "max_tokens": 16000, "thinking": ["type": "adaptive"],
             "output_config": ["effort": .string(effort)],
-            "system": [["type": "text", "text": .string(system), "cache_control": cache]],
+            "system": [["type": "text", "text": .string(tools.system), "cache_control": cache]],
             "tools": [.object(t)], "messages": .array(messages),
         ]
         if last { b["tool_choice"] = ["type": "none"] }
@@ -203,7 +211,7 @@ enum SearchAgentEval {
 
     // MARK: One question
 
-    static func ask(_ q: Question, model: String, effort: String, key: String, txns: [Txn]) async -> Row {
+    static func ask(_ q: Question, model: String, effort: String, key: String, tools: ToolSet) async -> Row {
         let start = Date()
         var row = Row(id: q.id, model: model, answeredBy: nil, question: q.question, answer: "", error: nil,
                       stopReason: nil, rounds: 0, searches: [], seconds: 0, input: 0, output: 0, cacheRead: 0,
@@ -213,7 +221,7 @@ enum SearchAgentEval {
         do {
             for round in 0..<maxRounds {
                 let json = try await post(body(model: model, effort: effort, messages: messages,
-                                               last: round == maxRounds - 1), key: key, model: model)
+                                               last: round == maxRounds - 1, tools: tools), key: key, model: model)
                 row.rounds += 1
                 row.answeredBy = json["model"]?.string
                 let u = json["usage"]
@@ -233,8 +241,7 @@ enum SearchAgentEval {
                     case "tool_use":
                         let input = block["input"] ?? [:]
                         row.searches.append(input.jsonText)
-                        let out = block["name"]?.string == "search_transactions"
-                            ? search(txns, input) : #"{"error":"no such tool"}"#
+                        let out = block["name"]?.string == tools.name ? tools.call(input) : #"{"error":"no such tool"}"#
                         results.append(["type": "tool_result", "tool_use_id": block["id"] ?? "", "content": .string(out)])
                     default: break
                     }
@@ -258,23 +265,35 @@ enum SearchAgentEval {
     // MARK: The run
 
     static func run(questions: [Question], insights: Insights, model: String, out: String, only: Set<String>?,
-                    maxDollars: Double, effort: String, jobs: Int) async throws {
+                    maxDollars: Double, effort: String, jobs: Int, toolSet: String = "search") async throws {
         guard prices[model] != nil else { throw HarnessError("no price for \(model); nothing is priced by guess") }
         guard let key = AgentKey.read() else { throw HarnessError("No key: save it with `security add-generic-password -s finances-ask-eval -a anthropic -w`") }
-        let txns = transactions(insights)
+        let tools: ToolSet
+        var size = ""
+        switch toolSet {
+        case "search":
+            let txns = transactions(insights)
+            tools = ToolSet(system: system, tool: tool, call: { search(txns, $0) })
+            size = "\(txns.count) transactions"
+        case "all":
+            let data = AllDataTool.data(insights)
+            tools = ToolSet(system: AllDataTool.system, tool: AllDataTool.tool, call: { AllDataTool.call(data, $0) })
+            size = "all data, \(data.txns.count) transactions"
+        default: throw HarnessError("--tool must be search or all")
+        }
         let todo = questions.filter { only?.contains($0.id) ?? true }
         FileManager.default.createFile(atPath: out, contents: nil)
         let handle = try FileHandle(forWritingTo: URL(fileURLWithPath: out))
         let enc = JSONEncoder()
         enc.outputFormatting = [.sortedKeys]
         var spent = 0.0, done = 0, next = 0
-        print("search-agent: \(todo.count) questions, \(model), \(txns.count) transactions, cap $\(String(format: "%.2f", maxDollars))")
+        print("search-agent: \(todo.count) questions, \(model), tool \(tools.name) (\(size)), cap $\(String(format: "%.2f", maxDollars))")
         await withTaskGroup(of: Row.self) { group in
             func start() {
                 guard next < todo.count, spent < maxDollars else { return }
                 let q = todo[next]
                 next += 1
-                group.addTask { await ask(q, model: model, effort: effort, key: key, txns: txns) }
+                group.addTask { await ask(q, model: model, effort: effort, key: key, tools: tools) }
             }
             for _ in 0..<max(jobs, 1) { start() }
             while let row = await group.next() {
