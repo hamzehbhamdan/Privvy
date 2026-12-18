@@ -39,6 +39,8 @@ struct AskView: View {
     @State private var suggested: [UUID: [QuestionKind]] = [:]
     /// The reply whose buttons work: the latest, while it's open.
     @State private var liveID: UUID?
+    /// The answer `chat.above` came from: the one card whose green words can change (a follow-up builds on it).
+    @State private var aboveID: UUID?
     /// The topic opened from the suggestions.
     @State private var topic: QuestionTopic?
     @State private var text = ""
@@ -64,7 +66,7 @@ struct AskView: View {
                         if messages.isEmpty { welcome }
                         ForEach(messages) { m in
                             ChatMessageView(message: m, card: cardBinding(m), questions: questions, version: version,
-                                            live: m.id == liveID && !busy) { tap($0, on: m) } listsChanged: {
+                                            live: m.id == liveID && !busy, editable: m.id == aboveID) { tap($0, on: m) } listsChanged: {
                                 listChanges += 1
                             }
                             .id(m.id)
@@ -226,12 +228,14 @@ struct AskView: View {
         cards = [:]
         suggested = [:]
         liveID = nil
+        aboveID = nil
         topic = nil
         if let last = store.conversation(id)?.messages.last, last.from == .app, last.turn == "answer", let questions {
             Task {
                 guard let above = await questions.above(from: last), conversationID == id else { return }
                 cards[last.id] = above
                 chat.above = above
+                aboveID = last.id
             }
         }
     }
@@ -253,8 +257,8 @@ struct AskView: View {
             if let questions {
                 store.update(m.id, in: id) { $0.sentence = SentencePart.plain(questions.sentence(new.kind, new.reading)) }
             }
-            // The answer just above changed: a follow-up builds on it as it is now.
-            if messages.last(where: { $0.from == .app })?.id == m.id { chat.above = new }
+            // The answer a follow-up builds on changed: it builds on it as it is now.
+            if m.id == aboveID { chat.above = new }
         }
     }
 
@@ -314,12 +318,13 @@ struct AskView: View {
             let setup = await KindModels.shared.current()
             let typed = KindModels.typedAsk(setup, questions, model: AppleQuestionModel(), appleRescue: AIAvailability.isAvailable)
             let (turn, next, learned) = await AskChat(typed: typed, learned: store.learned).reply(to: input, state: state)
-            if let learned { store.learn(learned.normalized, kind: learned.kind) }
+            if let learned { store.learn(learned.normalized, kind: learned.kind, in: id) }
             let m = Self.message(for: turn, questions)
             store.append(m, to: id)
             busy = false
             guard conversationID == id else { return }
             chat = next
+            if case .answer = turn { aboveID = m.id } else if next.above == nil { aboveID = nil }
             switch turn {
             case .answer(let kind, let r, _): cards[m.id] = ChatAbove(kind: kind, reading: r)
             case .cantAnswer(_, let kinds): suggested[m.id] = kinds
@@ -349,6 +354,7 @@ struct AskView: View {
             guard conversationID == id else { return }
             cards[m.id] = ChatAbove(kind: s.kind, reading: s.reading)
             chat = ChatState(above: a == nil ? nil : ChatAbove(kind: s.kind, reading: s.reading))
+            aboveID = a == nil ? nil : m.id
             liveID = m.id
         }
     }

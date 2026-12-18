@@ -11,6 +11,8 @@ struct AskAnswerView: View {
     @Binding var reading: Reading
     /// A typed question's answer: says it's the question that was answered, and where to tap to fix a misread.
     var answering = false
+    /// Its green words open their lists. An older answer in a conversation shows them as plain words.
+    var editable = true
     /// A place list was saved or forgotten.
     var listsChanged: () -> Void
 
@@ -80,7 +82,7 @@ struct AskAnswerView: View {
                 ForEach(Self.pieces(parts)) { piece in
                     HStack(alignment: .firstTextBaseline, spacing: 0) {
                         ForEach(piece.tokens) { token in
-                            if let b = token.blank { blankButton(b) } else { Text(token.text) }
+                            if let b = token.blank, editable { blankButton(b) } else { Text(token.text) }
                         }
                     }
                 }
@@ -91,12 +93,12 @@ struct AskAnswerView: View {
             .accessibilityRepresentation {
                 VStack(alignment: .leading) {
                     Text(Self.plain(parts)).accessibilityAddTraits(.isHeader)
-                    ForEach(blanks, id: \.slot) { b in
+                    ForEach(editable ? blanks : [], id: \.slot) { b in
                         Button("\(BlankPicker.title(b.slot, kind)): \(b.text), change") { picking = Picking(slot: b.slot) }
                     }
                 }
             }
-            if !blanks.isEmpty {
+            if !blanks.isEmpty, editable {
                 Text(answering ? "Not what you asked? \(Device.Tap) a green word to change it."
                                : "\(Device.Tap) a green word to change it.")
                     .askFont(12, mac: 11.5)

@@ -12,6 +12,8 @@ struct ChatMessageView: View {
     let version: Int
     /// This reply's buttons work.
     let live: Bool
+    /// This answer's green words can change: it's the answer a follow-up builds on. Older answers read plain.
+    var editable = false
     var tap: (Int) -> Void
     var listsChanged: () -> Void
 
@@ -36,7 +38,7 @@ struct ChatMessageView: View {
                     if let line = message.line { said(line) }
                     if let card, let questions {
                         AskAnswerView(kind: card.wrappedValue.kind, questions: questions, version: version,
-                                      reading: card.reading, answering: true, listsChanged: listsChanged)
+                                      reading: card.reading, answering: true, editable: editable, listsChanged: listsChanged)
                     } else {
                         said(message.text)
                     }

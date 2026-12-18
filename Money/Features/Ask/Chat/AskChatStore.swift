@@ -13,11 +13,15 @@ final class AskChatStore {
 
     init(file: URL?) {
         self.file = file
-        if let file, let saved = try? Data(contentsOf: file),
-           let decoded = try? JSONDecoder().decode(AskConversations.self, from: saved) {
+        data = AskConversations(all: [], learned: LearnedWordings())
+        guard let file, let saved = try? Data(contentsOf: file) else { return }
+        if let decoded = try? JSONDecoder().decode(AskConversations.self, from: saved) {
             data = decoded
         } else {
-            data = AskConversations(all: [], learned: LearnedWordings())
+            // A file this build can't read (a newer one's, or damaged) is moved aside, not written over.
+            let aside = file.deletingPathExtension()
+                .appendingPathExtension("unreadable-\(Int(Date().timeIntervalSince1970)).json")
+            try? FileManager.default.moveItem(at: file, to: aside)
         }
     }
 
@@ -35,15 +39,17 @@ final class AskChatStore {
 
     var learned: LearnedWordings { data.learned }
 
-    /// Adds a message to conversation `id`, starting it (titled by the person's first words) if it isn't stored yet.
+    /// Adds a message to conversation `id`. Only the person's own words start a conversation (titled by them): an
+    /// app reply that arrives after its conversation was deleted, or after everything was, is dropped.
     func append(_ m: AskChatMessage, to id: UUID) {
         if let i = data.all.firstIndex(where: { $0.id == id }) {
             guard !data.all[i].deleted else { return }
             data.all[i].messages.append(m)
             data.all[i].updated = max(data.all[i].updated, m.at)
         } else {
-            let title = m.from == .person ? AskConversation.titled(m.text) : "Conversation"
-            data.all.append(AskConversation(id: id, created: m.at, updated: m.at, title: title, messages: [m], deleted: false))
+            guard m.from == .person else { return }
+            data.all.append(AskConversation(id: id, created: m.at, updated: m.at, title: AskConversation.titled(m.text),
+                                            messages: [m], deleted: false))
         }
         save()
     }
@@ -58,24 +64,31 @@ final class AskChatStore {
 
     /// A guess the person picked: these exact words (typos fixed) ask that question next time. (In the demo, only
     /// while it runs.)
-    func learn(_ normalized: String, kind: QuestionKind, at: Date = Date()) {
+    /// Only while conversation `id` is still there: a pick answered after a delete teaches nothing.
+    func learn(_ normalized: String, kind: QuestionKind, in id: UUID, at: Date = Date()) {
+        guard conversation(id) != nil else { return }
         data.learned.learn(normalized, kind: kind, at: at)
         save()
     }
 
-    /// Leaves a tombstone: the id, the date and `deleted`, nothing the person wrote (not even the title).
+    /// Leaves a tombstone (see `tombstone`).
     func delete(_ id: UUID, at: Date = Date()) {
         guard let i = data.all.firstIndex(where: { $0.id == id }) else { return }
-        data.all[i].deleted = true
-        data.all[i].messages = []
-        data.all[i].title = ""
-        data.all[i].updated = max(data.all[i].updated, at)
+        tombstone(i, at: at)
         save()
     }
 
     func deleteAll(at: Date = Date()) {
-        for c in data.all where !c.deleted { delete(c.id, at: at) }
+        for i in data.all.indices where !data.all[i].deleted { tombstone(i, at: at) }
         save()
+    }
+
+    /// The id, the dates and `deleted`; nothing the person wrote (not even the title).
+    private func tombstone(_ i: Int, at: Date) {
+        data.all[i].deleted = true
+        data.all[i].messages = []
+        data.all[i].title = ""
+        data.all[i].updated = max(data.all[i].updated, at)
     }
 
     func forgetWordings() {
