@@ -10,6 +10,8 @@ import CoreML
 ///   ask-eval expect                      works out every question's expected figures and writes them into the set
 ///   ask-eval narrow [--out F] [--only a,b]  N: the typed Ask over the set with Apple Intelligence (`narrow_summary.py` reads F)
 ///   ask-eval tap-answers --in F --out F  the tap-only answers for {key, type, question} items, no model
+///   ask-eval search-agent --model ID --questions F --out O.jsonl [--only a,b] [--max-dollars D] [--effort E] [--jobs N]
+///                                        PAID: Claude with one transaction-search tool, none of Ask's (SearchAgentEval)
 ///   ask-eval pipeline --items I.json (--preds P.jsonl | --model-dir DIR | --classifier M [--placeholders] [--head H.json])
 ///                     --out O.jsonl
 ///                     [--apple-cache F.json [--apple-cache-only]]
@@ -81,6 +83,16 @@ struct AskEval {
                 let ins = try await World.insights()
                 let only = value("--only").map { Set($0.split(separator: ",").map(String.init)) }
                 try await NarrowEval.run(questions: try QuestionFile.load(), insights: ins, out: value("--out"), only: only)
+            case "search-agent":
+                // Claude with one transaction-search tool and none of Ask's tools (SearchAgentEval). PAID.
+                guard let model = value("--model"), let out = value("--out") else {
+                    throw HarnessError("usage: ask-eval search-agent --model ID --questions F --out O.jsonl [--only a,b] [--max-dollars D] [--effort E] [--jobs N]")
+                }
+                let only = value("--only").map { Set($0.split(separator: ",").map(String.init)) }
+                try await SearchAgentEval.run(questions: try QuestionFile.load(), insights: try await World.insights(),
+                                              model: model, out: out, only: only,
+                                              maxDollars: Double(value("--max-dollars") ?? "5") ?? 5,
+                                              effort: value("--effort") ?? "low", jobs: Int(value("--jobs") ?? "4") ?? 4)
             case "tap-answers":
                 let ins = try await World.insights()
                 guard let input = value("--in"), let output = value("--out") else { throw HarnessError("usage: ask-eval tap-answers --in F --out F") }
