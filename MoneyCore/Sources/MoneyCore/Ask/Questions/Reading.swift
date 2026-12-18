@@ -102,12 +102,50 @@ public struct QuestionAnswer: Sendable, Equatable {
     public var places: [PlacesUsed]
     /// Set when the answer reads better with a chart (see `Questions.chart`).
     public var chart: AskChart?
+    /// Set when the answer names several things: the card shows it as a lead and rows. Its figures are `text`'s.
+    public var list: AnswerList?
 
-    public init(description: String, text: String, figures: [Cents], places: [PlacesUsed] = [], chart: AskChart? = nil) {
+    public init(description: String, text: String, figures: [Cents], places: [PlacesUsed] = [], chart: AskChart? = nil,
+                list: AnswerList? = nil) {
         self.description = description
         self.text = text
         self.figures = figures
         self.places = places
         self.chart = chart
+        self.list = list
+    }
+}
+
+/// An answer that names several things, as the card shows it: a lead, one row per thing, and what follows.
+public struct AnswerList: Sendable, Equatable {
+    /// The sentence before the rows, ending in a colon when the rows continue it ("Your net worth is $108,582.01:").
+    public var lead: String
+    public var rows: [AnswerRow]
+    /// What follows the rows (a total, a note), or "".
+    public var after: String
+
+    public init(lead: String, rows: [AnswerRow], after: String = "") {
+        self.lead = lead
+        self.rows = rows
+        self.after = after
+    }
+}
+
+/// One thing in an answer's list.
+public struct AnswerRow: Sendable, Equatable {
+    /// What the row is: an account, a category, a store, a bill, a month ("Checking", "Greenleaf Market").
+    public var label: String
+    /// The row's figure, shown on the right; nil when it has none. Written as in the text: a minus row holds its amount.
+    public var cents: Cents?
+    /// Small text under the label: a share, a date, a count, "spent of $250" ("" when none).
+    public var detail: String
+    /// Shown with a minus: what's owed or taken away in a breakdown that adds up ("Owed on cards").
+    public var minus: Bool
+
+    public init(label: String, cents: Cents?, detail: String = "", minus: Bool = false) {
+        self.label = label
+        self.cents = cents
+        self.detail = detail
+        self.minus = minus
     }
 }
