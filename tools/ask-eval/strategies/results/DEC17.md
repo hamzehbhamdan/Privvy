@@ -1,5 +1,8 @@
 # Dec 17: set 7, reading fixes, v10, pieces, blind7
 
+> **Dec 18: blind8, scored once** (FEWER.md section 6): the shipped pick with the three guards shows 74.3% of supported
+> questions at 87.6% right (22 wrong). Below blind7's 90.6%, and the guards' blind7 gain did not carry over.
+
 **blind7, scored once (settled labels, 237 supported): the pick, v8 + BERT with Apple's layered check and the gate,
 shows 65.0% of supported questions at 90.6% right (15 wrong).** dev6, where it was picked, said 69.5% at 97.3%. The
 reading fixes do carry over: code alone gets 224 of blind7's 250 supported questions right under their labelled type,

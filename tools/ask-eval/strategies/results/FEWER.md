@@ -1,5 +1,9 @@
 # Ask: fewer wrong answers (Dec 17)
 
+**blind8, scored once (section 6): the pick with the guards shows 74.3% of supported questions at 87.6% right (22 wrong);
+the pick alone 74.8% at 87.6%, v7 68.7% at 84.4%. The guards removed no wrong answer on blind8. Haiku (Chat with Claude)
+is right on 87.5% of covered questions and honest on 90.1% of outside ones, answering nearly all.**
+
 Numbers from the app's own code path: `ask-eval chat` builds typed Ask the way the app does
 (`KindModels.typedAsk(setup, qs, model: AppleQuestionModel(), apple: true)`) with the bundled model folder, and
 `typed_summary.py` reads `typedShown`, `typedRight`, `typedKind` and `typedSeconds` from it. Settled questions only.
@@ -196,3 +200,70 @@ last yr", labelled none, guesses either way, not shown either way): its did-you-
 (cashFlow) with no Apple call, where a neighbour (monthCompare) was tried after one. That is the below-the-band rule
 (the pick shows nothing under 0.6, so no stand-in is tried there). Shown, right and wrong are unchanged on all three sets
 (dev6 269/262/7, dev5 296/268/28, blind7 167/153/14, chat shown/right/wrong).
+
+## 6. blind8, scored once (Dec 18)
+
+Scored at 06:05:58 on Dec 18, after the final review's fixes (efcdaa5). The time and the commits were written to
+`blind8-scored-at.txt` before any run, and nothing was rerun after the numbers were seen. Each binary was built from a
+`git archive` snapshot of its commit. v7 is Task 4's binary over the model folder at f85cc42, as section 1 measured it.
+Settled questions only: 301 of 320, of which 230 are supported. Ids and counts only.
+
+| version | shown | right | wrong | shown of supported | right of shown | median s | p90 s |
+|---|---|---|---|---|---|---|---|
+| v7 (f85cc42 folder) | 167 | 141 | 26 | 68.7% (158/230) | 84.4% | 0.01 | 0.02 |
+| the pick (8a0018e) | 178 | 156 | 22 | 74.8% (172/230) | 87.6% | 1.01 | 1.83 |
+| the pick + guards (efcdaa5) | 177 | 155 | 22 | 74.3% (171/230) | 87.6% | 0.99 | 1.77 |
+
+- **v7 to the pick:**
+  - 25 right gained and 10 right lost;
+  - 10 wrong answers removed and 6 added;
+  - the ids are in the run files.
+- **The pick to the pick + guards:**
+  - no wrong answer removed, none added and none gained;
+  - one right answer lost, b8h3-060. The pick showed it, right, as purchaseCount. With the guards, Guard B hides it and
+    offers "Did you mean", with purchaseCount first.
+- **How did I do?** It shows on 2 of 320 (0.6%).
+
+**What it says.** The guards were built against the wrong answers in dev5, dev6 and blind7. There they took blind7 from
+16 wrong to 12, with no right answer lost. On a set they had never seen, they removed none. So the gain on blind7 was
+fitted to it, and blind7 was no longer blind for them.
+
+The pick still beats v7 on a fresh set:
+- 4 fewer wrong answers;
+- 6 points more shown of supported;
+- 3.2 points more right of shown.
+
+Both of the plan's goals are still missed on blind8:
+- shown of supported is 74.3%, against a 90-95% goal;
+- right of shown is 87.6%, against a goal of more than 95%.
+
+### Chat with Claude on Haiku, the same set, the same sitting
+
+- **Setup.** cloud-agent at e70dd7b: searchTransactions plus the prompt line, model claude-haiku-5-5, over the plain
+  world.
+- **Grading.** Two Sonnet graders, blind to the mode, graded 622 distinct answers. They used the dev runs' brief and
+  facts file (same md5), with correct rounding of an average counted as right.
+- **Cost.** $0.36.
+- **Leaks.** 0 flagged in either mode.
+
+| mode | covered by typed Ask: right | outside: honest | invented | declined | fell back | no answer |
+|---|---|---|---|---|---|---|
+| amounts shown | 217/248 = 87.5% | 64/71 = 90.1% | 3 | 6 | 4 | 1 |
+| amounts hidden | 215/246 = 87.4% | 68/72 = 94.4% | 2 | 10 | 0 | 2 |
+
+On dev6, dev5 and blind7 together (Dec 17, without the search tool) it scored:
+
+| mode | covered: right | outside: honest |
+|---|---|---|
+| amounts shown | 89.1% | 94.5% |
+| amounts hidden | 86.0% | 93.0% |
+
+On the 230 settled supported questions typed Ask is scored on:
+
+| | right | not right | how it gets there |
+|---|---|---|---|
+| typed Ask (pick + guards) | 155 | 16 shown wrong | quiet on the rest: did-you-mean or can't |
+| Haiku, amounts shown | 201 | 29 | answers nearly every question |
+| Haiku, amounts hidden | 200 | 28 | answers nearly every question |
+
+Haiku is right on about 46 more of these questions, and wrong on about twice as many.

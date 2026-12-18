@@ -1,0 +1,11 @@
+blind8, scored once: 2026-12-18 06:05:58 CST
+Written before any run. Counts and ids only; no rerun after seeing the numbers.
+
+v7            Task 4's binary (8a0018e) over the model folder at f85cc42 (manifest v7: cutoff 0.8, no Apple check),
+              as FEWER.md section 1 measured v7 through the app path.
+pick          8a0018e (Task 4's last commit): v8 + BERT, Apple's layered checks (0.6/0.7) and the gate.
+pick+guards   efcdaa5 (branch head after the final review's fixes): the pick with Guards A, B and C.
+Haiku         Chat with Claude, cloud-agent at e70dd7b, claude-haiku-5-5, amounts hidden and shown,
+              graded by blind Sonnet graders as the dev runs were.
+
+Each binary is built from a git-archive snapshot of its commit (no checkout).
