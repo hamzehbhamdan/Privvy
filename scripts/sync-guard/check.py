@@ -39,7 +39,7 @@ GOALS = {
     "A4": "Anti-goal: an edit silently lost, or demo data reaching real data",
     "A5": "Anti-goal: Nearby connecting to, or accepting data from, any device but the paired one",
     "N2": "Non-goal: syncing with more than one other device, or with other people",
-    "N3": "Non-goal: syncing Ask chat history",
+    "N3": "Design: Ask conversations sync only while that device's switch is on",
     "N4": "Non-goal: a server of our own",
     "S": "Design: settings that stay on each device",
 }
@@ -427,8 +427,6 @@ RULES = [
          pattern=r"\.write\s*\(\s*to\s*:|createFile\s*\(\s*atPath",
          unless=r"privateFile|completeFileProtection|protectionKey",
          message="Files DeviceSync writes carry a file-protection class: the store's [.atomic, .completeFileProtectionUntilFirstUserAuthentication] or .privateFile (encrypted at rest, readable only by this app)."),
-    dict(id="chat-history", goal="N3", scope=ds_src, pattern=r"\b(AskHistory|ChatArchive|AskMessage)\b",
-         message="Ask chat history never syncs."),
     dict(id="device-settings", goal="S", scope=ds_src,
          pattern=r"\"(ask|lock|notify|ollama|widgets|demo|plaid)\.[A-Za-z0-9_.]*\"",
          message="Device-only settings never sync. The shared ones are investments.backfillPrices, "
@@ -460,7 +458,8 @@ REQUIRED_TESTS = [
     ("A4", "demoDataNeverSyncs", "nothing is sent or merged while a demo runs"),
     ("A3", "mergeNeverMovesBankOwnership", "after any merge the iPhone still owns its banks; the Mac never does"),
     ("N2", "pairingKeepsOnlyOneDevice", "pairing a new device replaces the old one; there's never a second peer"),
-    ("N3", "bundleHoldsNoChatHistoryOrDeviceSettings", "the bundle carries no Ask chats and no device-only settings"),
+    ("N3", "bundleHoldsAskChatsOnlyWhileOnAndNoDeviceSettings",
+     "the bundle carries Ask conversations only while that device's switch is on, and no device-only settings"),
     ("A1", "bundleSealRejectsTampering", "a sealed bundle with any byte changed is rejected"),
     ("A1", "bundleSealRefusesRollback", "a sealed bundle older than the newest one seen is refused"),
     ("A5", "nearbyInnerLayerRejectsWrongKey", "the Nearby inner layer rejects a peer that has the wrong key"),

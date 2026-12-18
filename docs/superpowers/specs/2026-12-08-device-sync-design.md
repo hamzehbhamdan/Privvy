@@ -23,7 +23,8 @@ and nothing that goes against Plaid's guidance.
 
 - The Mac linking banks itself. Not built, not planned for this work (see Approaches).
 - Syncing with more than one other device, or with other people.
-- Syncing Ask chat history.
+- Syncing Ask chat history. *Reversed on 2026-12-17: Ask conversations sync while each device's switch is on
+  (`2026-12-17-ask-chat-design.md`). The guard changed on 2026-12-18.*
 - A server of our own.
 
 ## Anti-goals (a failure even if sync "works")
@@ -119,7 +120,8 @@ matches the person set, budgets and their notes, manual assets, statements impor
 **Shared settings:** look up prices for my funds, compare investments to the S&P 500, comparison months.
 
 **Never:** Plaid keys and tokens, Face ID and lock, notifications, Keep chat history and the chats, widgets,
-Ollama, demo state, caches (prices, merchant descriptions; each device rebuilds its own).
+Ollama, demo state, caches (prices, merchant descriptions; each device rebuilds its own). *Since 2026-12-17 Ask
+conversations are the exception: they sync while each device's switch is on; the switch itself stays on each device.*
 
 Derived data (net worth by day, history checks) is recomputed on the receiver after each merge rather than
 trusted from the other device. Categories are not recomputed (above).
@@ -238,8 +240,9 @@ suites go in `MoneyCore/Tests/MoneyCoreTests/DeviceSync/` and are named `DeviceS
   `completeLink` or `exchangePublicToken` called outside the Plaid client, the sync engine and AppModel.
 - A5, only the paired device: plain TCP or UDP, `tls: nil`, fixed hosts or addresses, MultipeerConnectivity.
 - N2, one other device, no other people: CloudKit sharing or the public or shared database.
-- N3 and device-only settings: Ask history in DeviceSync code; `ask.`, `lock.`, `notify.`, `ollama.`,
-  `widgets.`, `demo.` or `plaid.` settings keys in DeviceSync code.
+- Device-only settings: `ask.`, `lock.`, `notify.`, `ollama.`, `widgets.`, `demo.` or `plaid.` settings keys in
+  DeviceSync code. (N3 has no name rule since 2026-12-18; its required test checks that the bundle carries Ask
+  conversations only while that device's switch is on.)
 - N4, no server: `URLSession`, `URLRequest` or web addresses in DeviceSync code.
 
 **Required once DeviceSync is wired into an app** (a DeviceSync file under `Money/` or `MoneyMac/`), so the
@@ -251,7 +254,8 @@ engine can be built test-first in MoneyCore before that:
   `malformedBundleIsRejectedWhole`, `missingOrEmptyBundleRemovesNothing`, `bankRemovedOnlyByRemovalStamp`,
   `editsFromBothDevicesSurvive`, `deletionsStayDeleted`, `mergeConvergesInEitherOrder`,
   `firstSyncKeepsAnUndoCopy`, `demoDataNeverSyncs`, `mergeNeverMovesBankOwnership`,
-  `pairingKeepsOnlyOneDevice`, `bundleHoldsNoChatHistoryOrDeviceSettings`.
+  `pairingKeepsOnlyOneDevice`, `bundleHoldsAskChatsOnlyWhileOnAndNoDeviceSettings` (named
+  `bundleHoldsNoChatHistoryOrDeviceSettings` until 2026-12-18).
 
 Once there are DeviceSync tests, the end-of-turn and commit checks run them (`swift test --filter
 DeviceSync…`) whenever MoneyCore changed since they last passed, and a failure blocks too. If a turn is

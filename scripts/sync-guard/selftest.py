@@ -66,8 +66,6 @@ BAD = [
     (DS, 'log.info("Merged \\(txn.merchantName)")', "log-data"),
     (DS, 'Self.logger.error("Upload failed: \\(error)")', "log-data"),
     (DS, "try data.write(to: url)", "file-protection"),
-    (DS, "let h = AskHistory.load()", "chat-history"),
-    (DS, "let chats = try ChatArchive.read()", "chat-history"),
     (DS, 'let on = defaults.bool(forKey: "ollama.enabled")', "device-settings"),
     (DS, 'let locked = defaults.bool(forKey: "lock.enabled")', "device-settings"),
     (DS_APP, 'let demo = defaults.bool(forKey: "demo.active")', "device-settings"),

@@ -115,7 +115,7 @@ import Testing
         #expect(throws: DeviceSyncError.malformed) { try DeviceSyncCodec.decode(try DeviceSyncCodec.encode(badEdit)) }
     }
 
-    @Test func bundleHoldsNoChatHistoryOrDeviceSettings() {
+    @Test func bundleHoldsAskChatsOnlyWhileOnAndNoDeviceSettings() {
         var s = state()
         for key in ["ask.history", "setting/lock.enabled", "setting/notify.kinds", "setting/ollama.model", "placelist/coffee"] {
             s.stamps.adopt(key, SyncStamp(editedAt: t0, deviceID: "phone-1", valueHash: "h"))
