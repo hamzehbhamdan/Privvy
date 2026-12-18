@@ -63,10 +63,12 @@ final class AskChatStore {
         save()
     }
 
+    /// Leaves a tombstone: the id, the date and `deleted`, nothing the person wrote (not even the title).
     func delete(_ id: UUID, at: Date = Date()) {
         guard let i = data.all.firstIndex(where: { $0.id == id }) else { return }
         data.all[i].deleted = true
         data.all[i].messages = []
+        data.all[i].title = ""
         data.all[i].updated = max(data.all[i].updated, at)
         save()
     }

@@ -58,6 +58,17 @@ import Foundation
         #expect(c.all[0].deleted && c.all[0].messages.isEmpty)
     }
 
+    /// A merged tombstone keeps nothing the person wrote: no messages and no title, even from an older copy that
+    /// still had one.
+    @Test func mergedTombstoneHasNoTitle() {
+        let oldTomb = Self.convo(updated: 5, title: "How much did I spend at Greenleaf", deleted: true)
+        let live = Self.convo(updated: 3, title: "How much did I spend at Greenleaf", messages: [Self.msg(1, at: 1)])
+        var a = AskConversations(all: [live]); a.merge(AskConversations(all: [oldTomb]))
+        var b = AskConversations(all: [oldTomb]); b.merge(AskConversations(all: [live]))
+        #expect(a.all[0].deleted && a.all[0].title.isEmpty && a.all[0].messages.isEmpty)
+        #expect(a == b)
+    }
+
     @Test func mergeIsTheSameEitherWay() {
         let same = Self.msg(1, at: 1, text: "a")
         var same2 = same; same2.text = "b"
@@ -91,7 +102,8 @@ import Foundation
             results.append(acc)
         }
         for r in results { #expect(r == results[0]) }
-        #expect(results[0].all[0].title == "B" && results[0].all[0].deleted && results[0].all[0].messages.isEmpty)
+        #expect(results[0].all[0].title.isEmpty && results[0].all[0].updated == Self.t(6) && results[0].all[0].deleted
+                && results[0].all[0].messages.isEmpty)
     }
 
     @Test func sameMessageDifferentLineMergesEitherWay() {

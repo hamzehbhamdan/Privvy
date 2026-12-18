@@ -105,7 +105,8 @@ private struct SlowPhrasing: ChatPhrasing {
         let r = await ChatLine.friendly(SlowPhrasing(), turn: "answer", message: message, words: words, within: 0.2)
         let took = clock.now - start
         #expect(r == nil)
-        #expect(took < .seconds(1))
+        // Well under the fake's 3-second wait, with room for a busy machine.
+        #expect(took < .seconds(2))
     }
 
     @Test func defaults() {

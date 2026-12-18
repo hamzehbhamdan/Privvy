@@ -30,7 +30,8 @@ public struct AskChatMessage: Codable, Sendable, Identifiable, Equatable {
     }
 }
 
-/// A conversation. A deleted one stays as a tombstone (`deleted`, no messages) so the delete reaches other devices.
+/// A conversation. A deleted one stays as a tombstone (`deleted`, no messages, no title) so the delete reaches other
+/// devices.
 public struct AskConversation: Codable, Sendable, Identifiable, Equatable {
     public var id: UUID
     public var created: Date
@@ -63,12 +64,13 @@ public struct AskConversation: Codable, Sendable, Identifiable, Equatable {
 
     /// Merge two copies of the same conversation: the winner by (deleted, updated, title), a max over a total order,
     /// supplies the own fields and `updated`, so merging is commutative and associative. Messages are the union by
-    /// id, none when the winner is deleted.
+    /// id; none, and no title, when the winner is deleted.
     fileprivate static func merged(_ a: AskConversation, _ b: AskConversation) -> AskConversation {
         var out = beats(b, a) ? b : a
         out.created = min(a.created, b.created)
         if out.deleted {
             out.messages = []
+            out.title = ""
             return out
         }
         var byID: [UUID: AskChatMessage] = [:]
