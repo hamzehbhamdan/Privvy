@@ -11,6 +11,12 @@ import Foundation
         #expect(LearnedWordings.key("Over $5.50 at Joe's.") == "over $5.50 at joe's")
     }
 
+    /// iPhone smart punctuation and a Mac's typing are the same wording.
+    @Test func curlyAndStraightApostrophesAreOneKey() {
+        #expect(LearnedWordings.key("what\u{2019}s my balance") == LearnedWordings.key("what's my balance"))
+        #expect(LearnedWordings.key("joe\u{2018}s coffee") == LearnedWordings.key("joe's coffee"))
+    }
+
     @Test func learnThenFind() throws {
         var w = LearnedWordings()
         let kind = try #require(QuestionKind.named("spendOn"))
@@ -64,5 +70,19 @@ import Foundation
         w.learn("a b", kind: try #require(QuestionKind.named("spendOn")), at: t0)
         let back = try JSONDecoder().decode(LearnedWordings.self, from: JSONEncoder().encode(w))
         #expect(back == w)
+    }
+
+    /// A file written before a field was added still reads: the field takes its default.
+    @Test func decodesWithMissingFields() throws {
+        let none = try JSONDecoder().decode(LearnedWordings.self, from: Data("{}".utf8))
+        #expect(none == LearnedWordings())
+        let json = #"{"entries":{"how much":{"kindID":"spendOn","learned":1000}}}"#
+        let some = try JSONDecoder().decode(LearnedWordings.self, from: Data(json.utf8))
+        #expect(some.entries["how much"]?.kindID == "spendOn" && some.entries["how much"]?.uses == 1)
+        // The encoded shape is unchanged.
+        let back = try JSONDecoder().decode(LearnedWordings.self, from: try JSONEncoder().encode(some))
+        #expect(back == some)
+        let keys = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(some)) as? [String: Any])
+        #expect(Set(keys.keys) == ["entries"])
     }
 }

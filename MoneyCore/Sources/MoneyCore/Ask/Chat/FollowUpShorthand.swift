@@ -73,7 +73,9 @@ extension Questions {
         }
         let m = p.range.start.monthKey
         let words = p.words.lowercased()
-        guard p.range == k.monthRange(m), !["week", "weekend", "day", "yesterday", "today"].contains(where: { words.contains($0) }) else { return nil }
+        // A year so far is the month's own days in January: it isn't a month to step back from.
+        guard p.range == k.monthRange(m),
+              !["week", "weekend", "day", "yesterday", "today", "year", "ytd", "to date"].contains(where: { words.contains($0) }) else { return nil }
         return m
     }
 }

@@ -13,6 +13,7 @@ numbers come from `typed.ask` on the same question in the same run.
 | Gate | Result | Pass |
 | --- | --- | --- |
 | Follow-ups right >= 95% (followups1, 223 later turns) | 53.8% (120/223); yes turns 37.2% (61/164), new turns 100% (59/59) | FAIL |
+| Follow-ups right >= 95%, unseen (followups2, 215 later turns) | 92.6% (199/215); dev set (followups-dev1) 97.8% | FAIL on the unseen set, accepted |
 | Guesses <= 30% of questions on dev6 | 20.4% (94/461 settled); 20.0% (96/480 all labels) | pass |
 | Chat right-of-shown at once >= typed Ask's, same set | dev6: 95.0% vs 95.0% (229/241 both); dev5: 93.9% vs 93.9% (229/244 both) | n/a on fresh state: chat equals typed Ask by construction (nothing above to follow up, so only guesses differ) |
 
@@ -98,5 +99,9 @@ Run once at a75d42c (the lists commits after it don't touch follow-ups): `ask-ev
   asked "Same question...?" first 1.6% (1/62), declined 32.3% (20/62)
 - By group (right): account 88.2% (15/17), bill 100% (16/16), chain 96.7% (29/30), months 70.0% (7/10), new 94.9% (56/59),
   period 95.0% (38/40), place 90.6% (29/32), two details 81.8% (9/11)
+- Path taken by the questions of their own (62), from the result rows: new question 59, fixed reply 2, asked first 1, answered at once on the follow-up path 0.
+  None of them went down the follow-up path to a figure
+- Asked back, of the later turns (215): 83 (38.6%): "Same question...?" checks 66 (30.7%), guesses 17 (7.9%)
+- Gate: right overall >= 95% is missed on the unseen set (92.6%); it was met on the dev set (97.8%). Accepted as the measure; DECISIONS.md carries both numbers
 - Time per chat turn: median 0.02 s, p95 0.04 s
 - Not tuned against: a better number needs a new unseen set.

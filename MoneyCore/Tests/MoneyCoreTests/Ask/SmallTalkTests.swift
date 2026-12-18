@@ -43,4 +43,9 @@ struct SmallTalkTests {
         #expect(SmallTalk.help.offersSuggestions)
         #expect(!SmallTalk.thanks.offersSuggestions)
     }
+
+    /// The chat's voice has no exclamation marks.
+    @Test func repliesHaveNoExclamationMarks() {
+        for talk in SmallTalk.allCases { #expect(!talk.reply.contains("!"), "\(talk)") }
+    }
 }

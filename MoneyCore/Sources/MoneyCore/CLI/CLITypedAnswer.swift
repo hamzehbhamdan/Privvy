@@ -3,12 +3,6 @@
 import Foundation
 
 extension TypedOutcome {
-    /// Typing is off (the person chose Pick a question): where to turn it on. The Mac's choice is under Intelligence,
-    /// named as Finances' own so it isn't taken for System Settings.
-    public static func typingOff(onMac: Bool) -> TypedOutcome {
-        .reply("Typed questions are off. Turn on Type a question in Finances' Settings\(onMac ? " › Intelligence" : "").")
-    }
-
     /// Typing is on, but Apple Intelligence can't read the question: why, with the reason the system gives.
     public static func needsAppleIntelligence(_ reason: String?) -> TypedOutcome {
         .reply("Typed questions need Apple Intelligence." + (reason.map { " " + $0 } ?? ""))

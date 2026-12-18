@@ -15,6 +15,14 @@ public struct LearnedWordings: Codable, Sendable, Equatable {
             self.learned = learned
             self.uses = uses
         }
+
+        /// A file from before a field was added still reads: a missing `uses` is one.
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            kindID = try c.decode(String.self, forKey: .kindID)
+            learned = try c.decode(Date.self, forKey: .learned)
+            uses = try c.decodeIfPresent(Int.self, forKey: .uses) ?? 1
+        }
     }
 
     public var entries: [String: Entry]
@@ -23,10 +31,17 @@ public struct LearnedWordings: Codable, Sendable, Equatable {
         self.entries = entries
     }
 
+    /// A file from before a field was added still reads: no `entries` is none.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        entries = try c.decodeIfPresent([String: Entry].self, forKey: .entries) ?? [:]
+    }
+
     /// Lowercased; punctuation removed except `$`, `'` and a `.` between
-    /// digits; whitespace collapsed and trimmed.
+    /// digits; whitespace collapsed and trimmed. A curly apostrophe (iPhone's smart punctuation) is the straight one.
     public static func key(_ normalized: String) -> String {
-        let chars = Array(normalized.lowercased())
+        let chars = Array(normalized.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
+            .replacingOccurrences(of: "\u{2018}", with: "'"))
         var out = ""
         for (i, c) in chars.enumerated() {
             if c.isLetter || c.isNumber || c == "$" || c == "'" {

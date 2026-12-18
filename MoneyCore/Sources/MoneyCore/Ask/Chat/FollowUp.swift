@@ -69,7 +69,7 @@ extension Questions {
         }
 
         // Build: the blanks of the question above that the words set, put on the reading above.
-        var out = above, copied = Set<String>()
+        var out = above, copied = Set<Detail>()
         for slot in slots {
             guard slot != .soFar, let value = value(of: slot, kind, reading, fallbacks: false) else { continue }
             guard let detail = Self.detail(of: slot, value), Self.shouldCopy(slot, value, said, self, monthPair: monthPair) else { continue }
@@ -77,10 +77,10 @@ extension Questions {
             let paidCard = slot == .paying && named.contains(.account) && !named.contains(.bill)
             guard named.contains(detail) || (detail == .period && named.contains(.months)) || paidCard else { continue }
             out = setting(out, slot, to: value, in: kind)
-            copied.insert(paidCard ? "\(Detail.account)" : "\(detail)")
+            copied.insert(paidCard ? .account : detail)
         }
         // Everything named must have been set.
-        for d in named where !copied.contains("\(d)") && !(d == .months && copied.contains("\(Detail.period)")) { return .newQuestion }
+        for d in named where !copied.contains(d) && !(d == .months && copied.contains(.period)) { return .newQuestion }
         guard !copied.isEmpty else { return .newQuestion }
         return opener == nil || classifierSure || askFirst ? .confirm(out) : .followUp(out)
     }
@@ -156,16 +156,35 @@ extension Questions {
         k.streamsNamed(words).forEach { add($0.merchant) }
         let timed = named.contains(.period) || named.contains(.months) || named.contains(.days)
         let months = Set(QuestionWords.monthNames + QuestionWords.monthShort)
-        return text.split(separator: " ").map(String.init).filter { raw in
+        let tokens = text.split(separator: " ").map(String.init)
+        return tokens.indices.map { ($0, tokens[$0]) }.filter { i, raw in
             let w = raw.hasSuffix("'s") ? String(raw.dropLast(2)) : raw
             if Self.fillerWords.contains(w) || Self.shorthandWords.contains(w) || matched.contains(w) { return false }
             if named.contains(.account), Self.accountWords.contains(w) { return false }
             if named.contains(.bill) || named.contains(.store), Self.thingWords.contains(w) { return false }
             if w.hasPrefix("$") || (named.contains(.amount) && w.allSatisfy { $0.isNumber || ".,k".contains($0) }) { return false }
-            if timed, Self.timeWords.contains(w) || months.contains(w) || w.first?.isNumber == true { return false }
+            if timed, Self.timeWords.contains(w) || months.contains(w) { return false }
+            // A number passes only as a year, a day beside a month name, or a count before a unit of time; any other
+            // ("over 500") is something the question can't use.
+            if timed, w.first?.isNumber == true, Self.timeNumber(tokens, i, months: months) { return false }
             // A word one of the readers knows alone: a category ("restaurants", "food"), a bill ("internet"), an account.
             return k.categoriesNamed(w).isEmpty && k.streamsNamed(w).isEmpty && k.accountsNamed(w).isEmpty
-        }
+        }.map(\.1)
+    }
+
+    /// Whether the digit-led word at `i` is a year ("2025"), a day beside a month name ("march 5", "5th of march") or a
+    /// count before a unit of time ("30 days", "2nd quarter").
+    private static func timeNumber(_ tokens: [String], _ i: Int, months: Set<String>) -> Bool {
+        let w = tokens[i]
+        if w.range(of: #"^(19|20)\d{2}$"#, options: .regularExpression) != nil { return true }
+        guard w.range(of: #"^\d{1,3}(st|nd|rd|th)?$"#, options: .regularExpression) != nil else { return false }
+        let units: Set<String> = ["day", "days", "week", "weeks", "month", "months", "year", "years", "quarter", "quarters"]
+        let before = i > 0 ? tokens[i - 1] : "", after = i + 1 < tokens.count ? tokens[i + 1] : ""
+        if units.contains(after) { return true }
+        guard w.range(of: #"^\d{1,2}(st|nd|rd|th)?$"#, options: .regularExpression) != nil else { return false }
+        if months.contains(before) || months.contains(after) { return true }
+        // "5th of march", "the 5 of march".
+        return after == "of" && i + 2 < tokens.count && months.contains(tokens[i + 2])
     }
 
     // MARK: The details
@@ -193,7 +212,9 @@ extension Questions {
         // A number is money only with a dollar sign, or where the question has a blank for money ("30 days" isn't).
         // A year ("2024") is a year.
         let isYear = !words.contains("$") && words.range(of: #"\b(19|20)\d{2}\b"#, options: .regularExpression) != nil
-        if !isYear, AnswerCheck.amounts(in: words).first != nil, words.contains("$") || kindSlots.contains(.amount) || kindSlots.contains(.paying) {
+        // "over 300": a number after a word that sets a threshold is money, where the question has a blank for it.
+        let threshold = words.range(of: #"\b(over|above|more than|under|below|less than|at least|at most)\s+\$?\d"#, options: .regularExpression) != nil
+        if !isYear, AnswerCheck.amounts(in: words).first != nil || threshold, words.contains("$") || kindSlots.contains(.amount) || kindSlots.contains(.paying) {
             out.insert(.amount)
         }
         return out

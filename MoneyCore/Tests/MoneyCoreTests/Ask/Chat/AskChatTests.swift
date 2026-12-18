@@ -107,9 +107,11 @@ import Foundation
     @Test func freeTextWhileGuessesOpenIsNew() async throws {
         let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.4), KindGuess(id: "spendTotal", confidence: 0.3)])
         let (_, open, _) = await chat.reply(to: Self.words(Self.spend), state: ChatState())
-        let (turn, state, learned) = await chat.reply(to: Self.words("thanks"), state: open)
-        guard case .reply = turn else { Issue.record("not a fixed reply: \(turn)"); return }
-        #expect(state.open == nil && state.pending == nil)
+        // A real question of its own: not a pick, and the guesses for the first words are gone.
+        let balance = "what is the balance of my everyday checking"
+        let (turn, state, learned) = await chat.reply(to: Self.words(balance), state: open)
+        #expect(Self.guessKinds(turn) != nil, "\(turn)")
+        #expect(state.pending == ChatWords(text: balance, normalized: balance))
         #expect(learned == nil)
     }
 
@@ -170,7 +172,7 @@ import Foundation
     }
 
     @Test func noToConfirmAsksAsNew() async throws {
-        // The classifier is sure "last month" is spendTotal when asked as a new question.
+        // The classifier is only 5% sure "last month" is spendTotal when asked as a new question.
         let chat = try await Self.chat([KindGuess(id: "spendTotal", confidence: 0.05)])
         let first = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.95)])
         let above = await Self.stateAbove(first)
@@ -213,7 +215,7 @@ import Foundation
     @Test func smallTalkReplies() async throws {
         let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.95)])
         let (turn, state, _) = await chat.reply(to: Self.words("thanks"), state: ChatState(missesInARow: 1))
-        #expect(turn == .reply(SmallTalk.classify("thanks")?.reply ?? "?"))
+        #expect(turn == .reply(SmallTalk.classify("thanks")?.reply ?? "?", topics: false))
         #expect(state.missesInARow == 1)
     }
 
@@ -228,7 +230,7 @@ import Foundation
         let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.95)])
         let words = "what's my credit score"
         let (turn, _, _) = await chat.reply(to: Self.words(words), state: ChatState())
-        #expect(turn == .reply(OutOfScope.creditScore.reply))
+        #expect(turn == .reply(OutOfScope.creditScore.reply, topics: false))
     }
 
     @Test func specificDeclineGetsNoGuesses() async throws {
@@ -286,6 +288,54 @@ import Foundation
             let (turn, state, learned) = await chat.reply(to: input, state: ChatState())
             #expect(turn == .notMatched(again: false))
             #expect(state.missesInARow == 0 && learned == nil)
+        }
+    }
+
+    // MARK: Final review
+
+    /// Words typed while an answer was above are a change to it or a question of their own, never a wording to learn:
+    /// the same words after another answer would go straight to the first one's question.
+    @Test func guessPickedAfterAnAnswerLearnsNothing() async throws {
+        let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.4), KindGuess(id: "spendTotal", confidence: 0.3)])
+        let q = try await QuestionReadingTests.questions()
+        let kind = try Self.kind("spendOn")
+        let above = ChatState(above: ChatAbove(kind: kind, reading: await q.read(Self.spend, for: kind, fill: nil)))
+        let (first, open, _) = await chat.reply(to: Self.words("greenleaf lately"), state: above)
+        #expect(Self.guessKinds(first) != nil)
+        let (turn, _, learned) = await chat.reply(to: .pick(0), state: open)
+        #expect(Self.answerKind(turn) == "spendOn")
+        #expect(learned == nil)
+    }
+
+    /// An opener-led fragment is a follow-up's words, even with no answer above to change.
+    @Test func guessPickedForAnOpenerLedFragmentLearnsNothing() async throws {
+        let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.4), KindGuess(id: "spendTotal", confidence: 0.3)])
+        let (first, open, _) = await chat.reply(to: Self.words("what about greenleaf lately"), state: ChatState())
+        #expect(Self.guessKinds(first) != nil)
+        let (turn, _, learned) = await chat.reply(to: .pick(0), state: open)
+        #expect(Self.answerKind(turn) == "spendOn")
+        #expect(learned == nil)
+    }
+
+    /// Small talk that offers suggestions (a greeting, "how are you", help) tells the app to show the topics under it.
+    @Test func replyTopicsOnlyWhereTheReplyOffersSuggestions() async throws {
+        let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.95)])
+        for (said, topics) in [("what can you do", true), ("hello", true), ("how are you", true), ("???", true),
+                               ("thanks", false), ("bye", false), ("ok", false), ("what's my credit score", false)] {
+            let (turn, _, _) = await chat.reply(to: Self.words(said), state: ChatState())
+            guard case .reply(let text, let shown) = turn else { Issue.record("\(said): not a fixed reply: \(turn)"); continue }
+            #expect(shown == topics, "\(said)")
+            #expect(!text.isEmpty && turn.message == text)
+        }
+    }
+
+    @Test func noWhileGuessesAreOpenIsSomethingElse() async throws {
+        let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.4), KindGuess(id: "spendTotal", confidence: 0.3)])
+        let (_, open, _) = await chat.reply(to: Self.words(Self.spend), state: ChatState())
+        for said in ["no", "No.", "none", "neither", "nope"] {
+            let (turn, state, learned) = await chat.reply(to: Self.words(said), state: open)
+            #expect(turn == .notMatched(again: false), "\(said): \(turn)")
+            #expect(state.open == nil && state.pending == nil && state.missesInARow == 1 && learned == nil)
         }
     }
 

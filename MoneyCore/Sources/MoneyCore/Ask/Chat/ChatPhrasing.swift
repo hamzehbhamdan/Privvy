@@ -33,23 +33,36 @@ public enum ChatLine {
 
         let linePieces = pieces(in: text)
         let known = Set(pieces(in: message) + pieces(in: typed))
+        let knownLower = Set(known.map { $0.lowercased() })
         let allowedI: Set<String> = ["I", "I'm", "I'll", "I've", "I'd"]
         for (i, piece) in linePieces.enumerated() {
             let lower = piece.lowercased()
             if figureWords.contains(lower) { return "newNameOrFigureWord" }
+            // A date the message and the words don't have, even as the first word. "may" is a month only capitalized.
+            if dateWords.contains(lower), !knownLower.contains(lower), lower != "may" || piece.first?.isUppercase == true {
+                return "newNameOrFigureWord"
+            }
             if i > 0, piece.first?.isUppercase == true, !allowedI.contains(piece), !known.contains(piece) {
                 return "newNameOrFigureWord"
             }
         }
 
-        let lowerLine = linePieces.map { $0.lowercased() }
-        let lowerGiven = pieces(in: message).map { $0.lowercased() } + [""] + pieces(in: typed).map { $0.lowercased() }
+        // "greenleaf's" is the name Greenleaf.
+        let lowerLine = linePieces.map { unpossessive($0.lowercased()) }
+        let lowerGiven = pieces(in: message).map { unpossessive($0.lowercased()) } + [""] + pieces(in: typed).map { unpossessive($0.lowercased()) }
         for name in names {
-            let n = pieces(in: name).map { $0.lowercased() }
+            let n = pieces(in: name).map { unpossessive($0.lowercased()) }
             if !n.isEmpty, contains(lowerLine, n), !contains(lowerGiven, n) { return "newNameOrFigureWord" }
         }
         return nil
     }
+
+    private static func unpossessive(_ w: String) -> String { w.hasSuffix("'s") ? String(w.dropLast(2)) : w }
+
+    /// Months and weekdays: a date the line names must be one code's message or the person's words already name.
+    private static let dateWords: Set<String> = [
+        "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november",
+        "december", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 
     private static let figureWords: Set<String> = [
         "zero", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",

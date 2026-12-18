@@ -14,8 +14,9 @@ public enum ChatTurn: Sendable, Equatable {
     case confirmFollowUp(QuestionKind, Reading, QuestionAnswer, question: String)
     /// Can't answer, for the reason in `lead`; `suggested` are questions that can be asked.
     case cantAnswer(lead: String, suggested: [QuestionKind])
-    /// Small talk or out of scope: the fixed reply.
-    case reply(String)
+    /// Small talk or out of scope: the fixed reply. `topics` is true when it offers suggestions ("Try one of these:"),
+    /// so the topic list is shown under it.
+    case reply(String, topics: Bool)
     /// Nothing matched. `again` is true when the one before didn't match either.
     case notMatched(again: Bool)
 
@@ -31,7 +32,7 @@ public enum ChatTurn: Sendable, Equatable {
         case .guesses: return "Did you mean one of these?"
         case .confirmFollowUp(_, _, _, let question): return question
         case .cantAnswer(let lead, _): return lead
-        case .reply(let text): return text
+        case .reply(let text, _): return text
         case .notMatched(let again):
             return again ? "I still couldn't match that. You can pick a question from the topics below."
                 : "I couldn't match that one. Could you put it another way?"
@@ -53,9 +54,12 @@ public struct ChatAbove: Sendable, Equatable {
 public struct ChatWords: Sendable, Equatable {
     public var text: String
     public var normalized: String
-    public init(text: String, normalized: String) {
+    /// Typed while an answer was above: a change to it or a question of its own, never a wording to learn.
+    public var afterAnswer: Bool
+    public init(text: String, normalized: String, afterAnswer: Bool = false) {
         self.text = text
         self.normalized = normalized
+        self.afterAnswer = afterAnswer
     }
 }
 

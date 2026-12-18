@@ -134,4 +134,19 @@ private struct SlowPhrasing: ChatPhrasing {
         #expect(ChatLine.maxWords == 25)
         #expect(ChatLine.deadline == 2)
     }
+
+    @Test func aDateNotInCodesMessageIsDropped() {
+        // As the first word too, which the capital letter rule lets through.
+        #expect(!ChatLine.keep("Monday looks quiet.", message: message, words: words))
+        #expect(!ChatLine.keep("March was busy.", message: message, words: words))
+        #expect(!ChatLine.keep("Okay, tuesday looks quiet.", message: message, words: words))
+        #expect(ChatLine.keep("You may want a look.", message: message, words: words))
+        let dated = "You spent $12.50 at Joe's Coffee in March."
+        #expect(ChatLine.keep("Okay, March it is.", message: dated, words: words))
+    }
+
+    @Test func aPossessiveOfAKnownNameIsStillThatName() {
+        #expect(!ChatLine.keep("Okay, greenleaf's total is ready.", message: message, words: words, names: ["Greenleaf"]))
+        #expect(ChatLine.keep("Okay, joe's coffee is ready.", message: message, words: words, names: ["Joe's Coffee"]))
+    }
 }

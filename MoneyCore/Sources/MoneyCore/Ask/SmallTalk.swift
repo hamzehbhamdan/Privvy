@@ -39,7 +39,7 @@ public enum SmallTalk: String, CaseIterable, Sendable {
     /// What Ask says back.
     public var reply: String {
         switch self {
-        case .greeting: "Hi! Ask me about your spending, budget, bills, accounts or net worth."
+        case .greeting: "Hi. Ask me about your spending, budget, bills, accounts or net worth."
         case .howAreYou: "Doing well, thanks for asking. What would you like to know about your money?"
         case .thanks: "You're welcome. Anything else you'd like to check?"
         case .acknowledgement: "Okay. I'm here if you want to check anything else."

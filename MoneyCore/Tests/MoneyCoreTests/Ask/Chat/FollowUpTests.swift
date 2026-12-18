@@ -406,4 +406,40 @@ import Foundation
         let (a, _) = try await Self.run("and this whole year", kind: "spendOn", above: Self.spend)
         #expect(Self.reading(a)?.period?.words == "this year", "\(String(describing: Self.reading(a)?.period))")
     }
+
+    // MARK: Final review
+
+    /// In January "this year so far" is the same days as "this month": the month before is not December.
+    @Test func inJanuaryAYearToDateIsNotAMonth() async throws {
+        let base = try await AskWorld.insights()
+        let jan = Insights(ledger: base.ledger, netWorthDays: base.netWorthDays, today: DayKey(2027, 1, 15))
+        let q = Questions(data: AskData(insights: jan))
+        let kind = try #require(QuestionKind.named("spendTotal"))
+        for above in ["how much did I spend this year", "how much did I spend year to date", "how much did I spend ytd"] {
+            let r = await q.read(above, for: kind, fill: nil)
+            let f = await q.followUp("and the one before", after: kind, r, best: nil, floor: Self.floor)
+            #expect(f == .newQuestion, "\(above): \(f)")
+        }
+        // A month still steps back.
+        let month = await q.read("how much did I spend this month", for: kind, fill: nil)
+        let back = await q.followUp("and the month before", after: kind, month, best: nil, floor: Self.floor)
+        #expect(Self.reading(back)?.period?.words.contains("December") == true, "\(back)")
+    }
+
+    /// A number the words carry that the question can't use ("over 500") is not a follow-up with the number dropped.
+    @Test func aLeftOverNumberIsANewQuestion() async throws {
+        let (a, _) = try await Self.run("and over 500 last month", kind: "spendOn", above: Self.spend)
+        #expect(a == .newQuestion, "\(a)")
+        let (b, _) = try await Self.run("and 25 last month", kind: "spendOn", above: Self.spend)
+        #expect(b == .newQuestion, "\(b)")
+        // A year, a day beside a month name and a count before a time unit still pass.
+        let (c, _) = try await Self.run("and in march 2025", kind: "spendOn", above: Self.spend)
+        #expect(Self.reading(c) != nil, "\(c)")
+        let (d, _) = try await Self.run("and the last 30 days", kind: "spendOn", above: Self.spend)
+        #expect(Self.reading(d) != nil, "\(d)")
+        // Where the question has a blank for money, a number after "over" is that money, and the follow-up carries it.
+        let (e, _) = try await Self.run("what about over 300 in October?", kind: "bigPurchases", above: "any purchases over $100 in november")
+        let r = try #require(Self.reading(e), "\(e)")
+        #expect(Self.isFollowUp(e) && r.amount == 30_000 && r.period?.words == "in October")
+    }
 }

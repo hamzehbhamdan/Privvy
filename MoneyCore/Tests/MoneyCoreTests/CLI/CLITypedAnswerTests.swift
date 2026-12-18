@@ -56,18 +56,12 @@ struct CLITypedAnswerTests {
         #expect(list.spoken(qs) == "2 payments are due: Rent $1,850.00 on Dec 10; Netflix $15.49 on Dec 12. That's all.")
     }
 
-    /// On the Mac it names Finances' own Settings, so it isn't taken for System Settings.
-    @Test func typingOffSaysWhereToTurnItOn() async throws {
-        #expect(TypedOutcome.typingOff(onMac: false)
-            == .reply("Typed questions are off. Turn on Type a question in Finances' Settings."))
-        #expect(TypedOutcome.typingOff(onMac: true)
-            == .reply("Typed questions are off. Turn on Type a question in Finances' Settings › Intelligence."))
-        // Said with no questions built: the reply's own words are what `printed` and `spoken` give.
+    /// Said with no questions built: the reply's own words are what `printed` and `spoken` give.
+    @Test func needsAppleIntelligenceHasItsOwnWords() async throws {
         let qs = try await QuestionReadingTests.questions()
-        for off in [TypedOutcome.typingOff(onMac: true), .typingOff(onMac: false), .needsAppleIntelligence(nil)] {
-            let words = try #require(off.words)
-            #expect(off.printed(qs) == words && off.spoken(qs) == words)
-        }
+        let off = TypedOutcome.needsAppleIntelligence(nil)
+        let words = try #require(off.words)
+        #expect(off.printed(qs) == words && off.spoken(qs) == words)
     }
 
     /// Typing is on but Apple Intelligence can't read the question: no telling them to turn on what's on.
@@ -118,7 +112,7 @@ struct CLITypedAnswerTests {
         let notAsked = CLIResponse.notAsked(offWords, question: Self.lastMonth, demo: false)
         #expect(notAsked == CLIResponse(v: CLICodec.version, op: .ask, data: .answer(Self.answer(offWords, by: "help")),
                                         error: nil))
-        #expect(notAsked == CLIResponse.typed(.typingOff(onMac: true), question: Self.lastMonth, in: qs, demo: false))
+        #expect(notAsked == CLIResponse.typed(.reply(offWords), question: Self.lastMonth, in: qs, demo: false))
         let noAI = "Typed questions need Apple Intelligence. The on-device model isn't available right now."
         #expect(CLIResponse.notAsked(noAI, question: Self.lastMonth, demo: true)
             == CLIResponse(v: CLICodec.version, op: .ask, data: .answer(Self.answer(noAI, by: "help", demo: true)), error: nil))
