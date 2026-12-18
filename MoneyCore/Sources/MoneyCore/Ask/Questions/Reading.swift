@@ -143,7 +143,8 @@ public struct AnswerList: Sendable, Equatable {
         let same = zip(rows, chart.points.dropLast()).allSatisfy { row, point in row.label == point.label && row.cents == point.cents }
         guard same else { return false }
         let rest = rows[(chart.points.count - 1)...]
-        if rest.count == 1, let row = rest.first { return row.label == last.label && row.cents == last.cents }
+        // One row left: the chart names it, or calls it "Other" (a ranked chart's 8th point always is).
+        if rest.count == 1, let row = rest.first, row.label == last.label, row.cents == last.cents { return true }
         let cents = rest.map(\.cents)
         return last.label == "Other" && !cents.contains(nil) && cents.reduce(Cents(0)) { $0 + ($1 ?? 0) } == last.cents
     }

@@ -122,6 +122,15 @@ import Foundation
         #expect(!list.repeats(AskChart(title: "", subtitle: "", style: .ranked, points: top + [.init(label: "C", cents: 75)])))
     }
 
+    /// With exactly one row past the chart's top 7, the chart still calls that row "Other" (`AskData.ranked`).
+    @Test func aRankedChartThatCallsTheLastRowOtherRepeatsThem() {
+        let list = AnswerList(lead: "", rows: [AnswerRow(label: "A", cents: 300), AnswerRow(label: "B", cents: 200),
+                                               AnswerRow(label: "C", cents: 50)])
+        let top = [AskChart.Point(label: "A", cents: 300), AskChart.Point(label: "B", cents: 200)]
+        #expect(list.repeats(AskChart(title: "", subtitle: "", style: .ranked, points: top + [.init(label: "Other", cents: 50)])))
+        #expect(!list.repeats(AskChart(title: "", subtitle: "", style: .ranked, points: top + [.init(label: "Other", cents: 49)])))
+    }
+
     @Test func whereMyMoneyWentRepeatsItsChartAndOthersDont() async throws {
         let qs = try await QuestionReadingTests.questions()
         for (words, id, repeats) in [("where did my money go in november", "spendByCategory", true),
