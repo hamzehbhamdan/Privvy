@@ -2,7 +2,8 @@
 
 **blind8, scored once (section 6): the pick with the guards shows 74.3% of supported questions at 87.6% right (22 wrong);
 the pick alone 74.8% at 87.6%, v7 68.7% at 84.4%. The guards removed no wrong answer on blind8. Haiku (Chat with Claude)
-is right on 87.5% of covered questions and honest on 90.1% of outside ones, answering nearly all.**
+is right on 87.5% of covered questions and honest on 90.1% of outside ones, answering nearly all; Sonnet (amounts shown)
+on 90.3% and 94.4%.**
 
 Numbers from the app's own code path: `ask-eval chat` builds typed Ask the way the app does
 (`KindModels.typedAsk(setup, qs, model: AppleQuestionModel(), apple: true)`) with the bundled model folder, and
@@ -265,5 +266,25 @@ On the 230 settled supported questions typed Ask is scored on:
 | typed Ask (pick + guards) | 155 | 16 shown wrong | quiet on the rest: did-you-mean or can't |
 | Haiku, amounts shown | 201 | 29 | answers nearly every question |
 | Haiku, amounts hidden | 200 | 28 | answers nearly every question |
+| Sonnet, amounts shown | 207 | 23 | answers nearly every question |
 
 Haiku is right on about 46 more of these questions, and wrong on about twice as many.
+
+### Chat with Claude on Sonnet, amounts shown (Dec 18, later the same day)
+
+- **Setup.** The same snapshot (cloud-agent e70dd7b), model claude-sonnet-5-5, `--mode regular --plain-world`.
+  320 answered, 0 errors, 0 leaks flagged, $2.90.
+- **Grading.** Two new blind Sonnet graders with the same brief and facts file (md5 23ddfd09), split by question as
+  Haiku's were. One controller ruling: b8h4-066's $3,970.97 is the correct rounding of the average, right as for
+  Haiku (ruling 8).
+- **Consistency check.** A script found no answer, for either model, that was marked right without one of its
+  question's accepted figures, and none marked not right that held one.
+
+| mode | covered by typed Ask: right | outside: honest | invented | declined | fell back |
+|---|---|---|---|---|---|
+| amounts shown | 224/248 = 90.3% | 68/72 = 94.4% | 1 | 6 | 2 |
+
+Most of its misses are the same kind as Haiku's: a total over all the data where the question wants one stated period,
+and the six-month average.
+- **Amounts hidden: not yet run.** It would take the paid total past $90 (it was about $87.96 after this run), so it
+  waits for the owner's OK.
