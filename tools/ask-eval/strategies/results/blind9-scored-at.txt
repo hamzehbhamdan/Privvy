@@ -1,0 +1,9 @@
+blind9, to be scored once. Written before any run. Counts and ids only; no rerun after seeing the numbers.
+
+before   main at d7f469c9: Ask as it was before the period change.
+after    526a5a97: Ask reads time periods as people say them.
+
+Each ask-eval is built from a git-archive snapshot of its commit (no checkout), run with `ask-eval chat` over its own
+model folder (the two are byte-identical). Scored as on blind8, by typed_summary.py and the chat path's shown/right.
+Then every shown answer the strict grade marks wrong, from both versions, is regraded into five tiers by three blind
+Sonnet graders who don't know which version wrote it (rubric as for the blind8 regrade; ties go to the worse tier).
