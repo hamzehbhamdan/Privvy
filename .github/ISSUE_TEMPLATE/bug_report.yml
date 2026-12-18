@@ -1,0 +1,60 @@
+name: Bug report
+description: Something in Finances doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this. **Please leave out real account numbers, balances, transactions and bank names.**
+        Made-up numbers are fine, and the demo (Settings › Start demo) is the best place to show a problem.
+        Security problems go to the Security tab instead, never here.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen
+      description: The steps, from opening the app.
+      placeholder: |
+        1. Open Spending
+        2. Tap …
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Where
+      multiple: true
+      options:
+        - iPhone app
+        - Mac app
+        - Widgets
+        - finances command line
+        - Sync between iPhone and Mac
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: OS version and build
+      description: For example "iOS 27.0, main at abc1234".
+    validations:
+      required: true
+  - type: dropdown
+    id: data
+    attributes:
+      label: Data
+      options:
+        - The demo
+        - Banks linked through Plaid
+        - Imported statements only
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Screenshots or logs help. Check them for personal details first.
