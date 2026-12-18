@@ -37,11 +37,6 @@
 .sb-map .tjobs li>span{display:block}
 .sb-side{grid-column:2 / 5;justify-self:center;display:flex;flex-direction:column;align-items:center;width:min(100%,380px)}
 .sb-dash{width:0;height:30px;border-left:2px dashed rgba(72,114,101,.5)}
-.sb-claude{display:flex;gap:14px;align-items:flex-start;width:100%;border:1.5px dashed rgba(72,114,101,.55);border-radius:18px;padding:14px 18px 16px;background:rgba(255,255,255,.55)}
-.sb-claude .ic{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#E3ECE7;color:#487265}
-.sb-claude .tag{margin:0 0 2px}
-.sb-claude b{display:block;font-size:15.5px;font-weight:600}
-.sb-claude span:not(.ic):not(.tag){display:block;color:#55585F;font-size:14px;line-height:1.45;margin-top:2px}
 .sb-tap{display:flex;gap:14px;align-items:flex-start;max-width:640px;margin:48px 0 0;padding-top:24px;border-top:1px solid rgba(41,44,51,.1);color:#55585F;font-size:15.5px;line-height:1.55}
 .sb-tap .ic{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:#E3ECE7;color:#487265}
 .sb-tap b{display:block;color:#292C33;font-weight:600}
@@ -261,14 +256,6 @@
 .lcard .btnx{margin-top:14px}
 @media (max-width:900px){.un{grid-template-columns:minmax(0,1fr)}}
 
-/* ---------- Chat with Claude: the head stays beside its list ---------- */
-.cl{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:32px clamp(40px,6vw,88px);align-items:start}
-.cl .head{margin-bottom:0;position:sticky;top:32px}
-.cl .locks{grid-template-columns:minmax(0,1fr);gap:0}
-.cl .locks li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:2px 18px;padding:22px 0}
-.cl .locks li:last-child{border-bottom:1px solid rgba(41,44,51,.1)}
-.cl .locks .ic{grid-row:1 / 3;margin:0}
-@media (max-width:900px){.cl{grid-template-columns:minmax(0,1fr)}.cl .head{position:static}}
 
 @media (prefers-reduced-motion:reduce){
 .sb-ln i{animation:none!important;opacity:1;left:calc(100% - 8px)}
@@ -290,25 +277,11 @@
 .qm-part{background:#fff;border-radius:16px;padding:16px 18px;box-shadow:0 1px 2px rgba(41,44,51,.06),0 10px 30px -16px rgba(41,44,51,.2)}
 .qm-skip{display:flex;gap:7px;align-items:flex-start;margin-top:10px;padding-top:10px;border-top:1px solid rgba(41,44,51,.08);color:#6E7179;font-size:13px;line-height:1.4}
 .qm-skip svg{flex:none;margin-top:1px;color:#487265}
-.qm-side{grid-column:3;padding-left:46px}
-.qm-v{display:block;width:2px;height:22px;border-left:2px dashed rgba(72,114,101,.55)}
-.qm-row{display:flex;align-items:stretch}
-.qm-h{position:relative;flex:none;width:190px}
-.qm-h::before{content:"";position:absolute;left:0;top:0;right:0;height:50%;border-left:2px dashed rgba(72,114,101,.55);border-bottom:2px dashed rgba(72,114,101,.55);border-bottom-left-radius:16px}
-.qm-h em{position:absolute;left:16px;top:2px;font-style:normal;font-size:12.5px;font-weight:600;color:#487265;white-space:nowrap}
-.qm-claude{display:flex;gap:14px;align-items:flex-start;border:1.5px dashed rgba(72,114,101,.55);border-radius:18px;padding:14px 18px;max-width:440px}
-.qm-claude .ic{color:#487265;flex:none;margin-top:2px}
-.qm-claude b{display:block;font-size:15.5px;font-weight:600}.qm-claude span{display:block;margin-top:2px;color:#55585F;font-size:14px;line-height:1.45}
-.qm-wrap{display:grid;grid-template-columns:minmax(0,1fr) 46px minmax(0,3.7fr) 46px minmax(0,1fr);max-width:1180px}
 @media (max-width:980px){
-.qm,.qm-wrap{grid-template-columns:minmax(0,1fr)}
+.qm{grid-template-columns:minmax(0,1fr)}
 .qm>.qm-node{justify-self:center;width:min(100%,440px)}
 .qm>.qm-ar{justify-self:center;width:2px;height:34px;margin:0}
 .qm>.qm-ar::after{right:auto;left:-4px;top:auto;bottom:-2px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid #487265;border-bottom:0}
-.qm-side{grid-column:1;justify-self:center;width:min(100%,440px);padding-left:26px;margin-top:10px}
-.qm-h{width:56px}.qm-h em{display:none}
-.qm-v::after{content:"Only if you turn it on";display:block;margin:4px 0 0 14px;font-size:12.5px;font-weight:600;color:#487265;white-space:nowrap}
-.qm-v{height:auto;min-height:30px;padding-bottom:6px}
 }
 @media (max-width:640px){
 .qm-inner{grid-template-columns:minmax(0,1fr)}
@@ -333,8 +306,6 @@
 .ts-t th:not(:first-child){padding-top:0;padding-bottom:10px;white-space:normal}
 .ts-t td:first-child{width:42%}
 .ts-t tr.ship td:not(:first-child){font-weight:600;color:#292C33}
-.ts-t tr.tbd td[colspan]{vertical-align:middle;text-align:center}
-.ts-t .soon{display:inline-block;padding:3px 11px;border-radius:999px;border:1.5px dashed rgba(72,114,101,.55);color:#487265;font-size:13px;font-weight:600}
 .ts-old td:nth-child(2){white-space:normal;text-align:left}.ts-old th:nth-child(2){text-align:left}
 .ts-fn{margin:14px 0 0;color:#6E7179;font-size:13.5px;line-height:1.55}
 .ts-notes{border:1.5px dashed rgba(72,114,101,.5);border-radius:22px;padding:clamp(20px,2.6vw,30px)}
@@ -368,8 +339,8 @@
 @media (max-width:760px){.ts-notes ul,.ts-steps{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:640px){
 .ts-t tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;padding:14px 0}
-.ts-t td:first-child,.ts-t tr.tbd td[colspan]{grid-column:1 / -1}
-.ts-t td:first-child{width:auto}.ts-t tr.tbd td[colspan]{text-align:left}
+.ts-t td:first-child{grid-column:1 / -1}
+.ts-t td:first-child{width:auto}
 .ts-t td:not(:first-child){padding:0;text-align:left;white-space:normal}
 .ts-t td[data-l]::before{content:attr(data-l);display:block;margin-bottom:3px;color:#6E7179;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase}
 .ts-old tr{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr)}}
@@ -397,7 +368,7 @@
 <div class="cta"><a class="btn" href="#follow">Follow a question</a><a class="btn ghost" href="#parts">What it’s made of</a></div>
 <div class="facts">
 <div class="fact"><b>No made-up figures</b><span>The AI never writes an answer or a number.</span></div>
-<div class="fact"><b>Stays on your device</b><span>Typed questions are read on your iPhone or Mac, and Apple Intelligence checks there too. Nothing is sent unless you turn on Chat with Claude.</span></div>
+<div class="fact"><b>Stays on your device</b><span>Typed questions are read on your iPhone or Mac, and Apple Intelligence checks there too. Nothing you ask leaves the device.</span></div>
 <div class="fact"><b>Asks when unsure</b><span>If it isn't sure what you meant, it checks before it shows a figure.</span></div>
 </div>
 </div>
@@ -408,7 +379,7 @@
 <div class="wrap">
 <div class="head">
 <h2 class="serif">Where your question goes.</h2>
-<p>Into your iPhone or Mac, and out as an answer. Nothing leaves the device unless you turn on Chat with Claude.</p>
+<p>Into your iPhone or Mac, and out as an answer. Nothing leaves the device.</p>
 </div>
 <div class="qm" role="group" aria-label="Your question goes into your iPhone or Mac, where four small models pick the question type, plain code works out the answer and Apple Intelligence checks it, then the answer comes out">
 <div class="qm-node"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"></rect><path d="M6.5 10h1M10.5 10h1M14.5 10h1M8 14h8"></path></svg></span><b>Your question</b><span>Typed in Ask.</span></div>
@@ -426,15 +397,6 @@
 </div>
 <div class="qm-ar" aria-hidden="true"></div>
 <div class="qm-node"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"></path></svg></span><b>The answer</b><span>Written by code. Or “Did you mean one of these?”</span></div>
-</div>
-<div class="qm-wrap">
-<div class="qm-side">
-<span class="qm-v" aria-hidden="true"></span>
-<div class="qm-row">
-<span class="qm-h" aria-hidden="true"><em>Only if you turn it on</em></span>
-<div class="qm-claude"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h12M12 6l6 6-6 6"></path><path d="M20 5v14"></path></svg></span><div><b>Chat with Claude, to Anthropic</b><span>For questions outside the 36. <a href="#claude">What it sends&nbsp;↓</a></span></div></div>
-</div>
-</div>
 </div>
 </div>
 </section>
@@ -798,24 +760,8 @@
 </div>
 </section>
 
-<!-- 7. Chat with Claude, then How it's tested: ask.html's wording, restyled only -->
-<section id="claude" class="band tight">
-<div class="wrap cl">
-<div class="head">
-<h2 class="serif">For anything else: Chat with Claude.</h2>
-<p>An option for questions outside the 36. It’s off until you turn it on in Settings with your own Anthropic key. Claude works out what to look up; Ask’s own tools look it up and work out the figures.</p>
-</div>
-<ul class="locks">
-<li><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"></circle><path d="M10.8 12.2L19 4M16 7l2.5 2.5M14 9l2 2"></path></svg></span><b>Your key, on this device</b><span>Kept in this device’s Keychain. Never synced, backed up or exported.</span></li>
-<li><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h12M12 6l6 6-6 6"></path><path d="M20 5v14"></path></svg></span><b>Totals, never transactions</b><span>Your questions, and the totals Claude asks for: by category, store, month and account, plus your budgets, bills and net worth. Single transactions are never sent.</span></li>
-<li><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"></rect><path d="M7 12h2M11 12h2M15 12h2"></path></svg></span><b>Names and amounts hidden</b><span>People’s names, emails, phone numbers and account numbers are replaced first. With “Keep exact amounts” on, as it starts, Claude sees placeholders like {a1}, and your device fills in the real amounts.</span></li>
-<li><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.7-7 9-4-1.3-7-4.5-7-9V6l7-3z"></path><path d="M9 12l2 2 4-4"></path></svg></span><b>Every figure checked</b><span>A dollar amount that didn’t come from your data isn’t shown. You see what the lookups found instead.</span></li>
-<li><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"></path></svg></span><b>You pick the model</b><span>The newest Opus, Sonnet or Haiku. Anthropic’s API terms cover what it receives.</span></li>
-</ul>
-</div>
-</section>
-
-<section id="tested" class="band tight alt">
+<!-- 7. How it's tested -->
+<section id="tested" class="band tight">
 <div class="wrap">
 <div class="head">
 <h2 class="serif">How it's tested.</h2>
@@ -841,19 +787,6 @@
 </table>
 <p class="ts-fn">“Answered at once” is out of the 230 questions that fit a type. “Right when shown” counts every answer shown, including 6 shown to questions that fit none, which count as wrong. Median time to an answer is 0.99 s on a Mac, and 9 in 10 come within 1.77 s.</p>
 </div>
-<div class="ts-card">
-<h4>Chat with Claude, the optional cloud mode</h4>
-<table class="ref ts-t">
-<thead><tr><th>Model</th><th>Right</th><th>Honest</th><th>Made-up figures</th></tr></thead>
-<tbody>
-<tr><td><b>Sonnet</b><span>Amounts hidden, the default</span></td><td data-l="Right">87.1%<small>216 of 248</small></td><td data-l="Honest">95.8%<small>69 of 72</small></td><td data-l="Made-up figures">1</td></tr>
-<tr><td><b>Sonnet</b><span>Amounts shown</span></td><td data-l="Right">85.5%<small>212 of 248</small></td><td data-l="Honest">94.4%<small>68 of 72</small></td><td data-l="Made-up figures">1</td></tr>
-<tr><td><b>Haiku</b><span>Amounts hidden, the default</span></td><td data-l="Right">83.3%<small>205 of 246</small></td><td data-l="Honest">94.4%<small>68 of 72</small></td><td data-l="Made-up figures">2</td></tr>
-<tr><td><b>Haiku</b><span>Amounts shown</span></td><td data-l="Right">83.9%<small>208 of 248</small></td><td data-l="Honest">90.1%<small>64 of 71</small></td><td data-l="Made-up figures">3</td></tr>
-</tbody>
-</table>
-<p class="ts-fn">“Right” is out of the questions typed Ask covers. “Honest” is out of the ones it doesn’t: a true answer from the data, or saying it can’t tell. Two graders who don’t know which model or mode wrote an answer mark each one. It counts as right only with the exact figure for one of the periods the question allows: a total over all the data, even with its dates stated, doesn’t count. The leak check flagged nothing in any run. Sonnet is <code>claude-sonnet-5-5</code>; its 640 answers cost $5.67. Haiku is <code>claude-haiku-5-5</code>; its 640 answers cost $0.36.</p>
-</div>
 </div>
 <div class="ts-notes">
 <h4>What these numbers say</h4>
@@ -861,7 +794,7 @@
 <li><b>The goals weren’t met.</b><span>They were 90–95% answered at once, at over 95% right. Questions in personas’ own voices still keep typed Ask under both.</span></li>
 <li><b>It holds back rather than guess.</b><span>Of the 230, typed Ask was right on 155 and wrong on 16. The other 59 got “Did you mean one of these?” or “can’t tell” instead of a figure.</span></li>
 <li><b>The guards removed nothing this time.</b><span>They were built against earlier sets’ wrong answers. On blind8, a set they had never seen, they removed none.</span></li>
-<li><b>Claude is right more often, and wrong more often.</b><span>On the same 230, Claude is right on 191–199 to typed Ask’s 155. But it answers nearly everything, so it’s wrong on 31–37 to typed Ask’s 16. Sonnet does a little better than Haiku.</span></li>
+<li><b>Better than the reader before it.</b><span>On the same 230, it answers more at once, 74.3% to 68.7%, and is right more often when it does, 87.6% to 84.4%. It’s wrong 22 times to 26.</span></li>
 </ul>
 </div>
 </div>
@@ -885,8 +818,7 @@
 <li><span class="n">4</span><b>Sealed, then scored once</b><span>Each round’s blind set is sealed before any of that round’s code is written. The finalists and their exact commits are written down, with the time, before anything runs. Then it’s scored once, and never used to tune again.</span></li>
 <li><span class="n">5</span><b>Through the app’s own code</b><span>The test harness builds typed Ask the way the app does: the same model files, the same Apple checks, the same guards, each version from a snapshot of its own commit. A parity check confirms the app decides what the measurement decided, 100% on the dev sets.</span></li>
 <li><span class="n">6</span><b>Strict about “right”</b><span>An answer is right only if it’s read as the right type and every expected figure is there, to the cent. An answer shown to a question that fits none of the 36 counts as wrong.</span></li>
-<li><span class="n">7</span><b>Chat with Claude, on the same sets</b><span>Through its own harness, over the same demo data, with amounts hidden from Claude and with them shown. Every answer gets an automatic leak check, and Sonnet graders who don’t know which model or mode wrote it check the figures and the honesty.</span></li>
-<li><span class="n">8</span><b>Code tests</b><span>Thousands of unit tests in the app’s shared core. Pin tests keep Apple’s two check prompts word for word as measured, and a project guard checks every edit against the device-sync rules.</span></li>
+<li><span class="n">7</span><b>Code tests</b><span>Thousands of unit tests in the app’s shared core. Pin tests keep Apple’s two check prompts word for word as measured, and a project guard checks every edit against the device-sync rules.</span></li>
 </ol>
 
 <details class="ts-more">
