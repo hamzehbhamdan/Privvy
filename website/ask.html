@@ -290,7 +290,7 @@
 .qm-dev{padding:30px 14px 14px}
 }
 
-/* How it's tested: the latest set first, then the process, then earlier sets */
+/* How it's tested: the latest set first, then the process */
 .ts-latest{display:grid;gap:24px}
 .ts-top{max-width:760px}
 .ts-top h3,.ts-sub h3{margin:8px 0 0;font-size:clamp(26px,2.8vw,34px);font-weight:400;line-height:1.1;letter-spacing:-.01em}
@@ -306,7 +306,7 @@
 .ts-t th:not(:first-child){padding-top:0;padding-bottom:10px;white-space:normal}
 .ts-t td:first-child{width:42%}
 .ts-t tr.ship td:not(:first-child){font-weight:600;color:#292C33}
-.ts-old td:nth-child(2){white-space:normal;text-align:left}.ts-old th:nth-child(2){text-align:left}
+.ts-t tr.grp td{width:auto;padding:22px 0 8px;text-align:left;white-space:normal;color:#487265;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
 .ts-fn{margin:14px 0 0;color:#6E7179;font-size:13.5px;line-height:1.55}
 .ts-notes{border:1.5px dashed rgba(72,114,101,.5);border-radius:22px;padding:clamp(20px,2.6vw,30px)}
 .ts-notes h4{margin:0;font-size:19px;font-weight:600}
@@ -326,12 +326,6 @@
 .ts-steps .n{grid-row:1 / 3;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#E3ECE7;color:#487265;font-size:15px;font-weight:600}
 .ts-steps b{font-size:17px;font-weight:600}
 .ts-steps li>span:last-child{color:#55585F;font-size:15px;line-height:1.55}
-.ts-more{margin-top:48px;max-width:1180px}
-.ts-more summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:#487265;font-size:16px;font-weight:600;cursor:pointer;list-style:none}
-.ts-more summary::-webkit-details-marker{display:none}
-.ts-more summary svg{transition:transform .2s}.ts-more[open] summary svg{transform:rotate(180deg)}
-.ts-more summary:focus-visible{outline:2px solid #487265;outline-offset:3px;border-radius:6px}
-.ts-more .ts-card{margin-top:12px}
 @media (max-width:1100px){
 .ts-life{grid-template-columns:minmax(0,1fr);row-gap:30px;max-width:420px}
 .ts-life li:not(:last-child)::before{top:100%;left:calc(50% - 1px);width:2px;height:20px;margin:4px 0 0}
@@ -343,7 +337,6 @@
 .ts-t td:first-child{width:auto}
 .ts-t td:not(:first-child){padding:0;text-align:left;white-space:normal}
 .ts-t td[data-l]::before{content:attr(data-l);display:block;margin-bottom:3px;color:#6E7179;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase}
-.ts-old tr{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -772,29 +765,32 @@
 <div class="ts-top">
 <span class="tag">Latest</span>
 <h3 class="serif">blind8, scored once on Dec 18, 2026.</h3>
-<p>320 questions in the voices of four new personas, sealed before this round’s work began. 301 have settled labels, and 230 of those fit one of the 36 types.</p>
+<p>320 questions in the voices of four new personas, sealed before this round’s work began. 301 have settled labels: 230 fit one of the 36 types, and 71 fit none.</p>
 </div>
 <div class="ts-cards">
 <div class="ts-card">
-<h4>Typed Ask, on your device</h4>
+<h4>On your device, beside two cloud models</h4>
 <table class="ref ts-t">
-<thead><tr><th>Version</th><th>Answered at once</th><th>Right when shown</th><th>Wrong shown</th></tr></thead>
+<thead><tr><th>Model</th><th>Answered correctly</th><th>Answered wrong</th><th>Median time</th></tr></thead>
 <tbody>
-<tr class="ship"><td><b>What ships</b><span>Four models, Apple’s checks, the gate and three guards</span></td><td data-l="Answered at once">74.3%<small>171 of 230</small></td><td data-l="Right when shown">87.6%<small>155 of 177</small></td><td data-l="Wrong shown">22</td></tr>
-<tr><td><b>Without the guards</b><span>The same, minus the three guards</span></td><td data-l="Answered at once">74.8%</td><td data-l="Right when shown">87.6%</td><td data-l="Wrong shown">22</td></tr>
-<tr><td><b>The previous reader</b><span>Three models, no Apple check</span></td><td data-l="Answered at once">68.7%</td><td data-l="Right when shown">84.4%</td><td data-l="Wrong shown">26</td></tr>
+<tr class="ship"><td><b>Ask, on your device</b><span>Four small models, Apple’s checks, the gate and three guards</span></td><td data-l="Answered correctly">78.7%<small>237 of 301</small></td><td data-l="Answered wrong">7.3%<small>22 of 301</small></td><td data-l="Median time">0.99 s</td></tr>
+<tr class="grp"><td colspan="4">For comparison only: cloud models, on the same questions</td></tr>
+<tr><td><b>Claude Sonnet</b><span>Amounts hidden</span></td><td data-l="Answered correctly">88.7%<small>267 of 301</small></td><td data-l="Answered wrong">11.3%<small>34 of 301</small></td><td data-l="Median time">2.45 s</td></tr>
+<tr><td><b>Claude Sonnet</b><span>Amounts shown</span></td><td data-l="Answered correctly">87.4%<small>263 of 301</small></td><td data-l="Answered wrong">12.6%<small>38 of 301</small></td><td data-l="Median time">3.01 s</td></tr>
+<tr><td><b>Claude Haiku</b><span>Amounts hidden</span></td><td data-l="Answered correctly">85.7%<small>258 of 301</small></td><td data-l="Answered wrong">13.3%<small>40 of 301</small></td><td data-l="Median time">2.90 s</td></tr>
+<tr><td><b>Claude Haiku</b><span>Amounts shown</span></td><td data-l="Answered correctly">85.0%<small>256 of 301</small></td><td data-l="Answered wrong">14.3%<small>43 of 301</small></td><td data-l="Median time">2.69 s</td></tr>
 </tbody>
 </table>
-<p class="ts-fn">“Answered at once” is out of the 230 questions that fit a type. “Right when shown” counts every answer shown, including 6 shown to questions that fit none, which count as wrong. Median time to an answer is 0.99 s on a Mac, and 9 in 10 come within 1.77 s.</p>
+<p class="ts-fn">Out of all 301. “Answered correctly” means a right answer to a question that fits a type, at once or with the right one among its top 3 suggestions, or saying it can’t to a question that fits none. “Answered wrong” means a wrong answer shown. The cloud models never offer a top 3, so theirs are right at once. Times are to the first reply, on a Mac: on your device with Apple Intelligence on and other work running, and the cloud models over the internet. They’re Anthropic’s <code>claude-sonnet-5-5</code> and <code>claude-haiku-5-5</code>, tested only to compare: Ask doesn’t use them, and nothing you ask leaves your device. “Amounts hidden” means the model saw placeholders instead of real amounts.</p>
 </div>
 </div>
 <div class="ts-notes">
 <h4>What these numbers say</h4>
 <ul>
-<li><b>The goals weren’t met.</b><span>They were 90–95% answered at once, at over 95% right. Questions in personas’ own voices still keep typed Ask under both.</span></li>
-<li><b>It holds back rather than guess.</b><span>Of the 230, typed Ask was right on 155 and wrong on 16. The other 59 got “Did you mean one of these?” or “can’t tell” instead of a figure.</span></li>
+<li><b>It isn’t where it should be yet.</b><span>The goals are to answer 90–95% of the questions that fit a type at once, and be right on over 95% of what it shows. Questions in personas’ own voices still keep it under both.</span></li>
+<li><b>It holds back rather than guess.</b><span>It answered wrong on 7.3%, less often than either cloud model. The other 14.0% got neither: it said it can’t when it could have answered, or offered a top 3 with no right answer in it.</span></li>
 <li><b>The guards removed nothing this time.</b><span>They were built against earlier sets’ wrong answers. On blind8, a set they had never seen, they removed none.</span></li>
-<li><b>Better than the reader before it.</b><span>On the same 230, it answers more at once, 74.3% to 68.7%, and is right more often when it does, 87.6% to 84.4%. It’s wrong 22 times to 26.</span></li>
+<li><b>The cloud models get more right.</b><span>They’re correct on 85.0–88.7%, to 78.7% on your device. But they answer nearly everything, so they’re wrong more often too. They take a median 2.45–3.01 s to its 0.99 s, and every question would have to leave your device.</span></li>
 </ul>
 </div>
 </div>
@@ -820,24 +816,6 @@
 <li><span class="n">6</span><b>Strict about “right”</b><span>An answer is right only if it’s read as the right type and every expected figure is there, to the cent. An answer shown to a question that fits none of the 36 counts as wrong.</span></li>
 <li><span class="n">7</span><b>Code tests</b><span>Thousands of unit tests in the app’s shared core. Pin tests keep Apple’s two check prompts word for word as measured, and a project guard checks every edit against the device-sync rules.</span></li>
 </ol>
-
-<details class="ts-more">
-<summary>Earlier blind sets, each scored once<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></summary>
-<div class="ts-card">
-<table class="ref ts-t ts-old">
-<thead><tr><th>Set</th><th>Typed Ask then</th><th>Answered at once</th><th>Right when shown</th></tr></thead>
-<tbody>
-<tr><td><b>guided3</b><span>Dec 16</span></td><td data-l="Typed Ask then">Two models, cutoff 0.75</td><td data-l="Answered at once">69.0%<small>of all questions</small></td><td data-l="Right when shown">97.4%</td></tr>
-<tr><td><b>guided4 / heldout4</b><span>Dec 16</span></td><td data-l="Typed Ask then">Three models</td><td data-l="Answered at once">84.1% / 64.6%</td><td data-l="Right when shown">95.8% / 82.7%</td></tr>
-<tr><td><b>blind5</b><span>Dec 16</span></td><td data-l="Typed Ask then">A newer reader, cutoff 0.80</td><td data-l="Answered at once">85.9%</td><td data-l="Right when shown">91.8%</td></tr>
-<tr><td><b>blind6</b><span>Dec 16</span></td><td data-l="Typed Ask then">+ Apple’s checks and the gate</td><td data-l="Answered at once">76.0%</td><td data-l="Right when shown">94.0%</td></tr>
-<tr><td><b>blind7</b><span>Dec 17</span></td><td data-l="Typed Ask then">+ the BERT model</td><td data-l="Answered at once">65.0%</td><td data-l="Right when shown">90.6%</td></tr>
-<tr><td><b>blind8</b><span>Dec 18</span></td><td data-l="Typed Ask then">+ three guards</td><td data-l="Answered at once">74.3%</td><td data-l="Right when shown">87.6%</td></tr>
-</tbody>
-</table>
-<p class="ts-fn">“Answered at once” is out of the questions that fit a type, except for guided3. The pattern: plainer writing scores higher, and persona voices are the hard part.</p>
-</div>
-</details>
 </div>
 </section>
 
