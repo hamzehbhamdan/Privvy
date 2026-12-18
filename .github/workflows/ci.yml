@@ -37,8 +37,10 @@ jobs:
       - name: Sync guard scan
         run: python3 scripts/sync-guard/check.py scan --strict --no-tests
 
+      # One test at a time, as BUILDING.md says: the loopback and timing tests (the command line's socket, Nearby,
+      # Ask's phrasing deadline) miss their deadlines on a runner busy with the rest.
       - name: MoneyCore tests
-        run: swift test --package-path MoneyCore
+        run: swift test --package-path MoneyCore --no-parallel
 
   build:
     name: Build the ${{ matrix.name }}
