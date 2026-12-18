@@ -115,8 +115,9 @@ enum ChatEval {
             line.seconds = (clock.now - t0).seconds
             line.turn = name(turn)
             switch turn {
-            case .answer(let k, let r, let a, _):
+            case .answer(let k, let r, let a, let asks):
                 line.kinds = [k.id]
+                line.asksHowDidIDo = asks
                 line.shown = true
                 line.right = grade(q, figures, kind: k, reading: r, answer: a)
             case .askBack(let k, let back):
