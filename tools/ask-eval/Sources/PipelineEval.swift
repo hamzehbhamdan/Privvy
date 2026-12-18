@@ -98,6 +98,9 @@ enum PipelineEval {
         func checkPlain(_ question: String, shows: String) async -> String {
             await cached("q\u{1}" + question + "\u{1}" + shows) { await inner.checkPlain(question, shows: shows) } ?? "no"
         }
+        /// The two Apple checks aren't used by this wrapper's runs; the strategies round asks them through StrategyApple.
+        func answerCheck(_ question: String, answer: String) async -> String { "failed" }
+        func restatementCheck(_ question: String, restated: String) async -> String { "failed" }
     }
 
     static func result(_ o: TypedOutcome) -> Result {
@@ -150,5 +153,7 @@ enum PipelineEval {
         func pick(_ question: String, about: String, from options: [String]) async -> String? { nil }
         func check(_ question: String, shows: String) async -> String { "no" }
         func checkPlain(_ question: String, shows: String) async -> String { "no" }
+        func answerCheck(_ question: String, answer: String) async -> String { "failed" }
+        func restatementCheck(_ question: String, restated: String) async -> String { "failed" }
     }
 }

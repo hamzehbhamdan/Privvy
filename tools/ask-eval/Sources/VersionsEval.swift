@@ -88,6 +88,9 @@ enum VersionsEval {
             lock.withLock { checks[key] = r }
             return r
         }
+        /// The two Apple checks aren't used by this wrapper's runs; the strategies round asks them through StrategyApple.
+        func answerCheck(_ question: String, answer: String) async -> String { "failed" }
+        func restatementCheck(_ question: String, restated: String) async -> String { "failed" }
     }
 
     /// `appleToo` false runs versions 2 and 3 only, which never ask Apple (a quick check of the harness or the classifier).

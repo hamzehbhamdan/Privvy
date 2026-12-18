@@ -60,6 +60,9 @@ enum NarrowEval {
             lock.withLock { _verdicts.append(r) }
             return r
         }
+        /// The two Apple checks aren't used by this wrapper's runs; the strategies round asks them through StrategyApple.
+        func answerCheck(_ question: String, answer: String) async -> String { "failed" }
+        func restatementCheck(_ question: String, restated: String) async -> String { "failed" }
     }
 
     /// A word the system's spelling dictionary knows (the app would use UITextChecker on iPhone).

@@ -8,11 +8,15 @@ struct FakeModel: QuestionModel {
     var picks: @Sendable (String, [String]) async -> String? = { _, _ in nil }
     var verdict: String = "yes"
     var plainVerdict: String = "failed"
+    var answerVerdict: String = "yes"
+    var restatementVerdict: String = "same"
 
     func kind(of question: String, instructions: String, ids: [String]) async -> String? { kind }
     func pick(_ question: String, about: String, from options: [String]) async -> String? { await picks(about, options) }
     func check(_ question: String, shows: String) async -> String { verdict }
     func checkPlain(_ question: String, shows: String) async -> String { plainVerdict }
+    func answerCheck(_ question: String, answer: String) async -> String { answerVerdict }
+    func restatementCheck(_ question: String, restated: String) async -> String { restatementVerdict }
 }
 
 @Suite struct TypedAskTests {
@@ -147,5 +151,34 @@ struct FakeModel: QuestionModel {
         #expect(!suggested2.isEmpty)
         #expect(Questions.declineText(lead: lead2, suggested: suggested2) == text2)
         #expect(text2 == lead2 + " " + qs.decline(QuestionKind.named("spendTotal")).replacingOccurrences(of: "I can't answer that yet. ", with: ""))
+    }
+}
+
+@Suite struct ApplesTwoChecksTests {
+    /// The two prompts Apple was measured with (tools/ask-eval, blind7). Changing one means measuring again.
+    @Test func checkPromptsAreTheMeasuredOnes() {
+        #expect(TypedAsk.restatementCheckInstructions == """
+        A person typed a question about their own money. The app restated it as one of the questions it can answer, \
+        which is the only thing it will answer. Decide whether the app's question asks for exactly what the person asked: \
+        the same figure or list, for the same period, the same store or category, the same account or bill. Wording, \
+        spelling and extra politeness don't matter. Where the person names no period, store or account, the app picking \
+        one is fine, and so is the app giving more than was asked (this month and this year, when one was asked). It is different \
+        if the person wants something the app's question doesn't give: another figure or calculation, a list instead of \
+        a total, a reason why, advice, a judgment, a forecast, or a different period, place, account, bill or amount.
+        """)
+        #expect(TypedAsk.answerCheckInstructions == """
+        A person typed a question about their own money, and the app answered it from their data. Judge only whether \
+        the answer gives what the person asked for. yes: it gives it (extra details, or a period, store or account the \
+        app chose where the person named none, are fine). partly: it gives some of it but leaves out something asked. \
+        no: it answers a different question, or what was asked isn't in it (another figure, rate or limit, a reason, \
+        a list of items, advice, a forecast, a different period, store, account or amount). Don't judge whether the \
+        numbers are correct; you can't see the data.
+        """)
+    }
+
+    @Test func fakesAnswerTheTwoChecks() async {
+        let model = FakeModel(kind: nil, answerVerdict: "partly", restatementVerdict: "different")
+        #expect(await model.answerCheck("q", answer: "a") == "partly")
+        #expect(await model.restatementCheck("q", restated: "r") == "different")
     }
 }

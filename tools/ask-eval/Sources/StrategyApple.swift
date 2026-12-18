@@ -1,5 +1,6 @@
 import Foundation
 import FoundationModels
+import MoneyCore
 
 /// A and V, the strategies round's Apple parts (tools/ask-eval/strategies/PLAN.md). Guided generation at temperature
 /// 0, as the app's `AppleQuestionModel`; each call is timed. Apple never writes a figure: it picks from lists the code
@@ -33,24 +34,9 @@ enum StrategyApple {
 
     static let differences = ["nothing", "what is asked", "period", "place or category", "account", "bill", "amount", "other"]
 
-    static let verifyInstructions = """
-    A person typed a question about their own money. The app restated it as one of the questions it can answer, \
-    which is the only thing it will answer. Decide whether the app's question asks for exactly what the person asked: \
-    the same figure or list, for the same period, the same store or category, the same account or bill. Wording, \
-    spelling and extra politeness don't matter. Where the person names no period, store or account, the app picking \
-    one is fine, and so is the app giving more than was asked (this month and this year, when one was asked). It is different \
-    if the person wants something the app's question doesn't give: another figure or calculation, a list instead of \
-    a total, a reason why, advice, a judgment, a forecast, or a different period, place, account, bill or amount.
-    """
+    static let verifyInstructions = TypedAsk.restatementCheckInstructions
 
-    static let answerCheckInstructions = """
-    A person typed a question about their own money, and the app answered it from their data. Judge only whether \
-    the answer gives what the person asked for. yes: it gives it (extra details, or a period, store or account the \
-    app chose where the person named none, are fine). partly: it gives some of it but leaves out something asked. \
-    no: it answers a different question, or what was asked isn't in it (another figure, rate or limit, a reason, \
-    a list of items, advice, a forecast, a different period, store, account or amount). Don't judge whether the \
-    numbers are correct; you can't see the data.
-    """
+    static let answerCheckInstructions = TypedAsk.answerCheckInstructions
 
     static let matchInstructions = """
     A person typed a question about their own money. The app restated it as a question it can answer and answered \
@@ -95,26 +81,12 @@ enum StrategyApple {
     }
 
     /// Does the app's answer give what was asked? Asked of the answer text rather than the restated question.
+    /// The schema and prompt are `AppleQuestionModel`'s, so the harness asks as the app does.
     static func answerCheckLive(question: String, answer: String) async -> Verify? {
         let clock = ContinuousClock(), t0 = clock.now
         do {
-            let properties = [
-                DynamicGenerationSchema.Property(name: "asks", description: "In a few words, exactly what the person asks for",
-                                                 schema: DynamicGenerationSchema(type: String.self), isOptional: false),
-                DynamicGenerationSchema.Property(name: "gives", description: "In a few words, what the answer gives",
-                                                 schema: DynamicGenerationSchema(type: String.self), isOptional: false),
-                DynamicGenerationSchema.Property(name: "verdict", description: "yes, partly or no",
-                                                 schema: DynamicGenerationSchema(type: String.self, guides: [.anyOf(["yes", "partly", "no"])]),
-                                                 isOptional: false),
-            ]
-            let schema = try GenerationSchema(root: DynamicGenerationSchema(name: "AnswerCheck", properties: properties), dependencies: [])
-            let session = LanguageModelSession(instructions: answerCheckInstructions)
-            let r = try await session.respond(to: "The person asked: \(question)\n\nThe app's answer: \(answer)",
-                                              schema: schema, options: GenerationOptions(temperature: 0))
-            return Verify(asks: try r.content.value(String.self, forProperty: "asks"),
-                          app: try r.content.value(String.self, forProperty: "gives"),
-                          verdict: try r.content.value(String.self, forProperty: "verdict"),
-                          differs: "", seconds: (clock.now - t0).seconds)
+            let f = try await AppleQuestionModel.answerCheckFields(question: question, answer: answer)
+            return Verify(asks: f.asks, app: f.gives, verdict: f.verdict, differs: "", seconds: (clock.now - t0).seconds)
         } catch {
             return Verify(asks: "", app: "", verdict: "failed", differs: "", seconds: (clock.now - t0).seconds, error: "\(error)")
         }
@@ -124,27 +96,8 @@ enum StrategyApple {
     static func verifyLive(question: String, restated: String) async -> Verify? {
         let clock = ContinuousClock(), t0 = clock.now
         do {
-            let properties = [
-                DynamicGenerationSchema.Property(name: "asks", description: "In a few words, exactly what the person asks for",
-                                                 schema: DynamicGenerationSchema(type: String.self), isOptional: false),
-                DynamicGenerationSchema.Property(name: "app", description: "In a few words, exactly what the app's question gives",
-                                                 schema: DynamicGenerationSchema(type: String.self), isOptional: false),
-                DynamicGenerationSchema.Property(name: "verdict", description: "same or different",
-                                                 schema: DynamicGenerationSchema(type: String.self, guides: [.anyOf(["same", "different"])]),
-                                                 isOptional: false),
-                DynamicGenerationSchema.Property(name: "differs", description: "What differs, or nothing",
-                                                 schema: DynamicGenerationSchema(type: String.self, guides: [.anyOf(differences)]),
-                                                 isOptional: false),
-            ]
-            let schema = try GenerationSchema(root: DynamicGenerationSchema(name: "Verify", properties: properties), dependencies: [])
-            let session = LanguageModelSession(instructions: verifyInstructions)
-            let r = try await session.respond(to: "The person asked: \(question)\n\nThe app's question: \(restated)",
-                                              schema: schema, options: GenerationOptions(temperature: 0))
-            return Verify(asks: try r.content.value(String.self, forProperty: "asks"),
-                          app: try r.content.value(String.self, forProperty: "app"),
-                          verdict: try r.content.value(String.self, forProperty: "verdict"),
-                          differs: try r.content.value(String.self, forProperty: "differs"),
-                          seconds: (clock.now - t0).seconds)
+            let f = try await AppleQuestionModel.restatementFields(question: question, restated: restated)
+            return Verify(asks: f.asks, app: f.app, verdict: f.verdict, differs: f.differs, seconds: (clock.now - t0).seconds)
         } catch {
             return Verify(asks: "", app: "", verdict: "failed", differs: "", seconds: (clock.now - t0).seconds, error: "\(error)")
         }

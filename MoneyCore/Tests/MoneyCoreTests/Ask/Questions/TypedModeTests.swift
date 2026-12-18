@@ -13,12 +13,15 @@ struct FakeClassifier: KindClassifier {
 final class CountingModel: QuestionModel, @unchecked Sendable {
     private let inner: FakeModel
     private let lock = NSLock()
-    private var _kinds = 0, _picks = 0, _checks = 0
+    private var _kinds = 0, _picks = 0, _checks = 0, _answerChecks = 0, _restatementChecks = 0
     init(_ inner: FakeModel) { self.inner = inner }
     var kinds: Int { lock.withLock { _kinds } }
     var picks: Int { lock.withLock { _picks } }
     var checks: Int { lock.withLock { _checks } }
-    var calls: Int { kinds + picks + checks }
+    /// Answer checks asked so far (`answerCheck`), and the restatement checks (`restatementCheck`).
+    var answerChecks: Int { lock.withLock { _answerChecks } }
+    var restatementChecks: Int { lock.withLock { _restatementChecks } }
+    var calls: Int { kinds + picks + checks + answerChecks + restatementChecks }
 
     func kind(of question: String, instructions: String, ids: [String]) async -> String? {
         lock.withLock { _kinds += 1 }
@@ -35,6 +38,14 @@ final class CountingModel: QuestionModel, @unchecked Sendable {
     func checkPlain(_ question: String, shows: String) async -> String {
         lock.withLock { _checks += 1 }
         return await inner.checkPlain(question, shows: shows)
+    }
+    func answerCheck(_ question: String, answer: String) async -> String {
+        lock.withLock { _answerChecks += 1 }
+        return await inner.answerCheck(question, answer: answer)
+    }
+    func restatementCheck(_ question: String, restated: String) async -> String {
+        lock.withLock { _restatementChecks += 1 }
+        return await inner.restatementCheck(question, restated: restated)
     }
 }
 
