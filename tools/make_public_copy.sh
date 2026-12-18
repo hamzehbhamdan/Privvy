@@ -22,11 +22,11 @@ command -v git-filter-repo >/dev/null || { echo "git-filter-repo isn't installed
 
 git clone --quiet --no-local --single-branch --branch "$branch" --no-tags "$src" "$dst"
 cd "$dst"
+git remote remove origin  # also drops its branches, which filter-repo would otherwise turn into local ones
 [[ $branch == main ]] || git branch --quiet -m "$branch" main
 args=(--force --replace-text "$rules" --replace-message "$rules")
 [[ -f $mailmap ]] && grep -q '^[^#[:space:]]' "$mailmap" && args+=(--mailmap "$mailmap")
 git filter-repo --quiet "${args[@]}"
-git remote remove origin 2>/dev/null || true
 
 python3 - "$rules" "$src" "$branch" <<'EOF'
 import re, subprocess, sys
