@@ -173,20 +173,22 @@ struct AskView: View {
         }
     }
 
-    /// An empty conversation: what Ask is for, and today's questions to tap.
+    /// An empty conversation: what Ask is for, and the field below. The topics wait until a reply offers them (one that
+    /// matched nothing, "Something else", "What can you do?"), unless typed questions can't be read here at all: then
+    /// they're the only way to ask, so they show at once.
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("What would you like to know?")
                     .askFont(26, mac: 21, weight: .medium, design: .serif)
                     .foregroundStyle(Theme.ink)
-                Text(app.typingAvailable ? "Type a question below, or pick one." : "Pick a question.")
+                Text(app.typingAvailable ? "Ask about your money in your own words." : "Pick a question.")
                     .askFont(15, mac: 13.5)
                     .foregroundStyle(Theme.muted)
             }
             LanguageAssetCard(typingAvailable: app.typingAvailable)
-            suggestions
-            Text("Every answer is worked out on this \(Device.model) from your own numbers. Conversations stay on this \(Device.model) until you delete them.")
+            if !app.typingAvailable { suggestions }
+            Text("Every answer is worked out on this \(Device.model) from your own numbers. Conversations stay on your own devices until you delete them.")
                 .askFont(12, mac: 11.5)
                 .foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
