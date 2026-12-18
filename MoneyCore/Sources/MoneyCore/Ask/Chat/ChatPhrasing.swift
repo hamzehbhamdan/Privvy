@@ -16,21 +16,29 @@ public enum ChatLine {
     /// of new figures or names.
     public static func keep(_ line: String, message: String, words typed: String,
                             names: Set<String> = []) -> Bool {
-        let text = line.trimmingCharacters(in: .whitespacesAndNewlines)
-        if text.isEmpty { return false }
-        if text.contains(where: { $0.isNewline }) { return false }
-        if text.contains("!") || text.contains("$") { return false }
-        if text.contains(where: { $0.isNumber }) { return false }
-        if text.split(whereSeparator: { $0.isWhitespace }).count > maxWords { return false }
+        dropReason(line, message: message, words: typed, names: names) == nil
+    }
+
+    /// Why `keep` refuses a line (the first rule that does), or nil when it keeps it. The line is read as `friendly`
+    /// reads it, with one pair of surrounding quotes removed. Reasons: "empty", "newline", "exclamation", "dollar",
+    /// "digit", "tooLong", "newNameOrFigureWord".
+    public static func dropReason(_ line: String, message: String, words typed: String, names: Set<String> = []) -> String? {
+        let text = unquote(line)
+        if text.isEmpty { return "empty" }
+        if text.contains(where: { $0.isNewline }) { return "newline" }
+        if text.contains("!") { return "exclamation" }
+        if text.contains("$") { return "dollar" }
+        if text.contains(where: { $0.isNumber }) { return "digit" }
+        if text.split(whereSeparator: { $0.isWhitespace }).count > maxWords { return "tooLong" }
 
         let linePieces = pieces(in: text)
         let known = Set(pieces(in: message) + pieces(in: typed))
         let allowedI: Set<String> = ["I", "I'm", "I'll", "I've", "I'd"]
         for (i, piece) in linePieces.enumerated() {
             let lower = piece.lowercased()
-            if figureWords.contains(lower) { return false }
+            if figureWords.contains(lower) { return "newNameOrFigureWord" }
             if i > 0, piece.first?.isUppercase == true, !allowedI.contains(piece), !known.contains(piece) {
-                return false
+                return "newNameOrFigureWord"
             }
         }
 
@@ -38,9 +46,9 @@ public enum ChatLine {
         let lowerGiven = pieces(in: message).map { $0.lowercased() } + [""] + pieces(in: typed).map { $0.lowercased() }
         for name in names {
             let n = pieces(in: name).map { $0.lowercased() }
-            if !n.isEmpty, contains(lowerLine, n), !contains(lowerGiven, n) { return false }
+            if !n.isEmpty, contains(lowerLine, n), !contains(lowerGiven, n) { return "newNameOrFigureWord" }
         }
-        return true
+        return nil
     }
 
     private static let figureWords: Set<String> = [

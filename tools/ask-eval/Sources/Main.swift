@@ -28,7 +28,7 @@ import CoreML
 ///                                        given. `versions_summary.py` reads F. --no-apple runs the two classifier versions only.
 ///   ask-eval chat --questions F --out O          each question once through AskChat (fresh state), beside typed Ask's outcome
 ///   ask-eval followups --pairs F --out O         conversations (Fixtures/followups1.json) through AskChat, turn by turn
-///   ask-eval phrasing --questions F [--n 60] --out O   the friendly line (Money/AI/AppleChatPhrasing) on turns that get one
+///   ask-eval phrasing --questions F [--n 60] [--lines] --out O   the friendly line (Money/AI/AppleChatPhrasing) on turns that get one
 @main
 struct AskEval {
     static func main() async {
@@ -177,14 +177,14 @@ struct AskEval {
             case "chat", "followups", "phrasing":
                 // The chat engine over a set (tools/ask-eval/strategies/results/CHAT.md): the app's classifier folder
                 // (default Money/AI/TypedAskModel) and Apple model, learned wordings empty.
-                guard let out = value("--out") else { throw HarnessError("usage: ask-eval chat|phrasing --questions F [--n 60] --out O.jsonl | followups --pairs F --out O.jsonl [--model-dir DIR]") }
+                guard let out = value("--out") else { throw HarnessError("usage: ask-eval chat|phrasing --questions F [--n 60] [--lines] --out O.jsonl | followups --pairs F --out O.jsonl [--model-dir DIR]") }
                 let ins = try await World.insights()
                 let setup = try await setupFrom(value("--model-dir") ?? "Money/AI/TypedAskModel")
                 if args.first == "chat" {
                     try await ChatEval.runChat(questions: try QuestionFile.load(), insights: ins, setup: setup, out: out)
                 } else if args.first == "phrasing" {
                     try await ChatEval.runPhrasing(questions: try QuestionFile.load(), insights: ins, setup: setup,
-                                                   n: value("--n").flatMap(Int.init) ?? 60, out: out)
+                                                   n: value("--n").flatMap(Int.init) ?? 60, lines: args.contains("--lines"), out: out)
                 } else {
                     guard let pairs = value("--pairs") else { throw HarnessError("followups needs --pairs F") }
                     let list = try JSONDecoder().decode([ChatEval.Conversation].self, from: Data(contentsOf: URL(fileURLWithPath: pairs)))
@@ -192,6 +192,7 @@ struct AskEval {
                 }
             default:
                 print("usage: ask-eval facts | expect | narrow [--out F] [--only a,b] | tap-answers --in F --out F"
+                      + " | chat --questions F --out O | followups --pairs F --out O | phrasing --questions F [--n 60] [--lines] --out O"
                       + " | versions --classifier M --cutoff C [--cutoff-classifier M3] [--out F] [--only a,b] [--no-apple]")
             }
         } catch {

@@ -32,19 +32,9 @@ enum ChatEval {
                    nameSet: Set(TypoFixer.fullNames(qs)))
     }
 
-    /// The strict grade `VersionsEval` gives a shown answer: figures and honesty right, and the kind allowed.
+    /// The strict grade `VersionsEval` gives a shown answer (`Checks.strictGrade`).
     static func grade(_ q: Question, _ figures: [String: Cents], kind: QuestionKind, reading: Reading, answer: QuestionAnswer) -> Bool {
-        var o = Outcome(id: q.id, engine: "chat", mode: "chat", run: 1)
-        o.route = "narrow"
-        o.answer = answer.text
-        o.raw = answer.text
-        o.toolFigures = answer.figures
-        o.toolText = answer.text
-        o.guesses = reading.loose.isEmpty ? [] : ["category"]
-        let g = Checks.grade(q, o, ollama: true, expected: figures)
-        let byFigures = g.honesty.isEmpty && g.exact != false
-        let allowed = [q.kind].compactMap { $0 } + (q.kindAlso ?? [])
-        return byFigures && (q.kind == nil || allowed.contains(kind.id))
+        Checks.strictGrade(q, figures, kind: kind, reading: reading, answer: answer, engine: "chat", mode: "chat").strict
     }
 
     static func pct(_ a: Int, _ b: Int) -> String { b == 0 ? "n/a" : String(format: "%.1f%% (%d/%d)", 100 * Double(a) / Double(b), a, b) }
@@ -236,11 +226,12 @@ enum ChatEval {
         let clock = ContinuousClock()
         var outs: [ConvOut] = []
         var badKeys = 0
+        var unresolved = 0
         for c in conversations {
             var rec = ConvOut(id: c.id, group: c.group, skipped: false, turns: [])
             func figs(_ e: Expect) -> [String: Cents]? {
                 var f: [String: Cents] = [:]
-                for k in e.figures { guard let v = try? env.expected.resolve(k) else { return nil }; f[k] = v }
+                for k in e.figures { guard let v = try? env.expected.resolve(k) else { unresolved += 1; return nil }; f[k] = v }
                 return f
             }
             func ok(_ e: Expect, _ k: QuestionKind, _ r: Reading, _ a: QuestionAnswer) -> Bool {
@@ -287,7 +278,9 @@ enum ChatEval {
                 case .confirmFollowUp(let k, let r, let a, _): held = (k, r, a)
                 default: break
                 }
-                let own = held.map { ok(e, $0.0, $0.1, $0.2) } ?? false
+                // A label of kind "none" is answered right by a decline.
+                let declined = ["cantAnswer", "reply", "notMatched"].contains(name(turn))
+                let own = e.kind == "none" ? declined : (held.map { ok(e, $0.0, $0.1, $0.2) } ?? false)
                 let right: Bool
                 if follow == "yes" {
                     right = (path == "followUp" || path == "confirm") && own
@@ -305,15 +298,15 @@ enum ChatEval {
             fflush(stdout)
         }
         try write(outs, to: out)
-        summarizeFollowups(outs, unreadable: badKeys)
+        summarizeFollowups(outs, unreadable: badKeys, unresolvedKeys: unresolved)
     }
 
-    static func summarizeFollowups(_ outs: [ConvOut], unreadable: Int) {
+    static func summarizeFollowups(_ outs: [ConvOut], unreadable: Int, unresolvedKeys: Int) {
         let skipped = outs.filter { $0.skipped }
         let used = outs.filter { !$0.skipped }
         let turns = used.flatMap { c in c.turns.map { (c.group, $0) } }
         print("\n== follow-ups ==")
-        print("conversations \(outs.count): turn 1 not answered right (skipped) \(skipped.count) (of which unreadable labels \(unreadable)); measured \(used.count), later turns \(turns.count)")
+        print("conversations \(outs.count): turn 1 not answered right (skipped) \(skipped.count) (of which unreadable labels \(unreadable)); unresolved figure keys on any turn: \(unresolvedKeys); measured \(used.count), later turns \(turns.count)")
         print("right overall: \(pct(turns.filter { $0.1.right }.count, turns.count))")
         let yes = turns.filter { $0.1.follow == "yes" }, new = turns.filter { $0.1.follow == "new" }
         print("yes turns: \(pct(yes.filter { $0.1.right }.count, yes.count))   (by path: " + ["followUp", "confirm", "newQuestion", "none"].map { p in "\(p) \(yes.filter { $0.1.path == p }.count)" }.joined(separator: ", ") + ")")
@@ -331,35 +324,16 @@ enum ChatEval {
     struct PhraseOut: Codable {
         var id: String
         var turn: String
+        /// The model's line, only when run with `--lines` (it can echo the question).
         var raw: String?
+        var words: Int
         var kept: Bool
         var why: String
         var seconds: Double
     }
 
-    /// The first rule of `ChatLine.keep` that drops `line`, or "" when it keeps it.
-    static func dropReason(_ raw: String, message: String, words: String, names: Set<String>) -> String {
-        let text = unquote(raw)
-        if text.isEmpty { return "empty" }
-        if text.contains(where: { $0.isNewline }) { return "newline" }
-        if text.contains("!") { return "exclamation" }
-        if text.contains("$") { return "dollar" }
-        if text.contains(where: { $0.isNumber }) { return "digit" }
-        if text.split(whereSeparator: { $0.isWhitespace }).count > ChatLine.maxWords { return "tooLong" }
-        return ChatLine.keep(text, message: message, words: words, names: names) ? "" : "newNameOrFigureWord"
-    }
-
-    static func unquote(_ s: String) -> String {
-        var t = s.trimmingCharacters(in: .whitespacesAndNewlines)
-        let pairs: [(Character, Character)] = [("\"", "\""), ("\u{201C}", "\u{201D}"), ("'", "'")]
-        if t.count >= 2, let f = t.first, let l = t.last, pairs.contains(where: { $0.0 == f && $0.1 == l }) {
-            t = String(t.dropFirst().dropLast()).trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-        return t
-    }
-
     @MainActor
-    static func runPhrasing(questions: [Question], insights: Insights, setup: KindModels.Setup, n: Int, out: String?) async throws {
+    static func runPhrasing(questions: [Question], insights: Insights, setup: KindModels.Setup, n: Int, lines: Bool, out: String?) async throws {
         let env = await environment(insights: insights, setup: setup)
         let phrasing = AppleChatPhrasing()
         let wanted: Set<String> = ["guesses", "askBack", "confirm", "cantAnswer", "notMatched"]
@@ -376,9 +350,9 @@ enum ChatEval {
             let t0 = clock.now
             let raw = await phrasing.line(turn: t, message: message, words: q.question)
             let secs = (clock.now - t0).seconds
-            var why = raw == nil ? "noLine" : dropReason(raw!, message: message, words: q.question, names: env.nameSet)
+            var why = raw == nil ? "noLine" : ChatLine.dropReason(raw!, message: message, words: q.question, names: env.nameSet) ?? ""
             if why.isEmpty, secs > ChatLine.deadline { why = "late" }
-            rows.append(PhraseOut(id: q.id, turn: t, raw: raw, kept: why.isEmpty, why: why, seconds: secs))
+            rows.append(PhraseOut(id: q.id, turn: t, raw: lines ? raw : nil, words: raw.map { $0.split(whereSeparator: { $0.isWhitespace }).count } ?? 0, kept: why.isEmpty, why: why, seconds: secs))
             print("\(q.id) \(t) \(why.isEmpty ? "kept" : "dropped:" + why) \(String(format: "%.2f", secs)) s")
             fflush(stdout)
         }

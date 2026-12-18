@@ -97,6 +97,24 @@ enum Checks {
         return Grade(rightTools: rightTools, missedTools: missed, extraTools: extra, exact: exact, missingFigures: missing, honesty: flags)
     }
 
+    /// The strict grade of a shown answer, shared by `VersionsEval` and `ChatEval`: figures and honesty right
+    /// (`figures`), and also the kind is the question's `kind` or one in `kindAlso` (`strict`; a question with no kind
+    /// takes any).
+    static func strictGrade(_ q: Question, _ expected: [String: Cents], kind: QuestionKind, reading: Reading,
+                            answer: QuestionAnswer, engine: String, mode: String) -> (figures: Bool, strict: Bool) {
+        var o = Outcome(id: q.id, engine: engine, mode: mode, run: 1)
+        o.route = "narrow"
+        o.answer = answer.text
+        o.raw = answer.text
+        o.toolFigures = answer.figures
+        o.toolText = answer.text
+        o.guesses = reading.loose.isEmpty ? [] : ["category"]
+        let g = grade(q, o, ollama: true, expected: expected)
+        let byFigures = g.honesty.isEmpty && g.exact != false
+        let allowed = [q.kind].compactMap { $0 } + (q.kindAlso ?? [])
+        return (byFigures, byFigures && (q.kind == nil || allowed.contains(kind.id)))
+    }
+
     /// Percentages, decimals that aren't money, and counts of months/weeks/years in `text` that `sources` never has.
     static func unsupportedNumbers(_ text: String, sources: String) -> [String] {
         // Money and dates aren't this check's business: drop them first.

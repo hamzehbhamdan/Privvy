@@ -109,6 +109,27 @@ private struct SlowPhrasing: ChatPhrasing {
         #expect(took < .seconds(2))
     }
 
+    @Test func dropReasonAgreesWithKeep() {
+        let cases: [(String, String?)] = [
+            ("Sure, here is what I found.", nil),
+            ("\"Sure, here is what I found.\"", nil),
+            ("", "empty"),
+            ("Sure.\nHere.", "newline"),
+            ("Great!", "exclamation"),
+            ("About $x.", "dollar"),
+            ("You spent 12 here.", "digit"),
+            (Array(repeating: "word", count: 26).joined(separator: " "), "tooLong"),
+            ("Looks like you like Greenleaf.", "newNameOrFigureWord"),
+            ("That is two things.", "newNameOrFigureWord")
+        ]
+        for (line, reason) in cases {
+            #expect(ChatLine.dropReason(line, message: message, words: words) == reason)
+            #expect(ChatLine.keep(line, message: message, words: words) == (reason == nil))
+        }
+        #expect(ChatLine.dropReason("Checking Joe's Coffee now.", message: message, words: words, names: ["Joe's Coffee"]) == nil)
+        #expect(ChatLine.dropReason("Checking Greenleaf Market now.", message: "Hi", words: "hi", names: ["Greenleaf Market"]) == "newNameOrFigureWord")
+    }
+
     @Test func defaults() {
         #expect(ChatLine.maxWords == 25)
         #expect(ChatLine.deadline == 2)

@@ -127,17 +127,7 @@ enum VersionsEval {
                             cutoffGuess: cutoffTop?.id, cutoffConfidence: cutoffTop?.confidence, seconds: 0)
             /// Figures and honesty as rounds 1 to 4 graded, then also the kind.
             func grade(_ kind: QuestionKind, _ reading: Reading, _ answer: QuestionAnswer, _ name: String) -> (figures: Bool, strict: Bool) {
-                var o = Outcome(id: q.id, engine: "versions", mode: name, run: 1)
-                o.route = "narrow"
-                o.answer = answer.text
-                o.raw = answer.text
-                o.toolFigures = answer.figures
-                o.toolText = answer.text
-                o.guesses = reading.loose.isEmpty ? [] : ["category"]
-                let g = Checks.grade(q, o, ollama: true, expected: figures)
-                let byFigures = g.honesty.isEmpty && g.exact != false
-                let allowed = [q.kind].compactMap { $0 } + (q.kindAlso ?? [])
-                return (byFigures, byFigures && (q.kind == nil || allowed.contains(kind.id)))
+                Checks.strictGrade(q, figures, kind: kind, reading: reading, answer: answer, engine: "versions", mode: name)
             }
             cache.reset()
             let clock = ContinuousClock(), t0 = clock.now

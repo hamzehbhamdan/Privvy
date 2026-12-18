@@ -14,7 +14,7 @@ numbers come from `typed.ask` on the same question in the same run.
 | --- | --- | --- |
 | Follow-ups right >= 95% (followups1, 223 later turns) | 53.8% (120/223); yes turns 37.2% (61/164), new turns 100% (59/59) | FAIL |
 | Guesses <= 30% of questions on dev6 | 20.4% (94/461 settled); 20.0% (96/480 all labels) | pass |
-| Chat right-of-shown at once >= typed Ask's, same set | dev6: 95.0% vs 95.0% (229/241 both); dev5: 93.9% vs 93.9% (229/244 both) | pass (equal) |
+| Chat right-of-shown at once >= typed Ask's, same set | dev6: 95.0% vs 95.0% (229/241 both); dev5: 93.9% vs 93.9% (229/244 both) | n/a on fresh state: chat equals typed Ask by construction (nothing above to follow up, so only guesses differ) |
 
 ## chat, dev6 (461 settled questions)
 
@@ -46,10 +46,12 @@ the only difference).
 - Yes turns: 37.2% (61/164). Path taken: follow-up 62, confirm 0, new question 90, none 12 (no question above, or a fixed reply).
   Of the 62 that took the follow-up path, 61 were right (98.4%); the 90 that went down the new-question path ended as guesses 58,
   can't answer 14, answer 18, and none of them was right; the 12 with no path ended as guesses 7, can't answer 2, answer 3
-- New turns: 100% (59/59) took the new-question path; of those, 45.8% (27/59) then answered their own label right
+- New turns: 100% (59/59) took the new-question path; of those, 45.8% (27/59) then answered their own label right (measured before a "none" label counted a decline as right, so it understates)
 - By group (right): account 40.0% (6/15), bill 31.6% (6/19), chain 13.9% (5/36), months 12.5% (1/8), new 100% (59/59),
   period 62.5% (25/40), place 32.4% (11/34), two details 58.3% (7/12)
 - Time per chat turn: median 0.03 s, p95 0.04 s
+
+Conversation turns after a wrong follow-up check run on from the unconfirmed state, so a third turn compounds a second-turn error.
 
 ## friendly line (Apple, first 60 dev5 turns that get one: 35 can't answer, 25 guesses)
 
