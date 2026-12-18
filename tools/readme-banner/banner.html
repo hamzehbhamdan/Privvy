@@ -1,0 +1,58 @@
+<!doctype html>
+<!-- The banner at the top of the README. Run render.sh in this folder after changing it or the screens it uses. -->
+<html><head><meta charset="utf-8"><title>Finances banner</title>
+<style>
+  html,body{margin:0;background:transparent}
+  body{width:1280px;height:720px;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif}
+  .serif{font-family:'New York',ui-serif,Georgia,serif;font-weight:500}
+  .banner{position:relative;width:1280px;height:720px;border-radius:28px;overflow:hidden;
+    background:linear-gradient(180deg,#0E1311 0%,#111A16 62%,#0E1311 100%)}
+  .glow{position:absolute;left:50%;top:50%;width:1100px;height:760px;margin:-380px 0 0 -550px;border-radius:50%;
+    background:radial-gradient(closest-side,rgba(72,114,101,.5),rgba(72,114,101,0))}
+  /* The Mac window, as on the website */
+  .mac{position:absolute;left:196px;top:60px;width:1030px;border-radius:14px;overflow:hidden;background:#F7F6F5;color:#292C33;
+    box-shadow:0 0 0 1px rgba(236,239,234,.14),0 50px 100px -30px rgba(0,0,0,.85)}
+  .bar{display:flex;align-items:center;gap:8px;height:40px;padding:0 16px;background:#EDEBE8;border-bottom:1px solid #DCD9D5}
+  .dot{width:12px;height:12px;border-radius:50%}
+  .body{display:grid;grid-template-columns:190px minmax(0,1fr) 270px;height:556px}
+  .side{background:#EFEDEA;padding:18px 12px;font-size:14px;display:flex;flex-direction:column;gap:2px;border-right:1px solid #E2DFDB}
+  /* The phone covers the sidebar; its labels would peek out beside it. */
+  .side>*{visibility:hidden}
+  .side span{padding:6px 10px}.side .h{padding:14px 10px 4px;font-size:12px;color:#6E7179;font-weight:600}
+  .side .on{border-radius:8px;background:#DCE6E1;color:#2F4F45;font-weight:600;padding:7px 10px}
+  .main{padding:22px 24px;overflow:hidden}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  .cols>div{display:grid;gap:16px}.cols img,.insp img{display:block;width:100%}
+  .insp{background:#F1EFEC;border-left:1px solid #E2DFDB;padding:20px 16px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+  .insp img{border-radius:12px;-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent)}
+  /* The iPhone, in front */
+  .phone{position:absolute;left:72px;top:92px;width:282px;box-sizing:border-box;background:#050605;border-radius:52px;padding:10px;
+    box-shadow:0 0 0 1.5px #3B423F,0 50px 100px -24px rgba(0,0,0,.8),0 0 0 9px rgba(14,19,17,.55)}
+  .screen{position:relative;overflow:hidden;border-radius:42px;aspect-ratio:1206/2622;background:#F7F6F5}
+  .screen img{display:block;width:100%}
+  .island{position:absolute;top:1.25%;left:35%;width:30%;height:3.5%;border-radius:99px;background:#000}
+</style></head>
+<body><div class="banner">
+  <div class="glow"></div>
+  <div class="mac">
+    <div class="bar"><span class="dot" style="background:#FF5F57"></span><span class="dot" style="background:#FEBC2E"></span><span class="dot" style="background:#28C840"></span>
+      <span style="margin:0 auto;font-size:13px;font-weight:600;color:#4D5058">Finances</span></div>
+    <div class="body">
+      <aside class="side">
+        <span class="on">Home</span>
+        <span class="h">Spending</span><span>Overview</span><span>Transactions</span><span>Recurring</span><span>Reports</span><span>Categories</span>
+        <span class="h">Plan</span><span>Budget</span>
+        <span class="h">Wealth</span><span>Investments</span><span>Accounts</span>
+      </aside>
+      <div class="main">
+        <div class="serif" style="font-size:30px;margin-bottom:14px">Home</div>
+        <div class="cols">
+          <div><img src="../../website/images/c-networth.webp" alt=""><img src="../../website/images/c-week.webp" alt=""></div>
+          <div><img src="../../website/images/c-budget.webp" alt=""><img src="../../website/images/c-next7.webp" alt=""><img src="../../website/images/c-invtotal.webp" alt=""></div>
+        </div>
+      </div>
+      <aside class="insp"><div class="serif" style="font-size:24px">Ask</div><img src="../../website/images/c-chat.webp" alt=""></aside>
+    </div>
+  </div>
+  <div class="phone"><div class="screen"><img src="../../website/images/s-spending.webp" alt=""><span class="island"></span></div></div>
+</div></body></html>

@@ -14,18 +14,15 @@
   <img src="https://img.shields.io/badge/platforms-iOS%2026%2B%20%7C%20macOS%2026%2B-lightgrey.svg?logo=apple" alt="Platforms: iOS 26+ and macOS 26+">
   <img src="https://img.shields.io/badge/Swift-6.2-F05138.svg?logo=swift&logoColor=white" alt="Swift 6.2">
   <img src="https://img.shields.io/badge/Xcode-27-147EFB.svg?logo=xcode&logoColor=white" alt="Xcode 27">
-  <img src="https://img.shields.io/badge/tracking-none-brightgreen.svg" alt="No tracking">
+  <img src="https://img.shields.io/badge/privacy-no%20server%20%C2%B7%20no%20analytics-brightgreen.svg" alt="Privacy: no server, no analytics">
   <img src="https://img.shields.io/badge/App%20Store-coming%20soon-black.svg?logo=apple" alt="App Store: coming soon">
 </p>
 
 <p align="center">
-  <img src="website/images/s-home1b.webp" width="200" alt="Home: net worth over time and this week's spending">
-  <img src="website/images/s-spending.webp" width="200" alt="Spending: this month against last, by category">
-  <img src="website/images/s-budget.webp" width="200" alt="Budget: free to spend and a safe amount per day">
-  <img src="website/images/s-chat_answer.webp" width="200" alt="Ask: where the money went in November">
+  <img src=".github/images/banner.webp" width="900" alt="Finances on a Mac, showing Home with net worth, budget, bills and an Ask answer, and on an iPhone, showing this month's spending">
 </p>
 
-<p align="center"><sub>Every number in these screens comes from the app's demo: made-up banks, made-up money.</sub></p>
+<p align="center"><sub>All demo data: made-up banks, made-up money. The Mac window is built from the iPhone app's cards.</sub></p>
 
 Finances is an iPhone and Mac app that brings your banks, cards and investments together. It works out spending, net
 worth, budgets and bills right on your devices. There is no Finances server, and nothing is tracked.
