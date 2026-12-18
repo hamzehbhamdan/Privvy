@@ -81,11 +81,25 @@ WRITERS7 = {
     'b7h4': ('blind7', 'h', 'claude', 0, 80,
              '45, runs a small business on the side from this personal account; money in and out, big purchases, card balances, comparisons with last month; uses accounting words loosely.'),
 }
+# blind8 (Dec 17 evening, the owner chose "Pick, guards, new set"): four new personas, blind7's shape, written by
+# Claude helpers before any guard is built and sealed (ids and counts only). Picked by `ASK_SET=8`.
+WRITERS8 = {
+    'b8h1': ('blind8', 'h', 'claude', 0, 80,
+             '30, a nurse on night shifts who checks the app half-awake on breaks; short questions with missing words and the odd wrong store name; asks what is left until payday, late-night takeout and rides, and whether a charge went through.'),
+    'b8h2': ('blind8', 'h', 'claude', 0, 80,
+             '66, recently widowed and newly in charge of the household money; careful plain questions, sometimes the wrong word for a money thing; asks what bills are coming, what is in savings and the retirement accounts, and whether spending is normal.'),
+    'b8h3': ('blind8', 'h', 'claude', 0, 80,
+             '29, a data-minded engineer; compact precise questions asking for breakdowns, rankings, averages, exact date ranges and year-to-date numbers, sometimes with symbols like >, % and vs.'),
+    'b8h4': ('blind8', 'h', 'claude', 0, 80,
+             '36, saving for a house with a partner while planning a wedding; chatty, upbeat questions, sometimes two at once; asks about progress on saving, big purchases, wedding costs so far, and what to cut back on.'),
+}
 SET = os.environ.get('ASK_SET', '5')
 if SET == '6':
     WRITERS = WRITERS6
 if SET == '7':
     WRITERS = WRITERS7
+if SET == '8':
+    WRITERS = WRITERS8
 
 
 def brief(wid):

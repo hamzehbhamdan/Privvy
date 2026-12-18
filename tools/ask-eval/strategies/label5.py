@@ -69,6 +69,8 @@ if SET == '6':
     SETS = {'blind6': ['b6g1', 'b6g2', 'b6g3', 'b6h1', 'b6h2', 'b6h3']}
 if SET == '7':
     SETS = {'dev6': ['d6h1', 'd6h2', 'd6h3', 'd6h4', 'd6h5', 'd6h6'], 'blind7': ['b7h1', 'b7h2', 'b7h3', 'b7h4']}
+if SET == '8':
+    SETS = {'blind8': ['b8h1', 'b8h2', 'b8h3', 'b8h4']}
 PRICE = {'openai': (5.0, 30.0), 'gemini': (2.0, 12.0)}  # $ per million tokens in, out
 
 
