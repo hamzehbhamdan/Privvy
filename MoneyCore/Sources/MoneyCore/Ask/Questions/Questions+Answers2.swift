@@ -267,6 +267,7 @@ extension Questions {
             }
             let b = d.streams[0]
             let m = k.monthly(b)
+            // Already says its year (the figures are the same whether or not the year is asked for).
             var t = (d.asksSaving ? "Dropping \(b.merchant) would save about \(money(m * 12)) a year. " : "")
                 + "\(b.merchant) is \(money(b.typicalCents))" + (m != b.typicalCents ? ", about \(money(m)) a month" : " a month") + ", \(money(m * 12)) a year"
             if let next = b.nextDay { t += "; the next one is due \(k.day(next))" }
@@ -292,6 +293,13 @@ extension Questions {
             }
             let bigger = k.biggest(two.map { ($0.merchant, k.monthly($0)) }, mixed ? "is the bigger one a month" : "is the bigger one")
                 .trimmingCharacters(in: .whitespaces)
+            // Asked for the year, not together: each one's year.
+            if d.yearly, !d.together {
+                let years = two.map { $0.merchant + " " + money(k.monthly($0) * 12) }.joined(separator: ", ")
+                let sentence = "A year: \(years)."
+                return done("\(two[0].merchant) and \(two[1].merchant) side by side, by the year", t + " " + sentence, figs + two.map { k.monthly($0) * 12 },
+                            list: listed("Side by side:", rows, after: [bigger, sentence].filter { !$0.isEmpty }.joined(separator: " ")))
+            }
             // Asked what they come to together, or what dropping them saves: the two a month and a year.
             if d.together {
                 let both = k.monthly(two[0]) + k.monthly(two[1])
@@ -318,6 +326,21 @@ extension Questions {
                 + rare.map { b in "\(b.merchant) \(money(b.typicalCents)) \(k.perCycle(b))" + (b.nextDay.map { " (next \(k.day($0)))" } ?? "") }
                     .joined(separator: ", ") + "."
             if !rare.isEmpty { t += " " + lessOften }
+            // Asked for the year: each total times twelve, and with what's paid less often.
+            var yearSaid = ""
+            var yearFigs: [Cents] = []
+            if d.yearly {
+                let all = billsMonthly + subsMonthly
+                yearSaid = "Over a year, bills come to \(money(billsMonthly * 12))" + (subs.isEmpty ? "" : " and subscriptions \(money(subsMonthly * 12))")
+                    + ": \(money(all * 12)) a year in all."
+                yearFigs = [billsMonthly * 12, subsMonthly * 12, all * 12]
+                if !rare.isEmpty {
+                    let full = all * 12 + rare.reduce(Cents(0)) { $0 + k.yearly($1) }
+                    yearSaid += " With what's paid less often, \(money(full)) a year."
+                    yearFigs.append(full)
+                }
+                t += " " + yearSaid
+            }
             // The bills, then the subscriptions, each at its monthly amount; the ones paid less often follow as text.
             func rowFor(_ b: RecurringStream) -> AnswerRow {
                 let kind = subs.isEmpty ? nil : (b.isSubscription ? "Subscription" : "Bill")
@@ -328,8 +351,9 @@ extension Questions {
                 : "Your bills come to \(money(billsMonthly)) a month, and subscriptions \(money(subsMonthly)):"
             var after = "\(money(billsMonthly + subsMonthly)) a month in all."
             if !rare.isEmpty { after += " " + lessOften }
-            return done("What your recurring bills and subscriptions cost a month", t,
-                        [billsMonthly, subsMonthly, billsMonthly + subsMonthly] + bills.map(k.monthly) + subs.map(k.monthly) + rare.map(\.typicalCents),
+            if !yearSaid.isEmpty { after += " " + yearSaid }
+            return done("What your recurring bills and subscriptions cost a month" + (d.yearly ? " and a year" : ""), t,
+                        [billsMonthly, subsMonthly, billsMonthly + subsMonthly] + bills.map(k.monthly) + subs.map(k.monthly) + rare.map(\.typicalCents) + yearFigs,
                         list: listed(lead, (bills.sorted(by: byMonthly) + subs.sorted(by: byMonthly)).map(rowFor), after: after))
 
         case "upcoming":

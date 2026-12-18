@@ -409,6 +409,27 @@ struct QuestionWords: Sendable {
         return nil
     }
 
+    /// "Since Christmas", "since Thanksgiving": from the last such day that has passed, up to today. A holiday falling
+    /// today has passed: the period is that day alone.
+    func sinceHoliday(_ q: String) -> Period? {
+        let l = lower(q).replacingOccurrences(of: "\u{2019}", with: "'")
+        guard l.contains("since") else { return nil }
+        for h in NamedDays.holidays {
+            guard l.range(of: #"\bsince\s+(?:the\s+)?(?:"# + h.words + #")(?![a-z])"#, options: .regularExpression) != nil else { continue }
+            var from = h.day(today.year)
+            if from > today { from = h.day(today.year - 1) }
+            return Period(range: DayRange(from, today), words: "since \(day(from))")
+        }
+        return nil
+    }
+
+    /// Yearly figures asked for: "over the year", "a year", "per year", "yearly", "annually" ("a year ago" is a date).
+    func yearlyAsked(_ q: String) -> Bool {
+        let l = lower(q).replacingOccurrences(of: #"\b(a|one) year ago\b"#, with: " ", options: .regularExpression)
+        return l.range(of: #"\b(yearly|annually|annual|per year|each year|every year|per annum|a year|over (the|a) year|in a year|for the year)\b"#,
+                       options: .regularExpression) != nil
+    }
+
     /// "the last 6 months", "the past half year", "the last quarter": a span of months up to and including this one,
     /// as the app's cash-flow tool counts it. Nil when the question names none.
     func monthsSpan(_ q: String) -> Int? {
@@ -432,6 +453,7 @@ struct QuestionWords: Sendable {
             if has(q, " since ", " from ") { return Period(range: DayRange(m.firstDay, today), words: "since \(name)") }
             return Period(range: monthRange(m), words: "in \(name)")
         }
+        if let p = sinceHoliday(q) { return p }
         if let p = summer(q) { return p }
         if let p = weekendOrHalf(q) { return p }
         // "Total expenses for the year", "for the whole year": this year so far.

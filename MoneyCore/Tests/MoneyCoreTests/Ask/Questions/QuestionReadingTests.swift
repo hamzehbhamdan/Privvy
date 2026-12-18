@@ -65,4 +65,88 @@ import Foundation
                 == ["I can't tell which of it is freelance income; here's everything that came in."])
         #expect(await read("where did my money go each month", "spendByCategory").period?.words == "this month")
     }
+
+    // MARK: Guard C: reading
+
+    /// "Since" a holiday starts on the last one that has passed (today is Thursday Dec 10, 2026) and runs to today.
+    @Test func sinceAHolidayStartsOnTheLastOneThatPassed() async throws {
+        let qs = try await Self.questions()
+        let t = AskWorld.today
+        func period(_ words: String) async -> DayRange? {
+            await qs.read(words, for: QuestionKind.named("spendTotal")!, fill: nil).period?.range
+        }
+        #expect(await period("what have i spent since christmas") == DayRange(DayKey(2025, 12, 25), t))
+        #expect(await period("my total outgoings since halloween") == DayRange(DayKey(2026, 10, 31), t))
+        #expect(await period("how much went out since thanksgiving") == DayRange(DayKey(2026, 11, 26), t))
+        #expect(await period("spending since new year's") == DayRange(DayKey(2026, 1, 1), t))
+        // Not "since": the holiday still names its December, as before.
+        #expect(await period("what did i spend at christmas") == DayRange(DayKey(2026, 12, 1), t))
+        let r = await qs.read("groceries since thanksgiving", for: QuestionKind.named("spendOn")!, fill: nil)
+        #expect(r.period?.range == DayRange(DayKey(2026, 11, 26), t))
+    }
+
+    /// A holiday that falls today has passed: the period is that day only.
+    @Test func aHolidayFallingTodayIsAPeriodOfThatDay() async throws {
+        let base = try await AskWorld.insights()
+        let day = DayKey(2026, 12, 25)
+        let qs = Questions(data: AskData(insights: Insights(ledger: base.ledger, netWorthDays: base.netWorthDays, today: day)))
+        let r = await qs.read("what did i spend since christmas", for: QuestionKind.named("spendTotal")!, fill: nil)
+        #expect(r.period?.range == DayRange(day, day))
+    }
+
+    @Test func yearlyIsReadFromBillQuestions() async throws {
+        let qs = try await Self.questions()
+        func yearly(_ id: String, _ words: String) async -> Bool {
+            await qs.read(words, for: QuestionKind.named(id)!, fill: nil).yearly
+        }
+        #expect(await yearly("recurringOne", "what does streamflix cost me over the year"))
+        #expect(await yearly("recurringOne", "streamflix, how much per year"))
+        #expect(await yearly("billsTotal", "what do all my bills come to annually"))
+        #expect(await yearly("subscriptions", "my yearly subscription cost"))
+        #expect(await yearly("billsTotal", "bills in a year"))
+        #expect(!(await yearly("billsTotal", "how much are my bills each month")))
+        #expect(!(await yearly("recurringOne", "what did streamflix cost a year ago")))
+        #expect(!(await yearly("spendTotal", "what did i spend per year")))
+    }
+
+    @Test func yearlyChangesTheFiguresNotTheType() async throws {
+        let qs = try await Self.questions()
+        let monthly = try await AnswerFeaturesTests.ask(qs, "billsTotal", "what do my bills add up to")
+        let yearly = try await AnswerFeaturesTests.ask(qs, "billsTotal", "what do my bills add up to annually")
+        #expect(!monthly.reading.yearly && yearly.reading.yearly)
+        #expect(!monthly.answer.text.contains("a year in all"), "\(monthly.answer.text)")
+        #expect(yearly.answer.text.contains("a year in all"), "\(yearly.answer.text)")
+        // The year's figure is the monthly total times twelve (every bill here is paid monthly), and is a shown figure.
+        let all = try #require(monthly.answer.figures.dropFirst(2).first)
+        #expect(yearly.answer.text.contains(MoneyFormat.string(all * 12)), "\(yearly.answer.text)")
+        #expect(yearly.answer.figures.contains(all * 12))
+        let one = try await AnswerFeaturesTests.ask(qs, "recurringOne", "what does streamflix cost over the year")
+        let monthlyFig = try #require(qs.k.streamsNamed("streamflix").first.map(qs.k.monthly))
+        // A bill's answer always says its year, so the flag leaves it as it is.
+        #expect(one.reading.yearly && one.answer.text.contains("\(MoneyFormat.string(monthlyFig * 12)) a year"), "\(one.answer.text)")
+        #expect(one.answer.figures.contains(monthlyFig * 12))
+        let two = try await AnswerFeaturesTests.ask(qs, "recurringCompare", "streamflix against my gym membership, what is each per year")
+        #expect(two.reading.yearly && two.answer.text.contains("A year: Streamflix"), "\(two.answer.text)")
+    }
+
+    @Test func aRowPerMonthIsANamedDetailOnlyTheTypesThatGiveOneAnswer() async throws {
+        let qs = try await Self.questions()
+        func named(_ words: String) async -> NamedDetails { await qs.named(words) }
+        let a = await named("how much on groceries each month over the last 6 months")
+        #expect(a.perMonth)
+        #expect(await named("dining month by month this year").perMonth)
+        #expect(await named("restaurants every month since june").perMonth)
+        // No store or category, or no span: nothing extra is named.
+        #expect(!(await named("how much did i spend each month over the last 6 months")).perMonth)
+        #expect(!(await named("what did i spend on groceries per month")).perMonth)
+        #expect(!(await named("what did i spend on groceries last month")).perMonth)
+        let average = try #require(QuestionKind.named("spendAverage"))
+        let r = Reading()
+        var d = NamedDetails()
+        d.perMonth = true
+        #expect(d.ignored(by: try #require(QuestionKind.named("spendTotal")), reading: r))
+        #expect(!d.ignored(by: average, reading: r))
+        #expect(!d.ignored(by: try #require(QuestionKind.named("monthRank")), reading: r))
+        #expect(!d.ignored(by: try #require(QuestionKind.named("cashFlow")), reading: r))
+    }
 }

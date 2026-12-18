@@ -140,7 +140,11 @@ public struct Questions: Sendable {
         case "recurringCompare":
             r.together = k.has(q, "together", "combined", "both", "total", "in all", "save", "cancel", " cut ", "drop")
             r.asksSaving = asksSaving(q)
-        case "recurringOne", "subscriptions": r.asksSaving = asksSaving(q)
+            r.yearly = k.yearlyAsked(q)
+        case "recurringOne", "subscriptions":
+            r.asksSaving = asksSaving(q)
+            r.yearly = k.yearlyAsked(q)
+        case "billsTotal": r.yearly = k.yearlyAsked(q)
         case "incomeIn":
             // Interest alone: not pay and interest together ("everything from pay or interest").
             r.interestOnly = k.has(q, "interest") && !k.has(q, " pay ", " pay,", "salary", "paycheck", "wage", "everything", "all my income")

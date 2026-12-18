@@ -61,6 +61,9 @@ public struct Reading: Sendable, Hashable {
     public var interestAccounts: [String] = []
     /// recurringOne, recurringCompare, subscriptions, spendAverage: what dropping it would save is asked ("if I cancel …").
     public var asksSaving = false
+    /// recurringOne, recurringCompare, subscriptions, billsTotal: yearly figures are asked for ("over the year", "per year",
+    /// "annually"). Only the figures the answer shows change; the type stays.
+    public var yearly = false
     /// bigPurchases: the biggest purchases asked for, with no amount ("my biggest purchase this month").
     public var biggest = false
     /// topStores: how many places to list (nil: 5).

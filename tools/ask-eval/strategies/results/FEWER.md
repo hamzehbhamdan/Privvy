@@ -131,3 +131,31 @@ No stand-in was shown on any set: the two blind7 answers removed were "than usua
 comparison type, with no showable average type in the classifier's top three, so they are offered, not shown. One
 question changed type with no change in what is shown (d6h2-062, offered as spendOn rather than spendTotal; b7h2-019
 likewise to monthCompare). So the shown stand-ins are measured at 0 of 0 and rest on the unit tests.
+
+## 4. Guard C: reading
+
+Three readings, all in code, none in the classifier:
+
+- **Since a holiday.** "Since Christmas", "since Halloween", "since Thanksgiving", "since New Year's" (any holiday
+  `NamedDays` knows) is a period from the last such day that has passed up to today (`QuestionWords.sinceHoliday`). On
+  Dec 10, 2026, Thanksgiving starts Nov 26, 2026 and Christmas Dec 25, 2025; a holiday falling today is that day alone.
+  Before this, "since Christmas" was read as the month of December (the "at Christmas" rule matched first); the other
+  holidays already read right through the date parser, and are now pinned by tests.
+- **Yearly figures.** "Over the year", "a year", "per year", "each year", "yearly" or "annually" sets `Reading.yearly`
+  (new; there was no `k.yearly` flag, only the per-bill function of that name) on bill and subscription types. The type
+  stays. `billsTotal` adds the year (bills, subscriptions, and with what is paid less often); `recurringCompare` adds
+  each bill's year. `recurringOne` and `subscriptions` already show their year, and the goldens fix that text, so they
+  are unchanged. "A year ago" is a date, not this.
+- **A row per month.** "Each / every / per month" or "month by month", over a span (more than one month, or "last N
+  months"), on a store or category, is a new named detail (`NamedDetails.perMonth`). The types that give a figure per
+  month answer it (monthly spending average, income average, cash flow, month ranking, month against month); any other
+  type ignores it, so Guard B hides its answer or lets one of those stand in.
+
+| set | shown | right | wrong | right lost | wrong removed |
+|---|---|---|---|---|---|
+| dev6 | 256 (was 256) | 249 (was 249) | 7 (was 7) | 0 | 0 |
+| dev5 | 255 (was 255) | 246 (was 246) | 9 (was 9) | 0 | 0 |
+| blind7 | 157 (was 157) | 145 (was 144) | 12 (was 13) | 0 | 1 (b7h1-034 became right) |
+
+Right of shown: dev6 97.3%, dev5 96.5%, blind7 92.4% (was 91.7%). Shown of supported: blind7 65.0% (unchanged). The
+gain on blind7 is one answer that turned from wrong to right through the since-holiday reading.

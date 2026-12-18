@@ -12,6 +12,8 @@ public struct NamedDetails: Sendable, Equatable {
     public var usual = false
     /// "Higher than … ago": a figure set against a past date.
     public var past = false
+    /// "Each month" / "month by month" over a span, on a store or category: a row per month.
+    public var perMonth = false
 
     public init() {}
 
@@ -25,6 +27,9 @@ public struct NamedDetails: Sendable, Equatable {
     /// (two places side by side stay as they are). Plain net worth stays: dev6 had right answers there.
     static let pastKinds: Set<String> = ["netWorth", "netWorthChange", "netWorthHigh", "monthCompare", "spendCompare"]
     /// Types that show every account (or every bill), so a named one is among what they show.
+    /// A row (or a figure) per month: the monthly average (it lists the months), income's, cash flow, and the months
+    /// ranked or set side by side.
+    static let perMonthKinds: Set<String> = ["spendAverage", "incomeAverage", "cashFlow", "monthRank", "monthCompare"]
     static let allAccounts: Set<String> = ["allBalances", "netWorth", "cardDebt", "investments", "runway", "cardPayment"]
     static let allBills: Set<String> = ["subscriptions", "billsTotal", "upcoming", "cardPayment"]
 
@@ -36,6 +41,7 @@ public struct NamedDetails: Sendable, Equatable {
         if accounts, !readsAny, !Self.allAccounts.contains(kind.id) { return true }
         if bills, !readsAny, !Self.allBills.contains(kind.id) { return true }
         if usual, !Self.usualKinds.contains(kind.id) { return true }
+        if perMonth, !Self.perMonthKinds.contains(kind.id) { return true }
         if past, !Self.pastKinds.contains(kind.id) { return true }
         return false
     }
@@ -62,6 +68,12 @@ extension Questions {
         // A comparison word, then "than", then a time ago ("higher than it was three months ago").
         n.past = l.range(of: #"\b(higher|lower|more|less|bigger|smaller|greater|up|down|better|worse)\b.*\bthan\b.*\bago\b"#,
                          options: .regularExpression) != nil
+        // "Each month" over a span, on a store or category.
+        let eachMonth = l.range(of: #"\b(each|every|per) month\b|\bmonth[ -]by[ -]month\b"#, options: .regularExpression) != nil
+        if eachMonth, n.things {
+            let several = k.periodNamed(nq).map { $0.range.start.monthKey != $0.range.end.monthKey } ?? false
+            n.perMonth = several || k.monthsSpan(nq) != nil
+        }
         return n
     }
 }
