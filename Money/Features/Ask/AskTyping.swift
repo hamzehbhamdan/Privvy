@@ -29,13 +29,14 @@ enum AskTyping {
 
     /// Typed words asked over `qs`, for Siri and `finances ask`: code reads them (`normalized`), the bundled type
     /// classifier (`KindModels`) picks which of the questions they ask and how sure it is, and code answers
-    /// (`TypedAsk`). Below the manifest's cutoff it offers the type as "did you mean" (Apple Intelligence may confirm
-    /// it, when the manifest says so). Without a classifier, Apple Intelligence picks. These words aren't kept or
-    /// logged; Ask's own conversations are (`AskChatStore`).
+    /// (`TypedAsk`) as the chat does: with Apple Intelligence, its two checks in the manifest's bands; without it, the
+    /// manifest's cutoff. Either way the gate hides an answer that ignores a named store or category, and a hidden one
+    /// is offered as "did you mean". These words aren't kept or logged; Ask's own conversations are (`AskChatStore`).
     @MainActor static func ask(_ text: String, _ qs: Questions) async -> TypedOutcome {
         let nq = normalized(text, qs)
         let setup = await KindModels.shared.current()
-        return await KindModels.typedAsk(setup, qs, model: AppleQuestionModel()).ask(text, normalized: nq)
+        return await KindModels.typedAsk(setup, qs, model: AppleQuestionModel(), apple: AIAvailability.isAvailable)
+            .ask(text, normalized: nq)
     }
 
     /// Siri and `finances ask` ask typed words only when Ask would show its field (`typingAvailable`). Otherwise this

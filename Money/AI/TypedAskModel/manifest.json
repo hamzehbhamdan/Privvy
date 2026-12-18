@@ -1,26 +1,37 @@
 {
-  "name": "v7",
+  "name": "v8bert",
   "geometric": true,
   "cutoff": 0.8,
   "cutoffWithMissingPart": 0.92,
+  "appleLayered": {
+    "unsure": 0.6,
+    "sure": 0.7
+  },
+  "gate": true,
   "parts": [
     {
       "file": "kind-words.mlmodel",
       "reads": "words",
       "weight": 1,
-      "sha256": "e1419438ecf82de2a816c083bfa530e13680e4f94e0138f51149cede8e289788"
+      "sha256": "f974a2c1c5c8fa5809b8b003cbbdec8ddae53504927503ab0ebdfe5edb284268"
     },
     {
       "file": "kind-head.json",
       "reads": "plain",
       "weight": 1,
-      "sha256": "97cb1242269ea1236d4c24de081474d6df95a0eff1fffaf2f6f3fe4fa342cc46"
+      "sha256": "a1c0e479045df6b2c5662da3d15da26789ddd90246b85ad768b7664fb4f69be7"
     },
     {
       "file": "kind-chars.mlmodel",
       "reads": "chars",
       "weight": 1,
-      "sha256": "3e2d25aaeb9087e24e74cfa7622880971063acfdbd8de513d7a6d46ffbac21bd"
+      "sha256": "ae8bdb44e2823f743e2f6bb79e6f259673e3448322dbe745f2fac00dfea2338a"
+    },
+    {
+      "file": "kind-bert.mlmodel",
+      "reads": "words",
+      "weight": 1,
+      "sha256": "ddeda3c2a3cd0dbe546663d0c2a9bed1e05b1a2de234001bee3b04899f73e66d"
     }
   ]
 }

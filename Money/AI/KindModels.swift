@@ -107,8 +107,10 @@ actor KindModels {
     /// show: Apple (`model`) checks in the manifest's layered bands, or rescues below the cutoff, when the manifest
     /// says so and `apple` allows; otherwise the cutoff alone decides (the higher one, scaled in, for a question a
     /// part gave no guess for). The manifest's gate, when on, hides an answer that ignores a named store or category
-    /// before Apple is asked. Without a setup it's today's Apple typed Ask.
-    static func typedAsk(_ setup: Setup?, _ qs: Questions, model: any QuestionModel, apple: Bool = true) -> TypedAsk {
+    /// before Apple is asked. Without a setup it's today's Apple typed Ask. `apple` has no default: every caller says
+    /// whether Apple Intelligence is here (`AIAvailability.isAvailable`), because layered checks that can't run would
+    /// show every answer in the sure band unchecked instead of falling back to the cutoff.
+    static func typedAsk(_ setup: Setup?, _ qs: Questions, model: any QuestionModel, apple: Bool) -> TypedAsk {
         guard let setup, let classifier = setup.classifier(qs.data.insights) else { return TypedAsk(questions: qs, model: model) }
         return TypedAsk(questions: qs, model: model, classifier: classifier, mode: setup.manifest.mode(apple: apple),
                         gate: setup.manifest.gates)

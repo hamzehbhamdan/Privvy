@@ -2,7 +2,20 @@
 
 A model fixed for a blind run never changes after it: a new model needs a new blind set.
 
-## Newest: v8 (Dec 16 evening; v7 plus four template authors; not bundled in the app yet)
+## Bundled: v8 + BERT, "v8bert" (Dec 17 night; the blind7 pick, now the app's)
+
+The app's `Money/AI/TypedAskModel/` (and `models/v8bert/manifest.json`, the same manifest): v8's three files below plus
+`kind-bert.mlmodel`, combined geometrically (weight 1 each). With Apple Intelligence, Apple's two checks decide in
+layered bands: sure (0.70 and up) shown unless the answer check says no or partly; unsure (0.60 to 0.70) shown only
+when the restatement check says same and the answer check yes. Without it, the 0.80 cutoff (0.92 when a part is
+missing). The gate hides an answer that ignores a named store or category. Picked on dev6 before blind7 was scored
+(`strategies/results/blind7-finalists.txt`, F1); blind7: 65.0% of supported shown, 90.6% right (DEC17.md).
+
+| File | Recipe | sha256 |
+|---|---|---|
+| `v8/kind-bert.mlmodel` | Create ML BERT transfer learning on v8's templates, 6 questions each, names as placeholders (the overnight `bertw8`, Dec 16) | `ddeda3c2a3cd0dbe546663d0c2a9bed1e05b1a2de234001bee3b04899f73e66d` |
+
+## v8 (Dec 16 evening; v7 plus four template authors; bundled with BERT since Dec 17)
 
 Same three models and cutoffs as v7, trained on all 13,521 templates (v7's 12,590 plus `u1` to `u4`: 931, see
 `experiments/V8.md`). Same recipe as v7 below (24 questions each: 318,096 for the words and letter pieces, 318,635 for
@@ -21,7 +34,7 @@ the head). Held-out check (fold 1 of 5): type accuracy 94.8% (v7 recipe) to 95.1
 embedding cache was a copy of an earlier run's (most of the v8 questions were new anyway, about 200,000 embedded,
 45 minutes).
 
-## Current: v7, the app's bundled setup (fixed Dec 16, afternoon; for guided4, not yet run)
+## Earlier: v7, the app's bundled setup until Dec 17 (fixed Dec 16, afternoon)
 
 Three models read together, each giving its confidence in every type; their logs are averaged (geometric mean, equal
 weights) and renormalized. An answer is shown at **0.80** or more; below it, Ask offers the type as "did you mean".
