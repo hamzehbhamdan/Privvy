@@ -1,0 +1,58 @@
+# Chat engine (AskChat) measured in ask-eval, 2026-12-17
+
+Numbers only: no question's or follow-up's words appear here. Run with the app's classifier folder (Money/AI/TypedAskModel),
+Apple's model (`AppleQuestionModel`, Apple rescue on), learned wordings empty, typo fixer on. Commands:
+`ask-eval chat --questions dev5.json|dev6.json`, `ask-eval followups --pairs Fixtures/followups1.json`,
+`ask-eval phrasing --questions dev5.json --n 60`. Grade: the strict grade of `VersionsEval` (figures right, and the kind is
+the question's `kind` or one in `kindAlso`). Only settled labels are counted unless a line says "all labels".
+"Answered at once" is an answer or a question back (graded as its first choice), as typed Ask's own outcome is. Typed Ask's
+numbers come from `typed.ask` on the same question in the same run.
+
+## Gates
+
+| Gate | Result | Pass |
+| --- | --- | --- |
+| Follow-ups right >= 95% (followups1, 223 later turns) | 53.8% (120/223); yes turns 37.2% (61/164), new turns 100% (59/59) | FAIL |
+| Guesses <= 30% of questions on dev6 | 20.4% (94/461 settled); 20.0% (96/480 all labels) | pass |
+| Chat right-of-shown at once >= typed Ask's, same set | dev6: 95.0% vs 95.0% (229/241 both); dev5: 93.9% vs 93.9% (229/244 both) | pass (equal) |
+
+## chat, dev6 (461 settled questions)
+
+- Answered at once: 52.3% (241/461) (answers 241, questions back 0)
+- Guesses: 20.4% (94/461); can't answer: 26.5% (122/461); not matched: 0%; fixed reply: 0.9% (4/461)
+- Right of shown: chat 95.0% (229/241); typed Ask 95.0% (229/241), shown 52.3%
+- Guess lists, kind in the labels: 1st 52.1% (49/94), 2nd-3rd 16.0% (15/94), none 31.9% (30/94)
+- Guess lists, strict (figures too): 1st 52.1% (49/94), 2nd-3rd 14.9% (14/94), none 33.0% (31/94)
+- Time per chat turn: median 0.02 s, p95 0.04 s (typed Ask 0.01 s, 0.02 s)
+- All 480 labels: answered at once 53.1% (255/480); guesses 20.0% (96/480); right of shown 94.5% (241/255), same for typed Ask
+
+## chat, dev5 (353 settled questions)
+
+- Answered at once: 69.1% (244/353) (answers 244, questions back 0)
+- Guesses: 11.0% (39/353); can't answer: 17.8% (63/353); not matched: 0%; fixed reply: 2.0% (7/353)
+- Right of shown: chat 93.9% (229/244); typed Ask 93.9% (229/244), shown 69.1%
+- Guess lists, kind in the labels: 1st 56.4% (22/39), 2nd-3rd 15.4% (6/39), none 28.2% (11/39)
+- Guess lists, strict: 1st 53.8% (21/39), 2nd-3rd 15.4% (6/39), none 30.8% (12/39)
+- Time per chat turn: median 0.01 s, p95 0.03 s (typed Ask 0.01 s, 0.02 s)
+- All 416 labels: answered at once 68.0% (283/416); guesses 13.0% (54/416); right of shown 88.7% (251/283), same for typed Ask
+
+On both sets chat and typed Ask give the same answered-at-once turns (a fresh state has nothing to follow up, so guesses are
+the only difference).
+
+## follow-ups (followups1: 240 conversations, 220 with 2 turns, 20 with 3; held out, never tuned against)
+
+- Conversations: turn 1 answered right in 205; skipped (turn 1 not answered right) 35; unreadable labels 0. Later turns measured: 223
+- Right overall: 53.8% (120/223)
+- Yes turns: 37.2% (61/164). Path taken: follow-up 62, confirm 0, new question 90, none 12 (no question above, or a fixed reply).
+  Of the 62 that took the follow-up path, 61 were right (98.4%); the 90 that went down the new-question path ended as guesses 58,
+  can't answer 14, answer 18, and none of them was right; the 12 with no path ended as guesses 7, can't answer 2, answer 3
+- New turns: 100% (59/59) took the new-question path; of those, 45.8% (27/59) then answered their own label right
+- By group (right): account 40.0% (6/15), bill 31.6% (6/19), chain 13.9% (5/36), months 12.5% (1/8), new 100% (59/59),
+  period 62.5% (25/40), place 32.4% (11/34), two details 58.3% (7/12)
+- Time per chat turn: median 0.03 s, p95 0.04 s
+
+## friendly line (Apple, first 60 dev5 turns that get one: 35 can't answer, 25 guesses)
+
+- Kept: 96.7% (58/60); dropped 2 (both for a new name or figure word in the line); none late (2 s deadline), none empty
+- By turn: can't answer 100% (35/35), guesses 92.0% (23/25)
+- Time per line: median 0.44 s, p95 0.54 s
