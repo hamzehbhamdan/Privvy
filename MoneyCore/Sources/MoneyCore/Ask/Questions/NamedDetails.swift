@@ -70,7 +70,9 @@ extension Questions {
                          options: .regularExpression) != nil
         // "Each month" over a span, on a store or category.
         let eachMonth = l.range(of: #"\b(each|every|per) month\b|\bmonth[ -]by[ -]month\b"#, options: .regularExpression) != nil
-        if eachMonth, n.things {
+        // A bill named ("what do I pay Spotify each month") is its own monthly figure: the bill types answer it, so it is
+        // not a row per month asked for.
+        if eachMonth, n.things, !n.bills {
             let several = k.periodNamed(nq).map { $0.range.start.monthKey != $0.range.end.monthKey } ?? false
             n.perMonth = several || k.monthsSpan(nq) != nil
         }

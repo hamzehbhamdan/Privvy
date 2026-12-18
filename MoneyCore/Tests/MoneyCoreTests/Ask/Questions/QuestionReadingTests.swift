@@ -140,6 +140,13 @@ import Foundation
         #expect(!(await named("how much did i spend each month over the last 6 months")).perMonth)
         #expect(!(await named("what did i spend on groceries per month")).perMonth)
         #expect(!(await named("what did i spend on groceries last month")).perMonth)
+        // Near miss: a bill named is its own monthly figure, so the bill types still answer it.
+        let bill = await named("what do i pay streamflix each month over the last 6 months")
+        #expect(bill.bills && !bill.perMonth)
+        let billKind = try #require(QuestionKind.named("recurringOne"))
+        var billReading = Reading()
+        billReading.streams = qs.k.streamsNamed("streamflix")
+        #expect(!bill.ignored(by: billKind, reading: billReading))
         let average = try #require(QuestionKind.named("spendAverage"))
         let r = Reading()
         var d = NamedDetails()
