@@ -85,3 +85,18 @@ Conversation turns after a wrong follow-up check run on from the unconfirmed sta
   months 4/4/6/0, period 28/28/13/0, place 12/12/23/0, two details 8/8/5/1
 - chat, dev6 and dev5: unchanged (52.3% (241/461), 20.4% (94/461), 95.0% (229/241); 69.1% (244/353), 11.0% (39/353), 93.9% (229/244)). These sets have no answer above, so they never reach the follow-up path; the splits above are the multi-turn measure
 
+
+## Follow-ups, final measure (followups2: 240 conversations, written by a fresh writer, unseen until this one run; now spent)
+
+Run once at a75d42c (the lists commits after it don't touch follow-ups): `ask-eval followups --pairs Fixtures/followups2.json`.
+
+- Conversations: turn 1 answered right in 200; skipped 40. Later turns measured: 215
+- Right overall: 92.6% (199/215). Below the dev set's 97.8%: the rules were written against followups-dev1
+- Turns that should build on the answer above (153): right 91.5% (140/153). Answered at once 76, right of answered at once 98.7% (75/76);
+  asked first 65 (every one asked the right question); became a new question 12 (a fresh answer or guesses, not a wrong figure)
+- Questions of their own (62): right 95.2% (59/62). Answered at once 50.0% (31/62), guesses 16.1% (10/62),
+  asked "Same question...?" first 1.6% (1/62), declined 32.3% (20/62)
+- By group (right): account 88.2% (15/17), bill 100% (16/16), chain 96.7% (29/30), months 70.0% (7/10), new 94.9% (56/59),
+  period 95.0% (38/40), place 90.6% (29/32), two details 81.8% (9/11)
+- Time per chat turn: median 0.02 s, p95 0.04 s
+- Not tuned against: a better number needs a new unseen set.
