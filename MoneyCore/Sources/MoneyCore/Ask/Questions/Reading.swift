@@ -134,6 +134,13 @@ public struct AnswerList: Sendable, Equatable {
         self.rows = rows
         self.after = after
     }
+
+    /// Whether `chart` only repeats these rows: a ranked chart whose points are the rows, one for one and in order,
+    /// with the same labels and amounts. The card leaves such a chart out and draws share bars on the rows instead.
+    public func repeats(_ chart: AskChart?) -> Bool {
+        guard let chart, chart.style == .ranked, chart.points.count == rows.count, !rows.isEmpty else { return false }
+        return zip(rows, chart.points).allSatisfy { row, point in row.label == point.label && row.cents == point.cents }
+    }
 }
 
 /// One thing in an answer's list.

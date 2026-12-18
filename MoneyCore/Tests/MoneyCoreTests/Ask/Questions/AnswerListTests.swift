@@ -99,6 +99,29 @@ import Foundation
         }
     }
 
+    /// A ranked chart of exactly the rows (same labels, amounts and order) says nothing the rows don't: the card draws
+    /// share bars on the rows instead.
+    @Test func aRankedChartOfTheSameRowsRepeatsThem() {
+        let list = AnswerList(lead: "", rows: [AnswerRow(label: "A", cents: 300), AnswerRow(label: "B", cents: 200)])
+        let pts = [AskChart.Point(label: "A", cents: 300), AskChart.Point(label: "B", cents: 200)]
+        #expect(list.repeats(AskChart(title: "", subtitle: "", style: .ranked, points: pts)))
+        #expect(!list.repeats(nil))
+        #expect(!list.repeats(AskChart(title: "", subtitle: "", style: .bars, points: pts)))
+        #expect(!list.repeats(AskChart(title: "", subtitle: "", style: .ranked, points: pts.reversed())))
+        #expect(!list.repeats(AskChart(title: "", subtitle: "", style: .ranked, points: [pts[0], .init(label: "B", cents: 201)])))
+        #expect(!list.repeats(AskChart(title: "", subtitle: "", style: .ranked, points: pts + [.init(label: "C", cents: 1)])))
+    }
+
+    @Test func whereMyMoneyWentRepeatsItsChartAndOthersDont() async throws {
+        let qs = try await QuestionReadingTests.questions()
+        for (words, id, repeats) in [("where did my money go in november", "spendByCategory", true),
+                                     ("how much did I spend in november", "spendTotal", false)] {
+            let kind = try #require(QuestionKind.named(id))
+            let a = try #require(await qs.answer(kind, await qs.read(words, for: kind, fill: nil)))
+            #expect(try #require(a.list).repeats(a.chart) == repeats, "\(id)")
+        }
+    }
+
     @Test func netWorthListsWhatItIsMadeOf() async throws {
         let qs = try await QuestionReadingTests.questions()
         let kind = try #require(QuestionKind.named("netWorth"))
