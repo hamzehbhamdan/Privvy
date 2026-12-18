@@ -100,6 +100,7 @@ struct SettingsView: View {
                     Text(AskConversationsNote.text)
                         .font(Typography.sub).foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
+                    if app.typingAvailable { LanguageAssetSettingsRow() }
                     if !app.isDemo {
                         Button("Delete all conversations") { confirmDeleteConversations = true }
                             .buttonStyle(.pillGhost)

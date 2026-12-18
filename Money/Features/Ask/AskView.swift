@@ -63,6 +63,7 @@ struct AskView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
+                        Color.clear.frame(height: 0).id("top")
                         if messages.isEmpty { welcome }
                         ForEach(messages) { m in
                             ChatMessageView(message: m, card: cardBinding(m), questions: questions, version: version,
@@ -86,7 +87,10 @@ struct AskView: View {
                 .scrollDismissesKeyboard(.interactively)
                 .onChange(of: messages.count) { withAnimation { proxy.scrollTo("end", anchor: .bottom) } }
                 .onChange(of: busy) { withAnimation { proxy.scrollTo("end", anchor: .bottom) } }
-                .onChange(of: conversationID) { proxy.scrollTo("end", anchor: .bottom) }
+                // An empty conversation opens at its top (the welcome can be taller than the screen); a chat at its end.
+                .onChange(of: conversationID) {
+                    if messages.isEmpty { proxy.scrollTo("top", anchor: .top) } else { proxy.scrollTo("end", anchor: .bottom) }
+                }
             }
             if app.typingAvailable { field }
         }
@@ -174,6 +178,7 @@ struct AskView: View {
                     .askFont(15, mac: 13.5)
                     .foregroundStyle(Theme.muted)
             }
+            LanguageAssetCard(typingAvailable: app.typingAvailable)
             suggestions
             Text("Every answer is worked out on this \(Device.model) from your own numbers. Conversations stay on this \(Device.model) until you delete them.")
                 .askFont(12, mac: 11.5)
@@ -181,6 +186,7 @@ struct AskView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.top, 8)
+        .task { LanguageAsset.shared.refresh() }
     }
 
     /// Today's topics, or one topic's questions.

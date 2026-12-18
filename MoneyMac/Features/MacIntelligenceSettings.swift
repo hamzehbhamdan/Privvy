@@ -34,6 +34,9 @@ struct MacIntelligenceSettings: View {
                 LabeledContent("Apple Intelligence") {
                     Text(AIAvailability.isAvailable ? "Ready" : "Not available").foregroundStyle(.secondary)
                 }
+                if app.typingAvailable {
+                    LabeledContent("Language file") { MacLanguageAssetRow() }
+                }
                 Toggle(isOn: $ollama.enabled) {
                     Text("Use a model from Ollama")
                     Text("A bigger model you run yourself on this Mac sorts your merchants again when you ask, and checks the places on a list you open.")
@@ -179,5 +182,24 @@ struct MacIntelligenceSettings: View {
         let gb = Double(m.sizeBytes) / 1_000_000_000
         let size = gb >= 10 ? String(format: "%.0f GB", gb) : String(format: "%.1f GB", gb)
         return ([m.name, m.parameterSize].compactMap { $0 } + [size]).joined(separator: " · ")
+    }
+}
+
+/// Apple's language file for typed Ask (`LanguageAsset`): where it stands, and Download while it's missing.
+private struct MacLanguageAssetRow: View {
+    @State private var asset = LanguageAsset.shared
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if asset.state == .downloading { ProgressView().controlSize(.small) }
+            Text(LanguageAssetPrompt.shortStatus(asset.state)).foregroundStyle(.secondary)
+            if LanguageAssetPrompt.offersDownload(asset.state) {
+                Button(asset.state == .failed ? LanguageAssetPrompt.tryAgain : LanguageAssetPrompt.download) {
+                    Task { await asset.download() }
+                }
+            }
+        }
+        .help(LanguageAssetPrompt.status(asset.state, device: "Mac"))
+        .onAppear { asset.refresh() }
     }
 }

@@ -9,8 +9,8 @@ import MoneyCore
 /// Application Support with its own manifest wins, so a later model replaces the files without a code change.
 ///
 /// Create ML files (`.mlmodel`) are compiled on the device the first time and kept in Caches by their sha256. Nothing
-/// is downloaded: the contextual head uses the embedding assets the OS already has, and is left out when they aren't
-/// there. The Ask eval harness loads its folder through `load(folder:)` and asks through `typedAsk`, so its type
+/// is downloaded here: the meaning head and BERT use the OS's embedding assets and are left out when they aren't there;
+/// `LanguageAsset` offers the person Apple's download, then calls `reload()`. The Ask eval harness loads its folder through `load(folder:)` and asks through `typedAsk`, so its type
 /// decisions are the app's.
 actor KindModels {
     static let shared = KindModels()
@@ -42,6 +42,12 @@ actor KindModels {
         }
         cached = .some(setup)
         return setup
+    }
+
+    /// Drops the loaded setup, so the next question loads the folder again: after Apple's language file arrives
+    /// (`LanguageAsset`), the parts that read with it can run.
+    func reload() {
+        cached = nil
     }
 
     /// The bundled folder.
