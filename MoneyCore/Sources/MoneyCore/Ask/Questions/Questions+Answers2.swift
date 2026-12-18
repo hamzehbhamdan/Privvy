@@ -63,7 +63,7 @@ extension Questions {
             }
             let rows = d.accounts.map { AnswerRow(label: k.capitalized($0.label), cents: $0.cents, detail: owed($0) ? "You owe this" : "") }
             return done("The balance of " + d.accounts.map(\.label).joined(separator: " and "), t, figs,
-                        list: listed("Their balances:", rows, after: together))
+                        list: listed("Your balances:", rows, after: together))
 
         case "allBalances":
             // The accounts listed are the ones the totals add up (those net worth counts), with manual assets.
@@ -77,8 +77,10 @@ extension Questions {
             let t = "Your accounts: " + all.map { "\($0.name) \(money($0.cents))" }.joined(separator: ", ")
                 + ". In all: \(k.andList(inAll)). Net worth: \(money(ins.netWorthCents))."
             // What's owed (cards and loans) is shown with a minus: the rows add up to net worth.
+            // Assets first, then what's owed.
             let debts = Set(k.lines([.cards, .loans]).map(\.id))
-            let rows = all.map { AnswerRow(label: k.capitalized($0.name), cents: $0.cents, minus: debts.contains($0.id)) }
+            let rows = all.filter { !debts.contains($0.id) }.map { AnswerRow(label: k.capitalized($0.name), cents: $0.cents) }
+                + all.filter { debts.contains($0.id) }.map { owedRow(k.capitalized($0.name), $0.cents) }
             return done("Every account's balance, with totals", t, figs + [ins.netWorthCents],
                         list: listed("Your accounts:", rows, after: "In all: \(k.andList(inAll)). Net worth: \(money(ins.netWorthCents))."))
 
@@ -116,8 +118,8 @@ extension Questions {
             var rows = [AnswerRow(label: "Checking", cents: p.cents(.cash)), AnswerRow(label: "Savings", cents: p.cents(.savings)),
                         AnswerRow(label: "Investments", cents: p.cents(.investments))]
             if k.otherAssets != 0 { rows.append(AnswerRow(label: "Other assets", cents: k.otherAssets)) }
-            rows.append(AnswerRow(label: "Owed on cards", cents: k.cardsOwed, minus: true))
-            if k.loansOwed != 0 { rows.append(AnswerRow(label: "Owed on loans", cents: k.loansOwed, minus: true)) }
+            rows.append(owedRow("Owed on cards", k.cardsOwed))
+            if k.loansOwed != 0 { rows.append(owedRow("Owed on loans", k.loansOwed)) }
             return done("Your net worth now and what it's made of", t, figs, list: listed("Your net worth is \(money(now)):", rows))
 
         case "netWorthChange":
@@ -193,7 +195,7 @@ extension Questions {
             let overLead = past ? "Over budget \(when):" : "Over budget or over pace this month:"
             let t = intro + (over.isEmpty ? "No category is over budget \(when)."
                 : overLead + " "
-                    + over.map { "\(ins.category($0.category).name) (\(money($0.spentCents)) spent of \(money($0.targetCents)))" }.joined(separator: ", ") + ".")
+                    + over.map { "\(ins.category($0.category).name) (\(money($0.spentCents)) \(spentOf($0)))" }.joined(separator: ", ") + ".")
             return done("Categories over budget \(when)", t, over.flatMap { [$0.spentCents, $0.targetCents] } + (past ? [sm.spentCents, sm.planTotalCents] : []),
                         list: listed(intro + overLead, over.map(spentOfBudget)))
 
@@ -213,7 +215,7 @@ extension Questions {
             // Every category that went over, with what it spent and its budget.
             let over = b.lines.filter { $0.spentCents > $0.targetCents }
             t += over.isEmpty ? " No category went over its budget."
-                : " Over budget: " + over.map { "\(ins.category($0.category).name) (\(money($0.spentCents)) spent of \(money($0.targetCents)))" }.joined(separator: ", ") + "."
+                : " Over budget: " + over.map { "\(ins.category($0.category).name) (\(money($0.spentCents)) \(spentOf($0)))" }.joined(separator: ", ") + "."
             return done("\(k.monthName(m))'s spending against its budget", t, [sm.spentCents, sm.planTotalCents, abs(d0)] + over.flatMap { [$0.spentCents, $0.targetCents] },
                         list: listed(head + " Over budget:", over.map(spentOfBudget)))
 
@@ -223,14 +225,11 @@ extension Questions {
             // quarter) is said at its own price, apart: it isn't paid each month.
             let often = subs.filter { !k.longCycle($0) }, rare = subs.filter(k.longCycle)
             func next(_ b: RecurringStream) -> String { b.nextDay.map { " (next \(k.day($0)))" } ?? "" }
-            let list = often.map { b in
-                let notes = [k.billed(b), b.nextDay.map { "next \(k.day($0))" }].compactMap { $0 }
-                return "\(b.merchant) \(money(k.monthly(b)))" + (notes.isEmpty ? "" : " (\(notes.joined(separator: ", ")))")
-            }.joined(separator: ", ")
-            // Each monthly one is a row, with how it's billed and when it's next due.
-            func rowFor(_ b: RecurringStream) -> AnswerRow {
-                AnswerRow(label: b.merchant, cents: k.monthly(b), detail: [k.billed(b), b.nextDay.map { "next \(k.day($0))" }].compactMap { $0 }.joined(separator: ", "))
-            }
+            // How a monthly one is billed and when it's next due: said in the sentence and under its row.
+            func notes(_ b: RecurringStream) -> String { [k.billed(b), b.nextDay.map { "next \(k.day($0))" }].compactMap { $0 }.joined(separator: ", ") }
+            let list = often.map { b in "\(b.merchant) \(money(k.monthly(b)))" + (notes(b).isEmpty ? "" : " (\(notes(b)))") }.joined(separator: ", ")
+            // Each monthly one is a row.
+            func rowFor(_ b: RecurringStream) -> AnswerRow { AnswerRow(label: b.merchant, cents: k.monthly(b), detail: notes(b)) }
             guard !rare.isEmpty else {
                 let said = "You have \(subs.count) subscriptions, \(money(k.subsMonthly)) a month (\(money(k.subsMonthly * 12)) a year):"
                 let save = d.asksSaving ? "Cancelling all of them would save \(money(k.subsMonthly * 12)) a year. " : ""
@@ -314,11 +313,11 @@ extension Questions {
             var t = "Your bills come to \(money(billsMonthly)) a month (\(k.subscriptionList(bills)))"
             t += subs.isEmpty ? ": \(money(billsMonthly)) a month in all."
                 : ", and subscriptions \(money(subsMonthly)) (\(k.subscriptionList(subs))): \(money(billsMonthly + subsMonthly)) a month in all."
-            if !rare.isEmpty {
-                t += " Not in that total, paid less often: "
-                    + rare.map { b in "\(b.merchant) \(money(b.typicalCents)) \(k.perCycle(b))" + (b.nextDay.map { " (next \(k.day($0)))" } ?? "") }
-                        .joined(separator: ", ") + "."
-            }
+            // Said once, for the sentence and for what follows the rows.
+            let lessOften = rare.isEmpty ? "" : "Not in that total, paid less often: "
+                + rare.map { b in "\(b.merchant) \(money(b.typicalCents)) \(k.perCycle(b))" + (b.nextDay.map { " (next \(k.day($0)))" } ?? "") }
+                    .joined(separator: ", ") + "."
+            if !rare.isEmpty { t += " " + lessOften }
             // The bills, then the subscriptions, each at its monthly amount; the ones paid less often follow as text.
             func rowFor(_ b: RecurringStream) -> AnswerRow {
                 let kind = subs.isEmpty ? nil : (b.isSubscription ? "Subscription" : "Bill")
@@ -328,11 +327,7 @@ extension Questions {
             let lead = subs.isEmpty ? "Your bills come to \(money(billsMonthly)) a month:"
                 : "Your bills come to \(money(billsMonthly)) a month, and subscriptions \(money(subsMonthly)):"
             var after = "\(money(billsMonthly + subsMonthly)) a month in all."
-            if !rare.isEmpty {
-                after += " Not in that total, paid less often: "
-                    + rare.map { b in "\(b.merchant) \(money(b.typicalCents)) \(k.perCycle(b))" + (b.nextDay.map { " (next \(k.day($0)))" } ?? "") }
-                        .joined(separator: ", ") + "."
-            }
+            if !rare.isEmpty { after += " " + lessOften }
             return done("What your recurring bills and subscriptions cost a month", t,
                         [billsMonthly, subsMonthly, billsMonthly + subsMonthly] + bills.map(k.monthly) + subs.map(k.monthly) + rare.map(\.typicalCents),
                         list: listed(lead, (bills.sorted(by: byMonthly) + subs.sorted(by: byMonthly)).map(rowFor), after: after))
@@ -419,7 +414,15 @@ extension Questions {
 
     /// A category over its budget: what it spent, against what it was set to.
     func spentOfBudget(_ line: BudgetLine) -> AnswerRow {
-        AnswerRow(label: ins.category(line.category).name, cents: line.spentCents, detail: "spent of \(money(line.targetCents))")
+        AnswerRow(label: ins.category(line.category).name, cents: line.spentCents, detail: spentOf(line))
+    }
+
+    /// "spent of $475.00": said after the amount spent, in the sentence and under the row.
+    func spentOf(_ line: BudgetLine) -> String { "spent of \(money(line.targetCents))" }
+
+    /// A row for what's owed: shown with a minus when it takes away; a card in credit is a plain row.
+    func owedRow(_ label: String, _ owed: Cents) -> AnswerRow {
+        AnswerRow(label: label, cents: abs(owed), minus: owed > 0)
     }
 
     /// Credit card payments coming due: the named cards' when any are named (none, when nothing is due on them).

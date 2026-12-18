@@ -374,6 +374,8 @@ extension Questions {
             let these = withNow ? "\(scope.words) and \(k.monthName(today.monthKey)) so far" : scope.words
             var t: String
             let rankedLead = "Of \(these), you spent the most in \(name(hi.0)) (\(money(hi.1))) and the least in \(name(lo.0)) (\(money(lo.1))). Ranked, highest first:"
+            // The rows carry those figures, so the card's lead leaves them out.
+            let cardLead = "Of \(these), you spent the most in \(name(hi.0)) and the least in \(name(lo.0)). Ranked, highest first:"
             if ranked.count == 1 {
                 t = "The only full month \(scope.span) is \(name(hi.0)), when you spent \(money(hi.1))."
             } else {
@@ -389,7 +391,7 @@ extension Questions {
                 figs.append(now)
             }
             return done("\(k.capitalized(these)) ranked by spending, highest first", t, figs,
-                        list: listed(rankedLead, ranked.map { AnswerRow(label: name($0.0), cents: $0.1) }, after: notRanked))
+                        list: listed(cardLead, ranked.map { AnswerRow(label: name($0.0), cents: $0.1) }, after: notRanked))
 
         case "bigPurchases":
             if d.amount == nil, d.biggest {
@@ -404,8 +406,10 @@ extension Questions {
                 let list = rows.prefix(3).map { "- \(k.data.short($0.txn.day)) \($0.txn.displayMerchant) \(MoneyFormat.transaction($0.txn.amountCents))" }
                 let said = "Your biggest purchase \(when) was \(MoneyFormat.transaction(top.txn.amountCents)) at \(top.txn.displayMerchant). The biggest:"
                 let t = said + "\n" + list.joined(separator: "\n")
+                // The first row carries that figure, so the card's lead leaves it out.
+                let cardLead = "Your biggest purchase \(when) was at \(top.txn.displayMerchant). The biggest:"
                 return done("Your biggest purchases \(p.words)", t, rows.prefix(3).map(\.txn.amountCents),
-                            list: listed(said, purchaseRows(rows.prefix(3))))
+                            list: listed(cardLead, purchaseRows(rows.prefix(3))))
             }
             guard let amt = d.amount else { return nil }
             let p = d.period ?? thisMonth

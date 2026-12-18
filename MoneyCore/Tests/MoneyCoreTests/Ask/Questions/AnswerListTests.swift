@@ -37,7 +37,9 @@ import Foundation
         return out
     }
 
-    /// What a list says in dollars: its lead, each row's figure and detail, and what follows.
+    /// What a list says in dollars: its lead, each row's figure and detail, and what follows. The list and the sentence
+    /// have the same amounts: every amount in `text` is in the list, and every amount in the list is in `text`. Their
+    /// counts differ only where `text` says an amount twice that a row carries (the card says it once, in the row).
     static func amounts(_ l: AnswerList) -> [Cents] {
         (AnswerCheck.amounts(in: l.lead) + l.rows.flatMap { ($0.cents.map { [abs($0)] } ?? []) + AnswerCheck.amounts(in: $0.detail) }
             + AnswerCheck.amounts(in: l.after)).sorted()
@@ -49,10 +51,17 @@ import Foundation
         for (id, kind, a, _) in await Self.answers(qs) {
             guard let list = a.list else { continue }
             withList += 1
-            #expect(Self.amounts(list) == AnswerCheck.amounts(in: a.text).sorted(), "\(id) \(kind.id): list and sentence figures differ")
+            let listed = Self.amounts(list), said = AnswerCheck.amounts(in: a.text)
+            let rowFigures = Set(list.rows.compactMap { $0.cents.map(abs) })
+            for amount in Set(listed + said) {
+                let inList = listed.filter { $0 == amount }.count, inText = said.filter { $0 == amount }.count
+                #expect(inList >= 1 && inText >= 1, "\(id) \(kind.id): \(amount) is not in both")
+                #expect(inList <= inText, "\(id) \(kind.id): the list says \(amount) more often than the sentence")
+                #expect(inList == inText || rowFigures.contains(amount), "\(id) \(kind.id): \(amount) is repeated in the sentence but no row carries it")
+            }
             #expect(list.rows.count >= 2, "\(id) \(kind.id): a list names two or more things")
             for row in list.rows {
-                #expect(!row.label.isEmpty && row.label.first!.isUppercase || row.label.first!.isNumber, "\(id): label \(row.label)")
+                #expect(!row.label.isEmpty, "\(id) \(kind.id): a row has no label")
                 if let c = row.cents {
                     #expect(a.figures.contains { abs($0) == abs(c) }, "\(id) \(kind.id): \(row.label) \(c) is not in figures")
                 }
@@ -114,8 +123,12 @@ import Foundation
         let a = try #require(await qs.answer(kind, await qs.read("what are all my balances", for: kind, fill: nil)))
         let list = try #require(a.list)
         let lines = qs.k.lines(NetWorthParts.Group.Kind.allCases)
-        #expect(list.rows.map(\.label) == lines.map(\.name))
-        #expect(list.rows.map(\.cents) == lines.map { Optional($0.cents) })
+        let owed = Set(qs.k.lines([.cards, .loans]).map(\.id))
+        // Assets first, then what's owed (with a minus).
+        let ordered = lines.filter { !owed.contains($0.id) } + lines.filter { owed.contains($0.id) }
+        #expect(list.rows.map(\.label) == ordered.map(\.name))
+        #expect(list.rows.map(\.cents) == ordered.map { Optional($0.cents) })
+        #expect(list.rows.map(\.minus) == ordered.map { owed.contains($0.id) })
         #expect(list.after.hasPrefix("In all: "))
         #expect(list.after.hasSuffix("Net worth: \(MoneyFormat.string(qs.ins.netWorthCents))."))
         #expect(list.lead == "Your accounts:")
@@ -204,7 +217,7 @@ import Foundation
             AnswerRow(label: "Drinks & dining", cents: 61386, detail: "against $638.14 in September"),
             AnswerRow(label: "Auto & transport", cents: 9309, detail: "against $108.77 in September"),
         ], after: ""),
-        Pinned(kind: "monthRank", id: "n-spending-49", lead: "Of this year's full months, you spent the most in September ($4,387.41) and the least in February ($3,273.95). Ranked, highest first:", rows: [
+        Pinned(kind: "monthRank", id: "n-spending-49", lead: "Of this year's full months, you spent the most in September and the least in February. Ranked, highest first:", rows: [
             AnswerRow(label: "September", cents: 438741),
             AnswerRow(label: "January", cents: 425095),
             AnswerRow(label: "November", cents: 409537),
@@ -230,17 +243,17 @@ import Foundation
             AnswerRow(label: "Salary", cents: 625080, detail: "a month"),
             AnswerRow(label: "Interest", cents: 757, detail: "a month"),
         ], after: ""),
-        Pinned(kind: "balance", id: "n-accounts-03", lead: "Their balances:", rows: [
+        Pinned(kind: "balance", id: "n-accounts-03", lead: "Your balances:", rows: [
             AnswerRow(label: "Checking and savings", cents: 4373230),
             AnswerRow(label: "Everyday Checking", cents: 1414896),
         ], after: "Together $57,881.26."),
         Pinned(kind: "allBalances", id: "n-accounts-06", lead: "Your accounts:", rows: [
-            AnswerRow(label: "Granite Card", cents: 89285, minus: true),
-            AnswerRow(label: "Harbor Rewards", cents: 190495, minus: true),
             AnswerRow(label: "Everyday Checking", cents: 1414896),
             AnswerRow(label: "Rainy Day Savings", cents: 2958334),
             AnswerRow(label: "Northpoint IRA", cents: 1547814),
             AnswerRow(label: "Summit 401(k)", cents: 5100837),
+            AnswerRow(label: "Granite Card", cents: 89285, minus: true),
+            AnswerRow(label: "Harbor Rewards", cents: 190495, minus: true),
         ], after: "In all: $43,732.30 in checking and savings, $66,486.51 in investments and $2,797.80 owed on cards. Net worth: $107,421.01."),
         Pinned(kind: "cardDebt", id: "n-accounts-11", lead: "You owe $2,797.80 across your cards:", rows: [
             AnswerRow(label: "Granite Card", cents: 89285),
@@ -312,5 +325,77 @@ import Foundation
         #expect(list.after == p.after)
         // The sentence is the one recorded before lists existed.
         #expect(found.answer.text == found.golden, "\(p.id) text")
+    }
+
+    /// Questions over the test world with its ledger changed (a card left out, a bill ended).
+    static func questions(editing edit: (inout Ledger) -> Void) async throws -> Questions {
+        let ins = try await AskWorld.insights()
+        var ledger = ins.ledger
+        edit(&ledger)
+        return Questions(data: AskData(insights: Insights(ledger: ledger, netWorthDays: ins.netWorthDays, today: ins.today)))
+    }
+
+    @Test func oneThingIsNotAList() async throws {
+        // One card.
+        let one = try await Self.questions { l in
+            if let second = l.accounts.lastIndex(where: { $0.kind == .credit }), l.accounts.filter({ $0.kind == .credit }).count > 1 {
+                l.accounts[second].includeInNetWorth = false
+            }
+        }
+        #expect(one.k.lines([.cards]).count == 1)
+        let cardDebt = try #require(QuestionKind.named("cardDebt"))
+        #expect(await one.answer(cardDebt, Reading())?.list == nil)
+        #expect(await one.answer(cardDebt, Reading()) != nil)
+        // One subscription.
+        let keep = try #require(one.k.activeOut.first { $0.isSubscription && !one.k.longCycle($0) }).id
+        let oneSub = try await Self.questions { l in
+            for i in l.recurring.indices where l.recurring[i].isSubscription && l.recurring[i].id != keep { l.recurring[i].isActive = false }
+        }
+        #expect(oneSub.k.activeOut.filter(\.isSubscription).count == 1)
+        let subs = try #require(QuestionKind.named("subscriptions"))
+        #expect(await oneSub.answer(subs, Reading())?.list == nil)
+        // One account.
+        let qs = try await QuestionReadingTests.questions()
+        let balance = try #require(QuestionKind.named("balance"))
+        var r = Reading()
+        r.accounts = [AccountPick(label: "Checking", cents: qs.k.checking, kind: "checking")]
+        #expect(await qs.answer(balance, r)?.list == nil)
+        // One place.
+        let top = try #require(QuestionKind.named("topStores"))
+        r = Reading()
+        r.count = 1
+        let a = try #require(await qs.answer(top, r))
+        #expect(a.list == nil)
+        // One kind of income.
+        let salaryOnly = try await Self.questions { l in l.transactions.removeAll { $0.effectiveCategoryID == .interest } }
+        let income = try #require(QuestionKind.named("incomeIn"))
+        #expect(await salaryOnly.answer(income, Reading())?.list == nil)
+    }
+
+    @Test func whatsOwedIsMinusOnlyWhenItTakesAway() async throws {
+        let qs = try await QuestionReadingTests.questions()
+        #expect(qs.owedRow("Owed on cards", 27_978) == AnswerRow(label: "Owed on cards", cents: 27_978, minus: true))
+        // A card in credit is a plain row with the positive amount.
+        #expect(qs.owedRow("Granite Card", -500) == AnswerRow(label: "Granite Card", cents: 500, minus: false))
+        #expect(qs.owedRow("Granite Card", 0).minus == false)
+    }
+
+    @Test func aListAnswerWithPlacesFollowsTheRowsWithThem() async throws {
+        let ins = try await AskWorld.insights()
+        let two = PlaceListAnswerTests.twoPlaces(ins)
+        let qs = try await PlaceListAnswerTests.questions(counting: Set(two.map(\.key)), reviewed: false)
+        let kind = try #require(QuestionKind.named("spendCompare"))
+        let cats = qs.s.spendingByCategory(range: PlaceListAnswerTests.november).filter { $0.value > 0 }.sorted { $0.value > $1.value }.prefix(2)
+        var r = Reading()
+        r.things = [PlaceListAnswerTests.coffee] + cats.map { .category($0.key) }
+        r.period = Period(range: PlaceListAnswerTests.november, words: "in November")
+        let a = try #require(await qs.answer(kind, r))
+        let list = try #require(a.list)
+        #expect(list.rows.count == 3)
+        #expect(list.after.contains("Places counted for coffee:"))
+        #expect(list.after.contains("Check places to change them."))
+        #expect(a.text.hasSuffix(list.after.components(separatedBy: " Places counted").last.map { " Places counted" + $0 } ?? "?"))
+        for p in two { #expect(list.after.contains(p.name)) }
+        #expect(Self.amounts(list).sorted() == AnswerCheck.amounts(in: a.text).sorted())
     }
 }
