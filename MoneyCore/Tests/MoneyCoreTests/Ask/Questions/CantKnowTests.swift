@@ -91,6 +91,39 @@ import Foundation
         }
     }
 
+    // MARK: Near misses found in the final review
+
+    @Test func paycheckWordsAreMoneyInNotWhatWasBought() async throws {
+        for q in ["what did I get on my last paycheck", "what did i get on payday", "what did I get from payroll in october",
+                  "what did I get in direct deposits last month", "what did I get on my latest paystub"] {
+            #expect(try await Self.reason(q) == nil, "\(q)")
+        }
+        #expect(try await Self.reason("what did I buy at the bakery last friday") == Self.bought)
+    }
+
+    @Test func paymentsReceivedInAPeriodAreNotAPaymentStatusQuestion() async throws {
+        for q in ["were any payments received in november", "were there transfers received on the first", "were any payments received any time this year"] {
+            #expect(try await Self.reason(q, skill: "irregularIncome") == nil, "\(q)")
+        }
+        #expect(try await Self.reason("was my payment to the landlord received", skill: "bills") == Self.payment)
+    }
+
+    @Test func isItBetterThanIsAComparisonNotAdvice() async throws {
+        for q in ["is it better than last month", "is it better than october so far"] {
+            #expect(try await Self.reason(q) == nil, "\(q)")
+        }
+        for q in ["is it better to rent or buy", "is it better if I pay it off early"] {
+            #expect(try await Self.reason(q) == Self.advice, "\(q)")
+        }
+    }
+
+    @Test func aChargeTwiceAMonthIsNotAnOddCharge() async throws {
+        for q in ["which bill gets billed twice a month", "am I charged twice per week for the gym", "debited twice each month for what"] {
+            #expect(try await Self.reason(q, skill: "bills") == nil, "\(q)")
+        }
+        #expect(try await Self.reason("I was billed twice for the same thing", skill: "bills") == Self.odd)
+    }
+
     // MARK: Comparisons reaching before the data
 
     @Test func aMonthMostlyBeforeTheDataIsDeclinedInAComparison() async throws {

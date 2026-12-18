@@ -215,7 +215,7 @@ struct QuestionWords: Sendable {
             return "I can't tell what your gifts were or who they were for; I can only show what you spent on them."
         }
         // "What did I get from my side job" is money in; only a place or a day asks what was bought.
-        let moneyIn = matches(#"\b(paid|pay|refunds?|interest|cashback|income|salary|reimburs\w*|deposits?|bonus|earn\w*|wages?|side job)\b"#)
+        let moneyIn = matches(#"\b(paid|pay|refunds?|interest|cashback|income|salary|reimburs\w*|deposits?|bonus|earn\w*|wages?|side job|paychecks?|payday|paystubs?|payroll|direct deposits?)\b"#)
         if !moneyIn, matches(#"\bwhat\b.{0,12}\b(did|have|do) i\b.{0,3}\b(buy|bought|purchase|purchased|order|ordered|pick up|picked up)\b"#,
                    #"\bwhat\b.{0,12}\b(did|have) i\b.{0,3}\b(get|got)\s+(at|on|there|during)\b"#,
                    #"\b(which|what)\s+(items?|products?|things)\b.{0,25}\b(buy|bought|purchase|purchased|order|ordered|get|got)\b"#,
@@ -225,13 +225,13 @@ struct QuestionWords: Sendable {
         }
         // A payment the person sent; money that came in, and a figure asked of it, are answered elsewhere.
         let figureAsked = matches(#"\b(how much|how many|what was|what were|what is|what are|what's|whats|total)\b"#)
-        if !figureAsked, !matches(#"\b(i received|received from|incoming|came in|come in|coming in)\b"#),
+        if !figureAsked, !matches(#"\b(i received|received from|incoming|came in|come in|coming in|received in|received on|received any)\b"#),
            matches(#"\b(did|does|has|have|was|were|is|are|will|if|whether)\b.{0,40}\b(payments?|transfers?|checks?|cheques?|zelle|venmo|wire)\b.{0,40}\b(go through|went through|going through|clear|cleared|clears|post|posted|posts|arrive|arrived|received|land|landed|bounce|bounced|show up|come through|came through|processed)\b"#,
                    #"\bdid\b.{0,25}\b(receive|get|got)\b.{0,12}\b(my|the)\b.{0,12}\b(payments?|transfers?)\b"#) {
             return "I can't see whether a payment went through or was received; I can only see what left your accounts."
         }
         if matches(#"\b(suspicious|suspect|fraud\w*|unusual|unfamiliar|unrecogni[sz]ed|unauthori[sz]ed|duplicat\w*|scam\w*|fishy|sketchy|strange|odd|weird|bogus)\b.{0,15}\b(charges?|transactions?|purchases?|payments?|activity|spending|withdrawals?|debits?)\b"#,
-                   #"\b(fraud\w*|scam\w*|fishy|sketchy)\b"#, #"\b(charged|billed|debited)\b.{0,15}\b(twice|two times|double)\b"#,
+                   #"\b(fraud\w*|scam\w*|fishy|sketchy)\b"#, #"\b(charged|billed|debited)\b.{0,15}\b(twice(?! (a|per|each|every) (week|month|year))|two times|double)\b"#,
                    #"\bdouble[- ]?(charged|billed|billing|charges?)\b"#,
                    #"\b(don't|dont|do not|didn't|did not)\s+(recogni[sz]e|authori[sz]e|remember (making|authori[sz]ing))\b"#) {
             return "I can't tell which charges are unusual, duplicated or fraudulent; I can only show what was charged."
@@ -239,7 +239,7 @@ struct QuestionWords: Sendable {
         // ("should I" is declined below, as a judgment.)
         if !figure, matches(#"\b(is|would|will) (it|that|this)\b.{0,12}\b(smart|wise|sensible|prudent|a good idea|a bad idea|good idea|bad idea|worth it|better to|better if|ok to|okay to|safe to|a good move)\b"#,
                             #"\b(do|would|can|could) you\b.{0,10}\b(recommend|suggest|advise)\b"#, #"\b(advice|advise|recommend\w*|suggestions?)\b"#,
-                            #"\bis it better\b"#) {
+                            #"\bis it better (to|or|if)\b"#) {
             return "I can't give advice on that; I can only show the figures."
         }
         // Every transaction in a list; the biggest, a count, a total or those over an amount are figures.
