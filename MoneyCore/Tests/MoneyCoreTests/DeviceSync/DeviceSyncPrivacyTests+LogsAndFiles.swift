@@ -114,6 +114,7 @@ extension DeviceSyncPrivacyTests {
     @Test func syncLogsCarryNoPersonalData() async throws {
         // Source.
         var templates: [LogTemplate] = []
+        var loggers = 0
         for file in try Self.sourceFiles() {
             let (found, unparsed) = Self.logCalls(in: file.text, file: file.path)
             #expect(unparsed.isEmpty, "a log call isn't a one-line string: \(unparsed)")
@@ -122,11 +123,13 @@ extension DeviceSyncPrivacyTests {
                 #expect(file.text.range(of: banned, options: .regularExpression) == nil, "\(file.path) logs with \(banned)")
             }
             // One Logger, in the devicesync category, never a second way of logging.
-            for m in file.text.matches(of: /Logger\(subsystem: "([^"]*)", category: "([^"]*)"\)/) {
-                #expect(m.output.1 == "com.example.money" && m.output.2 == "devicesync", "\(file.path) has another Logger")
+            for m in file.text.matches(of: /Logger\(subsystem: ([^,]*), category: "([^"]*)"\)/) {
+                loggers += 1
+                #expect(m.output.1 == "AppIdentity.main.baseID" && m.output.2 == "devicesync", "\(file.path) has another Logger")
             }
         }
         #expect(templates.count >= 40, "only \(templates.count) log calls were found")
+        #expect(loggers >= 5, "only \(loggers) Loggers were found")
         for t in templates {
             for e in t.expressions {
                 let name = e.replacingOccurrences(of: ", privacy: .public", with: "").trimmingCharacters(in: .whitespaces)
@@ -167,7 +170,7 @@ extension DeviceSyncPrivacyTests {
         _ = await rig.outcomes.wait(for: 2)
         try await Task.sleep(for: .milliseconds(300))
 
-        let predicate = NSPredicate(format: "subsystem == %@ AND category == %@", "com.example.money", "devicesync")
+        let predicate = NSPredicate(format: "subsystem == %@ AND category == %@", AppIdentity.main.baseID, "devicesync")
         let entries = try logStore.getEntries(at: logStore.position(date: start), matching: predicate)
             .compactMap { $0 as? OSLogEntryLog }
         let messages = entries.map(\.composedMessage)

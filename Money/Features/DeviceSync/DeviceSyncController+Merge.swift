@@ -2,7 +2,7 @@ import Foundation
 import MoneyCore
 import os
 
-private let log = Logger(subsystem: "com.example.money", category: "devicesync")
+private let log = Logger(subsystem: AppIdentity.main.baseID, category: "devicesync")
 
 /// What the coordinator's cycle runs on here: the app's readiness and the real reads and writes.
 extension DeviceSyncController: DeviceSyncCycleHost {

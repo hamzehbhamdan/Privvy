@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-private let log = Logger(subsystem: "com.example.money", category: "devicesync")
+private let log = Logger(subsystem: AppIdentity.main.baseID, category: "devicesync")
 
 /// Where a sync cycle reads and writes: the store, the extras (settings and files kept outside the store) and sync's
 /// own files. The app passes the real ones; tests pass fakes that can stop at any step.

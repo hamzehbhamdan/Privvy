@@ -122,7 +122,7 @@ public final class CLIServerTransport: Sendable {
     private let handler: any CLIRequestHandling
     private let readTimeout: Duration
     private let writeTimeout: Duration
-    private let acceptQueue = DispatchQueue(label: "com.example.money.cli.accept")
+    private let acceptQueue = DispatchQueue(label: AppIdentity.main.named("cli.accept"))
     private let state = Mutex(State())
 
     private struct FileID: Equatable {
@@ -332,7 +332,7 @@ public final class CLIServerTransport: Sendable {
             Darwin.close(fd)
             return
         }
-        DispatchQueue(label: "com.example.money.cli.connection").async { [self] in serve(fd, id: id) }
+        DispatchQueue(label: AppIdentity.main.named("cli.connection")).async { [self] in serve(fd, id: id) }
     }
 
     private func serve(_ fd: Int32, id: CLIConnectionID) {
@@ -348,7 +348,7 @@ public final class CLIServerTransport: Sendable {
 
     /// Request, answer, request, answer… until the client closes, goes quiet, or sends something that isn't a request.
     private func converse(_ fd: Int32, id: CLIConnectionID) {
-        let watchQueue = DispatchQueue(label: "com.example.money.cli.watch")
+        let watchQueue = DispatchQueue(label: AppIdentity.main.named("cli.watch"))
         // How many of the bytes queued now were already there when the last answer was written. The client sent them
         // before it could have read that answer, so a cancel among them was for that request or an earlier one, never
         // for a later one: it's only read here, and dropped.

@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-private let log = Logger(subsystem: "com.example.money", category: "devicesync")
+private let log = Logger(subsystem: AppIdentity.main.baseID, category: "devicesync")
 
 /// What arrived for the merge: queued oldest first, let go once a merge is done with it, or held for the unlock.
 extension DeviceSyncCoordinator {

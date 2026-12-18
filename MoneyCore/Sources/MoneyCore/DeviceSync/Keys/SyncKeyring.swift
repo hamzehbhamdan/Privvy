@@ -150,7 +150,7 @@ public struct KeychainSyncKeyringStore: SyncKeyringStore {
     public let service: String
     public let account: String
 
-    public init(service: String = "com.example.money.devicesync", account: String = "sync.keyring") {
+    public init(service: String = AppIdentity.main.named("devicesync"), account: String = "sync.keyring") {
         self.service = service
         self.account = account
     }

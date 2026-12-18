@@ -7,7 +7,7 @@
 	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>$(TeamIdentifierPrefix)com.example.money</string>
+		<string>$(TeamIdentifierPrefix)$(APP_BASE_ID)</string>
 	</array>
 </dict>
 </plist>

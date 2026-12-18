@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 import os
 
-private let log = Logger(subsystem: "com.example.money", category: "devicesync")
+private let log = Logger(subsystem: AppIdentity.main.baseID, category: "devicesync")
 
 /// One device's side of a merge: its data, what sync remembers, and the non-store fields (settings and the like).
 public struct SyncSide: Sendable {

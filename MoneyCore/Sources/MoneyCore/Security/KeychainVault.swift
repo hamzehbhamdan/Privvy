@@ -20,7 +20,7 @@ enum VaultKey {
 public final class KeychainVault: SecretVault, @unchecked Sendable {
     public let service: String
 
-    public init(service: String = "com.example.money") {
+    public init(service: String = AppIdentity.main.baseID) {
         self.service = service
     }
 
@@ -96,7 +96,7 @@ public final class KeychainVault: SecretVault, @unchecked Sendable {
     }
 
     /// Probes whether this process can use the data-protection keychain (false in unsigned test runners).
-    public static func isUsable(service: String = "com.example.money.probe") -> Bool {
+    public static func isUsable(service: String = AppIdentity.main.named("probe")) -> Bool {
         let v = KeychainVault(service: service)
         do {
             try v.set("probe", for: "probe")

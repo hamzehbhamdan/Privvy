@@ -3,7 +3,7 @@ import MoneyCore
 import Network
 import os
 
-private let log = Logger(subsystem: "com.example.money", category: "devicesync")
+private let log = Logger(subsystem: AppIdentity.main.baseID, category: "devicesync")
 
 /// Joining (design §4), in either sync mode, over its own direct connection: one device shows a code
 /// (`showJoinCode`), the other scans it (`scanned`). Whichever may lead is the main: it asks "Add '<name>'?"

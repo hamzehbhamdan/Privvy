@@ -1,11 +1,11 @@
 import CloudKit
 import Foundation
 
-/// Where the iCloud copy lives: the private database of container `iCloud.com.example.money`, zone `DeviceSync`. The
-/// records are version 2 (`ICloudRecords2`), every one sealed before it's built. The v1 format is gone: its records are
-/// never read, only found by name (`ICloudPiece2.legacy`) so they can be deleted.
+/// Where the iCloud copy lives: the private database of the app's container (`AppIdentity.iCloudContainer`), zone
+/// `DeviceSync`. The records are version 2 (`ICloudRecords2`), every one sealed before it's built. The v1 format is
+/// gone: its records are never read, only found by name (`ICloudPiece2.legacy`) so they can be deleted.
 public enum ICloudChunks {
-    public static let containerID = "iCloud.com.example.money"
+    public static let containerID = AppIdentity.main.iCloudContainer
     public static let zoneName = "DeviceSync"
 
     public static func zoneID() -> CKRecordZone.ID {

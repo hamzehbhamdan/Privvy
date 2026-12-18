@@ -3,7 +3,7 @@ import MoneyCore
 import os
 import UserNotifications
 
-private let log = Logger(subsystem: "com.example.money", category: "notify")
+private let log = Logger(subsystem: AppIdentity.main.baseID, category: "notify")
 
 /// What the user turned on in Settings → Notifications. Stored in UserDefaults; nothing here is secret.
 struct NotificationPrefs: Equatable, Sendable {

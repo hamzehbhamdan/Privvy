@@ -8,7 +8,7 @@ import UIKit
 import AppKit
 #endif
 
-private let log = Logger(subsystem: "com.example.money", category: "devicesync")
+private let log = Logger(subsystem: AppIdentity.main.baseID, category: "devicesync")
 
 /// iCloud, version 2 (design §6): CloudKit's private database through `ICloudTransport`, which carries only sealed
 /// copies. The coordinator runs the cycle (`DeviceSyncCoordinator.sendThroughICloud`); here are the transport, the

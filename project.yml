@@ -1,6 +1,11 @@
 name: Money
+# The Apple identifiers (bundle-ID prefix and team) come from Config/Shared.xcconfig, whose placeholders a
+# git-ignored Config/Local.xcconfig overrides: see BUILDING.md. Everything below builds on $(APP_BASE_ID).
+configFiles:
+  Debug: Config/Shared.xcconfig
+  Release: Config/Shared.xcconfig
+
 options:
-  bundleIdPrefix: com.example
   deploymentTarget:
     iOS: "26.0"
   createIntermediateGroups: true
@@ -15,9 +20,7 @@ settings:
     SWIFT_STRICT_CONCURRENCY: complete
     SWIFT_APPROACHABLE_CONCURRENCY: YES
     ENABLE_USER_SCRIPT_SANDBOXING: YES
-    # Apple team for signing, set once for every target (Xcode 27's "Inherit Development Team" recommendation).
-    # Set it here, not in Xcode > Signing: the generated project is rewritten by `xcodegen generate`.
-    DEVELOPMENT_TEAM: ABCDE12345
+    # The signing team (DEVELOPMENT_TEAM) is set in Config/Shared.xcconfig, never here: a value here would win over it.
     CODE_SIGN_STYLE: Automatic
     # Xcode 27 recommendation: Swift symbols for strings added by hand to String Catalogs (none yet).
     STRING_CATALOG_GENERATE_SYMBOLS: YES
@@ -47,7 +50,7 @@ targets:
       - target: MoneyWidgets
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.money
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BASE_ID)
         CODE_SIGN_ENTITLEMENTS: Money/Resources/Money.entitlements
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
@@ -108,7 +111,7 @@ targets:
       base:
         PRODUCT_NAME: Finances
         PRODUCT_MODULE_NAME: MoneyMac
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.money.mac
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BASE_ID).mac
         CODE_SIGN_ENTITLEMENTS: MoneyMac/Resources/Finances.entitlements
         ENABLE_HARDENED_RUNTIME: YES
         MARKETING_VERSION: "0.1.0"
@@ -142,7 +145,7 @@ targets:
       - sdk: SwiftUI.framework
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.money.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BASE_ID).widgets
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
         TARGETED_DEVICE_FAMILY: "1"
@@ -173,7 +176,7 @@ targets:
       base:
         PRODUCT_NAME: FinancesWidgets
         PRODUCT_MODULE_NAME: MoneyMacWidgets
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.money.mac.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BASE_ID).mac.widgets
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
         INFOPLIST_FILE: MoneyMac/Widgets/Info.plist
@@ -196,19 +199,22 @@ targets:
       - path: FinancesCLI
         excludes:
           - "*.entitlements"
+          - Info.plist
     dependencies:
       - package: MoneyCore
     settings:
       base:
         PRODUCT_NAME: finances
         PRODUCT_MODULE_NAME: FinancesCLI
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.money.cli
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BASE_ID).cli
         CODE_SIGN_ENTITLEMENTS: FinancesCLI/FinancesCLI.entitlements
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: Apple Development
         PROVISIONING_PROFILE_SPECIFIER: ""
         ENABLE_HARDENED_RUNTIME: YES
+        # The generated Info.plist, plus this file's two identity keys (AppIdentity), embedded in the binary.
         GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: FinancesCLI/Info.plist
         CREATE_INFOPLIST_SECTION_IN_BINARY: YES
         SKIP_INSTALL: YES
       configs:

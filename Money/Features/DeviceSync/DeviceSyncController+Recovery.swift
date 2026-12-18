@@ -2,7 +2,7 @@ import Foundation
 import MoneyCore
 import os
 
-private let log = Logger(subsystem: "com.example.money", category: "devicesync")
+private let log = Logger(subsystem: AppIdentity.main.baseID, category: "devicesync")
 
 /// The recovery key and the restore (design §8). Turning the key on or off and the restore are the coordinator's
 /// (`DeviceSyncCoordinator.makeRecoveryKey`, `confirmRecovery`, `turnOffRecovery`, `restore(with:)`): only the main

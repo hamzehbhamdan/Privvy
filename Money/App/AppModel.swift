@@ -5,7 +5,7 @@ import SwiftData
 import SwiftUI
 import WidgetKit
 
-private let log = Logger(subsystem: "com.example.money", category: "app")
+private let log = Logger(subsystem: AppIdentity.main.baseID, category: "app")
 
 /// The app's single source of truth. Owns the store, the vault and the sync engine, and publishes `insights`
 /// (precomputed views of the ledger) for the screens. Views never call the network; they call methods here.

@@ -1,0 +1,20 @@
+// The Apple identifiers Finances is built with. The values here are placeholders. Put your own in
+// Config/Local.xcconfig (git-ignored), which is included at the end, so its values win. See BUILDING.md.
+//
+// Changing either value on a device that already has Finances installed strands its data: the Keychain items, the
+// App Group files and the iCloud records are found by names built from these two values.
+
+// A reverse-DNS prefix you own. The products are $(BUNDLE_ID_PREFIX).money, .money.mac, .money.widgets,
+// .money.mac.widgets and .money.cli; the App Groups, the iCloud container and the Keychain items are named from it too.
+BUNDLE_ID_PREFIX = com.example
+
+// Your Apple Developer team ID: 10 characters, shown in Xcode › Settings › Accounts. Set once here for every target
+// (Xcode 27's "Inherit Development Team" recommendation), not in Xcode › Signing: `xcodegen generate` rewrites the
+// project.
+DEVELOPMENT_TEAM = ABCDE12345
+
+// Built from the prefix; don't set it yourself. Each product's Info.plist carries it and DEVELOPMENT_TEAM
+// (AppBaseIdentifier, AppTeamIdentifier), which is how the Swift code learns them (AppIdentity in MoneyCore).
+APP_BASE_ID = $(BUNDLE_ID_PREFIX).money
+
+#include? "Local.xcconfig"

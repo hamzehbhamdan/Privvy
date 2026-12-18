@@ -10,7 +10,7 @@ enum MacSync {
 
     static func start(app: AppModel) {
         guard scheduler == nil else { return }
-        let s = NSBackgroundActivityScheduler(identifier: "com.example.money.mac.sync")
+        let s = NSBackgroundActivityScheduler(identifier: AppIdentity.main.named("mac.sync"))
         s.repeats = true
         s.interval = 4 * 3600
         s.tolerance = 3600

@@ -2,7 +2,7 @@ import Foundation
 import MoneyCore
 import os
 
-private let log = Logger(subsystem: "com.example.money", category: "devicesync")
+private let log = Logger(subsystem: AppIdentity.main.baseID, category: "devicesync")
 
 /// What Settings › Sync (and Delete all data, and removing a bank) call.
 extension DeviceSyncController {

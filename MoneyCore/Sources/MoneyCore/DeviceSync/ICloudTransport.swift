@@ -3,9 +3,9 @@ import Foundation
 import os
 import Synchronization
 
-private let log = Logger(subsystem: "com.example.money", category: "devicesync")
+private let log = Logger(subsystem: AppIdentity.main.baseID, category: "devicesync")
 
-/// Sync over the person's own iCloud: the private CloudKit database of container `iCloud.com.example.money`, zone
+/// Sync over the person's own iCloud: the private CloudKit database of container `iCloud.$(APP_BASE_ID)`, zone
 /// `DeviceSync`, driven by CKSyncEngine (which also wakes the app with pushes when another device uploads).
 ///
 /// Version 2 only (design §6). Every record it writes comes from an `ICloudRecords2` builder, from bytes already sealed
