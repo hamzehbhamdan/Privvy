@@ -44,7 +44,7 @@ extension Questions {
 
         let slots = Self.slots(of: kind)
         // The shorthand spelled out ("the month before", "14", "than my IRA") in words the readers know.
-        let (said, second) = spelledOut(stripped, slots: slots, above: above)
+        let (said, second, askFirst) = spelledOut(stripped, kind: kind, slots: slots, above: above)
         let probe = await read(said, for: QuestionKind.named("spendOn") ?? kind, fill: nil)
         var reading = await read(said, for: kind, fill: nil)
         let named = detailsNamed(said, probe, reading, kindSlots: slots)
@@ -82,69 +82,7 @@ extension Questions {
         // Everything named must have been set.
         for d in named where !copied.contains("\(d)") && !(d == .months && copied.contains("\(Detail.period)")) { return .newQuestion }
         guard !copied.isEmpty else { return .newQuestion }
-        return opener == nil || classifierSure ? .confirm(out) : .followUp(out)
-    }
-
-    // MARK: Shorthand
-
-    private static let wordNumbers: [String: Int] = ["one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
-                                                     "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12]
-
-    /// The words with the shorthand people use after an answer spelled out in words the readers know, and whether the
-    /// one thing named is the second of a pair ("than my IRA"). The slots of the question above say what a bare number
-    /// is: days (what's due), months (an average), money (an amount).
-    private func spelledOut(_ stripped: String, slots: [BlankSlot], above: Reading) -> (String, Bool) {
-        var w = stripped
-        var second = false
-        for lead in ["than ", "vs ", "versus ", "against "] where w.hasPrefix(lead) {
-            w = String(w.dropFirst(lead.count))
-            second = true
-            break
-        }
-        for sep in [" vs ", " versus ", " against ", " v "] { w = w.replacingOccurrences(of: sep, with: " or ") }
-        func matches(_ pattern: String) -> Bool { w.range(of: pattern, options: .regularExpression) != nil }
-        // "all of last month", "the whole of march".
-        w = w.replacingOccurrences(of: #"\b(all|the whole|the entire) of "#, with: "", options: .regularExpression)
-        // "the whole year so far", "the year so far": this year.
-        if !matches(#"\b(last|next|past|previous) year\b"#),
-           matches(#"\b(the )?(whole |entire |full |all )?year( so far| to date)\b|\b(the )?(whole|entire|full) year\b"#) {
-            w = w.replacingOccurrences(of: #"\b(the )?(whole |entire |full |all )?year( so far| to date)?\b"#, with: "this year", options: .regularExpression)
-        }
-        // "now": the month so far.
-        if ["now", "right now", "currently", "as of now", "these days"].contains(w), slots.contains(.period) { return ("this month", second) }
-        // "the month before (that)": one month back from the question above.
-        if matches(#"^(the )?(month |one |period )?(before|prior|earlier)( that| it| this| then)?$"#), let m = monthAbove(above, slots) {
-            let back = m.previous
-            return ("in " + k.monthName(back).lowercased() + (back.year == today.year ? "" : " \(back.year)"), second)
-        }
-        let number = #"(\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"#
-        let count: (String) -> Int? = { Int($0) ?? Self.wordNumbers[$0] }
-        // A bare number: days for what's due, months for an average, money for an amount.
-        if slots.contains(.window), let m = w.range(of: "^(the |over the |for the |in the |within )?(next |last |coming )?" + number + "( days?)?$", options: .regularExpression),
-           let n = String(w[m]).split(separator: " ").compactMap({ count(String($0)) }).first {
-            return ("next \(n) days", second)
-        }
-        if slots.contains(.overMonths) {
-            if let m = w.range(of: "^(the |over the |over |for the |in the |last |past )*" + number + "( months?)?$", options: .regularExpression),
-               let n = String(w[m]).split(separator: " ").compactMap({ count(String($0)) }).first, (1...12).contains(n) {
-                return ("last \(n) months", second)
-            }
-            if matches(#"^(the |over the |over |for the |in the |last |past )*(a|one|1) year$"#) { return ("past year", second) }
-        }
-        if slots.contains(.amount) || slots.contains(.paying), !w.contains("$"),
-           matches(#"^(over |above |more than |under |below |less than |around |about )?\$?(\d[\d,]*(\.\d+)?k?)$"#) {
-            return (w.replacingOccurrences(of: #"(\d[\d,]*(\.\d+)?k?)$"#, with: "\\$$1", options: .regularExpression), second)
-        }
-        return (w, second)
-    }
-
-    /// The month the question above is about, when it is about one: its period is a single month (none: this month), or
-    /// its month blank.
-    private func monthAbove(_ above: Reading, _ slots: [BlankSlot]) -> MonthKey? {
-        if slots.contains(.month), !slots.contains(.month2) { return above.month ?? today.monthKey }
-        guard slots.contains(.period), slots.contains(.month2) == false else { return nil }
-        guard let p = above.period else { return today.monthKey }
-        return p.range.start.monthKey == p.range.end.monthKey ? p.range.start.monthKey : nil
+        return opener == nil || classifierSure || askFirst ? .confirm(out) : .followUp(out)
     }
 
     // MARK: The words
@@ -253,7 +191,9 @@ extension Questions {
         let untimed = Self.withoutSpans(words)
         if !k.accountsNamed(untimed).isEmpty || !accountsIn(untimed).isEmpty { out.insert(.account) }
         // A number is money only with a dollar sign, or where the question has a blank for money ("30 days" isn't).
-        if AnswerCheck.amounts(in: words).first != nil, words.contains("$") || kindSlots.contains(.amount) || kindSlots.contains(.paying) {
+        // A year ("2024") is a year.
+        let isYear = !words.contains("$") && words.range(of: #"\b(19|20)\d{2}\b"#, options: .regularExpression) != nil
+        if !isYear, AnswerCheck.amounts(in: words).first != nil, words.contains("$") || kindSlots.contains(.amount) || kindSlots.contains(.paying) {
             out.insert(.amount)
         }
         return out

@@ -9,10 +9,11 @@ public struct AskChat: Sendable {
 
     /// How sure the classifier must be of a kind for it to be offered as a guess.
     public static let guessFloor = 0.1
-    /// How sure the classifier must be of a kind for a message with no joining word to count as a question of its own:
-    /// the level typed Ask answers at once. A middling guess is what a bare "last month" looks like, so below this the
-    /// chat asks "Same question for ...?" first.
-    public static let ownQuestionSure = Questions.followUpSure
+    /// The classifier sureness at which words that form a whole question (a question frame or a question word) count as
+    /// a question of their own, not a change to the answer above. Chosen by measurement on followups-dev1; it is not
+    /// tied to the level typed Ask answers at. Words that are only details are asked first ("Same question for ...?")
+    /// whatever the classifier thinks.
+    public static let ownQuestionSure = 0.8
 
     public init(typed: TypedAsk, learned: LearnedWordings) {
         self.typed = typed

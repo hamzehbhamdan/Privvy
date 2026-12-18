@@ -75,3 +75,13 @@ Conversation turns after a wrong follow-up check run on from the unconfirmed sta
 - Gate (dev set): right overall >= 95% pass; new turns >= 95% pass. A second unseen set is the final measure.
 - chat, dev6 (461 settled): answered at once 52.3% (241/461), guesses 20.4% (94/461), right of shown 95.0% (229/241): unchanged
 - chat, dev5 (353 settled): answered at once 69.1% (244/353), guesses 11.0% (39/353), right of shown 93.9% (229/244): unchanged
+
+### Fix round 1 (followups-dev1, splits)
+
+- Right overall 97.8% (226/231), yes 97.1% (167/172), new 100% (59/59): unchanged by the fixes (they close wrong-at-once cases the set doesn't contain)
+- Turns that should build on the answer above (172): answered at once 76, right of answered at once 100% (76/76); asked first 91; became a new question 5
+- Questions of their own (59): answered at once 59.3% (35/59), guesses 22.0% (13/59), asked "Same question...?" first 0% (0/59), declined 18.6% (11/59)
+- By group (builds on above: at once / right of at once / asked first / became new): account 5/5/10/1, bill 6/6/9/3, chain 13/13/25/0,
+  months 4/4/6/0, period 28/28/13/0, place 12/12/23/0, two details 8/8/5/1
+- chat, dev6 and dev5: unchanged (52.3% (241/461), 20.4% (94/461), 95.0% (229/241); 69.1% (244/353), 11.0% (39/353), 93.9% (229/244)). These sets have no answer above, so they never reach the follow-up path; the splits above are the multi-turn measure
+

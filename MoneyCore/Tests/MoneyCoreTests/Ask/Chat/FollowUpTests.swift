@@ -277,9 +277,12 @@ import Foundation
         #expect(Self.isFollowUp(a) && Self.reading(a)?.period?.words == "in October", "\(String(describing: Self.reading(a)?.period))")
         let (b, _) = try await Self.run("the month before that", kind: "spendOn", above: "how much at greenleaf in october")
         #expect(Self.isConfirm(b) && Self.reading(b)?.period?.words == "in September", "\(String(describing: Self.reading(b)?.period))")
-        // With no month above, the month before this one.
-        let (c, _) = try await Self.run("the one before", kind: "spendOn", above: "how much at greenleaf")
+        // With no period above, a kind that starts from this month steps back from it; one that starts from this month
+        // and this year (spending on a place) has no month to step back from.
+        let (c, _) = try await Self.run("the one before", kind: "spendTotal", above: "how much did I spend")
         #expect(Self.reading(c)?.period?.words == "in November", "\(String(describing: Self.reading(c)?.period))")
+        let (c2, _) = try await Self.run("and the one before", kind: "spendOn", above: "how much at greenleaf")
+        #expect(c2 == .newQuestion)
         // A blank the question doesn't have.
         let (d, _) = try await Self.run("and the month before", kind: "balance", above: "how much is in checking")
         #expect(d == .newQuestion)
@@ -361,5 +364,46 @@ import Foundation
         // Without an account named, "in total" still changes the question.
         let (g, _) = try await Self.run("and in total last month", kind: "spendOn", above: Self.spend)
         #expect(g == .newQuestion)
+    }
+
+    // MARK: Fix round 1
+
+    /// A week, a day or several months above are not a month: "the one before" is not read as the month before.
+    @Test func theOneBeforeIsOnlyAWholeMonthBack() async throws {
+        for above in ["how much did I spend last week", "how much did I spend yesterday", "how much did I spend over the last 3 months",
+                      "how much did I spend this week"] {
+            for words in ["and the one before", "and the month before", "the one before"] {
+                let (f, _) = try await Self.run(words, kind: "spendTotal", above: above)
+                #expect(!Self.isFollowUp(f), "\(above) | \(words)")
+                #expect(Self.reading(f)?.period?.words.contains("October") != true && Self.reading(f)?.period?.words.contains("November") != true,
+                        "\(above) | \(words)")
+            }
+        }
+    }
+
+    @Test func aBareBeforeOrEarlierIsAskedFirst() async throws {
+        let (a, _) = try await Self.run("and earlier", kind: "spendTotal", above: "how much did I spend last month")
+        #expect(Self.isConfirm(a) && Self.reading(a)?.period?.words == "in October")
+        let (b, _) = try await Self.run("and before", kind: "spendTotal", above: "how much did I spend last month")
+        #expect(Self.isConfirm(b))
+    }
+
+    @Test func theOneAndYearsAreNotNumbers() async throws {
+        let (a, _) = try await Self.run("and the one", kind: "upcoming", above: "what's due in the next 7 days")
+        #expect(a == .newQuestion)
+        // A year is a period (the amount stays), never money.
+        let (b, above) = try await Self.run("and 2024", kind: "bigPurchases", above: "any purchases over $200 this month")
+        #expect(Self.reading(b)?.amount == above.amount && Self.reading(b)?.period?.words == "in 2024")
+        let (c, _) = try await Self.run("and 2024", kind: "upcoming", above: "what's due in the next 7 days")
+        #expect(c == .newQuestion)
+        let (d, _) = try await Self.run("and 400", kind: "upcoming", above: "what's due in the next 7 days")
+        #expect(d == .newQuestion)
+        let (e, _) = try await Self.run("and 21", kind: "upcoming", above: "what's due in the next 7 days")
+        #expect(Self.reading(e)?.days == 21)
+    }
+
+    @Test func thisWholeYearIsThisYear() async throws {
+        let (a, _) = try await Self.run("and this whole year", kind: "spendOn", above: Self.spend)
+        #expect(Self.reading(a)?.period?.words == "this year", "\(String(describing: Self.reading(a)?.period))")
     }
 }

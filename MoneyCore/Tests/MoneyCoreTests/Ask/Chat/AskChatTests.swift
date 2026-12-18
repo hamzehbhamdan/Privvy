@@ -166,7 +166,7 @@ import Foundation
         // A whole question the classifier is sure of is that question, not a follow-up.
         let sure = try await Self.chat([KindGuess(id: "spendTotal", confidence: 0.9)])
         let (turn2, _, _) = await sure.reply(to: Self.words("how much did i spend last month"), state: above)
-        if case .confirmFollowUp = turn2 { Issue.record("a sure question of its own was taken as a follow-up") }
+        #expect(Self.answerKind(turn2) != nil || Self.guessKinds(turn2) != nil, "\(turn2)")
     }
 
     @Test func noToConfirmAsksAsNew() async throws {

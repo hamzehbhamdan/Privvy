@@ -313,10 +313,28 @@ enum ChatEval {
         print("new turns (path newQuestion): \(pct(new.filter { $0.1.right }.count, new.count))   of those, answer their own label right: \(pct(new.filter { $0.1.ownRight }.count, new.filter { $0.1.right }.count))")
         for g in Set(turns.map { $0.0 }).sorted() {
             let t = turns.filter { $0.0 == g }
-            print("  \(g): \(pct(t.filter { $0.1.right }.count, t.count))")
+            print("  \(g): \(pct(t.filter { $0.1.right }.count, t.count))   \(followSplit(t.map { $0.1 }))")
         }
+        print("split: \(followSplit(turns.map { $0.1 }))")
         let secs = turns.map { $0.1.seconds }
         print("chat turn time: median \(String(format: "%.2f", percentile(secs, 0.5))) s, p95 \(String(format: "%.2f", percentile(secs, 0.95))) s")
+    }
+
+    /// Turns that should build on the answer above: answered at once (follow-up path), and how many of those were right,
+    /// asked first (confirm), or became a new question. Turns that are questions of their own: answered at once, given
+    /// guesses, asked "Same question...?" first, or declined (can't answer, not matched, a fixed reply).
+    static func followSplit(_ turns: [TurnOut]) -> String {
+        let yes = turns.filter { $0.follow == "yes" }, new = turns.filter { $0.follow == "new" }
+        let once = yes.filter { $0.path == "followUp" }
+        var parts: [String] = []
+        if !yes.isEmpty {
+            parts.append("builds on above (\(yes.count)): at once \(once.count), right of at once \(pct(once.filter { $0.right }.count, once.count)), asked first \(yes.filter { $0.path == "confirm" }.count), became new \(yes.filter { $0.path == "newQuestion" || $0.path == "none" }.count)")
+        }
+        if !new.isEmpty {
+            func n(_ f: (TurnOut) -> Bool) -> String { pct(new.filter(f).count, new.count) }
+            parts.append("own question (\(new.count)): at once \(n { $0.turn == "answer" || $0.turn == "askBack" }), guesses \(n { $0.turn == "guesses" }), asked first \(n { $0.turn == "confirm" }), declined \(n { !["answer", "askBack", "guesses", "confirm"].contains($0.turn) })")
+        }
+        return parts.joined(separator: "; ")
     }
 
     // MARK: phrasing
