@@ -322,7 +322,7 @@ enum AskConversationsNote {
         /// Both devices: the other one when they sync.
         case bothDevices
         /// The switch is on again, but sync hasn't read Ask here since (or since it couldn't be read): what's deleted or
-        /// forgotten stays here, and the other device's copies come back.
+        /// forgotten isn't deleted on the other device, and its recent copies come back.
         case thisDeviceForNow
     }
 
@@ -338,7 +338,7 @@ enum AskConversationsNote {
 
     /// Under the switch.
     static func syncNote(other: String) -> String {
-        "Your Ask conversations from the last 90 days (up to 100), the words Ask learned and the answers you said were wrong sync with your \(other). Off, nothing of Ask goes to or comes from this \(Device.model). Conversations you delete and words you have Ask forget while it's off come back from your \(other) when you turn it on again, and changes made here while it's off to conversations your \(other) also has can be replaced by its copy."
+        "Your Ask conversations from the last 90 days (up to 100), the words Ask learned and the answers you said were wrong sync with your \(other). Off, nothing of Ask goes to or comes from this \(Device.model). What you delete or have Ask forget while it's off stays on your \(other): the words and the recent conversations come back from it when you turn it on again, and changes made here meanwhile to conversations your \(other) also has can be replaced by its copy."
     }
 
     /// What Delete all conversations says it does. Only conversations both devices have are deleted on the other one:
@@ -349,7 +349,7 @@ enum AskConversationsNote {
         switch reach {
         case .thisDevice: return here + ". This can't be undone." + wordings
         case .bothDevices: return here + ", and the ones your \(other) also has are deleted there when they sync. This can't be undone." + wordings
-        case .thisDeviceForNow: return here + ". " + notSyncedAgain(other) + " so the ones your \(other) also has stay there and come back here when it does." + wordings
+        case .thisDeviceForNow: return here + ". This can't be undone. " + notSyncedAgain(other) + " so the ones your \(other) also has stay there, and the recent ones come back here when it does." + wordings
         }
     }
 
