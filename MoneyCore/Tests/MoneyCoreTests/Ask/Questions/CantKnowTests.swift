@@ -42,7 +42,9 @@ import Foundation
 
     @Test func whetherAPaymentClearedIsDeclined() async throws {
         for q in ["Did my rent payment go through?", "has the transfer to savings cleared yet", "was my payment to the landlord received",
-                  "did the check I wrote clear", "did my venmo payment go through yesterday", "has my card payment posted"] {
+                  "did the check I wrote clear", "did my venmo payment go through yesterday", "has my card payment posted",
+                  "tell me if my rent payment went through", "show me whether the transfer cleared",
+                  "can you tell me if the check cleared", "tell me whether the wire has arrived"] {
             #expect(try await Self.reason(q, skill: "bills") == Self.payment, "\(q)")
         }
         for q in ["did my paycheck come in", "did my paycheck clear this week", "when is my rent payment due",

@@ -224,8 +224,9 @@ struct QuestionWords: Sendable {
             return "I can't see what you bought; I only see what you spent and where."
         }
         // A payment the person sent; money that came in, and a figure asked of it, are answered elsewhere.
-        if !figure, !matches(#"\b(i received|received from|incoming|came in|come in|coming in)\b"#),
-           matches(#"\b(did|does|has|have|was|were|is|are|will)\b.{0,40}\b(payments?|transfers?|checks?|cheques?|zelle|venmo|wire)\b.{0,40}\b(go through|went through|going through|clear|cleared|clears|post|posted|posts|arrive|arrived|received|land|landed|bounce|bounced|show up|come through|came through|processed)\b"#,
+        let figureAsked = matches(#"\b(how much|how many|what was|what were|what is|what are|what's|whats|total)\b"#)
+        if !figureAsked, !matches(#"\b(i received|received from|incoming|came in|come in|coming in)\b"#),
+           matches(#"\b(did|does|has|have|was|were|is|are|will|if|whether)\b.{0,40}\b(payments?|transfers?|checks?|cheques?|zelle|venmo|wire)\b.{0,40}\b(go through|went through|going through|clear|cleared|clears|post|posted|posts|arrive|arrived|received|land|landed|bounce|bounced|show up|come through|came through|processed)\b"#,
                    #"\bdid\b.{0,25}\b(receive|get|got)\b.{0,12}\b(my|the)\b.{0,12}\b(payments?|transfers?)\b"#) {
             return "I can't see whether a payment went through or was received; I can only see what left your accounts."
         }
