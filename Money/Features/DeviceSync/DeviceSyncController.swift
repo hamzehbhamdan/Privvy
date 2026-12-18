@@ -407,7 +407,8 @@ final class DeviceSyncController {
     /// damaged one may be let go.
     func bundleWasBuilt(_ prepared: DeviceSyncPrepared) {
         filesReadThisCycle = true
-        if ImportLibrary.file?.isSetAside == true || !unreadableFolders.isEmpty, let saving = saveChain {
+        if ImportLibrary.file?.isSetAside == true || !unreadableFolders.isEmpty || AskChatStore.syncSwitch.offPending,
+           let saving = saveChain {
             // Once that state is on disk, without holding up the bundle.
             Task { [weak self] in
                 guard (try? await saving.value) != nil else { return }

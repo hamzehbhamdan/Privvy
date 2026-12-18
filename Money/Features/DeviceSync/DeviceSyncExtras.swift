@@ -17,7 +17,7 @@ enum DeviceSyncExtras {
     /// Ask's conversations, learned wordings and rejections, as sync names them.
     static let ask = DeviceSyncExtrasCodec.askPrefix
     /// The folders whose files may be unreadable here.
-    static let folders = [placeLists, importFormats, ask]
+    static let folders = [placeLists, importFormats]
 
     /// iPhone: the files the place lists and statement formats are kept in (complete protection) can't be opened, or
     /// saved, while the phone is locked. Never on the Mac.
@@ -67,7 +67,8 @@ enum DeviceSyncExtras {
 
         var values = DeviceSyncExtrasCodec.encode(v)
         var keptBack = Set<String>()
-        // Ask: the switch off here is unknown, so nothing of it is sent, taken or marked deleted. Its file is readable
+        // Ask: the switch off here (or turned off since sync let go of that) is unknown, so nothing of it is sent, taken or
+        // marked deleted. Its file is readable
         // once the iPhone has been unlocked since it started; before that it's locked like the others.
         switch app.askChats.syncRead() {
         case .off, .unreadable:

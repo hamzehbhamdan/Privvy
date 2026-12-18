@@ -254,7 +254,7 @@ struct DeviceSyncSection: View {
                 }
                 if sync.isOn {
                     VStack(alignment: .leading, spacing: 4) {
-                        Toggle(AskConversationsNote.syncTitle, isOn: $syncAsk)
+                        Toggle(AskConversationsNote.syncTitle, isOn: Binding(get: { syncAsk }, set: { AskChatStore.setSync($0) }))
                             .font(Typography.body).tint(Theme.accent)
                             .accessibilityIdentifier(DeviceSyncID.askSync)
                         Text(AskConversationsNote.syncNote(other: sync.otherDevice))

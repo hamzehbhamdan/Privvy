@@ -83,7 +83,7 @@ struct MacDeviceSyncSettings: View {
 
             if sync.isOn {
                 Section {
-                    Toggle(AskConversationsNote.syncTitle, isOn: $syncAsk)
+                    Toggle(AskConversationsNote.syncTitle, isOn: Binding(get: { syncAsk }, set: { AskChatStore.setSync($0) }))
                         .accessibilityIdentifier(DeviceSyncID.askSync)
                 } footer: {
                     Text(AskConversationsNote.syncNote(other: sync.otherDevice)).settingsFooter()

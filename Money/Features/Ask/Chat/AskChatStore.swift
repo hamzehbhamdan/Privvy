@@ -212,16 +212,47 @@ extension AskChatStore {
     /// This device's "Sync Ask conversations" switch (Settings › Sync). On unless turned off. Each device's own: it never
     /// syncs.
     nonisolated static let syncKey = "ask.syncConversations"
+    /// Set when the switch is turned off, until sync lets go of that time (`AskSyncSwitch.offPending`).
+    nonisolated static let syncOffPendingKey = "ask.syncOffPending"
     /// Set once sync let go of what it held from a conversations file that was set aside (`letSyncGoOfAside`).
     static let syncLetGoKey = "ask.syncLetGoOfAside"
 
-    nonisolated static var syncIsOn: Bool {
-        AppProfile.defaults.object(forKey: syncKey) as? Bool ?? true
+    /// The switch as the person set it.
+    nonisolated static var syncIsOn: Bool { syncSwitch.on }
+
+    /// The switch as sync reads it: off, or turned off since sync last let go of that, Ask is unknown to sync.
+    nonisolated static var syncSwitch: AskSyncSwitch {
+        let d = AppProfile.defaults
+        return AskSyncSwitch(on: d.object(forKey: syncKey) as? Bool ?? true, offPending: d.bool(forKey: syncOffPendingKey))
+    }
+
+    /// The switch's setter (Settings › Sync on both devices). Turning it off is remembered before the switch changes, so
+    /// sync never reads Ask in between.
+    nonisolated static func setSync(_ on: Bool) {
+        var s = syncSwitch
+        s.set(on)
+        store(s)
+    }
+
+    /// After a sync look's state was saved: ends a time the switch was off once sync holds nothing of Ask from before it
+    /// (`AskSyncSwitch.letGo`). True if it ended now.
+    nonisolated static func letSyncGoOfOffTime(after saved: DeviceSyncState) -> Bool {
+        var s = syncSwitch
+        guard s.letGo(after: saved) else { return false }
+        store(s)
+        return true
+    }
+
+    private nonisolated static func store(_ s: AskSyncSwitch) {
+        let d = AppProfile.defaults
+        if s.offPending { d.set(true, forKey: syncOffPendingKey) } else { d.removeObject(forKey: syncOffPendingKey) }
+        d.set(s.on, forKey: syncKey)
     }
 
     /// How sync reads Ask here (`DeviceSyncExtras.collect`).
     enum SyncRead {
-        /// The switch is off here, or this is the demo's store: Ask is unknown to sync.
+        /// The switch is off here (or was turned off since sync last let go of that), or this is the demo's store: Ask is
+        /// unknown to sync.
         case off
         /// The file couldn't be read yet (an iPhone not unlocked since it started).
         case notYet
@@ -232,7 +263,7 @@ extension AskChatStore {
     }
 
     func syncRead(now: Date = Date()) -> SyncRead {
-        guard file != nil, Self.syncIsOn else { return .off }
+        guard file != nil, Self.syncSwitch.readsAsk else { return .off }
         loadIfNeeded()
         guard loaded else { return .notYet }
         if hasUnreadableCopy, !AppProfile.defaults.bool(forKey: Self.syncLetGoKey) { return .unreadable }
@@ -288,14 +319,15 @@ enum AskConversationsNote {
 
     /// Under the switch.
     static func syncNote(other: String) -> String {
-        "Your Ask conversations from the last 90 days (up to 100), the words Ask learned and the answers you said were wrong sync with your \(other). Off, nothing of Ask goes to or comes from this \(Device.model). Conversations you delete and words you have Ask forget while it's off come back from your \(other) when you turn it on again."
+        "Your Ask conversations from the last 90 days (up to 100), the words Ask learned and the answers you said were wrong sync with your \(other). Off, nothing of Ask goes to or comes from this \(Device.model). Conversations you delete and words you have Ask forget while it's off come back from your \(other) when you turn it on again, and changes made here while it's off to conversations your \(other) also has can be replaced by its copy."
     }
 
-    /// What Delete all conversations says it does.
+    /// What Delete all conversations says it does. Only conversations both devices have are deleted on the other one:
+    /// any only it holds stay there.
     static func deleteAllMessage(syncing: Bool, other: String) -> String {
         let here = "Every Ask conversation on this \(Device.model) is deleted"
         guard syncing else { return here + ". This can't be undone. The wordings Ask learned stay until you forget them." }
-        return here + ", and on your \(other) when they sync. This can't be undone. The wordings Ask learned stay until you forget them."
+        return here + ", and the ones your \(other) also has are deleted there when they sync. This can't be undone. The wordings Ask learned stay until you forget them."
     }
 
     /// What Forget learned wordings says it does.

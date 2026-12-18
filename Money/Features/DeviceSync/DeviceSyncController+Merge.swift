@@ -143,7 +143,7 @@ extension DeviceSyncController {
     func noteReadable(_ read: SyncExtras) {
         let shown = unreadableMessage
         var unreadable = read.unreadableFolders
-        if !AskChatStore.syncIsOn { unreadable.remove(DeviceSyncExtras.ask) }
+        if !AskChatStore.syncSwitch.readsAsk { unreadable.remove(DeviceSyncExtras.ask) }
         unreadableFolders = unreadableFolders.intersection(read.lockedFolders).union(unreadable)
         if lastProblem == shown { setProblem(unreadableMessage) }
     }
@@ -168,6 +168,11 @@ extension DeviceSyncController {
         if unreadableFolders.contains(DeviceSyncExtras.ask), mayLetGo(DeviceSyncExtras.ask), let app,
            app.askChats.letSyncGoOfAside() {
             log.notice("Ask conversations set aside: sync let go of them")
+            letGo = true
+        }
+        // The switch was turned off: that time ends once a look that found Ask unknown is saved (`AskSyncSwitch`).
+        if AskChatStore.letSyncGoOfOffTime(after: saved) {
+            log.notice("Ask sync was off: sync let go of that time")
             letGo = true
         }
         if letGo { cycles.request { $0.send = true } }
