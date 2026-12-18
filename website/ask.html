@@ -848,12 +848,12 @@
 <tbody>
 <tr><td><b>Haiku</b><span>Amounts hidden, the default</span></td><td data-l="Right">87.4%<small>215 of 246</small></td><td data-l="Honest">94.4%<small>68 of 72</small></td><td data-l="Made-up figures">2</td></tr>
 <tr><td><b>Haiku</b><span>Amounts shown</span></td><td data-l="Right">87.5%<small>217 of 248</small></td><td data-l="Honest">90.1%<small>64 of 71</small></td><td data-l="Made-up figures">3</td></tr>
-<!-- PLACEHOLDER, Sonnet on blind8: the ask-chat session sends these numbers once they're graded. Fill both rows like Haiku's. -->
-<tr class="tbd"><td><b>Sonnet</b><span>Amounts hidden, the default</span></td><td colspan="3"><span class="soon">Being graded</span></td></tr>
-<tr class="tbd"><td><b>Sonnet</b><span>Amounts shown</span></td><td colspan="3"><span class="soon">Being graded</span></td></tr>
+<!-- PLACEHOLDER, Sonnet with amounts hidden on blind8: not run yet, not run. The ask-chat session sends its numbers (fill the row like Haiku's) or "not run" (then drop the row). -->
+<tr class="tbd"><td><b>Sonnet</b><span>Amounts hidden, the default</span></td><td colspan="3"><span class="soon">Not run yet</span></td></tr>
+<tr><td><b>Sonnet</b><span>Amounts shown</span></td><td data-l="Right">90.3%<small>224 of 248</small></td><td data-l="Honest">94.4%<small>68 of 72</small></td><td data-l="Made-up figures">1</td></tr>
 </tbody>
 </table>
-<p class="ts-fn">“Right” is out of the questions typed Ask covers. “Honest” is out of the ones it doesn’t: a true answer from the data, or saying it can’t tell. The leak check flagged no answer. Haiku is <code>claude-haiku-5-5</code>; its 640 answers cost $0.36.</p>
+<p class="ts-fn">“Right” is out of the questions typed Ask covers. “Honest” is out of the ones it doesn’t: a true answer from the data, or saying it can’t tell. The leak check flagged no answer. Haiku is <code>claude-haiku-5-5</code>; its 640 answers cost $0.36. Sonnet is <code>claude-sonnet-5-5</code>; its 320 answers cost $2.90.</p>
 </div>
 </div>
 <div class="ts-notes">
@@ -862,7 +862,7 @@
 <li><b>The goals weren’t met.</b><span>They were 90–95% answered at once, at over 95% right. Questions in personas’ own voices still keep typed Ask under both.</span></li>
 <li><b>It holds back rather than guess.</b><span>Of the 230, typed Ask was right on 155 and wrong on 16. The other 59 got “Did you mean one of these?” or “can’t tell” instead of a figure.</span></li>
 <li><b>The guards removed nothing this time.</b><span>They were built against earlier sets’ wrong answers. On blind8, a set they had never seen, they removed none.</span></li>
-<li><b>Haiku is right more often, and wrong more often.</b><span>On the same 230, Haiku is right on 200–201 to typed Ask’s 155. But it answers nearly everything, so it’s wrong about 29 times to typed Ask’s 16.</span></li>
+<li><b>Claude is right more often, and wrong more often.</b><span>On the same 230, Haiku is right on 200–201 to typed Ask’s 155. But it answers nearly everything, so it’s wrong about 29 times to typed Ask’s 16. Sonnet, with amounts shown, is right more often than Haiku and wrong less often: right on 207, wrong on 23. That’s still more wrong answers than typed Ask shows, because it answers nearly everything too.</span></li>
 </ul>
 </div>
 </div>
