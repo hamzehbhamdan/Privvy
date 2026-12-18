@@ -23,26 +23,44 @@ struct AskAnswerListView: View {
         }
     }
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     private var biggest: Cents { max(list.rows.compactMap(\.cents).map(abs).max() ?? 1, 1) }
 
     private func rowView(_ row: AnswerRow) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(Self.nameLine(row, size: size))
-                    .fixedSize(horizontal: false, vertical: true)
-                if shares { shareBar(row.cents) }
+        VStack(alignment: .leading, spacing: 4) {
+            if typeSize.isAccessibilitySize {
+                // At the largest sizes the amount would leave the name a sliver: it goes under the name instead.
+                VStack(alignment: .leading, spacing: 2) {
+                    name(row)
+                    amount(row)
+                }
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    name(row)
+                    Spacer(minLength: 8)
+                    amount(row)?.fixedSize()
+                }
             }
-            Spacer(minLength: 8)
-            if let cents = row.cents {
-                Text(Self.amount(cents, minus: row.minus))
-                    .font(.system(size: size, weight: .semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(Theme.ink)
-                    .fixedSize()
-            }
+            // Under the whole row, so every bar measures against the same width.
+            if shares { shareBar(row.cents) }
         }
         .padding(.vertical, Device.isMac ? 5 : 7)
         .accessibilityElement(children: .combine)
+    }
+
+    private func name(_ row: AnswerRow) -> some View {
+        Text(Self.nameLine(row, size: size))
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func amount(_ row: AnswerRow) -> Text? {
+        row.cents.map { cents in
+            Text(Self.amount(cents, minus: row.minus))
+                .font(.system(size: size, weight: .semibold))
+                .monospacedDigit()
+                .foregroundStyle(Theme.ink)
+        }
     }
 
     /// A thin bar as long as the row's share of the biggest row, at least a sliver.
