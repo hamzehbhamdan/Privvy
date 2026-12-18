@@ -15,9 +15,11 @@ public struct AskChatMessage: Codable, Sendable, Identifiable, Equatable {
     public var kindID: String?
     public var sentence: String?
     public var choices: [String]
+    /// An answer shown while the reader was unsure, with its "How did I do?" row not yet answered. Cleared by a tap.
+    public var asksHowDidIDo: Bool
 
     public init(id: UUID = UUID(), from: From, at: Date, text: String, line: String? = nil, turn: String,
-                kindID: String? = nil, sentence: String? = nil, choices: [String] = []) {
+                kindID: String? = nil, sentence: String? = nil, choices: [String] = [], asksHowDidIDo: Bool = false) {
         self.id = id
         self.from = from
         self.at = at
@@ -27,6 +29,7 @@ public struct AskChatMessage: Codable, Sendable, Identifiable, Equatable {
         self.kindID = kindID
         self.sentence = sentence
         self.choices = choices
+        self.asksHowDidIDo = asksHowDidIDo
     }
 
     /// A file from before a field was added still reads: what can sensibly be empty is.
@@ -41,6 +44,7 @@ public struct AskChatMessage: Codable, Sendable, Identifiable, Equatable {
         kindID = try c.decodeIfPresent(String.self, forKey: .kindID)
         sentence = try c.decodeIfPresent(String.self, forKey: .sentence)
         choices = try c.decodeIfPresent([String].self, forKey: .choices) ?? []
+        asksHowDidIDo = try c.decodeIfPresent(Bool.self, forKey: .asksHowDidIDo) ?? false
     }
 }
 

@@ -66,9 +66,11 @@ struct AskView: View {
                         if messages.isEmpty { welcome.id("top") }
                         ForEach(messages) { m in
                             ChatMessageView(message: m, card: cardBinding(m), questions: questions, version: version,
-                                            live: m.id == liveID && !busy, editable: m.id == aboveID) { tap($0, on: m) } listsChanged: {
+                                            live: m.id == liveID && !busy, editable: m.id == aboveID,
+                                            feedbackEnabled: !busy, tap: { tap($0, on: m) },
+                                            feedback: { feedback($0, on: m) }, listsChanged: {
                                 listChanges += 1
-                            }
+                            })
                             .id(m.id)
                             .task(id: version) { await reread(m) }
                         }
@@ -326,6 +328,18 @@ struct AskView: View {
         }
     }
 
+    /// Yes or No under answer `m` ("How did I do?"): asked once, so the row goes for good (stored). The words and the
+    /// kind come from the stored answer and the words above it, so this works after the conversation was reopened.
+    private func feedback(_ yes: Bool, on m: AskChatMessage) {
+        guard !busy, m.asksHowDidIDo, let questions, let kindID = m.kindID, let kind = QuestionKind.named(kindID),
+              let i = messages.firstIndex(where: { $0.id == m.id }),
+              let asked = messages[..<i].last(where: { $0.from == .person }) else { return }
+        store.update(m.id, in: conversationID) { $0.asksHowDidIDo = false }
+        chat.feedback = ChatFeedback(words: ChatWords(text: asked.text, normalized: AskTyping.normalized(asked.text, questions)),
+                                     kind: kind)
+        reply(to: .feedback(yes), words: asked.text)
+    }
+
     /// The engine's turn for `input`, added to the conversation. Code decides; the friendly line comes after.
     private func reply(to input: ChatInput, words: String) {
         guard let questions else { return }
@@ -337,8 +351,9 @@ struct AskView: View {
         Task {
             let setup = await KindModels.shared.current()
             let typed = KindModels.typedAsk(setup, questions, model: AppleQuestionModel(), apple: AIAvailability.isAvailable)
-            let (turn, next, learned) = await AskChat(typed: typed, learned: store.learned).reply(to: input, state: state)
+            let (turn, next, learned, rejected) = await AskChat(typed: typed, learned: store.learned).reply(to: input, state: state)
             if let learned { store.learn(learned.normalized, kind: learned.kind, in: id) }
+            if let rejected { store.reject(rejected.normalized, kind: rejected.kind, in: id) }
             let m = Self.message(for: turn, questions)
             store.append(m, to: id)
             busy = false
@@ -347,7 +362,7 @@ struct AskView: View {
             chat = next
             if case .answer = turn { aboveID = m.id } else if next.above == nil { aboveID = nil }
             switch turn {
-            case .answer(let kind, let r, _): cards[m.id] = ChatAbove(kind: kind, reading: r)
+            case .answer(let kind, let r, _, _): cards[m.id] = ChatAbove(kind: kind, reading: r)
             case .cantAnswer(_, let kinds): suggested[m.id] = kinds
             default: break
             }
@@ -400,9 +415,9 @@ struct AskView: View {
     static func message(for turn: ChatTurn, _ qs: Questions) -> AskChatMessage {
         let now = Date()
         switch turn {
-        case .answer(let kind, let r, let a):
+        case .answer(let kind, let r, let a, let asks):
             return AskChatMessage(from: .app, at: now, text: a.text, turn: "answer", kindID: kind.id,
-                                  sentence: SentencePart.plain(qs.sentence(kind, r)))
+                                  sentence: SentencePart.plain(qs.sentence(kind, r)), asksHowDidIDo: asks)
         case .askBack(let kind, let back):
             return AskChatMessage(from: .app, at: now, text: back.question, turn: "askBack", kindID: kind.id,
                                   choices: back.choices.map(\.label))

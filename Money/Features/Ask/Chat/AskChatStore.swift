@@ -115,6 +115,14 @@ final class AskChatStore {
         save()
     }
 
+    /// The person said these words are not this question ("How did I do?" answered No): never answered at once as it.
+    func reject(_ normalized: String, kind: QuestionKind, in id: UUID, at: Date = Date()) {
+        loadIfNeeded()
+        guard data.live(id) != nil else { return }
+        data.reject(normalized, kind: kind, in: id, at: at)
+        save()
+    }
+
     /// Leaves a tombstone: the id, the dates and `deleted`; nothing the person wrote.
     func delete(_ id: UUID, at: Date = Date()) {
         loadIfNeeded()

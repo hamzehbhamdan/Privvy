@@ -14,7 +14,11 @@ struct ChatMessageView: View {
     let live: Bool
     /// This answer's green words can change: it's the answer a follow-up builds on. Older answers read plain.
     var editable = false
+    /// The "How did I do?" row's buttons work (nothing is being worked out).
+    var feedbackEnabled = true
     var tap: (Int) -> Void
+    /// Yes (true) or No (false) to "How did I do?".
+    var feedback: (Bool) -> Void = { _ in }
     var listsChanged: () -> Void
 
     var body: some View {
@@ -42,6 +46,7 @@ struct ChatMessageView: View {
                     } else {
                         said(message.text)
                     }
+                    if message.asksHowDidIDo { howDidIDo }
                 } else {
                     said([message.line, message.text].compactMap { $0 }.joined(separator: " "))
                     buttons
@@ -49,6 +54,34 @@ struct ChatMessageView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    /// A small, quiet row under an answer shown while unsure. Not blocking: nothing waits on it.
+    private var howDidIDo: some View {
+        HStack(spacing: 8) {
+            Text("How did I do?")
+                .askFont(13, mac: 12)
+                .foregroundStyle(Theme.muted)
+            smallButton("Yes", label: "Yes, that answered my question") { feedback(true) }
+            smallButton("No", label: "No, that was not my question") { feedback(false) }
+        }
+        .disabled(!feedbackEnabled)
+        .accessibilityElement(children: .contain)
+    }
+
+    private func smallButton(_ title: String, label: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .askFont(13, mac: 12, weight: .medium)
+                .foregroundStyle(Theme.ink)
+                .padding(.horizontal, 12).padding(.vertical, 5)
+                .frame(minHeight: Device.isMac ? 24 : 36)
+                .background(Theme.card, in: .capsule)
+                .overlay(Capsule().stroke(Theme.line))
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 
     private func said(_ text: String) -> some View {

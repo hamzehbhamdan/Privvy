@@ -177,7 +177,11 @@ import Foundation
         let id = "00000000-0000-0000-0000-00000000000A"
         let msg = #"{"id":"10000000-0000-0000-0000-000000000001","from":"app","at":1000,"text":"Hello","turn":"reply"}"#
         let m = try JSONDecoder().decode(AskChatMessage.self, from: Data(msg.utf8))
-        #expect(m.choices.isEmpty && m.line == nil && m.kindID == nil && m.sentence == nil)
+        #expect(m.choices.isEmpty && m.line == nil && m.kindID == nil && m.sentence == nil && !m.asksHowDidIDo)
+        // A tapped row stays gone: the flag round-trips.
+        var asking = m
+        asking.asksHowDidIDo = true
+        #expect(try JSONDecoder().decode(AskChatMessage.self, from: JSONEncoder().encode(asking)).asksHowDidIDo)
         let convo = #"{"id":"\#(id)","created":1,"updated":2,"title":"T"}"#
         let c = try JSONDecoder().decode(AskConversation.self, from: Data(convo.utf8))
         #expect(c.messages.isEmpty && !c.deleted && c.title == "T")
