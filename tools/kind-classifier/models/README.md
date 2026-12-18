@@ -30,7 +30,7 @@ the head). Held-out check (fold 1 of 5): type accuracy 94.8% (v7 recipe) to 95.1
 | `manifest-v8.json` | `2366e5e94de613a7c3e56cb86e00bae2043d9a1695e4a341d5db7f9f02dfdae5` |
 
 `models/v8/` holds the same files under the app's names (`manifest.json`, `kind-words.mlmodel`, `kind-head.json`,
-`kind-chars.mlmodel`), ready for `ask-eval ... --model-dir`; `Money/AI/TypedAskModel/` still holds v7. The head's
+`kind-chars.mlmodel`), ready for `ask-eval ... --model-dir`; `Money/AI/TypedAskModel/` holds these three plus BERT (above). The head's
 embedding cache was a copy of an earlier run's (most of the v8 questions were new anyway, about 200,000 embedded,
 45 minutes).
 
