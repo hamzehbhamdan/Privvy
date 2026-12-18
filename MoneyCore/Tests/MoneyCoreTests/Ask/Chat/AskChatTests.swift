@@ -629,4 +629,60 @@ import Foundation
         let (_, typedOn, _, _) = await chat.reply(to: Self.words("hello there"), state: state)
         #expect(typedOn.feedback == nil)
     }
+
+    // MARK: Rejections everywhere (final review)
+
+    @Test func aRejectedTypeIsLeftOutOfTheDidYouMeanGuesses() async throws {
+        var learned = LearnedWordings()
+        learned.reject(Self.unsureWords, kind: try Self.kind("spendTotal"), at: Date(timeIntervalSince1970: 7))
+        // Not sure enough to answer: the guesses lead with the top type, which was rejected, so the next one leads.
+        let chat = try await Self.chat([KindGuess(id: "spendTotal", confidence: 0.5), KindGuess(id: "spendOn", confidence: 0.3),
+                                        KindGuess(id: "topStores", confidence: 0.15)], learned: learned)
+        let (turn, _, _, _) = await chat.reply(to: Self.words(Self.unsureWords), state: ChatState())
+        let kinds = try #require(Self.guessKinds(turn), "\(turn)")
+        #expect(!kinds.contains("spendTotal") && !kinds.isEmpty, "\(kinds)")
+        // Only the rejected one is left over the floor: the decline, not a guess of it.
+        let alone = try await Self.chat([KindGuess(id: "spendTotal", confidence: 0.5), KindGuess(id: "spendOn", confidence: 0.04)],
+                                        learned: learned)
+        let (turn2, _, _, _) = await alone.reply(to: Self.words(Self.unsureWords), state: ChatState())
+        #expect(Self.guessKinds(turn2) == nil, "\(turn2)")
+    }
+
+    @Test func aRejectedTypeIsLeftOutOfTheGeneralDeclineGuesses() async throws {
+        var learned = LearnedWordings()
+        learned.reject("something odd about money", kind: try Self.kind("spendTotal"), at: Date(timeIntervalSince1970: 7))
+        let list = [KindGuess(id: "spendTotal", confidence: 0.5), KindGuess(id: "spendOn", confidence: 0.3)]
+        let typed = TypedAsk(questions: try await QuestionReadingTests.questions(), model: FakeModel(kind: nil),
+                             classifier: FakeRanked(list: list), mode: .classifierCutoff(0.8))
+        let chat = AskChat(typed: typed, learned: learned)
+        let (turn, _, _, _) = await chat.reply(to: Self.words("something odd about money"), state: ChatState())
+        if let kinds = Self.guessKinds(turn) { #expect(!kinds.contains("spendTotal"), "\(kinds)") }
+        #expect(Self.answerKind(turn) != "spendTotal")
+    }
+
+    @Test func aRejectedTypeIsNotAnsweredAsAFollowUp() async throws {
+        let first = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.95)])
+        let above = await Self.stateAbove(first)
+        var learned = LearnedWordings()
+        learned.reject("and last month", kind: try Self.kind("spendOn"), at: Date(timeIntervalSince1970: 7))
+        let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.6), KindGuess(id: "spendTotal", confidence: 0.3)], learned: learned)
+        let (turn, state, _, _) = await chat.reply(to: Self.words("and last month"), state: above)
+        #expect(Self.answerKind(turn) != "spendOn", "\(turn)")
+        if case .confirmFollowUp = turn { Issue.record("\(turn)") }
+        if let kinds = Self.guessKinds(turn) { #expect(!kinds.contains("spendOn")) }
+        #expect(state.above?.kind.id != "spendOn" || Self.answerKind(turn) != nil)
+        // Without the rejection the same words follow up.
+        let plain = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.6), KindGuess(id: "spendTotal", confidence: 0.3)])
+        let (ok, _, _, _) = await plain.reply(to: Self.words("and last month"), state: above)
+        #expect(Self.answerKind(ok) == "spendOn", "\(ok)")
+    }
+
+    @Test func noToHowDidIDoOffersOnlyGuessesAtTheFloor() async throws {
+        let list = [KindGuess(id: "spendTotal", confidence: 0.65), KindGuess(id: "topStores", confidence: 0.2),
+                    KindGuess(id: "monthRank", confidence: 0.04), KindGuess(id: "incomeIn", confidence: 0.03)]
+        let chat = try await Self.layeredChat(list)
+        let (_, state, _, _) = await chat.reply(to: Self.words(Self.unsureWords), state: ChatState())
+        let (turn, _, _, _) = await chat.reply(to: .feedback(false), state: state)
+        #expect(Self.guessKinds(turn) == ["topStores"], "\(turn)")
+    }
 }

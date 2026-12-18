@@ -93,6 +93,14 @@ public struct LearnedWordings: Codable, Sendable, Equatable {
         rejected[k, default: [:]][kind.id] = max(was ?? at, at)
     }
 
+    /// Nothing learned and nothing rejected.
+    public var isEmpty: Bool { entries.isEmpty && rejected.isEmpty }
+
+    /// The kinds these words were said not to be.
+    public func rejectedKinds(_ normalized: String) -> Set<String> {
+        Set(rejected[Self.key(normalized)]?.keys.map { $0 } ?? [])
+    }
+
     public func isRejected(_ normalized: String, kind: QuestionKind) -> Bool {
         rejected[Self.key(normalized)]?[kind.id] != nil
     }

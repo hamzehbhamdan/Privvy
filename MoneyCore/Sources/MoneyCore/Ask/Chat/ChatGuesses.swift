@@ -23,8 +23,9 @@ extension TypedAsk {
     /// "none", kinds not known, repeats, and kinds that can't answer (a detail missing, declined) are skipped. Empty
     /// unless the first kept guess is at least `floor` sure; the ones after it may be below. Without a classifier the
     /// `offered` kind (what `ask` offered as did-you-mean) is tried, at confidence 0 and with `floor` ignored.
+    /// Kinds in `excluding` (ids) are never offered, and are skipped before the floor is read.
     public func guesses(_ text: String, normalized nq: String, floor: Double, offered: QuestionKind? = nil,
-                        limit: Int = 3) async -> [ChatGuess] {
+                        limit: Int = 3, excluding: Set<String> = []) async -> [ChatGuess] {
         guard limit > 0 else { return [] }
         let list = await ranked(text)
         var candidates: [(QuestionKind, Double)] = []
@@ -40,7 +41,7 @@ extension TypedAsk {
         var seen = Set<String>()
         for (kind, confidence) in candidates {
             if found.count >= limit { break }
-            guard seen.insert(kind.id).inserted else { continue }
+            guard !excluding.contains(kind.id), seen.insert(kind.id).inserted else { continue }
             let reading: Reading, answer: QuestionAnswer
             switch await attempt(kind, text, normalized: nq, fill: false) {
             case .answer(let r, let a), .askBack(_, let r, let a): (reading, answer) = (r, a)

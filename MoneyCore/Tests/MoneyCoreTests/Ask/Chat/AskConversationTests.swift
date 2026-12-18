@@ -171,6 +171,24 @@ import Foundation
         #expect(await q.above(from: noSentence) == nil)
     }
 
+    @Test func theNextMessageEndsEveryEarlierRow() {
+        var data = AskConversations()
+        data.append(Self.msg(0, at: 0), to: Self.idA)
+        var first = Self.msg(1, at: 1, from: .app)
+        first.asksHowDidIDo = true
+        first.askedWords = "x"
+        data.append(first, to: Self.idA)
+        #expect(data.live(Self.idA)?.messages[1].asksHowDidIDo == true)
+        // A new reply that asks too: only the latest keeps its row.
+        data.append(Self.msg(2, at: 2), to: Self.idA)
+        #expect(data.live(Self.idA)?.messages[1].asksHowDidIDo == false)
+        var second = Self.msg(3, at: 3, from: .app)
+        second.asksHowDidIDo = true
+        data.append(second, to: Self.idA)
+        let flags = data.live(Self.idA)?.messages.map(\.asksHowDidIDo)
+        #expect(flags == [false, false, false, true])
+    }
+
     // MARK: Missing fields
 
     @Test func decodesFilesMissingFields() throws {
@@ -182,6 +200,10 @@ import Foundation
         var asking = m
         asking.asksHowDidIDo = true
         #expect(try JSONDecoder().decode(AskChatMessage.self, from: JSONEncoder().encode(asking)).asksHowDidIDo)
+        // The asked words ride with the row, and an older file without them reads as none.
+        #expect(m.askedWords == nil)
+        asking.askedWords = "what did i spend"
+        #expect(try JSONDecoder().decode(AskChatMessage.self, from: JSONEncoder().encode(asking)).askedWords == "what did i spend")
         let convo = #"{"id":"\#(id)","created":1,"updated":2,"title":"T"}"#
         let c = try JSONDecoder().decode(AskConversation.self, from: Data(convo.utf8))
         #expect(c.messages.isEmpty && !c.deleted && c.title == "T")

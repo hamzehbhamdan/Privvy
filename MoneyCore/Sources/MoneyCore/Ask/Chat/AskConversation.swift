@@ -17,9 +17,12 @@ public struct AskChatMessage: Codable, Sendable, Identifiable, Equatable {
     public var choices: [String]
     /// An answer shown while the reader was unsure, with its "How did I do?" row not yet answered. Cleared by a tap.
     public var asksHowDidIDo: Bool
+    /// The words that were answered, kept with the row so Yes and No are about them (not the nearest message above).
+    public var askedWords: String?
 
     public init(id: UUID = UUID(), from: From, at: Date, text: String, line: String? = nil, turn: String,
-                kindID: String? = nil, sentence: String? = nil, choices: [String] = [], asksHowDidIDo: Bool = false) {
+                kindID: String? = nil, sentence: String? = nil, choices: [String] = [], asksHowDidIDo: Bool = false,
+                askedWords: String? = nil) {
         self.id = id
         self.from = from
         self.at = at
@@ -30,6 +33,7 @@ public struct AskChatMessage: Codable, Sendable, Identifiable, Equatable {
         self.sentence = sentence
         self.choices = choices
         self.asksHowDidIDo = asksHowDidIDo
+        self.askedWords = askedWords
     }
 
     /// A file from before a field was added still reads: what can sensibly be empty is.
@@ -45,6 +49,7 @@ public struct AskChatMessage: Codable, Sendable, Identifiable, Equatable {
         sentence = try c.decodeIfPresent(String.self, forKey: .sentence)
         choices = try c.decodeIfPresent([String].self, forKey: .choices) ?? []
         asksHowDidIDo = try c.decodeIfPresent(Bool.self, forKey: .asksHowDidIDo) ?? false
+        askedWords = try c.decodeIfPresent(String.self, forKey: .askedWords)
     }
 }
 
@@ -160,6 +165,8 @@ public struct AskConversations: Codable, Sendable, Equatable {
     public mutating func append(_ m: AskChatMessage, to id: UUID) -> Bool {
         if let i = all.firstIndex(where: { $0.id == id }) {
             guard !all[i].deleted else { return false }
+            // The "How did I do?" row is for the latest answer only: the next message ends every earlier one's, as a tap does.
+            for j in all[i].messages.indices where all[i].messages[j].asksHowDidIDo { all[i].messages[j].asksHowDidIDo = false }
             all[i].messages.append(m)
             all[i].updated = max(all[i].updated, m.at)
         } else {

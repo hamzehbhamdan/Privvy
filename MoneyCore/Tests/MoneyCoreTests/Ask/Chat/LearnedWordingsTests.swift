@@ -126,14 +126,19 @@ import Foundation
         #expect(conversations.learned == old)
     }
 
-    /// A fresh `LearnedWordings` (what "Forget learned wordings" and "Delete everything" leave) has no rejections.
-    @Test func forgettingClearsRejections() throws {
+    /// "Forget learned wordings" is offered, and the store re-saves, while anything is held: rejections alone count.
+    /// (`AskChatStore.forgetWordings()` and `wipe()` are app-only; they set `LearnedWordings()` and are not reachable here.)
+    @Test func rejectionsAloneAreSomethingToForget() throws {
         let kind = try #require(QuestionKind.named("spendOn"))
-        var data = AskConversations()
-        data.learned.reject("x", kind: kind, at: t0)
-        data.learned = LearnedWordings()
-        #expect(!data.learned.isRejected("x", kind: kind))
-        #expect(data.learned == LearnedWordings())
+        var learned = LearnedWordings()
+        #expect(learned.isEmpty)
+        learned.reject("x", kind: kind, at: t0)
+        #expect(!learned.isEmpty && learned.entries.isEmpty)
+        #expect(learned.rejectedKinds("X!") == ["spendOn"])
+        var other = LearnedWordings()
+        other.learn("y", kind: kind, at: t0)
+        #expect(!other.isEmpty)
+        #expect(LearnedWordings().isEmpty)
     }
 
     @Test func theStoreRejectsOnlyWhileTheConversationIsThere() throws {

@@ -89,8 +89,10 @@ public struct AskChat: Sendable {
     /// else" left to the view; with none left, the general "not sure" decline.
     private func withoutRejected(_ words: ChatWords, state: ChatState, shown: QuestionKind) async -> Reply {
         let nq = words.normalized
-        let all = await typed.guesses(words.text, normalized: nq, floor: Self.guessFloor, offered: nil, limit: 8)
-        let guesses = Array(all.filter { $0.kind.id != shown.id && !learned.isRejected(nq, kind: $0.kind) }.prefix(3))
+        let all = await typed.guesses(words.text, normalized: nq, floor: Self.guessFloor, offered: nil, limit: 8,
+                                      excluding: learned.rejectedKinds(nq).union([shown.id]))
+        // Every guess offered is at the floor, not only the first.
+        let guesses = Array(all.filter { $0.confidence >= Self.guessFloor }.prefix(3))
         if !guesses.isEmpty { return finish(.guesses(guesses), state: state, pending: words) }
         return finish(.cantAnswer(lead: "I'm not sure which question that is.", suggested: typed.questions.declineParts(shown)),
                       state: state, pending: nil)
@@ -183,9 +185,12 @@ public struct AskChat: Sendable {
             switch await qs.followUp(nq, after: above.kind, above.reading, best: best, floor: Self.ownQuestionSure) {
             case .followUp(let r):
                 if let lead = qs.beforeData(above.kind, r, nq) { return finish(.cantAnswer(lead: lead, suggested: qs.declineParts(above.kind)), state: state, pending: nil) }
+                // Words already said not to be this question are not answered as it again.
+                if learned.isRejected(nq, kind: above.kind) { return await withoutRejected(words, state: state, shown: above.kind) }
                 if let a = await qs.answer(above.kind, r) { return finish(.answer(above.kind, r, a, asksHowDidIDo: false), state: state, pending: nil) }
             case .confirm(let r):
                 if let lead = qs.beforeData(above.kind, r, nq) { return finish(.cantAnswer(lead: lead, suggested: qs.declineParts(above.kind)), state: state, pending: nil) }
+                if learned.isRejected(nq, kind: above.kind) { return await withoutRejected(words, state: state, shown: above.kind) }
                 if let a = await qs.answer(above.kind, r) {
                     let question = confirmQuestion(above, r)
                     return finish(.confirmFollowUp(above.kind, r, a, question: question), state: state, pending: words)
@@ -214,13 +219,13 @@ public struct AskChat: Sendable {
             if learned.isRejected(nq, kind: k) { return await withoutRejected(words, state: state, shown: k) }
             return finish(.askBack(k, b), state: state, pending: nil)
         case .didYouMean(let k, _):
-            let guesses = await typed.guesses(text, normalized: nq, floor: Self.guessFloor, offered: k)
+            let guesses = await typed.guesses(text, normalized: nq, floor: Self.guessFloor, offered: k, excluding: learned.rejectedKinds(nq))
             if !guesses.isEmpty { return finish(.guesses(guesses), state: state, pending: words) }
             return finish(.cantAnswer(lead: "I'm not sure which question that is.", suggested: qs.declineParts(k)), state: state, pending: nil)
         case .cantAnswer(_, let lead, let suggested):
             // Only the general decline gets guesses; a specific reason is an honest answer that guesses would undercut.
             if lead == TypedAsk.generalDecline {
-                let guesses = await typed.guesses(text, normalized: nq, floor: Self.guessFloor, offered: nil)
+                let guesses = await typed.guesses(text, normalized: nq, floor: Self.guessFloor, offered: nil, excluding: learned.rejectedKinds(nq))
                 if !guesses.isEmpty { return finish(.guesses(guesses), state: state, pending: words) }
             }
             return finish(.cantAnswer(lead: lead, suggested: suggested), state: state, pending: nil)
