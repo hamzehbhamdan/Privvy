@@ -171,6 +171,7 @@ struct QuestionWords: Sendable {
                           options: .regularExpression) != nil {
             return "I can't show a card's rate, minimum payment or limit; I can show what you owe and when it's due."
         }
+        if let cant = cantKnow(q) { return cant }
         // "Why was my spending so high": where the money went is what the figures can say (the answer says it can't
         // tell why). Any other why can't be answered.
         if has(q, " why ", "reason", "what caused", "a party", "because of", "what happened"), !(skill == "spending" && spendingWhyAsked(q)) {
@@ -196,6 +197,50 @@ struct QuestionWords: Sendable {
                          "sideways", "is that a lot", "is that bad", "is that good", "is that normal", "too much", "what should",
                          "should i") {
             return "I can't judge that for you; I can only show the figures."
+        }
+        return nil
+    }
+
+    /// What a transaction list can't say, as `unknowable` words it: what was bought, what gifts were or who for,
+    /// whether a payment went through, which charges are odd, advice, or every transaction in a list. Nil when the
+    /// words ask none of these (spending in a gifts category and a paycheck coming in are figures).
+    func cantKnow(_ q: String) -> String? {
+        let l = lower(q)
+        func matches(_ patterns: String...) -> Bool { patterns.contains { l.range(of: $0, options: .regularExpression) != nil } }
+        if matches(#"\b(what|which)\s+(\w+\s+)?(gifts?|presents?)\b"#, #"\bwho\b.{0,40}\b(gifts?|presents?)\b"#,
+                   #"\b(gifts?|presents?)\b.{0,30}\b(for (who|whom)|who for|who to|to whom)\b"#) {
+            return "I can't tell what your gifts were or who they were for; I can only show what you spent on them."
+        }
+        if matches(#"\bwhat\b.{0,12}\b(did|have|do) i\b.{0,3}\b(buy|bought|purchase|purchased|order|ordered|pick up|picked up)\b"#,
+                   #"\bwhat\b.{0,12}\b(did|have) i\b.{0,3}\b(get|got)\s+(at|from|in|on|for|there|during)\b"#,
+                   #"\b(which|what)\s+(items?|products?|things)\b.{0,25}\b(buy|bought|purchase|purchased|order|ordered|get|got)\b"#,
+                   #"\bwhat (was|were) in (my|the|that|this)\b.{0,15}\b(orders?|purchases?|baskets?|carts?|receipts?)\b"#,
+                   #"\bwhat i (bought|purchased|ordered)\b"#) {
+            return "I can't see what you bought; I only see what you spent and where."
+        }
+        if matches(#"\b(did|does|has|have|was|were|is|are|will)\b.{0,40}\b(payments?|transfers?|checks?|cheques?|zelle|venmo|wire)\b.{0,40}\b(go through|went through|going through|clear|cleared|clears|post|posted|posts|arrive|arrived|received|land|landed|bounce|bounced|show up|come through|came through|processed)\b"#,
+                   #"\bdid\b.{0,25}\b(receive|get|got)\b.{0,12}\b(my|the)\b.{0,12}\b(payments?|transfers?)\b"#) {
+            return "I can't see whether a payment went through or was received; I can only see what left your accounts."
+        }
+        if matches(#"\b(suspicious|suspect|fraud\w*|unusual|unfamiliar|unrecogni[sz]ed|unauthori[sz]ed|duplicat\w*|scam\w*|fishy|sketchy|strange|odd|weird|bogus)\b.{0,15}\b(charges?|transactions?|purchases?|payments?|activity|spending|withdrawals?|debits?)\b"#,
+                   #"\b(fraud\w*|scam\w*|fishy|sketchy)\b"#, #"\b(charged|billed|debited)\b.{0,15}\b(twice|two times|double)\b"#,
+                   #"\bdouble[- ]?(charged|billed|billing|charges?)\b"#,
+                   #"\b(don't|dont|do not|didn't|did not)\s+(recogni[sz]e|authori[sz]e|remember (making|authori[sz]ing))\b"#) {
+            return "I can't tell which charges are unusual, duplicated or fraudulent; I can only show what was charged."
+        }
+        // The same figure words as the judgment below: "how much should I" is a question with a figure.
+        let figure = matches(#"\b(how much|how many|how long|what's|whats|what is|what are|what was|what were|when is|when does|when's|total|tell me|show me)\b"#)
+            && !has(q, "how much should", "how many should", "what should")
+        // ("should I" is declined below, as a judgment.)
+        if !figure, matches(#"\b(is|would|will) (it|that|this)\b.{0,12}\b(smart|wise|sensible|prudent|a good idea|a bad idea|good idea|bad idea|worth it|better to|better if|ok to|okay to|safe to|a good move)\b"#,
+                            #"\b(do|would|can|could) you\b.{0,10}\b(recommend|suggest|advise)\b"#, #"\b(advice|advise|recommend\w*|suggestions?)\b"#,
+                            #"\bis it better\b"#) {
+            return "I can't give advice on that; I can only show the figures."
+        }
+        // Every transaction in a list; the biggest, a count, a total or those over an amount are figures.
+        if matches(#"\b(list|show|give|display|see|pull up|export|print|dump|read out)\b.{0,25}\b(all|every|each|everything|full|complete|entire)\b.{0,25}\b(transactions?|purchases?|charges?|payments?|bought|spent)\b"#),
+           !matches(#"\b(biggest|largest|top|most expensive|how many|how much|count|number of|total|sum|add up|adds up|combined)\b"#, #"\b(over|above|under|below|more than|less than|at least)\b.{0,6}\$?\d"#) {
+            return "I can't list every transaction here; I can show totals, your biggest purchases or how many there were."
         }
         return nil
     }

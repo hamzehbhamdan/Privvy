@@ -325,6 +325,15 @@ extension Questions {
         for m in reading.months + (reading.month.map { [$0] } ?? []) where m.lastDay < first {
             return "\(starts) I have nothing in \(named(m))."
         }
+        // A comparison whose month has less than half its days in the data ("this month so far" counts to today).
+        if kind.id == "monthCompare" {
+            for m in reading.months where m.firstDay < first {
+                let end = min(m.lastDay, today)
+                if DayRange(first, end).dayCount * 2 < DayRange(m.firstDay, end).dayCount {
+                    return "\(starts) I only have part of \(named(m)), too little to compare."
+                }
+            }
+        }
         // Months to average over, only where the question named them (an unnamed average takes the months there are).
         if let n = reading.overMonths, kind.id == "spendAverage" || kind.id == "incomeAverage" ? namedAverageMonths(words) != nil : kind.id == "cashFlow" {
             let have = kind.id == "cashFlow" ? (today.year - first.year) * 12 + today.month - first.month + 1 : fullMonthsOfData()

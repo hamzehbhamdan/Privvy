@@ -72,3 +72,25 @@ answer check) from 0.7 up; from 0.6 to 0.7 the restatement check, and the answer
 
 Questions that make an Apple call take about 1.2 to 1.3 s at the median (90th percentile 2.0 to 2.2 s); questions
 that make none take about 0.02 s. v7 makes no Apple call: median 0.01 s.
+
+## 2. Guard A: what the data can't know
+
+`unknowable` now declines, each with its own one-line reason: what was bought, gifts as items or people, whether a
+payment went through, unusual or duplicate or fraudulent charges, advice ("is it smart to", "do you recommend"), and a
+full list of transactions. `beforeData` also declines a month compared that has less than half its days inside the
+data. Spending in a gifts category, "did my paycheck come in", a total or count or the biggest purchases, and months
+inside the data still answer. "Should I" keeps its existing reason (a judgment). Same run as section 1, through the
+app's code path, against section 1's pick runs.
+
+| set | shown | right | wrong | right lost | wrong removed | wrong added |
+|---|---|---|---|---|---|---|
+| dev6 | 256 (was 256) | 249 (was 249) | 7 (was 7) | 0 | 0 | 0 |
+| dev5 | 255 (was 256) | 246 (was 246) | 9 (was 10) | 0 | 1 (d5h2-072) | 0 |
+| blind7 | 159 (was 160) | 144 (was 144) | 15 (was 16) | 0 | 1 (b7h2-016) | 0 |
+
+Shown of supported: dev6 69.5%, dev5 92.6%, blind7 65.4%, unchanged. Right of shown: dev6 97.3%, dev5 96.5% (was
+96.1%), blind7 90.6% (was 90.0%).
+
+A first version of the full-list rule cost one right answer on dev6 (d6h5-015, a total of bills and card payments
+that began "list the total of all"). The rule now leaves out any question asking for a total, a sum, how much, a
+count or the biggest, and the three sets were run again with that version; the numbers above are from it.
