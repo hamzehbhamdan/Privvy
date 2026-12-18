@@ -5,7 +5,8 @@ import Foundation
 /// Turning it off is remembered (`offPending`) until sync has looked with Ask unknown and saved that look
 /// (`letGo(after:)`), so the time it was off holds even if it's turned on again before any sync runs (a burst of changes,
 /// a bank refresh holding the send): nothing deleted or forgotten here meanwhile reaches the other device, and its
-/// copies come back as the folder returns as a baseline (`EditKeys.baselineOnReturn`).
+/// copies come back, since the folder's values yield to the other device's as it returns (`EditKeys.yieldOnReturn`).
+/// That holds until the look after that, the first to read Ask again (`carriesDeletes`).
 public struct AskSyncSwitch: Equatable, Sendable {
     /// What the person chose.
     public var on: Bool
@@ -23,6 +24,14 @@ public struct AskSyncSwitch: Equatable, Sendable {
     public mutating func set(_ on: Bool) {
         if !on { offPending = true }
         self.on = on
+    }
+
+    /// Whether a delete or forget made here now reaches the other device (what Settings' Delete all conversations and
+    /// Forget learned wordings say): sync reads Ask, and its last look (`last`, the state as it stands) did too. After a
+    /// time off, or one Ask couldn't be read, it's false until a look has read Ask again: what's deleted or forgotten
+    /// meanwhile stays here, and the other device's copies come back.
+    public func carriesDeletes(after last: DeviceSyncState?) -> Bool {
+        readsAsk && last?.unknownAtLastLook?.contains(DeviceSyncExtrasCodec.askPrefix) != true
     }
 
     /// After a sync look's state was saved: once it holds no Ask stamp and found Ask unknown

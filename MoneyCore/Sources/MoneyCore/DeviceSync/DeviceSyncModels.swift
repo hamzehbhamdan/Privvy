@@ -169,7 +169,7 @@ public struct DeviceSyncState: Codable, Sendable {
     /// through a start-over, as the group is. Optional, so older state files still load.
     public var recoverySealsSaved: String?
     /// The extras folders that were unknown at the last look (`DeviceSyncApply.observe`), so one that reads again can be
-    /// told from one read all along (`EditKeys.baselineOnReturn`). Nil when none, and in a state saved before it was
+    /// told from one read all along (`EditKeys.yieldOnReturn`). Nil when none, and in a state saved before it was
     /// kept.
     public var unknownAtLastLook: Set<String>?
 

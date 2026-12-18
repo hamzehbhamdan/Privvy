@@ -308,6 +308,108 @@ import Testing
         #expect(await Self.same(phone, mac))
     }
 
+    /// Conversations both devices have held since the first sync carry baseline stamps on both. Deleted on the device
+    /// whose switch is off, they stay on the other device, and once the switch is on again they come back here: the
+    /// returning device's stamps lose every tie, whichever device made the conversations and whichever switch went off.
+    @Test func offOnTheIPhoneItsDeletesOfConversationsFromBeforeTheFirstSyncStayThere() async throws {
+        try await Self.deletesWhileOffOfConversationsFromTheFirstSync(madeOnPhone: true, phoneOff: true)
+    }
+
+    @Test func offOnTheMacItsDeletesOfConversationsFromBeforeTheFirstSyncStayThere() async throws {
+        try await Self.deletesWhileOffOfConversationsFromTheFirstSync(madeOnPhone: false, phoneOff: false)
+    }
+
+    @Test func offOnTheIPhoneItsDeletesOfTheMacsConversationsFromBeforeTheFirstSyncStayThere() async throws {
+        try await Self.deletesWhileOffOfConversationsFromTheFirstSync(madeOnPhone: false, phoneOff: true)
+    }
+
+    /// Eight conversations, so a tie settled by hash would lose some of them.
+    static func deletesWhileOffOfConversationsFromTheFirstSync(madeOnPhone: Bool, phoneOff: Bool) async throws {
+        var list: [(UUID, [AskChatMessage])] = []
+        for n in 1...8 { list.append(conversation(n, at: Double(n) * 10)) }
+        let ids = list.map(\.0)
+        let (phone, mac): (AskSyncDevice, AskSyncDevice)
+        if madeOnPhone { (phone, mac) = try await paired(phone: store(list)) } else { (phone, mac) = try await paired(mac: store(list)) }
+        let (off, other) = phoneOff ? (phone, mac) : (mac, phone)
+
+        await off.setSwitch(false)
+        _ = try await send(off, to: other, at: at(100))
+        await off.change { a in for c in ids { a.delete(c, at: Self.at(150)) } }
+        try await exchange(phone, mac, at: at(200))
+        for c in ids { #expect(await other.ask.live(c) != nil) }
+
+        await off.setSwitch(true)
+        try await exchange(phone, mac, at: at(300))
+        for c in ids {
+            #expect(await other.ask.live(c)?.messages.count == 2)
+            #expect(await off.ask.live(c)?.messages.count == 2)
+        }
+        #expect(await same(phone, mac))
+    }
+
+    /// What Settings' Delete all conversations and Forget learned wordings promise (`AskSyncSwitch.carriesDeletes`):
+    /// turned on again, a delete here reaches the other device only once sync has read Ask here again. Until then it
+    /// counts as made while off, so the dialogs say it stays here and the other device's copy comes back.
+    @Test func deletesReachTheOtherDeviceOnlyOnceSyncHasReadAskAgain() async throws {
+        let (c1, m1) = Self.conversation(1, at: 0)
+        let (c2, m2) = Self.conversation(2, at: 10)
+        let (c3, m3) = Self.conversation(3, at: 20)
+        let (phone, mac) = try await Self.paired(phone: Self.store([(c1, m1), (c2, m2), (c3, m3)]))
+        #expect(await mac.carriesDeletes())
+
+        await mac.setSwitch(false)
+        #expect(!(await mac.carriesDeletes()))
+        await mac.setSwitch(true)
+        #expect(!(await mac.carriesDeletes()))
+        await mac.change { a in a.delete(c1, at: Self.at(50)) }
+
+        // The look that lets go of the time it was off doesn't read Ask.
+        _ = try await Self.send(mac, to: phone, at: Self.at(100))
+        #expect(!(await mac.carriesDeletes()))
+        await mac.change { a in a.delete(c2, at: Self.at(150)) }
+
+        // The next one does: from then on a delete here reaches the iPhone.
+        _ = try await Self.send(mac, to: phone, at: Self.at(200))
+        #expect(await mac.carriesDeletes())
+        await mac.change { a in a.delete(c3, at: Self.at(250)) }
+        try await Self.exchange(mac, phone, at: Self.at(300))
+        #expect(await phone.ask.live(c1)?.messages.count == 2)
+        #expect(await phone.ask.live(c2)?.messages.count == 2)
+        #expect(await phone.ask.live(c3) == nil)
+        #expect(await mac.ask.live(c1)?.messages.count == 2)
+        #expect(await mac.ask.live(c2)?.messages.count == 2)
+        #expect(await mac.ask.live(c3) == nil)
+        #expect(await Self.same(phone, mac))
+    }
+
+    /// Conversations made while the switch was off go once it's on, with this device's return stamps. Off again and
+    /// deleted, they still stay on the other device: a later return loses to an earlier one's stamps too.
+    @Test func aConversationMadeWhileOffThenDeletedWhileOffAgainStaysOnTheOtherDevice() async throws {
+        let (phone, mac) = try await Self.paired()
+        await phone.setSwitch(false)
+        _ = try await Self.send(phone, to: mac, at: Self.at(100))
+        var ids: [UUID] = []
+        for n in 1...8 {
+            let (c, ms) = Self.conversation(n, at: 110 + Double(n))
+            ids.append(c)
+            await phone.change { a in for m in ms { a.append(m, to: c) } }
+        }
+        await phone.setSwitch(true)
+        try await Self.exchange(phone, mac, at: Self.at(200))
+        for c in ids { #expect(await mac.ask.live(c) != nil) }
+
+        await phone.setSwitch(false)
+        _ = try await Self.send(phone, to: mac, at: Self.at(300))
+        await phone.change { a in for c in ids { a.delete(c, at: Self.at(350)) } }
+        await phone.setSwitch(true)
+        try await Self.exchange(phone, mac, at: Self.at(400))
+        for c in ids {
+            #expect(await mac.ask.live(c)?.messages.count == 2)
+            #expect(await phone.ask.live(c)?.messages.count == 2)
+        }
+        #expect(await Self.same(phone, mac))
+    }
+
     // MARK: Size
 
     @Test func aConversationAgingOutOnOneDeviceIsNotDeletedOnTheOther() async throws {
@@ -399,7 +501,8 @@ import Testing
         #expect(await Self.same(phone, mac))
     }
 
-    /// Tombstones go however old, and the 100 counts only conversations not deleted.
+    /// Tombstones go however old, and the 100 counts only conversations not deleted. The recent tombstone is the
+    /// newest conversation of all, so a 100 that counted it would leave out the second-oldest live one too.
     @Test func tombstonesTravelAndArentCountedInTheHundred() async throws {
         var many: [(UUID, [AskChatMessage])] = []
         for n in 1...101 { many.append(Self.conversation(n, at: Double(n) * 10)) }
@@ -409,7 +512,7 @@ import Testing
         for m in mOld { a.append(m, to: old) }
         for m in mRecent { a.append(m, to: recent) }
         a.delete(old, at: Self.at(-95 * Self.day))
-        a.delete(recent, at: Self.at(2))
+        a.delete(recent, at: Self.at(2_000))
 
         let back = DeviceSyncExtrasCodec.askKeptBack(a, now: Self.at(5_000))
         #expect(!back.contains { $0.contains(old.uuidString) || $0.contains(recent.uuidString) })
@@ -421,6 +524,7 @@ import Testing
         #expect(conversationKeys.contains { $0.key.hasSuffix(old.uuidString) })
         #expect(conversationKeys.contains { $0.key.hasSuffix(recent.uuidString) })
         #expect(!conversationKeys.contains { $0.key.hasSuffix(Self.id(900_001).uuidString) })
+        #expect(conversationKeys.contains { $0.key.hasSuffix(Self.id(900_002).uuidString) })
     }
 
     // MARK: The codec
@@ -544,6 +648,8 @@ actor AskSyncDevice {
     func change(_ edit: (inout AskConversations) -> Void) { edit(&ask) }
     func setSwitch(_ on: Bool) { sw.set(on) }
     func setClock(_ now: Date) { clock = now }
+    /// What this device's Settings would say a delete made now reaches.
+    func carriesDeletes() -> Bool { sw.carriesDeletes(after: state) }
 
     /// As the app: once the bundle's state is saved, sync may let go of a time the switch was off.
     func prepare(now: Date) async throws -> DeviceSyncBundle {

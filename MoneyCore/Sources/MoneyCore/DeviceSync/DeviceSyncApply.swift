@@ -94,7 +94,7 @@ extension SyncExtras {
 
     /// Whether a folder kept unknown on purpose (Ask's while its switch was off) may be read again: as `mayLetGo`, and
     /// the saved state comes from a look that found it unknown (`DeviceSyncState.unknownAtLastLook`), so the next look
-    /// that reads it takes its values as a baseline (`EditKeys.baselineOnReturn`), never as edits made now.
+    /// that reads it takes its values as new to sync (`EditKeys.yieldOnReturn`), never as edits made now.
     public static func mayReturn(_ folder: String, after saved: DeviceSyncState) -> Bool {
         mayLetGo(folder, after: saved) && saved.unknownAtLastLook?.contains(folder) == true
     }
@@ -236,10 +236,12 @@ public enum DeviceSyncApply {
     /// A folder in `lockedFolders` (a locked iPhone) isn't read either, but its stamps are kept as they are: once it's
     /// unlocked, a value still as it was isn't taken for a new edit, so a newer edit on the other device still wins.
     ///
-    /// A folder in `EditKeys.baselineOnReturn` (Ask's) that was unknown at the last look and reads again now gets
-    /// baseline stamps for what it holds rather than new ones: its values are new to sync, not edits made just now, so
-    /// whatever the other device changed or deleted while it was unknown here wins, and what only this device holds
-    /// still goes. (Its stamps were forgotten while it was unknown, so this device's deletions from then come back.)
+    /// A folder in `EditKeys.yieldOnReturn` (Ask's) that was unknown at the last look and reads again now gets
+    /// return stamps for what it holds rather than new ones (`returnDate`): its values are new to sync, not edits made
+    /// just now. They lose every tie to the other device's stamps, so whatever the other device holds wins (what it
+    /// changed or deleted while the folder was unknown here, and its copy of what both held from the first sync), and
+    /// what only this device holds still goes. (Its stamps were forgotten while it was unknown, so this device's
+    /// deletions from then come back.)
     ///
     /// Keys in `keptBack` (`SyncExtras.keptBack`) are left out like an unknown folder's: their stamps are forgotten and
     /// none is marked deleted.
@@ -254,15 +256,17 @@ public enum DeviceSyncApply {
         forget(unread, in: &state.stamps)
         for key in keptBack { state.stamps.stamps[key] = nil }
         let wasUnknown = state.unknownAtLastLook ?? []
-        let returning = EditKeys.baselineOnReturn.filter { wasUnknown.contains($0) && !unread.contains($0) }
+        let returning = EditKeys.yieldOnReturn.filter { wasUnknown.contains($0) && !unread.contains($0) }
         let stampedBefore = returning.isEmpty ? [] : Set(state.stamps.stamps.keys)
         var values = current(payload, extras, unknownFolders: unread)
         for key in keptBack { values[key] = nil }
         state.stamps.observe(values, parents: EditKeys.parents(payload), deviceID: state.deviceID, now: now,
                              baseline: baseline)
         if !returning.isEmpty {
+            // From this device's latest time, so a later return here is dated earlier even if the clock went back.
+            let returnedAt = returnDate(max(now, state.stamps.maxSeen))
             for (key, s) in state.stamps.stamps where !s.deleted && !stampedBefore.contains(key) && isIn(returning, key) {
-                state.stamps.stamps[key] = SyncStamp(editedAt: SyncStamp.baselineDate, deviceID: s.deviceID, deleted: false,
+                state.stamps.stamps[key] = SyncStamp(editedAt: returnedAt, deviceID: s.deviceID, deleted: false,
                                                      valueHash: s.valueHash)
             }
         }
@@ -270,6 +274,15 @@ public enum DeviceSyncApply {
         // A folder unknown now, or unknown before and only locked now (not read yet), is still away.
         let away = unknownFolders.subtracting(lockedFolders).union(wasUnknown.intersection(lockedFolders))
         state.unknownAtLastLook = away.isEmpty ? nil : away
+    }
+
+    /// A returning folder's stamp date: as far before the baseline as `now` is after it. A baseline stamp (both
+    /// devices' values from before the first sync) would tie with the other device's, and a tie can go to this device
+    /// (the phone's, or the larger hash), bringing a deletion made while the folder was unknown here to the other device.
+    /// This date loses every tie instead: to a real edit, to a baseline, and to a stamp from an earlier return (one the
+    /// other device took from this one, say), since a later return is dated earlier still.
+    static func returnDate(_ now: Date) -> Date {
+        SyncStamp.baselineDate.addingTimeInterval(-now.timeIntervalSince(SyncStamp.baselineDate))
     }
 
     /// A first sync needs every folder: one made while some are locked would make its undo copy, and its first
